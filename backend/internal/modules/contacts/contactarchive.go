@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -47,12 +48,12 @@ func (s *Store) RefuseArchiveContact(ctx context.Context, id ids.ContactID) erro
 // ifVersion wherever the caller's authority named a version.
 func (s *Store) ArchiveContact(
 	ctx context.Context, id ids.ContactID, ifVersion *int64, opts ...WriteOption,
-) (crmcontracts.Contact, error) {
+) (commonapi.Contact, error) {
 	options := collectWriteOptions(opts)
 	if err := auth.RequireArchiveGrant(ctx, auth.ContactArchive); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
-	var out crmcontracts.Contact
+	var out commonapi.Contact
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, contactEntity)
 		if err != nil {
@@ -153,7 +154,7 @@ func archiveContactRows(ctx context.Context, tx pgx.Tx, id ids.ContactID, now ti
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventContactArchived{})
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventContactArchived{})
 }
 
 // EnsureContactByEmail resolves the live contact who owns email, or

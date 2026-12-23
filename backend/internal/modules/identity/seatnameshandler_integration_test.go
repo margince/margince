@@ -20,7 +20,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -262,7 +262,7 @@ func TestNamingRefusesADealRoomBuyer(t *testing.T) {
 		principal.Principal{Type: principal.PrincipalBuyer, ID: "buyer:room-guest"})
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/users/names", nil).WithContext(buyerCtx)
-	NewHandlers(e.svc).NameSeats(rec, req, crmcontracts.NameSeatsParams{
+	NewHandlers(e.svc).NameSeats(rec, req, identityapi.NameSeatsParams{
 		Id: []openapi_types.UUID{openapi_types.UUID(e.admin.UserID.UUID)},
 	})
 
@@ -277,7 +277,7 @@ func nameSeatsRecorder(t *testing.T, e *revocationEnv, caller Identity, wanted [
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/users/names", nil).
 		WithContext(withIdentity(e.wsCtx(caller), caller))
-	NewHandlers(e.svc).NameSeats(rec, req, crmcontracts.NameSeatsParams{Id: wanted})
+	NewHandlers(e.svc).NameSeats(rec, req, identityapi.NameSeatsParams{Id: wanted})
 	return rec
 }
 
@@ -286,13 +286,13 @@ func nameSeatsStatus(t *testing.T, e *revocationEnv, caller Identity, wanted []o
 	return nameSeatsRecorder(t, e, caller, wanted).Code
 }
 
-func nameSeatsBody(t *testing.T, e *revocationEnv, caller Identity, wanted []openapi_types.UUID) crmcontracts.SeatNameListResponse {
+func nameSeatsBody(t *testing.T, e *revocationEnv, caller Identity, wanted []openapi_types.UUID) identityapi.SeatNameListResponse {
 	t.Helper()
 	rec := nameSeatsRecorder(t, e, caller, wanted)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("naming status = %d: %s", rec.Code, rec.Body)
 	}
-	var body crmcontracts.SeatNameListResponse
+	var body identityapi.SeatNameListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}

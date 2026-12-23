@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -20,7 +20,7 @@ func foldBriefIntoRisk(rows []ranked) []ranked {
 	kept := rows[:0]
 	for _, row := range rows {
 		if subject := row.item.Subject; subject != nil && subject.Type == subjectDeal {
-			if row.item.Source == crmcontracts.WorklistItemSourceBriefItem {
+			if row.item.Source == briefapi.WorklistItemSourceBriefItem {
 				briefs = append(briefs, row)
 				continue
 			}
@@ -50,9 +50,9 @@ func carryBriefOnto(survivor *ranked, brief ranked) {
 		return
 	}
 	named := openapi_types.UUID(id)
-	offered := make([]crmcontracts.WorklistItemBriefActions, 0, 2)
+	offered := make([]briefapi.WorklistItemBriefActions, 0, 2)
 	for _, verb := range brief.item.Actions {
-		if declining := crmcontracts.WorklistItemBriefActions(verb); declining.Valid() {
+		if declining := briefapi.WorklistItemBriefActions(verb); declining.Valid() {
 			offered = append(offered, declining)
 		}
 	}

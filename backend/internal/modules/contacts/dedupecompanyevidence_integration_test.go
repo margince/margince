@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -27,7 +27,7 @@ const (
 // a street line and a suite line when they are given.
 func (e *dedupeEnv) companyAt(ctx context.Context, t *testing.T, name, street, suite string) ids.CompanyID {
 	t.Helper()
-	address := &crmcontracts.Address{PostalCode: new("80331"), City: new("München")}
+	address := &commonapi.Address{PostalCode: new("80331"), City: new("München")}
 	if street != "" {
 		address.Line1 = &street
 	}

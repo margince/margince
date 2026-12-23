@@ -22,7 +22,9 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -31,17 +33,17 @@ import (
 // object grant it just refused.
 type refusingMoves struct{ err error }
 
-func (r refusingMoves) CurrentMoves(context.Context, []ids.UUID) (map[ids.UUID]crmcontracts.DealStatusCardMove, error) {
+func (r refusingMoves) CurrentMoves(context.Context, []ids.UUID) (map[ids.UUID]dealsapi.DealStatusCardMove, error) {
 	return nil, r.err
 }
 
 // answeringMoves is the positive control: a reader that works.
 type answeringMoves struct {
-	move crmcontracts.DealStatusCardMove
+	move dealsapi.DealStatusCardMove
 }
 
-func (a answeringMoves) CurrentMoves(_ context.Context, ids_ []ids.UUID) (map[ids.UUID]crmcontracts.DealStatusCardMove, error) {
-	out := map[ids.UUID]crmcontracts.DealStatusCardMove{}
+func (a answeringMoves) CurrentMoves(_ context.Context, ids_ []ids.UUID) (map[ids.UUID]dealsapi.DealStatusCardMove, error) {
+	out := map[ids.UUID]dealsapi.DealStatusCardMove{}
 	for _, id := range ids_ {
 		out[id] = a.move
 	}
@@ -50,10 +52,10 @@ func (a answeringMoves) CurrentMoves(_ context.Context, ids_ []ids.UUID) (map[id
 
 func TestADealRefusalCostsTheStepAndNotTheQueue(t *testing.T) {
 	deal := ids.NewV7()
-	row := func() []crmcontracts.WorklistItem {
-		return []crmcontracts.WorklistItem{{
+	row := func() []briefapi.WorklistItem {
+		return []briefapi.WorklistItem{{
 			Source: "deal_at_risk",
-			Subject: &crmcontracts.AttentionSubject{
+			Subject: &commonapi.AttentionSubject{
 				Type: subjectDeal, Id: openapi_types.UUID(deal),
 			},
 		}}
@@ -62,7 +64,7 @@ func TestADealRefusalCostsTheStepAndNotTheQueue(t *testing.T) {
 	// The control first: the seam CAN put a step on this row, so the absence
 	// below is the refusal and not a fixture that never reaches the reader.
 	svc := (&Service{}).WithDealMoves(answeringMoves{
-		move: crmcontracts.DealStatusCardMove{Action: "draft_email", Reason: "they are waiting on a reply"},
+		move: dealsapi.DealStatusCardMove{Action: "draft_email", Reason: "they are waiting on a reply"},
 	})
 	queue := row()
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
@@ -85,7 +87,7 @@ func TestADealRefusalCostsTheStepAndNotTheQueue(t *testing.T) {
 
 	// A real fault is not absorbed.
 	svc = (&Service{}).WithDealMoves(refusingMoves{err: errors.New("connection reset")})
-	if note := svc.readingDealMoves(t.Context(), row()); note == nil || note.Reason != crmcontracts.WorklistSourceUnavailableReasonFailed || note.Source != sourceDealAdvice || note.ContributesRows == nil || *note.ContributesRows {
+	if note := svc.readingDealMoves(t.Context(), row()); note == nil || note.Reason != briefapi.WorklistSourceUnavailableReasonFailed || note.Source != sourceDealAdvice || note.ContributesRows == nil || *note.ContributesRows {
 		t.Error("a database fault was swallowed — a queue whose rows have no step must not " +
 			"be how a broken read looks")
 	}

@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -75,11 +75,11 @@ type UpdateProductInput struct {
 	IfVersion *int64
 }
 
-func (s *Store) UpdateProduct(ctx context.Context, id ids.ProductID, in UpdateProductInput) (crmcontracts.Product, error) {
+func (s *Store) UpdateProduct(ctx context.Context, id ids.ProductID, in UpdateProductInput) (offersapi.Product, error) {
 	if err := auth.Require(ctx, "product", principal.ActionUpdate); err != nil {
-		return crmcontracts.Product{}, err
+		return offersapi.Product{}, err
 	}
-	var out crmcontracts.Product
+	var out offersapi.Product
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.RefuseArchived(ctx, tx, "product", id.UUID); err != nil {
 			return err
@@ -130,7 +130,7 @@ const (
 //
 // Clearing one of them alone names a state the CHECK refuses. `not_specified`
 // moves the pair together and stays the way to say nobody has classified it.
-func clearableProductColumns(current crmcontracts.Product) map[string]storekit.Clearable {
+func clearableProductColumns(current offersapi.Product) map[string]storekit.Clearable {
 	return map[string]storekit.Clearable{
 		productSkuColumn:    {Column: productSkuColumn, Current: current.Sku},
 		descriptionColumn:   {Column: descriptionColumn, Current: current.Description},
@@ -141,7 +141,7 @@ func clearableProductColumns(current crmcontracts.Product) map[string]storekit.C
 
 // buildProductPatch folds the caller's sparse product edit into a patch. Every
 // set field carries its before/after image for the audit trail.
-func buildProductPatch(current crmcontracts.Product, in UpdateProductInput) (*storekit.Patch, error) {
+func buildProductPatch(current offersapi.Product, in UpdateProductInput) (*storekit.Patch, error) {
 	p := storekit.NewPatch()
 	if err := storekit.ApplyClears(p, in.Clear, clearableProductColumns(current)); err != nil {
 		return nil, err
@@ -233,18 +233,18 @@ func buildProductPatch(current crmcontracts.Product, in UpdateProductInput) (*st
 	return p, nil
 }
 
-func (s *Store) ArchiveProduct(ctx context.Context, id ids.ProductID) (crmcontracts.Product, error) {
+func (s *Store) ArchiveProduct(ctx context.Context, id ids.ProductID) (offersapi.Product, error) {
 	return s.ArchiveProductAt(ctx, id, nil)
 }
 
 // ArchiveProductAt keeps a stale review from retiring a changed product. A guard
 // refuses the archive when a colleague acted on the product since the import
 // landed it, asked under the row lock the archive holds.
-func (s *Store) ArchiveProductAt(ctx context.Context, id ids.ProductID, ifVersion *int64, guards ...storekit.ArchiveGuard) (crmcontracts.Product, error) {
+func (s *Store) ArchiveProductAt(ctx context.Context, id ids.ProductID, ifVersion *int64, guards ...storekit.ArchiveGuard) (offersapi.Product, error) {
 	if err := auth.Require(ctx, "product", principal.ActionDelete); err != nil {
-		return crmcontracts.Product{}, err
+		return offersapi.Product{}, err
 	}
-	var out crmcontracts.Product
+	var out offersapi.Product
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		// Locked first, so a retry that waited here reads the archive it waited for.
 		if _, err := storekit.LockRow(ctx, tx, "product", id.UUID, storekit.IncludeArchived); err != nil {
@@ -284,11 +284,11 @@ func (s *Store) ArchiveProductAt(ctx context.Context, id ids.ProductID, ifVersio
 	return out, err
 }
 
-func (s *Store) GetProduct(ctx context.Context, id ids.ProductID, archived storekit.ArchivedFilter) (crmcontracts.Product, error) {
+func (s *Store) GetProduct(ctx context.Context, id ids.ProductID, archived storekit.ArchivedFilter) (offersapi.Product, error) {
 	if err := auth.Require(ctx, "product", principal.ActionRead); err != nil {
-		return crmcontracts.Product{}, err
+		return offersapi.Product{}, err
 	}
-	var out crmcontracts.Product
+	var out offersapi.Product
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = readProduct(ctx, tx, id, archived)
 		return err
@@ -335,7 +335,7 @@ var productListFields = map[string]storekit.SortField{
 	productActiveField: storekit.Column(fieldcatalog.TypeBoolean),
 }
 
-func (s *Store) ListProducts(ctx context.Context, in ListProductsInput) ([]crmcontracts.Product, storekit.Page, error) {
+func (s *Store) ListProducts(ctx context.Context, in ListProductsInput) ([]offersapi.Product, storekit.Page, error) {
 	if err := auth.Require(ctx, "product", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -362,13 +362,13 @@ func (s *Store) ListProducts(ctx context.Context, in ListProductsInput) ([]crmco
 	}
 
 	return storekit.RunListPage(ctx, s, pre, "product", productColumns, nil, where, scanProductPage,
-		func(p crmcontracts.Product) (time.Time, ids.UUID) { return p.CreatedAt, ids.UUID(p.Id) })
+		func(p offersapi.Product) (time.Time, ids.UUID) { return p.CreatedAt, ids.UUID(p.Id) })
 }
 
 // scanProductPage drains one list query's rows: each product plus, under
 // a non-default sort, the row's trailing __cursor_key.
-func scanProductPage(rows pgx.Rows, _ []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.Product, []*string, error) {
-	var products []crmcontracts.Product
+func scanProductPage(rows pgx.Rows, _ []fieldcatalog.Column, sorted *storekit.ListSort) ([]offersapi.Product, []*string, error) {
+	var products []offersapi.Product
 	var cursorKeys []*string
 	for rows.Next() {
 		var key *string
@@ -396,20 +396,20 @@ const productColumns = `id, name, sku, description, unit, unit_price_minor,
 // componentKinds are the values product.component_kind admits.
 var componentKinds = []string{"software", "implementation", "other"}
 
-func readProduct(ctx context.Context, tx pgx.Tx, id ids.ProductID, archived storekit.ArchivedFilter) (crmcontracts.Product, error) {
+func readProduct(ctx context.Context, tx pgx.Tx, id ids.ProductID, archived storekit.ArchivedFilter) (offersapi.Product, error) {
 	q := `SELECT ` + productColumns + ` FROM product WHERE id = $1`
 	if archived == storekit.LiveOnly {
 		q += ` AND archived_at IS NULL`
 	}
 	p, err := scanProduct(tx.QueryRow(ctx, q, id))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Product{}, apperrors.ErrNotFound
+		return offersapi.Product{}, apperrors.ErrNotFound
 	}
 	return p, err
 }
 
-func scanProduct(row pgx.Row, extra ...any) (crmcontracts.Product, error) {
-	var p crmcontracts.Product
+func scanProduct(row pgx.Row, extra ...any) (offersapi.Product, error) {
+	var p offersapi.Product
 	var id ids.UUID
 	var taxRate string
 	var capturedBy string
@@ -432,15 +432,15 @@ func scanProduct(row pgx.Row, extra ...any) (crmcontracts.Product, error) {
 		return p, fmt.Errorf("default_tax_rate is not numeric: %w", err)
 	}
 	if billingModel != nil {
-		model := crmcontracts.ProductBillingModel(*billingModel)
+		model := offersapi.ProductBillingModel(*billingModel)
 		p.BillingModel = &model
 	}
 	if componentKind != nil {
-		kind := crmcontracts.ProductComponentKind(*componentKind)
+		kind := offersapi.ProductComponentKind(*componentKind)
 		p.ComponentKind = &kind
 	}
 	if taxCategory != nil {
-		category := crmcontracts.ProductTaxCategory(*taxCategory)
+		category := offersapi.ProductTaxCategory(*taxCategory)
 		p.TaxCategory = &category
 	}
 	p.Id = openapi_types.UUID(id)

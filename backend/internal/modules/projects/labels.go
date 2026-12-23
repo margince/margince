@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	linksapi "github.com/margince/margince/backend/internal/contracts/links"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -46,7 +46,7 @@ func (s *Store) ProjectLabels(ctx context.Context, want []ids.UUID) (map[ids.UUI
 }
 
 // ProjectReferences returns scoped project names and archive state without full detail reads.
-func (s *Store) ProjectReferences(ctx context.Context, want []ids.UUID) ([]crmcontracts.RecordReference, error) {
+func (s *Store) ProjectReferences(ctx context.Context, want []ids.UUID) ([]linksapi.RecordReference, error) {
 	query, args, err := projectIdentityQuery(ctx, want, storekit.IncludeArchived, true)
 	if err != nil {
 		return nil, err

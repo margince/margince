@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -119,8 +119,8 @@ func TestABrokenCompanyRefSkipsOrWarnsByPolicy(t *testing.T) {
 		kind string
 	}{
 		"": {true, migration.ProblemBrokenLink},
-		string(crmcontracts.ImportOnBrokenLinkSkipRow):  {true, migration.ProblemBrokenLink},
-		string(crmcontracts.ImportOnBrokenLinkDropLink): {false, migration.ProblemDroppedLink},
+		string(importapi.ImportOnBrokenLinkSkipRow):  {true, migration.ProblemBrokenLink},
+		string(importapi.ImportOnBrokenLinkDropLink): {false, migration.ProblemDroppedLink},
 	} {
 		w := &csvWriters{links: newTestLinkResolver(t), companyRefColumn: "company", onBrokenLink: policy}
 		got, err := w.linkProblemOf(context.Background(), row)

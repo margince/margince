@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 // The section names its baseline, lists only what happened after it, and
@@ -24,7 +24,7 @@ func TestWhatChangedListsOnlyWhatHappenedAfterTheReaderLastSpoke(t *testing.T) {
 		{ID: activityID, Kind: "email", Subject: "older", Direction: "outbound", At: at(3)},
 	}
 	sections := Deterministic(in)
-	changed := sectionOf(t, sections, crmcontracts.MeetingBriefSectionKindWhatChanged)
+	changed := sectionOf(t, sections, activitiesapi.MeetingBriefSectionKindWhatChanged)
 	texts := make([]string, 0, len(changed.Sentences))
 	for _, line := range changed.Sentences {
 		texts = append(texts, line.Text)
@@ -39,7 +39,7 @@ func TestWhatChangedListsOnlyWhatHappenedAfterTheReaderLastSpoke(t *testing.T) {
 		t.Errorf("a decision from before the baseline is not a change: %q", joined)
 	}
 	for _, section := range sections {
-		if section.Kind == crmcontracts.MeetingBriefSectionKindWhatChanged || section.Kind == crmcontracts.MeetingBriefSectionKindCommitments {
+		if section.Kind == activitiesapi.MeetingBriefSectionKindWhatChanged || section.Kind == activitiesapi.MeetingBriefSectionKindCommitments {
 			continue
 		}
 		for _, line := range section.Sentences {
@@ -53,7 +53,7 @@ func TestWhatChangedListsOnlyWhatHappenedAfterTheReaderLastSpoke(t *testing.T) {
 func TestFirstContactIsSaidRatherThanNothingChanged(t *testing.T) {
 	in := fullInput()
 	in.LastSpokeAt = nil
-	changed := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindWhatChanged)
+	changed := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindWhatChanged)
 	if len(changed.Sentences) != 1 || !strings.HasPrefix(changed.Sentences[0].Text, "First contact") {
 		t.Fatalf("what changed = %+v, want the first-contact line alone", changed.Sentences)
 	}
@@ -64,7 +64,7 @@ func TestAQuietSpellSaysNothingCapturedHasChanged(t *testing.T) {
 	in.LastSpokeAt = new(instantOn(9))
 	in.Commitments = nil
 	in.Recent = nil
-	changed := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindWhatChanged)
+	changed := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindWhatChanged)
 	if len(changed.Sentences) != 1 || !strings.Contains(changed.Sentences[0].Text, "Nothing captured has changed since") {
 		t.Fatalf("what changed = %+v, want the baseline line saying nothing changed", changed.Sentences)
 	}
@@ -83,7 +83,7 @@ func TestWhatChangedNamesWhatHappenedToTheDealNotOnlyWhatWasSaid(t *testing.T) {
 		{At: at(4), Text: "Since then the deal moved from Qualified to Proposal.", DealID: dealID},
 		{At: at(1), Text: "Since then Rita Reviewer confirmed a document in the Deal Room.", DealID: dealID},
 	}
-	changed := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindWhatChanged)
+	changed := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindWhatChanged)
 	var joined string
 	var joinedSb84 strings.Builder
 	for _, line := range changed.Sentences {
@@ -108,7 +108,7 @@ func TestEveryDealMoveCitesTheDeal(t *testing.T) {
 	in.Commitments = nil
 	in.Recent = nil
 	in.DealMoves = []DealMoveIn{{At: at(2), Text: "Since then the deal moved to Proposal.", DealID: dealID}}
-	changed := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindWhatChanged)
+	changed := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindWhatChanged)
 	for _, line := range changed.Sentences {
 		if !strings.Contains(line.Text, "moved to Proposal") {
 			continue

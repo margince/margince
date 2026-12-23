@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,11 +25,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
-func (s *Store) GetDeal(ctx context.Context, id ids.DealID, archived storekit.ArchivedFilter) (crmcontracts.Deal, error) {
+func (s *Store) GetDeal(ctx context.Context, id ids.DealID, archived storekit.ArchivedFilter) (commonapi.Deal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
-	var out crmcontracts.Deal
+	var out commonapi.Deal
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		active, err := s.activeColumnsIn(ctx, tx)
 		if err != nil {
@@ -43,16 +43,16 @@ func (s *Store) GetDeal(ctx context.Context, id ids.DealID, archived storekit.Ar
 
 // GetDealTx is GetDeal inside a caller-opened transaction, with the catalog
 // answer threaded in as ListDealsTx takes it.
-func (s *Store) GetDealTx(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active CustomColumns) (crmcontracts.Deal, error) {
+func (s *Store) GetDealTx(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active CustomColumns) (commonapi.Deal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	return s.getDealWithChance(ctx, tx, id, archived, active.cols)
 }
 
-func getDealInTx(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Deal, error) {
+func getDealInTx(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (commonapi.Deal, error) {
 	if err := auth.EnsureVisible(ctx, tx, dealTable, id.UUID); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	return readDealForCaller(ctx, tx, id, archived, active)
 }
@@ -67,24 +67,24 @@ func getDealInTx(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storeki
 // readDeal itself stays unmasked on purpose. The update path builds its
 // before-image from it, and an audit diff taken against a withheld null would
 // record a change nobody made.
-func readDealForCaller(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Deal, error) {
+func readDealForCaller(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (commonapi.Deal, error) {
 	d, err := readDeal(ctx, tx, id, archived, active)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	// Which closing this deal is on, for the ONE-deal read only. It is a
 	// second query, so it is deliberately absent from the list path: a
 	// correlated subquery in dealColumns would run once per row on every page
 	// of every deal list, to answer a question only a record page asks.
 	if err := attachClosingOccurrence(ctx, tx, id, &d); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	if err := attachModelWritten(ctx, tx, id, &d); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	out, err := finishDealForCaller(ctx, tx, d)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	withholdModelWritten(&out)
 	return out, nil
@@ -207,26 +207,26 @@ var dealListFields = map[string]storekit.SortField{
 
 // wireRowTags renders one deal row's tag chips. A twin of the contacts module's:
 // a module never imports a sibling, and the shape is the contract's.
-func wireRowTags(tags []storekit.RowTag) *[]crmcontracts.RowTag {
-	out := make([]crmcontracts.RowTag, 0, len(tags))
+func wireRowTags(tags []storekit.RowTag) *[]commonapi.RowTag {
+	out := make([]commonapi.RowTag, 0, len(tags))
 	for _, t := range tags {
-		var color *crmcontracts.RowTagColor
+		var color *commonapi.RowTagColor
 		if t.Color != nil {
-			c := crmcontracts.RowTagColor(*t.Color)
+			c := commonapi.RowTagColor(*t.Color)
 			color = &c
 		}
-		out = append(out, crmcontracts.RowTag{
+		out = append(out, commonapi.RowTag{
 			TagId: openapi_types.UUID(t.TagID), Name: t.Name, Color: color,
 		})
 	}
 	return &out
 }
 
-func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]crmcontracts.Deal, storekit.Page, error) {
+func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]commonapi.Deal, storekit.Page, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
-	var out []crmcontracts.Deal
+	var out []commonapi.Deal
 	var page storekit.Page
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx)
@@ -242,8 +242,8 @@ func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]crmcontract
 		}
 		pre.Count(terms)
 		out, page, err = storekit.RunListPageTx(ctx, tx, pre, dealTable, base.selectList(), active, where, base.scan,
-			func(d crmcontracts.Deal) (time.Time, ids.UUID) { return d.CreatedAt, ids.UUID(d.Id) },
-			func(tx pgx.Tx, page []crmcontracts.Deal) error {
+			func(d commonapi.Deal) (time.Time, ids.UUID) { return d.CreatedAt, ids.UUID(d.Id) },
+			func(tx pgx.Tx, page []commonapi.Deal) error {
 				if in.FactsOnly {
 					if err := maskDeals(ctx, tx, page); err != nil {
 						return err
@@ -257,8 +257,8 @@ func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]crmcontract
 					return err
 				}
 				return storekit.AttachRowTags(ctx, tx, dealTaggableType, page,
-					func(d crmcontracts.Deal) ids.UUID { return ids.UUID(d.Id) },
-					func(d *crmcontracts.Deal, tags []storekit.RowTag) { d.Tags = wireRowTags(tags) })
+					func(d commonapi.Deal) ids.UUID { return ids.UUID(d.Id) },
+					func(d *commonapi.Deal, tags []storekit.RowTag) { d.Tags = wireRowTags(tags) })
 			})
 		return err
 	})
@@ -270,7 +270,7 @@ func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]crmcontract
 // siblings. Same gate, same filters, same field-mask pass; the catalog answer
 // is threaded in because a caller-opened read cannot fetch it without a
 // second connection (ActiveDealColumns).
-func (s *Store) ListDealsTx(ctx context.Context, tx pgx.Tx, in ListDealsInput, active CustomColumns) ([]crmcontracts.Deal, storekit.Page, error) {
+func (s *Store) ListDealsTx(ctx context.Context, tx pgx.Tx, in ListDealsInput, active CustomColumns) ([]commonapi.Deal, storekit.Page, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -283,8 +283,8 @@ func (s *Store) ListDealsTx(ctx context.Context, tx pgx.Tx, in ListDealsInput, a
 		return nil, storekit.Page{}, err
 	}
 	return storekit.RunListPageTx(ctx, tx, pre, dealTable, base.selectList(), active.cols, where, base.scan,
-		func(d crmcontracts.Deal) (time.Time, ids.UUID) { return d.CreatedAt, ids.UUID(d.Id) },
-		func(tx pgx.Tx, page []crmcontracts.Deal) error {
+		func(d commonapi.Deal) (time.Time, ids.UUID) { return d.CreatedAt, ids.UUID(d.Id) },
+		func(tx pgx.Tx, page []commonapi.Deal) error {
 			if in.FactsOnly {
 				if err := maskDeals(ctx, tx, page); err != nil {
 					return err
@@ -301,8 +301,8 @@ func (s *Store) ListDealsTx(ctx context.Context, tx pgx.Tx, in ListDealsInput, a
 // scanDealRows drains one list query's rows: each deal plus, under a non-default
 // sort, the row's cursor key (the trailing __cursor_key column). A page may also
 // have selected the columns baseValueColumns rendered.
-func scanDealRows(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort, base *listBaseValue) ([]crmcontracts.Deal, []*string, error) {
-	var deals []crmcontracts.Deal
+func scanDealRows(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort, base *listBaseValue) ([]commonapi.Deal, []*string, error) {
+	var deals []commonapi.Deal
 	var cursorKeys []*string
 	for rows.Next() {
 		var key *string

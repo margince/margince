@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -43,7 +43,7 @@ type WorkspaceCapture struct {
 	AccountLabel string
 	Since        *time.Time
 	// Messaging is set for a messaging account, which is fixed on its row.
-	Messaging *crmcontracts.HomeSystemMessaging
+	Messaging *briefapi.HomeSystemMessaging
 }
 
 // WorkspaceBooking is a colleague's paused booking page.
@@ -74,7 +74,7 @@ func (s *Service) WithOwnMessaging(o OwnMessagingHealth) *Service {
 // ownMessagingIssues names the account behind each of the reader's own chat
 // seat issues: its row, its label and its cause. An account two seats stand for
 // is listed once. It returns the sources that did not answer.
-func (s *Service) ownMessagingIssues(ctx context.Context, issues []crmcontracts.HomeSystemIssue) ([]crmcontracts.HomeSystemIssue, []string) {
+func (s *Service) ownMessagingIssues(ctx context.Context, issues []briefapi.HomeSystemIssue) ([]briefapi.HomeSystemIssue, []string) {
 	if s.ownMessaging == nil || !slices.ContainsFunc(issues, isOwnChatSeatIssue) {
 		return issues, nil
 	}
@@ -84,10 +84,10 @@ func (s *Service) ownMessagingIssues(ctx context.Context, issues []crmcontracts.
 		accounts, err = s.ownMessaging.OwnMessaging(ctx)
 		return err
 	}); err != nil {
-		return issues, []string{string(crmcontracts.WorklistItemSourceCaptureHealth)}
+		return issues, []string{string(briefapi.WorklistItemSourceCaptureHealth)}
 	}
 	named := map[ids.UUID]bool{}
-	out := make([]crmcontracts.HomeSystemIssue, 0, len(issues))
+	out := make([]briefapi.HomeSystemIssue, 0, len(issues))
 	for _, issue := range issues {
 		seat, err := ids.Parse(issue.Id)
 		at := -1
@@ -107,13 +107,13 @@ func (s *Service) ownMessagingIssues(ctx context.Context, issues []crmcontracts.
 
 // isOwnChatSeatIssue holds for an issue of the reader's own chat seat, which
 // systemIssueOf leaves without its account until ownMessagingIssues names it.
-func isOwnChatSeatIssue(issue crmcontracts.HomeSystemIssue) bool {
-	return issue.Kind == crmcontracts.HomeSystemIssueKindMessaging && issue.Messaging == nil
+func isOwnChatSeatIssue(issue briefapi.HomeSystemIssue) bool {
+	return issue.Kind == briefapi.HomeSystemIssueKindMessaging && issue.Messaging == nil
 }
 
 // namedByAccount is an own seat's issue told as its account's: the row Fix
 // opens, the account's name and the cause System health counts it under.
-func namedByAccount(issue crmcontracts.HomeSystemIssue, account WorkspaceCapture) crmcontracts.HomeSystemIssue {
+func namedByAccount(issue briefapi.HomeSystemIssue, account WorkspaceCapture) briefapi.HomeSystemIssue {
 	issue.Messaging = account.Messaging
 	issue.Fix.RecordId = new(openapi_types.UUID(account.ConnectionID))
 	if account.AccountLabel != "" {
@@ -125,16 +125,16 @@ func namedByAccount(issue crmcontracts.HomeSystemIssue, account WorkspaceCapture
 // workspaceIssues reads the three workspace sources, each as a lane the answer can
 // lose. It returns what answered and the sources that did not. A messaging
 // account whose seat is in ownSeats is left to the reader's own issue.
-func (s *Service) workspaceIssues(ctx context.Context, asOf time.Time, ownSeats map[ids.UUID]bool) (issues []crmcontracts.HomeSystemIssue, failed []string) {
+func (s *Service) workspaceIssues(ctx context.Context, asOf time.Time, ownSeats map[ids.UUID]bool) (issues []briefapi.HomeSystemIssue, failed []string) {
 	if s.workspaceHealth == nil {
-		return nil, []string{string(crmcontracts.WorklistItemSourceCaptureHealth), string(crmcontracts.WorklistItemSourceBookingHealth), string(crmcontracts.WorklistItemSourceAiWorkHealth)}
+		return nil, []string{string(briefapi.WorklistItemSourceCaptureHealth), string(briefapi.WorklistItemSourceBookingHealth), string(briefapi.WorklistItemSourceAiWorkHealth)}
 	}
-	run := func(source crmcontracts.WorklistItemSource, read func(context.Context) error) {
+	run := func(source briefapi.WorklistItemSource, read func(context.Context) error) {
 		if err := s.degradable(ctx, "home_system_"+string(source), laneBudget, read); err != nil {
 			failed = append(failed, string(source))
 		}
 	}
-	run(crmcontracts.WorklistItemSourceCaptureHealth, func(ctx context.Context) error {
+	run(briefapi.WorklistItemSourceCaptureHealth, func(ctx context.Context) error {
 		found, err := s.workspaceHealth.OthersCapture(ctx)
 		for _, c := range found {
 			if seenAsOwn(c, ownSeats) {
@@ -144,18 +144,18 @@ func (s *Service) workspaceIssues(ctx context.Context, asOf time.Time, ownSeats 
 		}
 		return err
 	})
-	run(crmcontracts.WorklistItemSourceBookingHealth, func(ctx context.Context) error {
+	run(briefapi.WorklistItemSourceBookingHealth, func(ctx context.Context) error {
 		found, err := s.workspaceHealth.OthersBooking(ctx)
 		for _, b := range found {
-			issues = append(issues, workspaceIssue(b.PageID, crmcontracts.HomeSystemIssueKindBooking, b.Title, nil))
+			issues = append(issues, workspaceIssue(b.PageID, briefapi.HomeSystemIssueKindBooking, b.Title, nil))
 		}
 		return err
 	})
-	run(crmcontracts.WorklistItemSourceAiWorkHealth, func(ctx context.Context) error {
+	run(briefapi.WorklistItemSourceAiWorkHealth, func(ctx context.Context) error {
 		found, err := s.workspaceHealth.OthersAIWork(ctx, asOf.Add(-24*time.Hour), workspaceAIBound)
 		for _, r := range found {
 			at := r.OccurredAt
-			issues = append(issues, workspaceIssue(r.ID, crmcontracts.HomeSystemIssueKindAiWork, r.SubjectLabel, &at))
+			issues = append(issues, workspaceIssue(r.ID, briefapi.HomeSystemIssueKindAiWork, r.SubjectLabel, &at))
 		}
 		return err
 	})
@@ -172,13 +172,13 @@ func seenAsOwn(c WorkspaceCapture, ownSeats map[ids.UUID]bool) bool {
 
 // ownCaptureSeats are the connections the reader's own capture issues name. A
 // chat seat's issue keeps the seat as its id, as its Fix opens the account.
-func ownCaptureSeats(issues []crmcontracts.HomeSystemIssue) map[ids.UUID]bool {
+func ownCaptureSeats(issues []briefapi.HomeSystemIssue) map[ids.UUID]bool {
 	seats := map[ids.UUID]bool{}
 	for _, issue := range issues {
 		switch {
-		case issue.Kind == crmcontracts.HomeSystemIssueKindCapture && issue.Fix.RecordId != nil:
+		case issue.Kind == briefapi.HomeSystemIssueKindCapture && issue.Fix.RecordId != nil:
 			seats[ids.UUID(*issue.Fix.RecordId)] = true
-		case issue.Kind == crmcontracts.HomeSystemIssueKindMessaging:
+		case issue.Kind == briefapi.HomeSystemIssueKindMessaging:
 			if seat, err := ids.Parse(issue.Id); err == nil {
 				seats[seat] = true
 			}
@@ -189,10 +189,10 @@ func ownCaptureSeats(issues []crmcontracts.HomeSystemIssue) map[ids.UUID]bool {
 
 // workspaceIssue is a colleague's issue. It is fixed on the System health page,
 // because the reader cannot open another seat's settings.
-func workspaceIssue(id ids.UUID, kind crmcontracts.HomeSystemIssueKind, title string, at *time.Time) crmcontracts.HomeSystemIssue {
-	issue := crmcontracts.HomeSystemIssue{
+func workspaceIssue(id ids.UUID, kind briefapi.HomeSystemIssueKind, title string, at *time.Time) briefapi.HomeSystemIssue {
+	issue := briefapi.HomeSystemIssue{
 		Id: id.String(), Kind: kind, OccurredAt: at, Occurrences: 1,
-		Fix: crmcontracts.HomeSystemFix{Screen: crmcontracts.HomeSystemFixScreenSystemHealth, RecordId: new(openapi_types.UUID(id))},
+		Fix: briefapi.HomeSystemFix{Screen: briefapi.HomeSystemFixScreenSystemHealth, RecordId: new(openapi_types.UUID(id))},
 	}
 	if title != "" {
 		issue.Title = &title
@@ -202,28 +202,28 @@ func workspaceIssue(id ids.UUID, kind crmcontracts.HomeSystemIssueKind, title st
 
 // captureIssue is a colleague's mailbox issue, or a messaging account's, which
 // opens that account's row under Messaging accounts.
-func captureIssue(c WorkspaceCapture) crmcontracts.HomeSystemIssue {
+func captureIssue(c WorkspaceCapture) briefapi.HomeSystemIssue {
 	if c.Messaging == nil {
-		return workspaceIssue(c.ConnectionID, crmcontracts.HomeSystemIssueKindCapture, c.AccountLabel, c.Since)
+		return workspaceIssue(c.ConnectionID, briefapi.HomeSystemIssueKindCapture, c.AccountLabel, c.Since)
 	}
-	issue := workspaceIssue(c.ConnectionID, crmcontracts.HomeSystemIssueKindMessaging, c.AccountLabel, c.Since)
+	issue := workspaceIssue(c.ConnectionID, briefapi.HomeSystemIssueKindMessaging, c.AccountLabel, c.Since)
 	issue.Messaging = c.Messaging
-	issue.Fix.Screen = crmcontracts.HomeSystemFixScreenMessagingAccounts
+	issue.Fix.Screen = briefapi.HomeSystemFixScreenMessagingAccounts
 	return issue
 }
 
 // isSystemSource says a source's rows are System issues.
 func isSystemSource(source string) bool {
-	switch crmcontracts.WorklistItemSource(source) {
-	case crmcontracts.WorklistItemSourceCaptureHealth, crmcontracts.WorklistItemSourceBookingHealth,
-		crmcontracts.WorklistItemSourceAiWorkHealth, crmcontracts.WorklistItemSourceAutomationRun:
+	switch briefapi.WorklistItemSource(source) {
+	case briefapi.WorklistItemSourceCaptureHealth, briefapi.WorklistItemSourceBookingHealth,
+		briefapi.WorklistItemSourceAiWorkHealth, briefapi.WorklistItemSourceAutomationRun:
 		return true
 	}
 	return false
 }
 
 // failedSystemSources names the sources behind System issues that did not answer.
-func failedSystemSources(day crmcontracts.Worklist, workspace []string) []string {
+func failedSystemSources(day briefapi.Worklist, workspace []string) []string {
 	var out []string
 	for _, missing := range day.SourcesUnavailable {
 		if isSystemSource(missing.Source) && missing.Reason == reasonFailed {
@@ -237,4 +237,4 @@ func failedSystemSources(day crmcontracts.Worklist, workspace []string) []string
 const workspaceAIBound = 50
 
 // reasonFailed is the reason of a source that was read and did not answer.
-const reasonFailed = crmcontracts.WorklistSourceUnavailableReasonFailed
+const reasonFailed = briefapi.WorklistSourceUnavailableReasonFailed

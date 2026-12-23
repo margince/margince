@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 )
 
@@ -35,7 +35,7 @@ func TestARenewalIsDecidedByTheMetaAppsIDNotItsSecret(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("%s: renewal %q, want %q", tc.name, got, tc.want)
 		}
-		if !crmcontracts.WhatsAppSignupNumberRenewal(got).Valid() {
+		if !connectorsapi.WhatsAppSignupNumberRenewal(got).Valid() {
 			t.Errorf("%s: renewal %q is not a value the contract lists", tc.name, got)
 		}
 		refused, isSetup := errors.AsType[*WhatsAppSetupError](got.refusal())

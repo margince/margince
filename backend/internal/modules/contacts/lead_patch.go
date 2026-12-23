@@ -7,14 +7,14 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // setLeadContactFields patches the fields that say who the lead is and how to
 // reach them, each parsed the way its create path parses it.
-func setLeadContactFields(p *storekit.Patch, current crmcontracts.Lead, in UpdateLeadInput) error {
+func setLeadContactFields(p *storekit.Patch, current commonapi.Lead, in UpdateLeadInput) error {
 	if in.FullName != nil {
 		name, err := requireLeadName(*in.FullName)
 		if err != nil {
@@ -66,7 +66,7 @@ func setLeadContactFields(p *storekit.Patch, current crmcontracts.Lead, in Updat
 // field patch. It reports whether the caller must resume recompute, which a
 // cleared score override asks for. A score override is sticky: setting a score
 // demands a written reason and keeps the machine value.
-func buildLeadPatch(current crmcontracts.Lead, in UpdateLeadInput, now time.Time) (*storekit.Patch, bool, error) {
+func buildLeadPatch(current commonapi.Lead, in UpdateLeadInput, now time.Time) (*storekit.Patch, bool, error) {
 	p := storekit.NewPatch()
 	clears, scoreNamed := withoutScoreOverrideClears(in.Clear)
 	in.ClearScoreOverride = in.ClearScoreOverride || scoreNamed

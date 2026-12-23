@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -75,10 +75,10 @@ func (h installationSettingsHandlers) GetInstallationSettings(w http.ResponseWri
 	httperr.WriteJSON(w, http.StatusOK, s)
 }
 
-func (h installationSettingsHandlers) read(ctx context.Context) (crmcontracts.InstallationSettings, error) {
+func (h installationSettingsHandlers) read(ctx context.Context) (identityapi.InstallationSettings, error) {
 	s, err := h.store.GetInstallation(ctx)
 	if err != nil {
-		return crmcontracts.InstallationSettings{}, err
+		return identityapi.InstallationSettings{}, err
 	}
 	return h.toContract(ctx, s), nil
 }
@@ -114,7 +114,7 @@ func (h installationSettingsHandlers) GetAuthenticationPolicy(w http.ResponseWri
 	if groupRoleMap == nil {
 		groupRoleMap = map[string]string{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AuthenticationPolicy{
+	httperr.WriteJSON(w, http.StatusOK, identityapi.AuthenticationPolicy{
 		SignInProviders:  h.signInProviders(policy.Providers),
 		RequireSso:       policy.RequireSSO,
 		RequireMfa:       policy.RequireMFA,
@@ -147,7 +147,7 @@ func (h installationSettingsHandlers) UpdateInstallationSettings(w http.Response
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.UpdateInstallationSettingsRequest
+	var req identityapi.UpdateInstallationSettingsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -256,17 +256,17 @@ func (h installationSettingsHandlers) UpdateInstallationSettings(w http.Response
 //
 // The lock reason and its facts are sent only when the lock has prose. An empty
 // reason, or one off the contract's enum, tells a client nothing.
-func (h installationSettingsHandlers) toContract(ctx context.Context, s identity.InstallationSettings) crmcontracts.InstallationSettings {
-	out := crmcontracts.InstallationSettings{
+func (h installationSettingsHandlers) toContract(ctx context.Context, s identity.InstallationSettings) identityapi.InstallationSettings {
+	out := identityapi.InstallationSettings{
 		Name:                   s.Name,
 		Timezone:               s.Timezone,
 		BaseCurrency:           s.BaseCurrency,
-		BaseLanguage:           crmcontracts.InstallationSettingsBaseLanguage(s.BaseLanguage),
+		BaseLanguage:           identityapi.InstallationSettingsBaseLanguage(s.BaseLanguage),
 		MemberLanguages:        memberLanguages(s.MemberLanguages),
 		FiscalYearStartMonth:   s.FiscalYearStartMonth,
 		DeadWorkBannerHours:    s.DeadWorkBannerHours,
 		PaymentLongOverdueDays: new(s.PaymentLongOverdueDays),
-		ForecastForwardMeasure: crmcontracts.InstallationSettingsForecastForwardMeasure(
+		ForecastForwardMeasure: identityapi.InstallationSettingsForecastForwardMeasure(
 			s.ForecastForwardMeasure,
 		),
 		OauthAccessTokenTtlMinutes: s.OAuthAccessTokenTTLMinutes,
@@ -280,12 +280,12 @@ func (h installationSettingsHandlers) toContract(ctx context.Context, s identity
 		MaxUploadBytes:             h.maxUploadBytes,
 		MaxKnowledgeDocumentBytes:  &h.maxKnowledgeDocumentBytes,
 		SignInProviders:            h.signInProviders(s.EnabledOidcProviders),
-		Operations:                 crmcontracts.OperationSettings(s.Operations),
+		Operations:                 identityapi.OperationSettings(s.Operations),
 		AgentAllowances:            toAgentAllowances(s.AgentAllowances, s.AgentRoleAllowances, h.clock()),
 		Locks:                      loadedLocks(ctx, identity.Settings()),
 	}
-	dateFormat := crmcontracts.InstallationSettingsDateFormat(s.DateFormat)
-	timeFormat := crmcontracts.InstallationSettingsTimeFormat(s.TimeFormat)
+	dateFormat := identityapi.InstallationSettingsDateFormat(s.DateFormat)
+	timeFormat := identityapi.InstallationSettingsTimeFormat(s.TimeFormat)
 	out.DateFormat = &dateFormat
 	out.TimeFormat = &timeFormat
 	if reason := s.BaseCurrencyLock.Prose(); s.BaseCurrencyLocked && reason != "" {
@@ -297,9 +297,9 @@ func (h installationSettingsHandlers) toContract(ctx context.Context, s identity
 
 // toBaseCurrencyLock sends the facts the prose reason was worded from. An
 // absent base stays absent, not empty, so a client words that case without one.
-func toBaseCurrencyLock(lock currencylock.Lock) *crmcontracts.BaseCurrencyLock {
-	out := &crmcontracts.BaseCurrencyLock{
-		Reason: crmcontracts.BaseCurrencyLockReason(lock.Reason),
+func toBaseCurrencyLock(lock currencylock.Lock) *identityapi.BaseCurrencyLock {
+	out := &identityapi.BaseCurrencyLock{
+		Reason: identityapi.BaseCurrencyLockReason(lock.Reason),
 		Count:  lock.Count,
 	}
 	if lock.BaseCurrency != "" {
@@ -322,7 +322,7 @@ func toBaseCurrencyLock(lock currencylock.Lock) *crmcontracts.BaseCurrencyLock {
 // provider. That is the reading compose applies when it resolves the effective
 // set, and this screen has to apply it too or it would show an operator a
 // provider list their login page does not serve.
-func (h installationSettingsHandlers) signInProviders(chosen []string) []crmcontracts.SignInProvider {
+func (h installationSettingsHandlers) signInProviders(chosen []string) []identityapi.SignInProvider {
 	// The SAME resolver the login screen is served from, so this screen cannot
 	// answer a different question. Both encode one rule — configured ∩ chosen,
 	// with a nil choice meaning all — and spelling it twice is how a settings
@@ -332,9 +332,9 @@ func (h installationSettingsHandlers) signInProviders(chosen []string) []crmcont
 	for _, p := range offeredProviders(h.configuredProviders, chosen) {
 		offered[p.Key] = true
 	}
-	out := make([]crmcontracts.SignInProvider, 0, len(h.configuredProviders))
+	out := make([]identityapi.SignInProvider, 0, len(h.configuredProviders))
 	for _, p := range h.configuredProviders {
-		out = append(out, crmcontracts.SignInProvider{
+		out = append(out, identityapi.SignInProvider{
 			Enabled: offered[p.Key],
 			Key:     p.Key,
 			Label:   p.Label,
@@ -369,10 +369,10 @@ func enumText[T ~string](value *T) *string {
 	return &text
 }
 
-func memberLanguages(languages []string) *[]crmcontracts.InstallationSettingsMemberLanguages {
-	out := make([]crmcontracts.InstallationSettingsMemberLanguages, 0, len(languages))
+func memberLanguages(languages []string) *[]identityapi.InstallationSettingsMemberLanguages {
+	out := make([]identityapi.InstallationSettingsMemberLanguages, 0, len(languages))
 	for _, language := range languages {
-		out = append(out, crmcontracts.InstallationSettingsMemberLanguages(language))
+		out = append(out, identityapi.InstallationSettingsMemberLanguages(language))
 	}
 	return &out
 }

@@ -18,7 +18,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/memberhandoff"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -57,7 +58,7 @@ func TestPrivateProspectOwnerCanRepairAHandoffWithoutMemberAdministration(t *tes
 	server := Server{handoffHandlers: memberhandoff.NewHandlers(e.DB(), identity.RbacObjects{})}
 	read := func(ctx context.Context) *httptest.ResponseRecorder {
 		response := httptest.NewRecorder()
-		server.GetHandoffAssignee(response, httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil), crmcontracts.Id(handoff))
+		server.GetHandoffAssignee(response, httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil), commonapi.Id(handoff))
 		return response
 	}
 	if response := read(e.Admin()); response.Code != http.StatusNotFound {
@@ -67,7 +68,7 @@ func TestPrivateProspectOwnerCanRepairAHandoffWithoutMemberAdministration(t *tes
 	if response.Code != http.StatusOK {
 		t.Fatalf("owner read: %d %s", response.Code, response.Body.String())
 	}
-	var current crmcontracts.HandoffAssignee
+	var current leadsapi.HandoffAssignee
 	if err := json.Unmarshal(response.Body.Bytes(), &current); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +78,7 @@ func TestPrivateProspectOwnerCanRepairAHandoffWithoutMemberAdministration(t *tes
 	patch := func(receiver ids.UUID, version int64) *httptest.ResponseRecorder {
 		response := httptest.NewRecorder()
 		body := fmt.Sprintf(`{"assigned_to":%q,"version":%d}`, receiver.String(), version)
-		server.ReassignHandoff(response, httptest.NewRequestWithContext(ctx, http.MethodPatch, "/", strings.NewReader(body)), crmcontracts.Id(handoff))
+		server.ReassignHandoff(response, httptest.NewRequestWithContext(ctx, http.MethodPatch, "/", strings.NewReader(body)), commonapi.Id(handoff))
 		return response
 	}
 	if response := patch(e.Rep1, 1); response.Code != http.StatusUnprocessableEntity {

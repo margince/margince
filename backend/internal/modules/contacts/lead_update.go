@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,7 +24,7 @@ type UpdateLeadInput struct {
 	// Trail names what the audit trail calls this write; zero is an update.
 	Trail               storekit.AuditTrail
 	FullName            *string
-	Salutation          *crmcontracts.Salutation
+	Salutation          *commonapi.Salutation
 	Email               *string
 	Phone               *string
 	Title               *string
@@ -105,11 +106,11 @@ func (e *ScoreOverrideWithoutScoreError) FieldFault() (field, code, message stri
 	return leadScoreField, codeRequired, e.Error()
 }
 
-func (s *Store) UpdateLead(ctx context.Context, id ids.LeadID, in UpdateLeadInput) (crmcontracts.Lead, error) {
+func (s *Store) UpdateLead(ctx context.Context, id ids.LeadID, in UpdateLeadInput) (commonapi.Lead, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
-	var out crmcontracts.Lead
+	var out commonapi.Lead
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, "lead")
 		if err != nil {
@@ -192,7 +193,7 @@ func (s *Store) FillEmptyLeadFieldsTx(ctx context.Context, tx pgx.Tx, id ids.Lea
 
 // updateLeadInTx is the lead update on the caller's transaction, then the lead
 // as it now stands.
-func (s *Store) updateLeadInTx(ctx context.Context, tx pgx.Tx, id ids.LeadID, in UpdateLeadInput, active []fieldcatalog.Column) (crmcontracts.Lead, error) {
+func (s *Store) updateLeadInTx(ctx context.Context, tx pgx.Tx, id ids.LeadID, in UpdateLeadInput, active []fieldcatalog.Column) (commonapi.Lead, error) {
 	edit, err := s.lockAndWriteLeadInTx(ctx, tx, id, in, active)
 	if err != nil || !edit.changed {
 		return edit.current, err
@@ -207,8 +208,8 @@ func (s *Store) updateLeadInTx(ctx context.Context, tx pgx.Tx, id ids.LeadID, in
 //nolint:cyclop // one edit applies each optional field in turn, as writeContactInTx does.
 func (s *Store) writeLeadInTx(
 	ctx context.Context, tx pgx.Tx, lock storekit.RowLock, in UpdateLeadInput, active []fieldcatalog.Column,
-) (recordEdit[crmcontracts.Lead], error) {
-	var none recordEdit[crmcontracts.Lead]
+) (recordEdit[commonapi.Lead], error) {
+	var none recordEdit[commonapi.Lead]
 	id := ids.From[ids.LeadKind](lock.ID())
 	current, err := readLead(ctx, tx, id, storekit.LiveOnly, active)
 	if err != nil {
@@ -250,7 +251,7 @@ func (s *Store) writeLeadInTx(
 		return none, err
 	}
 	if p.Empty() {
-		return recordEdit[crmcontracts.Lead]{current: current}, nil
+		return recordEdit[commonapi.Lead]{current: current}, nil
 	}
 	rescore, err := stageLeadRescore(ctx, tx, id, current, p, resumeRecompute)
 	if err != nil {
@@ -266,7 +267,7 @@ func (s *Store) writeLeadInTx(
 	if err != nil {
 		return none, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventLeadUpdated{ChangedFields: p.After()}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventLeadUpdated{ChangedFields: p.After()}); err != nil {
 		return none, err
 	}
 	if err := s.reviewTouchedLeadIdentity(ctx, tx, id, p); err != nil {
@@ -275,14 +276,14 @@ func (s *Store) writeLeadInTx(
 	if err := recordRescoreHistory(ctx, tx, id, in, rescore); err != nil {
 		return none, err
 	}
-	return recordEdit[crmcontracts.Lead]{current: current, changed: true}, nil
+	return recordEdit[commonapi.Lead]{current: current, changed: true}, nil
 }
 
 // admitLeadReferences checks the project and origin a patch names, and
 // settles an importer's origin wording. A client-supplied reference to a
 // row-scoped record is a read of it. No same-company check: a lead's company is
 // an optional link a human confirms (Note PROJ-DDL-N-4).
-func admitLeadReferences(ctx context.Context, tx pgx.Tx, current crmcontracts.Lead, in UpdateLeadInput) (UpdateLeadInput, error) {
+func admitLeadReferences(ctx context.Context, tx pgx.Tx, current commonapi.Lead, in UpdateLeadInput) (UpdateLeadInput, error) {
 	if in.ProjectID != nil {
 		if err := auth.EnsureReferenceTarget(ctx, tx, "project_id", "project", in.ProjectID.UUID); err != nil {
 			return in, err
@@ -344,7 +345,7 @@ func recordRescoreHistory(
 	return nil
 }
 
-func stampStatusSetBy(ctx context.Context, p *storekit.Patch, current crmcontracts.Lead, in UpdateLeadInput) error {
+func stampStatusSetBy(ctx context.Context, p *storekit.Patch, current commonapi.Lead, in UpdateLeadInput) error {
 	if in.Status == nil || LeadStatus(*in.Status) == LeadStatus(current.Status) {
 		return nil
 	}
@@ -366,7 +367,7 @@ func statusSetByFor(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if actor.Type == principal.PrincipalSystem {
-		return string(crmcontracts.LeadStatusSetByLeadStatusSetBySystem), nil
+		return string(commonapi.LeadStatusSetByLeadStatusSetBySystem), nil
 	}
-	return string(crmcontracts.LeadStatusSetByLeadStatusSetByHuman), nil
+	return string(commonapi.LeadStatusSetByLeadStatusSetByHuman), nil
 }

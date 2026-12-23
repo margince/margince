@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -30,7 +30,7 @@ func TestCustomReportingRangeStopsAtTheEvaluationCutoff(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			selection := crmcontracts.ReportingSelection{Period: "custom", Interval: &crmcontracts.ReportingWindow{StartAt: start, EndAt: end}}
+			selection := commonapi.ReportingSelection{Period: "custom", Interval: &commonapi.ReportingWindow{StartAt: start, EndAt: end}}
 			got, err := Interval(selection, calendar, at)
 			if err != nil {
 				t.Fatal(err)
@@ -48,13 +48,13 @@ func TestCustomReportingRangeStopsAtTheEvaluationCutoff(t *testing.T) {
 func TestCustomReportingRangeValidatesTheRequestedSpanBeforeClamping(t *testing.T) {
 	at := time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC)
 	calendar := Calendar{Timezone: "UTC", FiscalStartMonth: 1}
-	for _, window := range []crmcontracts.ReportingWindow{
+	for _, window := range []commonapi.ReportingWindow{
 		{StartAt: at.Add(time.Hour), EndAt: at.Add(2 * time.Hour)},
 		{StartAt: at.AddDate(0, -1, 0), EndAt: at.AddDate(1, 0, 0)},
 		{StartAt: at.AddDate(0, -1, 0), EndAt: at.AddDate(0, 11, 0).Add(time.Nanosecond)},
 		{StartAt: at.AddDate(0, -1, 0), EndAt: at.AddDate(0, -2, 0)},
 	} {
-		if _, err := Interval(crmcontracts.ReportingSelection{Period: "custom", Interval: &window}, calendar, at); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		if _, err := Interval(commonapi.ReportingSelection{Period: "custom", Interval: &window}, calendar, at); !errors.Is(err, apperrors.ErrInvalidArgument) {
 			t.Fatalf("invalid range %+v returned %v", window, err)
 		}
 	}

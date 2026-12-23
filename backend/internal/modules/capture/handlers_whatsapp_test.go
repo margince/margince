@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/ratelimit/ratelimittest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -32,10 +32,10 @@ func (r *recordingWhatsAppReceiver) Challenge(_ context.Context, query url.Value
 	return query.Get("hub.challenge"), r.connection, r.challengeErr
 }
 
-func (r *recordingWhatsAppReceiver) Receive(_ context.Context, body []byte, signature string) (crmcontracts.WhatsAppWebhookReceipt, error) {
+func (r *recordingWhatsAppReceiver) Receive(_ context.Context, body []byte, signature string) (connectorsapi.WhatsAppWebhookReceipt, error) {
 	r.calls++
 	r.body, r.signature = body, signature
-	return crmcontracts.WhatsAppWebhookReceipt{Stored: 2, Skipped: 1}, r.receiveErr
+	return connectorsapi.WhatsAppWebhookReceipt{Stored: 2, Skipped: 1}, r.receiveErr
 }
 
 func serveWhatsApp(h WhatsAppEventHandlers, method, target, body, signature string) *httptest.ResponseRecorder {
@@ -45,7 +45,7 @@ func serveWhatsApp(h WhatsAppEventHandlers, method, target, body, signature stri
 	}
 	rec := httptest.NewRecorder()
 	if method == http.MethodGet {
-		h.VerifyWhatsAppWebhook(rec, req, crmcontracts.VerifyWhatsAppWebhookParams{})
+		h.VerifyWhatsAppWebhook(rec, req, connectorsapi.VerifyWhatsAppWebhookParams{})
 	} else {
 		h.ReceiveWhatsAppWebhook(rec, req)
 	}

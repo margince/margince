@@ -26,7 +26,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -38,7 +38,7 @@ func TestALoggedMeetingKeepsTheDurationItWasGiven(t *testing.T) {
 
 	const hour = 3600
 	subject, seconds := "Quarterly review", hour
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "meeting", Subject: &subject, Source: "manual", DurationSeconds: &seconds,
 	})
 	if err != nil {

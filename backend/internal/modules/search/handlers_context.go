@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -68,7 +69,7 @@ func anchorsContext(entityType string) bool {
 // existence-hiding posture as the sibling /history endpoint — never a
 // leak of another tenant's neighborhood.
 func (h Handlers) GetRecordContext(w http.ResponseWriter, r *http.Request,
-	entityType string, id crmcontracts.Id, params crmcontracts.GetRecordContextParams,
+	entityType string, id commonapi.Id, params searchapi.GetRecordContextParams,
 ) {
 	if !knownEntity(r.Context(), entityType) || !anchorsContext(entityType) {
 		httperr.Write(w, r, httperr.Validation("entity_type", "invalid_entity_type",
@@ -92,19 +93,19 @@ func (h Handlers) GetRecordContext(w http.ResponseWriter, r *http.Request,
 		return
 	}
 
-	resp := crmcontracts.ContextResponse{
-		Anchor: crmcontracts.ContextEntityRef{
-			Type: crmcontracts.ContextEntityRefType(assembled.Anchor.Type),
+	resp := searchapi.ContextResponse{
+		Anchor: searchapi.ContextEntityRef{
+			Type: searchapi.ContextEntityRefType(assembled.Anchor.Type),
 			Id:   openapi_types.UUID(assembled.Anchor.ID),
 		},
-		Sections: make([]crmcontracts.ContextSection, 0, len(assembled.Sections)),
+		Sections: make([]searchapi.ContextSection, 0, len(assembled.Sections)),
 	}
 	for _, section := range assembled.Sections {
-		items := make([]crmcontracts.ContextItem, 0, len(section.Items))
+		items := make([]searchapi.ContextItem, 0, len(section.Items))
 		for _, item := range section.Items {
 			items = append(items, contextItemWire(item))
 		}
-		resp.Sections = append(resp.Sections, crmcontracts.ContextSection{Name: section.Name, Items: items})
+		resp.Sections = append(resp.Sections, searchapi.ContextSection{Name: section.Name, Items: items})
 	}
 	httperr.WriteJSON(w, http.StatusOK, resp)
 }
@@ -113,10 +114,10 @@ func (h Handlers) GetRecordContext(w http.ResponseWriter, r *http.Request,
 // summary is omitted (not empty-stringed) when the graph walk had none,
 // and evidence is omitted rather than an empty array, matching the
 // contract's optional fields.
-func contextItemWire(item retrieval.Item) crmcontracts.ContextItem {
-	out := crmcontracts.ContextItem{
-		Ref: crmcontracts.ContextEntityRef{
-			Type: crmcontracts.ContextEntityRefType(item.Ref.Type),
+func contextItemWire(item retrieval.Item) searchapi.ContextItem {
+	out := searchapi.ContextItem{
+		Ref: searchapi.ContextEntityRef{
+			Type: searchapi.ContextEntityRefType(item.Ref.Type),
 			Id:   openapi_types.UUID(item.Ref.ID),
 		},
 	}
@@ -130,12 +131,12 @@ func contextItemWire(item retrieval.Item) crmcontracts.ContextItem {
 		out.OccurredAt = new(item.OccurredAt)
 	}
 	if item.DateOnly {
-		out.OccurredPrecision = new(crmcontracts.OccurredPrecisionOccurredPrecisionDay)
+		out.OccurredPrecision = new(commonapi.OccurredPrecisionOccurredPrecisionDay)
 	}
 	if len(item.Evidence) > 0 {
-		ev := make([]crmcontracts.ContextEvidence, 0, len(item.Evidence))
+		ev := make([]searchapi.ContextEvidence, 0, len(item.Evidence))
 		for _, e := range item.Evidence {
-			ev = append(ev, crmcontracts.ContextEvidence{Snippet: e.Snippet, Source: e.Source})
+			ev = append(ev, searchapi.ContextEvidence{Snippet: e.Snippet, Source: e.Source})
 		}
 		out.Evidence = &ev
 	}

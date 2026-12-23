@@ -15,7 +15,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,13 +24,13 @@ import (
 
 // MemberWorkInspection separates all dependencies from work the actor may inspect.
 type MemberWorkInspection struct {
-	Owned        crmcontracts.HandoverCounts
-	VisibleOwned crmcontracts.HandoverCounts
-	Transferable crmcontracts.HandoverCounts
+	Owned        identityapi.HandoverCounts
+	VisibleOwned identityapi.HandoverCounts
+	Transferable identityapi.HandoverCounts
 	Signals      int
-	Blockers     []crmcontracts.MemberRetirementBlocker
+	Blockers     []identityapi.MemberRetirementBlocker
 	// BlockingRecords names the records behind the blockers that are about records.
-	BlockingRecords []crmcontracts.MemberRetirementBlockingRecords
+	BlockingRecords []identityapi.MemberRetirementBlockingRecords
 	Stamp           string
 }
 
@@ -73,8 +74,8 @@ func readRetirementMember(ctx context.Context, tx pgx.Tx, id ids.UserID, lock bo
 }
 
 // PreviewMemberRetirement reads a dependency snapshot without taking mutation locks.
-func (s *Service) PreviewMemberRetirement(ctx context.Context, actor Identity, source ids.UserID, target *ids.UUID, merge bool) (crmcontracts.MemberRetirementPreview, error) {
-	var out crmcontracts.MemberRetirementPreview
+func (s *Service) PreviewMemberRetirement(ctx context.Context, actor Identity, source ids.UserID, target *ids.UUID, merge bool) (identityapi.MemberRetirementPreview, error) {
+	var out identityapi.MemberRetirementPreview
 	ctx, err := memberRetirementContext(ctx, actor)
 	if err != nil {
 		return out, err
@@ -92,12 +93,12 @@ func (s *Service) PreviewMemberRetirement(ctx context.Context, actor Identity, s
 
 type retirementPreviewOptions struct{ merge, lock bool }
 
-func (s *Service) retirementPreviewTx(ctx context.Context, tx pgx.Tx, actor Identity, source ids.UserID, target *ids.UUID, options retirementPreviewOptions) (crmcontracts.MemberRetirementPreview, error) {
+func (s *Service) retirementPreviewTx(ctx context.Context, tx pgx.Tx, actor Identity, source ids.UserID, target *ids.UUID, options retirementPreviewOptions) (identityapi.MemberRetirementPreview, error) {
 	merge, lock := options.merge, options.lock
 	if err := refuseAgentRetirementReach(ctx, tx, s.rbac, source, target); err != nil {
-		return crmcontracts.MemberRetirementPreview{}, err
+		return identityapi.MemberRetirementPreview{}, err
 	}
-	out := crmcontracts.MemberRetirementPreview{Blockers: []crmcontracts.MemberRetirementBlocker{}, Consequences: []crmcontracts.MemberRetirementConsequence{"source_signed_out", "original_attribution"}}
+	out := identityapi.MemberRetirementPreview{Blockers: []identityapi.MemberRetirementBlocker{}, Consequences: []identityapi.MemberRetirementConsequence{"source_signed_out", "original_attribution"}}
 	if merge {
 		out.Consequences = append(out.Consequences, "connectors_reconnect", "survivor_access")
 	} else {
@@ -140,7 +141,7 @@ func (s *Service) retirementPreviewTx(ctx context.Context, tx pgx.Tx, actor Iden
 		Actor, Source    ids.UUID
 		Target           *ids.UUID
 		Member, Survivor retirementMember
-		Preview          crmcontracts.MemberRetirementPreview
+		Preview          identityapi.MemberRetirementPreview
 		WorkStamp        string
 		Merge            bool
 	}{actor.UserID.UUID, source.UUID, target, member, survivor, out, workStamp, merge})
@@ -153,13 +154,13 @@ func (s *Service) retirementPreviewTx(ctx context.Context, tx pgx.Tx, actor Iden
 	// preview over either door must confirm the same removal.
 	records := work.BlockingRecords
 	if records == nil {
-		records = []crmcontracts.MemberRetirementBlockingRecords{}
+		records = []identityapi.MemberRetirementBlockingRecords{}
 	}
 	out.BlockingRecords = &records
 	return out, nil
 }
 
-func applyRetirementWork(out *crmcontracts.MemberRetirementPreview, work MemberWorkInspection, member retirementMember, actor Identity, target *ids.UUID, merge bool) {
+func applyRetirementWork(out *identityapi.MemberRetirementPreview, work MemberWorkInspection, member retirementMember, actor Identity, target *ids.UUID, merge bool) {
 	out.Owned, out.Blockers = work.VisibleOwned, work.Blockers
 	if merge {
 		out.Owned.Task = work.Owned.Task
@@ -188,13 +189,13 @@ func applyRetirementWork(out *crmcontracts.MemberRetirementPreview, work MemberW
 	}
 }
 
-func applyMergeEligibility(out *crmcontracts.MemberRetirementPreview, actor Identity, target *ids.UUID) {
+func applyMergeEligibility(out *identityapi.MemberRetirementPreview, actor Identity, target *ids.UUID) {
 	if target != nil && *target == actor.UserID.UUID {
 		out.Blockers = append(out.Blockers, "self_survivor")
 	}
 }
 
-func memberHasWork(c crmcontracts.HandoverCounts) bool {
+func memberHasWork(c identityapi.HandoverCounts) bool {
 	return MemberWorkCount(c) > 0
 }
 
@@ -325,7 +326,7 @@ func (s *Service) retireMemberTx(ctx context.Context, tx pgx.Tx, actor Identity,
 	return s.applyMemberRetirement(ctx, tx, actor, source, target, preview, before, merge)
 }
 
-func (s *Service) applyMemberRetirement(ctx context.Context, tx pgx.Tx, actor Identity, source ids.UserID, target *ids.UUID, preview crmcontracts.MemberRetirementPreview, before retirementMember, merge bool) error {
+func (s *Service) applyMemberRetirement(ctx context.Context, tx pgx.Tx, actor Identity, source ids.UserID, target *ids.UUID, preview identityapi.MemberRetirementPreview, before retirementMember, merge bool) error {
 	var confirmations []ids.UUID
 	if merge && target != nil && !before.Usage.unused() {
 		var err error
@@ -382,5 +383,5 @@ func recordMemberSurvivor(ctx context.Context, tx pgx.Tx, actor Identity, source
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, survivorAudit, target, crmcontracts.PublicEventUserUpdated{UserId: openapi_types.UUID(target), By: openapi_types.UUID(actor.UserID.UUID)})
+	return storekit.EmitEvent(ctx, tx, survivorAudit, target, eventsapi.PublicEventUserUpdated{UserId: openapi_types.UUID(target), By: openapi_types.UUID(actor.UserID.UUID)})
 }

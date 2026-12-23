@@ -17,7 +17,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/taskexplain"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -78,7 +79,7 @@ func TestATaskIsExplainedFromTheMailItCameFrom(t *testing.T) {
 		func() string { return "test" }, func() time.Time { return now }).WithEmailSummaries(activities.NewStore(e.DB()))
 	handlers := taskexplain.NewHandlers(svc)
 
-	var got crmcontracts.TaskExplanation
+	var got activitiesapi.TaskExplanation
 	for range 2 {
 		rec := httptest.NewRecorder()
 		handlers.GetTaskExplanation(rec, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(e.Admin()), task.Id)
@@ -98,7 +99,7 @@ func TestATaskIsExplainedFromTheMailItCameFrom(t *testing.T) {
 	if !strings.Contains(lane.saw, "rota export") {
 		t.Errorf("the request never showed the source mail's words: %s", lane.saw)
 	}
-	if got.GeneratedBy != crmcontracts.WrittenByModel || len(got.Sentences) != 1 || got.Sentences[0].Text != lane.text {
+	if got.GeneratedBy != commonapi.WrittenByModel || len(got.Sentences) != 1 || got.Sentences[0].Text != lane.text {
 		t.Fatalf("explanation = %+v, want the model's sentence", got)
 	}
 

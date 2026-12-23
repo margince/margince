@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -36,15 +36,15 @@ import (
 // route-in ranking.
 type RouteInEdge struct {
 	ContactID ids.ContactID
-	Contact   crmcontracts.SignalWarmContact
+	Contact   signalsapi.SignalWarmContact
 }
 
 // Warmth computes the warm/cold branch for a resolved signal.
-func (s *Store) Warmth(ctx context.Context, signalID ids.SignalID, now time.Time) (crmcontracts.SignalWarmth, error) {
+func (s *Store) Warmth(ctx context.Context, signalID ids.SignalID, now time.Time) (signalsapi.SignalWarmth, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionRead); err != nil {
-		return crmcontracts.SignalWarmth{}, err
+		return signalsapi.SignalWarmth{}, err
 	}
-	var sig crmcontracts.Signal
+	var sig signalsapi.Signal
 	var contacts []RouteInEdge
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureSignalVisible(ctx, tx, signalID.UUID); err != nil {
@@ -62,7 +62,7 @@ func (s *Store) Warmth(ctx context.Context, signalID ids.SignalID, now time.Time
 		return err
 	})
 	if err != nil {
-		return crmcontracts.SignalWarmth{}, err
+		return signalsapi.SignalWarmth{}, err
 	}
 
 	// Strength rides the injected §4 seam (B-E13.16) — outside the row
@@ -77,7 +77,7 @@ func (s *Store) Warmth(ctx context.Context, signalID ids.SignalID, now time.Time
 		case errors.Is(err, apperrors.ErrNotFound):
 			continue
 		case err != nil:
-			return crmcontracts.SignalWarmth{}, fmt.Errorf("relationship strength for contact: %w", err)
+			return signalsapi.SignalWarmth{}, fmt.Errorf("relationship strength for contact: %w", err)
 		}
 		measured[c.ContactID] = strength
 	}
@@ -88,19 +88,19 @@ func (s *Store) Warmth(ctx context.Context, signalID ids.SignalID, now time.Time
 	for i := range scored {
 		strength := measured[scored[i].ContactID]
 		scored[i].Contact.Strength = strength.Strength
-		scored[i].Contact.StrengthBucket = crmcontracts.SignalWarmContactStrengthBucket(strength.Bucket)
+		scored[i].Contact.StrengthBucket = signalsapi.SignalWarmContactStrengthBucket(strength.Bucket)
 	}
 
-	out := crmcontracts.SignalWarmth{
+	out := signalsapi.SignalWarmth{
 		SourceSignalId:    sig.Id,
 		ResolvedCompanyId: *sig.ResolvedCompanyId,
 		ContactIds:        []openapi_types.UUID{},
-		Contacts:          []crmcontracts.SignalWarmContact{},
+		Contacts:          []signalsapi.SignalWarmContact{},
 		Warm:              len(scored) > 0,
-		Routing:           crmcontracts.SignalWarmthRouting("cold_queue"),
+		Routing:           signalsapi.SignalWarmthRouting("cold_queue"),
 	}
 	if out.Warm {
-		out.Routing = crmcontracts.SignalWarmthRouting("warm_room")
+		out.Routing = signalsapi.SignalWarmthRouting("warm_room")
 	}
 	for _, c := range scored {
 		out.ContactIds = append(out.ContactIds, openapi_types.UUID(c.ContactID.UUID))
@@ -222,10 +222,10 @@ func RouteInEdges(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]Ro
 		}
 		byContact[contactID] = RouteInEdge{
 			ContactID: contactID,
-			Contact: crmcontracts.SignalWarmContact{
+			Contact: signalsapi.SignalWarmContact{
 				ContactId:        openapi_types.UUID(contactID.UUID),
 				FullName:         fullName,
-				RelationshipKind: crmcontracts.SignalWarmContactRelationshipKind(kind),
+				RelationshipKind: signalsapi.SignalWarmContactRelationshipKind(kind),
 				RelationshipRole: role,
 			},
 		}

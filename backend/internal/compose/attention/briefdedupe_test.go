@@ -17,17 +17,18 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func rankedBriefRow(itemID, dealID ids.UUID) ranked {
-	return ranked{item: crmcontracts.WorklistItem{
+	return ranked{item: briefapi.WorklistItem{
 		Id:       itemID.String(),
-		Source:   crmcontracts.WorklistItemSourceBriefItem,
-		Category: crmcontracts.WorklistItemCategoryDealsAtRisk,
-		Actions:  []crmcontracts.WorklistItemActions{"act", "set_aside", "dismiss"},
-		Subject: &crmcontracts.AttentionSubject{
+		Source:   briefapi.WorklistItemSourceBriefItem,
+		Category: briefapi.WorklistItemCategoryDealsAtRisk,
+		Actions:  []briefapi.WorklistItemActions{"act", "set_aside", "dismiss"},
+		Subject: &commonapi.AttentionSubject{
 			Type: subjectDeal, Id: openapi_types.UUID(dealID),
 		},
 	}}
@@ -35,13 +36,13 @@ func rankedBriefRow(itemID, dealID ids.UUID) ranked {
 
 func atRiskRow(dealID ids.UUID) ranked {
 	return ranked{
-		item: crmcontracts.WorklistItem{
+		item: briefapi.WorklistItem{
 			Id:       dealID.String(),
-			Source:   crmcontracts.WorklistItemSourceDealAtRisk,
-			Category: crmcontracts.WorklistItemCategoryDealsAtRisk,
+			Source:   briefapi.WorklistItemSourceDealAtRisk,
+			Category: briefapi.WorklistItemCategoryDealsAtRisk,
 			Level:    3,
-			Actions:  []crmcontracts.WorklistItemActions{"open"},
-			Subject: &crmcontracts.AttentionSubject{
+			Actions:  []briefapi.WorklistItemActions{"open"},
+			Subject: &commonapi.AttentionSubject{
 				Type: subjectDeal, Id: openapi_types.UUID(dealID),
 			},
 		},
@@ -59,7 +60,7 @@ func TestADealSurfacedByTheNightIsOneRowNotTwo(t *testing.T) {
 	if len(kept) != 1 {
 		t.Fatalf("kept %d rows, want the one at-risk row", len(kept))
 	}
-	if kept[0].item.Source != crmcontracts.WorklistItemSourceDealAtRisk {
+	if kept[0].item.Source != briefapi.WorklistItemSourceDealAtRisk {
 		t.Errorf("the surviving row is %q — the at-risk row carries the day's figures "+
 			"and is the one that must survive", kept[0].item.Source)
 	}
@@ -87,11 +88,11 @@ func TestTheFoldedRowCarriesTheBriefsOwnDecliningVerbs(t *testing.T) {
 
 	kept := foldBriefIntoRisk([]ranked{atRiskRow(deal), rankedBriefRow(briefItem, deal)})
 
-	want := []crmcontracts.WorklistItemBriefActions{"set_aside", "dismiss"}
+	want := []briefapi.WorklistItemBriefActions{"set_aside", "dismiss"}
 	if got := kept[0].item.BriefActions; got == nil || !slices.Equal(*got, want) {
 		t.Errorf("brief_actions = %v, want %v copied from the brief entry", got, want)
 	}
-	if !slices.Equal(kept[0].item.Actions, []crmcontracts.WorklistItemActions{"open"}) {
+	if !slices.Equal(kept[0].item.Actions, []briefapi.WorklistItemActions{"open"}) {
 		t.Errorf("the row's own actions became %v: the brief's verbs belong in brief_actions", kept[0].item.Actions)
 	}
 }
@@ -104,14 +105,14 @@ func TestABriefEntryFoldsOnlyIntoTheReadersOwnQueue(t *testing.T) {
 	deal, briefItem := ids.NewV7(), ids.NewV7()
 	risk := item(deal.String(), "deal_at_risk", withDeal(90_000_00), withDealSubject(deal))
 	risk.Deal.OwnerId = uuidPtr(colleague)
-	risk.Actions = []crmcontracts.AttentionItemActions{"open"}
+	risk.Actions = []briefapi.AttentionItemActions{"open"}
 	withDue(rankInstant)(&risk)
 	night := item(briefItem.String(), "brief_item", withCurrentIntervention(), withDealSubject(deal))
-	night.Actions = []crmcontracts.AttentionItemActions{"act", "set_aside", "dismiss"}
-	day := crmcontracts.Attention{
-		AsOf: rankInstant, AtRisk: lane(risk), ThisMorning: []crmcontracts.AttentionItem{night},
+	night.Actions = []briefapi.AttentionItemActions{"act", "set_aside", "dismiss"}
+	day := briefapi.Attention{
+		AsOf: rankInstant, AtRisk: lane(risk), ThisMorning: []briefapi.AttentionItem{night},
 	}
-	carriers := func(page crmcontracts.Worklist) (n int) {
+	carriers := func(page briefapi.Worklist) (n int) {
 		for _, row := range page.Queue {
 			if row.BriefItemId != nil || row.BriefActions != nil {
 				n++
@@ -160,7 +161,7 @@ func TestADealOnlyTheNightFoundKeepsItsRow(t *testing.T) {
 	if len(kept) != 1 {
 		t.Fatalf("kept %d rows, want the brief's own row", len(kept))
 	}
-	if kept[0].item.Source != crmcontracts.WorklistItemSourceBriefItem {
+	if kept[0].item.Source != briefapi.WorklistItemSourceBriefItem {
 		t.Error("a deal only the night found lost its row")
 	}
 }
@@ -370,7 +371,7 @@ func TestTheOpportunityStepExplainsItselfWithBothScores(t *testing.T) {
 	if above == nil {
 		t.Fatal("the top row explains nothing")
 	}
-	if above.Comparator != crmcontracts.WorklistComparisonComparatorOpportunity {
+	if above.Comparator != briefapi.WorklistComparisonComparatorOpportunity {
 		t.Fatalf("comparator = %q, want opportunity", above.Comparator)
 	}
 	if above.Mine == nil || above.Mine.Score == nil || above.Theirs == nil || above.Theirs.Score == nil {
@@ -436,7 +437,7 @@ func TestSeveralFoldedRowsAheadOfASurvivorStillLandOnIt(t *testing.T) {
 	}
 	var survivor *ranked
 	for at := range kept {
-		if kept[at].item.Source == crmcontracts.WorklistItemSourceDealAtRisk {
+		if kept[at].item.Source == briefapi.WorklistItemSourceDealAtRisk {
 			survivor = &kept[at]
 		}
 	}
@@ -485,13 +486,13 @@ func TestTheBriefsVerbsSurviveTheRowTheyWereAttachedTo(t *testing.T) {
 
 // waitingRowAbout is the customer_waiting row that absorbs a deal's at-risk row.
 func waitingRowAbout(dealID ids.UUID) ranked {
-	return ranked{item: crmcontracts.WorklistItem{
+	return ranked{item: briefapi.WorklistItem{
 		Id:       ids.NewV7().String(),
 		Source:   sourceWaiting,
-		Category: crmcontracts.WorklistItemCategoryCustomerWaiting,
+		Category: briefapi.WorklistItemCategoryCustomerWaiting,
 		Level:    1,
-		Actions:  []crmcontracts.WorklistItemActions{"open"},
-		Subject: &crmcontracts.AttentionSubject{
+		Actions:  []briefapi.WorklistItemActions{"open"},
+		Subject: &commonapi.AttentionSubject{
 			Type: subjectDeal, Id: openapi_types.UUID(dealID),
 		},
 	}}

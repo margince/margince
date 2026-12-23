@@ -18,7 +18,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -28,29 +29,29 @@ import (
 var whenStaged = time.Date(2026, time.March, 4, 7, 30, 0, 0, time.UTC)
 
 type stubDecisions struct {
-	approvals []crmcontracts.Approval
+	approvals []commonapi.Approval
 	err       error
 }
 
 func (s stubDecisions) PendingApprovals(
 	context.Context, int,
-) ([]crmcontracts.Approval, error) {
+) ([]commonapi.Approval, error) {
 	return s.approvals, s.err
 }
 
-func stagedApproval(kind string) crmcontracts.Approval {
-	return crmcontracts.Approval{
+func stagedApproval(kind string) commonapi.Approval {
+	return commonapi.Approval{
 		Id:         openapi_types.UUID(ids.NewV7()),
 		CreatedAt:  whenStaged,
 		Kind:       kind,
 		ProposedBy: "agent:overnight",
-		Status:     crmcontracts.ApprovalStatus("pending"),
+		Status:     commonapi.ApprovalStatus("pending"),
 	}
 }
 
 func decisionsWaiting(
-	t *testing.T, approvals ...crmcontracts.Approval,
-) []crmcontracts.MagicLine {
+	t *testing.T, approvals ...commonapi.Approval,
+) []commonapi.MagicLine {
 	t.Helper()
 	service := NewService(nil, nil, nil).WithPendingDecisions(stubDecisions{approvals: approvals})
 	lines, refused, err := service.needsYou(context.Background(), 10)
@@ -87,7 +88,7 @@ func TestADecisionWaitingCarriesTheKindItAsksAbout(t *testing.T) {
 			if lines[0].Summary.Values == nil || (*lines[0].Summary.Values)["kind"] != kind {
 				t.Errorf("summary values = %v, want the kind named", lines[0].Summary.Values)
 			}
-			if lines[0].Lane != crmcontracts.MagicLineLaneMagicLaneNeedsYou {
+			if lines[0].Lane != commonapi.MagicLineLaneMagicLaneNeedsYou {
 				t.Errorf("lane = %q, want needs_you", lines[0].Lane)
 			}
 			if !lines[0].OccurredAt.Equal(whenStaged) {
@@ -132,7 +133,7 @@ func TestAWithheldQueueIsNamedRatherThanEmpty(t *testing.T) {
 	if refused.Source != sourceStagedApproval {
 		t.Errorf("source = %q, want %q", refused.Source, sourceStagedApproval)
 	}
-	if refused.Reason != crmcontracts.WorklistSourceUnavailableReasonWithheld {
+	if refused.Reason != briefapi.WorklistSourceUnavailableReasonWithheld {
 		t.Errorf("reason = %q, want withheld", refused.Reason)
 	}
 	if len(lines) != 0 {
@@ -161,13 +162,13 @@ func TestAnUnwiredApprovalSeamDrawsAnEmptyLane(t *testing.T) {
 func TestAMachineProposerIsNamedAsWhatItIs(t *testing.T) {
 	cases := []struct {
 		proposedBy string
-		wantType   crmcontracts.MagicActorType
+		wantType   commonapi.MagicActorType
 		wantID     string
 	}{
-		{"connector:gmail", crmcontracts.MagicActorTypeMagicActorConnector, "gmail"},
-		{"agent:overnight", crmcontracts.MagicActorTypeMagicActorAgent, "overnight"},
-		{"system:retention", crmcontracts.MagicActorTypeMagicActorSystem, "retention"},
-		{"system", crmcontracts.MagicActorTypeMagicActorSystem, "system"},
+		{"connector:gmail", commonapi.MagicActorTypeMagicActorConnector, "gmail"},
+		{"agent:overnight", commonapi.MagicActorTypeMagicActorAgent, "overnight"},
+		{"system:retention", commonapi.MagicActorTypeMagicActorSystem, "retention"},
+		{"system", commonapi.MagicActorTypeMagicActorSystem, "system"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.proposedBy, func(t *testing.T) {
@@ -209,10 +210,10 @@ func TestARequestAHumanMadeIsNotTheMachinerysWork(t *testing.T) {
 // count a dead proposal in the reader's total and send them to a decision the
 // write refuses.
 func TestAProposalThatRanOutOfTimeIsNotWaitingOnAnybody(t *testing.T) {
-	for _, status := range []crmcontracts.ApprovalStatus{
-		crmcontracts.ApprovalStatusExpired,
-		crmcontracts.ApprovalStatusApproved,
-		crmcontracts.ApprovalStatusRejected,
+	for _, status := range []commonapi.ApprovalStatus{
+		commonapi.ApprovalStatusExpired,
+		commonapi.ApprovalStatusApproved,
+		commonapi.ApprovalStatusRejected,
 	} {
 		t.Run(string(status), func(t *testing.T) {
 			approval := stagedApproval("overnight")
@@ -243,14 +244,14 @@ func TestAProposalStagedUnderARepsAuthoritySaysWhose(t *testing.T) {
 // a proposal with no target names no record at all.
 func TestAProposalWithNoTargetNamesNoRecord(t *testing.T) {
 	targetType := "deal"
-	cases := map[string]crmcontracts.Approval{
+	cases := map[string]commonapi.Approval{
 		"neither half": stagedApproval("promote_lead"),
-		"a type with no id": func() crmcontracts.Approval {
+		"a type with no id": func() commonapi.Approval {
 			a := stagedApproval("promote_lead")
 			a.TargetEntityType = &targetType
 			return a
 		}(),
-		"an id with no type": func() crmcontracts.Approval {
+		"an id with no type": func() commonapi.Approval {
 			a := stagedApproval("promote_lead")
 			id := openapi_types.UUID(ids.NewV7())
 			a.TargetEntityId = &id
@@ -461,14 +462,14 @@ func TestNeedsYouCarriesTheOwningDecisionPreviewWithoutRebuildingIt(t *testing.T
 			approval := stagedApproval("advance_deal")
 			approval.Summary = new("Advance Harbor renewal to Won")
 			approval.TargetLabel = new("Harbor renewal")
-			approval.Preview = &crmcontracts.ApprovalPreview{
+			approval.Preview = &commonapi.ApprovalPreview{
 				Version: 2, State: state, ReviewerReason: "requested_decider",
-				Changes:  []crmcontracts.ApprovalPreviewChange{},
-				Evidence: new([]crmcontracts.ApprovalEvidence{}),
+				Changes:  []commonapi.ApprovalPreviewChange{},
+				Evidence: new([]commonapi.ApprovalEvidence{}),
 			}
 			if state == "ready" {
-				approval.Preview.Changes = []crmcontracts.ApprovalPreviewChange{{Field: "status", Before: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "open"}, After: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "won"}}}
-				approval.Preview.Details = new([]crmcontracts.ApprovalPreviewDetail{{Field: "amount_minor", Value: crmcontracts.ApprovalPreviewValue{Kind: "money", Text: "12500000", Currency: new("EUR")}}})
+				approval.Preview.Changes = []commonapi.ApprovalPreviewChange{{Field: "status", Before: commonapi.ApprovalPreviewValue{Kind: "text", Text: "open"}, After: commonapi.ApprovalPreviewValue{Kind: "text", Text: "won"}}}
+				approval.Preview.Details = new([]commonapi.ApprovalPreviewDetail{{Field: "amount_minor", Value: commonapi.ApprovalPreviewValue{Kind: "money", Text: "12500000", Currency: new("EUR")}}})
 			}
 			lines := decisionsWaiting(t, approval)
 			if len(lines) != 1 || lines[0].ApprovalKind == nil || *lines[0].ApprovalKind != approval.Kind || lines[0].ApprovalPreview != approval.Preview {

@@ -21,7 +21,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
@@ -48,11 +49,11 @@ func (e *OfferNotSentError) FieldFault() (field, code, message string) {
 // when the daily rate is missing — never rate=1, RT-PR-C2), captures the
 // buyer/issuer snapshots and emits offer.sent. An empty offer has
 // nothing to send and is refused.
-func (s *Store) SendOffer(ctx context.Context, id ids.OfferID, ifVersion *int64) (crmcontracts.Offer, error) {
+func (s *Store) SendOffer(ctx context.Context, id ids.OfferID, ifVersion *int64) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		current, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
 		if err != nil {
@@ -152,8 +153,8 @@ func (s *Store) SendOffer(ctx context.Context, id ids.OfferID, ifVersion *int64)
 // maps SendOffer's local values onto the published schema, so a future
 // field rename shows up here (and at its call site) rather than at a
 // map literal that drifts silently from the schema.
-func offerSentPayload(current crmcontracts.Offer, rate string) crmcontracts.PublicEventOfferSent {
-	return crmcontracts.PublicEventOfferSent{
+func offerSentPayload(current offersapi.Offer, rate string) eventsapi.PublicEventOfferSent {
+	return eventsapi.PublicEventOfferSent{
 		OfferId:      current.Id,
 		DealId:       current.DealId,
 		Revision:     current.Revision,
@@ -166,8 +167,8 @@ func offerSentPayload(current crmcontracts.Offer, rate string) crmcontracts.Publ
 
 // offerAcceptedPayload builds the offer.accepted wire payload; the amount
 // travels with its currency so a receiver can print it.
-func offerAcceptedPayload(current crmcontracts.Offer) crmcontracts.PublicEventOfferAccepted {
-	return crmcontracts.PublicEventOfferAccepted{
+func offerAcceptedPayload(current offersapi.Offer) eventsapi.PublicEventOfferAccepted {
+	return eventsapi.PublicEventOfferAccepted{
 		OfferId: current.Id, DealId: current.DealId, Revision: current.Revision,
 		GrossMinor: current.GrossMinor, Currency: &current.Currency,
 	}
@@ -178,20 +179,20 @@ func offerAcceptedPayload(current crmcontracts.Offer) crmcontracts.PublicEventOf
 // The deal's change has one audit row, and the paired deal.updated event rides
 // the same correlation (P12). Accepting re-prices the deal, so the caller
 // needs the deal update grant as well as the offer's.
-func (s *Store) AcceptOffer(ctx context.Context, id ids.OfferID, ifVersion *int64) (crmcontracts.Offer, error) {
+func (s *Store) AcceptOffer(ctx context.Context, id ids.OfferID, ifVersion *int64) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		current, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
 		if err != nil {
 			return err
 		}
-		if current.Status != crmcontracts.OfferStatusSent {
+		if current.Status != offersapi.OfferStatusSent {
 			return &OfferNotSentError{Status: string(current.Status)}
 		}
 		if err := s.refuseLapsedOffer(ctx, tx, current); err != nil {
@@ -259,17 +260,17 @@ func acceptedOfferImage(acceptedAt time.Time, dealChanged map[string]any) map[st
 
 // RejectOffer runs sent → rejected. The optional reason rides the event
 // and the audit trail; the row itself only records the state.
-func (s *Store) RejectOffer(ctx context.Context, id ids.OfferID, reason *string, ifVersion *int64) (crmcontracts.Offer, error) {
+func (s *Store) RejectOffer(ctx context.Context, id ids.OfferID, reason *string, ifVersion *int64) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		current, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
 		if err != nil {
 			return err
 		}
-		if current.Status != crmcontracts.OfferStatusSent {
+		if current.Status != offersapi.OfferStatusSent {
 			return &OfferNotSentError{Status: string(current.Status)}
 		}
 
@@ -286,7 +287,7 @@ func (s *Store) RejectOffer(ctx context.Context, id ids.OfferID, reason *string,
 		if err != nil {
 			return fmt.Errorf("audit offer reject: %w", err)
 		}
-		payload := crmcontracts.PublicEventOfferRejected{
+		payload := eventsapi.PublicEventOfferRejected{
 			OfferId: current.Id, DealId: current.DealId, Revision: current.Revision,
 		}
 		if reason != nil {
@@ -308,19 +309,19 @@ func (s *Store) RejectOffer(ctx context.Context, id ids.OfferID, reason *string,
 // superseded. A sent offer is never mutated in place (B-E03.19); the
 // produced draft is a reversible internal write (🟢) that still cannot
 // leave without the send gate.
-func (s *Store) RegenerateOffer(ctx context.Context, id ids.OfferID) (crmcontracts.Offer, error) {
+func (s *Store) RegenerateOffer(ctx context.Context, id ids.OfferID) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionCreate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		wsID, err := storekit.Workspace(ctx, tx)
 		if err != nil {
@@ -330,7 +331,7 @@ func (s *Store) RegenerateOffer(ctx context.Context, id ids.OfferID) (crmcontrac
 		if err != nil {
 			return err
 		}
-		if current.Status != crmcontracts.OfferStatusSent {
+		if current.Status != offersapi.OfferStatusSent {
 			return &OfferNotSentError{Status: string(current.Status)}
 		}
 
@@ -362,13 +363,13 @@ func (s *Store) RegenerateOffer(ctx context.Context, id ids.OfferID) (crmcontrac
 		if err != nil {
 			return fmt.Errorf("audit offer regenerate: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventOfferSuperseded{
+		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventOfferSuperseded{
 			OfferId: current.Id, DealId: current.DealId,
 			FromRevision: current.Revision, ToRevision: nextRevision,
 		}); err != nil {
 			return fmt.Errorf("emit offer.superseded: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, newID.UUID, crmcontracts.PublicEventOfferCreated{
+		if err := storekit.EmitEvent(ctx, tx, auditID, newID.UUID, eventsapi.PublicEventOfferCreated{
 			OfferId: openapi_types.UUID(newID.UUID), DealId: current.DealId, Revision: nextRevision,
 			Currency: current.Currency, Source: current.Source, CapturedBy: by,
 		}); err != nil {

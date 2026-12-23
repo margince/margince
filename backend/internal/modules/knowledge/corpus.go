@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -101,28 +101,28 @@ type NewCorpus struct {
 }
 
 // CreateCorpus defines a corpus and returns it with its (empty) coverage.
-func (s *Store) CreateCorpus(ctx context.Context, in NewCorpus) (crmcontracts.KnowledgeCorpus, error) {
+func (s *Store) CreateCorpus(ctx context.Context, in NewCorpus) (knowledgeapi.KnowledgeCorpus, error) {
 	if err := auth.Require(ctx, "knowledge_corpus", principal.ActionCreate); err != nil {
-		return crmcontracts.KnowledgeCorpus{}, err
+		return knowledgeapi.KnowledgeCorpus{}, err
 	}
 	name, err := requireCorpusText("name", in.Name, maxCorpusName)
 	if err != nil {
-		return crmcontracts.KnowledgeCorpus{}, err
+		return knowledgeapi.KnowledgeCorpus{}, err
 	}
 	in.Name = name
 	if in.TopicStatement, err = requireCorpusText("topic_statement", in.TopicStatement, maxCorpusTopic); err != nil {
-		return crmcontracts.KnowledgeCorpus{}, err
+		return knowledgeapi.KnowledgeCorpus{}, err
 	}
 	if in.Description != nil {
 		if err := httperr.RequireWithin("description", *in.Description, maxCorpusDescription); err != nil {
-			return crmcontracts.KnowledgeCorpus{}, err
+			return knowledgeapi.KnowledgeCorpus{}, err
 		}
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.KnowledgeCorpus{}, err
+		return knowledgeapi.KnowledgeCorpus{}, err
 	}
-	var out crmcontracts.KnowledgeCorpus
+	var out knowledgeapi.KnowledgeCorpus
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		id := ids.NewV7()
 		if in.DefaultAsk {
@@ -166,23 +166,23 @@ type UpdateCorpus struct {
 // EditCorpus applies the sparse patch. Raising default_ask takes the flag from
 // whichever corpus held it, in this transaction, so the partial unique index is
 // never the thing that reports the collision.
-func (s *Store) EditCorpus(ctx context.Context, id ids.UUID, in UpdateCorpus) (crmcontracts.KnowledgeCorpus, error) {
+func (s *Store) EditCorpus(ctx context.Context, id ids.UUID, in UpdateCorpus) (knowledgeapi.KnowledgeCorpus, error) {
 	if err := auth.Require(ctx, "knowledge_corpus", principal.ActionUpdate); err != nil {
-		return crmcontracts.KnowledgeCorpus{}, err
+		return knowledgeapi.KnowledgeCorpus{}, err
 	}
 	if in.TopicStatement != nil {
 		topic, err := requireCorpusText("topic_statement", *in.TopicStatement, maxCorpusTopic)
 		if err != nil {
-			return crmcontracts.KnowledgeCorpus{}, err
+			return knowledgeapi.KnowledgeCorpus{}, err
 		}
 		in.TopicStatement = &topic
 	}
 	if in.Description != nil {
 		if err := httperr.RequireWithin("description", *in.Description, maxCorpusDescription); err != nil {
-			return crmcontracts.KnowledgeCorpus{}, err
+			return knowledgeapi.KnowledgeCorpus{}, err
 		}
 	}
-	var out crmcontracts.KnowledgeCorpus
+	var out knowledgeapi.KnowledgeCorpus
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.RefuseArchived(ctx, tx, "knowledge_corpus", id); err != nil {
 			return err
@@ -231,7 +231,7 @@ func (s *Store) EditCorpus(ctx context.Context, id ids.UUID, in UpdateCorpus) (c
 
 // buildCorpusPatch folds the sparse edit into a patch carrying each set
 // field's before/after image.
-func buildCorpusPatch(current crmcontracts.KnowledgeCorpus, override *float64, in UpdateCorpus) *storekit.Patch {
+func buildCorpusPatch(current knowledgeapi.KnowledgeCorpus, override *float64, in UpdateCorpus) *storekit.Patch {
 	p := storekit.NewPatch()
 	if in.Name != nil {
 		p.Set("name", current.Name, *in.Name)
@@ -359,11 +359,11 @@ func (s *Store) ArchiveCorpus(ctx context.Context, id ids.UUID) error {
 }
 
 // ReadCorpus resolves one corpus and its coverage.
-func (s *Store) ReadCorpus(ctx context.Context, id ids.UUID) (crmcontracts.KnowledgeCorpus, error) {
+func (s *Store) ReadCorpus(ctx context.Context, id ids.UUID) (knowledgeapi.KnowledgeCorpus, error) {
 	if err := auth.Require(ctx, "knowledge_corpus", principal.ActionRead); err != nil {
-		return crmcontracts.KnowledgeCorpus{}, err
+		return knowledgeapi.KnowledgeCorpus{}, err
 	}
-	var out crmcontracts.KnowledgeCorpus
+	var out knowledgeapi.KnowledgeCorpus
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		row, err := readCorpus(ctx, tx, id, storekit.LiveOnly)
 		out = row.wire(s.embedIdentity())
@@ -378,7 +378,7 @@ func (s *Store) ReadCorpus(ctx context.Context, id ids.UUID) (crmcontracts.Knowl
 // No cursor: a workspace defines corpora by hand, in ones and twos, and the
 // screen shows all of them. A page envelope here would be a contract promise
 // with no producer behind it.
-func (s *Store) ListCorpora(ctx context.Context, archived storekit.ArchivedFilter) ([]crmcontracts.KnowledgeCorpus, error) {
+func (s *Store) ListCorpora(ctx context.Context, archived storekit.ArchivedFilter) ([]knowledgeapi.KnowledgeCorpus, error) {
 	if err := auth.Require(ctx, "knowledge_corpus", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -389,7 +389,7 @@ func (s *Store) ListCorpora(ctx context.Context, archived storekit.ArchivedFilte
 			return nil, err
 		}
 	}
-	out := []crmcontracts.KnowledgeCorpus{}
+	out := []knowledgeapi.KnowledgeCorpus{}
 	identity := s.embedIdentity()
 	live := ` WHERE archived_at IS NULL`
 	if archived == storekit.IncludeArchived {
@@ -429,7 +429,7 @@ var corpusColumns = `c.id, c.name, c.description, c.topic_statement, c.min_simil
 // archived_at and the archive path needs to know — an already-archived corpus
 // is a no-op, not a second audit row.
 type corpusRow struct {
-	corpus     crmcontracts.KnowledgeCorpus
+	corpus     knowledgeapi.KnowledgeCorpus
 	archivedAt *time.Time
 	// override is the stored min_similarity: nil takes the binding's floor.
 	override *float64
@@ -438,7 +438,7 @@ type corpusRow struct {
 
 // wire resolves the floor and the embed state in force under the binding
 // named by identity.
-func (r corpusRow) wire(identity string) crmcontracts.KnowledgeCorpus {
+func (r corpusRow) wire(identity string) knowledgeapi.KnowledgeCorpus {
 	out := r.corpus
 	out.MinSimilarity = EffectiveFloor(r.override, identity)
 	overridden := r.override != nil

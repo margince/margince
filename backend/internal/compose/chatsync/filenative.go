@@ -10,7 +10,7 @@ import (
 	"errors"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
@@ -25,35 +25,35 @@ const (
 	messageKind  = "message"
 )
 
-func (f *Filer) fileNativeMessage(ctx context.Context, session chatlinks.Session, link chatlinks.Link, reader chatwire.RootReader, reference string, wholeThread bool) (crmcontracts.Activity, error) {
+func (f *Filer) fileNativeMessage(ctx context.Context, session chatlinks.Session, link chatlinks.Link, reader chatwire.RootReader, reference string, wholeThread bool) (commonapi.Activity, error) {
 	location, err := locateNativeMessage(ctx, session.Chat, link, reference)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	original, err := readNativeThread(ctx, reader, link.ChannelSlug, location.Root)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	digest, err := nativeContentDigest(original)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	messages, err := chosenNativeMessages(original, location, wholeThread)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	reply, err := f.summariseChosen(ctx, link, messages)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := recheckNativeThread(ctx, reader, link.ChannelSlug, location.Root, digest); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	selected := location.Message
 	if f.Reauthorize != nil {
 		ctx, err = f.Reauthorize(ctx)
 		if err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	mode := messageKind

@@ -9,12 +9,12 @@ import (
 	"slices"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func metricFacts(facts []reporting.Fact, metric crmcontracts.ReportingMetricID, contextID string) []reporting.Fact {
+func metricFacts(facts []reporting.Fact, metric commonapi.ReportingMetricID, contextID string) []reporting.Fact {
 	out := []reporting.Fact{}
 	for _, fact := range facts {
 		if fact.Metric == metric && fact.ContextID == contextID {
@@ -49,12 +49,12 @@ func metricSum(facts []reporting.Fact) (*float64, int64, bool) {
 	return &sum, priced, true
 }
 
-func projectReportingMetric(def crmcontracts.ReportingMetricDefinition, frame crmcontracts.ReportingContext, facts []reporting.Fact, coverage crmcontracts.ReportingCoverage) crmcontracts.ReportingMetric {
+func projectReportingMetric(def commonapi.ReportingMetricDefinition, frame commonapi.ReportingContext, facts []reporting.Fact, coverage commonapi.ReportingCoverage) commonapi.ReportingMetric {
 	contextID := reportingInterval
 	if def.TemporalBasis == reportingStateAt {
 		contextID = reportingState
 	}
-	out := crmcontracts.ReportingMetric{Id: def.Id, Version: def.Version, Unit: def.Unit, Coverage: coverage, Evidence: crmcontracts.ReportingEvidenceRef{Metric: def.Id, ContextId: contextID}}
+	out := commonapi.ReportingMetric{Id: def.Id, Version: def.Version, Unit: def.Unit, Coverage: coverage, Evidence: commonapi.ReportingEvidenceRef{Metric: def.Id, ContextId: contextID}}
 	if out.Unit == reportingMoney {
 		out.Unit = frame.Currency
 	}
@@ -114,7 +114,7 @@ func projectReportingMetric(def crmcontracts.ReportingMetricDefinition, frame cr
 	return out
 }
 
-func projectClosedRate(out *crmcontracts.ReportingMetric, facts []reporting.Fact) {
+func projectClosedRate(out *commonapi.ReportingMetric, facts []reporting.Fact) {
 	if len(facts) < analyticsquery.PercentileSampleFloor || out.Coverage.Withheld {
 		out.Value = nil
 		out.Coverage.Status = reportingInsufficientSample
@@ -135,7 +135,7 @@ func projectClosedRate(out *crmcontracts.ReportingMetric, facts []reporting.Fact
 
 // projectShare reports a count with the population it was counted from. The
 // value is how many facts qualify, and the denominator is every fact read.
-func projectShare(out *crmcontracts.ReportingMetric, facts []reporting.Fact, qualifies func(reporting.Fact) bool) {
+func projectShare(out *commonapi.ReportingMetric, facts []reporting.Fact, qualifies func(reporting.Fact) bool) {
 	qualifying := 0.0
 	for _, fact := range facts {
 		if qualifies(fact) {
@@ -167,7 +167,7 @@ func metricPercentile(facts []reporting.Fact, fraction float64) *float64 {
 func projectReportingCharts(out *reporting.Evaluation) {
 	for _, block := range out.Result.Selection.Blocks {
 		for _, metric := range out.Result.Metrics {
-			if block == reportingOwnerAttainment && metric.Id != reportingBookingsWon && slices.Contains(out.Result.Selection.Metrics, crmcontracts.ReportingMetricID(reportingBookingsWon)) {
+			if block == reportingOwnerAttainment && metric.Id != reportingBookingsWon && slices.Contains(out.Result.Selection.Metrics, commonapi.ReportingMetricID(reportingBookingsWon)) {
 				continue
 			}
 			spec := slices.IndexFunc(reportingMetrics, func(spec metricSpec) bool {
@@ -176,8 +176,8 @@ func projectReportingCharts(out *reporting.Evaluation) {
 			if spec < 0 || block == reportingMetricReading {
 				continue
 			}
-			chart := crmcontracts.ReportingChart{Kind: block, Metric: metric.Id, Unit: metric.Unit, Coverage: metric.Coverage, ContextId: metric.Evidence.ContextId, Points: []crmcontracts.ReportingPoint{}}
-			if metric.Coverage.Status == reportingUnavailable || metric.Coverage.Status == reportingFailed || metric.Coverage.Status == crmcontracts.ReportingStatusUnsupported || metric.Coverage.Status == crmcontracts.ReportingStatusNotConfigured || metric.Coverage.Status == crmcontracts.ReportingStatusChoosePipeline {
+			chart := commonapi.ReportingChart{Kind: block, Metric: metric.Id, Unit: metric.Unit, Coverage: metric.Coverage, ContextId: metric.Evidence.ContextId, Points: []commonapi.ReportingPoint{}}
+			if metric.Coverage.Status == reportingUnavailable || metric.Coverage.Status == reportingFailed || metric.Coverage.Status == commonapi.ReportingStatusUnsupported || metric.Coverage.Status == commonapi.ReportingStatusNotConfigured || metric.Coverage.Status == commonapi.ReportingStatusChoosePipeline {
 				out.Result.Charts = append(out.Result.Charts, chart)
 				continue
 			}
@@ -189,10 +189,10 @@ func projectReportingCharts(out *reporting.Evaluation) {
 // withholdChartBeyondExactRange withholds a chart with a point past the exact
 // display range, as a metric past it is withheld. The rest of the evaluation
 // still answers. A point drawn at another value than its own is a wrong figure.
-func withholdChartBeyondExactRange(out *reporting.Evaluation, chart crmcontracts.ReportingChart) crmcontracts.ReportingChart {
+func withholdChartBeyondExactRange(out *reporting.Evaluation, chart commonapi.ReportingChart) commonapi.ReportingChart {
 	for _, point := range chart.Points {
 		if point.Value != nil && math.Abs(*point.Value) > float64(reportingExactInteger) {
-			chart.Points = []crmcontracts.ReportingPoint{}
+			chart.Points = []commonapi.ReportingPoint{}
 			chart.Coverage = reportingGap(reportingUnavailable, reporting.ExplanationCopy(out.Result.Context).Say(reportingWords.Range))
 			return chart
 		}
@@ -200,7 +200,7 @@ func withholdChartBeyondExactRange(out *reporting.Evaluation, chart crmcontracts
 	return chart
 }
 
-func populateReportingChart(out *reporting.Evaluation, chart crmcontracts.ReportingChart, metric crmcontracts.ReportingMetric) crmcontracts.ReportingChart {
+func populateReportingChart(out *reporting.Evaluation, chart commonapi.ReportingChart, metric commonapi.ReportingMetric) commonapi.ReportingChart {
 	switch chart.Kind {
 	case "bookings_trend":
 		chart = reportingTrend(out, chart)
@@ -218,7 +218,7 @@ func populateReportingChart(out *reporting.Evaluation, chart crmcontracts.Report
 	case reportingTargetProgress:
 		chart.ContextId = reportingTarget
 		chart.Interval = out.Result.Context.TargetInterval
-		chart.Points = []crmcontracts.ReportingPoint{{Key: string(metric.Id), Label: reportingMetricName(reporting.ExplanationCopy(out.Result.Context), metric.Id), Value: metric.TargetActual, Status: metric.Coverage.Status, Evidence: &crmcontracts.ReportingEvidenceRef{Metric: metric.Id, ContextId: reportingTarget}}}
+		chart.Points = []commonapi.ReportingPoint{{Key: string(metric.Id), Label: reportingMetricName(reporting.ExplanationCopy(out.Result.Context), metric.Id), Value: metric.TargetActual, Status: metric.Coverage.Status, Evidence: &commonapi.ReportingEvidenceRef{Metric: metric.Id, ContextId: reportingTarget}}}
 	case reportingSdrOutcomes:
 		chart = reportingWeekly(out, chart)
 	case "forecast_support":
@@ -234,7 +234,7 @@ func populateReportingChart(out *reporting.Evaluation, chart crmcontracts.Report
 	case reportingSourceQualityBlock:
 		chart = reportingSourceQualityChart(out, chart)
 	case reportingPipelineMovement:
-		chart.Coverage = crmcontracts.ReportingCoverage{Status: reportingUnavailable}
+		chart.Coverage = commonapi.ReportingCoverage{Status: reportingUnavailable}
 		reason := reporting.ExplanationCopy(out.Result.Context).Say(reportingWords.Collecting)
 		chart.Coverage.Reason = &reason
 	}

@@ -4,7 +4,7 @@
 package attention
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -16,6 +16,6 @@ import (
 // at the owner. The tests that ARE about ownership call rankAllFor with a real
 // id, which is what makes the distinction visible rather than hidden behind a
 // default.
-func rankAll(rows []ranked) []crmcontracts.WorklistItem {
+func rankAll(rows []ranked) []briefapi.WorklistItem {
 	return rankAllFor(rows, ids.UUID{})
 }

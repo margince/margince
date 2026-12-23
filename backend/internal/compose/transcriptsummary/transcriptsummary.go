@@ -18,7 +18,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
@@ -69,11 +69,11 @@ func Read(raw json.RawMessage, lineCount int) (activities.TranscriptSummary, str
 }
 
 // Report is the meeting's summary as the report shows it, or nil for none.
-func Report(standing *activities.StandingTranscriptSummary) *crmcontracts.TranscriptSummary {
+func Report(standing *activities.StandingTranscriptSummary) *activitiesapi.TranscriptSummary {
 	if standing == nil {
 		return nil
 	}
-	return &crmcontracts.TranscriptSummary{
+	return &activitiesapi.TranscriptSummary{
 		ReadId:      openapi_types.UUID(standing.ReadID),
 		GeneratedAt: standing.GeneratedAt,
 		KeyPoints:   reportPoints(standing.KeyPoints),
@@ -82,10 +82,10 @@ func Report(standing *activities.StandingTranscriptSummary) *crmcontracts.Transc
 }
 
 // reportPoints is never nil: an empty list is the meeting that agreed nothing.
-func reportPoints(points []activities.TranscriptSummaryPoint) []crmcontracts.TranscriptSummaryPoint {
-	out := make([]crmcontracts.TranscriptSummaryPoint, 0, len(points))
+func reportPoints(points []activities.TranscriptSummaryPoint) []activitiesapi.TranscriptSummaryPoint {
+	out := make([]activitiesapi.TranscriptSummaryPoint, 0, len(points))
 	for _, point := range points {
-		out = append(out, crmcontracts.TranscriptSummaryPoint{Text: point.Text, SourceLines: point.SourceLines})
+		out = append(out, activitiesapi.TranscriptSummaryPoint{Text: point.Text, SourceLines: point.SourceLines})
 	}
 	return out
 }

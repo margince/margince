@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -48,14 +48,14 @@ var dealColumns = `id, name, amount_minor, expected_arr_minor, arr_source_offer_
 // readDeal resolves one deal row; active names the custom-field columns
 // to carry alongside the core ones — nil for internal decision reads
 // whose result never reaches the wire.
-func readDeal(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Deal, error) {
+func readDeal(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (commonapi.Deal, error) {
 	q := `SELECT ` + dealColumns + storekit.SelectSuffix(active) + ` FROM deal WHERE id = $1`
 	if archived == storekit.LiveOnly {
 		q += liveRowsClause
 	}
 	d, err := scanDeal(tx.QueryRow(ctx, q, id), active)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Deal{}, apperrors.ErrNotFound
+		return commonapi.Deal{}, apperrors.ErrNotFound
 	}
 	return d, err
 }
@@ -63,14 +63,14 @@ func readDeal(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.A
 // scanDeal scans core + active custom columns; extra receives any
 // trailing expressions the caller's SELECT appended (the sorted list's
 // cursor key).
-func scanDeal(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontracts.Deal, error) {
+func scanDeal(row pgx.Row, active []fieldcatalog.Column, extra ...any) (commonapi.Deal, error) {
 	return scanDealColumns(row, active, nil, extra...)
 }
 
 // scanDealColumns is scanDeal for a SELECT that put more columns right after
 // dealColumns, ahead of the custom-field ones. lead receives them.
-func scanDealColumns(row pgx.Row, active []fieldcatalog.Column, lead []any, extra ...any) (crmcontracts.Deal, error) {
-	var d crmcontracts.Deal
+func scanDealColumns(row pgx.Row, active []fieldcatalog.Column, lead []any, extra ...any) (commonapi.Deal, error) {
+	var d commonapi.Deal
 	var id, pipelineID, stageID ids.UUID
 	var companyID, projectID, ownerID, partnerID, arrSource, mergedInto *ids.UUID
 	var status string
@@ -104,7 +104,7 @@ func scanDealColumns(row pgx.Row, active []fieldcatalog.Column, lead []any, extr
 		d.AdditionalProperties = values
 	}
 	probability, source := EffectiveWinProbability(override, overrideBy, stageProbability)
-	wireSource := crmcontracts.DealWinProbabilitySource(source)
+	wireSource := commonapi.DealWinProbabilitySource(source)
 	d.WinProbability, d.WinProbabilitySource, d.StageWinProbability = &probability, &wireSource, &stageProbability
 	setDealEnums(&d, wonReason, lossBasis, motion, priority)
 
@@ -119,7 +119,7 @@ func scanDealColumns(row pgx.Row, active []fieldcatalog.Column, lead []any, extr
 	d.ProjectId = uuidPtr(projectID)
 	d.OwnerId = uuidPtr(ownerID)
 	d.PartnerCompanyId = uuidPtr(partnerID)
-	d.Status = crmcontracts.DealStatus(status)
+	d.Status = commonapi.DealStatus(status)
 	setDealDays(&d, workStarts, expectedClose, fxRateDate, waitUntil)
 	d.CloseDateProvisional = &closeDateProvisional
 	d.WaitEndsAt = pauseEnds
@@ -128,12 +128,12 @@ func scanDealColumns(row pgx.Row, active []fieldcatalog.Column, lead []any, extr
 	d.ImportedFrom = provenance.ImportedFrom(sourceSystem)
 	stalled := IsStalled(status, d.CreatedAt, d.LastActivityAt, pauseEnds, meetingAhead, time.Now().UTC())
 	d.Stalled = &stalled
-	d.LastActivityPrecision = occurredday.ClockPrecision[crmcontracts.OccurredPrecision](d.LastActivityAt, lastActivityDay)
+	d.LastActivityPrecision = occurredday.ClockPrecision[commonapi.OccurredPrecision](d.LastActivityAt, lastActivityDay)
 	return d, nil
 }
 
 // setDealDays maps the four nullable day columns onto their wire dates.
-func setDealDays(d *crmcontracts.Deal, workStarts, expectedClose, fxRateDate, waitUntil *time.Time) {
+func setDealDays(d *commonapi.Deal, workStarts, expectedClose, fxRateDate, waitUntil *time.Time) {
 	day := func(v *time.Time) *openapi_types.Date {
 		if v == nil {
 			return nil
@@ -145,28 +145,28 @@ func setDealDays(d *crmcontracts.Deal, workStarts, expectedClose, fxRateDate, wa
 }
 
 // setDealEnums maps the four nullable enum columns onto their wire types.
-func setDealEnums(d *crmcontracts.Deal, wonReason, lossBasis, motion, priority *string) {
+func setDealEnums(d *commonapi.Deal, wonReason, lossBasis, motion, priority *string) {
 	if wonReason != nil {
-		reason := crmcontracts.DealWonWithoutContractReason(*wonReason)
+		reason := commonapi.DealWonWithoutContractReason(*wonReason)
 		d.WonWithoutContractReason = &reason
 	}
 	if lossBasis != nil {
-		basis := crmcontracts.DealLostReasonBasis(*lossBasis)
+		basis := commonapi.DealLostReasonBasis(*lossBasis)
 		d.LostReasonBasis = &basis
 	}
 	if motion != nil {
-		m := crmcontracts.DealCommercialMotion(*motion)
+		m := commonapi.DealCommercialMotion(*motion)
 		d.CommercialMotion = &m
 	}
 	if priority != nil {
-		pr := crmcontracts.DealPriority(*priority)
+		pr := commonapi.DealPriority(*priority)
 		d.Priority = &pr
 	}
 }
 
 // attachModelWritten names the deal's fields a model wrote and nobody edited
 // since, for the ONE-deal read: the record page is where a rep checks them.
-func attachModelWritten(ctx context.Context, tx pgx.Tx, id ids.DealID, d *crmcontracts.Deal) error {
+func attachModelWritten(ctx context.Context, tx pgx.Tx, id ids.DealID, d *commonapi.Deal) error {
 	var fields []string
 	if err := tx.QueryRow(ctx, `SELECT `+storekit.AgentWrittenFieldsSQL(dealTable, "$1::uuid"), id).Scan(&fields); err != nil {
 		return fmt.Errorf("deals: reading which fields a model wrote: %w", err)
@@ -179,7 +179,7 @@ func attachModelWritten(ctx context.Context, tx pgx.Tx, id ids.DealID, d *crmcon
 
 // withholdModelWritten drops the fields the reader's mask withholds, so the
 // list never names a value the reader may not see.
-func withholdModelWritten(d *crmcontracts.Deal) {
+func withholdModelWritten(d *commonapi.Deal) {
 	if d.AiWrittenFields == nil || d.MaskedFields == nil {
 		return
 	}

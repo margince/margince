@@ -15,7 +15,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -26,7 +27,7 @@ import (
 // withheld because its file is no longer shared. It carries no count and no
 // file. It stays false for a thread only the seller wrote in.
 type BuyerThreadList struct {
-	Threads   []crmcontracts.DealRoomThread
+	Threads   []commonapi.DealRoomThread
 	HiddenOwn bool
 }
 
@@ -41,7 +42,7 @@ func (s *Store) BuyerThreads(ctx context.Context, sess Session, documentID *ids.
 	if sess.ID == ids.Nil {
 		return BuyerThreadList{}, apperrors.ErrPermissionDenied
 	}
-	out := BuyerThreadList{Threads: []crmcontracts.DealRoomThread{}}
+	out := BuyerThreadList{Threads: []commonapi.DealRoomThread{}}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// Asked of the ROOM, not inferred from an empty document list: a live
 		// room with nothing in it yet serves its conversation, and reading
@@ -102,28 +103,28 @@ func anyWrittenBy(ctx context.Context, tx pgx.Tx, sess Session, threadIDs []ids.
 // live, and the room is live and admits writing. A paused room refuses
 // reversibly; a finished one refuses as a record. Returns the room as the
 // transaction bodies want it.
-func liveRoomForBuyerWrite(ctx context.Context, tx pgx.Tx, sess Session) (crmcontracts.DealRoom, error) {
+func liveRoomForBuyerWrite(ctx context.Context, tx pgx.Tx, sess Session) (dealsapi.DealRoom, error) {
 	if sess.Preview {
-		return crmcontracts.DealRoom{}, errPreviewSession
+		return dealsapi.DealRoom{}, errPreviewSession
 	}
 	if sess.Capability == capabilityView {
-		return crmcontracts.DealRoom{}, errViewerCannotWrite
+		return dealsapi.DealRoom{}, errViewerCannotWrite
 	}
 	st, err := readStanding(ctx, tx, sess.RoomID)
 	if err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	switch access := st.access(); access {
 	case accessLive:
 	case accessPaused:
-		return crmcontracts.DealRoom{}, pausedForBuyer()
+		return dealsapi.DealRoom{}, pausedForBuyer()
 	default:
-		return crmcontracts.DealRoom{}, notContentEditable(access)
+		return dealsapi.DealRoom{}, notContentEditable(access)
 	}
 	if _, err := storekit.LockRow(ctx, tx, roomObject, sess.RoomID.UUID, storekit.LiveOnly); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
-	var room crmcontracts.DealRoom
+	var room dealsapi.DealRoom
 	room.Id = openapi_types.UUID(sess.RoomID.UUID)
 	// The share lock serializes this write with an archive of the deal: one
 	// that committed after readStanding's check is seen here and refuses.
@@ -134,15 +135,15 @@ func liveRoomForBuyerWrite(ctx context.Context, tx pgx.Tx, sess Session) (crmcon
 		  WHERE r.id = $1
 		    FOR SHARE OF d`, sess.RoomID).Scan(&room.DealId)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.DealRoom{}, apperrors.ErrNotFound
+		return dealsapi.DealRoom{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.DealRoom{}, fmt.Errorf("read deal room for a buyer write: %w", err)
+		return dealsapi.DealRoom{}, fmt.Errorf("read deal room for a buyer write: %w", err)
 	}
 	// The seat last. A contact erasure locks neither the room nor the deal,
 	// so holding them while this waits on the seat cannot deadlock it.
 	if err := holdLiveSeat(ctx, tx, sess.RoomID, sess.ParticipantID); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	return room, nil
 }
@@ -164,11 +165,11 @@ func requireBuyerVisibleDocument(ctx context.Context, tx pgx.Tx, roomID ids.Deal
 
 // OpenBuyerThread opens a thread as the buyer. A document thread is about a
 // document the latest release names, nothing else.
-func (s *Store) OpenBuyerThread(ctx context.Context, sess Session, in OpenThreadInput) (crmcontracts.DealRoomThread, error) {
+func (s *Store) OpenBuyerThread(ctx context.Context, sess Session, in OpenThreadInput) (commonapi.DealRoomThread, error) {
 	if sess.ID == ids.Nil {
-		return crmcontracts.DealRoomThread{}, apperrors.ErrPermissionDenied
+		return commonapi.DealRoomThread{}, apperrors.ErrPermissionDenied
 	}
-	var out crmcontracts.DealRoomThread
+	var out commonapi.DealRoomThread
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		room, err := liveRoomForBuyerWrite(ctx, tx, sess)
 		if err != nil {
@@ -186,11 +187,11 @@ func (s *Store) OpenBuyerThread(ctx context.Context, sess Session, in OpenThread
 }
 
 // ReplyAsBuyer appends to an open thread of the session's room.
-func (s *Store) ReplyAsBuyer(ctx context.Context, sess Session, threadID ids.UUID, body, source string, requestID *ids.UUID) (crmcontracts.DealRoomThread, error) {
+func (s *Store) ReplyAsBuyer(ctx context.Context, sess Session, threadID ids.UUID, body, source string, requestID *ids.UUID) (commonapi.DealRoomThread, error) {
 	if sess.ID == ids.Nil {
-		return crmcontracts.DealRoomThread{}, apperrors.ErrPermissionDenied
+		return commonapi.DealRoomThread{}, apperrors.ErrPermissionDenied
 	}
-	var out crmcontracts.DealRoomThread
+	var out commonapi.DealRoomThread
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		room, err := liveRoomForBuyerWrite(ctx, tx, sess)
 		if err != nil {
@@ -231,7 +232,7 @@ func ensureThreadStillVisible(ctx context.Context, tx pgx.Tx, sess Session, thre
 	if err != nil {
 		return err
 	}
-	if !buyerSeesThread(inView, crmcontracts.DealRoomThread{DocumentId: documentID}) {
+	if !buyerSeesThread(inView, commonapi.DealRoomThread{DocumentId: documentID}) {
 		return apperrors.ErrNotFound
 	}
 	return nil

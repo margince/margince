@@ -16,7 +16,7 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -41,17 +41,17 @@ func (h Handlers) ListAiProviderKeys(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.AiProviderKeyList{
-		Providers: make([]crmcontracts.AiProviderKeyStatus, 0, len(statuses)),
+	out := aiapi.AiProviderKeyList{
+		Providers: make([]aiapi.AiProviderKeyStatus, 0, len(statuses)),
 		Locks:     h.settingLocks(r.Context(), Settings()...),
 	}
 	for _, s := range statuses {
-		out.Providers = append(out.Providers, crmcontracts.AiProviderKeyStatus{
+		out.Providers = append(out.Providers, aiapi.AiProviderKeyStatus{
 			Provider:       s.Provider,
 			Configured:     s.Configured,
 			EnvVar:         s.EnvVar,
 			Optional:       s.Optional,
-			CredentialKind: crmcontracts.AiProviderKeyStatusCredentialKind(s.CredentialKind),
+			CredentialKind: aiapi.AiProviderKeyStatusCredentialKind(s.CredentialKind),
 			PricedBy:       optionalPricedBy(s.PricedBy),
 			SentBy:         optionalSentBy(s.SentBy),
 			Usable:         s.Usable(),
@@ -92,7 +92,7 @@ func (h Handlers) SetAiProviderKey(w http.ResponseWriter, r *http.Request, provi
 		vaultUnavailable(w, r, principal.ActionUpdate)
 		return
 	}
-	var body crmcontracts.AiProviderKeyInput
+	var body aiapi.AiProviderKeyInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

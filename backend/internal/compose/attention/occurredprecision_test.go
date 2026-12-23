@@ -8,7 +8,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -17,7 +18,7 @@ import (
 func TestEveryWorklistRowStatesHowToReadItsTime(t *testing.T) {
 	t.Parallel()
 	asOf := time.Date(2026, 3, 10, 15, 0, 0, 0, time.UTC)
-	day := crmcontracts.OccurredPrecisionOccurredPrecisionDay
+	day := commonapi.OccurredPrecisionOccurredPrecisionDay
 	started := time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)
 	rows := []ranked{
 		classifyMeeting(meetingItem(Meeting{
@@ -26,10 +27,10 @@ func TestEveryWorklistRowStatesHowToReadItsTime(t *testing.T) {
 		classifyMeeting(meetingItem(Meeting{
 			ID: ids.New[ids.ActivityKind]().UUID, Subject: "Review", StartsAt: asOf.Add(time.Hour),
 		}), asOf),
-		{item: crmcontracts.WorklistItem{Id: "no-time", Source: crmcontracts.WorklistItemSourceBatch}},
+		{item: briefapi.WorklistItem{Id: "no-time", Source: briefapi.WorklistItemSourceBatch}},
 	}
 
-	got := map[string]crmcontracts.OccurredPrecision{}
+	got := map[string]commonapi.OccurredPrecision{}
 	for _, item := range renderInOrder(rows, ids.UUID{}) {
 		title := item.Id
 		if item.Title != nil {
@@ -37,10 +38,10 @@ func TestEveryWorklistRowStatesHowToReadItsTime(t *testing.T) {
 		}
 		got[title] = item.OccurredPrecision
 	}
-	want := map[string]crmcontracts.OccurredPrecision{
+	want := map[string]commonapi.OccurredPrecision{
 		"Fair day two": day,
-		"Review":       crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
-		"no-time":      crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
+		"Review":       commonapi.OccurredPrecisionOccurredPrecisionInstant,
+		"no-time":      commonapi.OccurredPrecisionOccurredPrecisionInstant,
 	}
 	for title, precision := range want {
 		if got[title] != precision {
@@ -57,7 +58,7 @@ func TestADayMeetingIsNeverAboutToStartOrLate(t *testing.T) {
 	for _, asOf := range []time.Time{noon.Add(-time.Hour), noon.Add(3 * time.Hour)} {
 		row := classifyMeeting(meetingItem(Meeting{
 			ID: ids.New[ids.ActivityKind]().UUID, Subject: "Trade fair", StartsAt: noon,
-			Precision: crmcontracts.OccurredPrecisionOccurredPrecisionDay,
+			Precision: commonapi.OccurredPrecisionOccurredPrecisionDay,
 		}), asOf)
 		for _, because := range row.item.Because {
 			if because.Kind == "meeting_soon" {

@@ -7,19 +7,21 @@ import (
 	"fmt"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-func (h Handlers) UpdateActivity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateActivityParams) {
+func (h Handlers) UpdateActivity(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.UpdateActivityParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateActivityRequest
+	var req activitiesapi.UpdateActivityRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -35,7 +37,7 @@ func (h Handlers) UpdateActivity(w http.ResponseWriter, r *http.Request, id crmc
 
 // ArchiveActivity retires one activity, honouring If-Match where the caller
 // named a version — including the one an approval's release forwards.
-func (h Handlers) ArchiveActivity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveActivityParams) {
+func (h Handlers) ArchiveActivity(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.ArchiveActivityParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -48,7 +50,7 @@ func (h Handlers) ArchiveActivity(w http.ResponseWriter, r *http.Request, id crm
 	httperr.WriteJSON(w, http.StatusOK, activity)
 }
 
-func (h Handlers) RelinkActivity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RelinkActivityParams) {
+func (h Handlers) RelinkActivity(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.RelinkActivityParams) {
 	var req struct {
 		EntityType            string   `json:"entity_type"`
 		EntityID              ids.UUID `json:"entity_id"`
@@ -79,8 +81,8 @@ func (h Handlers) RelinkActivity(w http.ResponseWriter, r *http.Request, id crmc
 
 // RelinkThread moves every writable activity of one conversation in one
 // transaction; the count and the ids are the answer.
-func (h Handlers) RelinkThread(w http.ResponseWriter, r *http.Request, _ crmcontracts.RelinkThreadParams) {
-	var req crmcontracts.RelinkThreadRequest
+func (h Handlers) RelinkThread(w http.ResponseWriter, r *http.Request, _ activitiesapi.RelinkThreadParams) {
+	var req activitiesapi.RelinkThreadRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -112,8 +114,8 @@ func (h Handlers) RelinkThread(w http.ResponseWriter, r *http.Request, _ crmcont
 
 // RelinkActivities moves a named set of activities in one transaction, or
 // none of them.
-func (h Handlers) RelinkActivities(w http.ResponseWriter, r *http.Request, _ crmcontracts.RelinkActivitiesParams) {
-	var req crmcontracts.RelinkActivitiesRequest
+func (h Handlers) RelinkActivities(w http.ResponseWriter, r *http.Request, _ activitiesapi.RelinkActivitiesParams) {
+	var req activitiesapi.RelinkActivitiesRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -142,16 +144,16 @@ func (h Handlers) RelinkActivities(w http.ResponseWriter, r *http.Request, _ crm
 }
 
 // relinkBatchWire projects the store's answer onto the contract shape.
-func relinkBatchWire(out RelinkBatchResult) crmcontracts.RelinkBatchResult {
-	return crmcontracts.RelinkBatchResult{Relinked: out.Relinked}
+func relinkBatchWire(out RelinkBatchResult) activitiesapi.RelinkBatchResult {
+	return activitiesapi.RelinkBatchResult{Relinked: out.Relinked}
 }
 
-func (h Handlers) SetActivityAudience(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.SetActivityAudienceParams) {
+func (h Handlers) SetActivityAudience(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.SetActivityAudienceParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.SetActivityAudienceRequest
+	var req activitiesapi.SetActivityAudienceRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -176,8 +178,8 @@ func (h Handlers) SetActivityAudience(w http.ResponseWriter, r *http.Request, id
 // `not_mine` are the caller's own. The transport keeps that split rather than
 // one write with a scope flag. A reader of this function then sees which
 // decisions reach past the contact making them.
-func (h Handlers) SetActivityDisposition(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.SetActivityDispositionRequest
+func (h Handlers) SetActivityDisposition(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req activitiesapi.SetActivityDispositionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -187,7 +189,7 @@ func (h Handlers) SetActivityDisposition(w http.ResponseWriter, r *http.Request,
 	// them otherwise. WHICH shape a snooze itself must take is the store's to
 	// judge, because the two tables that hold set-asides answer it identically
 	// and a copy here would be the half that drifts.
-	isSnooze := req.Disposition == crmcontracts.SetActivityDispositionRequestDispositionSnooze
+	isSnooze := req.Disposition == activitiesapi.SetActivityDispositionRequestDispositionSnooze
 	if !isSnooze && (req.SnoozedUntil != nil || req.SnoozedIntent != nil || req.ReopenOn != nil || req.ReopenRef != nil) {
 		httperr.Write(w, r, momentMismatch(false))
 		return
@@ -195,13 +197,13 @@ func (h Handlers) SetActivityDisposition(w http.ResponseWriter, r *http.Request,
 	activityID := pathID[ids.ActivityKind](id)
 	var err error
 	switch req.Disposition {
-	case crmcontracts.SetActivityDispositionRequestDispositionNotSales:
+	case activitiesapi.SetActivityDispositionRequestDispositionNotSales:
 		err = h.store.SetThreadNotSales(r.Context(), activityID)
-	case crmcontracts.SetActivityDispositionRequestDispositionNotMine:
+	case activitiesapi.SetActivityDispositionRequestDispositionNotMine:
 		err = h.store.SetMessageNotMine(r.Context(), activityID)
-	case crmcontracts.SetActivityDispositionRequestDispositionHandled:
+	case activitiesapi.SetActivityDispositionRequestDispositionHandled:
 		err = h.store.MarkMessageHandled(r.Context(), activityID)
-	case crmcontracts.SetActivityDispositionRequestDispositionSnooze:
+	case activitiesapi.SetActivityDispositionRequestDispositionSnooze:
 		err = h.snoozeFromRequest(r, activityID, req)
 	default:
 		// An unknown or absent disposition. Without this the switch matches
@@ -241,21 +243,21 @@ func momentMismatch(wanted bool) error {
 
 // ClearActivityDisposition picks a message back up.
 func (h Handlers) ClearActivityDisposition(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ClearActivityDispositionParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, params activitiesapi.ClearActivityDispositionParams,
 ) {
 	activityID := pathID[ids.ActivityKind](id)
 	// The default is the caller's own set-aside. Withdrawing the thread's
 	// not-sales judgement is a different reach and has to be asked for by name,
 	// so an undo button cannot re-admit a thread a colleague ruled out.
-	scope := crmcontracts.ClearActivityDispositionParamsScopeMine
+	scope := activitiesapi.ClearActivityDispositionParamsScopeMine
 	if params.Scope != nil {
 		scope = *params.Scope
 	}
 	var err error
 	switch scope {
-	case crmcontracts.ClearActivityDispositionParamsScopeMine:
+	case activitiesapi.ClearActivityDispositionParamsScopeMine:
 		err = h.store.ClearMessageDisposition(r.Context(), activityID)
-	case crmcontracts.ClearActivityDispositionParamsScopeThread:
+	case activitiesapi.ClearActivityDispositionParamsScopeThread:
 		err = h.store.ClearThreadNotSales(r.Context(), activityID)
 	default:
 		// A scope the contract does not list. Treating it as `mine` would
@@ -275,7 +277,7 @@ func (h Handlers) ClearActivityDisposition(
 
 // PinWorklistRow puts a row at the top of the calling reader's own day.
 func (h Handlers) PinWorklistRow(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.WorklistPinRequest
+	var req briefapi.WorklistPinRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -292,7 +294,7 @@ func (h Handlers) PinWorklistRow(w http.ResponseWriter, r *http.Request) {
 // The row is named in the QUERY rather than in a body, because a DELETE with a
 // body is a shape half the tooling between here and the browser will drop.
 func (h Handlers) UnpinWorklistRow(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.UnpinWorklistRowParams,
+	w http.ResponseWriter, r *http.Request, params briefapi.UnpinWorklistRowParams,
 ) {
 	if err := h.store.UnpinWorklistRow(r.Context(),
 		WorklistRowRef{Source: params.Source, RowID: params.RowId}); err != nil {
@@ -306,7 +308,7 @@ func (h Handlers) UnpinWorklistRow(
 // store's call, refusing a condition outside the set before any of it is
 // written.
 func (h Handlers) snoozeFromRequest(
-	r *http.Request, id ids.ActivityID, req crmcontracts.SetActivityDispositionRequest,
+	r *http.Request, id ids.ActivityID, req activitiesapi.SetActivityDispositionRequest,
 ) error {
 	var raw *string
 	if req.ReopenOn != nil {
@@ -327,8 +329,8 @@ func (h Handlers) snoozeFromRequest(
 
 // ClaimTaskReminderDelivery answers whether this tab shows a due reminder's
 // notification, so a member on two browsers sees it once.
-func (h Handlers) ClaimTaskReminderDelivery(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.TaskReminderClaimRequest
+func (h Handlers) ClaimTaskReminderDelivery(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req activitiesapi.TaskReminderClaimRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -342,5 +344,5 @@ func (h Handlers) ClaimTaskReminderDelivery(w http.ResponseWriter, r *http.Reque
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.TaskReminderClaim{Claimed: claimed})
+	httperr.WriteJSON(w, http.StatusOK, activitiesapi.TaskReminderClaim{Claimed: claimed})
 }

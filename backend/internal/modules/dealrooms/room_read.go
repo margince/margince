@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -21,11 +21,11 @@ import (
 )
 
 // GetRoom reads one Deal Room.
-func (s *Store) GetRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts.DealRoom, error) {
+func (s *Store) GetRoom(ctx context.Context, id ids.DealRoomID) (dealsapi.DealRoom, error) {
 	if err := requireRoomRead(ctx); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
-	var out crmcontracts.DealRoom
+	var out dealsapi.DealRoom
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = readRoom(ctx, tx, id)
@@ -35,7 +35,7 @@ func (s *Store) GetRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts.De
 		// Answered on the READ so a screen can say no before the press. The
 		// press itself still asks — this is what the button should look like,
 		// never what it is allowed to do.
-		rooms := []crmcontracts.DealRoom{out}
+		rooms := []dealsapi.DealRoom{out}
 		if err := stampCapabilities(ctx, tx, rooms); err != nil {
 			return err
 		}
@@ -51,14 +51,14 @@ func (s *Store) GetRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts.De
 // visibility probe: a room whose deal the caller cannot see must be absent, not
 // merely refused, and a two-step read leaks the difference through timing and
 // through whichever error arrives first.
-func readRoom(ctx context.Context, tx pgx.Tx, id ids.DealRoomID) (crmcontracts.DealRoom, error) {
+func readRoom(ctx context.Context, tx pgx.Tx, id ids.DealRoomID) (dealsapi.DealRoom, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	idPos := arg(id)
 
 	scope, err := auth.DealChildScopeClause(ctx, "r", arg)
 	if err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 
 	row := tx.QueryRow(ctx, storekit.SQLf(
@@ -68,10 +68,10 @@ func readRoom(ctx context.Context, tx pgx.Tx, id ids.DealRoomID) (crmcontracts.D
 
 	out, err := scanRoom(row)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.DealRoom{}, apperrors.ErrNotFound
+		return dealsapi.DealRoom{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.DealRoom{}, fmt.Errorf("read deal room: %w", err)
+		return dealsapi.DealRoom{}, fmt.Errorf("read deal room: %w", err)
 	}
 	return out, nil
 }
@@ -82,9 +82,9 @@ type rowScanner interface {
 	Scan(dest ...any) error
 }
 
-func scanRoom(row rowScanner) (crmcontracts.DealRoom, error) {
+func scanRoom(row rowScanner) (dealsapi.DealRoom, error) {
 	var (
-		out        crmcontracts.DealRoom
+		out        dealsapi.DealRoom
 		id, dealID ids.UUID
 		steward    *ids.UUID
 		capturedBy string
@@ -95,11 +95,11 @@ func scanRoom(row rowScanner) (crmcontracts.DealRoom, error) {
 		&steward, &out.ExpiresAt, &out.ClosedAt,
 		&out.Source, &capturedBy, &version, &out.CreatedAt, &out.UpdatedAt,
 		&out.ArchivedAt, &out.NeedsSteward); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	out.Id = openapi_types.UUID(id)
 	out.DealId = openapi_types.UUID(dealID)
-	out.State = crmcontracts.DealRoomState(state)
+	out.State = dealsapi.DealRoomState(state)
 	out.CapturedBy = &capturedBy
 	out.Version = &version
 	if steward != nil {
@@ -110,7 +110,7 @@ func scanRoom(row rowScanner) (crmcontracts.DealRoom, error) {
 }
 
 // roomKey is the keyset sort key for a page of rooms.
-func roomKey(r crmcontracts.DealRoom) (time.Time, ids.UUID) {
+func roomKey(r dealsapi.DealRoom) (time.Time, ids.UUID) {
 	return r.CreatedAt, ids.UUID(r.Id)
 }
 

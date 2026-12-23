@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -99,16 +100,16 @@ const (
 	workStartsOnField = "work_starts_on"
 )
 
-func (s *Store) CreateDeal(ctx context.Context, in CreateDealInput) (crmcontracts.Deal, error) {
+func (s *Store) CreateDeal(ctx context.Context, in CreateDealInput) (commonapi.Deal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionCreate); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	born, err := s.readyDealCreate(ctx, in)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 
-	var out crmcontracts.Deal
+	var out commonapi.Deal
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx)
 		if err != nil {
@@ -126,16 +127,16 @@ func (s *Store) CreateDeal(ctx context.Context, in CreateDealInput) (crmcontract
 //
 // Custom fields ride on the columns the caller read before it opened the
 // transaction (ActiveDealColumns); with none, they are refused, never dropped.
-func (s *Store) CreateDealTx(ctx context.Context, tx pgx.Tx, in CreateDealInput, cols CustomColumns) (crmcontracts.Deal, error) {
+func (s *Store) CreateDealTx(ctx context.Context, tx pgx.Tx, in CreateDealInput, cols CustomColumns) (commonapi.Deal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionCreate); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	if len(in.CustomFields) > 0 && len(cols.cols) == 0 {
-		return crmcontracts.Deal{}, ErrCustomFieldsNeedTheStoresOwnTransaction
+		return commonapi.Deal{}, ErrCustomFieldsNeedTheStoresOwnTransaction
 	}
 	born, err := s.readyDealCreate(ctx, in)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	return s.createDealInTx(ctx, tx, in, born, cols.cols)
 }
@@ -368,14 +369,14 @@ func (s *Store) clearedForBirthWithOwner(ctx context.Context, tx pgx.Tx, in Crea
 // createDealInTx clears the birth gates, inserts the deal with its first
 // stage-history row, and runs the write shape — all inside the caller's
 // transaction.
-func (s *Store) createDealInTx(ctx context.Context, tx pgx.Tx, in CreateDealInput, born bornDeal, active []fieldcatalog.Column) (crmcontracts.Deal, error) {
+func (s *Store) createDealInTx(ctx context.Context, tx pgx.Tx, in CreateDealInput, born bornDeal, active []fieldcatalog.Column) (commonapi.Deal, error) {
 	in, err := s.clearedForBirth(ctx, tx, in, born.pastCloseAllowed)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 
 	if err := checkPipelineScope(in.PipelineID, active, in.CustomFields); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 
 	id := ids.New[ids.DealKind]()
@@ -392,7 +393,7 @@ func (s *Store) createDealInTx(ctx context.Context, tx pgx.Tx, in CreateDealInpu
 	provenanceCols, provenanceHolders, base := storekit.ProvenanceInsertFragments(in.SourceID, in.Author, base)
 	cfCols, cfHolders, args, err := storekit.InsertFragmentsIn(ctx, tx, active, in.CustomFields, base)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	err = storekit.ExecSourceInsert(ctx, tx, dealTable,
 		`INSERT INTO deal (`+columns+provenanceCols+cfCols+`) VALUES (`+holders+provenanceHolders+cfHolders+`)`,
@@ -401,39 +402,39 @@ func (s *Store) createDealInTx(ctx context.Context, tx pgx.Tx, in CreateDealInpu
 		// Covers the remaining FKs (pipeline, owner); the stage/pipeline
 		// pairing and the company target were pre-checked above.
 		if constraint, ok := storekit.CheckViolation(err); ok && constraint == dealProjectSameCompanyConstraint {
-			return crmcontracts.Deal{}, &DealProjectCompanyMismatchError{}
+			return commonapi.Deal{}, &DealProjectCompanyMismatchError{}
 		}
 		// The acquisition-source FK names a key the catalog does not hold.
 		// Told apart from the record FKs below because the caller's fix is
 		// different: a bad source is a field to correct, not a missing deal.
 		if constraint, ok := storekit.ForeignKeyViolation(err); ok &&
 			constraint == dealAcquisitionSourceConstraint {
-			return crmcontracts.Deal{}, &UnknownAcquisitionSourceError{}
+			return commonapi.Deal{}, &UnknownAcquisitionSourceError{}
 		}
 		if storekit.IsForeignKeyViolation(err) {
-			return crmcontracts.Deal{}, apperrors.ErrNotFound
+			return commonapi.Deal{}, apperrors.ErrNotFound
 		}
-		return crmcontracts.Deal{}, fmt.Errorf("insert deal: %w", err)
+		return commonapi.Deal{}, fmt.Errorf("insert deal: %w", err)
 	}
 
 	if _, err := s.recordStageHistory(ctx, tx, stageHistoryInput{
 		DealID: id, ToStageID: in.StageID, ChangedBy: born.by, OwnerID: uuidOfFilter(in.OwnerID), PipelineID: in.PipelineID.UUID,
 		Amount: in.AmountMinor, Currency: in.Currency,
 	}); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 
 	imported, importRun := storekit.ImportMark(ctx)
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "create", "deal", id.UUID, nil, map[string]any{dealNameColumn: in.Name}, in.auditEvidence)
 	if err != nil {
-		return crmcontracts.Deal{}, fmt.Errorf("audit deal create: %w", err)
+		return commonapi.Deal{}, fmt.Errorf("audit deal create: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventDealCreated{Name: in.Name, Imported: imported, ImportRunId: importRun}); err != nil {
-		return crmcontracts.Deal{}, fmt.Errorf("emit deal.created: %w", err)
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventDealCreated{Name: in.Name, Imported: imported, ImportRunId: importRun}); err != nil {
+		return commonapi.Deal{}, fmt.Errorf("emit deal.created: %w", err)
 	}
 	out, err := s.readDealStamped(ctx, tx, id, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Deal{}, fmt.Errorf("read created deal: %w", err)
+		return commonapi.Deal{}, fmt.Errorf("read created deal: %w", err)
 	}
 	return out, nil
 }

@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -23,21 +24,21 @@ import (
 )
 
 // claimsOwed is a finding kind that says the cited message is still owed.
-func claimsOwed(kind crmcontracts.Company360SuggestionKind) bool {
-	return kind == crmcontracts.Company360SuggestionKindCommitmentUnmet ||
-		kind == crmcontracts.Company360SuggestionKindQuestionUnanswered
+func claimsOwed(kind companiesapi.Company360SuggestionKind) bool {
+	return kind == companiesapi.Company360SuggestionKindCommitmentUnmet ||
+		kind == companiesapi.Company360SuggestionKindQuestionUnanswered
 }
 
 // standingRefusal says why a finding cannot rest on this message for this
 // account, or "" when it can.
-func standingRefusal(kind crmcontracts.Company360SuggestionKind, message MessageIn, noDealAdvice bool) string {
-	if kind == crmcontracts.Company360SuggestionKindCommitmentUnmet {
+func standingRefusal(kind companiesapi.Company360SuggestionKind, message MessageIn, noDealAdvice bool) string {
+	if kind == companiesapi.Company360SuggestionKindCommitmentUnmet {
 		return "promises are handled by the recorded commitment decisions and open work; the scan cannot assign them again"
 	}
 	if message.Settled && claimsOwed(kind) {
 		return "the message was already answered or kept in its thread, so nothing is owed on it"
 	}
-	if noDealAdvice && kind == crmcontracts.Company360SuggestionKindNeedRaised {
+	if noDealAdvice && kind == companiesapi.Company360SuggestionKindNeedRaised {
 		return "deal advice is not wanted for this account, so no need is raised as a deal to open"
 	}
 	return ""
@@ -46,8 +47,8 @@ func standingRefusal(kind crmcontracts.Company360SuggestionKind, message Message
 // dropSettled removes the stored model findings whose cited message has since
 // been settled in its thread. A second pass over its answer drops nothing.
 func (s *Service) dropSettled(
-	ctx context.Context, companyID ids.CompanyID, findings []crmcontracts.Company360Suggestion,
-) ([]crmcontracts.Company360Suggestion, error) {
+	ctx context.Context, companyID ids.CompanyID, findings []companiesapi.Company360Suggestion,
+) ([]companiesapi.Company360Suggestion, error) {
 	var cited []ids.UUID
 	for _, finding := range findings {
 		if id, ok := owedCitation(finding); ok {
@@ -66,9 +67,9 @@ func (s *Service) dropSettled(
 	if err != nil {
 		return nil, err
 	}
-	kept := make([]crmcontracts.Company360Suggestion, 0, len(findings))
+	kept := make([]companiesapi.Company360Suggestion, 0, len(findings))
 	for _, finding := range findings {
-		if finding.Kind == crmcontracts.Company360SuggestionKindCommitmentUnmet && finding.WrittenBy != nil && *finding.WrittenBy == crmcontracts.WrittenByModel {
+		if finding.Kind == companiesapi.Company360SuggestionKindCommitmentUnmet && finding.WrittenBy != nil && *finding.WrittenBy == commonapi.WrittenByModel {
 			continue
 		}
 		if id, ok := owedCitation(finding); ok && settled[id] {
@@ -81,12 +82,12 @@ func (s *Service) dropSettled(
 
 // owedCitation is the message a model finding claiming something is owed
 // rests on. ground writes one activity citation per finding.
-func owedCitation(finding crmcontracts.Company360Suggestion) (ids.UUID, bool) {
-	if finding.WrittenBy == nil || *finding.WrittenBy != crmcontracts.WrittenByModel || !claimsOwed(finding.Kind) {
+func owedCitation(finding companiesapi.Company360Suggestion) (ids.UUID, bool) {
+	if finding.WrittenBy == nil || *finding.WrittenBy != commonapi.WrittenByModel || !claimsOwed(finding.Kind) {
 		return ids.UUID{}, false
 	}
 	for _, evidence := range finding.Evidence {
-		if evidence.EntityType == crmcontracts.CompanyBriefEvidenceEntityTypeActivity {
+		if evidence.EntityType == commonapi.CompanyBriefEvidenceEntityTypeActivity {
 			return ids.UUID(evidence.EntityId), true
 		}
 	}

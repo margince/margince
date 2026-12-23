@@ -23,7 +23,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -165,7 +166,7 @@ func classOf(kind string) (string, bool) {
 	if class, placed := classByKind[kind]; placed {
 		return class, true
 	}
-	if crmcontracts.NoticeKind(kind).Valid() {
+	if noticesapi.NoticeKind(kind).Valid() {
 		return classCoach, true
 	}
 	return "", false
@@ -296,7 +297,7 @@ func savePreference(ctx context.Context, tx pgx.Tx, human ids.UUID, class, deliv
 	// their own interruptions is theirs, and a fan-out carrying the value would
 	// tell every subscription owner who had switched their mail off.
 	return storekit.EmitEvent(ctx, tx, auditID, human,
-		crmcontracts.PublicEventNotificationPreferenceChanged{Class: class})
+		eventsapi.PublicEventNotificationPreferenceChanged{Class: class})
 }
 
 // DeliveryFor answers where one class reaches one recipient, inside a

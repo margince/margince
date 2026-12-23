@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -305,7 +305,7 @@ func emitStageArchived(
 	if err != nil {
 		return fmt.Errorf("audit stage archive: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventStageArchived{
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventStageArchived{
 		PipelineId: openapi_types.UUID(pipelineID.UUID),
 	}); err != nil {
 		return fmt.Errorf("emit stage.archived: %w", err)

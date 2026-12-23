@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -19,7 +19,7 @@ import (
 //
 // Both go through JSON because the contract type IS OpenRouter's request
 // shape, whose sort and thresholds are each a string-or-object union.
-func routingToWire(r *ai.OpenRouterRouting) (*crmcontracts.AiOpenRouterRouting, error) {
+func routingToWire(r *ai.OpenRouterRouting) (*aiapi.AiOpenRouterRouting, error) {
 	if r == nil {
 		return nil, nil //nolint:nilnil // nil is "the product default", a value
 	}
@@ -27,7 +27,7 @@ func routingToWire(r *ai.OpenRouterRouting) (*crmcontracts.AiOpenRouterRouting, 
 	if err != nil {
 		return nil, err
 	}
-	var out crmcontracts.AiOpenRouterRouting
+	var out aiapi.AiOpenRouterRouting
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil, err
 	}
@@ -37,7 +37,7 @@ func routingToWire(r *ai.OpenRouterRouting) (*crmcontracts.AiOpenRouterRouting, 
 // routingFromWire reads the routing value at path. raw is the value exactly as
 // the client sent it, so a key the contract type would drop is refused by its
 // path; without it the decoded contract value is read.
-func routingFromWire(path string, r *crmcontracts.AiOpenRouterRouting, raw json.RawMessage) (*ai.OpenRouterRouting, error) {
+func routingFromWire(path string, r *aiapi.AiOpenRouterRouting, raw json.RawMessage) (*ai.OpenRouterRouting, error) {
 	if r == nil {
 		return nil, nil //nolint:nilnil // nil is "the product default", a value
 	}
@@ -80,14 +80,14 @@ func sentRouting(r *http.Request) map[string]json.RawMessage {
 // decisionsToWire and decisionsFromWire carry a decision lane. The pointer is
 // the meaning, as with routing: nil is "no decision model". Its tasks then go
 // to their LLM ladders, so neither direction may invent a lane.
-func decisionsToWire(d *ai.DecisionsConfig, host func(provider string) string) *crmcontracts.AiDecisionsBinding {
+func decisionsToWire(d *ai.DecisionsConfig, host func(provider string) string) *aiapi.AiDecisionsBinding {
 	if d == nil {
 		return nil
 	}
-	return &crmcontracts.AiDecisionsBinding{Provider: d.Provider, Model: d.Model, BaseUrl: optionalString(cmp.Or(d.BaseURL, host(d.Provider)))}
+	return &aiapi.AiDecisionsBinding{Provider: d.Provider, Model: d.Model, BaseUrl: optionalString(cmp.Or(d.BaseURL, host(d.Provider)))}
 }
 
-func decisionsFromWire(d *crmcontracts.AiDecisionsBinding) *ai.DecisionsConfig {
+func decisionsFromWire(d *aiapi.AiDecisionsBinding) *ai.DecisionsConfig {
 	if d == nil {
 		return nil
 	}

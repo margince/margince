@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/config/configtest"
@@ -175,7 +176,7 @@ func TestRoutinePrivateMailIsJudgedAndFilesAPrivateTask(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Audience == nil || *got.Audience != crmcontracts.ActivityAudienceSelected || got.AssigneeId == nil || ids.UUID(*got.AssigneeId) != e.rep {
+	if got.Audience == nil || *got.Audience != commonapi.ActivityAudienceSelected || got.AssigneeId == nil || ids.UUID(*got.AssigneeId) != e.rep {
 		t.Fatalf("the task from private mail is not the rep's alone: audience %v, assignee %v", got.Audience, got.AssigneeId)
 	}
 
@@ -574,7 +575,7 @@ func privateMailCall(ctx context.Context, t *testing.T, h Handlers, method, body
 	if rec.Code != http.StatusOK {
 		t.Fatalf("%s follow-up settings = %d: %s", method, rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.FollowUpSettings
+	var out activitiesapi.FollowUpSettings
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decoding the settings: %v", err)
 	}

@@ -13,7 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -39,7 +40,7 @@ func bookPublicly(t *testing.T, f *invitationFixture, key string, start time.Tim
 }
 
 func tryBookingPublicly(f *invitationFixture, key string, start time.Time) error {
-	body := crmcontracts.BookPublicMeetingJSONRequestBody{}
+	body := publicapi.BookPublicMeetingJSONRequestBody{}
 	body.Booker.Email = "guest@example.test"
 	req := httptest.NewRequest(http.MethodPost, "/public/booking/host", nil)
 	if key != "" {
@@ -249,7 +250,7 @@ func TestABookingPageConcernNeedsASwitchedOnUsedPausedPage(t *testing.T) {
 			if paused := len(concerns) > 0; paused != tc.want {
 				t.Fatalf("paused = %v, want %v", paused, tc.want)
 			}
-			if tc.want && (len(concerns) != 1 || concerns[0].Blocker != crmcontracts.SchedulingProfileBlockerCalendarUnavailable || concerns[0].PageID == ids.Nil) {
+			if tc.want && (len(concerns) != 1 || concerns[0].Blocker != activitiesapi.SchedulingProfileBlockerCalendarUnavailable || concerns[0].PageID == ids.Nil) {
 				t.Errorf("concerns = %+v, want the page and calendar_unavailable", concerns)
 			}
 		})

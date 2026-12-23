@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -23,11 +23,11 @@ import (
 // answers unsupported with the dimension named, so a filtered chip never sits
 // above an unfiltered figure.
 
-const reportingValueBasisAll = crmcontracts.ReportingValueBasisAll
+const reportingValueBasisAll = commonapi.ReportingValueBasisAll
 
 // reportingDimensionMetrics are the metrics whose readers apply every
 // dimension. Any other metric answers unsupported while one is set.
-var reportingDimensionMetrics = []crmcontracts.ReportingMetricID{
+var reportingDimensionMetrics = []commonapi.ReportingMetricID{
 	reportingBookingsWon, reportingClosedWinRate, reportingOpenPipeline, reportingStageAge, reportingQualifiedPipelineCreated, reportingBookingsMix,
 	reportingQualifiedOpportunitiesCreated, reportingInitiativePipeline,
 	reportingLeadsCreated, reportingLeadStatusMoves, reportingLeadsPromoted, reportingLeadsQualified, reportingLeadFirstResponse, reportingLeadsAwaitingResponse, reportingLeadsAwaitingResponseNow,
@@ -35,13 +35,13 @@ var reportingDimensionMetrics = []crmcontracts.ReportingMetricID{
 
 // reportingValueBasisMetrics are the readers of won value, the only figures a
 // value basis other than `all` can change. An open figure has no allocation.
-var reportingValueBasisMetrics = []crmcontracts.ReportingMetricID{reportingBookingsWon, reportingBookingsMix}
+var reportingValueBasisMetrics = []commonapi.ReportingMetricID{reportingBookingsWon, reportingBookingsMix}
 
-func reportingDimensioned(frame crmcontracts.ReportingContext) bool {
+func reportingDimensioned(frame commonapi.ReportingContext) bool {
 	return frame.ProductId != nil || frame.InitiativeId != nil || frame.Country != nil || frame.Industry != nil || reportingValueBasis(frame) != reportingValueBasisAll
 }
 
-func reportingValueBasis(frame crmcontracts.ReportingContext) crmcontracts.ReportingValueBasis {
+func reportingValueBasis(frame commonapi.ReportingContext) commonapi.ReportingValueBasis {
 	if frame.ValueBasis == nil || *frame.ValueBasis == "" {
 		return reportingValueBasisAll
 	}
@@ -50,7 +50,7 @@ func reportingValueBasis(frame crmcontracts.ReportingContext) crmcontracts.Repor
 
 // reportingDimensionGap is the coverage of a reader that cannot honour the
 // selection's dimensions.
-func reportingDimensionGap(frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID) (crmcontracts.ReportingCoverage, bool) {
+func reportingDimensionGap(frame commonapi.ReportingContext, metric commonapi.ReportingMetricID) (commonapi.ReportingCoverage, bool) {
 	said := reporting.ExplanationCopy(frame)
 	if !slices.Contains(reportingDimensionMetrics, metric) && reportingDimensioned(frame) {
 		return reportingGap("unsupported", said.Say(reportingCoverageWords.Dimension)), true
@@ -58,13 +58,13 @@ func reportingDimensionGap(frame crmcontracts.ReportingContext, metric crmcontra
 	if !slices.Contains(reportingValueBasisMetrics, metric) && reportingValueBasis(frame) != reportingValueBasisAll {
 		return reportingGap("unsupported", said.Say(reportingCoverageWords.ValueBasisOpen)), true
 	}
-	return crmcontracts.ReportingCoverage{}, false
+	return commonapi.ReportingCoverage{}, false
 }
 
 // reportingDimensionContext resolves the selection's dimensions onto the
 // frame. The product needs the product read grant, as the catalog does, and
 // one that does not exist is a missing row.
-func reportingDimensionContext(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection, out *crmcontracts.ReportingContext) error {
+func reportingDimensionContext(ctx context.Context, tx pgx.Tx, selection commonapi.ReportingSelection, out *commonapi.ReportingContext) error {
 	out.Country, out.Industry = selection.Country, selection.Industry
 	if selection.ValueBasis != nil && *selection.ValueBasis != reportingValueBasisAll {
 		out.ValueBasis = selection.ValueBasis
@@ -93,7 +93,7 @@ func reportingDimensionContext(ctx context.Context, tx pgx.Tx, selection crmcont
 // dealDimensionSQL narrows deal rows aliased `alias` to the frame's product,
 // country and industry. Country and industry are read through the company
 // the reader may open, so a company outside their row scope records nothing.
-func dealDimensionSQL(ctx context.Context, frame crmcontracts.ReportingContext, b *reportingBindings, alias string) (string, error) {
+func dealDimensionSQL(ctx context.Context, frame commonapi.ReportingContext, b *reportingBindings, alias string) (string, error) {
 	where := ""
 	if frame.ProductId != nil {
 		where += " AND EXISTS (SELECT 1 FROM deal_product dp WHERE dp.deal_id=" + alias + ".id AND dp.product_id=" + b.add(*frame.ProductId) + ")"
@@ -105,7 +105,7 @@ func dealDimensionSQL(ctx context.Context, frame crmcontracts.ReportingContext, 
 // leadDimensionSQL narrows lead rows aliased `alias`. A lead is in a product's
 // population through its own product or the product of the deal it was
 // promoted into. A lead with no company keeps the industry a rep typed.
-func leadDimensionSQL(ctx context.Context, frame crmcontracts.ReportingContext, b *reportingBindings, alias string) (string, error) {
+func leadDimensionSQL(ctx context.Context, frame commonapi.ReportingContext, b *reportingBindings, alias string) (string, error) {
 	where := ""
 	if frame.ProductId != nil {
 		product := b.add(*frame.ProductId)
@@ -120,7 +120,7 @@ func leadDimensionSQL(ctx context.Context, frame crmcontracts.ReportingContext, 
 // filter needs the company read grant and follows the company row scope. A role
 // that masks the record's company cannot filter through it, because a match
 // would name what the mask hid.
-func companyDimensionSQL(ctx context.Context, frame crmcontracts.ReportingContext, b *reportingBindings, object, companyID, ownIndustry string) (string, error) {
+func companyDimensionSQL(ctx context.Context, frame commonapi.ReportingContext, b *reportingBindings, object, companyID, ownIndustry string) (string, error) {
 	where := ""
 	if frame.Country != nil {
 		if err := auth.RefuseMaskedFilter(ctx, object, "country", fieldCompanyID); err != nil {
@@ -153,7 +153,7 @@ func companyDimensionSQL(ctx context.Context, frame crmcontracts.ReportingContex
 // allocationValueSQL is the base-currency value of a won deal's allocations
 // that the frame names: one product's, one component kind's, or both. An
 // allocation in another currency than the deal's has no known value.
-func allocationValueSQL(frame crmcontracts.ReportingContext, b *reportingBindings, alias string) string {
+func allocationValueSQL(frame commonapi.ReportingContext, b *reportingBindings, alias string) string {
 	where := "dp.deal_id=" + alias + ".id AND dp.amount_minor IS NOT NULL"
 	if frame.ProductId != nil {
 		where += " AND dp.product_id=" + b.add(*frame.ProductId)

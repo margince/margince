@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture/testmailbox"
 )
 
@@ -33,7 +33,7 @@ func TestConnectTestMailboxRefusedWhenNotRegistered(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/connectors/test_mailbox/connect", nil).WithContext(humanCtx())
 
-	h.ConnectConnector(rec, req, crmcontracts.CaptureProvider(testmailbox.Name))
+	h.ConnectConnector(rec, req, commonapi.CaptureProvider(testmailbox.Name))
 
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, want 422 (connector_unsupported) when test_mailbox is not registered", rec.Code)
@@ -48,7 +48,7 @@ func TestConnectTestMailboxRefusesAnUnauthenticatedRequest(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/connectors/test_mailbox/connect", nil) // no humanCtx
 
-	h.ConnectConnector(rec, req, crmcontracts.CaptureProvider(testmailbox.Name))
+	h.ConnectConnector(rec, req, commonapi.CaptureProvider(testmailbox.Name))
 
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401 for an unauthenticated request", rec.Code)

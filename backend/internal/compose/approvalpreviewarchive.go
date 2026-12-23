@@ -9,13 +9,13 @@ import (
 	"errors"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func archivePreviewCommand(approval crmcontracts.Approval) (agents.ArchiveCommand, error) {
+func archivePreviewCommand(approval commonapi.Approval) (agents.ArchiveCommand, error) {
 	var empty agents.ArchiveCommand
 	if approval.ProposedChange == nil || approval.TargetEntityId == nil || approval.TargetEntityType == nil {
 		return empty, apperrors.ErrInvalidArgument
@@ -41,7 +41,7 @@ func archivePreviewCommand(approval crmcontracts.Approval) (agents.ArchiveComman
 	return expected, nil
 }
 
-func (r approvalPreviewReader) archivePreview(ctx context.Context, approval crmcontracts.Approval, fields json.RawMessage, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) archivePreview(ctx context.Context, approval commonapi.Approval, fields json.RawMessage, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	cmd, err := archivePreviewCommand(approval)
 	if previewUnavailable(err) {
@@ -88,7 +88,7 @@ func (r approvalPreviewReader) archivePreview(ctx context.Context, approval crmc
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) archiveDetails(ctx context.Context, recordType string, raw json.RawMessage) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) archiveDetails(ctx context.Context, recordType string, raw json.RawMessage) ([]commonapi.ApprovalPreviewDetail, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return nil, err
@@ -152,8 +152,8 @@ func archiveEffect(recordType string) string {
 	}
 }
 
-func (r approvalPreviewReader) archiveRelatedDetails(ctx context.Context, approval crmcontracts.Approval, recordType string, fields json.RawMessage) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	var details []crmcontracts.ApprovalPreviewDetail
+func (r approvalPreviewReader) archiveRelatedDetails(ctx context.Context, approval commonapi.Approval, recordType string, fields json.RawMessage) ([]commonapi.ApprovalPreviewDetail, error) {
+	var details []commonapi.ApprovalPreviewDetail
 	switch recordType {
 	case string(recordTypeDeal), string(recordTypeProject), string(recordTypeContact), string(recordTypeCompany):
 		scope, err := r.recordArchiveDetails(ctx, approval)

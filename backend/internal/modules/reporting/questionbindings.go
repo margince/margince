@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -26,13 +27,13 @@ import (
 // QuestionCard is one question card as the Questions seam asks it.
 type QuestionCard struct {
 	ID       string
-	Question crmcontracts.ReportingCardQuestion
+	Question commonapi.ReportingCardQuestion
 	// Bound is the kept question of a bound card. It is nil for a card that
 	// asks its shape alone. It is also nil for a bound card whose question the
 	// revision does not hold, and no reader is then answered.
 	Bound json.RawMessage
 	// Binding is what every reader may know of the kept question.
-	Binding *crmcontracts.ReportingQuestionBinding
+	Binding *reportsapi.ReportingQuestionBinding
 }
 
 // Binding is a saved question resolved for a card as its author may ask it.
@@ -40,25 +41,25 @@ type Binding struct {
 	// Query is the question whole, in the engine's own encoding.
 	Query json.RawMessage
 	// Question is the shape every reader of the report may see.
-	Question crmcontracts.ReportingCardQuestion
+	Question commonapi.ReportingCardQuestion
 	Filtered bool
-	Basis    *crmcontracts.ReportingPeriodBasis
+	Basis    *reportsapi.ReportingPeriodBasis
 }
 
 // keptQuestion is one entry of a revision's question_bindings. The public
 // half is kept beside the question so a client cannot send a shape that
 // differs from what the server asks.
 type keptQuestion struct {
-	Query       json.RawMessage                    `json:"query"`
-	Question    crmcontracts.ReportingCardQuestion `json:"question"`
-	Filtered    bool                               `json:"filtered"`
-	Basis       *crmcontracts.ReportingPeriodBasis `json:"period_basis,omitempty"`
-	SourceRunID ids.UUID                           `json:"source_run_id"`
-	BoundAt     time.Time                          `json:"bound_at"`
+	Query       json.RawMessage                  `json:"query"`
+	Question    commonapi.ReportingCardQuestion  `json:"question"`
+	Filtered    bool                             `json:"filtered"`
+	Basis       *reportsapi.ReportingPeriodBasis `json:"period_basis,omitempty"`
+	SourceRunID ids.UUID                         `json:"source_run_id"`
+	BoundAt     time.Time                        `json:"bound_at"`
 }
 
 // card is the question a reader of the selection sees for this binding.
-func (k keptQuestion) card(ref string) crmcontracts.ReportingCardQuestion {
+func (k keptQuestion) card(ref string) commonapi.ReportingCardQuestion {
 	out := k.Question
 	out.SavedQuestionId = nil
 	out.Binding = &ref
@@ -69,7 +70,7 @@ func (k keptQuestion) card(ref string) crmcontracts.ReportingCardQuestion {
 // stored. A card naming a saved question is bound to it now. A card carrying a
 // reference keeps the question this report already holds under it. It answers
 // the bindings the revision must keep.
-func (s *Service) bindQuestions(ctx context.Context, tx pgx.Tx, report ids.UUID, selection *crmcontracts.ReportingSelection) (map[string]keptQuestion, error) {
+func (s *Service) bindQuestions(ctx context.Context, tx pgx.Tx, report ids.UUID, selection *commonapi.ReportingSelection) (map[string]keptQuestion, error) {
 	out := map[string]keptQuestion{}
 	if selection.Layout == nil {
 		return out, nil
@@ -102,7 +103,7 @@ func (s *Service) bindQuestions(ctx context.Context, tx pgx.Tx, report ids.UUID,
 
 // bindQuestion answers the binding one card keeps, or no reference for a card
 // that asks its shape alone.
-func (s *Service) bindQuestion(ctx context.Context, tx pgx.Tx, question crmcontracts.ReportingCardQuestion, held map[string]keptQuestion) (string, keptQuestion, error) {
+func (s *Service) bindQuestion(ctx context.Context, tx pgx.Tx, question commonapi.ReportingCardQuestion, held map[string]keptQuestion) (string, keptQuestion, error) {
 	switch {
 	case question.SavedQuestionId != nil:
 		if s.questions == nil {
@@ -156,16 +157,16 @@ func revisionBindings(ctx context.Context, tx pgx.Tx, report ids.UUID, revision 
 }
 
 // boundQuestionCards lists the selection's question cards with what each asks.
-func boundQuestionCards(selection crmcontracts.ReportingSelection, kept map[string]keptQuestion) []QuestionCard {
+func boundQuestionCards(selection commonapi.ReportingSelection, kept map[string]keptQuestion) []QuestionCard {
 	cards := QuestionCards(selection)
 	out := make([]QuestionCard, 0, len(cards))
 	for _, card := range cards {
 		asked := QuestionCard{ID: card.Id, Question: *card.Question}
 		if ref := card.Question.Binding; ref != nil {
-			asked.Binding = &crmcontracts.ReportingQuestionBinding{Filtered: true}
+			asked.Binding = &reportsapi.ReportingQuestionBinding{Filtered: true}
 			if question, ok := kept[*ref]; ok {
 				asked.Bound = question.Query
-				asked.Binding = &crmcontracts.ReportingQuestionBinding{Filtered: question.Filtered, PeriodBasis: question.Basis}
+				asked.Binding = &reportsapi.ReportingQuestionBinding{Filtered: question.Filtered, PeriodBasis: question.Basis}
 			}
 		}
 		out = append(out, asked)
@@ -176,13 +177,13 @@ func boundQuestionCards(selection crmcontracts.ReportingSelection, kept map[stri
 // QuestionCardIn is one question card of a revision the caller may read, with
 // the population it is asked over. The revision is the published one, or the
 // draft for an editor, as an evaluation reads them.
-func (s *Service) QuestionCardIn(ctx context.Context, tx pgx.Tx, id ids.UUID, revision *int64, cardID string) (QuestionCard, crmcontracts.ReportingScope, error) {
+func (s *Service) QuestionCardIn(ctx context.Context, tx pgx.Tx, id ids.UUID, revision *int64, cardID string) (QuestionCard, commonapi.ReportingScope, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return QuestionCard{}, crmcontracts.ReportingScope{}, err
+		return QuestionCard{}, commonapi.ReportingScope{}, err
 	}
 	report, err := s.report(ctx, tx, id, false)
 	if err != nil {
-		return QuestionCard{}, crmcontracts.ReportingScope{}, err
+		return QuestionCard{}, commonapi.ReportingScope{}, err
 	}
 	chosen := report.Revision
 	if revision != nil {
@@ -190,16 +191,16 @@ func (s *Service) QuestionCardIn(ctx context.Context, tx pgx.Tx, id ids.UUID, re
 	}
 	selection, _, err := s.evaluableRevision(ctx, tx, report, chosen)
 	if err != nil {
-		return QuestionCard{}, crmcontracts.ReportingScope{}, err
+		return QuestionCard{}, commonapi.ReportingScope{}, err
 	}
 	kept, err := revisionBindings(ctx, tx, id, chosen)
 	if err != nil {
-		return QuestionCard{}, crmcontracts.ReportingScope{}, err
+		return QuestionCard{}, commonapi.ReportingScope{}, err
 	}
 	for _, card := range boundQuestionCards(selection, kept) {
 		if card.ID == cardID {
 			return card, selection.Scope, nil
 		}
 	}
-	return QuestionCard{}, crmcontracts.ReportingScope{}, apperrors.ErrNotFound
+	return QuestionCard{}, commonapi.ReportingScope{}, apperrors.ErrNotFound
 }

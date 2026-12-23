@@ -17,17 +17,17 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // stampLeadsWritable answers the write question for a whole page in ONE
 // statement, never a probe per row.
-func stampLeadsWritable(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func stampLeadsWritable(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	_, err := auth.StampWritable(ctx, tx, "lead", leads,
-		func(l crmcontracts.Lead) ids.UUID { return ids.UUID(l.Id) },
-		func(l *crmcontracts.Lead, may bool) { l.Writable = &may })
+		func(l commonapi.Lead) ids.UUID { return ids.UUID(l.Id) },
+		func(l *commonapi.Lead, may bool) { l.Writable = &may })
 	return err
 }
 
@@ -41,8 +41,8 @@ func stampLeadsWritable(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lea
 // and a list goes stale the first time somebody adds a read. A record served
 // without the flag reads as NOT writable, so the failure it would cause is an
 // owner losing their edit buttons.
-func stampLeadWritable(ctx context.Context, tx pgx.Tx, lead *crmcontracts.Lead) error {
-	one := []crmcontracts.Lead{*lead}
+func stampLeadWritable(ctx context.Context, tx pgx.Tx, lead *commonapi.Lead) error {
+	one := []commonapi.Lead{*lead}
 	if err := stampLeadsWritable(ctx, tx, one); err != nil {
 		return err
 	}

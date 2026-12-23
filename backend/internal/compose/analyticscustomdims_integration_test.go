@@ -19,7 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -29,7 +30,7 @@ import (
 // territory is a Deal picklist and the deal writer that fills it.
 type territory struct {
 	catalog  *customfields.Service
-	field    crmcontracts.CustomField
+	field    customfieldsapi.CustomField
 	deals    *deals.Store
 	pipeline ids.PipelineID
 	open     ids.StageID
@@ -37,7 +38,7 @@ type territory struct {
 
 // territoryField creates a Deal picklist through the real catalog writer and
 // seeds deals carrying its values through the real deal writer.
-func territoryField(t *testing.T, e *integration.Env) (*customfields.Service, crmcontracts.CustomField) {
+func territoryField(t *testing.T, e *integration.Env) (*customfields.Service, customfieldsapi.CustomField) {
 	t.Helper()
 	fixture := territoryDeals(t, e)
 	return fixture.catalog, fixture.field
@@ -68,7 +69,7 @@ func territoryDeals(t *testing.T, e *integration.Env) territory {
 	return territory{catalog: catalog, field: field, deals: store, pipeline: pipeline, open: open}
 }
 
-func optIn(t *testing.T, e *integration.Env, catalog *customfields.Service, field crmcontracts.CustomField) {
+func optIn(t *testing.T, e *integration.Env, catalog *customfields.Service, field customfieldsapi.CustomField) {
 	t.Helper()
 	yes := true
 	if _, err := catalog.Update(e.As(e.Rep1, nil, integration.CustomFieldAdminPerms),
@@ -139,7 +140,7 @@ func TestAReportableDealFieldGroupsTheDealsThatHoldIt(t *testing.T) {
 	}
 	got := (*described)[0]
 	if got.Name != column || got.Label != "Territory" || !slices.Equal(got.Options, []string{"EMEA", "APAC"}) ||
-		got.Type != crmcontracts.AnalyticsCustomFieldTypePicklist {
+		got.Type != reportsapi.AnalyticsCustomFieldTypePicklist {
 		t.Errorf("the schema describes %+v, want the territory's name, label and choices", got)
 	}
 	document, err := analyticsVocabularyText(ctx, e.DB())

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -37,7 +37,7 @@ func SeedFollowUps(t *testing.T, e *Env, now time.Time) (sent, met ids.UUID) {
 	links := []activities.ActivityLinkInput{{EntityType: objContact, EntityID: contact}}
 	at := now.AddDate(0, 0, -3)
 	mail, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindEmail), Direction: new(connector.DirectionOutbound), Subject: new("The proposal"), Body: new("Here it is."),
+		Kind: string(commonapi.ActivityKindEmail), Direction: new(connector.DirectionOutbound), Subject: new("The proposal"), Body: new("Here it is."),
 		SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, ""), Body: systemtext.Prose(systemtext.Quote, "")},
 		Source:     provenance.RecordSourceManual, OccurredAt: &at, Links: links, ThreadKey: "thread-" + ids.NewV7().String(),
 	})

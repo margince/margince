@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 )
 
 // refuseRepricingByCurrency refuses a currency change that would re-mean prices
@@ -39,7 +39,7 @@ import (
 // is nothing to re-mean. Re-sending the currency the offer already holds is not
 // a change and asks for nothing.
 func refuseRepricingByCurrency(
-	ctx context.Context, tx pgx.Tx, current crmcontracts.Offer, next string,
+	ctx context.Context, tx pgx.Tx, current offersapi.Offer, next string,
 ) error {
 	if next == current.Currency {
 		return nil

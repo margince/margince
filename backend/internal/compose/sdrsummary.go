@@ -15,7 +15,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -66,7 +67,7 @@ func (h sdrSummaryHandlers) withTargets(targets sdrTeamTargets) sdrSummaryHandle
 }
 
 // GetSdrSummary implements GET /analytics/sdr-summary.
-func (h sdrSummaryHandlers) GetSdrSummary(w http.ResponseWriter, r *http.Request, params crmcontracts.GetSdrSummaryParams) {
+func (h sdrSummaryHandlers) GetSdrSummary(w http.ResponseWriter, r *http.Request, params reportsapi.GetSdrSummaryParams) {
 	requested := RequestedScope{ID: (*ids.UUID)(params.ScopeId)}
 	if params.ScopeKind != nil {
 		requested.Kind = string(*params.ScopeKind)
@@ -77,7 +78,7 @@ func (h sdrSummaryHandlers) GetSdrSummary(w http.ResponseWriter, r *http.Request
 		return
 	}
 	ctx := r.Context()
-	var out crmcontracts.SdrSummary
+	var out reportsapi.SdrSummary
 	// One snapshot, so the counts and the seats the floor checks are read at one instant.
 	err = h.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		var err error
@@ -92,7 +93,7 @@ func (h sdrSummaryHandlers) GetSdrSummary(w http.ResponseWriter, r *http.Request
 }
 
 // ListSdrWaitingHandoffs implements GET /analytics/sdr-summary/handoffs.
-func (h sdrSummaryHandlers) ListSdrWaitingHandoffs(w http.ResponseWriter, r *http.Request, params crmcontracts.ListSdrWaitingHandoffsParams) {
+func (h sdrSummaryHandlers) ListSdrWaitingHandoffs(w http.ResponseWriter, r *http.Request, params reportsapi.ListSdrWaitingHandoffsParams) {
 	requested := RequestedScope{ID: (*ids.UUID)(params.ScopeId)}
 	if params.ScopeKind != nil {
 		requested.Kind = string(*params.ScopeKind)
@@ -108,10 +109,10 @@ func (h sdrSummaryHandlers) ListSdrWaitingHandoffs(w http.ResponseWriter, r *htt
 		return
 	}
 	status := contacts.HandoffSubmitted
-	if params.State != nil && *params.State == crmcontracts.ListSdrWaitingHandoffsParamsStateReturned {
+	if params.State != nil && *params.State == reportsapi.ListSdrWaitingHandoffsParamsStateReturned {
 		status = contacts.HandoffRecycled
 	}
-	out := crmcontracts.SdrWaitingHandoffPage{Rows: []crmcontracts.SdrWaitingHandoff{}}
+	out := reportsapi.SdrWaitingHandoffPage{Rows: []reportsapi.SdrWaitingHandoff{}}
 	ctx := r.Context()
 	err = h.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
@@ -126,8 +127,8 @@ func (h sdrSummaryHandlers) ListSdrWaitingHandoffs(w http.ResponseWriter, r *htt
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func readSdrSummary(ctx context.Context, tx pgx.Tx, requested RequestedScope, at time.Time) (crmcontracts.SdrSummary, error) {
-	out := crmcontracts.SdrSummary{AsOf: at, Workflow: crmcontracts.SdrSummaryWorkflowQualification}
+func readSdrSummary(ctx context.Context, tx pgx.Tx, requested RequestedScope, at time.Time) (reportsapi.SdrSummary, error) {
+	out := reportsapi.SdrSummary{AsOf: at, Workflow: reportsapi.SdrSummaryWorkflowQualification}
 	resolved, err := ResolveAnalyticsScope(ctx, tx, requested)
 	if err != nil {
 		return out, err
@@ -137,8 +138,8 @@ func readSdrSummary(ctx context.Context, tx pgx.Tx, requested RequestedScope, at
 	if err != nil {
 		return out, err
 	}
-	if template == crmcontracts.ReportingFrameworkInputTemplateSdr {
-		out.Workflow = crmcontracts.SdrSummaryWorkflowHandoff
+	if template == commonapi.ReportingFrameworkInputTemplateSdr {
+		out.Workflow = reportsapi.SdrSummaryWorkflowHandoff
 	}
 	// While the switch is off, the seats behind each count meet the floor.
 	allowed, err := individualPerformance(ctx, tx)
@@ -148,7 +149,7 @@ func readSdrSummary(ctx context.Context, tx pgx.Tx, requested RequestedScope, at
 	var contributors [][]ids.UUID
 	// Each count answers to its own grant, the rule the team review keeps.
 	switch {
-	case out.Workflow != crmcontracts.SdrSummaryWorkflowHandoff:
+	case out.Workflow != reportsapi.SdrSummaryWorkflowHandoff:
 	case !mayReadHandoffs(ctx):
 		withheld := true
 		out.HandoffsWithheld = &withheld
@@ -188,11 +189,11 @@ func readSdrSummary(ctx context.Context, tx pgx.Tx, requested RequestedScope, at
 }
 
 // readHandoffTotals counts the scope's open handoffs in one statement.
-func readHandoffTotals(ctx context.Context, tx pgx.Tx, requested RequestedScope, at time.Time) (crmcontracts.SdrHandoffTotals, error) {
+func readHandoffTotals(ctx context.Context, tx pgx.Tx, requested RequestedScope, at time.Time) (reportsapi.SdrHandoffTotals, error) {
 	var b reportingBindings
 	_, population, err := analyticsPopulationExpression(ctx, tx, requested, "cycle.submitter_id_at_change", b.arg, unownedIsExcluded)
 	if err != nil {
-		return crmcontracts.SdrHandoffTotals{}, err
+		return reportsapi.SdrHandoffTotals{}, err
 	}
 	waiting := "cycle.to_status=" + b.add(contacts.HandoffSubmitted)
 	query := `SELECT count(*) FILTER (WHERE ` + waiting + `),
@@ -202,14 +203,14 @@ func readHandoffTotals(ctx context.Context, tx pgx.Tx, requested RequestedScope,
  min(cycle.occurred_at) FILTER (WHERE ` + waiting + `)
  ` + handoffCycleSQL(&b, at) + `
  WHERE cycle.to_status IN (` + b.add(contacts.HandoffSubmitted) + `,` + b.add(contacts.HandoffRecycled) + `) AND ` + orUnnarrowed(population)
-	var out crmcontracts.SdrHandoffTotals
+	var out reportsapi.SdrHandoffTotals
 	err = tx.QueryRow(ctx, query, b.values...).Scan(&out.Waiting, &out.Unassigned, &out.Blocked, &out.Returned, &out.OldestWaitingSince)
 	return out, err
 }
 
 // readUpcomingMeetings counts the meetings listUpcomingMeetings lists, by the
 // one predicate both read, and names the seats credited with them.
-func readUpcomingMeetings(ctx context.Context, tx pgx.Tx, requested RequestedScope, window crmcontracts.SdrUpcomingWindow) (int, []ids.UUID, error) {
+func readUpcomingMeetings(ctx context.Context, tx pgx.Tx, requested RequestedScope, window reportsapi.SdrUpcomingWindow) (int, []ids.UUID, error) {
 	var b reportingBindings
 	where, err := upcomingMeetingSQL(ctx, tx, requested, window, &b)
 	if err != nil {
@@ -234,7 +235,7 @@ type handoffPage struct {
 // readWaitingHandoffs reads one page of open handoffs, oldest wait first.
 // The prospect's name is read under the prospect's own row scope and field
 // mask, so a prospect the seat may not read comes back restricted.
-func readWaitingHandoffs(ctx context.Context, tx pgx.Tx, requested RequestedScope, p handoffPage) ([]crmcontracts.SdrWaitingHandoff, *string, error) {
+func readWaitingHandoffs(ctx context.Context, tx pgx.Tx, requested RequestedScope, p handoffPage) ([]reportsapi.SdrWaitingHandoff, *string, error) {
 	at, after, limit := p.at, p.after, p.limit
 	if err := auth.Require(ctx, contacts.HandoffObject, principal.ActionRead); err != nil {
 		return nil, nil, err
@@ -299,7 +300,7 @@ func readWaitingHandoffs(ctx context.Context, tx pgx.Tx, requested RequestedScop
 // withoutColleagueSubmitters drops who submitted each row while the
 // installation shows no individual performance, unless it was the reader.
 // Counted by submitter, a team's list would rebuild each colleague's figure.
-func withoutColleagueSubmitters(ctx context.Context, tx pgx.Tx, rows []crmcontracts.SdrWaitingHandoff) error {
+func withoutColleagueSubmitters(ctx context.Context, tx pgx.Tx, rows []reportsapi.SdrWaitingHandoff) error {
 	allowed, err := individualPerformance(ctx, tx)
 	if err != nil || allowed {
 		return err
@@ -334,8 +335,8 @@ func subjectVisibleSQL(ctx context.Context, tx pgx.Tx, table, alias string, name
 	return "(" + orUnnarrowed(rowScope) + " AND " + fieldScope + ")", nil
 }
 
-func scanWaitingHandoff(row pgx.CollectableRow) (crmcontracts.SdrWaitingHandoff, error) {
-	var out crmcontracts.SdrWaitingHandoff
+func scanWaitingHandoff(row pgx.CollectableRow) (reportsapi.SdrWaitingHandoff, error) {
+	var out reportsapi.SdrWaitingHandoff
 	var submitter, subjectID, recipient *ids.UUID
 	var subjectType *string
 	var label, recipientLabel string
@@ -348,10 +349,10 @@ func scanWaitingHandoff(row pgx.CollectableRow) (crmcontracts.SdrWaitingHandoff,
 	}
 	out.Restricted = subjectType == nil || subjectID == nil
 	if !out.Restricted {
-		out.Subject = &crmcontracts.SdrHandoffSubject{Type: crmcontracts.SdrHandoffSubjectType(*subjectType), Id: *ptrUUID(*subjectID), Label: label}
+		out.Subject = &reportsapi.SdrHandoffSubject{Type: reportsapi.SdrHandoffSubjectType(*subjectType), Id: *ptrUUID(*subjectID), Label: label}
 	}
 	if recipient != nil {
-		out.Recipient = &crmcontracts.SdrHandoffRecipient{Id: *ptrUUID(*recipient), Label: recipientLabel, Active: active}
+		out.Recipient = &reportsapi.SdrHandoffRecipient{Id: *ptrUUID(*recipient), Label: recipientLabel, Active: active}
 	}
 	return out, nil
 }

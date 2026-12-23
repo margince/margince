@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -50,10 +50,10 @@ func TestATeamAndItsClearTogetherAreRefused(t *testing.T) {
 
 func TestTheClearFlagReachesTheService(t *testing.T) {
 	cleared := true
-	if !deliveryFromWire(crmcontracts.BriefDelivery{ClearRoutineMailTeam: &cleared}).ClearTeam {
+	if !deliveryFromWire(identityapi.BriefDelivery{ClearRoutineMailTeam: &cleared}).ClearTeam {
 		t.Error("clear_routine_mail_team: true did not reach the save")
 	}
-	if deliveryFromWire(crmcontracts.BriefDelivery{}).ClearTeam {
+	if deliveryFromWire(identityapi.BriefDelivery{}).ClearTeam {
 		t.Error("an omitted clear_routine_mail_team cleared the team")
 	}
 }

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/database/textbounds"
@@ -312,7 +312,7 @@ func recordMeetingProfile(ctx context.Context, tx pgx.Tx, company ids.CompanyID,
 	if err != nil {
 		return fmt.Errorf("audit meeting profile: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, company.UUID, crmcontracts.PublicEventCompanyUpdated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, company.UUID, eventsapi.PublicEventCompanyUpdated{
 		ChangedFields: map[string]any{
 			eventKeyDelta:  map[string]any{auditKeyFields: fields},
 			auditKeySource: CompanySourceMeeting,

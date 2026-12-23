@@ -16,7 +16,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	"github.com/margince/margince/backend/internal/compose/contactcontext"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/datenotation"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
@@ -245,7 +246,7 @@ type ActIn struct {
 }
 
 // FromMeeting folds the gated meeting read into the brief's input.
-func FromMeeting(room meeting, perAttendee map[ids.UUID][]crmcontracts.ConversationClaim, now time.Time) Input {
+func FromMeeting(room meeting, perAttendee map[ids.UUID][]contactsapi.ConversationClaim, now time.Time) Input {
 	in := Input{
 		ActivityID: room.ID.String(),
 		Subject:    room.Subject,
@@ -298,10 +299,10 @@ func FromMeeting(room meeting, perAttendee map[ids.UUID][]crmcontracts.Conversat
 // A dismissed claim is one a human said was never true. Writing prep from it
 // would resurrect it in front of the contact it was wrong about, which is the
 // worst place for the correction to have been ignored.
-func foldClaims(contactName string, found []crmcontracts.ConversationClaim) []ClaimIn {
+func foldClaims(contactName string, found []contactsapi.ConversationClaim) []ClaimIn {
 	out := make([]ClaimIn, 0, len(found))
 	for _, claim := range found {
-		if claim.Status == crmcontracts.ConversationClaimStatusDismissed || notCurrentPromise(claim) || claim.LooksKept != nil || claim.AutoKept != nil {
+		if claim.Status == contactsapi.ConversationClaimStatusDismissed || notCurrentPromise(claim) || claim.LooksKept != nil || claim.AutoKept != nil {
 			continue
 		}
 		folded := ClaimIn{
@@ -341,10 +342,10 @@ type LooksKeptIn struct {
 
 // foldLooksKept takes the promises the claims read marks as kept: the open ones
 // that look kept, and the ones Margince closed itself.
-func foldLooksKept(contactName string, found []crmcontracts.ConversationClaim) []LooksKeptIn {
+func foldLooksKept(contactName string, found []contactsapi.ConversationClaim) []LooksKeptIn {
 	var out []LooksKeptIn
 	for _, claim := range found {
-		if claim.AutoKept != nil && claim.Status == crmcontracts.ConversationClaimStatusDone {
+		if claim.AutoKept != nil && claim.Status == contactsapi.ConversationClaimStatusDone {
 			kept := LooksKeptIn{ContactName: contactName, Body: claim.Body, Auto: true, SourceID: ids.UUID(claim.SourceActivityId).String()}
 			if evidence := claim.AutoKept.Evidence; evidence != nil {
 				kept.Guest = evidence.GuestName
@@ -353,7 +354,7 @@ func foldLooksKept(contactName string, found []crmcontracts.ConversationClaim) [
 			out = append(out, kept)
 			continue
 		}
-		if claim.LooksKept == nil || claim.Status != crmcontracts.ConversationClaimStatusOpen {
+		if claim.LooksKept == nil || claim.Status != contactsapi.ConversationClaimStatusOpen {
 			continue
 		}
 		out = append(out, LooksKeptIn{
@@ -372,7 +373,7 @@ func foldLooksKept(contactName string, found []crmcontracts.ConversationClaim) [
 // from it is something the reader could have seen by opening that page. It
 // never OVERRIDES the meeting read — the deal on the invite is the deal this
 // meeting is about, and the contact's leading open deal may be a different one.
-func WithCounterpart(in *Input, view crmcontracts.Contact360) {
+func WithCounterpart(in *Input, view contactsapi.Contact360) {
 	in.Company = currentEmployer(view)
 	if in.Deal == nil {
 		in.Deal = dealFromView(view)
@@ -397,7 +398,7 @@ func WithCounterpart(in *Input, view crmcontracts.Contact360) {
 		// Spelled as an allow-list, not a deny-list: this feeds the model's
 		// prompt, so an unrecognised future content_state must be excluded by
 		// default rather than let through because it didn't spell "withheld".
-		if activity.ContentState == nil || *activity.ContentState != crmcontracts.ActivityContentStateAvailable {
+		if activity.ContentState == nil || *activity.ContentState != commonapi.ActivityContentStateAvailable {
 			continue
 		}
 		folded := ActIn{
@@ -426,7 +427,7 @@ const recentCap = 10
 // captured before anyone filed it — and refusing to say what is commercially at
 // stake because of that would leave the reader worse informed than the contact
 // page they came from.
-func dealFromView(view crmcontracts.Contact360) *DealIn {
+func dealFromView(view contactsapi.Contact360) *DealIn {
 	if view.Commercial == nil || view.Commercial.Deal == nil {
 		return nil
 	}
@@ -448,7 +449,7 @@ func dealFromView(view crmcontracts.Contact360) *DealIn {
 
 // currentEmployer names where the counterpart works now. The 360 sorts the
 // current-primary employment to index zero, so the first row is the answer.
-func currentEmployer(view crmcontracts.Contact360) string {
+func currentEmployer(view contactsapi.Contact360) string {
 	return contactcontext.CurrentEmployer(view)
 }
 

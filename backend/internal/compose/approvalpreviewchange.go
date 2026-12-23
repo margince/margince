@@ -7,14 +7,14 @@ import (
 	"encoding/json"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 const previewFieldBillingModel = "billing_model"
 
-func commercialChanges(approval crmcontracts.Approval) (map[string]json.RawMessage, bool, error) {
+func commercialChanges(approval commonapi.Approval) (map[string]json.RawMessage, bool, error) {
 	switch approval.Kind {
 	case operationMergeTags, operationSetUpPartner, toolArchiveRecord, operationEmitFlowEvent, toolCreateRecord, singleRelinkTool, operationRelinkActivities, operationRelinkThread, operationPromoteLead, operationDemoteLead, operationSendMessage, operationInviteMeeting, operationBookMeeting, enrichProposalKind, operationDisqualifyLead, previewSendEmail, previewSendCompanyEmail, previewAdvanceDeal, previewProgressDeal, operationAdvanceProjectPhase, toolUpdateRecord, "assign_owner", lifecycleProposalKind:
 	default:
@@ -62,7 +62,7 @@ func commercialChanges(approval crmcontracts.Approval) (map[string]json.RawMessa
 	}
 }
 
-func commercialArguments(approval crmcontracts.Approval) (map[string]json.RawMessage, error) {
+func commercialArguments(approval commonapi.Approval) (map[string]json.RawMessage, error) {
 	raw, err := json.Marshal(approval.ProposedChange)
 	if err != nil {
 		return nil, err
@@ -81,7 +81,7 @@ func commercialArguments(approval crmcontracts.Approval) (map[string]json.RawMes
 	return args, nil
 }
 
-func commercialRequest[T any](approval crmcontracts.Approval) (T, error) {
+func commercialRequest[T any](approval commonapi.Approval) (T, error) {
 	var empty T
 	args, err := commercialArguments(approval)
 	if err != nil {

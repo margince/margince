@@ -11,7 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -32,8 +32,8 @@ func reviewSources(ctx context.Context, tx pgx.Tx, priorities *attention.HomePri
 	return current, nil
 }
 
-func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeReview, error) {
-	var out crmcontracts.HomeReview
+func (h homeDealSource) PersonalReview(ctx context.Context) (briefapi.HomeReview, error) {
+	var out briefapi.HomeReview
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		review, err := sellerday.HomeReviewTx(ctx, tx, h.now())
 		if err != nil {

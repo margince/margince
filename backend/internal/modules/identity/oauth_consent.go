@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
@@ -60,12 +60,12 @@ func offlineRequested(raw string) bool {
 // each tool and the granting human's RBAC is re-derived per call — so offering
 // fewer here would narrow the screen without narrowing the authority, and the
 // human would be choosing from a list that does not mean what it shows.
-func consentRequestPayload(clientName string, offline bool, areas []crmcontracts.WorkArea) crmcontracts.ConsentRequest {
-	scopes := make([]crmcontracts.ConsentRequestScopes, 0, len(passportScopeVocabulary))
+func consentRequestPayload(clientName string, offline bool, areas []identityapi.WorkArea) identityapi.ConsentRequest {
+	scopes := make([]identityapi.ConsentRequestScopes, 0, len(passportScopeVocabulary))
 	for _, scope := range passportScopeVocabulary {
-		scopes = append(scopes, crmcontracts.ConsentRequestScopes(scope))
+		scopes = append(scopes, identityapi.ConsentRequestScopes(scope))
 	}
-	return crmcontracts.ConsentRequest{
+	return identityapi.ConsentRequest{
 		ClientName: clientName,
 		Offline:    offline,
 		Scopes:     scopes,
@@ -77,7 +77,7 @@ func consentRequestPayload(clientName string, offline bool, areas []crmcontracts
 // agent must never read or drive a consent screen (the generated agent
 // policy enforces this from the contract's x-agent-access: human-only, but
 // the check here is what a session-authenticated human actually needs).
-func (h Handlers) GetConsentRequest(w http.ResponseWriter, r *http.Request, params crmcontracts.GetConsentRequestParams) {
+func (h Handlers) GetConsentRequest(w http.ResponseWriter, r *http.Request, params identityapi.GetConsentRequestParams) {
 	_, ok := identityFrom(r.Context())
 	if !ok {
 		httperr.Unauthorized(w, r, "the consent screen belongs to the signed-in human whose authority the agent will borrow")

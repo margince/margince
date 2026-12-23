@@ -13,7 +13,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/webread"
 )
 
@@ -24,9 +24,9 @@ import (
 // copies of the same mapping, and a field added to the struct reached whichever
 // of them the author happened to be looking at. Kind, and anything the crawl
 // decides rather than the fetch, stays with the caller.
-func pageFrom(url string, kind crmcontracts.SiteReadPageKind, page webread.Page) crawlPage {
+func pageFrom(url string, kind companiesapi.SiteReadPageKind, page webread.Page) crawlPage {
 	var sections []string
-	if kind == crmcontracts.SiteReadPageKindImpressum {
+	if kind == companiesapi.SiteReadPageKindImpressum {
 		sections = page.Sections
 	}
 	return crawlPage{

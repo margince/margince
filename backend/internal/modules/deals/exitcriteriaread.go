@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -141,7 +141,7 @@ func nextCriterionPosition(
 // readCriteria answers a stage's criteria in position order.
 func readCriteria(
 	ctx context.Context, tx pgx.Tx, stageID ids.StageID, archived storekit.ArchivedFilter,
-) ([]crmcontracts.StageExitCriterion, error) {
+) ([]pipelinesapi.StageExitCriterion, error) {
 	q := `SELECT ` + criterionColumns + ` FROM stage_exit_criterion WHERE stage_id = $1`
 	if archived == storekit.LiveOnly {
 		q += liveRowsClause
@@ -152,7 +152,7 @@ func readCriteria(
 		return nil, fmt.Errorf("list exit criteria: %w", err)
 	}
 	defer rows.Close()
-	out := []crmcontracts.StageExitCriterion{}
+	out := []pipelinesapi.StageExitCriterion{}
 	for rows.Next() {
 		c, err := scanCriterion(rows)
 		if err != nil {
@@ -169,14 +169,14 @@ func readCriteria(
 // readCriterion answers one criterion by id.
 func readCriterion(
 	ctx context.Context, tx pgx.Tx, id ids.ExitCriterionID, archived storekit.ArchivedFilter,
-) (crmcontracts.StageExitCriterion, error) {
+) (pipelinesapi.StageExitCriterion, error) {
 	q := `SELECT ` + criterionColumns + ` FROM stage_exit_criterion WHERE id = $1`
 	if archived == storekit.LiveOnly {
 		q += liveRowsClause
 	}
 	c, err := scanCriterion(tx.QueryRow(ctx, q, id))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.StageExitCriterion{}, apperrors.ErrNotFound
+		return pipelinesapi.StageExitCriterion{}, apperrors.ErrNotFound
 	}
 	return c, err
 }
@@ -188,8 +188,8 @@ type scannable interface {
 	Scan(dest ...any) error
 }
 
-func scanCriterion(row scannable) (crmcontracts.StageExitCriterion, error) {
-	var out crmcontracts.StageExitCriterion
+func scanCriterion(row scannable) (pipelinesapi.StageExitCriterion, error) {
+	var out pipelinesapi.StageExitCriterion
 	var id, stageID ids.UUID
 	var kind string
 	var version int64
@@ -203,13 +203,13 @@ func scanCriterion(row scannable) (crmcontracts.StageExitCriterion, error) {
 	}
 	out.Id = openapi_types.UUID(id)
 	out.StageId = openapi_types.UUID(stageID)
-	out.Kind = crmcontracts.StageCriterionKind(kind)
+	out.Kind = pipelinesapi.StageCriterionKind(kind)
 	out.Version = &version
 	return out, nil
 }
 
 // criterionVersion answers the row's optimistic-concurrency version.
-func criterionVersion(c crmcontracts.StageExitCriterion) int64 {
+func criterionVersion(c pipelinesapi.StageExitCriterion) int64 {
 	if c.Version == nil {
 		return 0
 	}
@@ -221,7 +221,7 @@ func openapiUUID(u ids.UUID) openapi_types.UUID { return openapi_types.UUID(u) }
 // criterionUpdatePatch names only the columns this edit actually moves, so
 // an update naming nothing writes nothing and audits nothing.
 func criterionUpdatePatch(
-	current crmcontracts.StageExitCriterion, in UpdateCriterionInput,
+	current pipelinesapi.StageExitCriterion, in UpdateCriterionInput,
 ) *storekit.Patch {
 	p := storekit.NewPatch()
 	if in.Label != nil {
@@ -254,7 +254,7 @@ func criterionUpdatePatch(
 
 // criterionAfter is the audit after-image of a whole criterion row — used by
 // create and archive, which have no column-level patch to derive one from.
-func criterionAfter(c crmcontracts.StageExitCriterion) map[string]any {
+func criterionAfter(c pipelinesapi.StageExitCriterion) map[string]any {
 	return map[string]any{
 		stageIDColumn: c.StageId.String(), "key": c.Key, "label": c.Label,
 		criterionKindField: string(c.Kind), criterionRequiredColumn: c.Required,

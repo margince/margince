@@ -8,25 +8,25 @@ import (
 	"fmt"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
-var known = []crmcontracts.CoreFeature{
-	crmcontracts.CoreFeatureHome, crmcontracts.CoreFeatureContacts, crmcontracts.CoreFeatureCompanies,
-	crmcontracts.CoreFeatureLeads, crmcontracts.CoreFeatureDeals, crmcontracts.CoreFeatureProjects,
-	crmcontracts.CoreFeatureFilters, crmcontracts.CoreFeatureAnalytics,
+var known = []identityapi.CoreFeature{
+	identityapi.CoreFeatureHome, identityapi.CoreFeatureContacts, identityapi.CoreFeatureCompanies,
+	identityapi.CoreFeatureLeads, identityapi.CoreFeatureDeals, identityapi.CoreFeatureProjects,
+	identityapi.CoreFeatureFilters, identityapi.CoreFeatureAnalytics,
 }
 
 // Availability bounds public access without changing stored grants.
 type Availability struct {
-	disabled []crmcontracts.CoreFeature
+	disabled []identityapi.CoreFeature
 }
 
 // New copies and normalizes the disabled feature names.
 func New(disabled []string) Availability {
-	out := Availability{disabled: make([]crmcontracts.CoreFeature, 0, len(disabled))}
+	out := Availability{disabled: make([]identityapi.CoreFeature, 0, len(disabled))}
 	for _, feature := range disabled {
-		value := crmcontracts.CoreFeature(feature)
+		value := identityapi.CoreFeature(feature)
 		if !slices.Contains(out.disabled, value) {
 			out.disabled = append(out.disabled, value)
 		}
@@ -38,7 +38,7 @@ func New(disabled []string) Availability {
 // ValidateDisabled refuses names the public contract does not serve.
 func ValidateDisabled(disabled []string) error {
 	for _, feature := range disabled {
-		if !slices.Contains(known, crmcontracts.CoreFeature(feature)) {
+		if !slices.Contains(known, identityapi.CoreFeature(feature)) {
 			return fmt.Errorf("unknown core feature %q; choose one of %v", feature, known)
 		}
 	}
@@ -46,13 +46,13 @@ func ValidateDisabled(disabled []string) error {
 }
 
 // Enabled keeps features available unless the file turns them off.
-func (a Availability) Enabled(feature crmcontracts.CoreFeature) bool {
+func (a Availability) Enabled(feature identityapi.CoreFeature) bool {
 	return !slices.Contains(a.disabled, feature)
 }
 
 // Disabled returns a copy so publishing cannot mutate the policy.
-func (a Availability) Disabled() []crmcontracts.CoreFeature {
-	return append([]crmcontracts.CoreFeature{}, a.disabled...)
+func (a Availability) Disabled() []identityapi.CoreFeature {
+	return append([]identityapi.CoreFeature{}, a.disabled...)
 }
 
 // RecordEnabled applies feature dependencies to a record kind.
@@ -65,22 +65,22 @@ func (a Availability) RecordEnabled(recordType string) bool {
 }
 
 // RecordFeature links record kinds to their main-menu owner.
-func RecordFeature(recordType string) (crmcontracts.CoreFeature, bool) {
+func RecordFeature(recordType string) (identityapi.CoreFeature, bool) {
 	switch recordType {
 	case "contact":
-		return crmcontracts.CoreFeatureContacts, true
+		return identityapi.CoreFeatureContacts, true
 	case "company":
-		return crmcontracts.CoreFeatureCompanies, true
+		return identityapi.CoreFeatureCompanies, true
 	case "lead", "sdr_handoff", "reporting_credit":
-		return crmcontracts.CoreFeatureLeads, true
+		return identityapi.CoreFeatureLeads, true
 	case "deal", "forecast", "forecast_projection", "pipeline", "pipeline_stage", "offer", "offer_line", "deal_room", "product", "offer_template":
-		return crmcontracts.CoreFeatureDeals, true
+		return identityapi.CoreFeatureDeals, true
 	case "project":
-		return crmcontracts.CoreFeatureProjects, true
+		return identityapi.CoreFeatureProjects, true
 	case "list", "tag", "saved_filter", "saved_view":
-		return crmcontracts.CoreFeatureFilters, true
+		return identityapi.CoreFeatureFilters, true
 	case "commission", "report", "report_definition", "reporting_question", "report_edition", "report_schedule", "report_execution", "sales_target":
-		return crmcontracts.CoreFeatureAnalytics, true
+		return identityapi.CoreFeatureAnalytics, true
 	default:
 		return "", false
 	}
@@ -90,23 +90,23 @@ func RecordFeature(recordType string) (crmcontracts.CoreFeature, bool) {
 func (a Availability) AreaEnabled(area string) bool {
 	switch area {
 	case "contacts", "duplicates":
-		return a.Enabled(crmcontracts.CoreFeatureContacts)
+		return a.Enabled(identityapi.CoreFeatureContacts)
 	case "companies", "partners":
-		return a.Enabled(crmcontracts.CoreFeatureCompanies)
+		return a.Enabled(identityapi.CoreFeatureCompanies)
 	case "leads":
-		return a.Enabled(crmcontracts.CoreFeatureLeads)
+		return a.Enabled(identityapi.CoreFeatureLeads)
 	case "deals", "deal_rooms", "buyer_rooms", "legal_reviews", "offers", "pipelines", "catalog":
-		return a.Enabled(crmcontracts.CoreFeatureDeals)
+		return a.Enabled(identityapi.CoreFeatureDeals)
 	case "projects":
-		return a.Enabled(crmcontracts.CoreFeatureProjects)
+		return a.Enabled(identityapi.CoreFeatureProjects)
 	case "lists", "tags":
-		return a.Enabled(crmcontracts.CoreFeatureFilters)
+		return a.Enabled(identityapi.CoreFeatureFilters)
 	case "reports":
-		return a.Enabled(crmcontracts.CoreFeatureAnalytics)
+		return a.Enabled(identityapi.CoreFeatureAnalytics)
 	case "forecast", "commissions":
-		return a.Enabled(crmcontracts.CoreFeatureAnalytics) && a.Enabled(crmcontracts.CoreFeatureDeals)
+		return a.Enabled(identityapi.CoreFeatureAnalytics) && a.Enabled(identityapi.CoreFeatureDeals)
 	case "worklist":
-		return a.Enabled(crmcontracts.CoreFeatureHome)
+		return a.Enabled(identityapi.CoreFeatureHome)
 	default:
 		return true
 	}

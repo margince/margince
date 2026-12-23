@@ -15,7 +15,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapitypes "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,11 +42,11 @@ type scoreHistoryRow struct {
 }
 
 // ExplainLeadScore answers with the decomposition behind a lead's score.
-func (s *Store) ExplainLeadScore(ctx context.Context, leadID ids.LeadID, in ExplainLeadScoreInput) (crmcontracts.LeadScoreExplanation, error) {
+func (s *Store) ExplainLeadScore(ctx context.Context, leadID ids.LeadID, in ExplainLeadScoreInput) (leadsapi.LeadScoreExplanation, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
-		return crmcontracts.LeadScoreExplanation{}, err
+		return leadsapi.LeadScoreExplanation{}, err
 	}
-	var out crmcontracts.LeadScoreExplanation
+	var out leadsapi.LeadScoreExplanation
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// The lead's own gate first: a lead the caller may not see answers
 		// 404 here exactly as it does on the record read, so the score never
@@ -82,12 +83,12 @@ func (s *Store) ExplainLeadScore(ctx context.Context, leadID ids.LeadID, in Expl
 			out.Current = &entry
 			return nil
 		}
-		entries := make([]crmcontracts.LeadScoreEntry, 0, len(rows))
+		entries := make([]leadsapi.LeadScoreEntry, 0, len(rows))
 		for _, row := range rows {
 			entries = append(entries, wireScoreEntry(row))
 		}
 		out.History = &entries
-		page := crmcontracts.PageInfo{HasMore: hasMore}
+		page := commonapi.PageInfo{HasMore: hasMore}
 		if hasMore {
 			last := rows[len(rows)-1]
 			next, err := storekit.EncodeCursor("lead_scores", last.ComputedAt, last.ID)
@@ -100,7 +101,7 @@ func (s *Store) ExplainLeadScore(ctx context.Context, leadID ids.LeadID, in Expl
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.LeadScoreExplanation{}, err
+		return leadsapi.LeadScoreExplanation{}, err
 	}
 	return out, nil
 }
@@ -224,10 +225,10 @@ func visibleActivityIDs(ctx context.Context, tx pgx.Tx, want []ids.ActivityID) (
 }
 
 // wireScoreEntry maps one retained point onto the contract.
-func wireScoreEntry(row scoreHistoryRow) crmcontracts.LeadScoreEntry {
-	factors := make([]crmcontracts.LeadScoreFactor, 0, len(row.Factors))
+func wireScoreEntry(row scoreHistoryRow) leadsapi.LeadScoreEntry {
+	factors := make([]leadsapi.LeadScoreFactor, 0, len(row.Factors))
 	for _, f := range row.Factors {
-		wire := crmcontracts.LeadScoreFactor{Factor: f.Factor, Points: float32(f.Points)}
+		wire := leadsapi.LeadScoreFactor{Factor: f.Factor, Points: float32(f.Points)}
 		if f.BasePoints != 0 {
 			base := float32(f.BasePoints)
 			wire.BasePoints = &base
@@ -247,13 +248,13 @@ func wireScoreEntry(row scoreHistoryRow) crmcontracts.LeadScoreEntry {
 			wire.SetBy = &setBy
 		}
 		if f.SignalKind != "" {
-			kind := crmcontracts.LeadManualSignalKind(f.SignalKind)
+			kind := leadsapi.LeadManualSignalKind(f.SignalKind)
 			wire.SignalKind = &kind
 		}
 		wire.Reason = f.Reason
 		factors = append(factors, wire)
 	}
-	entry := crmcontracts.LeadScoreEntry{
+	entry := leadsapi.LeadScoreEntry{
 		Score:         row.Score,
 		ScoreComputed: row.ScoreComputed,
 		RawSum:        float32(row.RawSum),

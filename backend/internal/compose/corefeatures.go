@@ -10,7 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -30,7 +30,7 @@ func WithDisabledCoreFeatures(disabled []string) Option {
 }
 
 func (s *Server) publishCoreFeatures() {
-	s.listsEnabled = s.listsEnabled && s.coreFeatures.Enabled(crmcontracts.CoreFeatureFilters)
+	s.listsEnabled = s.listsEnabled && s.coreFeatures.Enabled(identityapi.CoreFeatureFilters)
 	s.authHandlers = s.WithCoreFeatures(s.coreFeatures)
 }
 

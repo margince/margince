@@ -11,7 +11,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -25,16 +26,16 @@ type weeklyNumericEvaluator struct{}
 func (weeklyNumericEvaluator) Measure(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, start, end, at time.Time) (weekly.NumericResult, error) {
 	var out weekly.NumericResult
 	wireID := openapi_types.UUID(id)
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKind(kind), Id: &wireID}, Period: "custom", Interval: &crmcontracts.ReportingWindow{StartAt: start, EndAt: end}, TargetBasis: reportingMonthContext, CloseWindow: "all_open"}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: commonapi.ReportingScopeKind(kind), Id: &wireID}, Period: "custom", Interval: &commonapi.ReportingWindow{StartAt: start, EndAt: end}, TargetBasis: reportingMonthContext, CloseWindow: "all_open"}
 	owners, err := readerMeasurableOwners(ctx, tx)
 	if err != nil {
 		return out, err
 	}
-	frame, err := reportingContext(ctx, tx, selection, crmcontracts.ReportingFramework{}, owners, at)
+	frame, err := reportingContext(ctx, tx, selection, commonapi.ReportingFramework{}, owners, at)
 	if err != nil {
 		return out, err
 	}
-	out.Summary = crmcontracts.WeeklyNumericSummary{Version: "analytics", Timezone: frame.Timezone, Currency: frame.Currency, Interval: frame.Interval, EvaluatedAt: at}
+	out.Summary = briefapi.WeeklyNumericSummary{Version: "analytics", Timezone: frame.Timezone, Currency: frame.Currency, Interval: frame.Interval, EvaluatedAt: at}
 	for _, spec := range reportingMetrics {
 		if spec.definition.Id != reportingBookingsWon && spec.definition.Id != reportingMeetingsHeld {
 			continue
@@ -43,7 +44,7 @@ func (weeklyNumericEvaluator) Measure(ctx context.Context, tx pgx.Tx, kind strin
 		coverage := reportingGap(reportingUnavailable, "Source access is unavailable")
 		var facts []reporting.Fact
 		if auth.Allows(ctx, spec.object, principal.ActionRead) {
-			facts, coverage, err = spec.read(ctx, tx, frame, crmcontracts.ReportingFramework{}, metricEvaluator{})
+			facts, coverage, err = spec.read(ctx, tx, frame, commonapi.ReportingFramework{}, metricEvaluator{})
 			if err != nil {
 				return out, err
 			}

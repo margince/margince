@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -32,7 +32,7 @@ type CompanyReadValue struct {
 
 // CompanyReadPreview groups authorized enrichment effects with the current company.
 type CompanyReadPreview struct {
-	Company  crmcontracts.Company
+	Company  companiesapi.Company
 	Columns  []CompanyReadValue
 	Profiles []CompanyReadValue
 	Facts    []CompanyReadValue
@@ -69,7 +69,7 @@ func (s *Store) PreviewCompanyRead(ctx context.Context, in DeepReadProposal) (Co
 	return out, nil
 }
 
-func previewReadColumns(ctx context.Context, tx pgx.Tx, id ids.CompanyID, current crmcontracts.Company, fields []ColdStartFieldInput) ([]CompanyReadValue, error) {
+func previewReadColumns(ctx context.Context, tx pgx.Tx, id ids.CompanyID, current companiesapi.Company, fields []ColdStartFieldInput) ([]CompanyReadValue, error) {
 	if err := auth.Require(ctx, companyEntity, principal.ActionRead); err != nil {
 		return nil, err
 	}

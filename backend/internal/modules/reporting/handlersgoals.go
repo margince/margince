@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,7 +22,7 @@ func planVersion(w http.ResponseWriter, r *http.Request) (int64, bool) {
 }
 
 // ListSalesGoalSellers lists whose goals the caller may read for a year.
-func (h Handlers) ListSalesGoalSellers(w http.ResponseWriter, r *http.Request, params crmcontracts.ListSalesGoalSellersParams) {
+func (h Handlers) ListSalesGoalSellers(w http.ResponseWriter, r *http.Request, params reportsapi.ListSalesGoalSellersParams) {
 	out, err := h.service.ListGoalSellers(r.Context(), params.Year)
 	respond(w, r, out, err)
 }
@@ -34,8 +34,8 @@ func (h Handlers) GetSalesGoalPlan(w http.ResponseWriter, r *http.Request, owner
 }
 
 // SaveSalesGoalDraft stores the shared draft under the plan version the caller saw.
-func (h Handlers) SaveSalesGoalDraft(w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, year int, _ crmcontracts.SaveSalesGoalDraftParams) {
-	var body crmcontracts.SalesGoalDraftInput
+func (h Handlers) SaveSalesGoalDraft(w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, year int, _ reportsapi.SaveSalesGoalDraftParams) {
+	var body reportsapi.SalesGoalDraftInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -48,7 +48,7 @@ func (h Handlers) SaveSalesGoalDraft(w http.ResponseWriter, r *http.Request, own
 }
 
 // DiscardSalesGoalDraft drops the draft and keeps the publication.
-func (h Handlers) DiscardSalesGoalDraft(w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, year int, _ crmcontracts.DiscardSalesGoalDraftParams) {
+func (h Handlers) DiscardSalesGoalDraft(w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, year int, _ reportsapi.DiscardSalesGoalDraftParams) {
 	version, ok := planVersion(w, r)
 	if !ok {
 		return
@@ -58,8 +58,8 @@ func (h Handlers) DiscardSalesGoalDraft(w http.ResponseWriter, r *http.Request, 
 }
 
 // PublishSalesGoalPlan publishes the draft's twelve months in one transaction.
-func (h Handlers) PublishSalesGoalPlan(w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, year int, _ crmcontracts.PublishSalesGoalPlanParams) {
-	var body crmcontracts.SalesGoalPublishInput
+func (h Handlers) PublishSalesGoalPlan(w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, year int, _ reportsapi.PublishSalesGoalPlanParams) {
+	var body reportsapi.SalesGoalPublishInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -72,8 +72,8 @@ func (h Handlers) PublishSalesGoalPlan(w http.ResponseWriter, r *http.Request, o
 }
 
 // WithdrawSalesGoalPlan retires a mistaken publication with its reason.
-func (h Handlers) WithdrawSalesGoalPlan(w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, year int, _ crmcontracts.WithdrawSalesGoalPlanParams) {
-	var body crmcontracts.SalesGoalReasonInput
+func (h Handlers) WithdrawSalesGoalPlan(w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, year int, _ reportsapi.WithdrawSalesGoalPlanParams) {
+	var body reportsapi.SalesGoalReasonInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -93,7 +93,7 @@ func (h Handlers) GetSalesGoalYear(w http.ResponseWriter, r *http.Request, year 
 
 // SetSalesGoalYear sets that day for the whole workspace.
 func (h Handlers) SetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int) {
-	var body crmcontracts.SalesGoalYearInput
+	var body reportsapi.SalesGoalYearInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

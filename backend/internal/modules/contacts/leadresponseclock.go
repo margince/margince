@@ -21,7 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -36,14 +36,14 @@ const firstResponseMarkedByColumn = "first_response_marked_by"
 // the lead returns to `new` with no response activity behind it. An agent's
 // status change is not a response, and a lead already answered keeps its first
 // stamp.
-func stampHumanFirstResponse(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current crmcontracts.Lead, in UpdateLeadInput) error {
+func stampHumanFirstResponse(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current commonapi.Lead, in UpdateLeadInput) error {
 	if in.Status == nil {
 		return nil
 	}
 	if LeadStatus(*in.Status) == LeadStatusNew {
 		return releaseMarkedFirstResponse(ctx, tx, p, current)
 	}
-	if current.Status != crmcontracts.LeadStatusNew || current.FirstResponseAt != nil {
+	if current.Status != commonapi.LeadStatusNew || current.FirstResponseAt != nil {
 		return nil
 	}
 	actor, err := storekit.Actor(ctx)
@@ -60,7 +60,7 @@ func stampHumanFirstResponse(ctx context.Context, tx pgx.Tx, p *storekit.Patch, 
 // releaseMarkedFirstResponse clears a stamp a status move wrote, unless a
 // response activity has been logged since. That activity answers the lead on its
 // own, by the rule the stamp subscriber uses.
-func releaseMarkedFirstResponse(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current crmcontracts.Lead) error {
+func releaseMarkedFirstResponse(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current commonapi.Lead) error {
 	if current.FirstResponseMarkedBy == nil || current.FirstResponseAt == nil {
 		return nil
 	}

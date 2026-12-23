@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -204,7 +204,7 @@ func auditInstruction(ctx context.Context, tx pgx.Tx, user ids.UUID, task Task, 
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, user, crmcontracts.PublicEventUserUpdated{By: openapi_types.UUID(user), UserId: openapi_types.UUID(user)})
+	return storekit.EmitEvent(ctx, tx, auditID, user, eventsapi.PublicEventUserUpdated{By: openapi_types.UUID(user), UserId: openapi_types.UUID(user)})
 }
 
 // Fingerprint names the caller's configuration for a task. A reviewed re-run

@@ -6,7 +6,7 @@ package providerwire
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
 
@@ -21,7 +21,7 @@ func TestSnapshotRendersTheFrozenConfigurationAsTheLiveOneIsSpelled(t *testing.T
 		RefreshAfterDays: &refresh,
 		DailyRunLimit:    &limit,
 	})
-	if got.Mode != crmcontracts.ProviderConnectionModeOnDemand || got.Preset != "full" || !got.AutomaticIndividualCreate || got.AutomaticImport {
+	if got.Mode != commonapi.ProviderConnectionModeOnDemand || got.Preset != "full" || !got.AutomaticIndividualCreate || got.AutomaticImport {
 		t.Errorf("snapshot = %+v, want mode on_demand, preset full, create on, import off", got)
 	}
 	if !got.Categories["mobile"] || !got.Categories["professional_email"] || len(got.Categories) != 2 {

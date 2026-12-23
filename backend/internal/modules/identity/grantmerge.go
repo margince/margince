@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	accessapi "github.com/margince/margince/backend/internal/contracts/access"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -150,7 +150,7 @@ func strongerGrant(kept, retired grantRow, now time.Time) grantRow {
 		kept.Reason, kept.GrantedBy = retired.Reason, retired.GrantedBy
 		return kept
 	}
-	if retired.Access == string(crmcontracts.RecordGrantAccessRecordGrantAccessWrite) {
+	if retired.Access == string(accessapi.RecordGrantAccessRecordGrantAccessWrite) {
 		kept.Access = retired.Access
 	}
 	kept.ExpiresAt = laterExpiry(kept.ExpiresAt, retired.ExpiresAt)

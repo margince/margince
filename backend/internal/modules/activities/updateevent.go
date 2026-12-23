@@ -6,15 +6,16 @@ package activities
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 )
 
 // Events describe requested fields; audit images describe the persisted row.
 // Body content stays out of events because it can be large and private. The
 // precision is named whenever the time is, as in the audit images. A consumer
 // then never reads a day's stored noon as an hour.
-func activityUpdatedChangedFields(in UpdateActivityInput, current crmcontracts.Activity) crmcontracts.PublicEventActivityChangedFields {
-	var fields crmcontracts.PublicEventActivityChangedFields
+func activityUpdatedChangedFields(in UpdateActivityInput, current commonapi.Activity) eventsapi.PublicEventActivityChangedFields {
+	var fields eventsapi.PublicEventActivityChangedFields
 	if in.sourceActivityID != nil {
 		source := openapi_types.UUID(*in.sourceActivityID)
 		fields.SourceActivityId = &source
@@ -57,7 +58,7 @@ func activityUpdatedChangedFields(in UpdateActivityInput, current crmcontracts.A
 		fields.IsDone = in.IsDone
 	}
 	if in.MeetingStatus != nil {
-		status := crmcontracts.PublicEventActivityChangedFieldsMeetingStatus(*in.MeetingStatus)
+		status := eventsapi.PublicEventActivityChangedFieldsMeetingStatus(*in.MeetingStatus)
 		fields.MeetingStatus = &status
 	}
 	// A cleared status is a change too: the meeting is unanswered again.
@@ -65,7 +66,7 @@ func activityUpdatedChangedFields(in UpdateActivityInput, current crmcontracts.A
 		fields.MeetingStatusCleared = new(true)
 	}
 	if in.CallOutcome != nil {
-		outcome := crmcontracts.PublicEventActivityChangedFieldsCallOutcome(*in.CallOutcome)
+		outcome := eventsapi.PublicEventActivityChangedFieldsCallOutcome(*in.CallOutcome)
 		fields.CallOutcome = &outcome
 	}
 	// A cleared outcome is a change too: the call is back to "no outcome",
@@ -74,7 +75,7 @@ func activityUpdatedChangedFields(in UpdateActivityInput, current crmcontracts.A
 		fields.CallOutcomeCleared = new(true)
 	}
 	if in.TaskType != nil {
-		taskType := crmcontracts.PublicEventActivityChangedFieldsTaskType(*in.TaskType)
+		taskType := eventsapi.PublicEventActivityChangedFieldsTaskType(*in.TaskType)
 		fields.TaskType = &taskType
 	}
 	return fields
@@ -82,7 +83,7 @@ func activityUpdatedChangedFields(in UpdateActivityInput, current crmcontracts.A
 
 // eventPrecision is the precision an update event names: the patch's whenever
 // it names a time or a new precision, empty when it names neither.
-func eventPrecision(in UpdateActivityInput, current crmcontracts.Activity) crmcontracts.PublicEventActivityChangedFieldsOccurredPrecision {
+func eventPrecision(in UpdateActivityInput, current commonapi.Activity) eventsapi.PublicEventActivityChangedFieldsOccurredPrecision {
 	precision := string(current.OccurredPrecision)
 	if in.OccurredPrecision != nil {
 		precision = *in.OccurredPrecision
@@ -90,12 +91,12 @@ func eventPrecision(in UpdateActivityInput, current crmcontracts.Activity) crmco
 	if in.OccurredAt == nil && precision == string(current.OccurredPrecision) {
 		return ""
 	}
-	return crmcontracts.PublicEventActivityChangedFieldsOccurredPrecision(precision)
+	return eventsapi.PublicEventActivityChangedFieldsOccurredPrecision(precision)
 }
 
 // precisionBesideTime puts the precision in both audit images whenever the time
 // is there. A moved day entry then still says its time is only a date.
-func precisionBesideTime(before, after map[string]any, current, out crmcontracts.Activity) {
+func precisionBesideTime(before, after map[string]any, current, out commonapi.Activity) {
 	if _, moved := after[auditFieldOccurredAt]; !moved {
 		return
 	}

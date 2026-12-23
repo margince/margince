@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -97,9 +97,9 @@ func TestANewsletterIsNoExchangeButStaysOnTheTimeline(t *testing.T) {
 	assertMarkedBulk(t, "the contact page", page.Activities.Data, theirs, ours)
 }
 
-func assertMarkedBulk(t *testing.T, surface string, rows []crmcontracts.Activity, want ...ids.UUID) {
+func assertMarkedBulk(t *testing.T, surface string, rows []commonapi.Activity, want ...ids.UUID) {
 	t.Helper()
-	kinds := map[ids.UUID]*crmcontracts.ActivityAutomaticKind{}
+	kinds := map[ids.UUID]*commonapi.ActivityAutomaticKind{}
 	for _, row := range rows {
 		kinds[ids.UUID(row.Id)] = row.AutomaticKind
 	}
@@ -108,7 +108,7 @@ func assertMarkedBulk(t *testing.T, surface string, rows []crmcontracts.Activity
 		switch {
 		case !shown:
 			t.Errorf("%s leaves out the newsletter %s", surface, id)
-		case kind == nil || *kind != crmcontracts.ActivityAutomaticKindBulk:
+		case kind == nil || *kind != commonapi.ActivityAutomaticKindBulk:
 			t.Errorf("%s shows the newsletter %s with automatic_kind %v, want bulk", surface, id, kind)
 		}
 	}

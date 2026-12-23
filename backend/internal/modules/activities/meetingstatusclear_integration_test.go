@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,7 +22,7 @@ func TestAMeetingStatusClearedWithNullAsksForTheOutcomeAgain(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	id := bookMeeting(t, e, "Harbor review", clocktest.Now(t).Add(-48*time.Hour))
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusCanceled)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusCanceled)
 
 	cleared, err := meetingStore(e).UpdateActivity(meetingCtx(e), id, UpdateActivityInput{Clear: []string{auditFieldMeetingStatus}})
 	if err != nil {
@@ -77,7 +77,7 @@ func TestClearingTheMeetingStatusOfANoteIsRefused(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	note, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindNote), Body: new("Called back"), Source: "manual",
+		Kind: string(commonapi.ActivityKindNote), Body: new("Called back"), Source: "manual",
 	})
 	if err != nil {
 		t.Fatalf("logging the note: %v", err)

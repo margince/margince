@@ -20,7 +20,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -32,7 +33,7 @@ func linkRequest(t *testing.T, h Handlers, target ids.UserID, roles ...string) *
 	r := httptest.NewRequest(http.MethodPost, "/v1/users/"+target.String()+"/password-link", nil)
 	actor := seededIdentity(t, roles...)
 	r = r.WithContext(withIdentity(r.Context(), actor))
-	h.IssueUserPasswordLink(rec, r, crmcontracts.Id(target.UUID))
+	h.IssueUserPasswordLink(rec, r, commonapi.Id(target.UUID))
 	return rec
 }
 
@@ -231,7 +232,7 @@ func TestInviteIsRefusedWhenNothingCouldDeliverTheCredential(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/v1/users",
 		strings.NewReader(`{"email":"nobody@acme.test","display_name":"No Body","role":"rep"}`))
 	admin := Identity{UserID: ids.UserID{UUID: ids.NewV7()}, Roles: []string{"admin"}, SeatType: "full"}
-	NewHandlers(&Service{}).InviteUser(rec, req.WithContext(withIdentity(req.Context(), admin)), crmcontracts.InviteUserParams{})
+	NewHandlers(&Service{}).InviteUser(rec, req.WithContext(withIdentity(req.Context(), admin)), identityapi.InviteUserParams{})
 	if rec.Code != http.StatusConflict {
 		t.Fatalf("invite with no delivery channel = %d, want 409: %s", rec.Code, rec.Body)
 	}

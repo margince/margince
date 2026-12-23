@@ -19,7 +19,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -38,7 +40,7 @@ func serve(ctx context.Context, t *testing.T, call func(http.ResponseWriter, *ht
 	return rec.Code, rec.Body.Bytes()
 }
 
-func readBody[T crmcontracts.Activity | crmcontracts.ReplyRecipient | crmcontracts.Contact360 | activityPage](t *testing.T, body []byte) T {
+func readBody[T commonapi.Activity | activitiesapi.ReplyRecipient | contactsapi.Contact360 | activityPage](t *testing.T, body []byte) T {
 	t.Helper()
 	var out T
 	if err := json.Unmarshal(body, &out); err != nil {
@@ -47,7 +49,7 @@ func readBody[T crmcontracts.Activity | crmcontracts.ReplyRecipient | crmcontrac
 	return out
 }
 
-type activityPage struct{ Data []crmcontracts.Activity }
+type activityPage struct{ Data []commonapi.Activity }
 
 // offeredOnEveryRead is the row's offers_email off the list and the single read,
 // failing when the two disagree, beside the To reply-recipient fills.
@@ -55,7 +57,7 @@ func (s *standingEnv) offeredOnEveryRead(t *testing.T, row ids.UUID) (offers boo
 	t.Helper()
 	ctx, h := s.reader(), s.replyHandlers()
 	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) {
-		h.ListActivities(w, r, crmcontracts.ListActivitiesParams{})
+		h.ListActivities(w, r, activitiesapi.ListActivitiesParams{})
 	})
 	if code != http.StatusOK {
 		t.Fatalf("GET /activities answered %d", code)
@@ -70,11 +72,11 @@ func (s *standingEnv) offeredOnEveryRead(t *testing.T, row ids.UUID) (offers boo
 	if !found {
 		t.Fatal("the row is missing from GET /activities")
 	}
-	code, body = serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.GetActivity(w, r, crmcontracts.Id(row)) })
+	code, body = serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.GetActivity(w, r, commonapi.Id(row)) })
 	if code != http.StatusOK {
 		t.Fatalf("GET /activities/{id} answered %d", code)
 	}
-	one := readBody[crmcontracts.Activity](t, body)
+	one := readBody[commonapi.Activity](t, body)
 	if one.OffersEmail != listed {
 		t.Errorf("offers_email is %v on the list and %v on the single read", listed, one.OffersEmail)
 	}
@@ -94,10 +96,10 @@ func (s *standingEnv) replyHandlers() activities.Handlers {
 // composer cannot open on it, so To is empty.
 func filledTo(ctx context.Context, t *testing.T, h activities.Handlers, row ids.UUID) string {
 	t.Helper()
-	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.GetReplyRecipient(w, r, crmcontracts.Id(row)) })
+	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.GetReplyRecipient(w, r, commonapi.Id(row)) })
 	switch code {
 	case http.StatusOK:
-		return readBody[crmcontracts.ReplyRecipient](t, body).Address
+		return readBody[activitiesapi.ReplyRecipient](t, body).Address
 	case http.StatusNotFound:
 		return ""
 	}
@@ -109,13 +111,13 @@ func (s *standingEnv) onContactPage(t *testing.T, contact, row ids.UUID) bool {
 	t.Helper()
 	h := contact360.NewHandlers(viewfixture.Contact(&s.Env.Env))
 	code, body := serve(s.reader(), t, func(w http.ResponseWriter, r *http.Request) {
-		h.GetContact360(w, r, crmcontracts.Id(contact), crmcontracts.GetContact360Params{})
+		h.GetContact360(w, r, commonapi.Id(contact), contactsapi.GetContact360Params{})
 	})
 	if code != http.StatusOK {
 		t.Fatalf("GET /contacts/{id}/360 answered %d", code)
 	}
-	page := readBody[crmcontracts.Contact360](t, body)
-	rows := []crmcontracts.Activity{}
+	page := readBody[contactsapi.Contact360](t, body)
+	rows := []commonapi.Activity{}
 	if page.Activities != nil {
 		rows = append(rows, page.Activities.Data...)
 	}
@@ -259,7 +261,7 @@ func TestAnArchivedRowOffersNoEmail(t *testing.T) {
 	ctx, h := s.reader(), s.replyHandlers()
 	archived := true
 	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) {
-		h.ListActivities(w, r, crmcontracts.ListActivitiesParams{IncludeArchived: &archived})
+		h.ListActivities(w, r, activitiesapi.ListActivitiesParams{IncludeArchived: &archived})
 	})
 	if code != http.StatusOK {
 		t.Fatalf("GET /activities?include_archived answered %d", code)
@@ -284,11 +286,11 @@ func TestAnArchivedRowOffersNoEmail(t *testing.T) {
 // draftedTo is the `to` POST /activities/{id}/draft-email answers.
 func draftedTo(ctx context.Context, t *testing.T, h activities.Handlers, row ids.UUID) []string {
 	t.Helper()
-	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.DraftEmail(w, r, crmcontracts.Id(row)) })
+	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.DraftEmail(w, r, commonapi.Id(row)) })
 	if code != http.StatusOK {
 		t.Fatalf("draft-email answered %d: %s", code, body)
 	}
-	var draft crmcontracts.EmailDraft
+	var draft activitiesapi.EmailDraft
 	if err := json.Unmarshal(body, &draft); err != nil {
 		t.Fatalf("decoding the draft: %v", err)
 	}

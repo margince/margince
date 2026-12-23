@@ -18,7 +18,7 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/gdocs"
@@ -233,12 +233,12 @@ func (h connectorHandlers) connectability(ctx context.Context, provider string) 
 // field is optional so that an older server can stay silent, and this one
 // never is, so the pointer is always the answer and never a decision the
 // caller has to make.
-func (h connectorHandlers) providerAvailability(ctx context.Context) *[]crmcontracts.CaptureProviderAvailability {
-	out := make([]crmcontracts.CaptureProviderAvailability, 0, len(listedProviders))
+func (h connectorHandlers) providerAvailability(ctx context.Context) *[]connectorsapi.CaptureProviderAvailability {
+	out := make([]connectorsapi.CaptureProviderAvailability, 0, len(listedProviders))
 	for _, p := range listedProviders {
-		out = append(out, crmcontracts.CaptureProviderAvailability{
-			Provider: crmcontracts.CaptureProviderAvailabilityProvider(p),
-			Reason:   crmcontracts.CaptureProviderAvailabilityReason(h.connectability(ctx, p).reason),
+		out = append(out, connectorsapi.CaptureProviderAvailability{
+			Provider: connectorsapi.CaptureProviderAvailabilityProvider(p),
+			Reason:   connectorsapi.CaptureProviderAvailabilityReason(h.connectability(ctx, p).reason),
 		})
 	}
 	return &out

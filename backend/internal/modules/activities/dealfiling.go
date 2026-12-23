@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -30,7 +31,7 @@ var errDealFilingUnconfigured = errors.New("activity deal filing resolver is not
 type DealFilingResolver interface {
 	CompaniesOfRecords(ctx context.Context, tx pgx.Tx, records []ActivityLinkInput) ([]ids.UUID, error)
 	IsOpenDealOfRecords(ctx context.Context, tx pgx.Tx, records []ActivityLinkInput, deal ids.UUID) (bool, error)
-	Resolve(ctx context.Context, tx pgx.Tx, records []ActivityLinkInput) (crmcontracts.ActivityDealFilingOptions, error)
+	Resolve(ctx context.Context, tx pgx.Tx, records []ActivityLinkInput) (activitiesapi.ActivityDealFilingOptions, error)
 }
 
 // WithDealFiling binds the resolver a logged call or meeting files through.
@@ -53,12 +54,12 @@ func (p *Provider) WithDealFiling(resolver DealFilingResolver) *Provider {
 
 // DealFilingOptions answers which deal a call on the record would file on, and
 // whether the caller must choose. Filing needs the right to create an activity.
-func (s *Store) DealFilingOptions(ctx context.Context, ref crmcontracts.ActivityDealFiling) (crmcontracts.ActivityDealFilingOptions, error) {
-	out := crmcontracts.ActivityDealFilingOptions{}
+func (s *Store) DealFilingOptions(ctx context.Context, ref activitiesapi.ActivityDealFiling) (activitiesapi.ActivityDealFilingOptions, error) {
+	out := activitiesapi.ActivityDealFilingOptions{}
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
 		return out, err
 	}
-	if err := validateDealFiling(string(crmcontracts.ActivityKindCall), &ref); err != nil {
+	if err := validateDealFiling(string(commonapi.ActivityKindCall), &ref); err != nil {
 		return out, err
 	}
 	if s.dealFilingResolver == nil {
@@ -73,8 +74,8 @@ func (s *Store) DealFilingOptions(ctx context.Context, ref crmcontracts.Activity
 }
 
 // GetActivityDealFiling serves DealFilingOptions.
-func (h Handlers) GetActivityDealFiling(w http.ResponseWriter, r *http.Request, params crmcontracts.GetActivityDealFilingParams) {
-	out, err := h.store.DealFilingOptions(r.Context(), crmcontracts.ActivityDealFiling{RecordType: params.RecordType, RecordId: params.RecordId})
+func (h Handlers) GetActivityDealFiling(w http.ResponseWriter, r *http.Request, params activitiesapi.GetActivityDealFilingParams) {
+	out, err := h.store.DealFilingOptions(r.Context(), activitiesapi.ActivityDealFiling{RecordType: params.RecordType, RecordId: params.RecordId})
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -82,11 +83,11 @@ func (h Handlers) GetActivityDealFiling(w http.ResponseWriter, r *http.Request, 
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func validateDealFiling(kind string, filing *crmcontracts.ActivityDealFiling) error {
+func validateDealFiling(kind string, filing *activitiesapi.ActivityDealFiling) error {
 	if filing == nil {
 		return nil
 	}
-	if kind != string(crmcontracts.ActivityKindCall) && kind != KindMeeting {
+	if kind != string(commonapi.ActivityKindCall) && kind != KindMeeting {
 		return httperr.Validation("deal_filing", "invalid_kind", "Deal filing applies only to calls and meetings.")
 	}
 	if !filing.RecordType.Valid() {
@@ -134,7 +135,7 @@ func applyLoggedDealFiling(ctx context.Context, tx pgx.Tx, in *LogActivityInput)
 
 // dealFilingApplies is true for a call or held meeting a member logged here.
 func dealFilingApplies(ctx context.Context, in *LogActivityInput) bool {
-	if in.Kind != string(crmcontracts.ActivityKindCall) && in.Kind != KindMeeting {
+	if in.Kind != string(commonapi.ActivityKindCall) && in.Kind != KindMeeting {
 		return false
 	}
 	if in.DealFiling == nil && importedLog(ctx, *in) {
@@ -233,7 +234,7 @@ func validateFilingContext(ctx context.Context, tx pgx.Tx, in *LogActivityInput)
 	return httperr.Validation("deal_filing", "unrelated_record", "Choose the linked contact or its current company.")
 }
 
-func (s *Store) fileUpdatedActivity(ctx context.Context, tx pgx.Tx, current crmcontracts.Activity, in UpdateActivityInput) (crmcontracts.Activity, error) {
+func (s *Store) fileUpdatedActivity(ctx context.Context, tx pgx.Tx, current commonapi.Activity, in UpdateActivityInput) (commonapi.Activity, error) {
 	if in.DealFiling == nil && in.MeetingStatus == nil && in.CallOutcome == nil {
 		return current, nil
 	}
@@ -249,7 +250,7 @@ func (s *Store) fileUpdatedActivity(ctx context.Context, tx pgx.Tx, current crmc
 			return current, err
 		}
 	}
-	var links []crmcontracts.ActivityLink
+	var links []commonapi.ActivityLink
 	if current.Links != nil {
 		links = *current.Links
 	}

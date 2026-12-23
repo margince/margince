@@ -33,7 +33,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -94,7 +94,7 @@ func (e *UngroundedPriceNotZeroError) Error() string {
 // lines, so a batch this call adds can never move net/tax/gross. It
 // returns just the inserted lines (not the whole offer): the caller
 // already has the offer from the mechanical regenerate that ran first.
-func (s *Store) AddStagedOfferLines(ctx context.Context, offerID ids.OfferID, lines []StagedOfferLineInput) ([]crmcontracts.OfferLineItem, error) {
+func (s *Store) AddStagedOfferLines(ctx context.Context, offerID ids.OfferID, lines []StagedOfferLineInput) ([]offersapi.OfferLineItem, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
 		return nil, err
 	}
@@ -102,7 +102,7 @@ func (s *Store) AddStagedOfferLines(ctx context.Context, offerID ids.OfferID, li
 		return nil, errors.New("deals: no staged lines to add")
 	}
 
-	var out []crmcontracts.OfferLineItem
+	var out []offersapi.OfferLineItem
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		current, _, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
 		if err != nil {
@@ -120,7 +120,7 @@ func (s *Store) AddStagedOfferLines(ctx context.Context, offerID ids.OfferID, li
 			return err
 		}
 		basis := s.draftTaxBasis(ctx, tx, legalEntityIDOf(current))
-		inserted := make([]crmcontracts.OfferLineItem, 0, len(lines))
+		inserted := make([]offersapi.OfferLineItem, 0, len(lines))
 		for i, in := range lines {
 			if err := stagedLineTax(ctx, tx, basis, &in); err != nil {
 				return fmt.Errorf("staged line %d: %w", i+1, err)
@@ -160,7 +160,7 @@ func (s *Store) AddStagedOfferLines(ctx context.Context, offerID ids.OfferID, li
 
 // wireTaxRefs is the product and tax category a staged line carries, as the
 // contract spells them.
-func (in StagedOfferLineInput) wireTaxRefs() (*openapi_types.UUID, *crmcontracts.OfferLineItemTaxCategory) {
+func (in StagedOfferLineInput) wireTaxRefs() (*openapi_types.UUID, *offersapi.OfferLineItemTaxCategory) {
 	var productID *ids.UUID
 	if in.ProductID != nil {
 		productID = &in.ProductID.UUID
@@ -168,7 +168,7 @@ func (in StagedOfferLineInput) wireTaxRefs() (*openapi_types.UUID, *crmcontracts
 	if in.taxCategory == nil {
 		return uuidPtr(productID), nil
 	}
-	category := crmcontracts.OfferLineItemTaxCategory(*in.taxCategory)
+	category := offersapi.OfferLineItemTaxCategory(*in.taxCategory)
 	return uuidPtr(productID), &category
 }
 
@@ -208,16 +208,16 @@ func checkStagedLineShape(position int, in StagedOfferLineInput) error {
 // insertStagedOfferLine validates one AI-drafted line and inserts it. It
 // builds the returned OfferLineItem from the values it wrote, since a second
 // read would only derive them again.
-func insertStagedOfferLine(ctx context.Context, tx pgx.Tx, offerID ids.OfferID, position int, in StagedOfferLineInput) (crmcontracts.OfferLineItem, error) {
+func insertStagedOfferLine(ctx context.Context, tx pgx.Tx, offerID ids.OfferID, position int, in StagedOfferLineInput) (offersapi.OfferLineItem, error) {
 	if err := checkStagedLineShape(position, in); err != nil {
-		return crmcontracts.OfferLineItem{}, err
+		return offersapi.OfferLineItem{}, err
 	}
 	const unit, discount = defaultUnit, zeroPct
 	fig, err := LineTotals(OfferLineInput{
 		Quantity: in.Quantity, UnitPriceMinor: in.UnitPriceMinor, DiscountPct: discount, TaxRate: in.TaxRate,
 	})
 	if err != nil {
-		return crmcontracts.OfferLineItem{}, err
+		return offersapi.OfferLineItem{}, err
 	}
 
 	evidence := map[string]any{"snippet": in.Evidence.Snippet, "source_id": in.Evidence.SourceID}
@@ -235,27 +235,27 @@ func insertStagedOfferLine(ctx context.Context, tx pgx.Tx, offerID ids.OfferID, 
 		Scan(&createdAt, &updatedAt, &version)
 	if err != nil {
 		if storekit.IsUniqueViolation(err) {
-			return crmcontracts.OfferLineItem{}, fmt.Errorf("position %d is already taken on this offer: %w", position, apperrors.ErrConflict)
+			return offersapi.OfferLineItem{}, fmt.Errorf("position %d is already taken on this offer: %w", position, apperrors.ErrConflict)
 		}
-		return crmcontracts.OfferLineItem{}, fmt.Errorf("insert staged offer line: %w", err)
+		return offersapi.OfferLineItem{}, fmt.Errorf("insert staged offer line: %w", err)
 	}
 
 	quantity, err := parseWireDecimal("quantity", in.Quantity)
 	if err != nil {
-		return crmcontracts.OfferLineItem{}, err
+		return offersapi.OfferLineItem{}, err
 	}
 	taxRate, err := parseWireDecimal("tax_rate", in.TaxRate)
 	if err != nil {
-		return crmcontracts.OfferLineItem{}, err
+		return offersapi.OfferLineItem{}, err
 	}
 	discountVal, err := parseWireDecimal("discount_pct", discount)
 	if err != nil {
-		return crmcontracts.OfferLineItem{}, err
+		return offersapi.OfferLineItem{}, err
 	}
 
 	grounded := in.PriceGrounded
 	productID, category := in.wireTaxRefs()
-	return crmcontracts.OfferLineItem{
+	return offersapi.OfferLineItem{
 		Id:             openapi_types.UUID(id),
 		ProductId:      productID,
 		TaxCategory:    category,

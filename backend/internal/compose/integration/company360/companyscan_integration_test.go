@@ -24,7 +24,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/companyscan"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -128,14 +129,14 @@ func TestTheScanReadsTheAccountForTheReaderAndTheReaderCanPutAFindingOff(t *test
 	if err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
-	if first.State != crmcontracts.CompanyScanStateQueued || len(queued) != 1 {
+	if first.State != companiesapi.CompanyScanStateQueued || len(queued) != 1 {
 		t.Fatalf("state %q with %d queued, want a queued read", first.State, len(queued))
 	}
 	if lane.calls != 0 {
 		t.Fatal("the ensure asked the model in-request; the read belongs to the worker")
 	}
 	// A second open while the read is in flight starts nothing twice.
-	if again, _ := svc.Ensure(rep, company, true); again.State != crmcontracts.CompanyScanStateQueued || len(queued) != 1 {
+	if again, _ := svc.Ensure(rep, company, true); again.State != companiesapi.CompanyScanStateQueued || len(queued) != 1 {
 		t.Fatalf("a read in flight was queued again: %q, %d", again.State, len(queued))
 	}
 
@@ -148,7 +149,7 @@ func TestTheScanReadsTheAccountForTheReaderAndTheReaderCanPutAFindingOff(t *test
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if done.State != crmcontracts.CompanyScanStateDone || done.GeneratedBy == nil || *done.GeneratedBy != crmcontracts.WrittenByModel {
+	if done.State != companiesapi.CompanyScanStateDone || done.GeneratedBy == nil || *done.GeneratedBy != commonapi.WrittenByModel {
 		t.Fatalf("state %q by %v, want done by the model", done.State, done.GeneratedBy)
 	}
 	if done.Stale != nil && *done.Stale {
@@ -223,7 +224,7 @@ func TestAMessageOutsideTheReadersAudienceIsNeverQuoted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.State != crmcontracts.CompanyScanStateDone || lane.calls != 0 {
+	if got.State != companiesapi.CompanyScanStateDone || lane.calls != 0 {
 		t.Fatalf("state %q after %d model calls; want done with no call — the reader may read no exchange, so there was nothing to ask about and nothing was missed", got.State, lane.calls)
 	}
 	if got.DegradeReason != nil {

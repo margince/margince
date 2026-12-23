@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -45,7 +45,7 @@ func leadLabelSQL(ctx context.Context, tx pgx.Tx, b *reportingBindings, fallback
 	return "COALESCE(NULLIF(l.full_name,'')," + company + "," + fallback + ")", nil
 }
 
-func reportingLeadFields(metric crmcontracts.ReportingMetricID) []string {
+func reportingLeadFields(metric commonapi.ReportingMetricID) []string {
 	fields := []string{fieldOwnerID, reportingStatusField, fieldFullName, fieldCreatedAt}
 	switch metric {
 	case reportingLeadsCreated:
@@ -67,7 +67,7 @@ func reportingLeadFields(metric crmcontracts.ReportingMetricID) []string {
 // leadMetricScope is what every lead reader narrows by: the picked scope, the
 // leads this reader may see, and none whose read columns are withheld. The lead
 // cohort narrows the scope by the owner a lead arrived with.
-func leadMetricScope(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, b *reportingBindings) (string, bool, error) {
+func leadMetricScope(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, metric commonapi.ReportingMetricID, b *reportingBindings) (string, bool, error) {
 	owner := leadOwnerColumn
 	if metric == reportingLeadsQualified {
 		owner = "qualified.owner_id"
@@ -104,23 +104,23 @@ func orUnnarrowed(clause string) string {
 	return clause
 }
 
-func noPipelineGap(frame crmcontracts.ReportingContext) crmcontracts.ReportingCoverage {
+func noPipelineGap(frame commonapi.ReportingContext) commonapi.ReportingCoverage {
 	return reportingGap("unsupported", reporting.ExplanationCopy(frame).Say(reportingCoverageWords.NoPipeline))
 }
 
-func readReportingLeadsCreated(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingLeadsCreated(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
 	var b reportingBindings
 	scope, withheld, err := leadMetricScope(ctx, tx, frame, reportingLeadsCreated, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	said := reporting.ExplanationCopy(frame)
 	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	query := `SELECT l.id::text,l.id,` + label + `,l.owner_id,COALESCE(u.display_name,''),l.created_at,1::float8,'lead_created',
  'origin:'||COALESCE(l.origin,''),COALESCE(lo.label,` + b.add(said.Say(reportingBreakdownLabels.NoOrigin)) + `)
@@ -132,19 +132,19 @@ func readReportingLeadsCreated(ctx context.Context, tx pgx.Tx, frame crmcontract
 
 // readReportingLeadStatusMoves counts through weekly.LeadMovesSQL, the rule the
 // weekly scorecard counts by, and keeps only the moves it names.
-func readReportingLeadStatusMoves(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingLeadStatusMoves(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
 	var b reportingBindings
 	scope, withheld, err := leadMetricScope(ctx, tx, frame, reportingLeadStatusMoves, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	said := reporting.ExplanationCopy(frame)
 	var label strings.Builder
 	label.WriteString("CASE m.to_status")
-	for _, status := range []crmcontracts.LeadStatus{crmcontracts.LeadStatusContacted, crmcontracts.LeadStatusEngaged, crmcontracts.LeadStatusPromoted, crmcontracts.LeadStatusDisqualified} {
+	for _, status := range []commonapi.LeadStatus{commonapi.LeadStatusContacted, commonapi.LeadStatusEngaged, commonapi.LeadStatusPromoted, commonapi.LeadStatusDisqualified} {
 		label.WriteString(" WHEN '" + string(status) + "' THEN " + b.add(said.Say(reportingLeadStatusLabels[status])))
 	}
 	label.WriteString(" END")
@@ -152,7 +152,7 @@ func readReportingLeadStatusMoves(ctx context.Context, tx pgx.Tx, frame crmcontr
 	moves := weekly.LeadMovesSQL(leads, b.add(reportingEarliest(frame)), b.add(frame.EvaluatedAt))
 	name, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	query := `SELECT m.audit_id::text,l.id,` + name + `,l.owner_id,COALESCE(u.display_name,''),m.occurred_at,1::float8,'lead_status_move',
  'status:'||m.to_status,` + label.String() + `
@@ -164,20 +164,20 @@ func readReportingLeadStatusMoves(ctx context.Context, tx pgx.Tx, frame crmcontr
 // readReportingLeadsPromoted reads every lead that came in, valued 1 when it
 // was qualified into a deal and 0 when not. The cohort is the share's
 // denominator and the sum its numerator.
-func readReportingLeadsPromoted(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingLeadsPromoted(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
 	var b reportingBindings
 	scope, withheld, err := leadMetricScope(ctx, tx, frame, reportingLeadsPromoted, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	said := reporting.ExplanationCopy(frame)
 	at := b.add(frame.EvaluatedAt)
 	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	query := `SELECT l.id::text,l.id,` + label + `,l.owner_id,COALESCE(u.display_name,''),l.created_at,
  CASE WHEN ` + leadQualifiedBySQL(at) + ` THEN 1 ELSE 0 END::float8,'lead_created','',''
@@ -201,7 +201,7 @@ func leadAwaitingBySQL(at string) string {
 
 // leadArrivedSQL is the arrival cohort both response readings count from: a
 // counted lead no import wrote, which arrived in the window ending at `at`.
-func leadArrivedSQL(frame crmcontracts.ReportingContext, b *reportingBindings, at string) string {
+func leadArrivedSQL(frame commonapi.ReportingContext, b *reportingBindings, at string) string {
 	return leadArrivedBetweenSQL(b.add(reportingEarliest(frame)), at)
 }
 
@@ -215,20 +215,20 @@ const leadArrivalSQL = "COALESCE(l.routed_at,l.created_at)"
 
 // readReportingLeadFirstResponse times each answered lead from when it arrived
 // to its first response, in hours.
-func readReportingLeadFirstResponse(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingLeadFirstResponse(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
 	var b reportingBindings
 	scope, withheld, err := leadMetricScope(ctx, tx, frame, reportingLeadFirstResponse, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	said := reporting.ExplanationCopy(frame)
 	at := b.add(frame.EvaluatedAt)
 	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	query := `SELECT l.id::text,l.id,` + label + `,l.owner_id,COALESCE(u.display_name,''),` + leadArrivalSQL + `,
  GREATEST(EXTRACT(EPOCH FROM (l.first_response_at-` + leadArrivalSQL + `))/3600,0)::float8,'lead_first_response','',''
@@ -241,28 +241,28 @@ func readReportingLeadFirstResponse(ctx context.Context, tx pgx.Tx, frame crmcon
 // readReportingLeadsAwaitingResponse counts the leads of the same arrival
 // cohort that still owe a first reply when the reading is taken. Each wrote
 // in by email, nobody has answered it, and the lead is still open.
-func readReportingLeadsAwaitingResponse(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingLeadsAwaitingResponse(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	return readUnansweredLeads(ctx, tx, frame, reportingLeadsAwaitingResponse)
 }
 
-func readReportingCurrentUnanswered(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingCurrentUnanswered(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	return readUnansweredLeads(ctx, tx, frame, reportingLeadsAwaitingResponseNow)
 }
 
-func readUnansweredLeads(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readUnansweredLeads(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, metric commonapi.ReportingMetricID) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
 	var b reportingBindings
 	scope, withheld, err := leadMetricScope(ctx, tx, frame, metric, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	said := reporting.ExplanationCopy(frame)
 	at := b.add(frame.EvaluatedAt)
 	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	arrived := countedLeadSQL + " AND " + leadArrivalSQL + "<" + at
 	if metric != reportingLeadsAwaitingResponseNow {
@@ -277,7 +277,7 @@ func readUnansweredLeads(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repo
 
 // readGroupedFacts scans a reader's rows of key, source, label, owner, owner
 // label, instant, value, provenance, group key and group label into facts.
-func readGroupedFacts(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, source, query string, b reportingBindings, withheld bool) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readGroupedFacts(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, metric commonapi.ReportingMetricID, source, query string, b reportingBindings, withheld bool) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	return readGroupedFactsVia(ctx, tx, frame, metric, source, query, b, withheld, noLeadVia)
 }
 
@@ -292,10 +292,10 @@ const (
 
 // readGroupedFactsVia is readGroupedFacts for a query with one more column: the
 // lead each fact was derived from, kept on the fact as ViaID.
-func readGroupedFactsVia(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, source, query string, b reportingBindings, withheld bool, via leadVia) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readGroupedFactsVia(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, metric commonapi.ReportingMetricID, source, query string, b reportingBindings, withheld bool, via leadVia) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	rows, err := tx.Query(ctx, query, b.values...)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	facts, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reporting.Fact, error) {
 		fact := reporting.Fact{Metric: metric, SourceType: source}
@@ -314,17 +314,17 @@ func readGroupedFactsVia(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repo
 		return fact, err
 	})
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	if len(facts) > reportingFactLimit {
-		return nil, crmcontracts.ReportingCoverage{}, fmt.Errorf("narrow the reporting population before evaluating: %w", apperrors.ErrInvalidArgument)
+		return nil, commonapi.ReportingCoverage{}, fmt.Errorf("narrow the reporting population before evaluating: %w", apperrors.ErrInvalidArgument)
 	}
 	if metric == reportingLeadsAwaitingResponseNow {
 		for i := range facts {
 			facts[i].ContextID = reportingState
 			facts[i].SetEvidenceDate(facts[i].Row.OccurredAt)
 		}
-		return facts, crmcontracts.ReportingCoverage{Status: "ok", Withheld: withheld}, nil
+		return facts, commonapi.ReportingCoverage{Status: "ok", Withheld: withheld}, nil
 	}
-	return reportingCohorts(frame, facts), crmcontracts.ReportingCoverage{Status: "ok", Withheld: withheld}, nil
+	return reportingCohorts(frame, facts), commonapi.ReportingCoverage{Status: "ok", Withheld: withheld}, nil
 }

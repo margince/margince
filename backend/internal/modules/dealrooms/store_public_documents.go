@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -23,7 +24,7 @@ import (
 // buyerDocument is one document as the buyer's side needs it: what to show,
 // plus the attachment the bytes come from.
 type buyerDocument struct {
-	crmcontracts.BuyerRoomDocument
+	publicapi.BuyerRoomDocument
 	AttachmentID ids.UUID
 }
 
@@ -71,7 +72,7 @@ func documentsInView(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) ([]b
 			&doc.Filename, &doc.ContentType, &doc.ByteSize); err != nil {
 			return nil, fmt.Errorf("scan a room document: %w", err)
 		}
-		doc.GroupKey = crmcontracts.DealRoomDocumentGroup(group)
+		doc.GroupKey = commonapi.DealRoomDocumentGroup(group)
 		out = append(out, doc)
 	}
 	if err := rows.Err(); err != nil {
@@ -80,8 +81,8 @@ func documentsInView(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) ([]b
 	return out, nil
 }
 
-func buyerDocuments(docs []buyerDocument) []crmcontracts.BuyerRoomDocument {
-	out := make([]crmcontracts.BuyerRoomDocument, 0, len(docs))
+func buyerDocuments(docs []buyerDocument) []publicapi.BuyerRoomDocument {
+	out := make([]publicapi.BuyerRoomDocument, 0, len(docs))
 	for _, d := range docs {
 		out = append(out, d.BuyerRoomDocument)
 	}
@@ -89,11 +90,11 @@ func buyerDocuments(docs []buyerDocument) []crmcontracts.BuyerRoomDocument {
 }
 
 // BuyerDocuments lists what the buyer may read now.
-func (s *Store) BuyerDocuments(ctx context.Context, sess Session) ([]crmcontracts.BuyerRoomDocument, error) {
+func (s *Store) BuyerDocuments(ctx context.Context, sess Session) ([]publicapi.BuyerRoomDocument, error) {
 	if sess.ID == ids.Nil {
 		return nil, apperrors.ErrPermissionDenied
 	}
-	var out []crmcontracts.BuyerRoomDocument
+	var out []publicapi.BuyerRoomDocument
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		docs, err := visibleDocuments(ctx, tx, sess.RoomID)
 		if err != nil {

@@ -29,7 +29,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/namematch"
@@ -149,7 +149,7 @@ func (s *Store) ImportLinkedInConnections(ctx context.Context, r io.Reader) (Lin
 		// CRM, and recording their names here would defeat the invisibility
 		// that is the whole safety property of a ghost.
 		return storekit.EmitEvent(ctx, tx, auditID, actor.UserID,
-			crmcontracts.PublicEventLinkedinNetworkImported{
+			eventsapi.PublicEventLinkedinNetworkImported{
 				Rows: out.Rows, Imported: out.Imported, Skipped: out.Skipped,
 			})
 	})

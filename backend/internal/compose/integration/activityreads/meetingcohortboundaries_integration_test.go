@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -158,7 +158,7 @@ func TestARepairedMeetingReadsAsItsAudienceSays(t *testing.T) {
 		if err != nil {
 			return false
 		}
-		return row.ContentState == nil || *row.ContentState == crmcontracts.ActivityContentStateAvailable
+		return row.ContentState == nil || *row.ContentState == commonapi.ActivityContentStateAvailable
 	}
 	if readsContent() {
 		t.Fatal("a colleague reads a held meeting's content before the repair")

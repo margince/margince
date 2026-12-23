@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
 )
 
 func TestHomeKeepsForecastAndBasisTogetherAcrossPublication(t *testing.T) {
 	t.Parallel()
-	var row crmcontracts.HomeDealRow
+	var row commonapi.HomeDealRow
 	id := row.Id.String()
 	forecast := winprobability.Chance{Source: "stage", Percent: 25, Typed: 60, InUse: 50, EvidenceN: new(40), WonShare: 45, SelfCorrecting: true, Effect: new(0.333), EffectSignal: "quiet", EffectDays: new(12)}
 	review := homereview.Result{WinChance: map[string]winprobability.Chance{id: forecast}}
@@ -40,7 +40,7 @@ func TestHomeKeepsForecastAndBasisTogetherAcrossPublication(t *testing.T) {
 
 func TestHomeKeepsZeroWithoutGuessingItsSource(t *testing.T) {
 	t.Parallel()
-	var row crmcontracts.HomeDealRow
+	var row commonapi.HomeDealRow
 	old := homereview.Result{WinProbability: map[string]int{row.Id.String(): 0}}
 	priorities := PersonalPriorities(old, true)
 	priorities.Describe(&row, time.Time{})

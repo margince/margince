@@ -13,7 +13,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
@@ -54,7 +54,7 @@ func (w meetingAnswersTask) Match(_ context.Context, ev workflow.Event) (bool, e
 	if err != nil {
 		return false, err
 	}
-	return captured.Kind == string(crmcontracts.ActivityKindMeeting) || captured.Kind == string(crmcontracts.ActivityKindTask), nil
+	return captured.Kind == string(commonapi.ActivityKindMeeting) || captured.Kind == string(commonapi.ActivityKindTask), nil
 }
 
 func (w meetingAnswersTask) Plan(_ context.Context, ev workflow.Event) (workflow.Effect, error) {
@@ -87,7 +87,7 @@ func (w meetingAnswersTask) Apply(ctx context.Context, ev workflow.Event, eff wo
 
 func (w meetingAnswersTask) capturedATask(ev workflow.Event) bool {
 	captured, err := decodeCaptured(ev.Payload)
-	return err == nil && captured.Kind == string(crmcontracts.ActivityKindTask)
+	return err == nil && captured.Kind == string(commonapi.ActivityKindTask)
 }
 
 // IdempotencyKey keys on the event: one delivery is one run.

@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -49,10 +49,10 @@ func aContactCase(owners ...ids.UUID) ContactCase {
 	anchor := ids.NewV7()
 	return ContactCase{
 		Anchor: anchor, Confidence: 0.5, Owners: owners,
-		Face: crmcontracts.AttentionContactCase{
+		Face: briefapi.AttentionContactCase{
 			AnchorId: openapi_types.UUID(anchor), Revision: "r1",
-			Members: []crmcontracts.AttentionPairSide{{Id: openapi_types.UUID(anchor), Label: "Ann"}},
-			Owners:  []string{}, MergeMode: crmcontracts.AttentionContactCaseMergeModeOrdinary,
+			Members: []briefapi.AttentionPairSide{{Id: openapi_types.UUID(anchor), Label: "Ann"}},
+			Owners:  []string{}, MergeMode: briefapi.AttentionContactCaseMergeModeOrdinary,
 		},
 	}
 }
@@ -151,7 +151,7 @@ func TestACaseIsReachedBeforeAFloodOfStrongerPairs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.ContainsFunc(rows, func(item crmcontracts.AttentionItem) bool { return item.Id == mine.Anchor.String() }) {
+		if !slices.ContainsFunc(rows, func(item briefapi.AttentionItem) bool { return item.Id == mine.Anchor.String() }) {
 			t.Errorf("scope %d: the reader's case is not on a page of %d", scope, len(rows))
 		}
 		if wantPairs := map[TaskScope]int{TasksMine: 0, TasksVisible: len(flood)}[scope]; count.duplicates != wantPairs+1 {

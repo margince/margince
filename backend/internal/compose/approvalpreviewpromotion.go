@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -21,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func promotionApprovalInput(approval crmcontracts.Approval) (contacts.PromoteLeadInput, error) {
+func promotionApprovalInput(approval commonapi.Approval) (contacts.PromoteLeadInput, error) {
 	if approval.TargetVersion == nil {
 		return contacts.PromoteLeadInput{}, apperrors.ErrInvalidArgument
 	}
@@ -34,13 +35,13 @@ func promotionApprovalInput(approval crmcontracts.Approval) (contacts.PromoteLea
 }
 
 // promotionRequestInput reads the promotion either door staged, without the version pin.
-func promotionRequestInput(approval crmcontracts.Approval) (contacts.PromoteLeadInput, error) {
+func promotionRequestInput(approval commonapi.Approval) (contacts.PromoteLeadInput, error) {
 	if approval.TargetEntityType == nil || *approval.TargetEntityType != string(recordTypeLead) || approval.TargetEntityId == nil || approval.ProposedChange == nil {
 		return contacts.PromoteLeadInput{}, apperrors.ErrInvalidArgument
 	}
 	var in contacts.PromoteLeadInput
 	if _, rest := (*approval.ProposedChange)["operation"]; rest {
-		req, err := commercialRequest[crmcontracts.PromoteLeadRequest](approval)
+		req, err := commercialRequest[leadsapi.PromoteLeadRequest](approval)
 		if err != nil {
 			return in, err
 		}
@@ -64,7 +65,7 @@ func promotionRequestInput(approval crmcontracts.Approval) (contacts.PromoteLead
 	return in, nil
 }
 
-func (r approvalPreviewReader) promotionPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) promotionPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	in, err := promotionApprovalInput(approval)
 	if previewUnavailable(err) {
@@ -127,8 +128,8 @@ func (r approvalPreviewReader) promotionPreview(ctx context.Context, approval cr
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) promotionDetails(ctx context.Context, in contacts.PromoteLeadInput, plan contacts.LeadContactChange) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{previewDetail("promotion_trigger", in.Trigger)}
+func (r approvalPreviewReader) promotionDetails(ctx context.Context, in contacts.PromoteLeadInput, plan contacts.LeadContactChange) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{previewDetail("promotion_trigger", in.Trigger)}
 	if in.EvidenceNote != nil {
 		details = append(details, previewDetail("promotion_note", *in.EvidenceNote))
 	}
@@ -137,7 +138,7 @@ func (r approvalPreviewReader) promotionDetails(ctx context.Context, in contacts
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "promotion_evidence", Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: "promotion_evidence", Value: value})
 	}
 	contact, err := r.promotionContactDetails(ctx, plan)
 	if err != nil {
@@ -165,7 +166,7 @@ func (r approvalPreviewReader) promotionDetails(ctx context.Context, in contacts
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "promotion_existing_deal", Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: "promotion_existing_deal", Value: value})
 	}
 	if plan.Deal != nil {
 		deal, err := r.promotionDealDetails(ctx, *plan.Deal)
@@ -180,7 +181,7 @@ func (r approvalPreviewReader) promotionDetails(ctx context.Context, in contacts
 // promotionEvidenceValue names the activity a promotion rests on by its subject.
 // Evidence the caller may discover but not read keeps its subject withheld.
 // It is named by its date, and the trigger beside it says what kind it is.
-func (r approvalPreviewReader) promotionEvidenceValue(ctx context.Context, id ids.ActivityID) (crmcontracts.ApprovalPreviewValue, error) {
+func (r approvalPreviewReader) promotionEvidenceValue(ctx context.Context, id ids.ActivityID) (commonapi.ApprovalPreviewValue, error) {
 	value, err := r.referenceValue(ctx, "activity_id", id.String())
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		return value, err
@@ -189,14 +190,14 @@ func (r approvalPreviewReader) promotionEvidenceValue(ctx context.Context, id id
 	if err != nil {
 		return value, err
 	}
-	return crmcontracts.ApprovalPreviewValue{
+	return commonapi.ApprovalPreviewValue{
 		Kind: previewValueDate, Text: activity.OccurredAt.Format(time.RFC3339Nano),
 		EntityType: new(entityActivity), EntityId: new(openapi_types.UUID(id.UUID)),
 	}, nil
 }
 
-func (r approvalPreviewReader) promotionContactDetails(ctx context.Context, plan contacts.LeadContactChange) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	var details []crmcontracts.ApprovalPreviewDetail
+func (r approvalPreviewReader) promotionContactDetails(ctx context.Context, plan contacts.LeadContactChange) ([]commonapi.ApprovalPreviewDetail, error) {
+	var details []commonapi.ApprovalPreviewDetail
 	if plan.Create != nil {
 		var err error
 		details, err = r.promotionNewContactDetails(ctx, plan)
@@ -215,13 +216,13 @@ func (r approvalPreviewReader) promotionContactDetails(ctx context.Context, plan
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "promotion_duplicate_candidate", Value: candidate})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: "promotion_duplicate_candidate", Value: candidate})
 	}
 	return details, nil
 }
 
-func (r approvalPreviewReader) promotionCarryDetails(ctx context.Context, plan contacts.LeadPromotionCarry, sourceOnly bool) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{}
+func (r approvalPreviewReader) promotionCarryDetails(ctx context.Context, plan contacts.LeadPromotionCarry, sourceOnly bool) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, activity := range plan.Activities {
 		value, err := r.referenceValue(ctx, "activity_id", activity.ID.String())
 		if err != nil {
@@ -234,7 +235,7 @@ func (r approvalPreviewReader) promotionCarryDetails(ctx context.Context, plan c
 		if sourceOnly {
 			field = "creation_source_activity"
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: field, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: field, Value: value})
 	}
 	if plan.WithheldActivities > 0 {
 		field := "promotion_move_withheld_activities"
@@ -274,8 +275,8 @@ func (r approvalPreviewReader) promotionCarryDetails(ctx context.Context, plan c
 	return details, nil
 }
 
-func (r approvalPreviewReader) promotionDealDetails(ctx context.Context, deal contacts.QualifyDealInput) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{previewDetail("promotion_deal_name", deal.Name)}
+func (r approvalPreviewReader) promotionDealDetails(ctx context.Context, deal contacts.QualifyDealInput) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{previewDetail("promotion_deal_name", deal.Name)}
 	for _, ref := range []struct {
 		field string
 		id    *ids.UUID
@@ -287,14 +288,14 @@ func (r approvalPreviewReader) promotionDealDetails(ctx context.Context, deal co
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: ref.field, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: ref.field, Value: value})
 	}
-	money := crmcontracts.ApprovalPreviewValue{Kind: previewValueEmpty}
+	money := commonapi.ApprovalPreviewValue{Kind: previewValueEmpty}
 	if deal.AmountMinor != nil && deal.Currency != nil {
-		money = crmcontracts.ApprovalPreviewValue{Kind: "money", Text: strconv.FormatInt(*deal.AmountMinor, 10), Currency: deal.Currency}
+		money = commonapi.ApprovalPreviewValue{Kind: "money", Text: strconv.FormatInt(*deal.AmountMinor, 10), Currency: deal.Currency}
 	}
-	details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "promotion_deal_amount", Value: money})
-	owner := crmcontracts.ApprovalPreviewValue{Kind: previewValueEmpty}
+	details = append(details, commonapi.ApprovalPreviewDetail{Field: "promotion_deal_amount", Value: money})
+	owner := commonapi.ApprovalPreviewValue{Kind: previewValueEmpty}
 	if deal.OwnerID != nil {
 		var err error
 		owner, err = r.referenceValue(ctx, bulkParamOwner, deal.OwnerID.String())
@@ -302,17 +303,17 @@ func (r approvalPreviewReader) promotionDealDetails(ctx context.Context, deal co
 			return nil, err
 		}
 	}
-	return append(details, crmcontracts.ApprovalPreviewDetail{Field: "promotion_deal_owner", Value: owner}), nil
+	return append(details, commonapi.ApprovalPreviewDetail{Field: "promotion_deal_owner", Value: owner}), nil
 }
 
-func (r approvalPreviewReader) promotionNewContactDetails(ctx context.Context, plan contacts.LeadContactChange) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{}
+func (r approvalPreviewReader) promotionNewContactDetails(ctx context.Context, plan contacts.LeadContactChange) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{}
 	spec := plan.Create
 	details = append(details, previewDetail("promotion_contact_name", spec.FullName), previewDetail("promotion_contact_source", spec.Source))
 	if spec.Title != nil {
 		details = append(details, previewDetail("promotion_contact_title", *spec.Title))
 	}
-	owner := crmcontracts.ApprovalPreviewValue{Kind: previewValueEmpty}
+	owner := commonapi.ApprovalPreviewValue{Kind: previewValueEmpty}
 	if spec.OwnerID != nil {
 		var err error
 		owner, err = r.referenceValue(ctx, bulkParamOwner, spec.OwnerID.String())
@@ -320,7 +321,7 @@ func (r approvalPreviewReader) promotionNewContactDetails(ctx context.Context, p
 			return nil, err
 		}
 	}
-	details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "promotion_contact_owner", Value: owner})
+	details = append(details, commonapi.ApprovalPreviewDetail{Field: "promotion_contact_owner", Value: owner})
 	for _, email := range spec.Emails {
 		details = append(details, previewDetail("promotion_contact_email", email.Email))
 	}
@@ -330,13 +331,13 @@ func (r approvalPreviewReader) promotionNewContactDetails(ctx context.Context, p
 	return details, nil
 }
 
-func (r approvalPreviewReader) promotionExistingContactDetails(ctx context.Context, plan contacts.LeadContactChange) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{}
+func (r approvalPreviewReader) promotionExistingContactDetails(ctx context.Context, plan contacts.LeadContactChange) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{}
 	contact, err := r.referenceValue(ctx, companionContactField, plan.ContactID.String())
 	if err != nil {
 		return nil, err
 	}
-	details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "promotion_existing_contact", Value: contact})
+	details = append(details, commonapi.ApprovalPreviewDetail{Field: "promotion_existing_contact", Value: contact})
 	after := plan.Patch.After()
 	if title, ok := after[fieldTitle]; ok {
 		raw, err := json.Marshal(title)
@@ -347,7 +348,7 @@ func (r approvalPreviewReader) promotionExistingContactDetails(ctx context.Conte
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "promotion_contact_title", Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: "promotion_contact_title", Value: value})
 	}
 	if _, linked := after["converted_from_lead_id"]; linked {
 		details = append(details, previewDetail("promotion_set_origin", "true"))

@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -79,7 +79,7 @@ func Read(ctx context.Context, tx pgx.Tx, company ids.CompanyID, signalID ids.UU
 	return readSignalFinding(ctx, tx, company, signal)
 }
 
-func readSignalFinding(ctx context.Context, tx pgx.Tx, company ids.CompanyID, signal crmcontracts.Signal) (Finding, error) {
+func readSignalFinding(ctx context.Context, tx pgx.Tx, company ids.CompanyID, signal signalsapi.Signal) (Finding, error) {
 	finding := Finding{SignalID: ids.UUID(signal.Id), Scope: scopeUnknown, Summary: signal.Summary}
 	if signal.Kind != "contract_ended" || signal.Status != "open" ||
 		signal.ResolvedCompanyId == nil || ids.UUID(*signal.ResolvedCompanyId) != company.UUID {
@@ -91,7 +91,7 @@ func readSignalFinding(ctx context.Context, tx pgx.Tx, company ids.CompanyID, si
 	return readSignalSources(ctx, tx, signal, finding)
 }
 
-func readSignalSources(ctx context.Context, tx pgx.Tx, signal crmcontracts.Signal, finding Finding) (Finding, error) {
+func readSignalSources(ctx context.Context, tx pgx.Tx, signal signalsapi.Signal, finding Finding) (Finding, error) {
 	for _, evidence := range signal.Evidence {
 		if evidence.SourceType == nil || *evidence.SourceType != "activity" || evidence.SourceId == nil || evidence.SourceQuote == nil {
 			continue
@@ -134,7 +134,7 @@ func readSignalSources(ctx context.Context, tx pgx.Tx, signal crmcontracts.Signa
 
 // QuoteProofOf is a stored quote proof as the verifier reads it. A proof with
 // no cut names the zero cut, which VerifySenderQuote reads it against.
-func QuoteProofOf(stored crmcontracts.SourceQuoteProof) values.QuoteProof {
+func QuoteProofOf(stored signalsapi.SourceQuoteProof) values.QuoteProof {
 	proof := values.QuoteProof{Start: stored.Start, End: stored.End, SHA256: stored.Sha256}
 	if stored.Cut != nil {
 		proof.Cut = *stored.Cut

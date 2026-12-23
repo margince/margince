@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 )
 
@@ -80,8 +80,8 @@ func (unverifiedEmailVerifier) Verify(context.Context, string) (OIDCClaims, erro
 	return OIDCClaims{Email: "carol@example.com", Subject: "sub-carol"}, nil
 }
 
-func callbackParams(code, state string) crmcontracts.OidcSignInCallbackParams {
-	return crmcontracts.OidcSignInCallbackParams{Code: new(code), State: new(state)}
+func callbackParams(code, state string) identityapi.OidcSignInCallbackParams {
+	return identityapi.OidcSignInCallbackParams{Code: new(code), State: new(state)}
 }
 
 func TestStartOidcSignInUnknownProviderIs404(t *testing.T) {
@@ -89,7 +89,7 @@ func TestStartOidcSignInUnknownProviderIs404(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil)
 	rec := httptest.NewRecorder()
 
-	h.StartOidcSignIn(rec, req, "google", crmcontracts.StartOidcSignInParams{})
+	h.StartOidcSignIn(rec, req, "google", identityapi.StartOidcSignInParams{})
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)
@@ -107,7 +107,7 @@ func TestStartOidcSignInRedirectsWithPKCEAndSetsStateCookie(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil)
 	rec := httptest.NewRecorder()
 
-	h.StartOidcSignIn(rec, req, "google", crmcontracts.StartOidcSignInParams{})
+	h.StartOidcSignIn(rec, req, "google", identityapi.StartOidcSignInParams{})
 
 	if rec.Code != http.StatusFound {
 		t.Fatalf("status = %d, want 302", rec.Code)
@@ -179,7 +179,7 @@ func TestOidcSignInCallbackProviderDenialIsRefusedEvenWhenEverythingElseWouldSuc
 	req.AddCookie(&http.Cookie{Name: oidcLoginCookie, Value: "irrelevant-fixedStateSigner-ignores-it"})
 	rec := httptest.NewRecorder()
 
-	h.OidcSignInCallback(rec, req, "google", crmcontracts.OidcSignInCallbackParams{
+	h.OidcSignInCallback(rec, req, "google", identityapi.OidcSignInCallbackParams{
 		State: new("y"), Error: new("access_denied"),
 	})
 
@@ -215,7 +215,7 @@ func TestOidcSignInCallbackProviderErrorWithNoCookieNeverClearsOneEither(t *test
 	req := httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/callback?error=access_denied&state=y", nil)
 	rec := httptest.NewRecorder()
 
-	h.OidcSignInCallback(rec, req, "google", crmcontracts.OidcSignInCallbackParams{
+	h.OidcSignInCallback(rec, req, "google", identityapi.OidcSignInCallbackParams{
 		State: new("y"), Error: new("access_denied"),
 	})
 
@@ -354,7 +354,7 @@ func TestADisabledProviderIsRefusedAtStartAndAtCallback(t *testing.T) {
 	}.WithOIDCProvidersEnabledFn(disabled)
 
 	start := httptest.NewRecorder()
-	h.StartOidcSignIn(start, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", crmcontracts.StartOidcSignInParams{})
+	h.StartOidcSignIn(start, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", identityapi.StartOidcSignInParams{})
 	if start.Code != http.StatusNotFound {
 		t.Errorf("start for a disabled provider = %d, want 404 — indistinguishable from one that was never configured", start.Code)
 	}
@@ -365,7 +365,7 @@ func TestADisabledProviderIsRefusedAtStartAndAtCallback(t *testing.T) {
 	// matters is that the flow does not complete.
 	callback := httptest.NewRecorder()
 	h.OidcSignInCallback(callback, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/callback?code=x&state=y", nil),
-		"google", crmcontracts.OidcSignInCallbackParams{})
+		"google", identityapi.OidcSignInCallbackParams{})
 	if callback.Code != http.StatusFound {
 		t.Errorf("callback for a disabled provider = %d, want a redirect to the neutral failure page", callback.Code)
 	}
@@ -394,7 +394,7 @@ func TestAFailedProviderPolicyReadDoesNotReadAsAnAbsentProvider(t *testing.T) {
 	})
 
 	rec := httptest.NewRecorder()
-	h.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", crmcontracts.StartOidcSignInParams{})
+	h.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", identityapi.StartOidcSignInParams{})
 	if rec.Code == http.StatusNotFound {
 		t.Error("a failed policy read answered 404, which claims the provider does not exist")
 	}
@@ -420,7 +420,7 @@ func TestAProviderWithoutAClientIsNeitherOfferedNorStarted(t *testing.T) {
 		t.Errorf("oidc_providers = %v, want none while the provider has no client", got)
 	}
 	start := httptest.NewRecorder()
-	h.StartOidcSignIn(start, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", crmcontracts.StartOidcSignInParams{})
+	h.StartOidcSignIn(start, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", identityapi.StartOidcSignInParams{})
 	if start.Code != http.StatusNotFound {
 		t.Errorf("start without a client = %d, want 404", start.Code)
 	}
@@ -445,7 +445,7 @@ func TestAFailedClientResolutionDoesNotReadAsAnAbsentProvider(t *testing.T) {
 		t.Errorf("oidc_providers = %v, want the button withheld while the client cannot be read", got)
 	}
 	start := httptest.NewRecorder()
-	h.StartOidcSignIn(start, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", crmcontracts.StartOidcSignInParams{})
+	h.StartOidcSignIn(start, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", identityapi.StartOidcSignInParams{})
 	if start.Code == http.StatusNotFound || start.Code < 500 {
 		t.Errorf("start on a failed resolution = %d, want a server-side failure, never a 404", start.Code)
 	}
@@ -499,7 +499,7 @@ func TestOidcSignInCallbackRefusesAClientChangedMidFlow(t *testing.T) {
 	req.AddCookie(&http.Cookie{Name: oidcLoginCookie, Value: "irrelevant-fixedStateSigner-ignores-it"})
 	rec := httptest.NewRecorder()
 
-	h.OidcSignInCallback(rec, req, "google", crmcontracts.OidcSignInCallbackParams{
+	h.OidcSignInCallback(rec, req, "google", identityapi.OidcSignInCallbackParams{
 		State: new("n"), Code: new("c"),
 	})
 
@@ -548,7 +548,7 @@ func TestOidcSignInCallbackAdmitsTheClientTheFlowStartedOn(t *testing.T) {
 	req.AddCookie(&http.Cookie{Name: oidcLoginCookie, Value: "irrelevant-fixedStateSigner-ignores-it"})
 	rec := httptest.NewRecorder()
 
-	h.OidcSignInCallback(rec, req, "google", crmcontracts.OidcSignInCallbackParams{
+	h.OidcSignInCallback(rec, req, "google", identityapi.OidcSignInCallbackParams{
 		State: new("n"), Code: new("c"),
 	})
 
@@ -569,11 +569,11 @@ func TestARefusedConsentSignInLandsBackOnTheConsentScreen(t *testing.T) {
 		signInFailed  = "https://spa.example.com/#/login?oidc=failed"
 		consentFailed = "https://spa.example.com" + ConsentScreenPath + "?oidc=failed"
 	)
-	denied := crmcontracts.OidcSignInCallbackParams{State: new("n"), Error: new("access_denied")}
+	denied := identityapi.OidcSignInCallbackParams{State: new("n"), Error: new("access_denied")}
 	for _, tc := range []struct {
 		name      string
 		exchanger OIDCExchanger
-		params    crmcontracts.OidcSignInCallbackParams
+		params    identityapi.OidcSignInCallbackParams
 		signer    fixedStateSigner
 		want      string
 	}{

@@ -14,14 +14,15 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 )
 
 func listContainers(ctx context.Context, t *testing.T, h connectorHandlers, provider string) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/"+provider+"/containers", nil)
-	h.ListConnectorContainers(rec, req.WithContext(ctx), crmcontracts.CaptureProvider(provider), crmcontracts.ListConnectorContainersParams{})
+	h.ListConnectorContainers(rec, req.WithContext(ctx), commonapi.CaptureProvider(provider), connectorsapi.ListConnectorContainersParams{})
 	return rec
 }
 

@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact/dispacttest"
@@ -236,7 +236,7 @@ func TestANoteOfARestrictedContactIsRewrittenOutOfItsPost(t *testing.T) {
 	e.exec(t, `UPDATE activity SET restricted_at = now(), archived_at = now(), restricted_reason = 'erasure request',
 		restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = now()
 		WHERE id = $1`, e.shared)
-	restricted := crmcontracts.PublicEventRetentionRestricted{}
+	restricted := eventsapi.PublicEventRetentionRestricted{}
 	if !groupReads(t, "cg:chat-links", restricted.EventType()) {
 		t.Fatal("cg:chat-links does not read the stream retention.restricted rides")
 	}

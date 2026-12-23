@@ -27,7 +27,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 )
 
@@ -63,10 +63,10 @@ func mintAConfirmLink(t *testing.T, c *consentEnv) string {
 }
 
 // servedQuestion is the question a confirm page's GET serves for this link.
-func servedQuestion(t *testing.T, e *apptest.AppEnv, token string) crmcontracts.ConfirmQuestion {
+func servedQuestion(t *testing.T, e *apptest.AppEnv, token string) publicapi.ConfirmQuestion {
 	t.Helper()
 	var page struct {
-		Question *crmcontracts.ConfirmQuestion `json:"question"`
+		Question *publicapi.ConfirmQuestion `json:"question"`
 	}
 	if s := publicCall(t, e, "GET", "/v1/public/confirm/"+token, nil, nil, &page); s != http.StatusOK {
 		t.Fatalf("opening the confirm page → %d", s)
@@ -242,7 +242,7 @@ func TestALinkThatPinnedNoQuestionStillRecordsTheGrant(t *testing.T) {
 		t.Fatalf("unpinning the link: %v", err)
 	}
 
-	var receipt crmcontracts.ConfirmSubmissionReceipt
+	var receipt publicapi.ConfirmSubmissionReceipt
 	if s := publicCall(t, c.AppEnv, "POST", "/v1/public/confirm/"+token, AnyMap{
 		"marketing_choice":  "granted",
 		"marketing_wording": "Yes, send me occasional product news.",

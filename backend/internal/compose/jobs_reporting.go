@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,7 +33,7 @@ type reportScheduleSweepWorker struct {
 }
 
 func (w *reportScheduleSweepWorker) Work(ctx context.Context, _ *river.Job[ReportScheduleSweepArgs]) error {
-	if !w.features.Enabled(crmcontracts.CoreFeatureAnalytics) {
+	if !w.features.Enabled(identityapi.CoreFeatureAnalytics) {
 		return nil
 	}
 	return jobs.FaultContext(ctx, runInstallationPass(w.features.Context(ctx), w.pool, w.sweepWorkspace))

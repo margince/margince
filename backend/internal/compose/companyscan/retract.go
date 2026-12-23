@@ -8,7 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,7 +40,7 @@ import (
 // that is perfectly valid, and dropping them is a worse defect than the card
 // this retraction exists to remove.
 func (s *Service) standingCitations(
-	ctx context.Context, findings []crmcontracts.Company360Suggestion,
+	ctx context.Context, findings []companiesapi.Company360Suggestion,
 ) (map[ids.UUID]bool, error) {
 	cited := citedActivities(findings)
 	if len(cited) == 0 {
@@ -56,7 +57,7 @@ func (s *Service) standingCitations(
 
 // citedActivities collects the activities these findings name, deduped: the
 // records their evidence rests on, plus the anchor an action would open.
-func citedActivities(findings []crmcontracts.Company360Suggestion) []ids.UUID {
+func citedActivities(findings []companiesapi.Company360Suggestion) []ids.UUID {
 	seen := map[ids.UUID]bool{}
 	var out []ids.UUID
 	add := func(id ids.UUID) {
@@ -70,7 +71,7 @@ func citedActivities(findings []crmcontracts.Company360Suggestion) []ids.UUID {
 			add(ids.UUID(*finding.Action.ActivityId))
 		}
 		for _, evidence := range finding.Evidence {
-			if evidence.EntityType == crmcontracts.CompanyBriefEvidenceEntityTypeActivity {
+			if evidence.EntityType == commonapi.CompanyBriefEvidenceEntityTypeActivity {
 				add(ids.UUID(evidence.EntityId))
 			}
 		}
@@ -80,9 +81,9 @@ func citedActivities(findings []crmcontracts.Company360Suggestion) []ids.UUID {
 
 // keepCited drops a finding that has lost the record it stands on.
 func keepCited(
-	findings []crmcontracts.Company360Suggestion, standing map[ids.UUID]bool,
-) []crmcontracts.Company360Suggestion {
-	kept := make([]crmcontracts.Company360Suggestion, 0, len(findings))
+	findings []companiesapi.Company360Suggestion, standing map[ids.UUID]bool,
+) []companiesapi.Company360Suggestion {
+	kept := make([]companiesapi.Company360Suggestion, 0, len(findings))
 	for _, finding := range findings {
 		if !retracted(finding, standing) {
 			kept = append(kept, finding)
@@ -110,7 +111,7 @@ func keepCited(
 // A rule firing on the account's shape rather than on one record carries no
 // anchor and no citation, and is untouched.
 func retracted(
-	finding crmcontracts.Company360Suggestion, standing map[ids.UUID]bool,
+	finding companiesapi.Company360Suggestion, standing map[ids.UUID]bool,
 ) bool {
 	if finding.Action != nil && finding.Action.ActivityId != nil &&
 		!standing[ids.UUID(*finding.Action.ActivityId)] {
@@ -118,7 +119,7 @@ func retracted(
 	}
 	cited := 0
 	for _, evidence := range finding.Evidence {
-		if evidence.EntityType != crmcontracts.CompanyBriefEvidenceEntityTypeActivity {
+		if evidence.EntityType != commonapi.CompanyBriefEvidenceEntityTypeActivity {
 			continue
 		}
 		cited++
@@ -136,8 +137,8 @@ func retracted(
 // hold a slot against a live one. Capping first would report the live row as
 // dropped by the cap and show the retracted one in its place.
 func applyCap(
-	findings []crmcontracts.Company360Suggestion,
-) ([]crmcontracts.Company360Suggestion, int) {
+	findings []companiesapi.Company360Suggestion,
+) ([]companiesapi.Company360Suggestion, int) {
 	if len(findings) > maxAdvice {
 		return findings[:maxAdvice], len(findings) - maxAdvice
 	}

@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -210,7 +210,7 @@ type ProgressDealResult struct {
 	// OpenTasks are the deal's tasks still open after the move. Closing a deal
 	// never settles them silently. So a caller is told what it left behind, and
 	// can settle it with the settle argument.
-	OpenTasks []crmcontracts.DealOpenTask `json:"open_tasks,omitempty"`
+	OpenTasks []dealsapi.DealOpenTask `json:"open_tasks,omitempty"`
 	// SettledTaskIDs are the tasks this call completed, present only when the
 	// caller asked for that. Empty and absent are the same claim here, which is
 	// why it carries no count beside it.

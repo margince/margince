@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -27,8 +27,8 @@ type existingQualification struct {
 	deals    *deals.Store
 	company  ids.CompanyID
 	lead     ids.LeadID
-	deal     crmcontracts.Deal
-	pipeline crmcontracts.Pipeline
+	deal     commonapi.Deal
+	pipeline commonapi.Pipeline
 }
 
 func qualificationWithExistingDeal(t *testing.T) existingQualification {
@@ -162,7 +162,7 @@ func TestQualificationRefusesAnUnavailableDealAndRollsBack(t *testing.T) {
 				t.Fatal("refused qualification left a contact")
 			}
 			lead, err := f.contacts.GetLead(f.e.Admin(), f.lead, storekit.LiveOnly)
-			if err != nil || lead.Status == crmcontracts.LeadStatusPromoted {
+			if err != nil || lead.Status == commonapi.LeadStatusPromoted {
 				t.Fatalf("lead was changed: %+v, %v", lead, err)
 			}
 		})

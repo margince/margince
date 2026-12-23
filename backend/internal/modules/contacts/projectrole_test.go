@@ -14,7 +14,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -42,7 +43,7 @@ func TestAProjectStakeholderRoleOutsideTheContractIsRefused(t *testing.T) {
 	for _, role := range []string{"zzz", "", "  champion ", "Champion"} {
 		t.Run(fmt.Sprintf("%q", role), func(t *testing.T) {
 			rec, req := roleRequest(t, fmt.Sprintf(`{"contact_id":%q,"role":%q}`, ids.NewV7().String(), role))
-			Handlers{}.SetProjectStakeholder(rec, req, crmcontracts.Id{}, crmcontracts.SetProjectStakeholderParams{})
+			Handlers{}.SetProjectStakeholder(rec, req, commonapi.Id{}, projectsapi.SetProjectStakeholderParams{})
 			requireRoleRefusal(t, rec)
 		})
 	}
@@ -54,7 +55,7 @@ func TestAProjectCompanyRoleThatSaysNothingIsRefused(t *testing.T) {
 	for _, role := range []string{"", "   ", "\t\n"} {
 		t.Run(fmt.Sprintf("%q", role), func(t *testing.T) {
 			rec, req := roleRequest(t, fmt.Sprintf(`{"company_id":%q,"role":%q}`, ids.NewV7().String(), role))
-			Handlers{}.SetProjectCompany(rec, req, crmcontracts.Id{}, crmcontracts.SetProjectCompanyParams{})
+			Handlers{}.SetProjectCompany(rec, req, commonapi.Id{}, projectsapi.SetProjectCompanyParams{})
 			requireRoleRefusal(t, rec)
 		})
 	}

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -35,7 +35,7 @@ func TestRecordMergePreviewBindsBothOperandsForEachTransport(t *testing.T) {
 						}
 						payload = map[string]any{"operation": operation, "path": "/v1/" + collection + "/" + proposedSource.String() + "/merge", "body": map[string]any{"target_id": proposedSurvivor.String()}}
 					}
-					if got := previewCoTargetPinned(subject, crmcontracts.Approval{ProposedChange: &payload}); got != (changed == "neither") {
+					if got := previewCoTargetPinned(subject, commonapi.Approval{ProposedChange: &payload}); got != (changed == "neither") {
 						t.Fatalf("changed=%s pins match=%t", changed, got)
 					}
 				})

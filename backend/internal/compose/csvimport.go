@@ -23,7 +23,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/importwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -107,7 +107,7 @@ func (h importHandlers) UploadImportSource(w http.ResponseWriter, r *http.Reques
 		httperr.Write(w, r, err)
 		return
 	}
-	var out crmcontracts.ImportSourceProfile
+	var out importapi.ImportSourceProfile
 	if migration.IsZip(upload.Body) {
 		out, err = h.profileBundle(ctx, upload)
 	} else {
@@ -153,20 +153,20 @@ func (h importHandlers) discardSource(ctx context.Context, ref string) error {
 // takes CSV as text, since an assistant cannot perform a file upload.
 func (h importHandlers) profileAndStore(
 	ctx context.Context, object, fileName string, body []byte,
-) (crmcontracts.ImportSourceProfile, error) {
+) (importapi.ImportSourceProfile, error) {
 	if err := migration.CheckUTF8(body); err != nil {
-		return crmcontracts.ImportSourceProfile{}, importwire.Problem(err)
+		return importapi.ImportSourceProfile{}, importwire.Problem(err)
 	}
 	profile, err := migration.ProfileCSV(bytes.NewReader(body), migration.ProfileRowLimit)
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, importwire.Problem(err)
+		return importapi.ImportSourceProfile{}, importwire.Problem(err)
 	}
 	rows, err := migration.CountRecords(bytes.NewReader(body))
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, importwire.Problem(err)
+		return importapi.ImportSourceProfile{}, importwire.Problem(err)
 	}
 	if err := refuseTooManyRows(rows); err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	objects := []string{object}
 	if object == "" {
@@ -174,29 +174,29 @@ func (h importHandlers) profileAndStore(
 	}
 	cats, err := readImportCatalogs(ctx, h.db, objects)
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	suggestions, err := suggestionsByObject(profile, cats, objects)
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
-	var chosenBy *crmcontracts.ImportSourceProfileObjectChosenBy
+	var chosenBy *importapi.ImportSourceProfileObjectChosenBy
 	if object == "" {
 		chosen, how := importwire.ObjectOf(suggestions)
 		object, chosenBy = chosen, &how
 	}
 	targets, err := importTargets(object, cats[object])
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	key, err := h.storeSource(ctx, body, "text/csv")
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	suggested := suggestions[object]
-	out := crmcontracts.ImportSourceProfile{
+	out := importapi.ImportSourceProfile{
 		SourceRef:        key,
-		Object:           new(crmcontracts.ImportObject(object)),
+		Object:           new(importapi.ImportObject(object)),
 		ObjectChosenBy:   chosenBy,
 		FileName:         sentText(fileName),
 		Columns:          toContractColumns(profile),
@@ -228,7 +228,7 @@ func (h importHandlers) CreateImportRun(w http.ResponseWriter, r *http.Request) 
 		httperr.Write(w, r, errNoObjectStore)
 		return
 	}
-	var req crmcontracts.CreateImportRunRequest
+	var req importapi.CreateImportRunRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -248,14 +248,14 @@ func (h importHandlers) CreateImportRun(w http.ResponseWriter, r *http.Request) 
 // product law, so nothing may commit an import that has not produced a report
 // through exactly this path.
 func (h importHandlers) stageRun(
-	ctx context.Context, req crmcontracts.CreateImportRunRequest,
-) (crmcontracts.ImportRun, error) {
+	ctx context.Context, req importapi.CreateImportRunRequest,
+) (importapi.ImportRun, error) {
 	if err := h.ownsSource(ctx, req.SourceRef); err != nil {
-		return crmcontracts.ImportRun{}, err
+		return importapi.ImportRun{}, err
 	}
 	run, err := h.draftOfSource(ctx, req)
 	if err != nil {
-		return crmcontracts.ImportRun{}, err
+		return importapi.ImportRun{}, err
 	}
 	return h.testRun(ctx, run, req)
 }
@@ -285,7 +285,7 @@ func (h importHandlers) GetImportRunReport(w http.ResponseWriter, r *http.Reques
 // ApproveImportRun commits a validated run (IEM-WIRE-5). It answers with the
 // run as it stands once its commit is queued. The body is optional.
 func (h importHandlers) ApproveImportRun(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
-	var req crmcontracts.ApproveImportRunRequest
+	var req importapi.ApproveImportRunRequest
 	if err := httperr.DecodeOrRefusal(w, r, &req); err != nil && !errors.Is(err, io.EOF) {
 		httperr.Write(w, r, err)
 		return
@@ -311,39 +311,39 @@ func (h importHandlers) ApproveImportRun(w http.ResponseWriter, r *http.Request,
 // approved run is.
 func (h importHandlers) commitRun(
 	ctx context.Context, id openapi_types.UUID, version int,
-) (crmcontracts.ImportRun, error) {
+) (importapi.ImportRun, error) {
 	run, err := h.stagedFor(ctx, id)
 	if err != nil {
-		return crmcontracts.ImportRun{}, err
+		return importapi.ImportRun{}, err
 	}
 	if run.Mapping == nil {
-		return crmcontracts.ImportRun{}, migration.RefuseRun(run.ID,
+		return importapi.ImportRun{}, migration.RefuseRun(run.ID,
 			"this import carries no mapping, so it cannot be approved")
 	}
 	if h.blobs == nil {
-		return crmcontracts.ImportRun{}, errNoObjectStore
+		return importapi.ImportRun{}, errNoObjectStore
 	}
 	if err := refuseAuthorFromNonImporter(ctx, *run.Mapping); err != nil {
-		return crmcontracts.ImportRun{}, err
+		return importapi.ImportRun{}, err
 	}
 	queue, err := h.jobQueue()
 	if err != nil {
-		return crmcontracts.ImportRun{}, err
+		return importapi.ImportRun{}, err
 	}
 
 	// Built before the run is approved, so a run whose source or writers
 	// cannot be built is refused while it can still be approved again.
 	source, _, err := bundleSourceFor(h.blobs, *run.Mapping, run.SourceRef, h.uploadLimit)
 	if err != nil {
-		return crmcontracts.ImportRun{}, importwire.Problem(err)
+		return importapi.ImportRun{}, importwire.Problem(err)
 	}
 	if _, err := newBundleWriters(ctx, h.db, run.ID, run.Mapping, source); err != nil {
-		return crmcontracts.ImportRun{}, importwire.Problem(err)
+		return importapi.ImportRun{}, importwire.Problem(err)
 	}
 
 	approved, err := h.startOrResume(ctx, migration.NewRunStore(h.db), run, version, queue.commits())
 	if err != nil {
-		return crmcontracts.ImportRun{}, h.sessionRefusal(ctx, err)
+		return importapi.ImportRun{}, h.sessionRefusal(ctx, err)
 	}
 	return toContractImportRun(approved), nil
 }

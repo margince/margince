@@ -18,7 +18,7 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -37,17 +37,17 @@ func privacyAdmin() principal.Principal {
 }
 
 func TestAPrivacyLaneRefusedDespiteTheGrantIsNamedAsUnavailable(t *testing.T) {
-	for _, lane := range []crmcontracts.AttentionLanesOmitted{laneDSR, laneNoticeCase} {
+	for _, lane := range []briefapi.AttentionLanesOmitted{laneDSR, laneNoticeCase} {
 		t.Run(string(lane), func(t *testing.T) {
-			omitted := []crmcontracts.AttentionLanesOmitted{lane}
-			day := crmcontracts.Attention{AsOf: rankInstant, LanesOmitted: &omitted}
+			omitted := []briefapi.AttentionLanesOmitted{lane}
+			day := briefapi.Attention{AsOf: rankInstant, LanesOmitted: &omitted}
 
 			got := unavailable(principal.WithActor(t.Context(), privacyAdmin()), day)
 
 			if len(got) != 1 || got[0].Source != string(lane) {
 				t.Fatalf("a holder of the privacy inbox was told nothing about a lane it may read: %+v", got)
 			}
-			if got[0].Reason != crmcontracts.WorklistSourceUnavailableReasonWithheld {
+			if got[0].Reason != briefapi.WorklistSourceUnavailableReasonWithheld {
 				t.Errorf("reason = %q, want withheld", got[0].Reason)
 			}
 		})

@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -41,7 +42,7 @@ type SchedulingCalendar interface {
 	InviteeAddress(context.Context, ids.UserID, string, ids.UUID, []string) (string, ids.UUID, error)
 	// Blocker says why the host's connected calendar cannot take bookings,
 	// without a provider call.
-	Blocker(context.Context, ids.UserID, string) (crmcontracts.SchedulingProfileBlocker, error)
+	Blocker(context.Context, ids.UserID, string) (activitiesapi.SchedulingProfileBlocker, error)
 	// ReconnectedSince says whether the host granted the calendar again after
 	// since: the evidence a parked queue waits for.
 	ReconnectedSince(context.Context, ids.UserID, string, time.Time) (bool, error)
@@ -79,8 +80,8 @@ func schedulingHost(ctx context.Context) (ids.UserID, error) {
 	return ids.From[ids.UserKind](actor.UserID), nil
 }
 
-func defaultSchedulingProfile() crmcontracts.SchedulingProfile {
-	return crmcontracts.SchedulingProfile{
+func defaultSchedulingProfile() activitiesapi.SchedulingProfile {
+	return activitiesapi.SchedulingProfile{
 		CalendarId: "primary", DurationMinutes: 30, UseDefaultTitle: new(true),
 		NoticeMinutes: 120, HorizonDays: 30, BufferMinutes: 10, Title: systemtext.Literal("booking.meeting"),
 	}
@@ -89,14 +90,14 @@ func defaultSchedulingProfile() crmcontracts.SchedulingProfile {
 // videoCallFor decides whether a new meeting asks the calendar for a video
 // link: the request's own choice when it made one, else the host's setting,
 // which a profile saved before the setting existed does not carry.
-func videoCallFor(profile crmcontracts.SchedulingProfile, requested *bool) bool {
+func videoCallFor(profile activitiesapi.SchedulingProfile, requested *bool) bool {
 	if requested != nil {
 		return *requested
 	}
 	return profile.VideoCall == nil || *profile.VideoCall
 }
 
-func (s *Store) hostSchedulingProfile(ctx context.Context, host ids.UserID) (crmcontracts.SchedulingProfile, error) {
+func (s *Store) hostSchedulingProfile(ctx context.Context, host ids.UserID) (activitiesapi.SchedulingProfile, error) {
 	profile := defaultSchedulingProfile()
 	defaultTitle := true
 	var name string
@@ -147,10 +148,10 @@ func (s *Store) hostSchedulingProfile(ctx context.Context, host ids.UserID) (crm
 }
 
 // SchedulingProfile returns the acting host’s personal booking settings, with no team.
-func (s *Store) SchedulingProfile(ctx context.Context) (crmcontracts.SchedulingProfile, error) {
+func (s *Store) SchedulingProfile(ctx context.Context) (activitiesapi.SchedulingProfile, error) {
 	host, err := schedulingHost(ctx)
 	if err != nil {
-		return crmcontracts.SchedulingProfile{}, err
+		return activitiesapi.SchedulingProfile{}, err
 	}
 	profile, err := s.hostSchedulingProfile(ctx, host)
 	if err != nil {
@@ -169,23 +170,23 @@ func (s *Store) SchedulingProfile(ctx context.Context) (crmcontracts.SchedulingP
 // bookings. The host switched it on, its calendar can take them, and its team
 // is ready. The guest profile, the free-time read and both booking reads ask it.
 // An open page also answers its team, so a request reads the team once.
-func (s *Store) pagePaused(ctx context.Context, host ids.UserID, profile crmcontracts.SchedulingProfile) (bool, []teamCalendar, error) {
+func (s *Store) pagePaused(ctx context.Context, host ids.UserID, profile activitiesapi.SchedulingProfile) (bool, []teamCalendar, error) {
 	if !profile.Enabled {
 		return true, nil, nil
 	}
 	blocker, team, err := s.pageReadiness(ctx, host, profile)
-	return blocker != crmcontracts.SchedulingProfileBlockerNone, team, err
+	return blocker != activitiesapi.SchedulingProfileBlockerNone, team, err
 }
 
 // calendarBlocker is why bookings cannot reach the host's calendar. A page that
 // names no calendar, which is every page saved before the profile existed, is
 // blocked without asking the seam.
-func (s *Store) calendarBlocker(ctx context.Context, host ids.UserID, profile crmcontracts.SchedulingProfile) (crmcontracts.SchedulingProfileBlocker, error) {
+func (s *Store) calendarBlocker(ctx context.Context, host ids.UserID, profile activitiesapi.SchedulingProfile) (activitiesapi.SchedulingProfileBlocker, error) {
 	switch {
 	case profile.Provider == "":
-		return crmcontracts.SchedulingProfileBlockerNoCalendar, nil
+		return activitiesapi.SchedulingProfileBlockerNoCalendar, nil
 	case s.calendar == nil:
-		return crmcontracts.SchedulingProfileBlockerCalendarUnavailable, nil
+		return activitiesapi.SchedulingProfileBlockerCalendarUnavailable, nil
 	}
 	return s.calendar.Blocker(ctx, host, string(profile.Provider))
 }
@@ -220,7 +221,7 @@ const (
 	fieldBlockingCalendars = "blocking_calendars"
 )
 
-func validateSchedulingProfile(p crmcontracts.SchedulingProfile) error {
+func validateSchedulingProfile(p activitiesapi.SchedulingProfile) error {
 	if err := validateSchedulingLimits(p); err != nil {
 		return err
 	}
@@ -261,7 +262,7 @@ func validateSchedulingProfile(p crmcontracts.SchedulingProfile) error {
 }
 
 // SaveSchedulingProfile validates live calendar authority before publishing a booking link.
-func (s *Store) SaveSchedulingProfile(ctx context.Context, profile crmcontracts.SchedulingProfile) (crmcontracts.SchedulingProfile, error) {
+func (s *Store) SaveSchedulingProfile(ctx context.Context, profile activitiesapi.SchedulingProfile) (activitiesapi.SchedulingProfile, error) {
 	host, err := schedulingHost(ctx)
 	if err != nil {
 		return profile, err
@@ -296,7 +297,7 @@ func (s *Store) SaveSchedulingProfile(ctx context.Context, profile crmcontracts.
 // checkBookingCalendar asks the provider only when a live page gains a calendar
 // it has not been checked against: switched on, or pointed somewhere new. A
 // lapsed grant otherwise blocks a notice or buffer edit the calendar never sees.
-func (s *Store) checkBookingCalendar(ctx context.Context, host ids.UserID, stored crmcontracts.SchedulingProfile, profile *crmcontracts.SchedulingProfile) error {
+func (s *Store) checkBookingCalendar(ctx context.Context, host ids.UserID, stored activitiesapi.SchedulingProfile, profile *activitiesapi.SchedulingProfile) error {
 	if stored.Enabled && !bookingCalendarChanged(stored, *profile) {
 		return nil
 	}
@@ -309,7 +310,7 @@ func (s *Store) checkBookingCalendar(ctx context.Context, host ids.UserID, store
 	return s.validateBookingCalendars(ctx, host, profile)
 }
 
-func (s *Store) validateBookingCalendars(ctx context.Context, host ids.UserID, profile *crmcontracts.SchedulingProfile) error {
+func (s *Store) validateBookingCalendars(ctx context.Context, host ids.UserID, profile *activitiesapi.SchedulingProfile) error {
 	if s.calendar == nil {
 		return apperrors.ErrPermissionDenied
 	}
@@ -346,12 +347,12 @@ func (s *Store) validateBookingCalendars(ctx context.Context, host ids.UserID, p
 var schedulingRanges = []struct {
 	field, label, unit string
 	lo, hi             int
-	value              func(crmcontracts.SchedulingProfile) int
+	value              func(activitiesapi.SchedulingProfile) int
 }{
-	{"duration_minutes", "The meeting length", unitMinutes, 15, 480, func(p crmcontracts.SchedulingProfile) int { return p.DurationMinutes }},
-	{"notice_minutes", "The minimum notice", unitMinutes, 0, 10080, func(p crmcontracts.SchedulingProfile) int { return p.NoticeMinutes }},
-	{"horizon_days", "How far ahead guests can book", "days", 1, 90, func(p crmcontracts.SchedulingProfile) int { return p.HorizonDays }},
-	{"buffer_minutes", "The buffer between meetings", unitMinutes, 0, 120, func(p crmcontracts.SchedulingProfile) int { return p.BufferMinutes }},
+	{"duration_minutes", "The meeting length", unitMinutes, 15, 480, func(p activitiesapi.SchedulingProfile) int { return p.DurationMinutes }},
+	{"notice_minutes", "The minimum notice", unitMinutes, 0, 10080, func(p activitiesapi.SchedulingProfile) int { return p.NoticeMinutes }},
+	{"horizon_days", "How far ahead guests can book", "days", 1, 90, func(p activitiesapi.SchedulingProfile) int { return p.HorizonDays }},
+	{"buffer_minutes", "The buffer between meetings", unitMinutes, 0, 120, func(p activitiesapi.SchedulingProfile) int { return p.BufferMinutes }},
 }
 
 const (
@@ -365,7 +366,7 @@ const (
 
 // validateSchedulingLimits refuses the first setting outside its limit, naming
 // that field and its limit, so the host is told which setting to correct.
-func validateSchedulingLimits(p crmcontracts.SchedulingProfile) error {
+func validateSchedulingLimits(p activitiesapi.SchedulingProfile) error {
 	for _, r := range schedulingRanges {
 		if v := r.value(p); v < r.lo || v > r.hi {
 			return &SchedulingArgumentError{
@@ -421,7 +422,7 @@ func schedulingAccountName(ctx context.Context, tx pgx.Tx, host ids.UserID) (str
 	return schedulingDisplayName(name), err
 }
 
-func (s *Store) persistSchedulingProfile(ctx context.Context, host ids.UserID, profile crmcontracts.SchedulingProfile) error {
+func (s *Store) persistSchedulingProfile(ctx context.Context, host ids.UserID, profile activitiesapi.SchedulingProfile) error {
 	canonicalDefault := systemtext.Copy("booking.meeting", s.footerLanguage(ctx, "", ""))
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		if err := storekit.LockWriteIdentity(ctx, tx, "booking_page", host.String()); err != nil {
@@ -465,7 +466,7 @@ func (s *Store) persistSchedulingProfile(ctx context.Context, host ids.UserID, p
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, audit, id, crmcontracts.InternalEventBookingPageUpdated{Enabled: profile.Enabled})
+		return storekit.EmitEvent(ctx, tx, audit, id, eventsapi.InternalEventBookingPageUpdated{Enabled: profile.Enabled})
 	})
 }
 

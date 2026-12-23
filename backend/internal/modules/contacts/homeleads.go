@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,13 +61,13 @@ type HomeLead struct {
 	// SLAState are the reply clock, set only then.
 	OwesReply bool
 	Deadline  *time.Time
-	SLAState  *crmcontracts.LeadSlaState
+	SLAState  *commonapi.LeadSlaState
 	// LastInboundAt and LastOutboundAt are the newest message each way.
 	SharedEmailAt        *time.Time
-	SharedEmailPrecision *crmcontracts.OccurredPrecision
+	SharedEmailPrecision *commonapi.OccurredPrecision
 	FirstResponseAt      *time.Time
 	LastInboundAt        *time.Time
-	LastInboundPrecision *crmcontracts.OccurredPrecision
+	LastInboundPrecision *commonapi.OccurredPrecision
 	InboundIDs           []ids.UUID
 	LastOutboundAt       *time.Time
 	// LastMeetingAt is the newest meeting, held or booked, that proves engagement.
@@ -78,7 +78,7 @@ type HomeLead struct {
 	NextTaskID        *ids.UUID
 	NextTaskSubject   *string
 	NextTaskDueAt     *time.Time
-	NextTaskDueIntent *crmcontracts.IntentTime
+	NextTaskDueIntent *commonapi.IntentTime
 	NextTaskHasTime   bool
 	// ContactIDs are the contacts that hold this lead's address.
 	ContactIDs []ids.UUID

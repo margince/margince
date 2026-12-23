@@ -11,7 +11,8 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -30,7 +31,7 @@ func NewHandlers(db *database.DB, strength StrengthSource, words SummaryWords) H
 	return Handlers{store: NewStore(db, strength).WithSummaryWords(words)}
 }
 
-func (h Handlers) ListSignals(w http.ResponseWriter, r *http.Request, params crmcontracts.ListSignalsParams) {
+func (h Handlers) ListSignals(w http.ResponseWriter, r *http.Request, params signalsapi.ListSignalsParams) {
 	in := ListSignalsInput{
 		Cursor:          params.Cursor,
 		Limit:           params.Limit,
@@ -48,11 +49,11 @@ func (h Handlers) ListSignals(w http.ResponseWriter, r *http.Request, params crm
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.SignalListResponse{Data: signals, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, signalsapi.SignalListResponse{Data: signals, Page: pageInfo(page)})
 }
 
-func (h Handlers) CreateSignal(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateSignalParams) {
-	var req crmcontracts.CreateSignalRequest
+func (h Handlers) CreateSignal(w http.ResponseWriter, r *http.Request, _ signalsapi.CreateSignalParams) {
+	var req signalsapi.CreateSignalRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -94,7 +95,7 @@ func (h Handlers) CreateSignal(w http.ResponseWriter, r *http.Request, _ crmcont
 	httperr.WriteJSON(w, http.StatusCreated, sig)
 }
 
-func (h Handlers) GetSignal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetSignal(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	sig, err := h.store.GetSignal(r.Context(), pathID[ids.SignalKind](id), storekit.IncludeArchived)
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -105,7 +106,7 @@ func (h Handlers) GetSignal(w http.ResponseWriter, r *http.Request, id crmcontra
 
 // updateInput carries every field of the request to the store. An edit of
 // the kind or the evidence travels the way a status change does.
-func updateInput(req crmcontracts.UpdateSignalRequest, ifVersion *int64) UpdateSignalInput {
+func updateInput(req signalsapi.UpdateSignalRequest, ifVersion *int64) UpdateSignalInput {
 	return UpdateSignalInput{
 		Status:    (*string)(req.Status),
 		Note:      req.Note,
@@ -116,12 +117,12 @@ func updateInput(req crmcontracts.UpdateSignalRequest, ifVersion *int64) UpdateS
 	}
 }
 
-func (h Handlers) UpdateSignal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateSignalParams) {
+func (h Handlers) UpdateSignal(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ signalsapi.UpdateSignalParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateSignalRequest
+	var req signalsapi.UpdateSignalRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -133,7 +134,7 @@ func (h Handlers) UpdateSignal(w http.ResponseWriter, r *http.Request, id crmcon
 	httperr.WriteJSON(w, http.StatusOK, sig)
 }
 
-func (h Handlers) ArchiveSignal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ArchiveSignal(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	sig, err := h.store.ArchiveSignal(r.Context(), pathID[ids.SignalKind](id))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -142,7 +143,7 @@ func (h Handlers) ArchiveSignal(w http.ResponseWriter, r *http.Request, id crmco
 	httperr.WriteJSON(w, http.StatusOK, sig)
 }
 
-func (h Handlers) ResolveSignal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ResolveSignalParams) {
+func (h Handlers) ResolveSignal(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ signalsapi.ResolveSignalParams) {
 	sig, err := h.store.Resolve(r.Context(), pathID[ids.SignalKind](id))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -151,7 +152,7 @@ func (h Handlers) ResolveSignal(w http.ResponseWriter, r *http.Request, id crmco
 	httperr.WriteJSON(w, http.StatusOK, sig)
 }
 
-func (h Handlers) GetSignalWarmth(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetSignalWarmth(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	warmth, err := h.store.Warmth(r.Context(), pathID[ids.SignalKind](id), time.Now().UTC())
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -160,7 +161,7 @@ func (h Handlers) GetSignalWarmth(w http.ResponseWriter, r *http.Request, id crm
 	httperr.WriteJSON(w, http.StatusOK, warmth)
 }
 
-func (h Handlers) GetSignalIntroPath(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetSignalIntroPath(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	path, err := h.store.IntroPath(r.Context(), pathID[ids.SignalKind](id), time.Now().UTC())
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -172,12 +173,12 @@ func (h Handlers) GetSignalIntroPath(w http.ResponseWriter, r *http.Request, id 
 // pathID asserts a contract path id as entity K's id — the widening point
 // between the wire and the typed store surface (the route already names the
 // entity, so the assertion lives here, not in the store).
-func pathID[K ids.EntityKind](id crmcontracts.Id) ids.ID[K] {
+func pathID[K ids.EntityKind](id commonapi.Id) ids.ID[K] {
 	return ids.From[K](ids.UUID(id))
 }
 
-func pageInfo(p storekit.Page) crmcontracts.PageInfo {
-	info := crmcontracts.PageInfo{HasMore: p.HasMore}
+func pageInfo(p storekit.Page) commonapi.PageInfo {
+	info := commonapi.PageInfo{HasMore: p.HasMore}
 	if p.NextCursor != "" {
 		info.NextCursor = &p.NextCursor
 	}

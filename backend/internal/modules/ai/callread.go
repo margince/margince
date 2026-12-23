@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -100,7 +100,7 @@ type CallDetail struct {
 	ConfigHash           *string
 	// Config is what ConfigHash resolves to, nil for a call whose hash is
 	// absent or whose configuration row was never planted.
-	Config             *crmcontracts.AiCallConfig
+	Config             *aiapi.AiCallConfig
 	ContextScopes      []string
 	ContextFingerprint string
 	Attempts           []CallAttempt
@@ -387,8 +387,8 @@ func readCallAttempts(ctx context.Context, tx pgx.Tx, logicalID ids.UUID) ([]Cal
 // resolvedConfig assembles what a call's config_hash points at. The caller has
 // already established there is one; an object of empty strings would read as a
 // configuration that pinned nothing.
-func resolvedConfig(taskContract, routing, prompt string, params []byte) (*crmcontracts.AiCallConfig, error) {
-	config := &crmcontracts.AiCallConfig{
+func resolvedConfig(taskContract, routing, prompt string, params []byte) (*aiapi.AiCallConfig, error) {
+	config := &aiapi.AiCallConfig{
 		TaskContractHash:  taskContract,
 		RoutingConfigHash: routing,
 		PromptVersion:     prompt,

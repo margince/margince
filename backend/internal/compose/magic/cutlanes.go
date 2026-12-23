@@ -3,23 +3,25 @@
 
 package magic
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+)
 
 // cutLanes names the lanes read to their bound, which may hold more than the
 // page draws. A lane holding limit lines was stopped by the bound, not by
 // running out. The done lane is also cut when its count is a floor. Watching
 // is never named, because limit does not bound it.
-func cutLanes(receipt crmcontracts.MagicReceipt, limit int) []crmcontracts.MagicReceiptCutAtLimit {
-	cut := []crmcontracts.MagicReceiptCutAtLimit{}
+func cutLanes(receipt briefapi.MagicReceipt, limit int) []briefapi.MagicReceiptCutAtLimit {
+	cut := []briefapi.MagicReceiptCutAtLimit{}
 	floor := receipt.DoneIsFloor != nil && *receipt.DoneIsFloor
 	if floor || len(receipt.Done) >= limit {
-		cut = append(cut, crmcontracts.MagicReceiptCutAtLimitDone)
+		cut = append(cut, briefapi.MagicReceiptCutAtLimitDone)
 	}
 	if len(receipt.NeedsYou) >= limit {
-		cut = append(cut, crmcontracts.MagicReceiptCutAtLimitNeedsYou)
+		cut = append(cut, briefapi.MagicReceiptCutAtLimitNeedsYou)
 	}
 	if len(receipt.CouldNotComplete) >= limit {
-		cut = append(cut, crmcontracts.MagicReceiptCutAtLimitCouldNotComplete)
+		cut = append(cut, briefapi.MagicReceiptCutAtLimitCouldNotComplete)
 	}
 	return cut
 }

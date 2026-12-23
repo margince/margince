@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -24,7 +24,7 @@ func TestAPreparedAnswerIsWrittenInTheReadersOwnLanguage(t *testing.T) {
 		if lang != locale {
 			t.Fatalf("a reader who reads %s is answered in %q", locale, lang)
 		}
-		req := AskRequest(crmcontracts.CompanyQuestionWhatsOpen, askInput().WordedIn(lang), lang)
+		req := AskRequest(companiesapi.CompanyQuestionWhatsOpen, askInput().WordedIn(lang), lang)
 		if !strings.Contains(req.System, promptlang.Rule(locale)) {
 			t.Errorf("the %s reader's request does not carry the %s language rule", locale, locale)
 		}

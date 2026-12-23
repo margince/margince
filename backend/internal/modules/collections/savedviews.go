@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	viewsapi "github.com/margince/margince/backend/internal/contracts/views"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -68,8 +68,8 @@ type savedViewRow struct {
 	ArchivedAt *time.Time
 }
 
-func wireSavedView(v savedViewRow) crmcontracts.SavedView {
-	return crmcontracts.SavedView{
+func wireSavedView(v savedViewRow) viewsapi.SavedView {
+	return viewsapi.SavedView{
 		Id:         openapi_types.UUID(v.ID.UUID),
 		OwnerId:    openapi_types.UUID(v.OwnerID.UUID),
 		Resource:   v.Resource,

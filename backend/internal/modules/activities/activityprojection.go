@@ -17,7 +17,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/capturekind"
@@ -37,7 +37,7 @@ import (
 // closure cannot address a variable that does not exist yet.
 type activityScan struct {
 	systemText *systemtext.Message
-	a          crmcontracts.Activity
+	a          commonapi.Activity
 	id         ids.UUID
 	// assigneeID and hostUserID are typed ids in the row and openapi UUIDs on
 	// the record.
@@ -210,7 +210,7 @@ const sourceAuthorSeatNameSQL = `(SELECT u.display_name FROM app_user u ` +
 // A row with an id that resolves to nothing keeps the id: the reader still
 // learns that an identified member wrote it, and rendering it as unattributed
 // would be a stronger claim than the data supports.
-func SourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *crmcontracts.SourceAuthor {
+func SourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *commonapi.SourceAuthor {
 	name := ""
 	switch {
 	case seatName != nil && *seatName != "":
@@ -221,7 +221,7 @@ func SourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *c
 	if id == nil && name == "" {
 		return nil
 	}
-	return &crmcontracts.SourceAuthor{
+	return &commonapi.SourceAuthor{
 		UserId:      uuidPtr(id),
 		DisplayName: name,
 		Via:         provenance.DisplayVia(sourceSystem),
@@ -305,20 +305,20 @@ func activityScanTargets(s *activityScan) []any {
 
 // record finishes the row: the conversions the scan could not do, and the
 // content withholding the audience test decided.
-func (s *activityScan) record(ctx context.Context) crmcontracts.Activity {
+func (s *activityScan) record(ctx context.Context) commonapi.Activity {
 	a := s.a
-	audience := crmcontracts.ActivityAudience(s.audience)
+	audience := commonapi.ActivityAudience(s.audience)
 	a.Audience = &audience
 	threadKey, captureLabel, audienceReason := s.contentProjection(ctx, &a)
 	a.Id = openapi_types.UUID(s.id)
 	a.AssigneeId = uuidPtr(s.assigneeID)
-	if s.kind == string(crmcontracts.ActivityKindTask) {
+	if s.kind == string(commonapi.ActivityKindTask) {
 		a.DueHasTime = new(s.dueHasTime)
 		if s.taskType != nil {
-			a.TaskType = new(crmcontracts.TaskType(*s.taskType))
+			a.TaskType = new(commonapi.TaskType(*s.taskType))
 		}
 		if s.replyChannel != nil {
-			a.ReplyChannel = new(crmcontracts.ActivityReplyChannel(*s.replyChannel))
+			a.ReplyChannel = new(commonapi.ActivityReplyChannel(*s.replyChannel))
 		}
 	}
 	// The meeting a task was read out of. A marker, not content: which record
@@ -348,12 +348,12 @@ func (s *activityScan) record(ctx context.Context) crmcontracts.Activity {
 	// Said of a mail's body, so it goes where the body goes. A withheld reader
 	// does not get it, nor does a row whose body an erasure removed, nor any
 	// row that is not mail.
-	if s.contentAvailable && a.Body != nil && s.kind == string(crmcontracts.ActivityKindEmail) {
-		completeness := crmcontracts.BodyCompleteness(s.bodyCompleteness)
+	if s.contentAvailable && a.Body != nil && s.kind == string(commonapi.ActivityKindEmail) {
+		completeness := commonapi.BodyCompleteness(s.bodyCompleteness)
 		a.BodyCompleteness = &completeness
 	}
 	if s.language != nil && s.contentAvailable {
-		lang := crmcontracts.ActivityLanguage(*s.language)
+		lang := commonapi.ActivityLanguage(*s.language)
 		a.Language = &lang
 	}
 	// raw carries the importer's own copy of the message, so it reaches the
@@ -369,7 +369,7 @@ func (s *activityScan) record(ctx context.Context) crmcontracts.Activity {
 	a.ThreadKey = threadKey
 	a.AudienceReason = audienceReason
 	if captureLabel != nil {
-		label := crmcontracts.ActivityCaptureLabel(*captureLabel)
+		label := commonapi.ActivityCaptureLabel(*captureLabel)
 		a.CaptureLabel = &label
 	}
 	bulk := s.bulkMailAttested
@@ -395,47 +395,47 @@ func (s *activityScan) record(ctx context.Context) crmcontracts.Activity {
 	return a
 }
 
-func (s *activityScan) projectStatuses(a *crmcontracts.Activity) {
-	a.Kind = crmcontracts.ActivityKind(s.kind)
-	a.OccurredPrecision = crmcontracts.OccurredPrecision(s.occurredPrecision)
+func (s *activityScan) projectStatuses(a *commonapi.Activity) {
+	a.Kind = commonapi.ActivityKind(s.kind)
+	a.OccurredPrecision = commonapi.OccurredPrecision(s.occurredPrecision)
 	a.ChannelProvider = s.channelProvider
 	if s.direction != nil {
-		d := crmcontracts.ActivityDirection(*s.direction)
+		d := commonapi.ActivityDirection(*s.direction)
 		a.Direction = &d
 	}
 	if s.invitationStatus != nil {
-		status := crmcontracts.ActivityInvitationStatus(*s.invitationStatus)
+		status := commonapi.ActivityInvitationStatus(*s.invitationStatus)
 		a.InvitationStatus = &status
 	}
 	if s.meetingCanceledBy != nil {
-		a.MeetingCanceledBy = new(crmcontracts.ActivityMeetingCanceledBy(*s.meetingCanceledBy))
+		a.MeetingCanceledBy = new(commonapi.ActivityMeetingCanceledBy(*s.meetingCanceledBy))
 	}
 	if s.meetingStatus != nil {
-		m := crmcontracts.ActivityMeetingStatus(*s.meetingStatus)
+		m := commonapi.ActivityMeetingStatus(*s.meetingStatus)
 		a.MeetingStatus = &m
 	}
 	if s.callOutcome != nil {
-		outcome := crmcontracts.ActivityCallOutcome(*s.callOutcome)
+		outcome := commonapi.ActivityCallOutcome(*s.callOutcome)
 		a.CallOutcome = &outcome
 	}
 }
 
 // automaticKindToWire renders what sent a row no human wrote, nil when a
 // human wrote it.
-func automaticKindToWire(row relstrength.Evidence) *crmcontracts.ActivityAutomaticKind {
+func automaticKindToWire(row relstrength.Evidence) *commonapi.ActivityAutomaticKind {
 	kind := row.Automatic()
 	if kind == "" {
 		return nil
 	}
-	wire := crmcontracts.ActivityAutomaticKind(kind)
+	wire := commonapi.ActivityAutomaticKind(kind)
 	return &wire
 }
 
-func (s *activityScan) contentProjection(ctx context.Context, a *crmcontracts.Activity) (*string, *string, *string) {
+func (s *activityScan) contentProjection(ctx context.Context, a *commonapi.Activity) (*string, *string, *string) {
 	threadKey, captureLabel, audienceReason := s.threadKey, s.captureLabel, s.audienceReason
-	state := crmcontracts.ActivityContentStateAvailable
+	state := commonapi.ActivityContentStateAvailable
 	if !s.contentAvailable {
-		state = crmcontracts.ActivityContentStateWithheld
+		state = commonapi.ActivityContentStateWithheld
 		a.Subject, a.Body, a.SourceId, a.MeetingNotes = nil, nil, nil, nil
 		a.CanShareInternal = nil
 		a.Language = nil

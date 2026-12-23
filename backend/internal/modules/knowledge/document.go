@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -63,33 +63,33 @@ func (s *Store) documentKey(ctx context.Context, id ids.UUID) (string, error) {
 // that does not exist cannot land an object. The object is put before the row
 // commits: a committed row always has its bytes, and a failed write leaves at
 // worst an orphan object rather than a row promising bytes that are not there.
-func (s *Store) UploadDocument(ctx context.Context, in NewDocument, queue QueueIngest) (crmcontracts.KnowledgeDocument, error) {
+func (s *Store) UploadDocument(ctx context.Context, in NewDocument, queue QueueIngest) (knowledgeapi.KnowledgeDocument, error) {
 	media, checksum, size, err := s.readyUpload(ctx, &in)
 	if err != nil {
-		return crmcontracts.KnowledgeDocument{}, err
+		return knowledgeapi.KnowledgeDocument{}, err
 	}
 
 	id := ids.NewV7()
 	key, err := s.documentKey(ctx, id)
 	if err != nil {
-		return crmcontracts.KnowledgeDocument{}, err
+		return knowledgeapi.KnowledgeDocument{}, err
 	}
 	// Declared BEFORE the put, on its own transaction, so the declaration survives
 	// the failure of the one below. The cleanup after this transaction covers the
 	// ordinary refusal; what it cannot cover is this process dying between here and
 	// there, or the delete itself being refused.
 	if err := storedobjects.NewLedger(s.db).Record(ctx, storedobjects.KindKnowledge, key); err != nil {
-		return crmcontracts.KnowledgeDocument{}, err
+		return knowledgeapi.KnowledgeDocument{}, err
 	}
 	if err := s.blob.Put(ctx, key, in.Content, size, media); err != nil {
-		return crmcontracts.KnowledgeDocument{}, fmt.Errorf("store the corpus document: %w", err)
+		return knowledgeapi.KnowledgeDocument{}, fmt.Errorf("store the corpus document: %w", err)
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.KnowledgeDocument{}, err
+		return knowledgeapi.KnowledgeDocument{}, err
 	}
 
-	var out crmcontracts.KnowledgeDocument
+	var out knowledgeapi.KnowledgeDocument
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		// Re-read under the write's own transaction: a corpus archived while
 		// the bytes were being stored would otherwise take a live document.
@@ -176,7 +176,7 @@ func (s *Store) UploadDocument(ctx context.Context, in NewDocument, queue QueueI
 			// The intent STAYS when the delete fails, which is the ledger's whole
 			// contract: a key is retired only once its bytes are gone, so the sweep
 			// finishes what this could not.
-			return crmcontracts.KnowledgeDocument{}, errors.Join(err,
+			return knowledgeapi.KnowledgeDocument{}, errors.Join(err,
 				fmt.Errorf("delete the corpus document's stored object after a failed write: %w", derr))
 		}
 		// User cleanup uses Clear; Retire belongs to the system sweep.
@@ -184,9 +184,9 @@ func (s *Store) UploadDocument(ctx context.Context, in NewDocument, queue QueueI
 		if rerr := s.tx(ctx, func(tx pgx.Tx) error {
 			return storedobjects.Clear(ctx, tx, key)
 		}); rerr != nil && !errors.Is(rerr, apperrors.ErrNotFound) {
-			return crmcontracts.KnowledgeDocument{}, errors.Join(err, rerr)
+			return knowledgeapi.KnowledgeDocument{}, errors.Join(err, rerr)
 		}
-		return crmcontracts.KnowledgeDocument{}, err
+		return knowledgeapi.KnowledgeDocument{}, err
 	}
 	return out, nil
 }
@@ -305,11 +305,11 @@ func (s *Store) documentHolding(ctx context.Context, corpusID ids.UUID, checksum
 // of a corpus is searchable; this says which files those counts are made of,
 // and a corpus quietly short of a file nobody can name answers worse than an
 // empty one, because it still answers.
-func (s *Store) ListDocuments(ctx context.Context, corpusID ids.UUID) ([]crmcontracts.KnowledgeDocument, error) {
+func (s *Store) ListDocuments(ctx context.Context, corpusID ids.UUID) ([]knowledgeapi.KnowledgeDocument, error) {
 	if err := auth.Require(ctx, "knowledge_document", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	out := []crmcontracts.KnowledgeDocument{}
+	out := []knowledgeapi.KnowledgeDocument{}
 	identity := s.embedIdentity()
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// The corpus read first, so an unknown or archived corpus is absent

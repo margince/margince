@@ -9,14 +9,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 )
 
-func (metricEvaluator) ProjectFrozen(before crmcontracts.ReportingEvaluation, facts []reporting.Fact) (crmcontracts.ReportingEvaluation, error) {
+func (metricEvaluator) ProjectFrozen(before commonapi.ReportingEvaluation, facts []reporting.Fact) (commonapi.ReportingEvaluation, error) {
 	zone, err := time.LoadLocation(before.Context.Timezone)
 	if err != nil {
-		return crmcontracts.ReportingEvaluation{}, err
+		return commonapi.ReportingEvaluation{}, err
 	}
 	before.Context.Interval.StartAt = before.Context.Interval.StartAt.In(zone)
 	before.Context.Interval.EndAt = before.Context.Interval.EndAt.In(zone)
@@ -24,8 +24,8 @@ func (metricEvaluator) ProjectFrozen(before crmcontracts.ReportingEvaluation, fa
 	before.Context.TargetInterval = windowIn(before.Context.TargetInterval, zone)
 	before.Context.Horizon = windowIn(before.Context.Horizon, zone)
 	out := reporting.Evaluation{Result: before, Facts: facts}
-	out.Result.Metrics = []crmcontracts.ReportingMetric{}
-	out.Result.Charts = []crmcontracts.ReportingChart{}
+	out.Result.Metrics = []commonapi.ReportingMetric{}
+	out.Result.Charts = []commonapi.ReportingChart{}
 	out.Result.Context.MemberIds = []openapi_types.UUID{}
 	for _, fact := range facts {
 		owner := openapi_types.UUID(fact.OwnerID)
@@ -69,22 +69,22 @@ func (metricEvaluator) ProjectFrozen(before crmcontracts.ReportingEvaluation, fa
 	return out.Result, nil
 }
 
-func windowIn(window *crmcontracts.ReportingWindow, zone *time.Location) *crmcontracts.ReportingWindow {
+func windowIn(window *commonapi.ReportingWindow, zone *time.Location) *commonapi.ReportingWindow {
 	if window == nil {
 		return nil
 	}
-	out := crmcontracts.ReportingWindow{StartAt: window.StartAt.In(zone), EndAt: window.EndAt.In(zone)}
+	out := commonapi.ReportingWindow{StartAt: window.StartAt.In(zone), EndAt: window.EndAt.In(zone)}
 	return &out
 }
 
-func restrictFrozenCharts(charts []crmcontracts.ReportingChart) {
+func restrictFrozenCharts(charts []commonapi.ReportingChart) {
 	for index := range charts {
 		chart := &charts[index]
 		chart.Coverage.Withheld = true
 		chart.Coverage.EligibleCount = nil
 		chart.Coverage.PricedCount = nil
 		if chart.Metric == reportingForecastLanding || chart.Metric == reportingStageAge || chart.Kind == reportingPipelineMovement {
-			chart.Points = []crmcontracts.ReportingPoint{}
+			chart.Points = []commonapi.ReportingPoint{}
 			chart.Marker = nil
 			chart.Opening = nil
 			chart.Closing = nil

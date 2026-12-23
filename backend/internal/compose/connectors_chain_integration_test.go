@@ -21,7 +21,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -64,8 +65,8 @@ func (c chainWire) connect(t *testing.T, jar browserJar, body string) string {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/connectors/gmail/connect", strings.NewReader(body)).WithContext(c.human)
 	req.Header.Set("Content-Type", "application/json")
-	c.h.ConnectConnector(rec, req, crmcontracts.CaptureProviderGmail)
-	var resp crmcontracts.ConnectConnectorResponse
+	c.h.ConnectConnector(rec, req, commonapi.CaptureProviderGmail)
+	var resp connectorsapi.ConnectConnectorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || rec.Code != http.StatusOK || resp.AuthorizeUrl == nil {
 		t.Fatalf("connect = %d %s (%v), want 200 with an authorize_url", rec.Code, rec.Body, err)
 	}
@@ -76,14 +77,14 @@ func (c chainWire) connect(t *testing.T, jar browserJar, body string) string {
 
 // callback returns from the provider the way the browser does: session-less,
 // carrying only the jar, under the correlation id the HTTP layer mints.
-func (c chainWire) callback(t *testing.T, jar browserJar, provider, state string, params crmcontracts.ConnectorOAuthCallbackParams) *httptest.ResponseRecorder {
+func (c chainWire) callback(t *testing.T, jar browserJar, provider, state string, params connectorsapi.ConnectorOAuthCallbackParams) *httptest.ResponseRecorder {
 	t.Helper()
 	params.State = state
 	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/"+provider+"/callback", nil).WithContext(ctx)
 	jar.attach(req)
 	rec := httptest.NewRecorder()
-	c.h.ConnectorOAuthCallback(rec, req, crmcontracts.CaptureProvider(provider), params)
+	c.h.ConnectorOAuthCallback(rec, req, commonapi.CaptureProvider(provider), params)
 	if rec.Code != http.StatusFound {
 		t.Fatalf("%s callback = %d %s, want 302", provider, rec.Code, rec.Body)
 	}
@@ -91,9 +92,9 @@ func (c chainWire) callback(t *testing.T, jar browserJar, provider, state string
 	return rec
 }
 
-func granted() crmcontracts.ConnectorOAuthCallbackParams {
+func granted() connectorsapi.ConnectorOAuthCallbackParams {
 	code := "the-code"
-	return crmcontracts.ConnectorOAuthCallbackParams{Code: &code}
+	return connectorsapi.ConnectorOAuthCallbackParams{Code: &code}
 }
 
 func (c chainWire) gmailConnection(t *testing.T) string {
@@ -174,8 +175,8 @@ func TestAConnectImportOverTheCapLandsHeldWithItsEstimate(t *testing.T) {
 	if n := c.env.WsCount(t, `SELECT count(*) FROM capture_connection WHERE id = $1 AND status = 'connected'`, connID); n != 1 {
 		t.Errorf("the mailbox is not connected after a held import")
 	}
-	var preview crmcontracts.BackfillPreview
-	if code, _ := c.do(c.human, t, c.previewBackfill(crmcontracts.CaptureProviderGmail), `{"window":"6m"}`, &preview); code != http.StatusOK {
+	var preview commonapi.BackfillPreview
+	if code, _ := c.do(c.human, t, c.previewBackfill(commonapi.CaptureProviderGmail), `{"window":"6m"}`, &preview); code != http.StatusOK {
 		t.Fatalf("preview of the held window = %d, want 200", code)
 	}
 	if preview.EstimatedMessages != autoImportCap+1 {
@@ -189,7 +190,7 @@ func TestAConnectImportOverTheCapLandsHeldWithItsEstimate(t *testing.T) {
 func TestAConnectImportThatCannotStartStillLandsConnected(t *testing.T) {
 	t.Parallel()
 	c := setupChainWire(t)
-	if code, _ := c.do(c.human, t, c.startBackfill(crmcontracts.CaptureProviderGmail), `{"window":"6m"}`, nil); code != http.StatusAccepted {
+	if code, _ := c.do(c.human, t, c.startBackfill(commonapi.CaptureProviderGmail), `{"window":"6m"}`, nil); code != http.StatusAccepted {
 		t.Fatalf("opening the live run = %d, want 202", code)
 	}
 	jar := browserJar{}

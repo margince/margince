@@ -28,7 +28,8 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/gdocs"
@@ -149,8 +150,8 @@ func (h connectorHandlers) ListConnectors(w http.ResponseWriter, r *http.Request
 		httperr.Write(w, r, err)
 		return
 	}
-	resp := crmcontracts.CaptureConnectionListResponse{
-		Data: make([]crmcontracts.CaptureConnection, 0, len(views)),
+	resp := connectorsapi.CaptureConnectionListResponse{
+		Data: make([]connectorsapi.CaptureConnection, 0, len(views)),
 	}
 	for _, v := range views {
 		resp.Data = append(resp.Data, toContractConnection(v))
@@ -159,7 +160,7 @@ func (h connectorHandlers) ListConnectors(w http.ResponseWriter, r *http.Request
 	// screen needs: there is nothing to report rather than something broken.
 	if h.publicOrigin != nil {
 		status := h.publicOrigin(r.Context())
-		resp.PublicOrigin = &crmcontracts.PublicOriginStatus{
+		resp.PublicOrigin = &commonapi.PublicOriginStatus{
 			Origin:    status.Origin,
 			Reachable: status.Reachable,
 			CheckedAt: status.CheckedAt,
@@ -171,7 +172,7 @@ func (h connectorHandlers) ListConnectors(w http.ResponseWriter, r *http.Request
 	httperr.WriteJSON(w, http.StatusOK, resp)
 }
 
-func (h connectorHandlers) ConnectConnector(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider) {
+func (h connectorHandlers) ConnectConnector(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider) {
 	// Before every branch, IMAP and the test mailbox included: a role that
 	// cannot capture is refused with its reason, and nothing is stored.
 	if err := callerCaptureRefusal(r.Context()); err != nil {
@@ -246,10 +247,10 @@ func (h connectorHandlers) ConnectConnector(w http.ResponseWriter, r *http.Reque
 			return
 		}
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ConnectConnectorResponse{AuthorizeUrl: &authURL})
+	httperr.WriteJSON(w, http.StatusOK, connectorsapi.ConnectConnectorResponse{AuthorizeUrl: &authURL})
 }
 
-func (h connectorHandlers) ConnectorOAuthCallback(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.ConnectorOAuthCallbackParams) {
+func (h connectorHandlers) ConnectorOAuthCallback(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params connectorsapi.ConnectorOAuthCallbackParams) {
 	// Availability first, and it costs nothing: no database read, no unseal. It
 	// reveals exactly what the declared 501 always revealed — whether this
 	// deployment serves the provider at all — while the CREDENTIAL is resolved
@@ -400,7 +401,7 @@ func (h connectorHandlers) liveGrantorAuthority(ctx context.Context, st connectS
 	return h.authority.AdmittedAuthority(ctx, st.User, ids.Nil)
 }
 
-func (h connectorHandlers) DisconnectConnector(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.DisconnectConnectorParams) {
+func (h connectorHandlers) DisconnectConnector(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params connectorsapi.DisconnectConnectorParams) {
 	if h.registry == nil {
 		httperr.NotImplemented(w, r, "DisconnectConnector")
 		return
@@ -415,12 +416,12 @@ func (h connectorHandlers) DisconnectConnector(w http.ResponseWriter, r *http.Re
 // SetConnectorSignatureEnrichment: PUT /connectors/{provider}/signature-enrichment.
 // The mailbox owner's own switch over the nightly signature pass; the registry
 // owns the scoping and the audit, and this is wire-only.
-func (h connectorHandlers) SetConnectorSignatureEnrichment(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.SetConnectorSignatureEnrichmentParams) {
+func (h connectorHandlers) SetConnectorSignatureEnrichment(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params connectorsapi.SetConnectorSignatureEnrichmentParams) {
 	if h.registry == nil {
 		httperr.NotImplemented(w, r, "SetConnectorSignatureEnrichment")
 		return
 	}
-	var req crmcontracts.SetSignatureEnrichmentRequest
+	var req connectorsapi.SetSignatureEnrichmentRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -448,7 +449,7 @@ func (h connectorHandlers) SetConnectorSignatureEnrichment(w http.ResponseWriter
 // SetConnectorMailPosture: PUT /connectors/{provider}/mail-posture.
 // What this mailbox asks of the mail it brings in; the registry owns the
 // scoping, the workspace opt-in and the audit, and this is wire-only.
-func (h connectorHandlers) SetConnectorMailPosture(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.SetConnectorMailPostureParams) {
+func (h connectorHandlers) SetConnectorMailPosture(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params connectorsapi.SetConnectorMailPostureParams) {
 	if h.registry == nil {
 		httperr.NotImplemented(w, r, "SetConnectorMailPosture")
 		return
@@ -456,7 +457,7 @@ func (h connectorHandlers) SetConnectorMailPosture(w http.ResponseWriter, r *htt
 	if !mailboxOnly(w, r, provider, noMailToPosture) {
 		return
 	}
-	var req crmcontracts.SetMailPostureRequest
+	var req connectorsapi.SetMailPostureRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -485,10 +486,10 @@ func (h connectorHandlers) SetConnectorMailPosture(w http.ResponseWriter, r *htt
 // select it, which is absence rather than a posture — the alternative, coercing
 // it to a word, would tell a client this mailbox asked for something it never
 // did.
-func postureOnWire(posture string) *crmcontracts.CaptureConnectionMailPosture {
+func postureOnWire(posture string) *connectorsapi.CaptureConnectionMailPosture {
 	if posture == "" {
 		return nil
 	}
-	p := crmcontracts.CaptureConnectionMailPosture(posture)
+	p := connectorsapi.CaptureConnectionMailPosture(posture)
 	return &p
 }

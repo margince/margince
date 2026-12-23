@@ -23,7 +23,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -44,42 +45,42 @@ type CreateSignalInput struct {
 	EntityID   *ids.UUID
 	Severity   string
 	Summary    string
-	Evidence   []crmcontracts.SignalEvidence
+	Evidence   []signalsapi.SignalEvidence
 	DetectedAt *time.Time
 	Source     string
 }
 
-func (s *Store) CreateSignal(ctx context.Context, in CreateSignalInput) (crmcontracts.Signal, error) {
+func (s *Store) CreateSignal(ctx context.Context, in CreateSignalInput) (signalsapi.Signal, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionCreate); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	if signaltypes.IsExtensionName(in.Kind) {
 		// The kind check admits the spelling, so this path must refuse it: only
 		// the declaring unit's seam checks the layout, owner and fingerprint.
-		return crmcontracts.Signal{}, &InvalidExtensionSignalError{Field: signalKindArg, Reason: "an extension kind is filed only by the extension that declares it"}
+		return signalsapi.Signal{}, &InvalidExtensionSignalError{Field: signalKindArg, Reason: "an extension kind is filed only by the extension that declares it"}
 	}
 	if err := provenance.AdmitRecordChannel(in.Source); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	if strings.TrimSpace(in.Summary) == "" {
-		return crmcontracts.Signal{}, &RequiredFieldError{Field: "summary"}
+		return signalsapi.Signal{}, &RequiredFieldError{Field: "summary"}
 	}
 	if (in.EntityType == nil) != (in.EntityID == nil) {
-		return crmcontracts.Signal{}, &RequiredFieldError{Field: "entity_id"}
+		return signalsapi.Signal{}, &RequiredFieldError{Field: "entity_id"}
 	}
 
 	d, err := deriveSignalDefaults(in)
 	if err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	sourceChannel, severity, resolutionState := d.sourceChannel, d.severity, d.resolutionState
 	detectedAt, evidenceJSON := d.detectedAt, d.evidenceJSON
 
-	var out crmcontracts.Signal
+	var out signalsapi.Signal
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if in.EntityType != nil {
 			// The subject type is client input reaching a table-name seam:
@@ -162,7 +163,7 @@ func deriveSignalDefaults(in CreateSignalInput) (signalDefaults, error) {
 	}
 	evidence := in.Evidence
 	if evidence == nil {
-		evidence = []crmcontracts.SignalEvidence{}
+		evidence = []signalsapi.SignalEvidence{}
 	}
 	evidenceJSON, err := json.Marshal(evidence)
 	if err != nil {
@@ -177,8 +178,8 @@ func deriveSignalDefaults(in CreateSignalInput) (signalDefaults, error) {
 // company | contact) — payload data, present only when the signal was
 // created already resolved — distinct from the envelope's own entity ref,
 // which is always the signal itself (contract x-entity-type: signal).
-func detectedPayload(sig crmcontracts.Signal) crmcontracts.PublicEventSignalDetected {
-	payload := crmcontracts.PublicEventSignalDetected{
+func detectedPayload(sig signalsapi.Signal) eventsapi.PublicEventSignalDetected {
+	payload := eventsapi.PublicEventSignalDetected{
 		SignalId:        sig.Id,
 		Kind:            string(sig.Kind),
 		SourceChannel:   string(sig.SourceChannel),
@@ -194,11 +195,11 @@ func detectedPayload(sig crmcontracts.Signal) crmcontracts.PublicEventSignalDete
 	return payload
 }
 
-func (s *Store) GetSignal(ctx context.Context, id ids.SignalID, archived storekit.ArchivedFilter) (crmcontracts.Signal, error) {
+func (s *Store) GetSignal(ctx context.Context, id ids.SignalID, archived storekit.ArchivedFilter) (signalsapi.Signal, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionRead); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
-	var out crmcontracts.Signal
+	var out signalsapi.Signal
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = ReadSignalTx(ctx, tx, id, archived, s.words)
@@ -209,12 +210,12 @@ func (s *Store) GetSignal(ctx context.Context, id ids.SignalID, archived storeki
 
 // ReadSignalTx applies signal and source visibility within the caller
 // transaction. Nil words keep the stored summary.
-func ReadSignalTx(ctx context.Context, tx pgx.Tx, id ids.SignalID, archived storekit.ArchivedFilter, words SummaryWords) (crmcontracts.Signal, error) {
+func ReadSignalTx(ctx context.Context, tx pgx.Tx, id ids.SignalID, archived storekit.ArchivedFilter, words SummaryWords) (signalsapi.Signal, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionRead); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	if err := auth.EnsureSignalVisible(ctx, tx, id.UUID); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	return readSignalFor(ctx, tx, id, archived, words)
 }
@@ -224,7 +225,7 @@ type UpdateSignalInput struct {
 	Note      *string
 	Severity  *string
 	Kind      *string
-	Evidence  *[]crmcontracts.SignalEvidence
+	Evidence  *[]signalsapi.SignalEvidence
 	IfVersion *int64
 }
 
@@ -233,15 +234,15 @@ type UpdateSignalInput struct {
 // from the resolver's match-basis columns).
 var humanOutcomes = map[string]bool{"acknowledged": true, "resolved": true, "dismissed": true}
 
-func (s *Store) UpdateSignal(ctx context.Context, id ids.SignalID, in UpdateSignalInput) (crmcontracts.Signal, error) {
+func (s *Store) UpdateSignal(ctx context.Context, id ids.SignalID, in UpdateSignalInput) (signalsapi.Signal, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionUpdate); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	actor, err := storekit.Actor(ctx)
 	if err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
-	var out crmcontracts.Signal
+	var out signalsapi.Signal
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureSignalVisible(ctx, tx, id.UUID); err != nil {
 			return err
@@ -324,11 +325,11 @@ func (s *Store) UpdateSignal(ctx context.Context, id ids.SignalID, in UpdateSign
 	return out, err
 }
 
-func (s *Store) ArchiveSignal(ctx context.Context, id ids.SignalID) (crmcontracts.Signal, error) {
+func (s *Store) ArchiveSignal(ctx context.Context, id ids.SignalID) (signalsapi.Signal, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionDelete); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
-	var out crmcontracts.Signal
+	var out signalsapi.Signal
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureSignalVisible(ctx, tx, id.UUID); err != nil {
 			return err
@@ -368,39 +369,39 @@ func signalColumns(alias string) string {
 
 // readSignal keeps the stored summary, for a caller that works from the text
 // rather than showing it.
-func readSignal(ctx context.Context, tx pgx.Tx, id ids.SignalID, archived storekit.ArchivedFilter) (crmcontracts.Signal, error) {
+func readSignal(ctx context.Context, tx pgx.Tx, id ids.SignalID, archived storekit.ArchivedFilter) (signalsapi.Signal, error) {
 	sig, _, err := readSignalRow(ctx, tx, id, archived)
 	return sig, err
 }
 
 // readSignalFor rewords the summary for the caller a client read answers.
-func readSignalFor(ctx context.Context, tx pgx.Tx, id ids.SignalID, archived storekit.ArchivedFilter, words SummaryWords) (crmcontracts.Signal, error) {
+func readSignalFor(ctx context.Context, tx pgx.Tx, id ids.SignalID, archived storekit.ArchivedFilter, words SummaryWords) (signalsapi.Signal, error) {
 	sig, params, err := readSignalRow(ctx, tx, id, archived)
 	if err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	return words.reword(ctx, sig, params), nil
 }
 
-func readSignalRow(ctx context.Context, tx pgx.Tx, id ids.SignalID, archived storekit.ArchivedFilter) (crmcontracts.Signal, json.RawMessage, error) {
+func readSignalRow(ctx context.Context, tx pgx.Tx, id ids.SignalID, archived storekit.ArchivedFilter) (signalsapi.Signal, json.RawMessage, error) {
 	q := `SELECT ` + signalColumns("s") + ` FROM signal s` + signalResolutionJoin + ` WHERE s.id = $1`
 	if archived == storekit.LiveOnly {
 		q += ` AND s.archived_at IS NULL`
 	}
 	sig, params, err := scanSignal(tx.QueryRow(ctx, q, id))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Signal{}, nil, apperrors.ErrNotFound
+		return signalsapi.Signal{}, nil, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.Signal{}, nil, err
+		return signalsapi.Signal{}, nil, err
 	}
 	return sig, params, nil
 }
 
 // scanSignal answers the row and the parts its summary was worded from, nil
 // when it was not worded from parts.
-func scanSignal(row pgx.Row) (crmcontracts.Signal, json.RawMessage, error) {
-	var sig crmcontracts.Signal
+func scanSignal(row pgx.Row) (signalsapi.Signal, json.RawMessage, error) {
+	var sig signalsapi.Signal
 	var id ids.UUID
 	var kind, sourceChannel, resolutionState, severity, status string
 	var entityType *string
@@ -431,12 +432,12 @@ func scanSignal(row pgx.Row) (crmcontracts.Signal, json.RawMessage, error) {
 	}
 	sig.Id = openapi_types.UUID(id)
 	sig.Kind = kind
-	sig.SourceChannel = crmcontracts.SignalSourceChannel(sourceChannel)
-	sig.ResolutionState = crmcontracts.SignalResolutionState(resolutionState)
-	sig.Severity = crmcontracts.SignalSeverity(severity)
-	sig.Status = crmcontracts.SignalStatus(status)
+	sig.SourceChannel = signalsapi.SignalSourceChannel(sourceChannel)
+	sig.ResolutionState = signalsapi.SignalResolutionState(resolutionState)
+	sig.Severity = signalsapi.SignalSeverity(severity)
+	sig.Status = signalsapi.SignalStatus(status)
 	if entityType != nil {
-		converted := crmcontracts.SignalEntityType(*entityType)
+		converted := signalsapi.SignalEntityType(*entityType)
 		sig.EntityType = &converted
 	}
 	sig.EntityId = uuidPtr(entityID)

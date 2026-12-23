@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -58,12 +58,12 @@ func TestANoteOnTwoContactsCarriesBothLinksOnTheContactPageAndTheList(t *testing
 	wantContactLinks(t, "/activities", listed[0], want)
 }
 
-func wantContactLinks(t *testing.T, read string, row crmcontracts.Activity, want []ids.UUID) {
+func wantContactLinks(t *testing.T, read string, row commonapi.Activity, want []ids.UUID) {
 	t.Helper()
 	var got []ids.UUID
 	if row.Links != nil {
 		for _, link := range *row.Links {
-			if link.EntityType == crmcontracts.ActivityLinkEntityTypeContact {
+			if link.EntityType == commonapi.ActivityLinkEntityTypeContact {
 				got = append(got, ids.UUID(link.EntityId))
 			}
 		}

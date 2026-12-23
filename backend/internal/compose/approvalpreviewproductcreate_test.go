@@ -6,7 +6,7 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestProductCreationRequiresAnExplicitPrice(t *testing.T) {
@@ -28,7 +28,7 @@ func TestProductCreationRequiresAnExplicitPrice(t *testing.T) {
 				if rest {
 					payload = map[string]any{"operation": "createProduct", "body": fields}
 				}
-				input, err := productCreationRequest(crmcontracts.Approval{TargetEntityType: new("product"), ProposedChange: &payload})
+				input, err := productCreationRequest(commonapi.Approval{TargetEntityType: new("product"), ProposedChange: &payload})
 				if (err == nil) != price.allowed {
 					t.Fatalf("rest=%t: allowed=%t, error=%v", rest, price.allowed, err)
 				}

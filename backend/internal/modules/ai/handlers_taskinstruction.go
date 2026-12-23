@@ -6,7 +6,7 @@ package ai
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -22,7 +22,7 @@ func (h Handlers) GetMyAiTaskInstruction(w http.ResponseWriter, r *http.Request,
 
 // SaveMyAiTaskInstruction implements PUT /me/ai-task-instructions/{task}.
 func (h Handlers) SaveMyAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string) {
-	var body crmcontracts.SaveMyAiTaskInstructionRequest
+	var body aiapi.SaveMyAiTaskInstructionRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -49,9 +49,9 @@ func (h Handlers) SaveMyAiTaskInstruction(w http.ResponseWriter, r *http.Request
 	httperr.WriteJSON(w, http.StatusOK, instructionWire(Task(task), saved))
 }
 
-func instructionWire(task Task, s SavedInstruction) crmcontracts.MyAiTaskInstruction {
+func instructionWire(task Task, s SavedInstruction) aiapi.MyAiTaskInstruction {
 	g := NewGuidance(s.Layer())
-	return crmcontracts.MyAiTaskInstruction{
+	return aiapi.MyAiTaskInstruction{
 		Task: string(task), Instruction: s.Text,
 		CountAsBusiness: nonNil(s.CountAsBusiness), CountAsNotBusiness: nonNil(s.CountAsNotBusiness),
 		Configuration: g.Fingerprint(), Layers: g.Sources(), UpdatedAt: s.UpdatedAt,

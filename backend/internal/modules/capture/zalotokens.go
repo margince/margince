@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -139,7 +139,7 @@ func (r *ZaloRenewer) renewOne(ctx context.Context, workspace, id ids.UUID, due 
 	})
 	if done.refused {
 		r.Log.WarnContext(ctx, "zalo: the refresh token was refused, so the connection needs a new authorization", "connection", id.String())
-		return done, errors.Join(r.recordRefusal(ctx, id, crmcontracts.ZaloOAConnectionTokenRenewalRefusalGrantRefused),
+		return done, errors.Join(r.recordRefusal(ctx, id, connectorsapi.ZaloOAConnectionTokenRenewalRefusalGrantRefused),
 			StopPollingChannelConnection(ctx, r.Pool, id, channelStatusReauthRequired, "zalo refused the refresh token"))
 	}
 	if !done.spent {
@@ -154,21 +154,21 @@ func (r *ZaloRenewer) renewOne(ctx context.Context, workspace, id ids.UUID, due 
 // unspentRefusal classes a renewal that failed before Zalo spent the refresh
 // token, so the pair still works and the next pass tries again. A renewal that
 // met another one, or whose caller went away, failed at nothing to report.
-func unspentRefusal(ctx context.Context, err error) (crmcontracts.ZaloOAConnectionTokenRenewalRefusal, bool) {
+func unspentRefusal(ctx context.Context, err error) (connectorsapi.ZaloOAConnectionTokenRenewalRefusal, bool) {
 	switch {
 	case err == nil, errors.Is(err, errZaloRenewalRunning), ctx.Err() != nil:
 		return "", false
 	case errors.Is(err, zalo.ErrRateLimited):
-		return crmcontracts.ZaloOAConnectionTokenRenewalRefusalRateLimited, true
+		return connectorsapi.ZaloOAConnectionTokenRenewalRefusalRateLimited, true
 	case errors.Is(err, zalo.ErrUnreachable):
-		return crmcontracts.ZaloOAConnectionTokenRenewalRefusalUnreachable, true
+		return connectorsapi.ZaloOAConnectionTokenRenewalRefusalUnreachable, true
 	}
-	return crmcontracts.ZaloOAConnectionTokenRenewalRefusalRenewalFailed, true
+	return connectorsapi.ZaloOAConnectionTokenRenewalRefusalRenewalFailed, true
 }
 
 // recordRefusal keeps why the last renewal failed on the connection, for the
 // admin's row. The next renewal that keeps a pair clears it (recordZaloPairTx).
-func (r *ZaloRenewer) recordRefusal(ctx context.Context, id ids.UUID, refusal crmcontracts.ZaloOAConnectionTokenRenewalRefusal) error {
+func (r *ZaloRenewer) recordRefusal(ctx context.Context, id ids.UUID, refusal connectorsapi.ZaloOAConnectionTokenRenewalRefusal) error {
 	err := database.WithTx(ctx, r.Pool, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `UPDATE channel_connection SET token_renewal_refusal = $2 WHERE id = $1 AND archived_at IS NULL`, id, string(refusal))
 		if err == nil && tag.RowsAffected() != 1 {
@@ -197,7 +197,7 @@ func (r *ZaloRenewer) settle(ctx context.Context, workspace, id ids.UUID, done z
 		return err
 	}
 	r.Log.ErrorContext(ctx, "zalo: Zalo issued new tokens that could not be stored, so the connection needs a new authorization", "connection", id.String(), "err", txErr)
-	return errors.Join(txErr, r.recordRefusal(ctx, id, crmcontracts.ZaloOAConnectionTokenRenewalRefusalRenewalLost),
+	return errors.Join(txErr, r.recordRefusal(ctx, id, connectorsapi.ZaloOAConnectionTokenRenewalRefusalRenewalLost),
 		StopPollingChannelConnection(ctx, r.Pool, id, channelStatusReauthRequired, "the renewed tokens could not be stored"))
 }
 

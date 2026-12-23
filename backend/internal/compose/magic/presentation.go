@@ -20,7 +20,13 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -28,19 +34,19 @@ import (
 // fieldReading says how a reader reads one field's stored value. A zero kind
 // is a value with no printable form, such as an address object.
 type fieldReading struct {
-	kind      crmcontracts.MagicFieldChangeType
-	precision crmcontracts.MagicFieldChangePrecision
+	kind      commonapi.MagicFieldChangeType
+	precision commonapi.MagicFieldChangePrecision
 }
 
 // recordUpdateRequests are the contract bodies a reader edits each record type
 // with. Their properties are the fields a reader already knows by name.
 var recordUpdateRequests = map[string]reflect.Type{
-	typeContact:  reflect.TypeFor[crmcontracts.UpdateContactRequest](),
-	typeCompany:  reflect.TypeFor[crmcontracts.UpdateCompanyRequest](),
-	typeDeal:     reflect.TypeFor[crmcontracts.UpdateDealRequest](),
-	typeLead:     reflect.TypeFor[crmcontracts.UpdateLeadRequest](),
-	typeProject:  reflect.TypeFor[crmcontracts.UpdateProjectRequest](),
-	typeActivity: reflect.TypeFor[crmcontracts.UpdateActivityRequest](),
+	typeContact:  reflect.TypeFor[contactsapi.UpdateContactRequest](),
+	typeCompany:  reflect.TypeFor[companiesapi.UpdateCompanyRequest](),
+	typeDeal:     reflect.TypeFor[dealsapi.UpdateDealRequest](),
+	typeLead:     reflect.TypeFor[leadsapi.UpdateLeadRequest](),
+	typeProject:  reflect.TypeFor[projectsapi.UpdateProjectRequest](),
+	typeActivity: reflect.TypeFor[activitiesapi.UpdateActivityRequest](),
 }
 
 // storedColumns are columns no update request names that a reader still
@@ -48,10 +54,10 @@ var recordUpdateRequests = map[string]reflect.Type{
 // is stored apart from who set it. A lead's profile link is set on capture.
 var storedColumns = map[string]map[string]fieldReading{
 	typeDeal: {
-		"stage_id":                 {kind: crmcontracts.MagicFieldChangeTypeStage},
-		"win_probability_override": {kind: crmcontracts.MagicFieldChangeTypeNumber},
+		"stage_id":                 {kind: commonapi.MagicFieldChangeTypeStage},
+		"win_probability_override": {kind: commonapi.MagicFieldChangeTypeNumber},
 	},
-	typeLead: {"linkedin_url": {kind: crmcontracts.MagicFieldChangeTypeText}},
+	typeLead: {"linkedin_url": {kind: commonapi.MagicFieldChangeTypeText}},
 }
 
 // memberColumns name a seat. Their values are labelled with the member's name.
@@ -82,13 +88,13 @@ var (
 	instant         = reflect.TypeFor[time.Time]()
 	uuidType        = reflect.TypeFor[openapi_types.UUID]()
 	plainText       = reflect.TypeFor[string]()
-	contractPackage = reflect.TypeFor[crmcontracts.MagicFieldChange]().PkgPath()
+	contractPackage = reflect.TypeFor[commonapi.MagicFieldChange]().PkgPath()
 )
 
 // timeReadings are the two calendar types a request property can carry.
 var timeReadings = map[reflect.Type]fieldReading{
-	dateType: {kind: crmcontracts.MagicFieldChangeTypeDate, precision: crmcontracts.MagicFieldChangePrecisionDay},
-	instant:  {kind: crmcontracts.MagicFieldChangeTypeDate, precision: crmcontracts.MagicFieldChangePrecisionInstant},
+	dateType: {kind: commonapi.MagicFieldChangeTypeDate, precision: commonapi.MagicFieldChangePrecisionDay},
+	instant:  {kind: commonapi.MagicFieldChangeTypeDate, precision: commonapi.MagicFieldChangePrecisionInstant},
 }
 
 // readingOfType reads a request property's Go type. An enum is a string type the
@@ -102,19 +108,19 @@ func readingOfType(name string, t reflect.Type) fieldReading {
 	}
 	switch {
 	case strings.HasSuffix(name, values.MinorAmountSuffix) && t.Kind() == reflect.Int64:
-		return fieldReading{kind: crmcontracts.MagicFieldChangeTypeMoney}
+		return fieldReading{kind: commonapi.MagicFieldChangeTypeMoney}
 	case t == uuidType && memberColumns[name]:
-		return fieldReading{kind: crmcontracts.MagicFieldChangeTypeMember}
+		return fieldReading{kind: commonapi.MagicFieldChangeTypeMember}
 	case t == uuidType:
-		return fieldReading{kind: crmcontracts.MagicFieldChangeTypeReference}
+		return fieldReading{kind: commonapi.MagicFieldChangeTypeReference}
 	case t.Kind() == reflect.Bool:
-		return fieldReading{kind: crmcontracts.MagicFieldChangeTypeBoolean}
+		return fieldReading{kind: commonapi.MagicFieldChangeTypeBoolean}
 	case t.Kind() >= reflect.Int && t.Kind() <= reflect.Int64:
-		return fieldReading{kind: crmcontracts.MagicFieldChangeTypeNumber}
+		return fieldReading{kind: commonapi.MagicFieldChangeTypeNumber}
 	case t.Kind() == reflect.String && t != plainText && t.PkgPath() == contractPackage:
-		return fieldReading{kind: crmcontracts.MagicFieldChangeTypeEnum}
+		return fieldReading{kind: commonapi.MagicFieldChangeTypeEnum}
 	case t.Kind() == reflect.String:
-		return fieldReading{kind: crmcontracts.MagicFieldChangeTypeText}
+		return fieldReading{kind: commonapi.MagicFieldChangeTypeText}
 	}
 	return fieldReading{}
 }

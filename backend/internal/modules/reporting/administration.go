@@ -8,7 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -19,14 +20,14 @@ func (s *Service) PauseAll(ctx context.Context) (int64, error) {
 	}
 	var count int64
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
-		if _, err := s.authority.Scope(ctx, tx, crmcontracts.ReportingScope{Kind: reportingWorkspace}, true); err != nil {
+		if _, err := s.authority.Scope(ctx, tx, commonapi.ReportingScope{Kind: reportingWorkspace}, true); err != nil {
 			return err
 		}
 		rows, err := tx.Query(ctx, "SELECT "+scheduleColumns+" FROM report_schedule WHERE enabled ORDER BY report_id,id FOR UPDATE")
 		if err != nil {
 			return err
 		}
-		schedules, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.ReportingSchedule, error) { return scanSchedule(row) })
+		schedules, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.ReportingSchedule, error) { return scanSchedule(row) })
 		if err != nil {
 			return err
 		}

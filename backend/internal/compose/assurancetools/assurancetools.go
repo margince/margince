@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -61,7 +62,7 @@ func RunReader(read assurance.RunFunc) agents.AssuranceReader {
 
 // freshnessToolResult is the endpoint's freshness in the tool's shape, so the
 // two never decide "out of date" apart.
-func freshnessToolResult(in crmcontracts.AssuranceFreshness) agents.ForecastAssuranceFreshnessResult {
+func freshnessToolResult(in reportsapi.AssuranceFreshness) agents.ForecastAssuranceFreshnessResult {
 	out := agents.ForecastAssuranceFreshnessResult{
 		State: string(in.State), ChangedDeals: in.ChangedDeals, ChangedSignals: in.ChangedSignals,
 		WorkspaceChanged: in.WorkspaceChanged,
@@ -177,7 +178,7 @@ func CoverageReader(store *assurance.Store) agents.SourceCoverageReader {
 	}
 }
 
-func inputCheckGroupsResult(groups []crmcontracts.InputCheckGroup) []agents.InputCheckGroupResult {
+func inputCheckGroupsResult(groups []reportsapi.InputCheckGroup) []agents.InputCheckGroupResult {
 	out := make([]agents.InputCheckGroupResult, 0, len(groups))
 	for _, g := range groups {
 		exposure := make([]agents.InputCheckExposureResult, 0, len(g.Exposure))
@@ -193,6 +194,6 @@ func inputCheckGroupsResult(groups []crmcontracts.InputCheckGroup) []agents.Inpu
 	return out
 }
 
-func inputCheckDestinationResult(d crmcontracts.InputCheckDestination) *agents.InputCheckDestination {
+func inputCheckDestinationResult(d commonapi.InputCheckDestination) *agents.InputCheckDestination {
 	return &agents.InputCheckDestination{Screen: string(d.Screen), Mode: string(d.Mode)}
 }

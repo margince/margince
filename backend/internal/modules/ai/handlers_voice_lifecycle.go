@@ -9,14 +9,15 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	voiceapi "github.com/margince/margince/backend/internal/contracts/voice"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/providerwait"
 )
 
 // ClearVoiceCorpus implements (DELETE /voice-profiles/{id}/corpus).
-func (h Handlers) ClearVoiceCorpus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ClearVoiceCorpusParams) {
+func (h Handlers) ClearVoiceCorpus(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ voiceapi.ClearVoiceCorpusParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -30,8 +31,8 @@ func (h Handlers) ClearVoiceCorpus(w http.ResponseWriter, r *http.Request, id cr
 }
 
 // CreateVoiceBuild implements (POST /voice-profiles/{id}/builds).
-func (h Handlers) CreateVoiceBuild(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.CreateVoiceBuildParams) {
-	var req crmcontracts.CreateVoiceBuildRequest
+func (h Handlers) CreateVoiceBuild(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ voiceapi.CreateVoiceBuildParams) {
+	var req voiceapi.CreateVoiceBuildRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -44,7 +45,7 @@ func (h Handlers) CreateVoiceBuild(w http.ResponseWriter, r *http.Request, id cr
 }
 
 // GetVoiceBuild implements (GET /voice-profiles/{id}/builds/{buildId}).
-func (h Handlers) GetVoiceBuild(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, buildID openapi_types.UUID) {
+func (h Handlers) GetVoiceBuild(w http.ResponseWriter, r *http.Request, id commonapi.Id, buildID openapi_types.UUID) {
 	build, err := h.voice.GetBuild(r.Context(), ids.UUID(id), ids.UUID(buildID))
 	if err != nil {
 		writeVoiceErr(w, r, err)
@@ -54,13 +55,13 @@ func (h Handlers) GetVoiceBuild(w http.ResponseWriter, r *http.Request, id crmco
 }
 
 // ListVoiceProfileVersions implements (GET /voice-profiles/{id}/versions).
-func (h Handlers) ListVoiceProfileVersions(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListVoiceProfileVersionsParams) {
+func (h Handlers) ListVoiceProfileVersions(w http.ResponseWriter, r *http.Request, id commonapi.Id, params voiceapi.ListVoiceProfileVersionsParams) {
 	page, err := h.voice.ListVersions(r.Context(), ids.UUID(id), params.Cursor, params.Limit)
 	if err != nil {
 		writeVoiceErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.VoiceProfileVersion, 0, len(page.Items))
+	data := make([]voiceapi.VoiceProfileVersion, 0, len(page.Items))
 	for _, item := range page.Items {
 		wire, err := wireVoiceVersion(item)
 		if err != nil {
@@ -69,18 +70,18 @@ func (h Handlers) ListVoiceProfileVersions(w http.ResponseWriter, r *http.Reques
 		}
 		data = append(data, wire)
 	}
-	info := crmcontracts.PageInfo{HasMore: page.HasMore}
+	info := commonapi.PageInfo{HasMore: page.HasMore}
 	if page.NextCursor != "" {
 		info.NextCursor = &page.NextCursor
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data []crmcontracts.VoiceProfileVersion `json:"data"`
-		Page crmcontracts.PageInfo              `json:"page"`
+		Data []voiceapi.VoiceProfileVersion `json:"data"`
+		Page commonapi.PageInfo             `json:"page"`
 	}{Data: data, Page: info})
 }
 
 // ApplyVoiceProfileVersion implements (POST /voice-profiles/{id}/versions/{profileVersion}/apply).
-func (h Handlers) ApplyVoiceProfileVersion(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, profileVersion crmcontracts.VoiceProfileVersionNumber, _ crmcontracts.ApplyVoiceProfileVersionParams) {
+func (h Handlers) ApplyVoiceProfileVersion(w http.ResponseWriter, r *http.Request, id commonapi.Id, profileVersion commonapi.VoiceProfileVersionNumber, _ voiceapi.ApplyVoiceProfileVersionParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -90,7 +91,7 @@ func (h Handlers) ApplyVoiceProfileVersion(w http.ResponseWriter, r *http.Reques
 }
 
 // RejectVoiceProfileVersion implements (POST /voice-profiles/{id}/versions/{profileVersion}/reject).
-func (h Handlers) RejectVoiceProfileVersion(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, profileVersion crmcontracts.VoiceProfileVersionNumber, _ crmcontracts.RejectVoiceProfileVersionParams) {
+func (h Handlers) RejectVoiceProfileVersion(w http.ResponseWriter, r *http.Request, id commonapi.Id, profileVersion commonapi.VoiceProfileVersionNumber, _ voiceapi.RejectVoiceProfileVersionParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -100,7 +101,7 @@ func (h Handlers) RejectVoiceProfileVersion(w http.ResponseWriter, r *http.Reque
 }
 
 // RollbackVoiceProfileVersion implements (POST /voice-profiles/{id}/versions/{profileVersion}/rollback).
-func (h Handlers) RollbackVoiceProfileVersion(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, profileVersion crmcontracts.VoiceProfileVersionNumber, _ crmcontracts.RollbackVoiceProfileVersionParams) {
+func (h Handlers) RollbackVoiceProfileVersion(w http.ResponseWriter, r *http.Request, id commonapi.Id, profileVersion commonapi.VoiceProfileVersionNumber, _ voiceapi.RollbackVoiceProfileVersionParams) {
 	version, err := h.voice.RollbackVersion(r.Context(), ids.UUID(id), profileVersion)
 	if err != nil {
 		writeVoiceErr(w, r, err)
@@ -115,28 +116,28 @@ func (h Handlers) RollbackVoiceProfileVersion(w http.ResponseWriter, r *http.Req
 }
 
 // ListVoiceProfileDeltas implements (GET /voice-profiles/{id}/deltas).
-func (h Handlers) ListVoiceProfileDeltas(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListVoiceProfileDeltasParams) {
+func (h Handlers) ListVoiceProfileDeltas(w http.ResponseWriter, r *http.Request, id commonapi.Id, params voiceapi.ListVoiceProfileDeltasParams) {
 	page, err := h.voice.ListDeltas(r.Context(), ids.UUID(id), params.Cursor, params.Limit)
 	if err != nil {
 		writeVoiceErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.VoiceProfileDelta, 0, len(page.Items))
+	data := make([]voiceapi.VoiceProfileDelta, 0, len(page.Items))
 	for _, item := range page.Items {
 		data = append(data, wireVoiceDelta(item))
 	}
-	info := crmcontracts.PageInfo{HasMore: page.HasMore}
+	info := commonapi.PageInfo{HasMore: page.HasMore}
 	if page.NextCursor != "" {
 		info.NextCursor = &page.NextCursor
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data []crmcontracts.VoiceProfileDelta `json:"data"`
-		Page crmcontracts.PageInfo            `json:"page"`
+		Data []voiceapi.VoiceProfileDelta `json:"data"`
+		Page commonapi.PageInfo           `json:"page"`
 	}{Data: data, Page: info})
 }
 
 // GetVoiceLearningSummary implements (GET /voice-profiles/{id}/learning-summary).
-func (h Handlers) GetVoiceLearningSummary(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetVoiceLearningSummary(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	summary, err := h.voice.LearningSummary(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeVoiceErr(w, r, err)
@@ -146,8 +147,8 @@ func (h Handlers) GetVoiceLearningSummary(w http.ResponseWriter, r *http.Request
 }
 
 // RejectVoiceDraft implements (POST /voice-profiles/{id}/learning/drafts/reject).
-func (h Handlers) RejectVoiceDraft(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RejectVoiceDraftParams) {
-	var req crmcontracts.RejectVoiceDraftRequest
+func (h Handlers) RejectVoiceDraft(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ voiceapi.RejectVoiceDraftParams) {
+	var req voiceapi.RejectVoiceDraftRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -172,23 +173,23 @@ func (h Handlers) writeVoiceVersion(w http.ResponseWriter, r *http.Request, vers
 	httperr.WriteJSON(w, http.StatusOK, wire)
 }
 
-func wireVoiceBuild(build VoiceBuild) crmcontracts.VoiceBuild {
-	var stage *crmcontracts.VoiceBuildStage
+func wireVoiceBuild(build VoiceBuild) voiceapi.VoiceBuild {
+	var stage *voiceapi.VoiceBuildStage
 	if build.Stage != nil {
-		value := crmcontracts.VoiceBuildStage(*build.Stage)
+		value := voiceapi.VoiceBuildStage(*build.Stage)
 		stage = &value
 	}
-	var statusCode *crmcontracts.VoiceBuildStatusCode
+	var statusCode *voiceapi.VoiceBuildStatusCode
 	if build.StatusCode != nil {
-		value := crmcontracts.VoiceBuildStatusCode(*build.StatusCode)
+		value := voiceapi.VoiceBuildStatusCode(*build.StatusCode)
 		statusCode = &value
 	}
-	return crmcontracts.VoiceBuild{
+	return voiceapi.VoiceBuild{
 		Id: openapi_types.UUID(build.ID), ProfileId: openapi_types.UUID(build.ProfileID),
-		Reason: crmcontracts.VoiceBuildReason(build.Reason), Status: crmcontracts.VoiceBuildStatus(build.Status),
+		Reason: voiceapi.VoiceBuildReason(build.Reason), Status: voiceapi.VoiceBuildStatus(build.Status),
 		Stage: stage, SourceHash: build.SourceHash, SourceCount: build.SourceCount,
 		ResultVersion:   build.ResultVersion,
-		CandidateAction: crmcontracts.VoiceBuildCandidateAction(build.CandidateAction),
+		CandidateAction: voiceapi.VoiceBuildCandidateAction(build.CandidateAction),
 		StatusCode:      statusCode, StatusDetail: build.StatusDetail, NextAttemptAt: build.NextAttemptAt,
 		DeferralReason: providerwait.Reason(build.Status, build.StatusCode, build.StatusDetail),
 		Version:        int(build.Version), CreatedAt: build.CreatedAt, StartedAt: build.StartedAt,
@@ -197,21 +198,21 @@ func wireVoiceBuild(build VoiceBuild) crmcontracts.VoiceBuild {
 	}
 }
 
-func wireVoiceVersion(version VoiceProfileVersion) (crmcontracts.VoiceProfileVersion, error) {
+func wireVoiceVersion(version VoiceProfileVersion) (voiceapi.VoiceProfileVersion, error) {
 	raw, err := json.Marshal(version.Evaluation)
 	if err != nil {
-		return crmcontracts.VoiceProfileVersion{}, err
+		return voiceapi.VoiceProfileVersion{}, err
 	}
-	var evaluation crmcontracts.VoiceProfileEvaluation
+	var evaluation voiceapi.VoiceProfileEvaluation
 	if err := json.Unmarshal(raw, &evaluation); err != nil {
-		return crmcontracts.VoiceProfileVersion{}, err
+		return voiceapi.VoiceProfileVersion{}, err
 	}
-	return crmcontracts.VoiceProfileVersion{
+	return voiceapi.VoiceProfileVersion{
 		Id: openapi_types.UUID(version.ID), ProfileId: openapi_types.UUID(version.ProfileID),
-		ProfileVersion: version.ProfileVersion, Status: crmcontracts.VoiceProfileVersionStatus(version.Status),
+		ProfileVersion: version.ProfileVersion, Status: voiceapi.VoiceProfileVersionStatus(version.Status),
 		VoiceProfileMd: version.VoiceProfileMD, ProfileJson: version.ProfileJSON, StatsJson: version.StatsJSON,
 		SourceHash: version.SourceHash, SourceCount: version.SourceCount,
-		Reason: crmcontracts.VoiceProfileVersionReason(version.Reason), PredecessorVersion: version.PredecessorVersion,
+		Reason: voiceapi.VoiceProfileVersionReason(version.Reason), PredecessorVersion: version.PredecessorVersion,
 		ModelProvider: version.ModelProvider, ModelName: version.ModelName, BuilderVersion: version.BuilderVersion,
 		ActivationPolicyVersion: version.ActivationPolicyVersion, Evaluation: evaluation,
 		ReviewReasons: version.ReviewReasons, Source: version.Source, CapturedBy: &version.CapturedBy,
@@ -221,12 +222,12 @@ func wireVoiceVersion(version VoiceProfileVersion) (crmcontracts.VoiceProfileVer
 	}, nil
 }
 
-func wireVoiceDelta(delta VoiceProfileDelta) crmcontracts.VoiceProfileDelta {
-	return crmcontracts.VoiceProfileDelta{
+func wireVoiceDelta(delta VoiceProfileDelta) voiceapi.VoiceProfileDelta {
+	return voiceapi.VoiceProfileDelta{
 		Id: openapi_types.UUID(delta.ID), ProfileId: openapi_types.UUID(delta.ProfileID),
 		FromVersion: delta.FromVersion, ToVersion: delta.ToVersion,
-		Classification:    crmcontracts.VoiceProfileDeltaClassification(delta.Classification),
-		ActivationOutcome: crmcontracts.VoiceProfileDeltaActivationOutcome(delta.ActivationOutcome),
+		Classification:    voiceapi.VoiceProfileDeltaClassification(delta.Classification),
+		ActivationOutcome: voiceapi.VoiceProfileDeltaActivationOutcome(delta.ActivationOutcome),
 		WordsAdded:        delta.WordsAdded, SourcesAdded: delta.SourcesAdded, SourcesExcluded: delta.SourcesExcluded,
 		IdentityWordJaccard: float64To32(delta.IdentityWordJaccard),
 		SignatureSetJaccard: float64To32(delta.SignatureSetJaccard),
@@ -246,10 +247,10 @@ func float64To32(value *float64) *float32 {
 
 // wireLearningSummary serves no transformations: nothing extracts an edit
 // pattern from a sent draft, so there is none to report.
-func wireLearningSummary(summary VoiceLearningSummary) crmcontracts.VoiceLearningSummary {
-	return crmcontracts.VoiceLearningSummary{
+func wireLearningSummary(summary VoiceLearningSummary) voiceapi.VoiceLearningSummary {
+	return voiceapi.VoiceLearningSummary{
 		Drafted: summary.Drafted, Accepted: summary.Accepted, EditedSent: summary.EditedSent,
 		Rejected: summary.Rejected, QualifyingSourceCount: summary.QualifyingSourceCount,
-		QualifyingWords: summary.QualifyingWords, Transformations: []crmcontracts.VoiceLearningTransformation{},
+		QualifyingWords: summary.QualifyingWords, Transformations: []voiceapi.VoiceLearningTransformation{},
 	}
 }

@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/livepipeline"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -55,8 +55,8 @@ func errUnsupportedCloseWindow() error {
 	return fmt.Errorf("choose a supported expected-close window, all_open, fiscal_quarter or custom: %w", apperrors.ErrInvalidArgument)
 }
 
-func reportingContext(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection, framework crmcontracts.ReportingFramework, owners reporting.MeasurableOwners, at time.Time) (crmcontracts.ReportingContext, error) {
-	out := crmcontracts.ReportingContext{EvaluatedAt: at, StateAt: at, FrameworkRevision: framework.Revision, DefinitionVersion: "1", PeriodKind: string(selection.Period), PipelineId: selection.PipelineId}
+func reportingContext(ctx context.Context, tx pgx.Tx, selection commonapi.ReportingSelection, framework commonapi.ReportingFramework, owners reporting.MeasurableOwners, at time.Time) (commonapi.ReportingContext, error) {
+	out := commonapi.ReportingContext{EvaluatedAt: at, StateAt: at, FrameworkRevision: framework.Revision, DefinitionVersion: "1", PeriodKind: string(selection.Period), PipelineId: selection.PipelineId}
 	calendar, err := reportingCalendar(ctx, tx)
 	if err != nil {
 		return out, err
@@ -100,14 +100,14 @@ func reportingContext(ctx context.Context, tx pgx.Tx, selection crmcontracts.Rep
 	}
 	out.Horizon = &horizon
 	switch selection.CloseWindow {
-	case crmcontracts.ReportingSelectionCloseWindowAllOpen:
-	case crmcontracts.ReportingSelectionCloseWindowFiscalQuarter:
-		closeWindow, err := reporting.TargetWindow(crmcontracts.ReportingWindow{StartAt: at, EndAt: at.Add(time.Nanosecond)}, "fiscal_quarter", calendar)
+	case commonapi.ReportingSelectionCloseWindowAllOpen:
+	case commonapi.ReportingSelectionCloseWindowFiscalQuarter:
+		closeWindow, err := reporting.TargetWindow(commonapi.ReportingWindow{StartAt: at, EndAt: at.Add(time.Nanosecond)}, "fiscal_quarter", calendar)
 		if err != nil {
 			return out, err
 		}
 		out.CloseInterval = &closeWindow
-	case crmcontracts.ReportingSelectionCloseWindowCustom:
+	case commonapi.ReportingSelectionCloseWindowCustom:
 		closeWindow, err := reporting.CustomCloseWindowFor(ctx, selection.CloseInterval)
 		if err != nil {
 			return out, err
@@ -132,9 +132,9 @@ func reportingContext(ctx context.Context, tx pgx.Tx, selection crmcontracts.Rep
 	return out, nil
 }
 
-func reportingPopulationFingerprint(scope crmcontracts.ReportingScope, members []string) (string, error) {
+func reportingPopulationFingerprint(scope commonapi.ReportingScope, members []string) (string, error) {
 	raw, err := json.Marshal(struct {
-		Kind    crmcontracts.ReportingScopeKind
+		Kind    commonapi.ReportingScopeKind
 		ID      *openapi_types.UUID
 		Members []string
 	}{Kind: scope.Kind, ID: scope.Id, Members: members})
@@ -145,7 +145,7 @@ func reportingPopulationFingerprint(scope crmcontracts.ReportingScope, members [
 	return hex.EncodeToString(digest[:]), nil
 }
 
-func reportingMemberStrings(frame crmcontracts.ReportingContext) []string {
+func reportingMemberStrings(frame commonapi.ReportingContext) []string {
 	members := make([]string, len(frame.MemberIds))
 	for i, id := range frame.MemberIds {
 		members[i] = id.String()

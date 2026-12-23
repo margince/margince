@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -57,11 +57,11 @@ func companyReadCorrectionFixture() companyReadMessageFixture {
 	return companyReadMessageFixture{
 		Message: "Please correct the legal name to Acme Robotics GmbH.",
 		History: companyReadFixtureTurns(
-			crmcontracts.CompanySiteReadConversationTurn{
-				Role: crmcontracts.CompanySiteReadConversationTurnRoleUser, Message: "What did you find in the imprint?",
+			companiesapi.CompanySiteReadConversationTurn{
+				Role: companiesapi.CompanySiteReadConversationTurnRoleUser, Message: "What did you find in the imprint?",
 			},
-			crmcontracts.CompanySiteReadConversationTurn{
-				Role:    crmcontracts.CompanySiteReadConversationTurnRoleAssistant,
+			companiesapi.CompanySiteReadConversationTurn{
+				Role:    companiesapi.CompanySiteReadConversationTurnRoleAssistant,
 				Message: "The imprint names Acme Robotics GmbH, HRB 12345.",
 			},
 		),
@@ -361,10 +361,10 @@ func productionOfferTurn(t *testing.T, fixture companyReadMessageFixture) ([]mod
 	ctx := offerAdminCtx()
 	slot := &memoryOfferSlot{}
 	read := &contacts.SiteRead{ID: ids.NewV7(), DraftVersion: companyReadFixtureDraftVersion}
-	wire := make([]crmcontracts.CompanySiteReadConversationTurn, 0, len(fixture.History))
+	wire := make([]companiesapi.CompanySiteReadConversationTurn, 0, len(fixture.History))
 	for _, turn := range fixture.History {
 		wire = append(wire, turn.CompanySiteReadConversationTurn)
-		if turn.Role != crmcontracts.CompanySiteReadConversationTurnRoleAssistant {
+		if turn.Role != companiesapi.CompanySiteReadConversationTurnRoleAssistant {
 			continue
 		}
 		made := companyReadModelReply{Message: turn.Message}

@@ -13,7 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -43,44 +44,44 @@ type SetLeadManualSignalInput struct {
 }
 
 // SetLeadManualSignal enters or replaces a rep's input for one factor.
-func (s *Store) SetLeadManualSignal(ctx context.Context, leadID ids.LeadID, in SetLeadManualSignalInput) (crmcontracts.LeadManualSignal, error) {
+func (s *Store) SetLeadManualSignal(ctx context.Context, leadID ids.LeadID, in SetLeadManualSignalInput) (leadsapi.LeadManualSignal, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
-		return crmcontracts.LeadManualSignal{}, err
+		return leadsapi.LeadManualSignal{}, err
 	}
 	points, known, valid := leadSignalPoints(in.Factor, in.Band)
 	if !known {
-		return crmcontracts.LeadManualSignal{}, &UnknownLeadFactorError{Factor: in.Factor}
+		return leadsapi.LeadManualSignal{}, &UnknownLeadFactorError{Factor: in.Factor}
 	}
 	if !valid {
-		return crmcontracts.LeadManualSignal{}, &InvalidLeadBandError{Factor: in.Factor, Band: in.Band}
+		return leadsapi.LeadManualSignal{}, &InvalidLeadBandError{Factor: in.Factor, Band: in.Band}
 	}
 	if in.Factor == buyerEvidence && in.SignalKind != "fact" {
-		return crmcontracts.LeadManualSignal{}, &values.ParseError{Field: "signal_kind", Code: codeRequired, Message: "Verify what the buyer confirmed before recording buyer evidence."}
+		return leadsapi.LeadManualSignal{}, &values.ParseError{Field: "signal_kind", Code: codeRequired, Message: "Verify what the buyer confirmed before recording buyer evidence."}
 	}
 	// The store owns the evidence rule so every caller, HTTP or not, meets it.
 	// The marker and the retired stock sentences are refused too, so a cached
 	// older form cannot recreate evidence-less rows after the repair ran.
 	in.Reason = strings.TrimSpace(in.Reason)
 	if in.Reason == "" || in.Reason == ManualSignalNoEvidence || slices.Contains(stockManualSignalReasons, in.Reason) {
-		return crmcontracts.LeadManualSignal{}, &ReasonRequiredError{}
+		return leadsapi.LeadManualSignal{}, &ReasonRequiredError{}
 	}
 	// set_by is stamped from the authenticated principal, never a request
 	// field: the whole value of a manual factor is knowing whose judgement
 	// it was. An agent acting for a human records that human.
 	actor, ok := principal.Actor(ctx)
 	if !ok {
-		return crmcontracts.LeadManualSignal{}, apperrors.ErrPermissionDenied
+		return leadsapi.LeadManualSignal{}, apperrors.ErrPermissionDenied
 	}
 	setBy := actor.UserID
 	if setBy.IsZero() {
 		setBy = actor.OnBehalfOf
 	}
 	if setBy.IsZero() {
-		return crmcontracts.LeadManualSignal{}, fmt.Errorf(
+		return leadsapi.LeadManualSignal{}, fmt.Errorf(
 			"%w: a manual scoring input needs a human behind it", apperrors.ErrPermissionDenied)
 	}
 
-	var out crmcontracts.LeadManualSignal
+	var out leadsapi.LeadManualSignal
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.HoldWritableLive(ctx, tx, "lead", leadID.UUID); err != nil {
 			return err
@@ -125,7 +126,7 @@ func (s *Store) SetLeadManualSignal(ctx context.Context, leadID ids.LeadID, in S
 		if err != nil {
 			return err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, crmcontracts.PublicEventLeadUpdated{
+		if err := storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 			ChangedFields: map[string]any{eventKeyDelta: map[string]any{auditKeyManualSignal: in.Factor}},
 		}); err != nil {
 			return err
@@ -133,7 +134,7 @@ func (s *Store) SetLeadManualSignal(ctx context.Context, leadID ids.LeadID, in S
 		return recomputeLeadScoreTx(ctx, tx, leadID, time.Now().UTC())
 	})
 	if err != nil {
-		return crmcontracts.LeadManualSignal{}, err
+		return leadsapi.LeadManualSignal{}, err
 	}
 	return out, nil
 }
@@ -174,11 +175,11 @@ func manualSignalImage(factor, band string, points int, reason string) map[strin
 
 // ListLeadManualSignals returns the stored qualification evidence exactly as
 // entered, including retained rows an automatic source later superseded.
-func (s *Store) ListLeadManualSignals(ctx context.Context, leadID ids.LeadID) ([]crmcontracts.LeadManualSignal, error) {
+func (s *Store) ListLeadManualSignals(ctx context.Context, leadID ids.LeadID) ([]leadsapi.LeadManualSignal, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var signals []crmcontracts.LeadManualSignal
+	var signals []leadsapi.LeadManualSignal
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisibleExisting(ctx, tx, "lead", leadID.UUID); err != nil {
 			return err
@@ -194,7 +195,7 @@ func (s *Store) ListLeadManualSignals(ctx context.Context, leadID ids.LeadID) ([
 		}
 		defer rows.Close()
 		for rows.Next() {
-			var signal crmcontracts.LeadManualSignal
+			var signal leadsapi.LeadManualSignal
 			if err := scanManualSignal(rows, &signal); err != nil {
 				return err
 			}
@@ -203,7 +204,7 @@ func (s *Store) ListLeadManualSignals(ctx context.Context, leadID ids.LeadID) ([
 		return rows.Err()
 	})
 	if signals == nil {
-		signals = []crmcontracts.LeadManualSignal{}
+		signals = []leadsapi.LeadManualSignal{}
 	}
 	return signals, err
 }
@@ -240,7 +241,7 @@ func (s *Store) ClearLeadManualSignal(ctx context.Context, leadID ids.LeadID, fa
 		if err != nil {
 			return err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, crmcontracts.PublicEventLeadUpdated{
+		if err := storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 			ChangedFields: map[string]any{eventKeyDelta: map[string]any{"manual_signal_cleared": factor}},
 		}); err != nil {
 			return err
@@ -291,7 +292,7 @@ func leadManualFactors(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) ([]Sco
 	return out, rows.Err()
 }
 
-func scanManualSignal(row pgx.Row, out *crmcontracts.LeadManualSignal) error {
+func scanManualSignal(row pgx.Row, out *leadsapi.LeadManualSignal) error {
 	var kind string
 	err := row.Scan(&out.Factor, &out.Band, &out.Points, &kind,
 		&out.Confidence, &out.Reason, &out.SetBy, &out.SetAt,
@@ -302,6 +303,6 @@ func scanManualSignal(row pgx.Row, out *crmcontracts.LeadManualSignal) error {
 	if err != nil {
 		return fmt.Errorf("write manual signal: %w", err)
 	}
-	out.SignalKind = crmcontracts.LeadManualSignalKind(kind)
+	out.SignalKind = leadsapi.LeadManualSignalKind(kind)
 	return nil
 }

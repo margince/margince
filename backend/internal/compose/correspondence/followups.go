@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -43,7 +43,7 @@ func (w FollowUps) sent(ctx context.Context, asOf time.Time, read func(context.C
 	}
 	cut := len(rows) >= activities.AwaitingReplyScanCap
 	rows = slices.DeleteFunc(rows, func(row activities.AwaitingReply) bool { return row.CalendarReminder })
-	summaries := map[ids.UUID]crmcontracts.EmailSummary{}
+	summaries := map[ids.UUID]commonapi.EmailSummary{}
 	if len(rows) > 0 {
 		sent := make([]ids.UUID, 0, len(rows))
 		for _, row := range rows {
@@ -56,14 +56,14 @@ func (w FollowUps) sent(ctx context.Context, asOf time.Time, read func(context.C
 	return awaitedRows(rows, summaries), cut, nil
 }
 
-func awaitedRows(rows []activities.AwaitingReply, summaries map[ids.UUID]crmcontracts.EmailSummary) []attention.AwaitedReply {
+func awaitedRows(rows []activities.AwaitingReply, summaries map[ids.UUID]commonapi.EmailSummary) []attention.AwaitedReply {
 	out := make([]attention.AwaitedReply, 0, len(rows))
 	for _, row := range rows {
 		awaited := attention.AwaitedReply{
 			DirectCommitment: row.DirectCommitment,
 			ActivityID:       row.ActivityID, Subject: row.Subject, SentAt: row.SentAt, ThreadKey: row.ThreadKey,
 			ContactID: row.ContactID, CompanyID: row.CompanyID, DealID: row.DealID,
-			Precision: crmcontracts.OccurredPrecision(row.Precision),
+			Precision: commonapi.OccurredPrecision(row.Precision),
 		}
 		if summary, ok := summaries[row.ActivityID]; ok {
 			awaited.EmailSummary = &summary

@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -31,7 +31,7 @@ import (
 //
 // The second answer is what the reader's contact scope withheld from the list.
 type BillingContactReader interface {
-	BillingContactsFor(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]crmcontracts.BillingContact, crmcontracts.HiddenRecords, error)
+	BillingContactsFor(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]companiesapi.BillingContact, companiesapi.HiddenRecords, error)
 }
 
 // WithBillingContacts binds the reader. Optional by construction: an
@@ -58,7 +58,7 @@ func (h Handlers) WithBillingContacts(reader BillingContactReader) Handlers {
 // you"; an empty array says "nobody is named", and the card renders those
 // differently.
 func (s *Store) readBillingContacts(
-	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, out *crmcontracts.CompanyFinanceSummary,
+	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, out *companiesapi.CompanyFinanceSummary,
 ) error {
 	if s.billingContacts == nil {
 		return nil

@@ -24,7 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/completedchanges"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
@@ -88,7 +88,7 @@ func (m magicDecidedReceipts) DecidedSince(ctx context.Context, since time.Time,
 
 // decidedUndo is the way back a correction's own review allows, judged as the
 // done-for-you list judges it; an approval has none here.
-func decidedUndo(receipt attention.Receipt) *crmcontracts.MagicUndo {
+func decidedUndo(receipt attention.Receipt) *commonapi.MagicUndo {
 	if receipt.Source != attention.ReceiptFromCorrection || receipt.Undo == nil {
 		return nil
 	}
@@ -118,11 +118,11 @@ type magicPendingDecisions struct{ svc *approvals.Service }
 
 // stagedAndUndecided is the status the inbox filter takes, in the contract's
 // own spelling rather than a literal of this package's.
-var stagedAndUndecided = string(crmcontracts.ApprovalStatusPending)
+var stagedAndUndecided = string(commonapi.ApprovalStatusPending)
 
 func (m magicPendingDecisions) PendingApprovals(
 	ctx context.Context, limit int,
-) ([]crmcontracts.Approval, error) {
+) ([]commonapi.Approval, error) {
 	status := stagedAndUndecided
 	rows, _, err := m.svc.ListWire(ctx, approvals.ListInput{Status: &status, Actionable: true, Limit: limit, RequestedForReader: true})
 	return rows, err
@@ -211,8 +211,8 @@ type magicUndoJudge struct {
 // is a hundred round trips for a handful of answers.
 func (j magicUndoJudge) JudgeUndoPage(
 	ctx context.Context, tx pgx.Tx, subjects []magic.UndoSubject,
-) (map[ids.UUID]*crmcontracts.MagicUndo, error) {
-	out := make(map[ids.UUID]*crmcontracts.MagicUndo, len(subjects))
+) (map[ids.UUID]*commonapi.MagicUndo, error) {
+	out := make(map[ids.UUID]*commonapi.MagicUndo, len(subjects))
 	if len(subjects) == 0 {
 		return out, nil
 	}
@@ -256,7 +256,7 @@ func (g undoGrants) holds(ctx context.Context, row AuditRow) bool {
 // not true.
 func (j magicUndoJudge) judgeOne(
 	ctx context.Context, tx pgx.Tx, subject magic.UndoSubject, grants undoGrants,
-) (*crmcontracts.MagicUndo, error) {
+) (*commonapi.MagicUndo, error) {
 	if !servesRecordType(subject.EntityType) {
 		return magicRefusal(string(ReasonUnsupportedRecordType)), nil
 	}
@@ -312,7 +312,7 @@ func (j magicUndoJudge) judgeOne(
 // judgeCorrection answers for a machine correction, and says whether it was one.
 func (j magicUndoJudge) judgeCorrection(
 	ctx context.Context, tx pgx.Tx, auditID ids.UUID,
-) (*crmcontracts.MagicUndo, bool, error) {
+) (*commonapi.MagicUndo, bool, error) {
 	if j.corrections == nil {
 		return nil, false, nil
 	}
@@ -343,11 +343,11 @@ func (j magicUndoJudge) judgeCorrection(
 	return magicOffer(auditID), true, nil
 }
 
-func magicOffer(auditID ids.UUID) *crmcontracts.MagicUndo {
+func magicOffer(auditID ids.UUID) *commonapi.MagicUndo {
 	id := openapi_types.UUID(auditID)
-	return &crmcontracts.MagicUndo{Undoable: true, AuditId: &id}
+	return &commonapi.MagicUndo{Undoable: true, AuditId: &id}
 }
 
-func magicRefusal(reason string) *crmcontracts.MagicUndo {
-	return &crmcontracts.MagicUndo{Undoable: false, Reason: &reason}
+func magicRefusal(reason string) *commonapi.MagicUndo {
+	return &commonapi.MagicUndo{Undoable: false, Reason: &reason}
 }

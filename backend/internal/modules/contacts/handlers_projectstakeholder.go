@@ -14,7 +14,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -44,7 +45,7 @@ const (
 // ListProjectStakeholders serves the project-scoped stakeholder view; the
 // project itself must be visible (the endpoint-scope rule then re-applies
 // per edge).
-func (h Handlers) ListProjectStakeholders(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListProjectStakeholders(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	projectID := pathID[ids.ProjectKind](id)
 	kind := ProjectStakeholderKind
 	rels, page, err := h.store.ListRelationships(r.Context(), ListRelationshipsInput{
@@ -63,19 +64,19 @@ func (h Handlers) ListProjectStakeholders(w http.ResponseWriter, r *http.Request
 			return
 		}
 	}
-	data := make([]crmcontracts.Relationship, 0, len(rels))
+	data := make([]commonapi.Relationship, 0, len(rels))
 	for _, rel := range rels {
 		data = append(data, wireRelationship(rel))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RelationshipListResponse{Data: data, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, commonapi.RelationshipListResponse{Data: data, Page: pageInfo(page)})
 }
 
 // SetProjectStakeholder attaches a contact to a project with a role. It is
 // a PUT because it is idempotent per contact: re-stating an existing edge
 // updates its role rather than raising a duplicate, which is what a caller
 // correcting a role actually means.
-func (h Handlers) SetProjectStakeholder(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.SetProjectStakeholderParams) {
-	var req crmcontracts.SetProjectStakeholderRequest
+func (h Handlers) SetProjectStakeholder(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ projectsapi.SetProjectStakeholderParams) {
+	var req projectsapi.SetProjectStakeholderRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -94,7 +95,7 @@ func (h Handlers) SetProjectStakeholder(w http.ResponseWriter, r *http.Request, 
 
 // RemoveProjectStakeholder detaches a contact from a project by archiving
 // the edge — detaching is not deleting.
-func (h Handlers) RemoveProjectStakeholder(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, contactID openapi_types.UUID, _ crmcontracts.RemoveProjectStakeholderParams) {
+func (h Handlers) RemoveProjectStakeholder(w http.ResponseWriter, r *http.Request, id commonapi.Id, contactID openapi_types.UUID, _ projectsapi.RemoveProjectStakeholderParams) {
 	err := h.store.RemoveProjectStakeholder(r.Context(),
 		pathID[ids.ProjectKind](id), ids.From[ids.ContactKind](ids.UUID(contactID)))
 	if err != nil {
@@ -108,8 +109,8 @@ func (h Handlers) RemoveProjectStakeholder(w http.ResponseWriter, r *http.Reques
 // edge that already exists, and answers the project's companies afterwards —
 // the whole list rather than the one edge, because that is what a caller does
 // next with the answer: render who is on this project.
-func (h Handlers) SetProjectCompany(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.SetProjectCompanyParams) {
-	var req crmcontracts.SetProjectCompanyRequest
+func (h Handlers) SetProjectCompany(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ projectsapi.SetProjectCompanyParams) {
+	var req projectsapi.SetProjectCompanyRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -127,12 +128,12 @@ func (h Handlers) SetProjectCompany(w http.ResponseWriter, r *http.Request, id c
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ProjectCompanyListResponse{Data: wireProjectCompanies(on)})
+	httperr.WriteJSON(w, http.StatusOK, projectsapi.ProjectCompanyListResponse{Data: wireProjectCompanies(on)})
 }
 
 // RemoveProjectCompany takes a company off a project by archiving the edge —
 // taking off is not deleting, and the company keeps every record it owns.
-func (h Handlers) RemoveProjectCompany(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, companyID openapi_types.UUID, _ crmcontracts.RemoveProjectCompanyParams) {
+func (h Handlers) RemoveProjectCompany(w http.ResponseWriter, r *http.Request, id commonapi.Id, companyID openapi_types.UUID, _ projectsapi.RemoveProjectCompanyParams) {
 	err := h.store.RemoveProjectCompany(r.Context(),
 		pathID[ids.ProjectKind](id), ids.From[ids.CompanyKind](ids.UUID(companyID)))
 	if err != nil {
@@ -143,10 +144,10 @@ func (h Handlers) RemoveProjectCompany(w http.ResponseWriter, r *http.Request, i
 }
 
 // wireProjectCompanies maps the store's rows onto the contract's shape.
-func wireProjectCompanies(on []ProjectCompany) []crmcontracts.ProjectCompany {
-	out := make([]crmcontracts.ProjectCompany, 0, len(on))
+func wireProjectCompanies(on []ProjectCompany) []projectsapi.ProjectCompany {
+	out := make([]projectsapi.ProjectCompany, 0, len(on))
 	for _, one := range on {
-		out = append(out, crmcontracts.ProjectCompany{
+		out = append(out, projectsapi.ProjectCompany{
 			CompanyId:   openapi_types.UUID(one.CompanyID.UUID),
 			DisplayName: one.DisplayName,
 			Role:        one.Role,

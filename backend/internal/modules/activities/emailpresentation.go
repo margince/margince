@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -50,15 +51,15 @@ const (
 )
 
 // GetEmailPresentation composes one email for reading.
-func (s *Store) GetEmailPresentation(ctx context.Context, id ids.ActivityID, threadCursor *string) (crmcontracts.EmailPresentation, error) {
+func (s *Store) GetEmailPresentation(ctx context.Context, id ids.ActivityID, threadCursor *string) (activitiesapi.EmailPresentation, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return crmcontracts.EmailPresentation{}, err
+		return activitiesapi.EmailPresentation{}, err
 	}
-	var out crmcontracts.EmailPresentation
+	var out activitiesapi.EmailPresentation
 	err := s.tx(ctx, func(tx pgx.Tx) (err error) {
 		asOf := s.now()
 		out, err = readEmailPresentation(ctx, tx, id, threadCursor, asOf)
-		if err == nil && out.Access.ContentState == crmcontracts.EmailAccessContentStateAvailable {
+		if err == nil && out.Access.ContentState == activitiesapi.EmailAccessContentStateAvailable {
 			err = privateMailAttention(ctx, tx, id.UUID, asOf, &out)
 		}
 		return err
@@ -68,36 +69,36 @@ func (s *Store) GetEmailPresentation(ctx context.Context, id ids.ActivityID, thr
 
 // withheldWithHolders is the presentation of mail the caller may discover and
 // not read, with the mailboxes holding it.
-func withheldWithHolders(ctx context.Context, tx pgx.Tx, id ids.ActivityID, out crmcontracts.EmailPresentation, activity crmcontracts.Activity) (crmcontracts.EmailPresentation, error) {
+func withheldWithHolders(ctx context.Context, tx pgx.Tx, id ids.ActivityID, out activitiesapi.EmailPresentation, activity commonapi.Activity) (activitiesapi.EmailPresentation, error) {
 	held, err := readHeldHolders(ctx, tx, id.UUID)
 	if err != nil {
-		return crmcontracts.EmailPresentation{}, err
+		return activitiesapi.EmailPresentation{}, err
 	}
 	out = withheldPresentation(out, activity)
 	out.Access.Holders = new(HolderViews(ctx, held))
 	return out, nil
 }
 
-func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, threadCursor *string, asOf time.Time) (crmcontracts.EmailPresentation, error) {
+func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, threadCursor *string, asOf time.Time) (activitiesapi.EmailPresentation, error) {
 	// The same discover gate and per-row audience test every activity read
 	// carries: a caller who may know the row exists reads it, and the audience
 	// decides whether its content comes along.
 	activity, err := readActivity(ctx, tx, id, storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.EmailPresentation{}, err
+		return activitiesapi.EmailPresentation{}, err
 	}
 	// Not an email, so there is no email to present. Answered as not-found
 	// rather than as a wrong-kind error: the caller asked for a resource that
 	// does not exist at this address, and saying which kind it actually is
 	// would answer a question about a row they may only discover.
-	if activity.Kind != crmcontracts.ActivityKindEmail {
-		return crmcontracts.EmailPresentation{}, apperrors.ErrNotFound
+	if activity.Kind != commonapi.ActivityKindEmail {
+		return activitiesapi.EmailPresentation{}, apperrors.ErrNotFound
 	}
 
-	withheld := activity.ContentState != nil && *activity.ContentState == crmcontracts.ActivityContentStateWithheld
-	out := crmcontracts.EmailPresentation{
+	withheld := activity.ContentState != nil && *activity.ContentState == commonapi.ActivityContentStateWithheld
+	out := activitiesapi.EmailPresentation{
 		Id:                activity.Id,
-		Lifecycle:         crmcontracts.EmailPresentationLifecycleDelivered,
+		Lifecycle:         activitiesapi.EmailPresentationLifecycleDelivered,
 		OccurredAt:        activity.OccurredAt,
 		OccurredPrecision: activity.OccurredPrecision,
 		ThreadKey:         activity.ThreadKey,
@@ -107,20 +108,20 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 		out.Version = *activity.Version
 	}
 	out.From, out.To, out.Cc, out.Bcc = emptyParties(), emptyParties(), emptyParties(), emptyParties()
-	out.Attachments = []crmcontracts.EmailAttachmentSummary{}
-	out.Links = []crmcontracts.ActivityLink{}
+	out.Attachments = []commonapi.EmailAttachmentSummary{}
+	out.Links = []commonapi.ActivityLink{}
 
 	if withheld {
 		return withheldWithHolders(ctx, tx, id, out, activity)
 	}
 	out.BodyCompleteness = activity.BodyCompleteness
 	if activity.Language != nil {
-		out.Language = new(crmcontracts.EmailPresentationLanguage(*activity.Language))
+		out.Language = new(activitiesapi.EmailPresentationLanguage(*activity.Language))
 	}
 
 	parties, err := readEmailParties(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.EmailPresentation{}, err
+		return activitiesapi.EmailPresentation{}, err
 	}
 	out.From, out.To, out.Cc = parties.from, parties.to, parties.cc
 	// Blind recipients are disclosed only to the seat that sent or imported the
@@ -132,7 +133,7 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 	// audience arm, so it grants this too. That is the reach of the forged
 	// Message-ID path importrow.go documents, not a door opened here.
 	if sender, err := callerIsSenderSeat(ctx, tx, id); err != nil {
-		return crmcontracts.EmailPresentation{}, err
+		return activitiesapi.EmailPresentation{}, err
 	} else if sender {
 		out.Bcc = parties.bcc
 	}
@@ -142,7 +143,7 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 
 	attachments, err := readEmailAttachments(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.EmailPresentation{}, err
+		return activitiesapi.EmailPresentation{}, err
 	}
 	out.Attachments = attachments
 	if activity.Links != nil {
@@ -151,7 +152,7 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 
 	access, writable, err := readEmailAccess(ctx, tx, id, activity)
 	if err != nil {
-		return crmcontracts.EmailPresentation{}, err
+		return activitiesapi.EmailPresentation{}, err
 	}
 	out.Access = access
 	out.Summary = availableSummary(activity, parties, len(attachments), access.DisplayStatus)
@@ -159,15 +160,15 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 	// attachment count is: whether a message left is something about the
 	// message, so the caller's own gate is what decides.
 	if out.ControllerSend, err = withEmailStateOn(ctx, tx, activity.Id, &out.Summary, asOf); err != nil {
-		return crmcontracts.EmailPresentation{}, err
+		return activitiesapi.EmailPresentation{}, err
 	}
 	if err := markCalendarFacts(ctx, tx, id, &out.Summary, asOf); err != nil {
-		return crmcontracts.EmailPresentation{}, err
+		return activitiesapi.EmailPresentation{}, err
 	}
 
 	thread, err := readThreadPage(ctx, tx, activity, threadCursor)
 	if err != nil {
-		return crmcontracts.EmailPresentation{}, err
+		return activitiesapi.EmailPresentation{}, err
 	}
 	out.Thread = &thread
 
@@ -175,7 +176,7 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 	// the row's writability.
 	mayWrite := auth.AllowsWrite(ctx, "activity", principal.ActionCreate)
 	out.CanReply, out.CanForward = mayWrite, mayWrite
-	out.CanRelink = access.CanChange && access.ChangeMode == crmcontracts.EmailAccessChangeModeMessageAudience
+	out.CanRelink = access.CanChange && access.ChangeMode == activitiesapi.EmailAccessChangeModeMessageAudience
 	if activity.CanShareInternal != nil {
 		out.CanRelink = writable
 	}
@@ -186,14 +187,14 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 // may still answer it.
 // markCalendarFacts says whether the mail is an open invitation and what it
 // changed about its meeting, as the page read does for each row.
-func markCalendarFacts(ctx context.Context, tx pgx.Tx, id ids.ActivityID, summary *crmcontracts.EmailSummary, asOf time.Time) error {
+func markCalendarFacts(ctx context.Context, tx pgx.Tx, id ids.ActivityID, summary *commonapi.EmailSummary, asOf time.Time) error {
 	if err := markOpenInvitation(ctx, tx, id, summary, asOf); err != nil {
 		return err
 	}
 	return markCalendarChange(ctx, tx, id, summary)
 }
 
-func markOpenInvitation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, summary *crmcontracts.EmailSummary, asOf time.Time) error {
+func markOpenInvitation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, summary *commonapi.EmailSummary, asOf time.Time) error {
 	open, err := openInvitationsTx(ctx, tx, []ids.UUID{id.UUID}, readerOrNobody(ctx), asOf)
 	if err != nil {
 		return err
@@ -211,7 +212,7 @@ func markOpenInvitation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, summa
 // no parties, no files, no thread, no reason. Each of those describes the
 // message, and an empty list is a different statement from a refused one only
 // if the status says which.
-func withheldPresentation(out crmcontracts.EmailPresentation, activity crmcontracts.Activity) crmcontracts.EmailPresentation {
+func withheldPresentation(out activitiesapi.EmailPresentation, activity commonapi.Activity) activitiesapi.EmailPresentation {
 	out.Summary = withheldSummary(activity)
 	out.Access = withheldAccess()
 	return out
@@ -219,25 +220,25 @@ func withheldPresentation(out crmcontracts.EmailPresentation, activity crmcontra
 
 // availableSummary is the row for a message this caller may read.
 func availableSummary(
-	activity crmcontracts.Activity,
+	activity commonapi.Activity,
 	parties emailParties,
 	attachments int,
-	status crmcontracts.EmailAccessStatus,
-) crmcontracts.EmailSummary {
-	summary := crmcontracts.EmailSummary{
+	status commonapi.EmailAccessStatus,
+) commonapi.EmailSummary {
+	summary := commonapi.EmailSummary{
 		ActivityId:        activity.Id,
 		OccurredAt:        activity.OccurredAt,
 		OccurredPrecision: activity.OccurredPrecision,
 		DisplayStatus:     status,
 		AttachmentCount:   attachments,
-		Move:              crmcontracts.EmailSummaryMoveNone,
+		Move:              commonapi.EmailSummaryMoveNone,
 		Subject:           activity.Subject,
 	}
 	if activity.Version != nil {
 		summary.Version = *activity.Version
 	}
 	if activity.Direction != nil {
-		d := crmcontracts.EmailSummaryDirection(*activity.Direction)
+		d := commonapi.EmailSummaryDirection(*activity.Direction)
 		summary.Direction = &d
 	}
 	if activity.Body != nil {
@@ -277,7 +278,7 @@ func callerIsSenderSeat(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool
 // readEmailAttachments reads what came with the message. Reached only after
 // the content gate above admitted the caller, so it carries no second gate of
 // its own — the parent decided, exactly as ListAttachments' parent check does.
-func readEmailAttachments(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]crmcontracts.EmailAttachmentSummary, error) {
+func readEmailAttachments(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]commonapi.EmailAttachmentSummary, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT at.id, at.filename, at.byte_size, at.content_type, at.bytes_withheld, at.checksum IS NOT NULL
 		  FROM attachment at
@@ -288,9 +289,9 @@ func readEmailAttachments(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]
 		return nil, err
 	}
 	defer rows.Close()
-	out := []crmcontracts.EmailAttachmentSummary{}
+	out := []commonapi.EmailAttachmentSummary{}
 	for rows.Next() {
-		var a crmcontracts.EmailAttachmentSummary
+		var a commonapi.EmailAttachmentSummary
 		var raw ids.UUID
 		var withheld, fingerprinted bool
 		if err := rows.Scan(&raw, &a.Filename, &a.ByteSize, &a.ContentType, &withheld, &fingerprinted); err != nil {
@@ -309,41 +310,41 @@ func readEmailAttachments(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]
 // withheldReason says why a file came without its bytes. Only a copied-only row
 // keeps the fingerprint of what it withheld (WithheldFile.Checksum), so the
 // fingerprint tells it from a private one.
-func withheldReason(fingerprinted bool) *crmcontracts.EmailAttachmentSummaryWithheldReason {
-	reason := crmcontracts.EmailAttachmentSummaryWithheldReasonPrivate
+func withheldReason(fingerprinted bool) *commonapi.EmailAttachmentSummaryWithheldReason {
+	reason := commonapi.EmailAttachmentSummaryWithheldReasonPrivate
 	if fingerprinted {
-		reason = crmcontracts.EmailAttachmentSummaryWithheldReasonNotAddressed
+		reason = commonapi.EmailAttachmentSummaryWithheldReasonNotAddressed
 	}
 	return &reason
 }
 
 // withheldSummary is the row a caller outside the audience still sees: when it
 // happened and that it happened, with the words removed.
-func withheldSummary(activity crmcontracts.Activity) crmcontracts.EmailSummary {
-	summary := crmcontracts.EmailSummary{
+func withheldSummary(activity commonapi.Activity) commonapi.EmailSummary {
+	summary := commonapi.EmailSummary{
 		ActivityId:        activity.Id,
 		OccurredAt:        activity.OccurredAt,
 		OccurredPrecision: activity.OccurredPrecision,
-		DisplayStatus:     crmcontracts.EmailAccessStatusWithheld,
+		DisplayStatus:     commonapi.EmailAccessStatusWithheld,
 		AttachmentCount:   0,
-		Move:              crmcontracts.EmailSummaryMoveNone,
+		Move:              commonapi.EmailSummaryMoveNone,
 	}
 	if activity.Version != nil {
 		summary.Version = *activity.Version
 	}
 	if activity.Direction != nil {
-		d := crmcontracts.EmailSummaryDirection(*activity.Direction)
+		d := commonapi.EmailSummaryDirection(*activity.Direction)
 		summary.Direction = &d
 	}
 	return summary
 }
 
-func withheldAccess() crmcontracts.EmailAccess {
-	return crmcontracts.EmailAccess{
-		ContentState:  crmcontracts.EmailAccessContentStateWithheld,
-		DisplayStatus: crmcontracts.EmailAccessStatusWithheld,
+func withheldAccess() activitiesapi.EmailAccess {
+	return activitiesapi.EmailAccess{
+		ContentState:  activitiesapi.EmailAccessContentStateWithheld,
+		DisplayStatus: commonapi.EmailAccessStatusWithheld,
 		CanChange:     false,
-		ChangeMode:    crmcontracts.EmailAccessChangeModeNone,
+		ChangeMode:    activitiesapi.EmailAccessChangeModeNone,
 	}
 }
 
@@ -360,10 +361,10 @@ func withheldAccess() crmcontracts.EmailAccess {
 func readThreadPage(
 	ctx context.Context,
 	tx pgx.Tx,
-	activity crmcontracts.Activity,
+	activity commonapi.Activity,
 	cursor *string,
-) (crmcontracts.EmailThreadPage, error) {
-	empty := crmcontracts.EmailThreadPage{Members: []crmcontracts.EmailSummary{}}
+) (activitiesapi.EmailThreadPage, error) {
+	empty := activitiesapi.EmailThreadPage{Members: []commonapi.EmailSummary{}}
 	// A message the provider gave no conversation key is its own whole
 	// conversation: an empty page rather than an absent one, so the drawer
 	// renders one message instead of deciding what a missing thread means.
@@ -381,9 +382,9 @@ func readThreadPage(
 	if err != nil {
 		return empty, err
 	}
-	out := crmcontracts.EmailThreadPage{Members: []crmcontracts.EmailSummary{}}
+	out := activitiesapi.EmailThreadPage{Members: []commonapi.EmailSummary{}}
 	for _, member := range members {
-		if member.Kind != crmcontracts.ActivityKindEmail || standsFor(member, activity.Id) {
+		if member.Kind != commonapi.ActivityKindEmail || standsFor(member, activity.Id) {
 			continue
 		}
 		if member.EmailSummary != nil {
@@ -399,6 +400,6 @@ func readThreadPage(
 // standsFor reports whether a collapsed row is another mailbox's copy of the
 // opened message. The drawer already shows that message, so the copy is no
 // second member of its thread.
-func standsFor(member crmcontracts.Activity, opened openapi_types.UUID) bool {
+func standsFor(member commonapi.Activity, opened openapi_types.UUID) bool {
 	return member.CopyIds != nil && slices.Contains(*member.CopyIds, opened)
 }

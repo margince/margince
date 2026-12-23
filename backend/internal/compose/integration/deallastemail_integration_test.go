@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -78,7 +78,7 @@ func TestDealLastEmail_TheNewestWorkspaceMailAndOnlyThat(t *testing.T) {
 		t.Fatalf("narrowing the newest mail: %v", err)
 	}
 
-	expectLast := func(where string, got *crmcontracts.DealLastEmail, want time.Time, direction crmcontracts.DealLastEmailDirection) {
+	expectLast := func(where string, got *commonapi.DealLastEmail, want time.Time, direction commonapi.DealLastEmailDirection) {
 		t.Helper()
 		if got == nil {
 			t.Fatalf("%s: last_email is null, want %v %s", where, want, direction)
@@ -94,7 +94,7 @@ func TestDealLastEmail_TheNewestWorkspaceMailAndOnlyThat(t *testing.T) {
 	// The list — what the board draws — and the single read agree, and both
 	// point at the reply: the newest mail everybody may see.
 	listed := listDealsByID(t, e)
-	expectLast("list", listed[ids.UUID(mailed.Id)].LastEmail, replied, crmcontracts.DealLastEmailDirectionInbound)
+	expectLast("list", listed[ids.UUID(mailed.Id)].LastEmail, replied, commonapi.DealLastEmailDirectionInbound)
 	if got := listed[ids.UUID(quiet.Id)].LastEmail; got != nil {
 		t.Errorf("a deal nobody mailed about carries last_email %+v, want null", got)
 	}
@@ -102,7 +102,7 @@ func TestDealLastEmail_TheNewestWorkspaceMailAndOnlyThat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expectLast("single read", single.LastEmail, replied, crmcontracts.DealLastEmailDirectionInbound)
+	expectLast("single read", single.LastEmail, replied, commonapi.DealLastEmailDirectionInbound)
 
 	// Archiving the reply hands the reading to the mail before it, direction
 	// and all: a recompute from what is live, never a mark that outlives it.
@@ -113,18 +113,18 @@ func TestDealLastEmail_TheNewestWorkspaceMailAndOnlyThat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expectLast("after archiving the newest mail", single.LastEmail, sent, crmcontracts.DealLastEmailDirectionOutbound)
+	expectLast("after archiving the newest mail", single.LastEmail, sent, commonapi.DealLastEmailDirectionOutbound)
 }
 
 // listDealsByID reads every deal the admin sees, keyed by id, so a case asks
 // about the row it seeded rather than about a position in the page.
-func listDealsByID(t *testing.T, e *Env) map[ids.UUID]crmcontracts.Deal {
+func listDealsByID(t *testing.T, e *Env) map[ids.UUID]commonapi.Deal {
 	t.Helper()
 	rows, _, err := e.Deals.ListDeals(e.Admin(), deals.ListDealsInput{})
 	if err != nil {
 		t.Fatalf("listing deals: %v", err)
 	}
-	out := make(map[ids.UUID]crmcontracts.Deal, len(rows))
+	out := make(map[ids.UUID]commonapi.Deal, len(rows))
 	for _, row := range rows {
 		out[ids.UUID(row.Id)] = row
 	}
@@ -172,7 +172,7 @@ func TestDealLastEmailPassesOverMailNoHumanWrote(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for name, got := range map[string]*crmcontracts.DealLastEmail{"list": listed, "single read": single.LastEmail} {
+		for name, got := range map[string]*commonapi.DealLastEmail{"list": listed, "single read": single.LastEmail} {
 			if got == nil || !got.OccurredAt.Equal(want) {
 				t.Errorf("%s, %s: last_email = %+v, want the human mail at %v", where, name, got, want)
 			}

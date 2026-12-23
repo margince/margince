@@ -22,7 +22,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -148,7 +149,7 @@ type BookingMarketing struct {
 // requestedPurpose is the purpose id a form NAMED, or nothing. The contract's
 // uuid type and the kernel's are different spellings of the same sixteen bytes,
 // and the seam speaks the kernel's.
-func requestedPurpose(c crmcontracts.CaptureConsent) *ids.UUID {
+func requestedPurpose(c commonapi.CaptureConsent) *ids.UUID {
 	if c.PurposeId == nil {
 		return nil
 	}
@@ -233,7 +234,7 @@ func (h Handlers) WithPublicBooking(contacts ContactEnsurer, consent ConsentCapt
 // The middleware already resolved the slug and bound workspace + the
 // system principal; the handler re-resolves for the host id (the
 // lookup is the same global read) and answers slots only.
-func (h Handlers) GetPublicAvailability(w http.ResponseWriter, r *http.Request, hostSlug string, params crmcontracts.GetPublicAvailabilityParams) {
+func (h Handlers) GetPublicAvailability(w http.ResponseWriter, r *http.Request, hostSlug string, params publicapi.GetPublicAvailabilityParams) {
 	page, err := h.store.ResolveBookingPage(r.Context(), hostSlug)
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -284,7 +285,7 @@ func writeGuestAvailabilityErr(w http.ResponseWriter, r *http.Request, err error
 // the concept that came out whole — what the request must carry, asked once at
 // the door instead of at each writer behind it.
 func (h Handlers) bookingRequestIsWritable(
-	w http.ResponseWriter, r *http.Request, req crmcontracts.BookPublicMeetingJSONRequestBody,
+	w http.ResponseWriter, r *http.Request, req publicapi.BookPublicMeetingJSONRequestBody,
 ) bool {
 	if req.Booker.Name == "" || req.Booker.Email == "" {
 		httperr.Write(w, r, httperr.Validation("booker", codeRequired, "booker.name and booker.email are required"))
@@ -308,7 +309,7 @@ func (h Handlers) bookingRequestIsWritable(
 // BookPublicMeeting implements (POST /public/booking/{host_slug}):
 // consent-shape check → contact (idempotent on email) → consent grant →
 // booking. The 201 discloses nothing beyond the slot itself.
-func (h Handlers) BookPublicMeeting(w http.ResponseWriter, r *http.Request, hostSlug string, params crmcontracts.BookPublicMeetingParams) {
+func (h Handlers) BookPublicMeeting(w http.ResponseWriter, r *http.Request, hostSlug string, params publicapi.BookPublicMeetingParams) {
 	if h.publicContacts == nil || h.publicConsent == nil {
 		// Fail closed: a process role composed without the capture seams
 		// must refuse, not book without consent.
@@ -330,7 +331,7 @@ func (h Handlers) BookPublicMeeting(w http.ResponseWriter, r *http.Request, host
 		return
 	}
 
-	var req crmcontracts.BookPublicMeetingJSONRequestBody
+	var req publicapi.BookPublicMeetingJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -382,7 +383,7 @@ func (h Handlers) BookPublicMeeting(w http.ResponseWriter, r *http.Request, host
 	h.bookPublicMeetingForBooker(w, r, page, req, bookingConsent, intent, params.L)
 }
 
-func (h Handlers) bookPublicMeetingForBooker(w http.ResponseWriter, r *http.Request, page BookingPage, req crmcontracts.BookPublicMeetingJSONRequestBody, bookingConsent BookingConsent, intent *publicBookingIntent, length *int) {
+func (h Handlers) bookPublicMeetingForBooker(w http.ResponseWriter, r *http.Request, page BookingPage, req publicapi.BookPublicMeetingJSONRequestBody, bookingConsent BookingConsent, intent *publicBookingIntent, length *int) {
 	contactID, leadID, created, ok := h.ensureBooker(w, r, page.HostUserID, req)
 	if !ok {
 		return
@@ -414,7 +415,7 @@ func (h Handlers) bookPublicMeetingForBooker(w http.ResponseWriter, r *http.Requ
 
 // ensureBooker is the contact or the live lead the booking lands on, or the
 // refusal written.
-func (h Handlers) ensureBooker(w http.ResponseWriter, r *http.Request, host ids.UserID, req crmcontracts.BookPublicMeetingJSONRequestBody) (contact ids.UUID, lead ids.LeadID, created, ok bool) {
+func (h Handlers) ensureBooker(w http.ResponseWriter, r *http.Request, host ids.UserID, req publicapi.BookPublicMeetingJSONRequestBody) (contact ids.UUID, lead ids.LeadID, created, ok bool) {
 	contactID, leadID, created, err := h.publicContacts.EnsureBookerByEmail(r.Context(), host, req.Booker.Name, string(req.Booker.Email), publicBookingSource, storekit.AdmitSelfBooking)
 	if badValue, ok := errors.AsType[*values.ParseError](err); ok {
 		// The contacts store names its own field; this form's address is booker.email.
@@ -430,7 +431,7 @@ func (h Handlers) ensureBooker(w http.ResponseWriter, r *http.Request, host ids.
 
 // bookPublicMeetingForLead files the meeting on the live lead. The lead's
 // owner decides when to qualify them.
-func (h Handlers) bookPublicMeetingForLead(w http.ResponseWriter, r *http.Request, page BookingPage, req crmcontracts.BookPublicMeetingJSONRequestBody, lead ids.LeadID, consent BookingConsent, intent *publicBookingIntent, length *int) {
+func (h Handlers) bookPublicMeetingForLead(w http.ResponseWriter, r *http.Request, page BookingPage, req publicapi.BookPublicMeetingJSONRequestBody, lead ids.LeadID, consent BookingConsent, intent *publicBookingIntent, length *int) {
 	marketing, err := h.publicConsent.CaptureLeadBookingConsent(r.Context(), lead, consent)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -459,7 +460,7 @@ func (h Handlers) bookPublicMeetingForLead(w http.ResponseWriter, r *http.Reques
 // that member is an ANONYMOUS struct in the generated contract, and Go has no
 // way to name one: a parameter of that type would have to restate the whole
 // literal, field tags included.
-func (h Handlers) admitBookingMarketing(w http.ResponseWriter, r *http.Request, c crmcontracts.CaptureConsent, tickedFrom string) (*BookingMarketing, bool) {
+func (h Handlers) admitBookingMarketing(w http.ResponseWriter, r *http.Request, c commonapi.CaptureConsent, tickedFrom string) (*BookingMarketing, bool) {
 	marketing, err := prepareBookingMarketing(r.Context(), c, tickedFrom, true, h.publicConsent)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -477,7 +478,7 @@ func (h Handlers) admitBookingMarketing(w http.ResponseWriter, r *http.Request, 
 // the grant standing, because the subject did give it. Recording is mandatory
 // once the field is present, so a process role composed without the consent
 // seam refuses rather than booking with an unrecorded consent.
-func (h Handlers) captureBookingConsent(w http.ResponseWriter, r *http.Request, c *crmcontracts.CaptureConsent, links []ActivityLinkInput) bool {
+func (h Handlers) captureBookingConsent(w http.ResponseWriter, r *http.Request, c *commonapi.CaptureConsent, links []ActivityLinkInput) bool {
 	if c == nil {
 		return true
 	}

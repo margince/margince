@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/mailcoverage"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -21,11 +22,11 @@ func (s *Service) WithMailCoverage(read mailcoverage.Reader) *Service {
 func (s *Service) gatherMailCoverage(ctx context.Context, f *facts) {
 	var from *time.Time
 	if source, _, ok := requestForMove(*f); ok {
-		if source.OccurredPrecision == crmcontracts.OccurredPrecisionOccurredPrecisionInstant {
+		if source.OccurredPrecision == commonapi.OccurredPrecisionOccurredPrecisionInstant {
 			from = &source.OccurredAt
 		}
 	} else if source, ok := lastContact(*f); ok {
-		if source.OccurredPrecision == crmcontracts.OccurredPrecisionOccurredPrecisionInstant {
+		if source.OccurredPrecision == commonapi.OccurredPrecisionOccurredPrecisionInstant {
 			from = &source.OccurredAt
 		}
 	}
@@ -33,7 +34,7 @@ func (s *Service) gatherMailCoverage(ctx context.Context, f *facts) {
 	f.mailCoverage = &coverage
 }
 
-func (s *Service) refreshMoveCoverage(ctx context.Context, moves map[ids.UUID]crmcontracts.DealStatusCardMove) {
+func (s *Service) refreshMoveCoverage(ctx context.Context, moves map[ids.UUID]dealsapi.DealStatusCardMove) {
 	if len(moves) == 0 {
 		return
 	}
@@ -46,7 +47,7 @@ func (s *Service) refreshMoveCoverage(ctx context.Context, moves map[ids.UUID]cr
 		if move.Basis != nil {
 			basis := *move.Basis
 			fresh.IntervalFrom = nil
-			if basis.SourcePrecision == crmcontracts.OccurredPrecisionOccurredPrecisionInstant {
+			if basis.SourcePrecision == commonapi.OccurredPrecisionOccurredPrecisionInstant {
 				fresh.IntervalFrom = &basis.SourceAt
 			}
 			basis.MailCoverage = &fresh

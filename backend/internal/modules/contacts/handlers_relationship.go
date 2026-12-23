@@ -6,7 +6,10 @@ package contacts
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	partnersapi "github.com/margince/margince/backend/internal/contracts/partners"
+	relationshipsapi "github.com/margince/margince/backend/internal/contracts/relationships"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -14,7 +17,7 @@ import (
 // ListDealStakeholders serves the deal-scoped stakeholder view over
 // the relationship table this module owns; the deal itself must be
 // visible (the endpoint-scope rule then re-applies per edge).
-func (h Handlers) ListDealStakeholders(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListDealStakeholders(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	dealID := pathID[ids.DealKind](id)
 	kind := dealStakeholderKind
 	rels, page, err := h.store.ListRelationships(r.Context(), ListRelationshipsInput{
@@ -33,14 +36,14 @@ func (h Handlers) ListDealStakeholders(w http.ResponseWriter, r *http.Request, i
 			return
 		}
 	}
-	data := make([]crmcontracts.Relationship, 0, len(rels))
+	data := make([]commonapi.Relationship, 0, len(rels))
 	for _, rel := range rels {
 		data = append(data, wireRelationship(rel))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RelationshipListResponse{Data: data, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, commonapi.RelationshipListResponse{Data: data, Page: pageInfo(page)})
 }
 
-func (h Handlers) ListRelationships(w http.ResponseWriter, r *http.Request, params crmcontracts.ListRelationshipsParams) {
+func (h Handlers) ListRelationships(w http.ResponseWriter, r *http.Request, params relationshipsapi.ListRelationshipsParams) {
 	in := ListRelationshipsInput{
 		Limit:           params.Limit,
 		IncludeArchived: params.IncludeArchived != nil && *params.IncludeArchived,
@@ -60,15 +63,15 @@ func (h Handlers) ListRelationships(w http.ResponseWriter, r *http.Request, para
 		writeStoreErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.Relationship, 0, len(rels))
+	data := make([]commonapi.Relationship, 0, len(rels))
 	for _, rel := range rels {
 		data = append(data, wireRelationship(rel))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RelationshipListResponse{Data: data, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, commonapi.RelationshipListResponse{Data: data, Page: pageInfo(page)})
 }
 
 func (h Handlers) CreateRelationship(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateRelationshipRequest
+	var req relationshipsapi.CreateRelationshipRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -85,12 +88,12 @@ func (h Handlers) CreateRelationship(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusCreated, wireRelationship(rel))
 }
 
-func (h Handlers) UpdateRelationship(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateRelationshipParams) {
+func (h Handlers) UpdateRelationship(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ relationshipsapi.UpdateRelationshipParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateRelationshipRequest
+	var req relationshipsapi.UpdateRelationshipRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -109,7 +112,7 @@ func (h Handlers) UpdateRelationship(w http.ResponseWriter, r *http.Request, id 
 
 // ArchiveRelationship retires one edge, honouring If-Match where the caller
 // named a version.
-func (h Handlers) ArchiveRelationship(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveRelationshipParams) {
+func (h Handlers) ArchiveRelationship(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ relationshipsapi.ArchiveRelationshipParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -122,12 +125,12 @@ func (h Handlers) ArchiveRelationship(w http.ResponseWriter, r *http.Request, id
 	httperr.WriteJSON(w, http.StatusOK, wireRelationship(rel))
 }
 
-func (h Handlers) UpsertPartner(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpsertPartnerParams) {
+func (h Handlers) UpsertPartner(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.UpsertPartnerParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpsertPartnerRequest
+	var req companiesapi.UpsertPartnerRequest
 	if !httperr.DecodeClosed(w, r, &req, nil) {
 		return
 	}
@@ -174,7 +177,7 @@ func (h Handlers) UpsertPartner(w http.ResponseWriter, r *http.Request, id crmco
 }
 
 // GetPartner answers the partner row a company plays, if it plays one.
-func (h Handlers) GetPartner(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.GetPartnerParams) {
+func (h Handlers) GetPartner(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.GetPartnerParams) {
 	partner, err := h.store.GetPartner(r.Context(), pathID[ids.CompanyKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -183,7 +186,7 @@ func (h Handlers) GetPartner(w http.ResponseWriter, r *http.Request, id crmcontr
 	httperr.WriteJSON(w, http.StatusOK, partner)
 }
 
-func (h Handlers) ListPartners(w http.ResponseWriter, r *http.Request, params crmcontracts.ListPartnersParams) {
+func (h Handlers) ListPartners(w http.ResponseWriter, r *http.Request, params partnersapi.ListPartnersParams) {
 	in := ListPartnersInput{Limit: params.Limit, Sort: params.Sort, RelationshipStage: params.RelationshipStage}
 	switch {
 	case params.PartnerKind != nil:
@@ -210,7 +213,7 @@ func (h Handlers) ListPartners(w http.ResponseWriter, r *http.Request, params cr
 }
 
 // EndPartnerProgram retires a company's partner extension and keeps the company.
-func (h Handlers) EndPartnerProgram(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.EndPartnerProgramParams) {
+func (h Handlers) EndPartnerProgram(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.EndPartnerProgramParams) {
 	version, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return

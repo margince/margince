@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -25,8 +25,8 @@ type Completer interface {
 }
 
 const (
-	natureFact   = string(crmcontracts.CompanyBriefSentenceNatureFact)
-	citeActivity = string(crmcontracts.CompanyBriefEvidenceEntityTypeActivity)
+	natureFact   = string(commonapi.CompanyBriefSentenceNatureFact)
+	citeActivity = string(commonapi.CompanyBriefEvidenceEntityTypeActivity)
 )
 
 const lineSystem = `You write the one sentence a CRM shows under "How it stands" for one record, from a JSON list of its newest activities, newest first.

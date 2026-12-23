@@ -18,7 +18,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -53,10 +54,10 @@ const (
 	noteBody    = "the original text"
 )
 
-func loggedNote(ctx context.Context, t *testing.T, e *sendEnv) crmcontracts.Activity {
+func loggedNote(ctx context.Context, t *testing.T, e *sendEnv) commonapi.Activity {
 	t.Helper()
 	subject, body := noteSubject, noteBody
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "note", Subject: &subject, Body: &body, Source: "manual",
 	})
 	if err != nil {
@@ -156,7 +157,7 @@ func TestCompletingATaskRecordsTheStampTheRowReceived(t *testing.T) {
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	subject := "Send the deck"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "task", Subject: &subject, Source: "manual",
 	})
 	if err != nil {
@@ -197,7 +198,7 @@ func TestATranscriptPatchRecordsTheNormalizedBodyTheRowHolds(t *testing.T) {
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	raw, sourceSystem := "Anna: hello", "transcript"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "call", Body: &raw, SourceSystem: &sourceSystem, Source: "manual",
 	})
 	if err != nil {
@@ -314,13 +315,13 @@ func imageMembers(t *testing.T, image map[string]any) []string {
 
 // loggedMeeting is a meeting with nothing recorded about how it went, which is
 // every meeting until somebody says otherwise.
-func loggedMeeting(ctx context.Context, t *testing.T, e *sendEnv) (*Store, crmcontracts.Activity) {
+func loggedMeeting(ctx context.Context, t *testing.T, e *sendEnv) (*Store, commonapi.Activity) {
 	t.Helper()
 	subject := "Quarterly review"
 	occurred := time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
-	precision := crmcontracts.OccurredPrecisionOccurredPrecisionInstant
+	precision := commonapi.OccurredPrecisionOccurredPrecisionInstant
 	store := e.store(nil).WithClock(func() time.Time { return occurred.Add(time.Hour) })
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "meeting", Subject: &subject, Source: "manual", OccurredAt: &occurred, OccurredPrecision: &precision,
 	})
 	if err != nil {
@@ -348,7 +349,7 @@ func TestHowAMeetingWentCanBeRecordedAfterIt(t *testing.T) {
 		t.Fatalf("a freshly logged meeting already reports %v", *meeting.MeetingStatus)
 	}
 
-	held := string(crmcontracts.ActivityMeetingStatusHeld)
+	held := string(commonapi.ActivityMeetingStatusHeld)
 	out, err := store.UpdateActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(meeting.Id)),
 		UpdateActivityInput{MeetingStatus: &held})
 	if err != nil {
@@ -369,7 +370,7 @@ func TestRecordingAMeetingsOutcomeReachesTheAuditImages(t *testing.T) {
 	ctx := e.as(principal.RowScopeAll)
 	store, meeting := loggedMeeting(ctx, t, e)
 
-	noShow := string(crmcontracts.ActivityMeetingStatusNoShow)
+	noShow := string(commonapi.ActivityMeetingStatusNoShow)
 	if _, err := store.UpdateActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(meeting.Id)),
 		UpdateActivityInput{MeetingStatus: &noShow}); err != nil {
 		t.Fatalf("UpdateActivity: %v", err)
@@ -398,7 +399,7 @@ func TestOnlyAMeetingMayBeToldHowItWent(t *testing.T) {
 	ctx := e.as(principal.RowScopeAll)
 	note := loggedNote(ctx, t, e)
 
-	held := string(crmcontracts.ActivityMeetingStatusHeld)
+	held := string(commonapi.ActivityMeetingStatusHeld)
 	_, err := e.store(nil).UpdateActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(note.Id)),
 		UpdateActivityInput{MeetingStatus: &held})
 

@@ -19,7 +19,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/draftrules"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,10 +31,10 @@ import (
 
 // oneContactView answers the same 360 for every caller, so any difference in
 // what reaches the model comes from the door, not from the data.
-type oneContactView struct{ contact crmcontracts.Contact }
+type oneContactView struct{ contact commonapi.Contact }
 
-func (v oneContactView) AssembleScoped(context.Context, ids.ContactID, contact360.AssembleOptions) (crmcontracts.Contact360, error) {
-	return crmcontracts.Contact360{Contact: v.contact}, nil
+func (v oneContactView) AssembleScoped(context.Context, ids.ContactID, contact360.AssembleOptions) (contactsapi.Contact360, error) {
+	return contactsapi.Contact360{Contact: v.contact}, nil
 }
 
 // unansweredLane keeps every request and answers none, so the engine falls to
@@ -48,7 +50,7 @@ func TestDraftEmailBuildsTheRequestTheContactComposerBuilds(t *testing.T) {
 	contactID := ids.NewV7()
 	first, last := "Marta", "Kowalska"
 	address := openapi_types.Email("marta@example.test")
-	view := oneContactView{contact: crmcontracts.Contact{
+	view := oneContactView{contact: commonapi.Contact{
 		Id: openapi_types.UUID(contactID), FullName: "Marta Kowalska",
 		FirstName: &first, LastName: &last, PrimaryEmail: &address,
 	}}
@@ -146,7 +148,7 @@ func TestDraftEmailLinksNameOneRecipient(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a contact at a company: %v", err)
 	}
-	if message.recipient.ID != contact || message.recipient.Type != crmcontracts.MailDraftAnchorTypeContact || message.company != company {
+	if message.recipient.ID != contact || message.recipient.Type != activitiesapi.MailDraftAnchorTypeContact || message.company != company {
 		t.Errorf("a contact at a company read as %+v, want the contact as recipient and the company beside it", message)
 	}
 }
@@ -155,7 +157,7 @@ func TestDraftEmailGivesTheModelThePurposeRuleAndTheIntent(t *testing.T) {
 	contactID := ids.NewV7()
 	first, last := "Marta", "Kowalska"
 	address := openapi_types.Email("marta@example.test")
-	view := oneContactView{contact: crmcontracts.Contact{
+	view := oneContactView{contact: commonapi.Contact{
 		Id: openapi_types.UUID(contactID), FullName: "Marta Kowalska",
 		FirstName: &first, LastName: &last, PrimaryEmail: &address,
 	}}

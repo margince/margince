@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -236,7 +236,7 @@ func markBreach(ctx context.Context, tx pgx.Tx, b SLABreach, now time.Time) erro
 	if err != nil {
 		return fmt.Errorf("audit sla breach: %w", err)
 	}
-	payload := crmcontracts.PublicEventLeadSlaBreached{Deadline: b.Deadline}
+	payload := eventsapi.PublicEventLeadSlaBreached{Deadline: b.Deadline}
 	if b.Name != "" {
 		payload.LeadName = &b.Name
 	}
@@ -278,7 +278,7 @@ func markBreach(ctx context.Context, tx pgx.Tx, b SLABreach, now time.Time) erro
 
 // BreachReason names the lead and the deadline it missed. A breach without the
 // lead's name gives none, and the notice keeps its general body.
-func BreachReason(breach crmcontracts.PublicEventLeadSlaBreached) *systemtext.Component {
+func BreachReason(breach eventsapi.PublicEventLeadSlaBreached) *systemtext.Component {
 	if breach.LeadName == nil || *breach.LeadName == "" {
 		return nil
 	}

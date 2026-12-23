@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -32,8 +33,8 @@ var filingKinds = []string{linkEntityDeal, linkEntityProject, linkEntityLead}
 // recordedMeetingFrom admits records_meeting_id. It also keeps
 // meetingoutcome.RecordsMeetingSQL exact: a meeting transcript answering a task
 // must carry its own outcome.
-func recordedMeetingFrom(req crmcontracts.CreateActivityRequest, in *LogActivityInput) error {
-	meetingTranscript := req.Kind == crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting &&
+func recordedMeetingFrom(req activitiesapi.CreateActivityRequest, in *LogActivityInput) error {
+	meetingTranscript := req.Kind == activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting &&
 		req.SourceSystem != nil && *req.SourceSystem == transcriptSourceSystem
 	if req.RecordsMeetingId == nil {
 		if meetingTranscript && req.SourceActivityId != nil && req.MeetingStatus == nil {
@@ -66,32 +67,32 @@ func (in LogActivityInput) sourceActivity() *ids.UUID {
 // admitRecordedMeeting locks the meeting the transcript records and dates the
 // transcript at it. The lock holds until the outcome lands, so a second answer
 // to the same meeting waits and is then refused.
-func admitRecordedMeeting(ctx context.Context, tx pgx.Tx, in *LogActivityInput) (crmcontracts.Activity, error) {
+func admitRecordedMeeting(ctx context.Context, tx pgx.Tx, in *LogActivityInput) (commonapi.Activity, error) {
 	id := *in.recordsMeeting
 	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	writable, err := recordedMeetingWritable(ctx, tx, id, in.keepRecordedOutcome)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	in.recordedMeetingWritable = writable
 	meeting, err := readActivityContent(ctx, tx, id, storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	held := meeting.MeetingStatus != nil && *meeting.MeetingStatus == crmcontracts.ActivityMeetingStatusHeld && (meeting.SourceSystem == nil || *meeting.SourceSystem != transcriptSourceSystem)
-	if meeting.Kind != crmcontracts.ActivityKindMeeting || (!owesOutcome(meeting) && !held && !in.keepRecordedOutcome) {
-		return crmcontracts.Activity{}, &followUpFieldError{
+	held := meeting.MeetingStatus != nil && *meeting.MeetingStatus == commonapi.ActivityMeetingStatusHeld && (meeting.SourceSystem == nil || *meeting.SourceSystem != transcriptSourceSystem)
+	if meeting.Kind != commonapi.ActivityKindMeeting || (!owesOutcome(meeting) && !held && !in.keepRecordedOutcome) {
+		return commonapi.Activity{}, &followUpFieldError{
 			Field:   fieldRecordsMeetingID,
 			Message: "Choose a meeting that awaits its outcome or is marked held.",
 		}
 	}
 	if held && in.FollowUpTask != nil {
-		return crmcontracts.Activity{}, &followUpFieldError{Field: fieldFollowUpTask, Message: "This meeting is already held. Add the next step on the meeting instead."}
+		return commonapi.Activity{}, &followUpFieldError{Field: fieldFollowUpTask, Message: "This meeting is already held. Add the next step on the meeting instead."}
 	}
 	in.keepRecordedOutcome = in.keepRecordedOutcome || held
 	in.OccurredAt, in.OccurredPrecision, in.MeetingIntent = &meeting.OccurredAt, string(meeting.OccurredPrecision), nil
@@ -109,36 +110,36 @@ func admitRecordedMeeting(ctx context.Context, tx pgx.Tx, in *LogActivityInput) 
 }
 
 // owesOutcome is OpenMeetingStatusSQL for a meeting read into Go.
-func owesOutcome(meeting crmcontracts.Activity) bool {
-	open := meeting.MeetingStatus == nil || *meeting.MeetingStatus == crmcontracts.ActivityMeetingStatusBooked
+func owesOutcome(meeting commonapi.Activity) bool {
+	open := meeting.MeetingStatus == nil || *meeting.MeetingStatus == commonapi.ActivityMeetingStatusBooked
 	transcript := meeting.SourceSystem != nil && *meeting.SourceSystem == transcriptSourceSystem
-	return meeting.Kind == crmcontracts.ActivityKindMeeting && open && !transcript
+	return meeting.Kind == commonapi.ActivityKindMeeting && open && !transcript
 }
 
 // markRecordedMeetingHeld writes the outcome on the meeting and files it on
 // the records the transcript is filed on, for each kind it has none of. A
 // meeting already on a deal keeps that deal.
 func markRecordedMeetingHeld(
-	ctx context.Context, tx pgx.Tx, meeting, transcript crmcontracts.Activity, in LogActivityInput,
-) (crmcontracts.Activity, error) {
+	ctx context.Context, tx pgx.Tx, meeting, transcript commonapi.Activity, in LogActivityInput,
+) (commonapi.Activity, error) {
 	held := meetingoutcome.Held
 	id := ids.From[ids.ActivityKind](ids.UUID(meeting.Id))
 	marked, err := updateActivityInTx(ctx, tx, id, UpdateActivityInput{MeetingStatus: &held, recordedAt: in.recordedAt})
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	missing := slices.DeleteFunc(slices.Clone(filingKinds), func(kind string) bool {
 		return len(linksOfKinds(meeting, []string{kind})) > 0
 	})
 	for _, link := range projectLinksFirst(linksOfKinds(transcript, missing)) {
 		if _, err := RelinkActivityInTx(ctx, tx, id, RelinkActivityInput{EntityType: link.EntityType, EntityID: link.EntityID}); err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	return marked, nil
 }
 
-func linksOfKinds(activity crmcontracts.Activity, kinds []string) []ActivityLinkInput {
+func linksOfKinds(activity commonapi.Activity, kinds []string) []ActivityLinkInput {
 	var links []ActivityLinkInput
 	for _, link := range filedUnder(activity) {
 		if slices.Contains(kinds, link.EntityType) {

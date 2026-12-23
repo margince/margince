@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -51,21 +52,21 @@ const maxAudienceMembers = 200
 // theirs to change. The audience column, the member rows, the audit row and
 // the activity.updated event commit together; a row held under a retention
 // obligation is refused by the restriction guard (423).
-func (s *Store) SetAudience(ctx context.Context, id ids.ActivityID, in SetAudienceInput) (crmcontracts.Activity, error) {
+func (s *Store) SetAudience(ctx context.Context, id ids.ActivityID, in SetAudienceInput) (commonapi.Activity, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	if !crmcontracts.ActivityAudience(in.Audience).Valid() {
-		return crmcontracts.Activity{}, &InvalidAudienceError{Audience: in.Audience}
+	if !commonapi.ActivityAudience(in.Audience).Valid() {
+		return commonapi.Activity{}, &InvalidAudienceError{Audience: in.Audience}
 	}
 	members, err := audienceMembersFor(in)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var out crmcontracts.Activity
+	var out commonapi.Activity
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		held, err := lockActivityForWrite(ctx, tx, id.UUID)
 		if err != nil {
@@ -173,9 +174,9 @@ func recordAudienceChange(ctx context.Context, tx pgx.Tx, id ids.ActivityID, cur
 	if err != nil {
 		return err
 	}
-	changed := crmcontracts.PublicEventActivityChangedFieldsAudience(audience)
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Audience: &changed},
+	changed := eventsapi.PublicEventActivityChangedFieldsAudience(audience)
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Audience: &changed},
 	})
 }
 
@@ -242,7 +243,7 @@ func audienceImage(audience, reason string, members []string) map[string]any {
 // audienceMembersFor validates the member set: read only for `selected`,
 // bounded, and every subject type a word the table admits.
 func audienceMembersFor(in SetAudienceInput) ([]AudienceMember, error) {
-	if in.Audience != string(crmcontracts.ActivityAudienceSelected) {
+	if in.Audience != string(commonapi.ActivityAudienceSelected) {
 		return nil, nil
 	}
 	if len(in.Members) > maxAudienceMembers {
@@ -341,18 +342,18 @@ func replaceAudienceMembers(ctx context.Context, tx pgx.Tx, id ids.ActivityID, m
 // reply to it, transcribe it, send on its thread: the audience gate runs as a
 // probe first, so a limited conversation answers ErrNotFound rather than a
 // row with its text blanked.
-func readActivityContent(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error) {
+func readActivityContent(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error) {
 	if err := auth.EnsureActivityContentVisible(ctx, tx, id.UUID); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return readActivity(ctx, tx, id, archived)
 }
 
 // readActivityContentAt is readActivityContent judging awaiting_outcome at asOf.
 // It probes itself because gates/restrictedreaders_test.go credits a probe one call deep.
-func readActivityContentAt(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter, asOf time.Time) (crmcontracts.Activity, error) {
+func readActivityContentAt(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter, asOf time.Time) (commonapi.Activity, error) {
 	if err := auth.EnsureActivityContentVisible(ctx, tx, id.UUID); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return readActivityAt(ctx, tx, id, archived, asOf)
 }
@@ -361,11 +362,11 @@ func readActivityContentAt(ctx context.Context, tx pgx.Tx, id ids.ActivityID, ar
 // draft a reply, quote the thread — rather than show the row: a limited
 // conversation the caller may discover answers ErrNotFound here, never a row
 // with its text blanked that a model would then write a reply to.
-func (s *Store) GetActivityContent(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error) {
+func (s *Store) GetActivityContent(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var out crmcontracts.Activity
+	var out commonapi.Activity
 	err := s.tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = readActivityContentAt(ctx, tx, id, archived, s.now())
 		return err
@@ -377,9 +378,9 @@ func (s *Store) GetActivityContent(ctx context.Context, id ids.ActivityID, archi
 }
 
 // ReadActivityContentTx keeps evidence reads inside the decision's transaction.
-func ReadActivityContentTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error) {
+func ReadActivityContentTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return readActivityContent(ctx, tx, id, archived)
 }

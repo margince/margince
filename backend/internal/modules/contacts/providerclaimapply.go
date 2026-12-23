@@ -30,7 +30,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -193,7 +193,7 @@ func auditApplied(ctx context.Context, tx pgx.Tx, subject, run ids.UUID, provide
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, subject,
-		crmcontracts.PublicEventContactUpdated{ChangedFields: after})
+		eventsapi.PublicEventContactUpdated{ChangedFields: after})
 }
 
 // connectorCapturedBy is who a bought value is attributed to. One spelling,

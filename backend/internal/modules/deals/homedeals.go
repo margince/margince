@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -50,18 +50,18 @@ func (d HomeDeal) PastForecast(now time.Time, ownerZone *time.Location) bool {
 }
 
 // ReaderRole keeps the assessment and the deal row on the same ownership rules.
-func (d HomeDeal) ReaderRole(reader ids.UUID) crmcontracts.HomeDealRowReaderRole {
+func (d HomeDeal) ReaderRole(reader ids.UUID) commonapi.HomeDealRowReaderRole {
 	owner := d.OwnerID != nil && *d.OwnerID == reader
 	accountOwner := d.CompanyOwnerID != nil && *d.CompanyOwnerID == reader
 	switch {
 	case owner && accountOwner:
-		return crmcontracts.HomeDealRowReaderRoleBoth
+		return commonapi.HomeDealRowReaderRoleBoth
 	case owner:
-		return crmcontracts.HomeDealRowReaderRoleDealOwner
+		return commonapi.HomeDealRowReaderRoleDealOwner
 	case accountOwner:
-		return crmcontracts.HomeDealRowReaderRoleAccountOwner
+		return commonapi.HomeDealRowReaderRoleAccountOwner
 	}
-	return crmcontracts.HomeDealRowReaderRoleViewer
+	return commonapi.HomeDealRowReaderRoleViewer
 }
 
 // HomeDealsTx lists every open deal where the reader owns the deal or the

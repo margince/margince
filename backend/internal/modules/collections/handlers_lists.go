@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	listsapi "github.com/margince/margince/backend/internal/contracts/lists"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -33,7 +34,7 @@ func (h Handlers) listsOff(w http.ResponseWriter, r *http.Request) bool {
 }
 
 // ListLists serves GET /lists: the lists the caller may find.
-func (h Handlers) ListLists(w http.ResponseWriter, r *http.Request, params crmcontracts.ListListsParams) {
+func (h Handlers) ListLists(w http.ResponseWriter, r *http.Request, params listsapi.ListListsParams) {
 	if h.listsOff(w, r) {
 		return
 	}
@@ -63,7 +64,7 @@ func (h Handlers) CreateList(w http.ResponseWriter, r *http.Request) {
 	if h.listsOff(w, r) {
 		return
 	}
-	var req crmcontracts.CreateListRequest
+	var req listsapi.CreateListRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -85,7 +86,7 @@ func (h Handlers) CreateList(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetList serves GET /lists/{id}.
-func (h Handlers) GetList(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetList(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.listsOff(w, r) {
 		return
 	}
@@ -94,11 +95,11 @@ func (h Handlers) GetList(w http.ResponseWriter, r *http.Request, id crmcontract
 }
 
 // UpdateList serves PATCH /lists/{id}.
-func (h Handlers) UpdateList(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) UpdateList(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.listsOff(w, r) {
 		return
 	}
-	var req crmcontracts.UpdateListRequest
+	var req listsapi.UpdateListRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -129,7 +130,7 @@ func (h Handlers) UpdateList(w http.ResponseWriter, r *http.Request, id crmcontr
 }
 
 // ArchiveList serves DELETE /lists/{id}.
-func (h Handlers) ArchiveList(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ArchiveList(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.listsOff(w, r) {
 		return
 	}
@@ -138,7 +139,7 @@ func (h Handlers) ArchiveList(w http.ResponseWriter, r *http.Request, id crmcont
 }
 
 // RestoreList serves POST /lists/{id}/restore.
-func (h Handlers) RestoreList(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RestoreList(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.listsOff(w, r) {
 		return
 	}
@@ -147,7 +148,7 @@ func (h Handlers) RestoreList(w http.ResponseWriter, r *http.Request, id crmcont
 }
 
 // ListListMembers serves GET /lists/{id}/members.
-func (h Handlers) ListListMembers(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListListMembersParams) {
+func (h Handlers) ListListMembers(w http.ResponseWriter, r *http.Request, id commonapi.Id, params listsapi.ListListMembersParams) {
 	if h.listsOff(w, r) {
 		return
 	}
@@ -168,15 +169,15 @@ func (h Handlers) GetRecordLists(w http.ResponseWriter, r *http.Request, entityT
 		return
 	}
 	found, err := h.store.RecordListsFor(r.Context(), entityType, ids.UUID(entityID))
-	respond(w, r, http.StatusOK, crmcontracts.RecordListsResponse{Data: found.Lists, Truncated: found.Truncated}, err)
+	respond(w, r, http.StatusOK, listsapi.RecordListsResponse{Data: found.Lists, Truncated: found.Truncated}, err)
 }
 
 // AddListMember serves POST /lists/{id}/members.
-func (h Handlers) AddListMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) AddListMember(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.listsOff(w, r) {
 		return
 	}
-	var req crmcontracts.ListMemberChangeRequest
+	var req listsapi.ListMemberChangeRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -185,24 +186,24 @@ func (h Handlers) AddListMember(w http.ResponseWriter, r *http.Request, id crmco
 }
 
 // RemoveListMember serves POST /lists/{id}/members/remove.
-func (h Handlers) RemoveListMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RemoveListMember(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.listsOff(w, r) {
 		return
 	}
-	var req crmcontracts.ListMemberChangeRequest
+	var req listsapi.ListMemberChangeRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
 	removed, err := h.store.RemoveMember(r.Context(), pathID[ids.ListKind](id), memberChange(req))
-	respond(w, r, http.StatusOK, crmcontracts.RemovalUndo{AuditId: openapi_types.UUID(removed)}, err)
+	respond(w, r, http.StatusOK, commonapi.RemovalUndo{AuditId: openapi_types.UUID(removed)}, err)
 }
 
 // RestoreListMember serves POST /lists/{id}/members/restore.
-func (h Handlers) RestoreListMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RestoreListMember(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.listsOff(w, r) {
 		return
 	}
-	var req crmcontracts.RemovalUndo
+	var req commonapi.RemovalUndo
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -211,7 +212,7 @@ func (h Handlers) RestoreListMember(w http.ResponseWriter, r *http.Request, id c
 }
 
 // ExplainListMember serves GET /lists/{id}/members/{recordId}/why.
-func (h Handlers) ExplainListMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, recordID openapi_types.UUID) {
+func (h Handlers) ExplainListMember(w http.ResponseWriter, r *http.Request, id commonapi.Id, recordID openapi_types.UUID) {
 	if h.listsOff(w, r) {
 		return
 	}
@@ -220,7 +221,7 @@ func (h Handlers) ExplainListMember(w http.ResponseWriter, r *http.Request, id c
 }
 
 // ListListHistory serves GET /lists/{id}/history.
-func (h Handlers) ListListHistory(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListListHistoryParams) {
+func (h Handlers) ListListHistory(w http.ResponseWriter, r *http.Request, id commonapi.Id, params listsapi.ListListHistoryParams) {
 	if h.listsOff(w, r) {
 		return
 	}
@@ -230,7 +231,7 @@ func (h Handlers) ListListHistory(w http.ResponseWriter, r *http.Request, id crm
 }
 
 // VisitList serves POST /lists/{id}/visit.
-func (h Handlers) VisitList(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) VisitList(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.listsOff(w, r) {
 		return
 	}
@@ -241,13 +242,13 @@ func (h Handlers) VisitList(w http.ResponseWriter, r *http.Request, id crmcontra
 // memberChange is a wire membership change as the membership writer takes it. The
 // entity_id is polymorphic, so it stays an untyped id; the store checks it
 // against the list's own record type and the reader's row scope.
-func memberChange(req crmcontracts.ListMemberChangeRequest) MemberChange {
+func memberChange(req listsapi.ListMemberChangeRequest) MemberChange {
 	return MemberChange{
 		EntityType: string(req.EntityType), EntityID: ids.UUID(req.EntityId), Note: req.Note, Reason: ReasonChosen,
 	}
 }
 
-func pageParams(limit *crmcontracts.Limit, cursor *crmcontracts.Cursor) (int, string) {
+func pageParams(limit *commonapi.Limit, cursor *commonapi.Cursor) (int, string) {
 	l, c := 0, ""
 	if limit != nil {
 		l = *limit

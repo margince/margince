@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/managermove"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -118,7 +118,7 @@ func openRow(deal ids.UUID, base int64, signals ...forecasting.Signal) forecasti
 	}
 }
 
-func (f managerMoveFixture) move(ctx context.Context, t *testing.T, deal ids.UUID) *crmcontracts.DealStatusCardMove {
+func (f managerMoveFixture) move(ctx context.Context, t *testing.T, deal ids.UUID) *dealsapi.DealStatusCardMove {
 	t.Helper()
 	moves, err := f.svc.CurrentMoves(ctx, []ids.UUID{deal})
 	if err != nil {

@@ -17,10 +17,10 @@ import (
 	"strconv"
 	"strings"
 
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 
 	"github.com/margince/margince/backend/internal/compose/readerlocale"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -40,7 +40,7 @@ func bookingPreviewSlug(path string) (string, bool) {
 
 // GetPublicBookingPreview renders the card. The booking edge has already
 // resolved the slug and bound the public booking principal.
-func (s Server) GetPublicBookingPreview(w http.ResponseWriter, r *http.Request, hostSlug string, params crmcontracts.GetPublicBookingPreviewParams) {
+func (s Server) GetPublicBookingPreview(w http.ResponseWriter, r *http.Request, hostSlug string, params publicapi.GetPublicBookingPreviewParams) {
 	preview, err := s.PublicBookingPreview(systemtext.WithLocale(r.Context(), readerlocale.Anonymous(r)), hostSlug)
 	if err != nil {
 		s.writeBookingPreviewUnavailable(w, r, hostSlug, err)

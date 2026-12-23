@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -188,7 +188,7 @@ func TestTheDealListWithholdsTheSameReferencesAsTheGet(t *testing.T) {
 // assertMaskNames checks masked_fields carries exactly the given names: a null
 // a reader cannot distinguish from an empty field is the half-fix this whole
 // seam exists to avoid.
-func assertMaskNames(t *testing.T, d crmcontracts.Deal, want ...string) {
+func assertMaskNames(t *testing.T, d commonapi.Deal, want ...string) {
 	t.Helper()
 	if d.MaskedFields == nil {
 		if len(want) > 0 {
@@ -239,19 +239,19 @@ func TestEveryDealMutationResponseWithholdsTheSameReferences(t *testing.T) {
 	wonWithout := "imported"
 	cases := []struct {
 		name string
-		call func() (crmcontracts.Deal, error)
+		call func() (commonapi.Deal, error)
 	}{
-		{"a patch that changes nothing still echoes the row", func() (crmcontracts.Deal, error) {
+		{"a patch that changes nothing still echoes the row", func() (commonapi.Deal, error) {
 			return e.Deals.UpdateDeal(rep, fx.hiddenRefs, deals.UpdateDealInput{})
 		}},
-		{"a patch that changes something", func() (crmcontracts.Deal, error) {
+		{"a patch that changes something", func() (commonapi.Deal, error) {
 			return e.Deals.UpdateDeal(rep, fx.hiddenRefs, deals.UpdateDealInput{Name: &renamed})
 		}},
-		{"advancing the deal", func() (crmcontracts.Deal, error) {
+		{"advancing the deal", func() (commonapi.Deal, error) {
 			advanced, err := e.Deals.AdvanceDeal(rep, fx.hiddenRefs, deals.AdvanceDealInput{ToStageID: fx.wonStage, WonWithoutContractReason: &wonWithout})
 			return advanced.Deal, err
 		}},
-		{"archiving the deal", func() (crmcontracts.Deal, error) {
+		{"archiving the deal", func() (commonapi.Deal, error) {
 			return e.Deals.ArchiveDeal(rep, fx.hiddenRefs, nil)
 		}},
 	}

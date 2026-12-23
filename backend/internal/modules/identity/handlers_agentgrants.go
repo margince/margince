@@ -26,7 +26,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	agentsapi "github.com/margince/margince/backend/internal/contracts/agents"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/agentgrant"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -132,7 +133,7 @@ func (h Handlers) ListMyAgentGrants(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, apperrors.ErrNotFound)
 		return
 	}
-	out := make([]crmcontracts.MyAgentGrant, 0, len(h.grantableAgents))
+	out := make([]agentsapi.MyAgentGrant, 0, len(h.grantableAgents))
 	// ONE transaction for every agent, not one each: these answers are shown
 	// together as the rep's standing posture, and read separately they can come
 	// from different moments — a revoke landing mid-list would render a page in
@@ -152,11 +153,11 @@ func (h Handlers) ListMyAgentGrants(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.MyAgentGrants{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, agentsapi.MyAgentGrants{Data: out})
 }
 
 // SetMyAgentGrant implements (PUT /me/agent-grants/{spec}): the rep answers.
-func (h Handlers) SetMyAgentGrant(w http.ResponseWriter, r *http.Request, spec crmcontracts.ScheduledAgentName) {
+func (h Handlers) SetMyAgentGrant(w http.ResponseWriter, r *http.Request, spec agentsapi.ScheduledAgentName) {
 	id, ok := identityFrom(r.Context())
 	if !ok {
 		httperr.Unauthorized(w, r, "a standing grant is answered by a signed-in human, not an agent")
@@ -171,12 +172,12 @@ func (h Handlers) SetMyAgentGrant(w http.ResponseWriter, r *http.Request, spec c
 			fmt.Sprintf("no scheduled agent is named %q", spec)))
 		return
 	}
-	var req crmcontracts.SetMyAgentGrantRequest
+	var req agentsapi.SetMyAgentGrantRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
 
-	if req.IfUnanswered != nil && *req.IfUnanswered && (spec != crmcontracts.ScheduledAgentNameHomeReview || !req.Granted) {
+	if req.IfUnanswered != nil && *req.IfUnanswered && (spec != agentsapi.ScheduledAgentNameHomeReview || !req.Granted) {
 		httperr.Write(w, r, httperr.Validation("if_unanswered", "unsupported_default", "only the read-only Home review has a default"))
 		return
 	}
@@ -205,7 +206,7 @@ func (h Handlers) SetMyAgentGrant(w http.ResponseWriter, r *http.Request, spec c
 // ending the credential would leave the agent able to act after the rep said
 // stop, which is the one outcome a withdrawal must not have.
 func (h Handlers) answerAgentGrant(
-	r *http.Request, id Identity, spec string, req crmcontracts.SetMyAgentGrantRequest,
+	r *http.Request, id Identity, spec string, req agentsapi.SetMyAgentGrantRequest,
 ) (agentgrant.Answer, bool, error) {
 	var answer agentgrant.Answer
 	var found bool
@@ -260,7 +261,7 @@ func issueStandingPassport(ctx context.Context, tx pgx.Tx, id Identity, decision
 		return ids.PassportID{}, fmt.Errorf("no scopes are declared for agent %q", decision.Spec)
 	}
 	label := overnightPassportLabel
-	if decision.Spec == string(crmcontracts.ScheduledAgentNameHomeReview) {
+	if decision.Spec == string(agentsapi.ScheduledAgentNameHomeReview) {
 		label = "Home review"
 	}
 	if decision.Defaulted {
@@ -281,10 +282,10 @@ func (h Handlers) grantable(spec string) bool {
 // renderAgentGrant renders one answer, including the one that has no row.
 //
 // Lapsed authority remains distinct from an explicit withdrawal.
-func renderAgentGrant(spec string, answer agentgrant.Answer, found bool) crmcontracts.MyAgentGrant {
-	out := crmcontracts.MyAgentGrant{
-		Spec:  crmcontracts.ScheduledAgentName(spec),
-		State: crmcontracts.MyAgentGrantStateNeverAsked,
+func renderAgentGrant(spec string, answer agentgrant.Answer, found bool) agentsapi.MyAgentGrant {
+	out := agentsapi.MyAgentGrant{
+		Spec:  agentsapi.ScheduledAgentName(spec),
+		State: agentsapi.MyAgentGrantStateNeverAsked,
 	}
 	if !found {
 		return out
@@ -299,24 +300,24 @@ func renderAgentGrant(spec string, answer agentgrant.Answer, found bool) crmcont
 	}
 	switch answer.State {
 	case agentgrant.StateGranted:
-		out.State = crmcontracts.MyAgentGrantStateGranted
+		out.State = agentsapi.MyAgentGrantStateGranted
 	case agentgrant.StateDeclined:
-		out.State = crmcontracts.MyAgentGrantStateDeclined
+		out.State = agentsapi.MyAgentGrantStateDeclined
 	default:
 		// A state this build cannot spell is not rendered as an answer the rep
 		// gave. Reporting it as never_asked asks them again, which is wrong but
 		// recoverable; reporting it as granted would run an agent overnight on
 		// the strength of a row nothing here wrote.
-		out.State = crmcontracts.MyAgentGrantStateNeverAsked
+		out.State = agentsapi.MyAgentGrantStateNeverAsked
 	}
 	return out
 }
 
 func (h Handlers) homeDefaultAvailable(ctx context.Context, id Identity) bool {
-	spec := string(crmcontracts.ScheduledAgentNameHomeReview)
+	spec := string(agentsapi.ScheduledAgentNameHomeReview)
 	scopes, known := scopesForAgent(spec)
 	return h.agentGrants != nil && h.grantable(spec) && known && slices.Equal(scopes, []string{"read"}) &&
-		h.coreFeatures.Enabled(crmcontracts.CoreFeatureHome) && principal.SeatType(id.SeatType).CanMutate() &&
+		h.coreFeatures.Enabled(identityapi.CoreFeatureHome) && principal.SeatType(id.SeatType).CanMutate() &&
 		id.RecentlyProved && !id.MustChangePassword && !id.MustEnrolMFA && auth.RequireHuman(ctx) == nil &&
 		(auth.Allows(ctx, "activity", principal.ActionRead) || auth.Allows(ctx, "deal", principal.ActionRead) || auth.Allows(ctx, "lead", principal.ActionRead))
 }

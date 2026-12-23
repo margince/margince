@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -48,15 +49,15 @@ type Notice struct {
 	booking        ids.UUID
 	canOpenBooking bool
 	SystemText     *systemtext.Message
-	SystemDisplay  *crmcontracts.SystemDisplay
+	SystemDisplay  *commonapi.SystemDisplay
 	ApprovalID     *ids.ApprovalID
-	Origin         *crmcontracts.NoticeOrigin
+	Origin         *commonapi.NoticeOrigin
 	ID             ids.UUID
 	Kind           string
 	Subject        string
 	// SubjectParts is Subject taken apart, on an approval notice whose summary
 	// lists field values. Nil on any other notice, and on one written before.
-	SubjectParts *crmcontracts.ApprovalSummaryParts
+	SubjectParts *commonapi.ApprovalSummaryParts
 	Body         string
 	Target       Target
 	CreatedAt    time.Time
@@ -68,13 +69,13 @@ type Notice struct {
 // subject as the body.
 type NewNotice struct {
 	SystemText *systemtext.Message
-	Origin     *crmcontracts.NoticeOrigin
+	Origin     *commonapi.NoticeOrigin
 	Recipient  ids.UserID
 	Kind       string
 	Subject    string
 	// SubjectParts is Subject taken apart, when it is an approval's summary of
 	// a sentence and field values. The bell shows the values as a list.
-	SubjectParts *crmcontracts.ApprovalSummaryParts
+	SubjectParts *commonapi.ApprovalSummaryParts
 	Body         string
 	// DedupeKey is the caller's natural key for the EVENT this notice is
 	// about. A second Create carrying the same key for the same recipient
@@ -255,7 +256,7 @@ func (s *Store) insertNoticeTx(ctx context.Context, tx pgx.Tx, in NewNotice, evi
 		return Notice{}, false, err
 	}
 	recipientID := in.Recipient.UUID
-	if err := storekit.EmitEvent(ctx, tx, auditID, recipientID, crmcontracts.PublicEventNoticeCreated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, recipientID, eventsapi.PublicEventNoticeCreated{
 		NoticeId:        openapi_types.UUID(id),
 		RecipientUserId: openapi_types.UUID(recipientID),
 		Kind:            in.Kind,
@@ -425,7 +426,7 @@ func (s *Store) MarkRead(ctx context.Context, id ids.UUID) error {
 		// The event's subject is the RECIPIENT, like the created event's:
 		// the self-only delivery rule compares the subscription owner to the
 		// entity, and the notice's lifecycle is that one contact's to hear.
-		return storekit.EmitEvent(ctx, tx, auditID, seat, crmcontracts.PublicEventNoticeRead{
+		return storekit.EmitEvent(ctx, tx, auditID, seat, eventsapi.PublicEventNoticeRead{
 			NoticeId: openapi_types.UUID(id),
 		})
 	})

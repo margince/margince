@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -159,7 +159,7 @@ func (a *Announcer) notify(ctx context.Context, post websitePost, recipient ids.
 }
 
 // notice words the post for one colleague: as theirs, or as theirs to claim.
-func (p websitePost) notice(recipient ids.UUID, sent *crmcontracts.WebFormSubmission) notices.NewNotice {
+func (p websitePost) notice(recipient ids.UUID, sent *commonapi.WebFormSubmission) notices.NewNotice {
 	contactName, company := "", ""
 	if sent.FullName != nil {
 		contactName = *sent.FullName

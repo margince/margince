@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -23,7 +23,7 @@ func answerRetired(w http.ResponseWriter, r *http.Request) {
 	httperr.Write(w, r, errRouteRetired)
 }
 
-func (Server) RevertStageProgression(w http.ResponseWriter, r *http.Request, _ crmcontracts.Id, _ openapi_types.UUID) {
+func (Server) RevertStageProgression(w http.ResponseWriter, r *http.Request, _ commonapi.Id, _ openapi_types.UUID) {
 	answerRetired(w, r)
 }
 
@@ -31,15 +31,15 @@ func (Server) GetStageAutomationReport(w http.ResponseWriter, r *http.Request) {
 	answerRetired(w, r)
 }
 
-func (Server) ListTransitionPolicies(w http.ResponseWriter, r *http.Request, _ crmcontracts.Id) {
+func (Server) ListTransitionPolicies(w http.ResponseWriter, r *http.Request, _ commonapi.Id) {
 	answerRetired(w, r)
 }
 
-func (Server) SetTransitionPolicy(w http.ResponseWriter, r *http.Request, _ crmcontracts.Id) {
+func (Server) SetTransitionPolicy(w http.ResponseWriter, r *http.Request, _ commonapi.Id) {
 	answerRetired(w, r)
 }
 
-func (Server) ResumeTransitionPolicy(w http.ResponseWriter, r *http.Request, _ crmcontracts.Id) {
+func (Server) ResumeTransitionPolicy(w http.ResponseWriter, r *http.Request, _ commonapi.Id) {
 	answerRetired(w, r)
 }
 
@@ -59,7 +59,7 @@ func (Server) CloseLostInputCheck(w http.ResponseWriter, r *http.Request, _ open
 	answerRetired(w, r)
 }
 
-func (Server) GetDealViability(w http.ResponseWriter, r *http.Request, _ crmcontracts.Id) {
+func (Server) GetDealViability(w http.ResponseWriter, r *http.Request, _ commonapi.Id) {
 	answerRetired(w, r)
 }
 

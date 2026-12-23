@@ -23,7 +23,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -32,10 +33,10 @@ func TestDealStageChangedEmitsTypedPayload(t *testing.T) {
 	toStage := ids.From[ids.StageKind](ids.NewV7())
 	amount := int64(250000)
 	currency := "EUR"
-	current := crmcontracts.Deal{
+	current := commonapi.Deal{
 		Name:        "Acme Expansion",
 		StageId:     &fromStage,
-		Status:      crmcontracts.DealStatus(DealOpen),
+		Status:      commonapi.DealStatus(DealOpen),
 		AmountMinor: &amount,
 		Currency:    &currency,
 	}
@@ -83,7 +84,7 @@ func TestDealStageChangedEmitsTypedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventDealStageChanged
+	var decoded eventsapi.PublicEventDealStageChanged
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -100,7 +101,7 @@ func TestDealStageChangedEmitsTypedPayload(t *testing.T) {
 // subscriber). A future rename of this schema field must break THIS test,
 // not silently stop the automation trigger from matching.
 func TestDealStageChangedToStatusJSONTagIsStable(t *testing.T) {
-	payload := crmcontracts.PublicEventDealStageChanged{
+	payload := eventsapi.PublicEventDealStageChanged{
 		ToStageId:      openapi_types.UUID(ids.NewV7()),
 		FromStatus:     "open",
 		ToStatus:       "lost",

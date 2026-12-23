@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -253,7 +253,7 @@ func (s *Store) writeCallTx(
 		if err != nil {
 			return err
 		}
-		event := crmcontracts.PublicEventForecastCreated{
+		event := eventsapi.PublicEventForecastCreated{
 			CallId:       openapi_types.UUID(out.ID),
 			AuthorUserId: openapi_types.UUID(author),
 			PeriodStart:  openapi_types.Date{Time: out.PeriodStart},

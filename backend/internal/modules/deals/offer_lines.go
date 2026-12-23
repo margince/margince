@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -155,11 +155,11 @@ func nextOfferLinePosition(ctx context.Context, tx pgx.Tx, offerID ids.OfferID) 
 	return next, nil
 }
 
-func (s *Store) AddOfferLineItem(ctx context.Context, offerID ids.OfferID, in OfferLineInputRow) (crmcontracts.Offer, error) {
+func (s *Store) AddOfferLineItem(ctx context.Context, offerID ids.OfferID, in OfferLineInputRow) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		current, _, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
 		if err != nil {
@@ -224,18 +224,18 @@ type UpdateOfferLineInput struct {
 
 // note: lineID is an offer_line_item row id; it has no first-class
 // entity kind (LineItemKind), so it stays an untyped ids.UUID.
-func (s *Store) UpdateOfferLineItem(ctx context.Context, offerID ids.OfferID, lineID ids.UUID, in UpdateOfferLineInput) (crmcontracts.Offer, error) {
+func (s *Store) UpdateOfferLineItem(ctx context.Context, offerID ids.OfferID, lineID ids.UUID, in UpdateOfferLineInput) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	in, err := requireLineWords(in)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	if err := checkLinePosition(in.Position); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		current, _, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
 		if err != nil {
@@ -393,11 +393,11 @@ func buildOfferLinePatch(lineID ids.UUID, in UpdateOfferLineInput, cur currentOf
 // contract does not expose proposal_state yet, so this is the store seam
 // the future drafting surface confirms through. Accepting an already
 // accepted line is a no-op, because the desired end-state already holds.
-func (s *Store) AcceptOfferLineItem(ctx context.Context, offerID ids.OfferID, lineID ids.UUID) (crmcontracts.Offer, error) {
+func (s *Store) AcceptOfferLineItem(ctx context.Context, offerID ids.OfferID, lineID ids.UUID) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		current, _, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
 		if err != nil {
@@ -452,11 +452,11 @@ func (s *Store) AcceptOfferLineItem(ctx context.Context, offerID ids.OfferID, li
 }
 
 // RemoveOfferLineItem removes a draft's line and recomputes its totals.
-func (s *Store) RemoveOfferLineItem(ctx context.Context, offerID ids.OfferID, lineID ids.UUID) (crmcontracts.Offer, error) {
+func (s *Store) RemoveOfferLineItem(ctx context.Context, offerID ids.OfferID, lineID ids.UUID) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		current, _, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
 		if err != nil {

@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -31,9 +31,9 @@ func TestHeldMessagePreviewShowsFrozenContentAndRefusesAnUnknownPayload(t *testi
 	if !found {
 		t.Fatal("held message has no decision")
 	}
-	read := func() crmcontracts.ApprovalPreview {
+	read := func() commonapi.ApprovalPreview {
 		t.Helper()
-		var approval crmcontracts.Approval
+		var approval commonapi.Approval
 		if status := p.Call(t, http.MethodGet, "/v1/approvals/"+card.ID, nil, nil, &approval); status != http.StatusOK {
 			t.Fatalf("read held decision: %d", status)
 		}

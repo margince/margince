@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -200,7 +200,7 @@ func TestAClosedForeignDealCarriesTheRateItFroze(t *testing.T) {
 	if err != nil || len(listed) != 1 {
 		t.Fatalf("listing the deal: %d rows, %v", len(listed), err)
 	}
-	for surface, d := range map[string]crmcontracts.Deal{"read": read, "list": listed[0]} {
+	for surface, d := range map[string]commonapi.Deal{"read": read, "list": listed[0]} {
 		if d.FxRateToBase == nil || *d.FxRateToBase != "0.0060000000" {
 			t.Errorf("%s: fx_rate_to_base = %v, want the frozen 0.0060000000", surface, d.FxRateToBase)
 		}

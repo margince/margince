@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -380,11 +380,11 @@ func TestBulkAssignAnswersForEachLeadSeparately(t *testing.T) {
 	if len(outcomes) != 4 {
 		t.Fatalf("%d outcomes for 4 named leads: every row answers", len(outcomes))
 	}
-	want := []crmcontracts.AssignLeadOutcomeKind{
-		crmcontracts.AssignLeadOutcomeKindAssigned,
-		crmcontracts.AssignLeadOutcomeKindForbidden,
-		crmcontracts.AssignLeadOutcomeKindConflict,
-		crmcontracts.AssignLeadOutcomeKindAssigned,
+	want := []leadsapi.AssignLeadOutcomeKind{
+		leadsapi.AssignLeadOutcomeKindAssigned,
+		leadsapi.AssignLeadOutcomeKindForbidden,
+		leadsapi.AssignLeadOutcomeKindConflict,
+		leadsapi.AssignLeadOutcomeKindAssigned,
 	}
 	for i, got := range outcomes {
 		if got.Outcome != want[i] {
@@ -446,9 +446,9 @@ func TestBulkAssignHoldsTheSameRuleAsTheSingleWrite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a rep bulk-assigning to a teammate: %v", err)
 	}
-	want := map[ids.LeadID]crmcontracts.AssignLeadOutcomeKind{
-		ownerless: crmcontracts.AssignLeadOutcomeKindAssigned,
-		theirs:    crmcontracts.AssignLeadOutcomeKindForbidden,
+	want := map[ids.LeadID]leadsapi.AssignLeadOutcomeKind{
+		ownerless: leadsapi.AssignLeadOutcomeKindAssigned,
+		theirs:    leadsapi.AssignLeadOutcomeKindForbidden,
 	}
 	if len(outcomes) != len(want) {
 		t.Fatalf("%d outcomes for %d named leads: every row answers", len(outcomes), len(want))
@@ -479,9 +479,9 @@ func TestBulkAssignToNobodyReturnsTheLeadsToTheQueue(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a rep handing leads back to the queue: %v", err)
 	}
-	want := map[ids.LeadID]crmcontracts.AssignLeadOutcomeKind{
-		mine:   crmcontracts.AssignLeadOutcomeKindAssigned,
-		theirs: crmcontracts.AssignLeadOutcomeKindForbidden,
+	want := map[ids.LeadID]leadsapi.AssignLeadOutcomeKind{
+		mine:   leadsapi.AssignLeadOutcomeKindAssigned,
+		theirs: leadsapi.AssignLeadOutcomeKindForbidden,
 	}
 	for _, outcome := range outcomes {
 		if outcome.Outcome != want[outcome.LeadID] {
@@ -543,7 +543,7 @@ func TestAssigningALeadToItsCurrentOwnerWritesNothing(t *testing.T) {
 		t.Fatalf("bulk assignment to the current owner: %v", err)
 	}
 
-	if len(got) != 1 || got[0].Outcome != crmcontracts.AssignLeadOutcomeKindAssigned {
+	if len(got) != 1 || got[0].Outcome != leadsapi.AssignLeadOutcomeKindAssigned {
 		t.Fatalf("outcomes = %+v, want one assigned", got)
 	}
 	if got[0].Version == nil || *got[0].Version != *before.Version {

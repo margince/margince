@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -29,7 +29,7 @@ type CompanyReachColleague struct {
 	UserID      ids.UUID
 	DisplayName string
 	Connections int
-	Functions   []crmcontracts.LinkedInReachFunctionCount
+	Functions   []contactsapi.LinkedInReachFunctionCount
 }
 
 // CompanyReach answers the colleagues with reach into one account, highest

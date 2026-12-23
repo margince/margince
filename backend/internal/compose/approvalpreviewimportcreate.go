@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/importrecords"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
@@ -17,7 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (r approvalPreviewReader) importCreationDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, typed map[string]any, actor principal.Principal) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
+func (r approvalPreviewReader) importCreationDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, typed map[string]any, actor principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	fields := textFields(row.Fields)
 	source := writer.provenanceOf(row.ExternalID)
 	switch writer.object {
@@ -74,7 +74,7 @@ func (r approvalPreviewReader) importCreationDetails(ctx, execCtx context.Contex
 	}
 }
 
-func (r approvalPreviewReader) importActivityDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, typed map[string]any) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
+func (r approvalPreviewReader) importActivityDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, typed map[string]any) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	in, why := writer.activityBirthOf(row, typed)
 	if why.Code != "" {
 		return nil, nil, apperrors.ErrInvalidArgument
@@ -101,12 +101,12 @@ func (r approvalPreviewReader) importActivityDetails(ctx, execCtx context.Contex
 		if err != nil {
 			return nil, nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: link.EntityType + "_id", Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: link.EntityType + "_id", Value: value})
 	}
 	return details, []string{"create_activity_record"}, nil
 }
 
-func (r approvalPreviewReader) importDealDetails(ctx context.Context, writer *csvWriters, row migration.Row, typed map[string]any, actor principal.Principal) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
+func (r approvalPreviewReader) importDealDetails(ctx context.Context, writer *csvWriters, row migration.Row, typed map[string]any, actor principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	in, terminal := writer.dealBirthOf(row, typed)
 	plan, err := writer.deals.PreviewImportDealCreationForActor(ctx, in.Deal, actor, terminal)
 	if err != nil {
@@ -120,7 +120,7 @@ func (r approvalPreviewReader) importDealDetails(ctx context.Context, writer *cs
 	if terminal != nil {
 		fields := map[string]any{previewFieldClosedAt: terminal.ClosedAt, previewFieldLostReason: terminal.LostReason}
 		choice, problem := writer.dealStages.resolve(textFields(row.Fields)[dealTargetPipeline], textFields(row.Fields)[dealTargetStage])
-		if problem == nil && choice.semantic == crmcontracts.StageSemanticWon {
+		if problem == nil && choice.semantic == commonapi.StageSemanticWon {
 			fields["won_without_contract_reason"] = importedWinReason
 		}
 		closed, err := r.creationFieldDetails(ctx, "deal", fields)

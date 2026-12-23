@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -175,7 +175,7 @@ func TestAReminderMarginceCannotCheckSaysSoAndNamesOurReply(t *testing.T) {
 		t.Fatal(err)
 	}
 	check, found := checks[task]
-	if !found || check.State != crmcontracts.TaskRequestCheckStateTextNotChecked {
+	if !found || check.State != briefapi.TaskRequestCheckStateTextNotChecked {
 		t.Fatalf("request check = %+v, want text_not_checked", checks)
 	}
 	if check.OurLastReply == nil || ids.UUID(check.OurLastReply.ActivityId) != reply {
@@ -219,7 +219,7 @@ func TestOurLastReplyIsNeverACallAMeetingOrTheirMail(t *testing.T) {
 	task := ids.UUID(taken.Id)
 	markBodyRead(t, e, mail, "unverifiable")
 	at := requestInstant.Add(24 * time.Hour)
-	lastReply := func() *crmcontracts.TaskRequestCheckReply {
+	lastReply := func() *briefapi.TaskRequestCheckReply {
 		t.Helper()
 		checks, err := storeKnowing(e).UncheckableRequestReminders(e.asSeat(e.rep), []ids.UUID{task}, at)
 		if err != nil {

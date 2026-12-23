@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,7 +29,7 @@ type NewCompany struct {
 	ID                          ids.UUID
 	Ref, DisplayName, LegalName string
 	Domains                     []string
-	Address                     *crmcontracts.Address
+	Address                     *commonapi.Address
 }
 
 // NewContact is a contact as a batch row leaves it. EmployerDomains are the

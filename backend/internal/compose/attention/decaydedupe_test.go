@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -55,8 +55,8 @@ func waitingOnADealFor(contact ids.UUID) ranked {
 // dedupeInstant is the one moment every row here is classified against.
 var dedupeInstant = time.Date(2026, 8, 31, 9, 0, 0, 0, time.UTC)
 
-func sourcesOf(rows []ranked) []crmcontracts.WorklistItemSource {
-	out := make([]crmcontracts.WorklistItemSource, 0, len(rows))
+func sourcesOf(rows []ranked) []briefapi.WorklistItemSource {
+	out := make([]briefapi.WorklistItemSource, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, row.item.Source)
 	}

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -75,16 +75,16 @@ func (f *stageCohortFixture) deal(t *testing.T, owner ids.UUID, moves ...ids.UUI
 	return id
 }
 
-func (f *stageCohortFixture) evaluate(t *testing.T, service *reporting.Service, scope crmcontracts.ReportingScope, interval crmcontracts.ReportingWindow) crmcontracts.ReportingEvaluation {
+func (f *stageCohortFixture) evaluate(t *testing.T, service *reporting.Service, scope commonapi.ReportingScope, interval commonapi.ReportingWindow) commonapi.ReportingEvaluation {
 	t.Helper()
 	return f.evaluateAs(reportingActor(f.env), t, service, f.selection(scope, interval))
 }
 
-func (f *stageCohortFixture) selection(scope crmcontracts.ReportingScope, interval crmcontracts.ReportingWindow) crmcontracts.ReportingSelection {
-	return crmcontracts.ReportingSelection{Scope: scope, PipelineId: ptrUUID(f.env.pipeline), Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingStageConversion}, Blocks: []crmcontracts.ReportingBlockKind{reportingStageCohort}}
+func (f *stageCohortFixture) selection(scope commonapi.ReportingScope, interval commonapi.ReportingWindow) commonapi.ReportingSelection {
+	return commonapi.ReportingSelection{Scope: scope, PipelineId: ptrUUID(f.env.pipeline), Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingStageConversion}, Blocks: []commonapi.ReportingBlockKind{reportingStageCohort}}
 }
 
-func (f *stageCohortFixture) evaluateAs(reader context.Context, t *testing.T, service *reporting.Service, selection crmcontracts.ReportingSelection) crmcontracts.ReportingEvaluation {
+func (f *stageCohortFixture) evaluateAs(reader context.Context, t *testing.T, service *reporting.Service, selection commonapi.ReportingSelection) commonapi.ReportingEvaluation {
 	t.Helper()
 	result, err := service.Evaluate(reader, selection)
 	if err != nil {
@@ -101,7 +101,7 @@ type cohortRow struct {
 	entries      map[string]int64
 }
 
-func cohortRows(t *testing.T, result crmcontracts.ReportingEvaluation) map[string]cohortRow {
+func cohortRows(t *testing.T, result commonapi.ReportingEvaluation) map[string]cohortRow {
 	t.Helper()
 	if len(result.Charts) != 1 {
 		t.Fatalf("got %d charts, want the stage cohort alone", len(result.Charts))
@@ -157,11 +157,11 @@ func TestStageCohortReconcilesRegressionRepeatReopenSkipAndUnresolvedEntries(t *
 		WHERE deal_id=$1 AND to_stage_id=$2`, unknown.UUID, s1); err != nil {
 		t.Fatal(err)
 	}
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at.Add(time.Hour)}
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: f.at.Add(time.Hour)}
 	at := f.at.Add(2 * time.Hour)
 	service := newReportingService(f.env.Pool, func() time.Time { return at })
 
-	result := f.evaluate(t, service, crmcontracts.ReportingScope{Kind: "workspace"}, interval)
+	result := f.evaluate(t, service, commonapi.ReportingScope{Kind: "workspace"}, interval)
 	rows := cohortRows(t, result)
 
 	first := rows[s0.String()]
@@ -204,15 +204,15 @@ func TestStageCohortKeepsAMovesDirectionAfterTheStagesAreReordered(t *testing.T)
 	for range 5 {
 		f.deal(t, f.env.Rep1, s0, s1)
 	}
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at}
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: f.at}
 	at := f.at.Add(time.Hour)
 	service := newReportingService(f.env.Pool, func() time.Time { return at })
-	before := cohortRows(t, f.evaluate(t, service, crmcontracts.ReportingScope{Kind: "workspace"}, interval))[s0.String()]
+	before := cohortRows(t, f.evaluate(t, service, commonapi.ReportingScope{Kind: "workspace"}, interval))[s0.String()]
 
 	if _, err := f.store.ReorderStages(f.writer, ids.From[ids.PipelineKind](f.env.pipeline), []ids.UUID{s1, s0, s2, f.won, f.lost}, nil); err != nil {
 		t.Fatal(err)
 	}
-	after := cohortRows(t, f.evaluate(t, service, crmcontracts.ReportingScope{Kind: "workspace"}, interval))[s0.String()]
+	after := cohortRows(t, f.evaluate(t, service, commonapi.ReportingScope{Kind: "workspace"}, interval))[s0.String()]
 
 	if before.outcomes[cohortAdvanced] != 5 || after.outcomes[cohortAdvanced] != 5 || after.outcomes[cohortRegressed] != 0 {
 		t.Fatalf("before %+v, after reorder %+v: want 5 advanced both times", before.outcomes, after.outcomes)
@@ -231,12 +231,12 @@ func TestStageCohortCreditsTheOwnerAtEntryAfterAReassignment(t *testing.T) {
 	if _, err := f.store.UpdateDeal(f.writer, moved, deals.UpdateDealInput{OwnerID: &newOwner}); err != nil {
 		t.Fatal(err)
 	}
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at}
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: f.at}
 	at := f.at.Add(time.Hour)
 	service := newReportingService(f.env.Pool, func() time.Time { return at })
 
-	original := cohortRows(t, f.evaluate(t, service, crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}, interval))
-	current := cohortRows(t, f.evaluate(t, service, crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep3)}, interval))
+	original := cohortRows(t, f.evaluate(t, service, commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}, interval))
+	current := cohortRows(t, f.evaluate(t, service, commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep3)}, interval))
 
 	if original[s0.String()].outcomes[cohortAdvanced] != 1 || len(current) != 0 {
 		t.Fatalf("entry owner's cohort %+v, new owner's cohort %+v: want the entry with its first owner only", original, current)
@@ -265,7 +265,7 @@ func TestLeadCohortFollowsArrivalsToTheirOutcomeForTheOwnerTheyArrivedWith(t *te
 		}
 		return ids.From[ids.LeadKind](ids.UUID(created.Id))
 	}
-	promote := func(id ids.LeadID) crmcontracts.Contact {
+	promote := func(id ids.LeadID) commonapi.Contact {
 		contact, _, err := store.PromoteLead(ctx, id, contacts.PromoteLeadInput{Trigger: "human_qualify"})
 		if err != nil {
 			t.Fatal(err)
@@ -306,9 +306,9 @@ func TestLeadCohortFollowsArrivalsToTheirOutcomeForTheOwnerTheyArrivedWith(t *te
 
 	at := eventAt.Add(time.Minute)
 	service := newReportingService(e.Pool, func() time.Time { return at })
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: at}
-	evaluate := func(owner ids.UUID) crmcontracts.ReportingEvaluation {
-		selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(owner)}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingLeadCohortOutcomes}, Blocks: []crmcontracts.ReportingBlockKind{reportingLeadCohort}}
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: at}
+	evaluate := func(owner ids.UUID) commonapi.ReportingEvaluation {
+		selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(owner)}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingLeadCohortOutcomes}, Blocks: []commonapi.ReportingBlockKind{reportingLeadCohort}}
 		result, err := service.Evaluate(ctx, selection)
 		if err != nil {
 			t.Fatal(err)

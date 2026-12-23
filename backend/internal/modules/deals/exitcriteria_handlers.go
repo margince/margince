@@ -8,14 +8,16 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListStageExitCriteria answers what a stage requires before a deal leaves it.
-func (h Handlers) ListStageExitCriteria(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListStageExitCriteriaParams) {
+func (h Handlers) ListStageExitCriteria(w http.ResponseWriter, r *http.Request, id commonapi.Id, params pipelinesapi.ListStageExitCriteriaParams) {
 	archived := storekit.LiveOnly
 	if params.IncludeArchived != nil && *params.IncludeArchived {
 		archived = storekit.IncludeArchived
@@ -26,14 +28,14 @@ func (h Handlers) ListStageExitCriteria(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	if criteria == nil {
-		criteria = []crmcontracts.StageExitCriterion{}
+		criteria = []pipelinesapi.StageExitCriterion{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": criteria, "page": crmcontracts.PageInfo{}})
+	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": criteria, "page": commonapi.PageInfo{}})
 }
 
 // CreateStageExitCriterion adds a criterion to a live, non-terminal stage.
-func (h Handlers) CreateStageExitCriterion(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.CreateStageExitCriterionParams) {
-	var req crmcontracts.CreateStageExitCriterionRequest
+func (h Handlers) CreateStageExitCriterion(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ pipelinesapi.CreateStageExitCriterionParams) {
+	var req pipelinesapi.CreateStageExitCriterionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -48,7 +50,7 @@ func (h Handlers) CreateStageExitCriterion(w http.ResponseWriter, r *http.Reques
 
 // criterionInputOf tells an omitted key, which is minted, from an empty one,
 // which is refused like any other bad key.
-func criterionInputOf(stageID ids.StageID, req crmcontracts.CreateStageExitCriterionRequest) CreateCriterionInput {
+func criterionInputOf(stageID ids.StageID, req pipelinesapi.CreateStageExitCriterionRequest) CreateCriterionInput {
 	in := CreateCriterionInput{
 		StageID:  stageID,
 		MintKey:  req.Key == nil,
@@ -65,12 +67,12 @@ func criterionInputOf(stageID ids.StageID, req crmcontracts.CreateStageExitCrite
 
 // UpdateStageExitCriterion edits a criterion's label, kind, requiredness,
 // hint or position. The key is not editable.
-func (h Handlers) UpdateStageExitCriterion(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, criterionID openapi_types.UUID, _ crmcontracts.UpdateStageExitCriterionParams) {
+func (h Handlers) UpdateStageExitCriterion(w http.ResponseWriter, r *http.Request, id commonapi.Id, criterionID openapi_types.UUID, _ pipelinesapi.UpdateStageExitCriterionParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateStageExitCriterionRequest
+	var req pipelinesapi.UpdateStageExitCriterionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -105,7 +107,7 @@ func (h Handlers) UpdateStageExitCriterion(w http.ResponseWriter, r *http.Reques
 
 // ArchiveStageExitCriterion removes a criterion from its stage, keeping the
 // row so evidence recorded against it stays readable.
-func (h Handlers) ArchiveStageExitCriterion(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, criterionID openapi_types.UUID, _ crmcontracts.ArchiveStageExitCriterionParams) {
+func (h Handlers) ArchiveStageExitCriterion(w http.ResponseWriter, r *http.Request, id commonapi.Id, criterionID openapi_types.UUID, _ pipelinesapi.ArchiveStageExitCriterionParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -126,29 +128,29 @@ func criterionArg(u openapi_types.UUID) ids.ExitCriterionID {
 
 // ListStageEvidence answers what has been observed about this deal against
 // its stage's exit criteria.
-func (h Handlers) ListStageEvidence(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListStageEvidence(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	evidence, err := h.store.ListStageEvidence(r.Context(), pathID[ids.DealKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
 	if evidence == nil {
-		evidence = []crmcontracts.StageEvidence{}
+		evidence = []dealsapi.StageEvidence{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": evidence, "page": crmcontracts.PageInfo{}})
+	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": evidence, "page": commonapi.PageInfo{}})
 }
 
 // GetDealWinEvidence answers whether the deal has the signed agreement a win
 // rests on. A client asks it to put the question before the refusal.
-func (h Handlers) GetDealWinEvidence(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetDealWinEvidence(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	signed, gap, err := h.store.DealWinEvidence(r.Context(), pathID[ids.DealKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := crmcontracts.DealWinEvidence{HasSignedContract: signed}
+	out := dealsapi.DealWinEvidence{HasSignedContract: signed}
 	if gap != "" {
-		missing := crmcontracts.DealWinEvidenceMissing(gap)
+		missing := dealsapi.DealWinEvidenceMissing(gap)
 		out.Missing = &missing
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)

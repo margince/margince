@@ -12,7 +12,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -84,7 +85,7 @@ func NormalizeOptions(field string, in map[string]map[string]string, options []s
 
 // FromWire reads the contract's per-language object as a map. Nil reads as
 // no translations.
-func FromWire(in *crmcontracts.LabelTranslations) map[string]string {
+func FromWire(in *commonapi.LabelTranslations) map[string]string {
 	out := map[string]string{}
 	if in == nil {
 		return out
@@ -98,8 +99,8 @@ func FromWire(in *crmcontracts.LabelTranslations) map[string]string {
 }
 
 // ToWire writes a stored map in the contract's shape.
-func ToWire(in map[string]string) *crmcontracts.LabelTranslations {
-	out := crmcontracts.LabelTranslations{}
+func ToWire(in map[string]string) *commonapi.LabelTranslations {
+	out := commonapi.LabelTranslations{}
 	for lang, text := range in {
 		switch lang {
 		case "en":
@@ -114,7 +115,7 @@ func ToWire(in map[string]string) *crmcontracts.LabelTranslations {
 }
 
 // OptionsFromWire reads the contract's option map.
-func OptionsFromWire(in *crmcontracts.OptionTranslations) map[string]map[string]string {
+func OptionsFromWire(in *customfieldsapi.OptionTranslations) map[string]map[string]string {
 	out := map[string]map[string]string{}
 	if in == nil {
 		return out
@@ -126,8 +127,8 @@ func OptionsFromWire(in *crmcontracts.OptionTranslations) map[string]map[string]
 }
 
 // OptionsToWire writes a stored option map in the contract's shape.
-func OptionsToWire(in map[string]map[string]string) *crmcontracts.OptionTranslations {
-	out := crmcontracts.OptionTranslations{}
+func OptionsToWire(in map[string]map[string]string) *customfieldsapi.OptionTranslations {
+	out := customfieldsapi.OptionTranslations{}
 	for option, names := range in {
 		out[option] = *ToWire(names)
 	}

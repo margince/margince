@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/webread"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -64,16 +64,16 @@ func TestExtractReadsTheImpressumForLegalFacts(t *testing.T) {
 	}
 	// The Impressum wins the legal facts even at LOWER model confidence: the
 	// page that legally states a fact outranks a landing-page guess.
-	legal := byName[string(crmcontracts.ColdStartFieldFieldLegalName)]
+	legal := byName[string(commonapi.ColdStartFieldFieldLegalName)]
 	if legal.Value != "Acme Robotics GmbH" || legal.SourceURL != "https://acme.example/impressum" {
 		t.Fatalf("legal_name = %q from %s, want the Impressum's value", legal.Value, legal.SourceURL)
 	}
 	// A fact only the Impressum grounds arrives with the Impressum's URL.
-	if vat := byName[string(crmcontracts.ColdStartFieldFieldRegisterVat)]; vat.Value != "DE811234567" || vat.SourceURL != "https://acme.example/impressum" {
+	if vat := byName[string(commonapi.ColdStartFieldFieldRegisterVat)]; vat.Value != "DE811234567" || vat.SourceURL != "https://acme.example/impressum" {
 		t.Fatalf("register_vat = %q from %s, want the Impressum's value WITH its provenance", vat.Value, vat.SourceURL)
 	}
 	// A positioning fact stays the landing page's.
-	if icp := byName[string(crmcontracts.ColdStartFieldFieldIcp)]; icp.SourceURL != "https://acme.example" {
+	if icp := byName[string(commonapi.ColdStartFieldFieldIcp)]; icp.SourceURL != "https://acme.example" {
 		t.Fatalf("icp came from %s, want the landing page", icp.SourceURL)
 	}
 }
@@ -131,7 +131,7 @@ func TestExtractOffersDisplayNameToTheModel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(fields) != 1 || fields[0].Field != string(crmcontracts.ColdStartFieldFieldDisplayName) {
+	if len(fields) != 1 || fields[0].Field != string(commonapi.ColdStartFieldFieldDisplayName) {
 		t.Fatalf("fields = %+v, want the grounded display_name", fields)
 	}
 	if !strings.Contains(string(fake.Calls()[0].Payload), "display_name") {

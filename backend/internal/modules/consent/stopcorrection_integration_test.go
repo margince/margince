@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,7 +49,7 @@ func systemCtx(ws ids.UUID) context.Context {
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: "system"})
 }
 
-func onlyStop(t *testing.T, e *channelConsentEnv, ctx context.Context, contact ids.ContactID) crmcontracts.ContactStop {
+func onlyStop(t *testing.T, e *channelConsentEnv, ctx context.Context, contact ids.ContactID) complianceapi.ContactStop {
 	t.Helper()
 	stops, err := e.store.ListStops(ctx, contact)
 	if err != nil {
@@ -74,14 +74,14 @@ func TestAnAdminCorrectsAnObjectionAColleagueTyped(t *testing.T) {
 
 	asRep := onlyStop(t, e, rep, contact)
 	if asRep.MayLift || asRep.LiftBlockedBy == nil ||
-		*asRep.LiftBlockedBy != crmcontracts.ContactStopLiftBlockedBySubjectDecision {
+		*asRep.LiftBlockedBy != complianceapi.ContactStopLiftBlockedBySubjectDecision {
 		t.Errorf("the rep is offered %+v, want no lift and subject_decision", asRep)
 	}
 	asAdmin := onlyStop(t, e, e.ctx, contact)
 	if !asAdmin.MayLift || !asAdmin.Correction || asAdmin.LiftBlockedBy != nil {
 		t.Errorf("the admin is offered %+v, want a correction", asAdmin)
 	}
-	if asAdmin.Authority != crmcontracts.ContactStopAuthoritySubject || !asAdmin.RecordedByColleague ||
+	if asAdmin.Authority != complianceapi.ContactStopAuthoritySubject || !asAdmin.RecordedByColleague ||
 		asAdmin.RecordedByName == nil || *asAdmin.RecordedByName != "Rep" ||
 		asAdmin.Reason == nil || *asAdmin.Reason != "said no newsletters" {
 		t.Errorf("the stop reads %+v, want subject authority typed by Rep with its reason", asAdmin)
@@ -168,7 +168,7 @@ func TestNoSeatLiftsARestriction(t *testing.T) {
 	}
 	stop := onlyStop(t, e, e.ctx, e.contact)
 	if stop.MayLift || stop.LiftBlockedBy == nil ||
-		*stop.LiftBlockedBy != crmcontracts.ContactStopLiftBlockedByRestriction {
+		*stop.LiftBlockedBy != complianceapi.ContactStopLiftBlockedByRestriction {
 		t.Errorf("the admin is offered %+v, want the restriction refusal", stop)
 	}
 	err := e.store.Lift(e.ctx, LiftInput{ContactID: e.contact, SuppressionID: row, Reason: "over"})
@@ -201,7 +201,7 @@ func TestOnlyASeatTypedObjectionIsCorrectable(t *testing.T) {
 			}
 			stop := onlyStop(t, e, e.ctx, e.contact)
 			if stop.MayLift || stop.LiftBlockedBy == nil ||
-				*stop.LiftBlockedBy != crmcontracts.ContactStopLiftBlockedBySubjectDecision {
+				*stop.LiftBlockedBy != complianceapi.ContactStopLiftBlockedBySubjectDecision {
 				t.Errorf("the admin is offered %+v, want subject_decision", stop)
 			}
 			err := e.store.Lift(e.ctx, LiftInput{ContactID: e.contact, SuppressionID: row, Reason: "resume"})
@@ -314,7 +314,7 @@ func TestAReadOnlyAdminIsOfferedNoLift(t *testing.T) {
 	})
 	stop := onlyStop(t, e, readOnly, e.contact)
 	if stop.MayLift || stop.LiftBlockedBy == nil ||
-		*stop.LiftBlockedBy != crmcontracts.ContactStopLiftBlockedByPermission {
+		*stop.LiftBlockedBy != complianceapi.ContactStopLiftBlockedByPermission {
 		t.Errorf("a read-only admin is offered %+v, want no lift for want of permission", stop)
 	}
 	err := e.store.Lift(readOnly, LiftInput{ContactID: e.contact, SuppressionID: row, Reason: "mistake"})

@@ -19,7 +19,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -69,15 +71,15 @@ func cleanBody(body string) (string, error) {
 const commentLimit = 8000
 
 // OpenThread is the seller's side opening a thread.
-func (s *Store) OpenThread(ctx context.Context, roomID ids.DealRoomID, in OpenThreadInput) (crmcontracts.DealRoomThread, error) {
+func (s *Store) OpenThread(ctx context.Context, roomID ids.DealRoomID, in OpenThreadInput) (commonapi.DealRoomThread, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	userID, err := writingUser(ctx)
 	if err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
-	var out crmcontracts.DealRoomThread
+	var out commonapi.DealRoomThread
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		room, err := openRoomForContent(ctx, tx, roomID)
 		if err != nil {
@@ -102,21 +104,21 @@ func writingUser(ctx context.Context) (ids.UUID, error) {
 // openThreadTx inserts the thread and its first comment, and announces the
 // comment. A document thread is pinned to the version the room's manifest
 // currently names; a room-level thread has no document and no version.
-func openThreadTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, in OpenThreadInput, by threadAuthor) (crmcontracts.DealRoomThread, error) {
+func openThreadTx(ctx context.Context, tx pgx.Tx, room dealsapi.DealRoom, in OpenThreadInput, by threadAuthor) (commonapi.DealRoomThread, error) {
 	capturedBy, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	roomID := ids.From[ids.DealRoomKind](ids.UUID(room.Id))
 	var attachmentID *ids.UUID
 	if in.DocumentID != nil {
 		id, err := currentVersionOf(ctx, tx, roomID, *in.DocumentID)
 		if err != nil {
-			return crmcontracts.DealRoomThread{}, err
+			return commonapi.DealRoomThread{}, err
 		}
 		attachmentID = &id
 	} else if in.RequiredChange {
-		return crmcontracts.DealRoomThread{}, &fieldError{field: "required_change", code: "needs_document", msg: "only a thread on a document can require a change"}
+		return commonapi.DealRoomThread{}, &fieldError{field: "required_change", code: "needs_document", msg: "only a thread on a document can require a change"}
 	}
 	threadID := ids.NewV7()
 	// Conflict-first, because the alternative loses the race. A read-then-insert
@@ -134,7 +136,7 @@ func openThreadTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, in
 		 ON CONFLICT (room_id, request_id) WHERE request_id IS NOT NULL DO NOTHING`,
 		threadID, roomID, in.DocumentID, attachmentID, in.RequiredChange, by.participantID, by.userID, in.Source, capturedBy, in.RequestID)
 	if err != nil {
-		return crmcontracts.DealRoomThread{}, fmt.Errorf("insert deal room thread: %w", err)
+		return commonapi.DealRoomThread{}, fmt.Errorf("insert deal room thread: %w", err)
 	}
 	// Nothing written means a previous delivery of this attempt opened the thread.
 	// Returning here is what keeps the audit row and the first comment from
@@ -144,7 +146,7 @@ func openThreadTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, in
 	}
 	if _, err := storekit.Audit(ctx, tx, "create", threadObject, threadID, nil,
 		map[string]any{fieldRoomID: roomID.UUID, "document_id": in.DocumentID, "required_change": in.RequiredChange}); err != nil {
-		return crmcontracts.DealRoomThread{}, fmt.Errorf("audit deal room thread: %w", err)
+		return commonapi.DealRoomThread{}, fmt.Errorf("audit deal room thread: %w", err)
 	}
 	// NO key on the opening comment. The thread row above already carries this
 	// attempt's id and both writes are in one transaction, so the thread's own index
@@ -154,7 +156,7 @@ func openThreadTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, in
 	first := commentPlacement{threadID: threadID, documentID: in.DocumentID, opensThread: true, requiredChange: in.RequiredChange}
 	// Carries no key, so its insert cannot be the one that does nothing.
 	if err := postCommentTx(ctx, tx, room, first, in.Body, in.Source, by); err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	return readThread(ctx, tx, roomID, threadID)
 }
@@ -167,12 +169,12 @@ func openThreadTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, in
 // means, this would miss the row the insert was refused for.
 func threadOfRequest(
 	ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, requestID *ids.UUID,
-) (crmcontracts.DealRoomThread, error) {
+) (commonapi.DealRoomThread, error) {
 	var threadID ids.UUID
 	if err := tx.QueryRow(ctx, `
 		SELECT id FROM deal_room_thread WHERE room_id = $1 AND request_id = $2`,
 		roomID, requestID).Scan(&threadID); err != nil {
-		return crmcontracts.DealRoomThread{}, fmt.Errorf("read the thread a replayed request opened: %w", err)
+		return commonapi.DealRoomThread{}, fmt.Errorf("read the thread a replayed request opened: %w", err)
 	}
 	return readThread(ctx, tx, roomID, threadID)
 }
@@ -208,7 +210,7 @@ type commentPlacement struct {
 
 // postCommentTx inserts one comment and announces it. The caller has settled
 // that the thread is open and the room live.
-func postCommentTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, at commentPlacement, body, source string, by threadAuthor) error {
+func postCommentTx(ctx context.Context, tx pgx.Tx, room dealsapi.DealRoom, at commentPlacement, body, source string, by threadAuthor) error {
 	capturedBy, err := storekit.CapturedBy(ctx)
 	if err != nil {
 		return err
@@ -252,7 +254,7 @@ func postCommentTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, a
 	if err != nil {
 		return err
 	}
-	posted := crmcontracts.PublicEventDealRoomCommentPosted{
+	posted := eventsapi.PublicEventDealRoomCommentPosted{
 		DealId:         room.DealId,
 		ThreadId:       openapi_types.UUID(at.threadID),
 		CommentId:      openapi_types.UUID(commentID),
@@ -329,7 +331,7 @@ var errThreadResolved = &stateError{
 }
 
 // replyTx appends to an open thread of the room.
-func replyTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, threadID ids.UUID, body, source string, by threadAuthor, requestID *ids.UUID) (crmcontracts.DealRoomThread, error) {
+func replyTx(ctx context.Context, tx pgx.Tx, room dealsapi.DealRoom, threadID ids.UUID, body, source string, by threadAuthor, requestID *ids.UUID) (commonapi.DealRoomThread, error) {
 	roomID := ids.From[ids.DealRoomKind](ids.UUID(room.Id))
 	// Before the state check, because a comment that is ALREADY STORED is not a new
 	// post and the thread's state cannot make it one. A buyer whose first delivery
@@ -343,14 +345,14 @@ func replyTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, threadI
 		return readThread(ctx, tx, roomID, threadID)
 	}
 	if _, err := storekit.LockRow(ctx, tx, threadObject, threadID, storekit.NoArchiveColumn); err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	current, err := readThread(ctx, tx, roomID, threadID)
 	if err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	if current.State != threadOpen {
-		return crmcontracts.DealRoomThread{}, errThreadResolved
+		return commonapi.DealRoomThread{}, errThreadResolved
 	}
 	var documentID *ids.UUID
 	if current.DocumentId != nil {
@@ -360,21 +362,21 @@ func replyTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, threadI
 	// A replay answers with the thread as it stands. Nothing further to do: the
 	// comment is already in it, from the delivery that got here first.
 	if err := postCommentTx(ctx, tx, room, commentPlacement{threadID: threadID, documentID: documentID, requestID: requestID}, body, source, by); err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	return readThread(ctx, tx, roomID, threadID)
 }
 
 // Reply is the seller's side answering in a thread.
-func (s *Store) Reply(ctx context.Context, roomID ids.DealRoomID, threadID ids.UUID, body, source string, requestID *ids.UUID) (crmcontracts.DealRoomThread, error) {
+func (s *Store) Reply(ctx context.Context, roomID ids.DealRoomID, threadID ids.UUID, body, source string, requestID *ids.UUID) (commonapi.DealRoomThread, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	userID, err := writingUser(ctx)
 	if err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
-	var out crmcontracts.DealRoomThread
+	var out commonapi.DealRoomThread
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		room, err := openRoomForContent(ctx, tx, roomID)
 		if err != nil {
@@ -389,18 +391,18 @@ func (s *Store) Reply(ctx context.Context, roomID ids.DealRoomID, threadID ids.U
 // ResolveThread closes a thread. Resolving a required-change thread unblocks
 // the buyer's confirmation, so the user or their agent stands behind it, never
 // automatic work. Already resolved answers the thread unchanged.
-func (s *Store) ResolveThread(ctx context.Context, roomID ids.DealRoomID, threadID ids.UUID) (crmcontracts.DealRoomThread, error) {
+func (s *Store) ResolveThread(ctx context.Context, roomID ids.DealRoomID, threadID ids.UUID) (commonapi.DealRoomThread, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	userID, err := writingUser(ctx)
 	if err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
-	var out crmcontracts.DealRoomThread
+	var out commonapi.DealRoomThread
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		room, err := openRoomForContent(ctx, tx, roomID)
 		if err != nil {
@@ -436,7 +438,7 @@ func (s *Store) ResolveThread(ctx context.Context, roomID ids.DealRoomID, thread
 		if err != nil {
 			return fmt.Errorf("audit deal room thread resolve: %w", err)
 		}
-		resolved := crmcontracts.PublicEventDealRoomThreadResolved{
+		resolved := eventsapi.PublicEventDealRoomThreadResolved{
 			DealId:     room.DealId,
 			ThreadId:   openapi_types.UUID(threadID),
 			DocumentId: current.DocumentId,

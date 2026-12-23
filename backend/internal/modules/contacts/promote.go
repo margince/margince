@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -111,7 +112,7 @@ func (e *PromoteNeedsIdentityError) MessageFault() (code, message string) {
 // lead list, all in one transaction with ONE audit row (action=promote on
 // the lead, recording trigger + evidence + the resulting contact) and the
 // first-class lead.promoted event alongside the contact.* it caused.
-func (s *Store) PromoteLead(ctx context.Context, id ids.LeadID, in PromoteLeadInput) (crmcontracts.Contact, bool, error) {
+func (s *Store) PromoteLead(ctx context.Context, id ids.LeadID, in PromoteLeadInput) (commonapi.Contact, bool, error) {
 	out, err := s.QualifyLead(ctx, id, in)
 	return out.Contact, out.Merged, err
 }
@@ -177,16 +178,16 @@ func carryLeadConsent(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, contact
 // recording trigger + evidence + the resulting contact), and the paired
 // lead.promoted + contact.* events — all inside the caller's transaction,
 // still under the lead row lock taken by PromoteLead.
-func (s *Store) finalizeLeadPromotion(ctx context.Context, tx pgx.Tx, id ids.LeadID, in PromoteLeadInput, lead crmcontracts.Lead, contactID ids.ContactID, merged bool, mergeFields map[string]any, active []fieldcatalog.Column, dealID *ids.UUID, carried []ids.UUID) (crmcontracts.Contact, error) {
+func (s *Store) finalizeLeadPromotion(ctx context.Context, tx pgx.Tx, id ids.LeadID, in PromoteLeadInput, lead commonapi.Lead, contactID ids.ContactID, merged bool, mergeFields map[string]any, active []fieldcatalog.Column, dealID *ids.UUID, carried []ids.UUID) (commonapi.Contact, error) {
 	// The column keeps microseconds. A finer stamp in the audit image reads as
 	// a later edit, and the undo refuses.
 	now := s.clock().UTC().Truncate(time.Microsecond)
 	setBy, err := statusSetByFor(ctx)
 	if err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	if err := s.witnessPromotionTx(ctx, tx, id, now); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	tag, err := tx.Exec(ctx,
 		`UPDATE lead SET status = 'promoted', status_set_by = $4, promoted_contact_id = $2, promoted_at = $3, archived_at = $3,
@@ -194,13 +195,13 @@ func (s *Store) finalizeLeadPromotion(ctx context.Context, tx pgx.Tx, id ids.Lea
 		 WHERE id = $1 AND archived_at IS NULL`,
 		id, contactID, now, setBy, dealID)
 	if err != nil {
-		return crmcontracts.Contact{}, fmt.Errorf("mark lead promoted: %w", err)
+		return commonapi.Contact{}, fmt.Errorf("mark lead promoted: %w", err)
 	}
 	if tag.RowsAffected() != 1 {
 		// Under the row lock only this transaction can retire the
 		// lead; a zero-row update means the guards above are broken.
 		// Failing loudly keeps the phantom contact and its events out.
-		return crmcontracts.Contact{}, apperrors.ErrConflict
+		return commonapi.Contact{}, apperrors.ErrConflict
 	}
 
 	outcome := "created"
@@ -224,18 +225,18 @@ func (s *Store) finalizeLeadPromotion(ctx context.Context, tx pgx.Tx, id ids.Lea
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "promote", "lead", id.UUID,
 		map[string]any{leadStatusColumn: lead.Status}, after, map[string]any{"qualification_owner_id": lead.OwnerId})
 	if err != nil {
-		return crmcontracts.Contact{}, fmt.Errorf("audit lead promote: %w", err)
+		return commonapi.Contact{}, fmt.Errorf("audit lead promote: %w", err)
 	}
 
 	contact, err := readContact(ctx, tx, contactID, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Contact{}, fmt.Errorf("read promoted contact: %w", err)
+		return commonapi.Contact{}, fmt.Errorf("read promoted contact: %w", err)
 	}
 
 	// lead.promoted is the first-class verb (events.md §5.5) — the
 	// moment the context graph adds the node; never a lead.updated.
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, leadPromotedPayload(contactID, outcome, in.Trigger, in.EvidenceActivityID, carried)); err != nil {
-		return crmcontracts.Contact{}, fmt.Errorf("emit lead.promoted: %w", err)
+		return commonapi.Contact{}, fmt.Errorf("emit lead.promoted: %w", err)
 	}
 	return contact, emitLeadContactEvent(ctx, tx, auditID, contact, contactID, merged, mergeFields)
 }
@@ -244,7 +245,7 @@ func (s *Store) finalizeLeadPromotion(ctx context.Context, tx pgx.Tx, id ids.Lea
 // contact. A create emits contact.created under the lead's audit row. A merge
 // audits the contact and emits contact.updated. A merge that changed nothing
 // emits nothing, because a note with no fields would be a false claim.
-func emitLeadContactEvent(ctx context.Context, tx pgx.Tx, leadAuditID ids.UUID, contact crmcontracts.Contact,
+func emitLeadContactEvent(ctx context.Context, tx pgx.Tx, leadAuditID ids.UUID, contact commonapi.Contact,
 	contactID ids.ContactID, merged bool, mergeFields map[string]any,
 ) error {
 	contactPayload := promotedContactPayload(contact, merged, mergeFields)
@@ -269,38 +270,38 @@ func emitLeadContactEvent(ctx context.Context, tx pgx.Tx, leadAuditID ids.UUID, 
 // It returns the evidence the trigger rests on. Archived leads resolve here, so
 // a re-promote answers 409 with the outcome pointer instead of a 404. A
 // disqualified (archived, unpromoted) lead stays 404 like any archived row.
-func promotableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, in PromoteLeadInput) (crmcontracts.Lead, *ids.ActivityID, error) {
+func promotableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, in PromoteLeadInput) (commonapi.Lead, *ids.ActivityID, error) {
 	if err := auth.EnsureWritable(ctx, tx, "lead", id.UUID); err != nil {
-		return crmcontracts.Lead{}, nil, err
+		return commonapi.Lead{}, nil, err
 	}
 	// An internal read that builds the promoted contact; its result is not
 	// returned to the wire as a lead, so it carries no custom columns (nil).
 	lead, err := readLead(ctx, tx, id, storekit.IncludeArchived, nil)
 	if err != nil {
-		return crmcontracts.Lead{}, nil, fmt.Errorf("read lead before promote: %w", err)
+		return commonapi.Lead{}, nil, fmt.Errorf("read lead before promote: %w", err)
 	}
-	if lead.Status == crmcontracts.LeadStatusPromoted {
+	if lead.Status == commonapi.LeadStatusPromoted {
 		e := &AlreadyPromotedError{}
 		if lead.PromotedContactId != nil {
 			e.ContactID = ids.From[ids.ContactKind](ids.UUID(*lead.PromotedContactId))
 		}
-		return crmcontracts.Lead{}, nil, e
+		return commonapi.Lead{}, nil, e
 	}
 	if lead.ArchivedAt != nil {
-		return crmcontracts.Lead{}, nil, apperrors.ErrNotFound
+		return commonapi.Lead{}, nil, apperrors.ErrNotFound
 	}
 	if err := refuseWebsiteLeadNotYetTold(ctx, tx, id.UUID); err != nil {
-		return crmcontracts.Lead{}, nil, err
+		return commonapi.Lead{}, nil, err
 	}
 	// Read through the same derivation the ladder matches on, not through a
 	// nil check: a full_name that is present and empty passes `!= nil` and
 	// names nobody, so such a lead promotes into a contact with no name at all.
 	if leadIdentityName(lead) == "" {
-		return crmcontracts.Lead{}, nil, &PromoteNeedsIdentityError{}
+		return commonapi.Lead{}, nil, &PromoteNeedsIdentityError{}
 	}
 	evidence, err := promotionEvidence(ctx, tx, id, in)
 	if err != nil {
-		return crmcontracts.Lead{}, nil, err
+		return commonapi.Lead{}, nil, err
 	}
 	return lead, evidence, nil
 }
@@ -321,7 +322,7 @@ func promotableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, in PromoteLea
 // other contact answers promoteTargetMovedError, because locking it now would
 // take the lead's lock before the contact's. intoLocked merges into locked when
 // the ladder names no contact, for a lead that shares only a LinkedIn profile.
-func (s *Store) promoteTarget(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, employer EmployerChoice, by string, locked ids.ContactID, lanes ContactCandidate, intoLocked bool, merged *bool) (ids.ContactID, map[string]any, error) {
+func (s *Store) promoteTarget(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, employer EmployerChoice, by string, locked ids.ContactID, lanes ContactCandidate, intoLocked bool, merged *bool) (ids.ContactID, map[string]any, error) {
 	candidate, err := s.leadContactCandidate(ctx, tx, lead)
 	if err != nil {
 		return ids.ContactID{}, nil, err
@@ -382,7 +383,7 @@ func (s *Store) promoteTarget(ctx context.Context, tx pgx.Tx, lead crmcontracts.
 // so contact.updated.changed_fields reports the real delta — not a fixed
 // converted_from_lead_id that lies when the field was already set, and never
 // omitting a title it just filled. A no-op merge returns a nil map.
-func (s *Store) mergeLeadIntoContact(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, contactID ids.ContactID, by string) (map[string]any, error) {
+func (s *Store) mergeLeadIntoContact(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, contactID ids.ContactID, by string) (map[string]any, error) {
 	// BEFORE the contact row lock. Recording a stop takes consent's lock on the
 	// contact and then reads the contact row; taking the row first here and
 	// consent's lock later (in carryStopsTx, once the promotion knows this is
@@ -437,7 +438,7 @@ func uuidPtrToIDs(u *openapi_types.UUID) *ids.UUID {
 //
 // Not primary. The surviving contact's own numbers were there first, and a
 // promotion is not a reason to re-rank them.
-func carryLeadPhone(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, contactID ids.ContactID, by string) error {
+func carryLeadPhone(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, contactID ids.ContactID, by string) error {
 	phones, err := leadPhonesToCarry(ctx, tx, lead, contactID)
 	if err != nil || len(phones) == 0 {
 		return err
@@ -460,7 +461,7 @@ func carryLeadPhone(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, cont
 	if err != nil {
 		return fmt.Errorf("audit the number a promotion carried: %w", err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, crmcontracts.PublicEventContactUpdated{ChangedFields: after})
+	return storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, eventsapi.PublicEventContactUpdated{ChangedFields: after})
 }
 
 // unwritablePromotionTarget answers a promotion whose exact match the promoter

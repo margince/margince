@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,7 +19,7 @@ type tagMergePreviewRequest struct {
 	TargetVersion int64    `json:"into_tag_version,omitempty"`
 }
 
-func tagMergeRequest(approval crmcontracts.Approval) (tagMergePreviewRequest, error) {
+func tagMergeRequest(approval commonapi.Approval) (tagMergePreviewRequest, error) {
 	request, err := commercialRequest[tagMergePreviewRequest](approval)
 	if err != nil {
 		return request, err
@@ -43,7 +43,7 @@ func tagMergeRequest(approval crmcontracts.Approval) (tagMergePreviewRequest, er
 	return request, nil
 }
 
-func (r approvalPreviewReader) tagMergePreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) tagMergePreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	request, err := tagMergeRequest(approval)
 	if previewUnavailable(err) {
@@ -63,7 +63,7 @@ func (r approvalPreviewReader) tagMergePreview(ctx context.Context, approval crm
 	if err != nil {
 		return nil, err
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{previewDetail("merge_tag_source", scope.SourceName), previewDetail("merge_tag_target", scope.TargetName)}
+	details := []commonapi.ApprovalPreviewDetail{previewDetail("merge_tag_source", scope.SourceName), previewDetail("merge_tag_target", scope.TargetName)}
 	for _, assignment := range scope.Assignments {
 		value, err := r.referenceValue(ctx, assignment.EntityType+"_id", assignment.EntityID.String())
 		if previewUnavailable(err) {
@@ -76,7 +76,7 @@ func (r approvalPreviewReader) tagMergePreview(ctx context.Context, approval crm
 		if assignment.Collapsed {
 			field = "merge_tag_collapse"
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: field, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: field, Value: value})
 	}
 	out.Details, out.Effects, out.State = &details, &[]string{"merge_tags_release_source"}, previewReadyState
 	return out, r.currentEvidence(ctx, approval, out)

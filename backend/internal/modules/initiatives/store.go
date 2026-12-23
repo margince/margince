@@ -14,7 +14,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -72,27 +74,27 @@ type Definition struct {
 }
 
 // Create writes a draft. Nothing is enrolled until Launch.
-func (s *Store) Create(ctx context.Context, in Definition) (crmcontracts.SalesInitiative, error) {
+func (s *Store) Create(ctx context.Context, in Definition) (reportsapi.SalesInitiative, error) {
 	if err := auth.Require(ctx, object, principal.ActionCreate); err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
-		return crmcontracts.SalesInitiative{}, apperrors.ErrPermissionDenied
+		return reportsapi.SalesInitiative{}, apperrors.ErrPermissionDenied
 	}
 	if err := checkDefinition(in); err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
 	owner := actor.UserID
 	if in.OwnerID != nil {
 		owner = *in.OwnerID
 	}
 	include := in.IncludeFuture == nil || *in.IncludeFuture
-	var out crmcontracts.SalesInitiative
+	var out reportsapi.SalesInitiative
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		id := ids.NewV7()
 		leadRule, dealRule, err := ruleJSON(in)
@@ -123,18 +125,18 @@ func (s *Store) Create(ctx context.Context, in Definition) (crmcontracts.SalesIn
 
 // Update changes the definition. A live initiative keeps its baseline; the
 // change is one more revision with the reason the caller gave.
-func (s *Store) Update(ctx context.Context, id ids.UUID, in Definition, ifVersion *int64) (crmcontracts.SalesInitiative, error) {
+func (s *Store) Update(ctx context.Context, id ids.UUID, in Definition, ifVersion *int64) (reportsapi.SalesInitiative, error) {
 	if err := auth.Require(ctx, object, principal.ActionUpdate); err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
 	if err := checkDefinition(in); err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
-	var out crmcontracts.SalesInitiative
+	var out reportsapi.SalesInitiative
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := lockInitiative(ctx, tx, id)
 		if err != nil {
@@ -193,15 +195,15 @@ func (s *Store) Update(ctx context.Context, id ids.UUID, in Definition, ifVersio
 
 // Launch turns a draft live and freezes the member deals of this moment as
 // the baseline. A launch never changes a record's ownership or visibility.
-func (s *Store) Launch(ctx context.Context, id ids.UUID, ifVersion *int64) (crmcontracts.SalesInitiative, error) {
+func (s *Store) Launch(ctx context.Context, id ids.UUID, ifVersion *int64) (reportsapi.SalesInitiative, error) {
 	if err := auth.Require(ctx, object, principal.ActionUpdate); err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
 	// The baseline freezes deals, so launching reads them.
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
-	var out crmcontracts.SalesInitiative
+	var out reportsapi.SalesInitiative
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := lockInitiative(ctx, tx, id)
 		if err != nil {
@@ -210,7 +212,7 @@ func (s *Store) Launch(ctx context.Context, id ids.UUID, ifVersion *int64) (crmc
 		if err := storekit.EnsureIfMatchIn(ctx, tx, table, id, ifVersion, storekit.NoArchiveColumn); err != nil {
 			return err
 		}
-		if before.Status != crmcontracts.SalesInitiativeStatusDraft {
+		if before.Status != reportsapi.SalesInitiativeStatusDraft {
 			return fmt.Errorf("the initiative is already launched: %w", apperrors.ErrConflict)
 		}
 		members, err := s.membersTx(ctx, tx, before, boundedRead)
@@ -250,11 +252,11 @@ func (s *Store) Launch(ctx context.Context, id ids.UUID, ifVersion *int64) (crmc
 }
 
 // Get reads one initiative.
-func (s *Store) Get(ctx context.Context, id ids.UUID) (crmcontracts.SalesInitiative, error) {
+func (s *Store) Get(ctx context.Context, id ids.UUID) (reportsapi.SalesInitiative, error) {
 	if err := auth.Require(ctx, object, principal.ActionRead); err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
-	var out crmcontracts.SalesInitiative
+	var out reportsapi.SalesInitiative
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = readInitiative(ctx, tx, id)
@@ -264,11 +266,11 @@ func (s *Store) Get(ctx context.Context, id ids.UUID) (crmcontracts.SalesInitiat
 }
 
 // List reads every live initiative, and the drafts, newest first.
-func (s *Store) List(ctx context.Context, status *string) ([]crmcontracts.SalesInitiative, error) {
+func (s *Store) List(ctx context.Context, status *string) ([]reportsapi.SalesInitiative, error) {
 	if err := auth.Require(ctx, object, principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.SalesInitiative
+	var out []reportsapi.SalesInitiative
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		args := []any{status}
 		scope, err := initiativeScope(ctx, &args)
@@ -279,11 +281,11 @@ func (s *Store) List(ctx context.Context, status *string) ([]crmcontracts.SalesI
 		if err != nil {
 			return fmt.Errorf("list initiatives: %w", err)
 		}
-		out, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.SalesInitiative, error) { return scanInitiative(row) })
+		out, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.SalesInitiative, error) { return scanInitiative(row) })
 		return err
 	})
 	if out == nil {
-		out = []crmcontracts.SalesInitiative{}
+		out = []reportsapi.SalesInitiative{}
 	}
 	return out, err
 }
@@ -306,28 +308,28 @@ func initiativeScope(ctx context.Context, args *[]any) (string, error) {
 	return scope, nil
 }
 
-func readInitiative(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.SalesInitiative, error) {
+func readInitiative(ctx context.Context, tx pgx.Tx, id ids.UUID) (reportsapi.SalesInitiative, error) {
 	args := []any{id}
 	scope, err := initiativeScope(ctx, &args)
 	if err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
 	out, err := scanInitiative(tx.QueryRow(ctx, `SELECT `+columns+` FROM sales_initiative WHERE id = $1 AND `+scope, args...))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.SalesInitiative{}, apperrors.ErrNotFound
+		return reportsapi.SalesInitiative{}, apperrors.ErrNotFound
 	}
 	return out, err
 }
 
-func lockInitiative(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.SalesInitiative, error) {
+func lockInitiative(ctx context.Context, tx pgx.Tx, id ids.UUID) (reportsapi.SalesInitiative, error) {
 	if _, err := storekit.LockRow(ctx, tx, table, id, storekit.NoArchiveColumn); err != nil {
-		return crmcontracts.SalesInitiative{}, err
+		return reportsapi.SalesInitiative{}, err
 	}
 	return readInitiative(ctx, tx, id)
 }
 
-func scanInitiative(row interface{ Scan(dest ...any) error }) (crmcontracts.SalesInitiative, error) {
-	var out crmcontracts.SalesInitiative
+func scanInitiative(row interface{ Scan(dest ...any) error }) (reportsapi.SalesInitiative, error) {
+	var out reportsapi.SalesInitiative
 	var id, owner ids.UUID
 	var status, objective string
 	var leadRule, dealRule []byte
@@ -338,10 +340,10 @@ func scanInitiative(row interface{ Scan(dest ...any) error }) (crmcontracts.Sale
 	}
 	out.Id = openapi_types.UUID(id)
 	out.OwnerId = openapi_types.UUID(owner)
-	out.ObjectiveMetric = crmcontracts.ReportingMetricID(objective)
-	out.Status = crmcontracts.SalesInitiativeStatus(status)
+	out.ObjectiveMetric = commonapi.ReportingMetricID(objective)
+	out.Status = reportsapi.SalesInitiativeStatus(status)
 	out.Deadline = openapi_types.Date{Time: deadline}
-	rowVersion := crmcontracts.RowVersion(version)
+	rowVersion := commonapi.RowVersion(version)
 	out.Version = &rowVersion
 	var err error
 	if out.LeadRule, err = ruleOf(leadRule); err != nil {
@@ -351,18 +353,18 @@ func scanInitiative(row interface{ Scan(dest ...any) error }) (crmcontracts.Sale
 	return out, err
 }
 
-func versionOf(initiative crmcontracts.SalesInitiative) int64 {
+func versionOf(initiative reportsapi.SalesInitiative) int64 {
 	if initiative.Version == nil {
 		return 0
 	}
 	return int64(*initiative.Version)
 }
 
-func ruleOf(raw []byte) (*crmcontracts.SalesInitiativeRule, error) {
+func ruleOf(raw []byte) (*reportsapi.SalesInitiativeRule, error) {
 	if len(raw) == 0 {
 		return nil, nil
 	}
-	var rule crmcontracts.SalesInitiativeRule
+	var rule reportsapi.SalesInitiativeRule
 	if err := json.Unmarshal(raw, &rule); err != nil {
 		return nil, fmt.Errorf("stored rule is not an object: %w", err)
 	}
@@ -411,7 +413,7 @@ func writeRevision(ctx context.Context, tx pgx.Tx, id ids.UUID, revision int64, 
 }
 
 // recordChange lands the write shape: the audit row and the paired event.
-func recordChange(ctx context.Context, tx pgx.Tx, after crmcontracts.SalesInitiative, before *crmcontracts.SalesInitiative, changed []string) error {
+func recordChange(ctx context.Context, tx pgx.Tx, after reportsapi.SalesInitiative, before *reportsapi.SalesInitiative, changed []string) error {
 	id := ids.UUID(after.Id)
 	var auditID ids.UUID
 	var err error
@@ -423,9 +425,9 @@ func recordChange(ctx context.Context, tx pgx.Tx, after crmcontracts.SalesInitia
 	if err != nil {
 		return fmt.Errorf("audit initiative: %w", err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventSalesInitiativeUpdated{InitiativeId: after.Id, Status: crmcontracts.PublicEventSalesInitiativeUpdatedStatus(after.Status), ChangedFields: changed})
+	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventSalesInitiativeUpdated{InitiativeId: after.Id, Status: eventsapi.PublicEventSalesInitiativeUpdatedStatus(after.Status), ChangedFields: changed})
 }
 
-func image(initiative crmcontracts.SalesInitiative) map[string]any {
+func image(initiative reportsapi.SalesInitiative) map[string]any {
 	return map[string]any{"name": initiative.Name, "status": initiative.Status, "objective_metric": initiative.ObjectiveMetric, "target_value": initiative.TargetValue, "deadline": initiative.Deadline, "owner_id": initiative.OwnerId, "version": initiative.Version}
 }

@@ -10,14 +10,15 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // UploadLegalEntityLogo implements POST /legal-entities/{id}/logo.
-func (h companyHandlers) UploadLegalEntityLogo(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UploadLegalEntityLogoParams) {
+func (h companyHandlers) UploadLegalEntityLogo(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.UploadLegalEntityLogoParams) {
 	if h.store == nil || h.blob == nil {
 		httperr.NotImplemented(w, r, "uploadLegalEntityLogo")
 		return
@@ -63,7 +64,7 @@ func (h companyHandlers) UploadLegalEntityLogo(w http.ResponseWriter, r *http.Re
 }
 
 // DeleteLegalEntityLogo implements DELETE /legal-entities/{id}/logo.
-func (h companyHandlers) DeleteLegalEntityLogo(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.DeleteLegalEntityLogoParams) {
+func (h companyHandlers) DeleteLegalEntityLogo(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.DeleteLegalEntityLogoParams) {
 	if h.store == nil {
 		httperr.NotImplemented(w, r, "deleteLegalEntityLogo")
 		return

@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/recordreferences"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	linksapi "github.com/margince/margince/backend/internal/contracts/links"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -36,7 +37,7 @@ type referenceServer struct {
 	handlers recordreferences.Handlers
 }
 
-func (s referenceServer) ReadRecordReferences(w http.ResponseWriter, r *http.Request, params crmcontracts.ReadRecordReferencesParams) {
+func (s referenceServer) ReadRecordReferences(w http.ResponseWriter, r *http.Request, params linksapi.ReadRecordReferencesParams) {
 	s.handlers.ReadRecordReferences(w, r, params)
 }
 
@@ -56,12 +57,12 @@ func referenceRequest(ctx context.Context, router http.Handler, kind string, wan
 	return response
 }
 
-func referenceResponse(t *testing.T, response *httptest.ResponseRecorder) []crmcontracts.RecordReference {
+func referenceResponse(t *testing.T, response *httptest.ResponseRecorder) []linksapi.RecordReference {
 	t.Helper()
 	if response.Code != http.StatusOK {
 		t.Fatalf("reference response %d: %s", response.Code, response.Body.String())
 	}
-	var out crmcontracts.RecordReferenceListResponse
+	var out linksapi.RecordReferenceListResponse
 	if err := json.Unmarshal(response.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}

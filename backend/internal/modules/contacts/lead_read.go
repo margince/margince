@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -162,17 +162,17 @@ func leadColumns(ctx context.Context, arg func(any) int) (string, error) {
 // readLead resolves one lead row; active names the custom-field columns
 // to carry alongside the core ones — nil for internal decision reads whose
 // result never reaches the wire.
-func readLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Lead, error) {
+func readLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (commonapi.Lead, error) {
 	var err error
 	ctx, err = withLeadTaskIdentities(ctx, tx)
 	if err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	args := []any{id}
 	arg := func(value any) int { args = append(args, value); return len(args) }
 	columns, err := leadColumns(ctx, arg)
 	if err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	q := `SELECT ` + columns + storekit.SelectSuffix(active) + ` FROM lead WHERE id = $1`
 	if archived == storekit.LiveOnly {
@@ -180,21 +180,21 @@ func readLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.A
 	}
 	policy, err := loadLeadSLAPolicy(ctx, tx, config.Bound(ctx))
 	if err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	l, err := scanLead(tx.QueryRow(ctx, q, args...), active, policy, slaNow(ctx), systemtext.Locale(ctx))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Lead{}, apperrors.ErrNotFound
+		return commonapi.Lead{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if err := stampLeadWritable(ctx, tx, &l); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
-	one := []crmcontracts.Lead{l}
+	one := []commonapi.Lead{l}
 	if err := withholdUnreadableLinks(ctx, tx, one); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	return one[0], nil
 }
@@ -202,7 +202,7 @@ func readLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.A
 // withholdUnreadableLinks blanks each record id on a lead its reader cannot
 // open. Those are the contact it was worked from, its linked company and the
 // partner that referred it.
-func withholdUnreadableLinks(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func withholdUnreadableLinks(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	if err := withholdUnreadableSourceContacts(ctx, tx, leads); err != nil {
 		return err
 	}
@@ -215,7 +215,7 @@ func withholdUnreadableLinks(ctx context.Context, tx pgx.Tx, leads []crmcontract
 // withholdUnreadableSourceContacts blanks from_contact_id on every lead whose
 // contact the caller cannot open, so reading a lead never hands over the id of
 // a contact outside the reader's sight. One probe for the whole page.
-func withholdUnreadableSourceContacts(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func withholdUnreadableSourceContacts(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	var contactIDs []ids.UUID
 	for _, l := range leads {
 		if l.FromContactId != nil {
@@ -243,7 +243,7 @@ type leadRefs struct {
 	disqualifyReason, qualifiedDeal, company, partner          *ids.UUID
 }
 
-func (r leadRefs) applyTo(l *crmcontracts.Lead) {
+func (r leadRefs) applyTo(l *commonapi.Lead) {
 	l.OwnerId = uuidPtr(r.owner)
 	l.ProjectId = uuidPtr(r.project)
 	l.ProductId = uuidPtr(r.product)
@@ -262,8 +262,8 @@ func (r leadRefs) applyTo(l *crmcontracts.Lead) {
 // scanLead scans core + active custom columns, plus whatever trailing
 // expressions the caller selected — the list page appends the sort's
 // __cursor_key there, exactly as scanContact does.
-func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, now time.Time, reader textlang.Lang, extra ...any) (crmcontracts.Lead, error) {
-	var l crmcontracts.Lead
+func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, now time.Time, reader textlang.Lang, extra ...any) (commonapi.Lead, error) {
+	var l commonapi.Lead
 	var id ids.UUID
 	var refs leadRefs
 	var assessment leadAssessment
@@ -310,11 +310,11 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 		return l, err
 	}
 	if statusSetBy != nil {
-		setBy := crmcontracts.LeadStatusSetBy(*statusSetBy)
+		setBy := commonapi.LeadStatusSetBy(*statusSetBy)
 		l.StatusSetBy = &setBy
 	}
 	if len(evidence) > 0 {
-		var ev crmcontracts.LeadQualificationEvidence
+		var ev commonapi.LeadQualificationEvidence
 		if err := json.Unmarshal(evidence, &ev); err != nil {
 			return l, fmt.Errorf("decode qualification evidence for lead %s: %w", l.Id, err)
 		}
@@ -324,12 +324,12 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 		e := openapi_types.Email(*email)
 		l.Email = &e
 	}
-	l.Status = crmcontracts.LeadStatus(status)
+	l.Status = commonapi.LeadStatus(status)
 	assessment.apply(&l, refs.mergedInto != nil, now)
 	l.Version = &version
 	l.OpenTaskCount = &openTasks
 	if lastActivityPrecision != nil {
-		l.LastActivityPrecision = new(crmcontracts.OccurredPrecision(*lastActivityPrecision))
+		l.LastActivityPrecision = new(commonapi.OccurredPrecision(*lastActivityPrecision))
 	}
 	l.ReplyDue = new(wroteAgain || hasInbound && l.ArchivedAt == nil && refs.mergedInto == nil && LeadStatus(status).Open() && l.FirstResponseAt == nil)
 	if !hasInbound {
@@ -341,7 +341,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	return l, nil
 }
 
-func (v leadAssessment) apply(l *crmcontracts.Lead, merged bool, now time.Time) {
+func (v leadAssessment) apply(l *commonapi.Lead, merged bool, now time.Time) {
 	l.LastInboundAt, l.LastInboundPrecision = v.inbound, v.inboundPrecision
 	if len(v.inboundIDs) > 0 {
 		l.LastInboundId = new(openapi_types.UUID(v.inboundIDs[0]))

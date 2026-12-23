@@ -10,15 +10,15 @@ package compose
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
 
 // applyProgress copies the phase, the counts, the clock and the speed onto the
 // contract run.
-func applyProgress(out *crmcontracts.ImportRun, run migration.Run) {
+func applyProgress(out *importapi.ImportRun, run migration.Run) {
 	if run.Phase != "" {
-		out.Phase = new(crmcontracts.ImportRunPhase(run.Phase))
+		out.Phase = new(importapi.ImportRunPhase(run.Phase))
 	}
 	if run.PhaseObject != "" {
 		out.PhaseObject = &run.PhaseObject
@@ -41,7 +41,7 @@ func applyProgress(out *crmcontracts.ImportRun, run migration.Run) {
 	}
 	if est, ok := migration.EstimateOf(*run.Progress, *run.ProgressAt, run.ReadAt); ok {
 		rate := float32(est.RowsPerSecond)
-		scope := crmcontracts.ImportRunEtaScope(est.Scope)
+		scope := importapi.ImportRunEtaScope(est.Scope)
 		out.RateRowsPerSecond, out.EtaSecondsLow, out.EtaSecondsHigh, out.EtaScope = &rate, &est.LowSeconds, &est.HighSeconds, &scope
 	}
 }
@@ -93,8 +93,8 @@ func ageOf(at *time.Time, readAt time.Time) *int {
 	return secondsBetween(*at, readAt)
 }
 
-func progressOf(p migration.Progress) *crmcontracts.ImportRunProgress {
-	out := crmcontracts.ImportRunProgress{
+func progressOf(p migration.Progress) *importapi.ImportRunProgress {
+	out := importapi.ImportRunProgress{
 		Objects: make([]struct {
 			Object    string `json:"object"`
 			RowsDone  int    `json:"rows_done" minimum:"0"`

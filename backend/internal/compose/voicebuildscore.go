@@ -14,7 +14,7 @@ import (
 	"sort"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	voiceapi "github.com/margince/margince/backend/internal/contracts/voice"
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
@@ -46,40 +46,40 @@ type voiceDrift struct {
 
 // classify names the drift material when the candidate reads like a
 // different contact or drops learned rules; each verdict carries its reason.
-func (d voiceDrift) classify(said voiceCopy) (string, []crmcontracts.VoiceReviewReason) {
+func (d voiceDrift) classify(said voiceCopy) (string, []voiceapi.VoiceReviewReason) {
 	classification := voiceClassRoutine
-	reasons := []crmcontracts.VoiceReviewReason{}
+	reasons := []voiceapi.VoiceReviewReason{}
 	if d.unreadablePredecessor {
 		classification = voiceClassMaterial
-		reasons = append(reasons, crmcontracts.VoiceReviewReason{Code: ai.VoiceReasonUncomparable, Text: said.Say(voiceReviewWords.Uncomparable), Values: map[string]float64{}})
+		reasons = append(reasons, voiceapi.VoiceReviewReason{Code: ai.VoiceReasonUncomparable, Text: said.Say(voiceReviewWords.Uncomparable), Values: map[string]float64{}})
 	}
 	if d.identity < voiceEvalIdentityFloor {
 		classification = voiceClassMaterial
-		reasons = append(reasons, crmcontracts.VoiceReviewReason{Code: ai.VoiceReasonIdentityShift, Text: fmt.Sprintf(said.Say(voiceReviewWords.Identity), d.identity), Values: map[string]float64{voiceReasonScore: d.identity}})
+		reasons = append(reasons, voiceapi.VoiceReviewReason{Code: ai.VoiceReasonIdentityShift, Text: fmt.Sprintf(said.Say(voiceReviewWords.Identity), d.identity), Values: map[string]float64{voiceReasonScore: d.identity}})
 	}
 	if d.signature < voiceEvalSignatureFloor {
 		classification = voiceClassMaterial
-		reasons = append(reasons, crmcontracts.VoiceReviewReason{Code: ai.VoiceReasonSignatureShift, Text: fmt.Sprintf(said.Say(voiceReviewWords.Signature), d.signature), Values: map[string]float64{voiceReasonScore: d.signature}})
+		reasons = append(reasons, voiceapi.VoiceReviewReason{Code: ai.VoiceReasonSignatureShift, Text: fmt.Sprintf(said.Say(voiceReviewWords.Signature), d.signature), Values: map[string]float64{voiceReasonScore: d.signature}})
 	}
 	if d.removedAvoid > 0 || d.removedRegister > 0 {
 		classification = voiceClassMaterial
-		reasons = append(reasons, crmcontracts.VoiceReviewReason{Code: ai.VoiceReasonRulesRemoved, Text: fmt.Sprintf(said.Say(voiceReviewWords.Removed), d.removedAvoid, d.removedRegister), Values: map[string]float64{"avoid": float64(d.removedAvoid), "register": float64(d.removedRegister)}})
+		reasons = append(reasons, voiceapi.VoiceReviewReason{Code: ai.VoiceReasonRulesRemoved, Text: fmt.Sprintf(said.Say(voiceReviewWords.Removed), d.removedAvoid, d.removedRegister), Values: map[string]float64{"avoid": float64(d.removedAvoid), "register": float64(d.removedRegister)}})
 	}
 	return classification, reasons
 }
 
 // failureReasons explains exactly which acceptance floor a failed candidate
 // missed.
-func (said voiceCopy) failureReasons(hardFailures int, structuredValid bool, median float64) []crmcontracts.VoiceReviewReason {
-	reasons := []crmcontracts.VoiceReviewReason{}
+func (said voiceCopy) failureReasons(hardFailures int, structuredValid bool, median float64) []voiceapi.VoiceReviewReason {
+	reasons := []voiceapi.VoiceReviewReason{}
 	if hardFailures > 0 {
-		reasons = append(reasons, crmcontracts.VoiceReviewReason{Code: ai.VoiceReasonHardFailures, Text: fmt.Sprintf(said.Say(voiceReviewWords.HardFailures), hardFailures), Values: map[string]float64{voiceReasonCount: float64(hardFailures)}})
+		reasons = append(reasons, voiceapi.VoiceReviewReason{Code: ai.VoiceReasonHardFailures, Text: fmt.Sprintf(said.Say(voiceReviewWords.HardFailures), hardFailures), Values: map[string]float64{voiceReasonCount: float64(hardFailures)}})
 	}
 	if !structuredValid {
-		reasons = append(reasons, crmcontracts.VoiceReviewReason{Code: ai.VoiceReasonMalformed, Text: said.Say(voiceReviewWords.Malformed), Values: map[string]float64{}})
+		reasons = append(reasons, voiceapi.VoiceReviewReason{Code: ai.VoiceReasonMalformed, Text: said.Say(voiceReviewWords.Malformed), Values: map[string]float64{}})
 	}
 	if median < voiceEvalPassScore {
-		reasons = append(reasons, crmcontracts.VoiceReviewReason{Code: ai.VoiceReasonLowScore, Text: fmt.Sprintf(said.Say(voiceReviewWords.BelowFloor), median, voiceEvalPassScore), Values: map[string]float64{voiceReasonScore: median, "floor": voiceEvalPassScore}})
+		reasons = append(reasons, voiceapi.VoiceReviewReason{Code: ai.VoiceReasonLowScore, Text: fmt.Sprintf(said.Say(voiceReviewWords.BelowFloor), median, voiceEvalPassScore), Values: map[string]float64{voiceReasonScore: median, "floor": voiceEvalPassScore}})
 	}
 	return reasons
 }
@@ -101,7 +101,7 @@ func (said voiceCopy) scoreVoiceCandidate(artifact ai.VoiceArtifact, drafts []vo
 	passed := hardFailures == 0 && structuredValid && median >= voiceEvalPassScore
 	if activeMedian != nil && median < *activeMedian-voiceEvalRegressionSlack {
 		passed = false
-		reasons = append(reasons, crmcontracts.VoiceReviewReason{Code: ai.VoiceReasonRegression, Text: fmt.Sprintf(said.Say(voiceReviewWords.Regression), median, *activeMedian), Values: map[string]float64{voiceReasonScore: median, voiceReasonActive: *activeMedian}})
+		reasons = append(reasons, voiceapi.VoiceReviewReason{Code: ai.VoiceReasonRegression, Text: fmt.Sprintf(said.Say(voiceReviewWords.Regression), median, *activeMedian), Values: map[string]float64{voiceReasonScore: median, voiceReasonActive: *activeMedian}})
 	}
 
 	result := voiceEvaluationResult{
@@ -142,7 +142,7 @@ func (said voiceCopy) scoreVoiceCandidate(artifact ai.VoiceArtifact, drafts []vo
 func (said voiceCopy) unevaluatedVoiceResult(artifact ai.VoiceArtifact, predecessor *ai.VoiceProfileVersion) voiceEvaluationResult {
 	drift := voiceDriftAgainst(artifact.Inference, predecessor)
 	classification, reasons := drift.classify(said)
-	reasons = append(reasons, crmcontracts.VoiceReviewReason{Code: ai.VoiceReasonTooSmall, Text: said.Say(voiceReviewWords.TooSmall), Values: map[string]float64{}})
+	reasons = append(reasons, voiceapi.VoiceReviewReason{Code: ai.VoiceReasonTooSmall, Text: said.Say(voiceReviewWords.TooSmall), Values: map[string]float64{}})
 	result := voiceEvaluationResult{
 		Classification: classification,
 		SampleDrafts:   []map[string]any{},

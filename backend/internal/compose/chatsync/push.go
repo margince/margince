@@ -18,7 +18,7 @@ import (
 	"strconv"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
@@ -103,7 +103,7 @@ func sweepKey(connection ids.UUID) string { return "chat-sweep|" + connection.St
 // workspace, which the session middleware binds on every request. Every
 // rejection answers alike, so a stranger cannot learn whether push is set up;
 // the log keeps the cause.
-func (r *Receiver) Receive(ctx context.Context, d chatlinks.Delivery) (crmcontracts.DispactChannelEventReceipt, error) {
+func (r *Receiver) Receive(ctx context.Context, d chatlinks.Delivery) (connectorsapi.DispactChannelEventReceipt, error) {
 	receipt, err := r.receiveNotice(principal.WithActor(ctx, chatLinksPrincipal), d)
 	if errors.Is(err, chatlinks.ErrEventRejected) {
 		r.Log.InfoContext(ctx, "chat links: a Dispact notice was rejected", "webhook_id", d.ID, "err", err)
@@ -111,8 +111,8 @@ func (r *Receiver) Receive(ctx context.Context, d chatlinks.Delivery) (crmcontra
 	return receipt, err
 }
 
-func (r *Receiver) receiveNotice(ctx context.Context, d chatlinks.Delivery) (crmcontracts.DispactChannelEventReceipt, error) {
-	var none crmcontracts.DispactChannelEventReceipt
+func (r *Receiver) receiveNotice(ctx context.Context, d chatlinks.Delivery) (connectorsapi.DispactChannelEventReceipt, error) {
+	var none connectorsapi.DispactChannelEventReceipt
 	bot, secret, err := r.Bots.LiveBotEvents(ctx, chatlinks.ProviderDispact)
 	if errors.Is(err, capture.ErrNoConnection) || errors.Is(err, capture.ErrNoEventsSecret) {
 		return none, fmt.Errorf("%w: no Dispact bot with an events secret is connected: %w", chatlinks.ErrEventRejected, err)
@@ -127,7 +127,7 @@ func (r *Receiver) receiveNotice(ctx context.Context, d chatlinks.Delivery) (crm
 	if err != nil {
 		return none, err
 	}
-	isCheck := notice.Type == crmcontracts.DispactChannelEventTypeUrlVerification
+	isCheck := notice.Type == connectorsapi.DispactChannelEventTypeUrlVerification
 	if !isCheck && deref(notice.WorkspaceId) != bot.TeamID {
 		return none, fmt.Errorf("%w: the notice is for another team", chatlinks.ErrEventRejected)
 	}
@@ -137,15 +137,15 @@ func (r *Receiver) receiveNotice(ctx context.Context, d chatlinks.Delivery) (crm
 		// Dispact sends an id again only when it saw no 2xx, so the first
 		// answer was lost. A 2xx ends its retries; the first take stands.
 		if isCheck {
-			return crmcontracts.DispactChannelEventReceipt{Challenge: notice.Challenge}, nil
+			return connectorsapi.DispactChannelEventReceipt{Challenge: notice.Challenge}, nil
 		}
-		return crmcontracts.DispactChannelEventReceipt{Status: new(crmcontracts.DispactChannelEventReceiptStatusAlreadyTaken)}, nil
+		return connectorsapi.DispactChannelEventReceipt{Status: new(connectorsapi.DispactChannelEventReceiptStatusAlreadyTaken)}, nil
 	}
 	if err != nil {
 		return none, err
 	}
 	if isCheck {
-		return crmcontracts.DispactChannelEventReceipt{Challenge: notice.Challenge}, nil
+		return connectorsapi.DispactChannelEventReceipt{Challenge: notice.Challenge}, nil
 	}
 	receipt, err := r.act(ctx, bot.ConnectionID, notice)
 	if err != nil {
@@ -159,15 +159,15 @@ func (r *Receiver) receiveNotice(ctx context.Context, d chatlinks.Delivery) (crm
 // parseNotice reads a signed body. It refuses an unknown type, or a notice
 // without the fields its type needs. This runs before the id is spent or the
 // push is marked fresh.
-func parseNotice(body []byte) (crmcontracts.DispactChannelEvent, error) {
-	var notice crmcontracts.DispactChannelEvent
+func parseNotice(body []byte) (connectorsapi.DispactChannelEvent, error) {
+	var notice connectorsapi.DispactChannelEvent
 	if err := json.Unmarshal(body, &notice); err != nil {
 		return notice, fmt.Errorf("%w: %w", chatlinks.ErrEventMalformed, err)
 	}
 	switch {
 	case !notice.Type.Valid():
 		return notice, fmt.Errorf("%w: unknown type %q", chatlinks.ErrEventMalformed, notice.Type)
-	case notice.Type == crmcontracts.DispactChannelEventTypeUrlVerification:
+	case notice.Type == connectorsapi.DispactChannelEventTypeUrlVerification:
 		if deref(notice.Challenge) == "" {
 			return notice, fmt.Errorf("%w: a URL check with no challenge", chatlinks.ErrEventMalformed)
 		}
@@ -224,7 +224,7 @@ func (r *Receiver) release(ctx context.Context, key string) {
 // act marks the notice, then queues the pull or pauses the archived
 // channel's link. The mark comes first, so a pull that is running already
 // sees it when it ends and runs once more (PullWorker).
-func (r *Receiver) act(ctx context.Context, connection ids.UUID, notice crmcontracts.DispactChannelEvent) (crmcontracts.DispactChannelEventReceipt, error) {
+func (r *Receiver) act(ctx context.Context, connection ids.UUID, notice connectorsapi.DispactChannelEvent) (connectorsapi.DispactChannelEventReceipt, error) {
 	if err := r.Marks.Mark(ctx, noticeKey(connection), r.Now(), PushFresh); err != nil {
 		r.Log.WarnContext(ctx, "chat links: the notice was not marked; the sweep keeps reading every minute", "err", err)
 	}
@@ -234,42 +234,42 @@ func (r *Receiver) act(ctx context.Context, connection ids.UUID, notice crmcontr
 	}
 	_, found, err := r.linkOf(ctx, connection, channel)
 	if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 	if !found {
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusIgnored), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
 	}
 	switch notice.Type {
-	case crmcontracts.DispactChannelEventTypeChannelArchived:
+	case connectorsapi.DispactChannelEventTypeChannelArchived:
 		links, err := r.Links.PullLinks(ctx, connection)
 		if err != nil {
-			return crmcontracts.DispactChannelEventReceipt{}, err
+			return connectorsapi.DispactChannelEventReceipt{}, err
 		}
 		for _, linked := range links {
 			if linked.ChannelSlug == channel {
 				if err := r.Links.MarkChannelGone(ctx, linked.ID); err != nil {
-					return crmcontracts.DispactChannelEventReceipt{}, err
+					return connectorsapi.DispactChannelEventReceipt{}, err
 				}
 			}
 		}
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusLinkPaused), nil
-	case crmcontracts.DispactChannelEventTypeMessageCreated, crmcontracts.DispactChannelEventTypeThreadReplied,
-		crmcontracts.DispactChannelEventTypeMessageUpdated, crmcontracts.DispactChannelEventTypeMessageDeleted:
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusLinkPaused), nil
+	case connectorsapi.DispactChannelEventTypeMessageCreated, connectorsapi.DispactChannelEventTypeThreadReplied,
+		connectorsapi.DispactChannelEventTypeMessageUpdated, connectorsapi.DispactChannelEventTypeMessageDeleted:
 		if r.Roots != nil && deref(notice.ChannelId) != "" && deref(notice.RootMessageId) != "" {
-			root := chatwire.RootRef{ID: deref(notice.RootMessageId), Revision: deref(notice.EventId), Deleted: notice.Type == crmcontracts.DispactChannelEventTypeMessageDeleted && deref(notice.MessageId) == deref(notice.RootMessageId)}
+			root := chatwire.RootRef{ID: deref(notice.RootMessageId), Revision: deref(notice.EventId), Deleted: notice.Type == connectorsapi.DispactChannelEventTypeMessageDeleted && deref(notice.MessageId) == deref(notice.RootMessageId)}
 			if root.Revision == "" {
 				root.Revision = ids.NewV7().String()
 			}
 			if err := r.Roots.InvalidateNativeRoot(ctx, connection, channel, root); err != nil {
-				return crmcontracts.DispactChannelEventReceipt{}, err
+				return connectorsapi.DispactChannelEventReceipt{}, err
 			}
 		}
 		if err := r.Pull(ctx, connection); err != nil {
-			return crmcontracts.DispactChannelEventReceipt{}, fmt.Errorf("%w: queueing the pull: %w", chatlinks.ErrEventsUnavailable, err)
+			return connectorsapi.DispactChannelEventReceipt{}, fmt.Errorf("%w: queueing the pull: %w", chatlinks.ErrEventsUnavailable, err)
 		}
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusPullQueued), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusPullQueued), nil
 	default:
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusIgnored), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
 	}
 }
 
@@ -288,8 +288,8 @@ func (r *Receiver) linkOf(ctx context.Context, connection ids.UUID, slug string)
 	return chatlinks.Link{}, false, nil
 }
 
-func receipt(status crmcontracts.DispactChannelEventReceiptStatus) crmcontracts.DispactChannelEventReceipt {
-	return crmcontracts.DispactChannelEventReceipt{Status: &status}
+func receipt(status connectorsapi.DispactChannelEventReceiptStatus) connectorsapi.DispactChannelEventReceipt {
+	return connectorsapi.DispactChannelEventReceipt{Status: &status}
 }
 
 func deref(s *string) string {

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
@@ -54,7 +54,7 @@ func TestTheFileSwitchAcceptsEveryContractCoreFeature(t *testing.T) {
 	}
 	disabled := corefeatures.New(features)
 	for _, feature := range features {
-		if disabled.Enabled(crmcontracts.CoreFeature(feature)) {
+		if disabled.Enabled(identityapi.CoreFeature(feature)) {
 			t.Errorf("disabled feature %s remains enabled", feature)
 		}
 	}

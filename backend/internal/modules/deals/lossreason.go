@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -152,35 +153,35 @@ type UpdateLossReasonInput struct {
 
 // ListLossReasons answers the whole catalog, retired entries included, so a
 // deal carrying a retired code still renders its label.
-func (s *Store) ListLossReasons(ctx context.Context) ([]crmcontracts.LossReason, error) {
+func (s *Store) ListLossReasons(ctx context.Context) ([]dealsapi.LossReason, error) {
 	return listCatalog(ctx, s, lossReasonTable, lossReasonColumns,
 		"d.lost_reason_code = deal_loss_reason.key", scanLossReason,
-		func(reason *crmcontracts.LossReason, count *int) { reason.DealCount = count })
+		func(reason *dealsapi.LossReason, count *int) { reason.DealCount = count })
 }
 
 // CreateLossReason adds a reason.
-func (s *Store) CreateLossReason(ctx context.Context, in CreateLossReasonInput) (crmcontracts.LossReason, error) {
+func (s *Store) CreateLossReason(ctx context.Context, in CreateLossReasonInput) (dealsapi.LossReason, error) {
 	if err := auth.Require(ctx, acquisitionVocabularyObject, principal.ActionCreate); err != nil {
-		return crmcontracts.LossReason{}, err
+		return dealsapi.LossReason{}, err
 	}
 	label := strings.TrimSpace(in.Label)
 	if label == "" {
-		return crmcontracts.LossReason{}, &values.ParseError{Field: sourceLabelColumn, Code: codeRequired, Message: "label is required"}
+		return dealsapi.LossReason{}, &values.ParseError{Field: sourceLabelColumn, Code: codeRequired, Message: "label is required"}
 	}
 	if err := httperr.RequireWithin(sourceLabelColumn, label, values.TextLabelCharacters); err != nil {
-		return crmcontracts.LossReason{}, err
+		return dealsapi.LossReason{}, err
 	}
 	key := strings.TrimSpace(in.Key)
 	if key == "" {
 		key = values.CatalogKey(label)
 	}
 	if !lossReasonKeyShape.MatchString(key) {
-		return crmcontracts.LossReason{}, &values.ParseError{
+		return dealsapi.LossReason{}, &values.ParseError{
 			Field: sourceKeyColumn, Code: "invalid_key",
 			Message: "key must start with a letter and hold only lowercase letters, digits and underscores",
 		}
 	}
-	var out crmcontracts.LossReason
+	var out dealsapi.LossReason
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		id := ids.NewV7()
 		_, err := tx.Exec(ctx,
@@ -205,19 +206,19 @@ func (s *Store) CreateLossReason(ctx context.Context, in CreateLossReasonInput) 
 
 // UpdateLossReason relabels, reorders or retires one. There is no delete: a
 // code a lost deal carries must stay resolvable.
-func (s *Store) UpdateLossReason(ctx context.Context, id ids.UUID, in UpdateLossReasonInput) (crmcontracts.LossReason, error) {
+func (s *Store) UpdateLossReason(ctx context.Context, id ids.UUID, in UpdateLossReasonInput) (dealsapi.LossReason, error) {
 	if err := auth.Require(ctx, acquisitionVocabularyObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.LossReason{}, err
+		return dealsapi.LossReason{}, err
 	}
 	if in.Label != nil && strings.TrimSpace(*in.Label) == "" {
-		return crmcontracts.LossReason{}, &values.ParseError{Field: sourceLabelColumn, Code: codeRequired, Message: "label cannot be blank"}
+		return dealsapi.LossReason{}, &values.ParseError{Field: sourceLabelColumn, Code: codeRequired, Message: "label cannot be blank"}
 	}
 	if in.Label != nil {
 		if err := httperr.RequireWithin(sourceLabelColumn, strings.TrimSpace(*in.Label), values.TextLabelCharacters); err != nil {
-			return crmcontracts.LossReason{}, err
+			return dealsapi.LossReason{}, err
 		}
 	}
-	var out crmcontracts.LossReason
+	var out dealsapi.LossReason
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		lock, err := storekit.LockRow(ctx, tx, lossReasonTable, id, storekit.NoArchiveColumn)
 		if err != nil {
@@ -249,7 +250,7 @@ func (s *Store) UpdateLossReason(ctx context.Context, id ids.UUID, in UpdateLoss
 	return out, err
 }
 
-func lossReasonPatch(before crmcontracts.LossReason, in UpdateLossReasonInput) *storekit.Patch {
+func lossReasonPatch(before dealsapi.LossReason, in UpdateLossReasonInput) *storekit.Patch {
 	patch := storekit.NewPatch()
 	if in.Label != nil {
 		patch.Set(sourceLabelColumn, before.Label, strings.TrimSpace(*in.Label))
@@ -267,17 +268,17 @@ func lossReasonPatch(before crmcontracts.LossReason, in UpdateLossReasonInput) *
 // reporting.changed, which a report reader re-reads its labels on.
 func announceLossReasonChange(ctx context.Context, tx pgx.Tx, auditID ids.UUID, object, action string, id ids.UUID) error {
 	return storekit.Emit(ctx, tx, auditID, "reporting.changed", object, id,
-		crmcontracts.InternalEventReportingChanged{Object: object, Action: action})
+		eventsapi.InternalEventReportingChanged{Object: object, Action: action})
 }
 
-func readLossReason(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.LossReason, error) {
+func readLossReason(ctx context.Context, tx pgx.Tx, id ids.UUID) (dealsapi.LossReason, error) {
 	return scanLossReason(tx.QueryRow(ctx, `SELECT `+lossReasonColumns+` FROM deal_loss_reason WHERE id = $1`, id))
 }
 
 // scanLossReason reads the catalog projection, then any columns a read
 // selects after it into extra.
-func scanLossReason(row pgx.Row, extra ...any) (crmcontracts.LossReason, error) {
-	var out crmcontracts.LossReason
+func scanLossReason(row pgx.Row, extra ...any) (dealsapi.LossReason, error) {
+	var out dealsapi.LossReason
 	var id ids.UUID
 	var version int64
 	dest := []any{&id, &out.Key, &out.Label, &out.LabelKey, &out.SortOrder, &out.Active, &out.System, &version, &out.CreatedAt, &out.UpdatedAt}

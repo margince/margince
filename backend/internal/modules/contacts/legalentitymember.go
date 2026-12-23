@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -130,7 +130,7 @@ func (s *Store) assignMember(ctx context.Context, tx pgx.Tx, id ids.LegalEntityI
 	if err != nil {
 		return err
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.InternalEventLegalEntityMemberAdded{
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.InternalEventLegalEntityMemberAdded{
 		UserId: openapi_types.UUID(user.UUID), PreviousLegalEntityId: openapi_types.UUID(previous.UUID),
 	}); err != nil {
 		return fmt.Errorf("emit legal_entity.member_added: %w", err)

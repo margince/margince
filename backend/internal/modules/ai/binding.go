@@ -12,7 +12,7 @@ package ai
 import (
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -215,7 +215,7 @@ func (r *Router) CredentialVersion() string { return r.binding().credentialVersi
 // Bound reports whether the Router serves a stored or declared binding. An
 // unbound one refuses every call and is what an installation without AI holds.
 func (r *Router) Bound() bool {
-	return r.binding().public.State != crmcontracts.AssistantProfileStateUnconfigured
+	return r.binding().public.State != aiapi.AssistantProfileStateUnconfigured
 }
 
 // Unbind returns the Router to serving nothing, as when the stored binding is

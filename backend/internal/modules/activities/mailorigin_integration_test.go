@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -59,9 +59,9 @@ func TestAMailOriginCarriesTheMailsPrecision(t *testing.T) {
 		       ($2, 'email', 'inbound', 'Signed order', now(), 'instant', 'seed', 'system')`, day, moment)
 
 	origins := e.mailOrigins(e.reading("activity"), t, day, moment)
-	for mail, want := range map[ids.UUID]crmcontracts.OccurredPrecision{
-		day:    crmcontracts.OccurredPrecisionOccurredPrecisionDay,
-		moment: crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
+	for mail, want := range map[ids.UUID]commonapi.OccurredPrecision{
+		day:    commonapi.OccurredPrecisionOccurredPrecisionDay,
+		moment: commonapi.OccurredPrecisionOccurredPrecisionInstant,
 	} {
 		if got := origins[mail]; got == nil || got.OccurredPrecision != want {
 			t.Errorf("mail %s: origin is %+v, want precision %s", mail, got, want)
@@ -98,7 +98,7 @@ func TestASenderNamesNoContactToAReaderWithoutContactRead(t *testing.T) {
 		if len(email.From) != 1 {
 			t.Fatalf("%s: the email names %d senders, want 1", name, len(email.From))
 		}
-		for surface, party := range map[string]*crmcontracts.EmailParty{"origin": sender, "email viewer": &email.From[0]} {
+		for surface, party := range map[string]*commonapi.EmailParty{"origin": sender, "email viewer": &email.From[0]} {
 			if party == nil || party.Address != "buyer@origin.test" || party.DisplayName == nil || *party.DisplayName != tc.wantName {
 				t.Errorf("%s, %s: sender is %+v, want %s <buyer@origin.test>", name, surface, party, tc.wantName)
 				continue
@@ -124,9 +124,9 @@ func (e *promiseEnv) reading(objects ...string) context.Context {
 }
 
 // mailOrigins reads the origins of mails as the caller in ctx.
-func (e *promiseEnv) mailOrigins(ctx context.Context, t *testing.T, mails ...ids.UUID) map[ids.UUID]*crmcontracts.AttachmentOrigin {
+func (e *promiseEnv) mailOrigins(ctx context.Context, t *testing.T, mails ...ids.UUID) map[ids.UUID]*commonapi.AttachmentOrigin {
 	t.Helper()
-	var origins map[ids.UUID]*crmcontracts.AttachmentOrigin
+	var origins map[ids.UUID]*commonapi.AttachmentOrigin
 	err := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws))).tx(ctx, func(tx pgx.Tx) (err error) {
 		origins, err = mailOrigins(ctx, tx, mails)
 		return err
@@ -148,9 +148,9 @@ func TestAChatOriginNamesTheMemberWhoSentItFromMargince(t *testing.T) {
 	repSent := e.logMessage(e.writing(), t, "outbound")
 
 	origins := e.mailOrigins(e.reading("activity"), t, received, teamSent, repSent)
-	for mail, want := range map[ids.UUID]crmcontracts.AttachmentOriginDirection{
-		received: crmcontracts.AttachmentOriginDirectionInbound,
-		teamSent: crmcontracts.AttachmentOriginDirectionOutbound,
+	for mail, want := range map[ids.UUID]commonapi.AttachmentOriginDirection{
+		received: commonapi.AttachmentOriginDirectionInbound,
+		teamSent: commonapi.AttachmentOriginDirectionOutbound,
 	} {
 		got := origins[mail]
 		if got == nil || got.Direction == nil || *got.Direction != want || got.Sender != nil {

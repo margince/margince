@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // Every reason code reaches the wire as a value the contract names, and every
@@ -22,7 +22,7 @@ func TestEveryReasonCodeIsAContractValueWithASentence(t *testing.T) {
 	}
 	event := QualifyingEvent{Kind: "inbound_message", OccurredAt: time.Date(2026, 6, 3, 9, 0, 0, 0, time.UTC)}
 	for _, code := range codes {
-		if !crmcontracts.ContactConsentGuardEntryReasonCode(code).Valid() {
+		if !contactsapi.ContactConsentGuardEntryReasonCode(code).Valid() {
 			t.Errorf("%q is not a reason_code the contract names", code)
 		}
 		if said(Verdict{ReasonCode: code, Qualifying: &event}).Reason == "" {

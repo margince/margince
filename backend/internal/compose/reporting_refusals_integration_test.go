@@ -9,29 +9,30 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestReportingScheduleAndFreezeRefusalsNameTheirField(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Refusals", Audience: "private", Selection: f.selection()})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Refusals", Audience: "private", Selection: f.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}
-	valid := crmcontracts.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00", ReportRevision: report.Revision}
+	valid := reportsapi.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00", ReportRevision: report.Revision}
 	cases := []struct {
 		name   string
 		field  string
-		change func(*crmcontracts.ReportingScheduleInput)
+		change func(*reportsapi.ReportingScheduleInput)
 	}{
-		{"retention not configured", "enabled", func(in *crmcontracts.ReportingScheduleInput) { in.Enabled = true }},
-		{"day", "day", func(in *crmcontracts.ReportingScheduleInput) { in.Day = 9 }},
-		{"frequency", "frequency", func(in *crmcontracts.ReportingScheduleInput) { in.Frequency = "yearly" }},
-		{"time shape", "local_time", func(in *crmcontracts.ReportingScheduleInput) { in.LocalTime = "9" }},
-		{"hour", "local_time", func(in *crmcontracts.ReportingScheduleInput) { in.LocalTime = "25:00" }},
-		{"minute", "local_time", func(in *crmcontracts.ReportingScheduleInput) { in.LocalTime = "09:61" }},
+		{"retention not configured", "enabled", func(in *reportsapi.ReportingScheduleInput) { in.Enabled = true }},
+		{"day", "day", func(in *reportsapi.ReportingScheduleInput) { in.Day = 9 }},
+		{"frequency", "frequency", func(in *reportsapi.ReportingScheduleInput) { in.Frequency = "yearly" }},
+		{"time shape", "local_time", func(in *reportsapi.ReportingScheduleInput) { in.LocalTime = "9" }},
+		{"hour", "local_time", func(in *reportsapi.ReportingScheduleInput) { in.LocalTime = "25:00" }},
+		{"minute", "local_time", func(in *reportsapi.ReportingScheduleInput) { in.LocalTime = "09:61" }},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -51,14 +52,14 @@ func TestReportingTargetRevisionNamesTheFieldItChanged(t *testing.T) {
 	cases := []struct {
 		name   string
 		field  string
-		change func(*crmcontracts.ReportingTargetInput)
+		change func(*reportsapi.ReportingTargetInput)
 	}{
-		{"metric", "metric", func(in *crmcontracts.ReportingTargetInput) { in.Metric = "qualified_pipeline_created" }},
-		{"scope", "scope", func(in *crmcontracts.ReportingTargetInput) {
-			in.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}
+		{"metric", "metric", func(in *reportsapi.ReportingTargetInput) { in.Metric = "qualified_pipeline_created" }},
+		{"scope", "scope", func(in *reportsapi.ReportingTargetInput) {
+			in.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}
 		}},
-		{"pipeline", "pipeline_id", func(in *crmcontracts.ReportingTargetInput) { in.PipelineId = nil }},
-		{"period", "period_start", func(in *crmcontracts.ReportingTargetInput) {
+		{"pipeline", "pipeline_id", func(in *reportsapi.ReportingTargetInput) { in.PipelineId = nil }},
+		{"period", "period_start", func(in *reportsapi.ReportingTargetInput) {
 			in.PeriodStart.Time = in.PeriodStart.AddDate(0, 1, 0)
 		}},
 	}

@@ -14,7 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -90,17 +92,17 @@ func (a *schedulingArgs) add(value any) string {
 	return fmt.Sprintf("$%d", len(*a))
 }
 
-func invitationView(row invitationRow) crmcontracts.MeetingInvitation {
-	out := crmcontracts.MeetingInvitation{
-		Id: crmcontracts.Id(row.ID), Status: crmcontracts.MeetingInvitationStatus(row.Status),
+func invitationView(row invitationRow) commonapi.MeetingInvitation {
+	out := commonapi.MeetingInvitation{
+		Id: commonapi.Id(row.ID), Status: commonapi.MeetingInvitationStatus(row.Status),
 		Start: row.Appointment.Start, End: row.Appointment.End, Subject: row.Appointment.Subject, Location: row.Appointment.Location, Version: row.Version,
 		StartIntent: bookedStartIntent(row.Appointment),
 	}
-	reminder := crmcontracts.MeetingInvitationReminderStatus(row.ReminderStatus)
+	reminder := commonapi.MeetingInvitationReminderStatus(row.ReminderStatus)
 	out.ReminderStatus = &reminder
 	out.VideoCall = &row.Appointment.VideoCall
 	if row.Provider != "" {
-		provider := crmcontracts.MeetingInvitationProvider(row.Provider)
+		provider := commonapi.MeetingInvitationProvider(row.Provider)
 		out.Provider = &provider
 	}
 	if row.Receipt != nil && row.Receipt.URL != "" {
@@ -110,7 +112,7 @@ func invitationView(row invitationRow) crmcontracts.MeetingInvitation {
 		out.VideoUrl = &row.Receipt.VideoURL
 	}
 	if row.AttentionReason != nil {
-		reason := crmcontracts.MeetingInvitationAttentionReason(*row.AttentionReason)
+		reason := commonapi.MeetingInvitationAttentionReason(*row.AttentionReason)
 		out.AttentionReason = &reason
 	}
 	return out
@@ -118,30 +120,30 @@ func invitationView(row invitationRow) crmcontracts.MeetingInvitation {
 
 // guestInvitationView is what a management or proposal link may show: the
 // host's calendar link and provider describe the host's account, not the meeting.
-func guestInvitationView(out crmcontracts.MeetingInvitation) crmcontracts.MeetingInvitation {
+func guestInvitationView(out commonapi.MeetingInvitation) commonapi.MeetingInvitation {
 	out.CalendarUrl, out.Provider, out.AttentionReason = nil, nil, nil
 	return out
 }
 
 // validateInvitee is validateInvitation for a reservation, whose invitee is
 // the request's contact or the lead a public booking landed on.
-func validateInvitee(in crmcontracts.MeetingInvitationRequest, intent invitationIntent) error {
+func validateInvitee(in activitiesapi.MeetingInvitationRequest, intent invitationIntent) error {
 	if intent.Lead.IsZero() {
 		return validateInvitation(in)
 	}
-	in.ContactId = crmcontracts.Id(intent.Lead.UUID)
+	in.ContactId = commonapi.Id(intent.Lead.UUID)
 	return validateInvitation(in)
 }
 
 // invitee is the record the meeting is filed on.
-func invitee(in crmcontracts.MeetingInvitationRequest, intent invitationIntent) ActivityLinkInput {
+func invitee(in activitiesapi.MeetingInvitationRequest, intent invitationIntent) ActivityLinkInput {
 	if !intent.Lead.IsZero() {
 		return ActivityLinkInput{EntityType: linkEntityLead, EntityID: intent.Lead.UUID}
 	}
 	return ActivityLinkInput{EntityType: linkEntityContact, EntityID: ids.UUID(in.ContactId)}
 }
 
-func validateInvitation(in crmcontracts.MeetingInvitationRequest) error {
+func validateInvitation(in activitiesapi.MeetingInvitationRequest) error {
 	if err := httperr.RequireBodyID("contact_id", ids.UUID(in.ContactId)); err != nil {
 		return err
 	}
@@ -153,46 +155,46 @@ func validateInvitation(in crmcontracts.MeetingInvitationRequest) error {
 }
 
 // CreateInvitation reserves time before queuing an idempotent provider invitation.
-func (s *Store) CreateInvitation(ctx context.Context, in crmcontracts.MeetingInvitationRequest) (crmcontracts.MeetingInvitation, error) {
+func (s *Store) CreateInvitation(ctx context.Context, in activitiesapi.MeetingInvitationRequest) (commonapi.MeetingInvitation, error) {
 	host, err := schedulingHost(ctx)
 	if err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	return s.reserveAndQueueInvitation(ctx, host, in, invitationIntent{})
 }
 
-func (s *Store) reserveAndQueueInvitation(ctx context.Context, host ids.UserID, in crmcontracts.MeetingInvitationRequest, intent invitationIntent) (crmcontracts.MeetingInvitation, error) {
+func (s *Store) reserveAndQueueInvitation(ctx context.Context, host ids.UserID, in activitiesapi.MeetingInvitationRequest, intent invitationIntent) (commonapi.MeetingInvitation, error) {
 	if err := validateInvitee(in, intent); err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	if err := admitBookedStart(in.StartIntent, &in.Start, &in.End); err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	profile, err := s.validateInvitationTime(ctx, host, in.Start, in.End)
 	if err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	if err := s.validateTeamTime(ctx, intent.Team, profile, in.Start, in.End, ids.Nil, nil); err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	// A lead booker was found by this very address on this request, and the
 	// provider save checks the lead again (compose schedulingCalendar.Save).
 	if intent.Lead.IsZero() {
 		if err := s.calendar.CheckRecipient(ctx, host, ids.UUID(in.ContactId), string(in.AttendeeEmail)); err != nil {
-			return crmcontracts.MeetingInvitation{}, err
+			return commonapi.MeetingInvitation{}, err
 		}
 	}
 	roster, err := s.resolveRoster(ctx, host, withTeamAttendees(in, intent.Team), intent)
 	if err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	token, hash, err := storekit.MintToken()
 	if err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	ref, err := s.sealMeetingLink(ctx, token)
 	if err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	row := invitationRow{PublicIntent: intent.Public, ManagementRef: ref, Host: host, Provider: string(profile.Provider), Calendar: profile.CalendarId, ReminderStatus: "off", Status: invitationPending, Version: 1, Command: "create"}
 	row.Appointment = invitationAppointment(profile, in)
@@ -218,7 +220,7 @@ func (s *Store) reserveAndQueueInvitation(ctx context.Context, host ids.UserID, 
 		err = &SlotTakenError{Start: in.Start}
 	}
 	if err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	out := invitationView(row)
 	out.ManagementToken = &token
@@ -267,14 +269,14 @@ func auditInvitation(ctx context.Context, tx pgx.Tx, before *invitationRow, afte
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, after.ID, crmcontracts.InternalEventMeetingInvitationUpdated{Status: after.Status, Version: after.Version})
+	return storekit.EmitEvent(ctx, tx, audit, after.ID, eventsapi.InternalEventMeetingInvitationUpdated{Status: after.Status, Version: after.Version})
 }
 
 // Invitation hands back the meeting's subject, location and calendar link,
 // so it asks the CONTENT gate rather than the discover gate.
-func (s *Store) Invitation(ctx context.Context, id ids.UUID) (crmcontracts.MeetingInvitation, error) {
+func (s *Store) Invitation(ctx context.Context, id ids.UUID) (commonapi.MeetingInvitation, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	var row invitationRow
 	err := s.tx(ctx, func(tx pgx.Tx) error {
@@ -296,7 +298,7 @@ func invitationSource(ctx context.Context) string {
 	return sourceManual
 }
 
-func (s *Store) insertInvitation(ctx context.Context, row *invitationRow, in crmcontracts.MeetingInvitationRequest, intent invitationIntent, buffer int, hash string) error {
+func (s *Store) insertInvitation(ctx context.Context, row *invitationRow, in activitiesapi.MeetingInvitationRequest, intent invitationIntent, buffer int, hash string) error {
 	host, proposalID := row.Host, intent.ProposalID
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		if proposalID != ids.Nil {

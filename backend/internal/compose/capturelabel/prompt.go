@@ -16,7 +16,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -138,7 +138,7 @@ func rulesetPrompt(fence promptfence.Fence) string {
 // turn. A wording change anywhere in the template then moves the digest.
 var rulesetSamples = []activities.UnlabeledMessage{{
 	ID:      ids.Nil,
-	Kind:    string(crmcontracts.ActivityKindEmail),
+	Kind:    string(commonapi.ActivityKindEmail),
 	Subject: "Re: the offer",
 	Body:    "Tuesday at two works for us.",
 	Inbound: true,

@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -55,7 +55,7 @@ func TestProjectPhaseChangedPayloadDropsAnEmptyReason(t *testing.T) {
 // The patch must carry only what the caller actually sent: a field the
 // request omitted is not a field set to its zero value.
 func TestProjectUpdatePatchOnlyCarriesSuppliedFields(t *testing.T) {
-	current := crmcontracts.Project{Name: "ERP replacement", Key: new("ERP-27")}
+	current := projectsapi.Project{Name: "ERP replacement", Key: new("ERP-27")}
 
 	empty, _ := projectUpdatePatch(current, UpdateProjectInput{})
 	if !empty.Empty() {
@@ -80,7 +80,7 @@ func TestProjectUpdatePatchOnlyCarriesSuppliedFields(t *testing.T) {
 // it rather than slip past: a phase move writes a history row, and update
 // has no path that writes one.
 func TestProjectUpdatePatchNeverSetsPhase(t *testing.T) {
-	current := crmcontracts.Project{Name: "ERP replacement"}
+	current := projectsapi.Project{Name: "ERP replacement"}
 	p, _ := projectUpdatePatch(current, UpdateProjectInput{
 		Name:        new("renamed"),
 		Description: new("still the same body of work"),
@@ -126,7 +126,7 @@ func TestProjectCheckErrorNamesEachRule(t *testing.T) {
 // both are the server's to decide, and the input type is where that is
 // enforced.
 func TestProjectCreateInputRequiresAName(t *testing.T) {
-	_, err := ProjectCreationInput(crmcontracts.CreateProjectRequest{
+	_, err := ProjectCreationInput(projectsapi.CreateProjectRequest{
 		CompanyId: openapi_types.UUID{},
 		Source:    "manual",
 	})
@@ -147,11 +147,11 @@ func TestProjectNameIsRefusedPastTheLabelLimit(t *testing.T) {
 	tooLong := atLimit + "x"
 	company := openapi_types.UUID{1}
 
-	if _, err := ProjectCreationInput(crmcontracts.CreateProjectRequest{Name: atLimit, CompanyId: company, Source: "manual"}); err != nil {
+	if _, err := ProjectCreationInput(projectsapi.CreateProjectRequest{Name: atLimit, CompanyId: company, Source: "manual"}); err != nil {
 		t.Errorf("a name of exactly %d characters was refused: %v", values.TextLabelCharacters, err)
 	}
-	_, createErr := ProjectCreationInput(crmcontracts.CreateProjectRequest{Name: tooLong, CompanyId: company, Source: "manual"})
-	_, updateErr := projectUpdateInput(crmcontracts.UpdateProjectRequest{Name: &tooLong}, nil)
+	_, createErr := ProjectCreationInput(projectsapi.CreateProjectRequest{Name: tooLong, CompanyId: company, Source: "manual"})
+	_, updateErr := projectUpdateInput(projectsapi.UpdateProjectRequest{Name: &tooLong}, nil)
 	for verb, err := range map[string]error{"create": createErr, "update": updateErr} {
 		refusal, ok := errors.AsType[*httperr.DetailedError](err)
 		if !ok || len(refusal.Fields) != 1 || refusal.Fields[0].Field != "name" || refusal.Fields[0].Code != "too_long" {

@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/extraction"
@@ -16,7 +16,7 @@ import (
 // An omitted extraction_id decodes to the zero UUID. It is named as missing
 // before any lookup, so the caller is not told a reading it never named is gone.
 func TestAChatConfirmWithNoReadingNamesTheMissingField(t *testing.T) {
-	_, err := (&ChatCaptureFile{}).File(t.Context(), ids.NewV7(), crmcontracts.FileChatCaptureRequest{
+	_, err := (&ChatCaptureFile{}).File(t.Context(), ids.NewV7(), attachmentsapi.FileChatCaptureRequest{
 		ChannelProvider: "whatsapp",
 	})
 	var refused *activities.ChatCaptureError

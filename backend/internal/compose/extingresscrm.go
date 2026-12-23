@@ -27,7 +27,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/extdelivery"
 	"github.com/margince/margince/backend/internal/compose/extingress"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/customfields"
@@ -293,7 +294,7 @@ func writable(offer map[string]*string, skipped []string, key string) *string {
 
 // industryText is the stored industry code as the text a unit offers, so the
 // two compare as written.
-func industryText(code *crmcontracts.CompanyIndustry) *string {
+func industryText(code *companiesapi.CompanyIndustry) *string {
 	if code == nil {
 		return nil
 	}
@@ -409,12 +410,12 @@ func (l crmLanding) moveDeal(ctx context.Context, id, stage ids.UUID, f extensio
 
 // advanceDeal moves the stage when it differs. A stage move is the one change
 // a unit makes whoever last edited the deal.
-func (l crmLanding) advanceDeal(ctx context.Context, dealID ids.DealID, current crmcontracts.Deal, stage ids.UUID, f extension.DealFields) error {
+func (l crmLanding) advanceDeal(ctx context.Context, dealID ids.DealID, current commonapi.Deal, stage ids.UUID, f extension.DealFields) error {
 	if current.StageId != nil && ids.UUID(*current.StageId) == stage {
 		return nil
 	}
 	// A win a unit reports has no contract in this system; it is an imported win.
-	imported := string(crmcontracts.DealWonWithoutContractReasonImported)
+	imported := string(commonapi.DealWonWithoutContractReasonImported)
 	_, err := l.deals.AdvanceDeal(ctx, dealID, deals.AdvanceDealInput{
 		ToStageID: ids.From[ids.StageKind](stage), ReferencesFromRequest: true,
 		LostReason: nonEmpty(f.LostReason), WonWithoutContractReason: &imported,

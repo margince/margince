@@ -7,14 +7,15 @@ import (
 	"context"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 )
 
-func (metricEvaluator) FeaturesAvailable(ctx context.Context, selection crmcontracts.ReportingSelection) bool {
+func (metricEvaluator) FeaturesAvailable(ctx context.Context, selection commonapi.ReportingSelection) bool {
 	availability := corefeatures.FromContext(ctx)
-	if !availability.Enabled(crmcontracts.CoreFeatureAnalytics) {
+	if !availability.Enabled(identityapi.CoreFeatureAnalytics) {
 		return false
 	}
 	if (selection.PipelineId != nil || selection.ProductId != nil) && !availability.RecordEnabled("deal") {

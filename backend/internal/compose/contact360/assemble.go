@@ -17,7 +17,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/mailcoverage"
 	"github.com/margince/margince/backend/internal/compose/standingline"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -157,20 +158,20 @@ type AssembleOptions struct {
 }
 
 // Assemble keeps denied sections distinct from empty records.
-func (s *Service) Assemble(ctx context.Context, contactID ids.ContactID) (crmcontracts.Contact360, error) {
+func (s *Service) Assemble(ctx context.Context, contactID ids.ContactID) (contactsapi.Contact360, error) {
 	return s.AssembleScoped(ctx, contactID, AssembleOptions{})
 }
 
 // AssembleScoped is Assemble narrowed by opts.
-func (s *Service) AssembleScoped(ctx context.Context, contactID ids.ContactID, opts AssembleOptions) (crmcontracts.Contact360, error) {
+func (s *Service) AssembleScoped(ctx context.Context, contactID ids.ContactID, opts AssembleOptions) (contactsapi.Contact360, error) {
 	// The contact half of the same admission company360.AssembleScoped states, and
 	// for the same reason: GetContactTx below asks it, and that read is still
 	// what refuses an unreadable contact, but an admission living entirely in
 	// another package is one refactor from living nowhere.
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
-		return crmcontracts.Contact360{}, err
+		return contactsapi.Contact360{}, err
 	}
-	var out crmcontracts.Contact360
+	var out contactsapi.Contact360
 	err := database.WithReadAdmission(ctx, s.pool, func(ctx context.Context) error {
 		var err error
 		out, err = s.assembleAdmitted(ctx, contactID, opts)
@@ -179,24 +180,24 @@ func (s *Service) AssembleScoped(ctx context.Context, contactID ids.ContactID, o
 	return out, err
 }
 
-func (s *Service) assembleAdmitted(ctx context.Context, contactID ids.ContactID, opts AssembleOptions) (crmcontracts.Contact360, error) {
+func (s *Service) assembleAdmitted(ctx context.Context, contactID ids.ContactID, opts AssembleOptions) (contactsapi.Contact360, error) {
 	now := s.now().UTC()
 	if opts.AsOf.IsZero() {
 		opts.AsOf = now
 	}
-	out := crmcontracts.Contact360{
+	out := contactsapi.Contact360{
 		AsOf:            now,
-		SectionsOmitted: []crmcontracts.Contact360SectionsOmitted{},
+		SectionsOmitted: []contactsapi.Contact360SectionsOmitted{},
 	}
 	// The custom-field catalog is read above the transaction, not inside it:
 	// it opens one of its own, and this page holds the only connection its
 	// sections have for as long as it runs.
 	active, err := s.contacts.ActiveContactColumns(ctx)
 	if err != nil {
-		return crmcontracts.Contact360{}, err
+		return contactsapi.Contact360{}, err
 	}
 	if opts.activityColumns, err = s.activityColumns(ctx); err != nil {
-		return crmcontracts.Contact360{}, err
+		return contactsapi.Contact360{}, err
 	}
 	err = database.WithSnapshot(ctx, s.pool, func(ctx context.Context) error {
 		return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
@@ -227,11 +228,11 @@ func (s *Service) assembleAdmitted(ctx context.Context, contactID ids.ContactID,
 		})
 	})
 	if err != nil {
-		return crmcontracts.Contact360{}, err
+		return contactsapi.Contact360{}, err
 	}
 	if s.mailCoverage != nil {
 		var from *time.Time
-		if out.LastContactPrecision != nil && *out.LastContactPrecision == crmcontracts.OccurredPrecisionOccurredPrecisionInstant {
+		if out.LastContactPrecision != nil && *out.LastContactPrecision == commonapi.OccurredPrecisionOccurredPrecisionInstant {
 			from = out.LastContactAt
 		}
 		coverage := mailcoverage.Read(ctx, s.mailCoverage, from, s.now().UTC())
@@ -240,7 +241,7 @@ func (s *Service) assembleAdmitted(ctx context.Context, contactID ids.ContactID,
 	return out, nil
 }
 
-func attachProjectScope(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, out *crmcontracts.Contact360) error {
+func attachProjectScope(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, out *contactsapi.Contact360) error {
 	// Every section depends on the project filter, so a refusal applies to the whole page.
 	if opts.ProjectID == nil {
 		return nil
@@ -262,7 +263,7 @@ func attachProjectScope(ctx context.Context, tx pgx.Tx, contactID ids.ContactID,
 // readSections runs every section in order. A section the caller may not read
 // is named, not returned empty. Any other failure fails the whole read, because
 // a reader of half a page cannot tell which half is missing.
-func (s *Service) readSections(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, now time.Time, opts AssembleOptions, out *crmcontracts.Contact360) error {
+func (s *Service) readSections(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, now time.Time, opts AssembleOptions, out *contactsapi.Contact360) error {
 	touch := sync.OnceValues(func() (LastTouch, error) {
 		rows, err := LastTouchFor(ctx, tx, []ids.ContactID{contactID}, opts)
 		return rows[contactID], err
@@ -281,80 +282,80 @@ func (s *Service) readSections(ctx context.Context, tx pgx.Tx, contactID ids.Con
 
 // section is one independently-authorized part of the page.
 type section struct {
-	name crmcontracts.Contact360SectionsOmitted
-	read func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error
+	name contactsapi.Contact360SectionsOmitted
+	read func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error
 }
 
 func (s *Service) sections(contactID ids.ContactID, now time.Time, opts AssembleOptions, touch func() (LastTouch, error)) []section {
 	return []section{
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedStrength, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedStrength, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.strengthSection(ctx, tx, contactID, now, opts.ProjectID, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedRelationshipChanges, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedRelationshipChanges, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.relationshipChangesSection(ctx, tx, contactID, now, opts, touch, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedEmployments, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedEmployments, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.employmentsSection(ctx, tx, contactID, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedDealRoles, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedDealRoles, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.dealRolesSection(ctx, tx, contactID, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedBillingRoles, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedBillingRoles, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.billingRolesSection(ctx, tx, contactID, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedProjects, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedProjects, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.projectsSection(ctx, tx, contactID, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedActivities, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedActivities, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.activitiesSection(ctx, tx, contactID, opts, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedNextSteps, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedNextSteps, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.nextStepsSection(ctx, tx, contactID, opts, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedLastTouch, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedLastTouch, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return lastTouchSection(touch, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedNetwork, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedNetwork, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.networkSection(ctx, tx, contactID, now, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedPrivacyNoticeDuties, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedPrivacyNoticeDuties, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.noticeDutiesSection(ctx, tx, contactID, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedConsent, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedConsent, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.consentSection(ctx, tx, contactID, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedDeadAddresses, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedDeadAddresses, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.deadAddressesSection(ctx, tx, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedProfileFields, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedProfileFields, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.profileFieldsSection(ctx, tx, contactID, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedSinceLastVisit, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedSinceLastVisit, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.sinceLastVisitSection(ctx, tx, contactID, opts, out)
 		}},
 		// Both of these run BEFORE the moments below, because the ladder's
 		// rules read them: the meeting-prep rung asks what is booked, and the
 		// missing-next-step rung asks whether an open deal has nothing
 		// scheduled on it.
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedClaims, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedClaims, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.claimsSection(ctx, tx, contactID, opts, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedCommercial, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedCommercial, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.commercialSection(ctx, tx, contactID, opts.DealID, out)
 		}},
 		// What a licensed provider was PAID to tell us about this contact
 		// (ADR-0101). Beside the canonical record, never folded into it.
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedProviderProfile, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedProviderProfile, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.providerProfileSection(ctx, tx, contactID, out)
 		}},
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedNextMeeting, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedNextMeeting, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.nextMeetingSection(ctx, tx, contactID, now, opts, out)
 		}},
 		// LAST, and it has to be: the moments are derived from what the
 		// sections above gathered, so a moment can never cite evidence this
 		// page is not showing, and a section withheld for want of a grant
 		// contributes no moments rather than leaking through one.
-		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedMoments, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+		{name: contactsapi.Contact360SectionsOmittedContact360SectionsOmittedMoments, read: func(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 			return s.momentsSection(ctx, tx, contactID, now, opts, out)
 		}},
 	}

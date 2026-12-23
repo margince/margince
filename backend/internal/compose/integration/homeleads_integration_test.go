@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -125,7 +125,7 @@ func (w *leadWorld) answer(lead ids.UUID) {
 	}
 }
 
-func (w *leadWorld) home(ctx context.Context) crmcontracts.HomeDeals {
+func (w *leadWorld) home(ctx context.Context) briefapi.HomeDeals {
 	w.t.Helper()
 	svc := compose.NewAttentionService(w.e.Pool, approvals.NewService(w.e.DB()), func() time.Time { return w.now })
 	out, err := svc.HomeDeals(ctx)
@@ -135,7 +135,7 @@ func (w *leadWorld) home(ctx context.Context) crmcontracts.HomeDeals {
 	return out
 }
 
-func leadNames(rows []crmcontracts.HomeLeadRow) []string {
+func leadNames(rows []briefapi.HomeLeadRow) []string {
 	names := make([]string, 0, len(rows))
 	for _, row := range rows {
 		names = append(names, row.Name)
@@ -166,7 +166,7 @@ func TestHomeLeadsShowTheSellersOwnAndTheOverdueUnassigned(t *testing.T) {
 			sameNames(t, got, "Pool overdue")
 		}
 		for _, row := range out.Leads.Rows {
-			if row.Name == "Pool overdue" && (!row.Unassigned || row.Reply == nil || row.Reply.State != crmcontracts.HomeLeadReplyStateBreached) {
+			if row.Name == "Pool overdue" && (!row.Unassigned || row.Reply == nil || row.Reply.State != briefapi.HomeLeadReplyStateBreached) {
 				t.Errorf("the pool lead is %+v, want unassigned with a breached reply", row)
 			}
 		}

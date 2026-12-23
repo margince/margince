@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -17,7 +17,7 @@ import (
 
 // MergeRelationship makes relationship collisions visible before endpoints change.
 type MergeRelationship struct {
-	Relationship  crmcontracts.Relationship
+	Relationship  commonapi.Relationship
 	Retired       bool
 	WillBePrimary bool
 }

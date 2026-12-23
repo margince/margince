@@ -8,20 +8,21 @@ import (
 	"errors"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-func templateCreationRequest(approval crmcontracts.Approval) (deals.CreateOfferTemplateInput, error) {
-	req, _, err := creationRequest[crmcontracts.CreateOfferTemplateRequest](approval, "offer_template")
+func templateCreationRequest(approval commonapi.Approval) (deals.CreateOfferTemplateInput, error) {
+	req, _, err := creationRequest[offersapi.CreateOfferTemplateRequest](approval, "offer_template")
 	if err != nil {
 		return deals.CreateOfferTemplateInput{}, err
 	}
 	return deals.OfferTemplateCreationInput(req)
 }
 
-func (r approvalPreviewReader) templateCreationPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) templateCreationPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	in, err := templateCreationRequest(approval)
 	if previewUnavailable(err) {
 		return out, nil
@@ -57,7 +58,7 @@ func (r approvalPreviewReader) templateCreationPreview(ctx context.Context, appr
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) templateCreationDetails(ctx context.Context, in deals.CreateOfferTemplateInput) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) templateCreationDetails(ctx context.Context, in deals.CreateOfferTemplateInput) ([]commonapi.ApprovalPreviewDetail, error) {
 	if err := creationFieldsVisible(ctx, "offer_template", map[string]any{"layout": in.Layout}); err != nil {
 		return nil, err
 	}

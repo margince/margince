@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	"github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
@@ -41,22 +41,22 @@ type introDraft struct {
 // one wrote it.
 func writeIntroRequest(
 	ctx context.Context, lane Completer, rules draftvoice.RulesReader, facts introFacts,
-) (crmcontracts.CompanyEmailDraft, error) {
+) (commonapi.CompanyEmailDraft, error) {
 	floor := introFloor(facts)
 	if lane == nil {
-		return wireIntroRequest(floor, crmcontracts.WrittenByDeterministic, facts), nil
+		return wireIntroRequest(floor, commonapi.WrittenByDeterministic, facts), nil
 	}
 	// Workspace policy: no model draft without it, so a failed read refuses.
 	teamRules, err := draftvoice.LoadTeamRules(ctx, rules, nil)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, err
+		return commonapi.CompanyEmailDraft{}, err
 	}
 	if written, modelErr := introFromModel(ai.WithFloor(ctx), lane, facts, teamRules); modelErr == nil {
-		return wireIntroRequest(written, crmcontracts.WrittenByModel, facts), nil
+		return wireIntroRequest(written, commonapi.WrittenByModel, facts), nil
 	}
 	// A failed model draft degrades to the floor: the reader gets a sendable
 	// message rather than an error about a lane they cannot configure.
-	return wireIntroRequest(floor, crmcontracts.WrittenByDeterministic, facts), nil
+	return wireIntroRequest(floor, commonapi.WrittenByDeterministic, facts), nil
 }
 
 // introFromModel writes the ask and checks what came back.

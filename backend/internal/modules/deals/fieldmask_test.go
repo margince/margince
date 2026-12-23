@@ -14,7 +14,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/fieldmask"
@@ -72,8 +72,8 @@ func TestEveryNameAConfiguredDealMaskProducesIsWithheld(t *testing.T) {
 // func reaching further would null a field the report never names.
 func TestAWithheldPartnerNullsItsOwnColumnAlone(t *testing.T) {
 	t.Parallel()
-	partner, attribution := openapi_types.UUID(ids.NewV7()), crmcontracts.DealPartnerAttribution("sourced")
-	deal := crmcontracts.Deal{PartnerCompanyId: &partner, PartnerAttribution: &attribution}
+	partner, attribution := openapi_types.UUID(ids.NewV7()), commonapi.DealPartnerAttribution("sourced")
+	deal := commonapi.Deal{PartnerCompanyId: &partner, PartnerAttribution: &attribution}
 
 	dealWithholders[filterPartnerCompanyID](&deal)
 

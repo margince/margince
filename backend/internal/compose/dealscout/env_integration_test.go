@@ -20,7 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/dealscout"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -166,7 +166,7 @@ func (e *requestEnv) openScouted(t *testing.T) int {
 }
 
 // openedDeal is the company's one opened deal as the reader in ctx reads it.
-func (e *requestEnv) openedDeal(ctx context.Context, t *testing.T, company ids.UUID) crmcontracts.Deal {
+func (e *requestEnv) openedDeal(ctx context.Context, t *testing.T, company ids.UUID) commonapi.Deal {
 	t.Helper()
 	id, err := ids.Parse(e.WsScalar(t, `SELECT id::text FROM deal WHERE company_id = $1 AND archived_at IS NULL`, company))
 	if err != nil {

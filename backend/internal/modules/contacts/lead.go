@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -25,7 +26,7 @@ import (
 
 type CreateLeadInput struct {
 	FullName   *string
-	Salutation *crmcontracts.Salutation
+	Salutation *commonapi.Salutation
 	Email      *string
 	// Phone is E.164 by the time it reaches the column, normalised through the
 	// same values.ParsePhone a contact's number goes through. One number, like
@@ -71,16 +72,16 @@ type CreateLeadInput struct {
 // relationship (ADR-0008: the anti-pollution guarantee is structural).
 // Idempotent on (source_system, source_id): a re-import returns the
 // existing row instead of erroring, so bulk sourcing can re-run.
-func (s *Store) CreateLead(ctx context.Context, in CreateLeadInput) (crmcontracts.Lead, bool, error) {
+func (s *Store) CreateLead(ctx context.Context, in CreateLeadInput) (commonapi.Lead, bool, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionCreate); err != nil {
-		return crmcontracts.Lead{}, false, err
+		return commonapi.Lead{}, false, err
 	}
 	in, by, err := s.readyLeadCreate(ctx, in)
 	if err != nil {
-		return crmcontracts.Lead{}, false, err
+		return commonapi.Lead{}, false, err
 	}
 
-	var out crmcontracts.Lead
+	var out commonapi.Lead
 	created := true
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, "lead")
@@ -114,16 +115,16 @@ func arrivalOrigin(ctx context.Context, source string) string {
 //
 // Custom fields ride on the columns the caller read before it opened the
 // transaction (ActiveCreateColumns); with none, they are refused, never dropped.
-func (s *Store) CreateLeadTx(ctx context.Context, tx pgx.Tx, in CreateLeadInput, cols CustomColumns) (crmcontracts.Lead, bool, error) {
+func (s *Store) CreateLeadTx(ctx context.Context, tx pgx.Tx, in CreateLeadInput, cols CustomColumns) (commonapi.Lead, bool, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionCreate); err != nil {
-		return crmcontracts.Lead{}, false, err
+		return commonapi.Lead{}, false, err
 	}
 	if err := refuseUncataloguedCustomFields(in.CustomFields, cols); err != nil {
-		return crmcontracts.Lead{}, false, err
+		return commonapi.Lead{}, false, err
 	}
 	in, by, err := s.readyLeadCreate(ctx, in)
 	if err != nil {
-		return crmcontracts.Lead{}, false, err
+		return commonapi.Lead{}, false, err
 	}
 	out, created, err := createLeadInTx(ctx, tx, in, by, cols.cols)
 	if err != nil || !created {
@@ -168,24 +169,24 @@ func (s *Store) readyLeadCreate(ctx context.Context, in CreateLeadInput) (Create
 // whether this call is what created it.
 func createLeadInTx(ctx context.Context, tx pgx.Tx, in CreateLeadInput, by string,
 	active []fieldcatalog.Column,
-) (crmcontracts.Lead, bool, error) {
+) (commonapi.Lead, bool, error) {
 	replay, err := replayedLead(ctx, tx, in, active)
 	if err != nil {
-		return crmcontracts.Lead{}, false, err
+		return commonapi.Lead{}, false, err
 	}
 	if replay != nil {
 		return *replay, false, nil
 	}
 	if err := admitLeadCreate(ctx, tx, in); err != nil {
-		return crmcontracts.Lead{}, false, err
+		return commonapi.Lead{}, false, err
 	}
 	in, err = admitLeadOrigin(ctx, tx, in)
 	if err != nil {
-		return crmcontracts.Lead{}, false, err
+		return commonapi.Lead{}, false, err
 	}
 	id, err := insertLeadRow(ctx, tx, in, active, by)
 	if err != nil {
-		return crmcontracts.Lead{}, false, err
+		return commonapi.Lead{}, false, err
 	}
 
 	auditID, err := storekit.Audit(ctx, tx, "create", "lead", id.UUID, nil,
@@ -194,14 +195,14 @@ func createLeadInTx(ctx context.Context, tx pgx.Tx, in CreateLeadInput, by strin
 			leadOriginField: in.Origin, leadOriginDetailField: in.OriginDetail, "salutation": in.Salutation,
 		})
 	if err != nil {
-		return crmcontracts.Lead{}, false, fmt.Errorf("audit lead create: %w", err)
+		return commonapi.Lead{}, false, fmt.Errorf("audit lead create: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventLeadCreated{SourceSystem: in.SourceSystem}); err != nil {
-		return crmcontracts.Lead{}, false, fmt.Errorf("emit lead.created: %w", err)
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventLeadCreated{SourceSystem: in.SourceSystem}); err != nil {
+		return commonapi.Lead{}, false, fmt.Errorf("emit lead.created: %w", err)
 	}
 	out, err := readLead(ctx, tx, id, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Lead{}, false, fmt.Errorf("read created lead: %w", err)
+		return commonapi.Lead{}, false, fmt.Errorf("read created lead: %w", err)
 	}
 	return out, true, nil
 }
@@ -321,7 +322,7 @@ func normalizedCreateLeadInput(in CreateLeadInput) (CreateLeadInput, error) {
 // record, so it carries the read's row scope: re-importing someone
 // else's source key must not hand over their lead — out of scope
 // answers the same 409 the unique-index race does.
-func replayedLead(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []fieldcatalog.Column) (*crmcontracts.Lead, error) {
+func replayedLead(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []fieldcatalog.Column) (*commonapi.Lead, error) {
 	if in.SourceSystem == nil || in.SourceID == nil {
 		return nil, nil
 	}
@@ -360,7 +361,7 @@ func replayedLead(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []f
 // never on hidden rows (idx_lead_linkedin is a lookup index, not UNIQUE:
 // merging duplicates is a human decision, so the probe warns, it does not
 // refuse).
-func (s *Store) FindLeadByLinkedInURL(ctx context.Context, rawURL string) (*crmcontracts.Lead, error) {
+func (s *Store) FindLeadByLinkedInURL(ctx context.Context, rawURL string) (*commonapi.Lead, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -376,7 +377,7 @@ func (s *Store) FindLeadByLinkedInURL(ctx context.Context, rawURL string) (*crmc
 		return nil, err
 	}
 
-	var out *crmcontracts.Lead
+	var out *commonapi.Lead
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		ctx, err = withLeadTaskIdentities(ctx, tx)
@@ -409,11 +410,11 @@ func (s *Store) FindLeadByLinkedInURL(ctx context.Context, rawURL string) (*crmc
 	return out, err
 }
 
-func (s *Store) GetLead(ctx context.Context, id ids.LeadID, archived storekit.ArchivedFilter) (crmcontracts.Lead, error) {
+func (s *Store) GetLead(ctx context.Context, id ids.LeadID, archived storekit.ArchivedFilter) (commonapi.Lead, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
-	var out crmcontracts.Lead
+	var out commonapi.Lead
 	err := s.tx(ctx, func(tx pgx.Tx) (err error) {
 		active, err := s.activeColumnsIn(ctx, tx, "lead")
 		if err != nil {
@@ -431,12 +432,12 @@ func (s *Store) GetLead(ctx context.Context, id ids.LeadID, archived storekit.Ar
 // GetLeadTx is GetLead inside a caller-opened transaction, for a caller that
 // reads many leads at one instant. Same gates in the same order. The grant is
 // asked first, as GetLead asks it, so a caller holding none reads nothing.
-func (s *Store) GetLeadTx(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.ArchivedFilter, active CustomColumns) (crmcontracts.Lead, error) {
+func (s *Store) GetLeadTx(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.ArchivedFilter, active CustomColumns) (commonapi.Lead, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if err := auth.EnsureVisible(ctx, tx, "lead", id.UUID); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	return s.readLeadOffered(ctx, tx, id, archived, active.cols)
 }

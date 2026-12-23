@@ -10,7 +10,8 @@ import (
 	"maps"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -19,8 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-func contactCreationRequest(approval crmcontracts.Approval) (contacts.CreateContactInput, error) {
-	req, tool, err := creationRequest[crmcontracts.CreateContactRequest](approval, string(recordTypeContact))
+func contactCreationRequest(approval commonapi.Approval) (contacts.CreateContactInput, error) {
+	req, tool, err := creationRequest[contactsapi.CreateContactRequest](approval, string(recordTypeContact))
 	if err != nil {
 		return contacts.CreateContactInput{}, err
 	}
@@ -30,13 +31,13 @@ func contactCreationRequest(approval crmcontracts.Approval) (contacts.CreateCont
 	return contacts.ContactCreationInput(req)
 }
 
-func (r approvalPreviewReader) contactCreationPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) contactCreationPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	in, err := contactCreationRequest(approval)
 	if detailed, ok := errors.AsType[*httperr.DetailedError](err); ok {
 		for _, field := range detailed.Fields {
 			if field.Code == "contact_channel_required" {
 				out.State = previewIncompleteState
-				out.Conflicts = &[]crmcontracts.ApprovalPreviewConflict{{Kind: field.Code, Summary: field.Message, BlocksApproval: true}}
+				out.Conflicts = &[]commonapi.ApprovalPreviewConflict{{Kind: field.Code, Summary: field.Message, BlocksApproval: true}}
 				return out, nil
 			}
 		}
@@ -59,19 +60,19 @@ func (r approvalPreviewReader) contactCreationPreview(ctx context.Context, appro
 	plan, err := store.PreviewContactCreationForActor(ctx, in, creator)
 	if reason := contacts.EmployerRefusalReason(err); reason != "" {
 		out.State = previewIncompleteState
-		out.Conflicts = &[]crmcontracts.ApprovalPreviewConflict{{Kind: "employer_unresolved", Summary: "Choose an unambiguous employer that the creator may link.", BlocksApproval: true}}
+		out.Conflicts = &[]commonapi.ApprovalPreviewConflict{{Kind: "employer_unresolved", Summary: "Choose an unambiguous employer that the creator may link.", BlocksApproval: true}}
 		return out, nil
 	}
 	if refused, ok := errors.AsType[*values.ParseError](err); ok && refused.Code == contacts.MachineAddressCode {
 		out.State = previewIncompleteState
-		out.Conflicts = &[]crmcontracts.ApprovalPreviewConflict{{Kind: refused.Code, Summary: refused.Message, BlocksApproval: true}}
+		out.Conflicts = &[]commonapi.ApprovalPreviewConflict{{Kind: refused.Code, Summary: refused.Message, BlocksApproval: true}}
 		return out, nil
 	}
 	// The create the agent proposed would make a second record for a live lead,
 	// so the writer refuses it, and the preview says the same.
 	if _, held := errors.AsType[*contacts.LeadHoldsIdentityError](err); held {
 		out.State = previewIncompleteState
-		out.Conflicts = &[]crmcontracts.ApprovalPreviewConflict{{Kind: contacts.CodeLeadHoldsEmail, Summary: err.Error(), BlocksApproval: true}}
+		out.Conflicts = &[]commonapi.ApprovalPreviewConflict{{Kind: contacts.CodeLeadHoldsEmail, Summary: err.Error(), BlocksApproval: true}}
 		return out, nil
 	}
 	if previewUnavailable(err) {
@@ -91,7 +92,7 @@ func (r approvalPreviewReader) contactCreationPreview(ctx context.Context, appro
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) contactCreationDetails(ctx context.Context, plan contacts.ContactCreationPreview) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
+func (r approvalPreviewReader) contactCreationDetails(ctx context.Context, plan contacts.ContactCreationPreview) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	in := plan.Input
 	fields := map[string]any{fieldFullName: in.FullName, previewFieldFirstName: in.FirstName, previewFieldLastName: in.LastName, fieldTitle: in.Title, bulkParamOwner: in.OwnerID, fieldSource: in.Source, previewFieldSourceSystem: in.SourceSystem, previewFieldSourceAuthorName: in.Author.AuthorName, previewFieldSourceAuthorID: in.Author.AuthorID, "creation_acquisition": plan.Acquisition.Kind}
 	fields["company_id"], fields["company_name"] = in.Employer.CompanyID, in.Employer.CompanyName
@@ -108,7 +109,7 @@ func (r approvalPreviewReader) contactCreationDetails(ctx context.Context, plan 
 		return nil, nil, err
 	}
 	if plan.Acquisition.OccurredAt != nil {
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "creation_acquired_at", Value: crmcontracts.ApprovalPreviewValue{Kind: previewValueDate, Text: plan.Acquisition.OccurredAt.Format(time.RFC3339)}})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: "creation_acquired_at", Value: commonapi.ApprovalPreviewValue{Kind: previewValueDate, Text: plan.Acquisition.OccurredAt.Format(time.RFC3339)}})
 	}
 	communications, err := r.contactCreationChannels(ctx, plan)
 	if err != nil {
@@ -124,14 +125,14 @@ func (r approvalPreviewReader) contactCreationDetails(ctx context.Context, plan 
 		if err != nil {
 			return nil, nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: previewCreationDuplicate, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: previewCreationDuplicate, Value: value})
 		effects = append(effects, "queue_duplicate_review")
 	}
 	return details, effects, nil
 }
 
-func (r approvalPreviewReader) contactCreationChannels(ctx context.Context, plan contacts.ContactCreationPreview) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	var details []crmcontracts.ApprovalPreviewDetail
+func (r approvalPreviewReader) contactCreationChannels(ctx context.Context, plan contacts.ContactCreationPreview) ([]commonapi.ApprovalPreviewDetail, error) {
+	var details []commonapi.ApprovalPreviewDetail
 	for _, email := range plan.Input.Emails {
 		fields := map[string]any{fieldEmail: email.Email, "creation_email_type": email.EmailType, previewFieldCreationPrimary: email.IsPrimary, previewCreationPosition: email.Position, "creation_email_correspondence": !email.VouchedNotCorresponded}
 		rows, err := r.creationChannelDetails(ctx, fields)
@@ -153,8 +154,8 @@ func (r approvalPreviewReader) contactCreationChannels(ctx context.Context, plan
 	return details, nil
 }
 
-func (r approvalPreviewReader) creationChannelDetails(ctx context.Context, fields map[string]any) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	var details []crmcontracts.ApprovalPreviewDetail
+func (r approvalPreviewReader) creationChannelDetails(ctx context.Context, fields map[string]any) ([]commonapi.ApprovalPreviewDetail, error) {
+	var details []commonapi.ApprovalPreviewDetail
 	for _, field := range []string{fieldEmail, fieldPhone, "creation_email_type", "creation_phone_type", previewFieldCreationPrimary, previewCreationPosition, "creation_email_correspondence"} {
 		scalar, ok := fields[field]
 		if !ok {
@@ -168,7 +169,7 @@ func (r approvalPreviewReader) creationChannelDetails(ctx context.Context, field
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: field, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: field, Value: value})
 	}
 	return details, nil
 }

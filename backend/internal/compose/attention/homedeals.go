@@ -14,7 +14,8 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -24,9 +25,9 @@ import (
 // HomeDealsRead is what the deal source answers: the finished rows in the
 // order Home lists them, the header values, and the optional parts that failed.
 type HomeDealsRead struct {
-	Review   *crmcontracts.HomeReview
-	Progress *[]crmcontracts.HomeMilestone
-	Rows     []crmcontracts.HomeDealRow
+	Review   *briefapi.HomeReview
+	Progress *[]briefapi.HomeMilestone
+	Rows     []commonapi.HomeDealRow
 	// Currency is the base currency TotalMinor is stated in.
 	Currency string
 	// TotalMinor sums the amounts the reader may see, each in the base currency.
@@ -41,14 +42,14 @@ type HomeDealsRead struct {
 	// Failed names the optional sources that did not answer. Rows are still whole.
 	Failed []string
 	// WorkNext is up to three deals to work next. Empty when a buyer signal is left.
-	WorkNext []crmcontracts.HomeWorkNext
+	WorkNext []briefapi.HomeWorkNext
 }
 
 // HomeDealSource reads the deal rows of one reader.
 type HomeDealSource interface {
 	HomeDeals(ctx context.Context) (HomeDealsRead, error)
 	// HomeRows reads the row of each named deal the reader may read.
-	HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]crmcontracts.HomeDealRow, error)
+	HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]commonapi.HomeDealRow, error)
 }
 
 // HomeVersionSource answers the version of everything the reader's Home reads,
@@ -93,11 +94,11 @@ func (s *Service) homeVersion(ctx context.Context) (string, bool) {
 }
 
 // HomeDeals reads the first paint of Home.
-func (s *Service) HomeDeals(ctx context.Context) (crmcontracts.HomeDeals, error) {
+func (s *Service) HomeDeals(ctx context.Context) (briefapi.HomeDeals, error) {
 	if err := auth.RequireMember(ctx); err != nil {
-		return crmcontracts.HomeDeals{}, err
+		return briefapi.HomeDeals{}, err
 	}
-	var out crmcontracts.HomeDeals
+	var out briefapi.HomeDeals
 	err := s.inSnapshot(ctx, ReadHomeDeals, func(ctx context.Context) error {
 		var err error
 		out, err = s.homeDealsIn(ctx)
@@ -109,12 +110,12 @@ func (s *Service) HomeDeals(ctx context.Context) (crmcontracts.HomeDeals, error)
 	return out, err
 }
 
-func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, error) {
+func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	asOf := s.now().UTC()
 	// The reader's own day, as their own list measures it.
 	loc, err := s.forReader().location(ctx)
 	if err != nil {
-		return crmcontracts.HomeDeals{}, err
+		return briefapi.HomeDeals{}, err
 	}
 	dealsRead, dealsErr := s.readHomeDeals(ctx)
 	if dealsErr != nil {
@@ -160,10 +161,10 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	systemFailed := failedSystemSources(day, workspaceFailed)
 	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)
 	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), len(leads.Rows), asOf, loc)
-	out := crmcontracts.HomeDeals{
+	out := briefapi.HomeDeals{
 		AsOf: asOf, Review: dealsRead.Review, Progress: dealsRead.Progress,
 		BriefGeneratedAt: dealsRead.BriefGeneratedAt,
-		Header: crmcontracts.HomeDealsHeader{
+		Header: briefapi.HomeDealsHeader{
 			OpenDeals: len(dealsRead.Rows), AmountTotalMinor: dealsRead.TotalMinor,
 			Currency: dealsRead.Currency, MaskedAmountsLeftOut: dealsRead.MaskedLeftOut, UnpricedDeals: dealsRead.Unpriced,
 		},
@@ -176,7 +177,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	}
 	workNext := nonNil(dealsRead.WorkNext)
 	out.WorkNext = &workNext
-	out.Sections = crmcontracts.HomeDealsSections{
+	out.Sections = briefapi.HomeDealsSections{
 		Deals:     sectionOf(len(dealsRead.Rows), dealsErr, dealsRead.Failed, false),
 		Leads:     sectionOf(len(leads.Rows), leadsErr, nil, false),
 		OtherWork: sectionOf(len(other), dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc)),
@@ -205,10 +206,10 @@ func (s *Service) readHomeDeals(ctx context.Context) (HomeDealsRead, error) {
 
 // readHomeDay reads the reader's ranked day without a page, as a lane the page
 // can lose. The deal rows are not in it, so a failed lane here never empties them.
-func (s *Service) readHomeDay(ctx context.Context) (crmcontracts.Worklist, error) {
+func (s *Service) readHomeDay(ctx context.Context) (briefapi.Worklist, error) {
 	defer timeStage(ctx, "home_other_work")()
 	whole := s.forOtherWork()
-	var day crmcontracts.Worklist
+	var day briefapi.Worklist
 	err := s.degradable(ctx, "home_day", 4*laneBudget, func(ctx context.Context) error {
 		var err error
 		day, err = whole.worklistIn(ctx, scopeMine, "", ids.UUID{}, worklistMaxPage, "")
@@ -246,8 +247,8 @@ func (s *Service) forOtherWork() Service {
 
 // A represented task disappears from Other work. Its deal needs the
 // same current decision even when the morning review has not run.
-func carryReviewMoves(deals []crmcontracts.HomeDealRow, queue []crmcontracts.WorklistItem) {
-	byTask := map[string]*crmcontracts.HomeDealAction{}
+func carryReviewMoves(deals []commonapi.HomeDealRow, queue []briefapi.WorklistItem) {
+	byTask := map[string]*commonapi.HomeDealAction{}
 	for _, row := range deals {
 		if MayCarryConversation(row) {
 			byTask[row.Action.TaskId.String()] = row.Action
@@ -263,14 +264,14 @@ func carryReviewMoves(deals []crmcontracts.HomeDealRow, queue []crmcontracts.Wor
 }
 
 // MayCarryConversation keeps an internal check or a delivery problem from becoming a buyer reply.
-func MayCarryConversation(row crmcontracts.HomeDealRow) bool {
+func MayCarryConversation(row commonapi.HomeDealRow) bool {
 	return row.Action != nil && row.Action.TaskId != nil && (row.PrivateCheck == nil || !*row.PrivateCheck) && row.PauseEndsAt == nil && row.Source.DeliveryIssue == nil
 }
 
-func addHiddenLeadCounts(leads *crmcontracts.HomeLeads, page contacts.LeadCardWindow) {
+func addHiddenLeadCounts(leads *briefapi.HomeLeads, page contacts.LeadCardWindow) {
 	if page.Folded > 0 {
 		if leads.Folded == nil {
-			leads.Folded = &crmcontracts.HomeLeadsFolded{}
+			leads.Folded = &briefapi.HomeLeadsFolded{}
 		}
 		leads.Folded.Count += page.Folded
 	}

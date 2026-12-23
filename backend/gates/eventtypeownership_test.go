@@ -36,7 +36,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
@@ -114,7 +114,7 @@ func collectEventTypeMethods(file *ast.File, out map[string]string) {
 func assertEveryPublicTypeWasDerived(t *testing.T, out map[string]string, generated []string) {
 	t.Helper()
 	missing := make([]string, 0)
-	for eventType := range crmcontracts.PublicEventVersions {
+	for eventType := range eventsapi.PublicEventVersions {
 		if !slices.Contains(slices.Collect(maps.Values(out)), eventType) {
 			missing = append(missing, eventType)
 		}
@@ -123,7 +123,7 @@ func assertEveryPublicTypeWasDerived(t *testing.T, out map[string]string, genera
 		t.Fatalf("derived %d event types from %v but PublicEventVersions carries %d; %v have a "+
 			"contract entry and no EventType() this walk could read. The walk has stopped seeing "+
 			"payloads, so both gates would pass over every type it lost",
-			len(out), generated, len(crmcontracts.PublicEventVersions), slices.Sorted(slices.Values(missing)))
+			len(out), generated, len(eventsapi.PublicEventVersions), slices.Sorted(slices.Values(missing)))
 	}
 }
 
@@ -417,7 +417,7 @@ func TestEveryUnemittedEventTypeSaysWhyNothingEmitsIt(t *testing.T) {
 	// Iterating the generated map rather than the derived values: it is keyed on
 	// the event type, so it is deduped by construction, and payloadEventTypes has
 	// already asserted the two agree.
-	for _, eventType := range slices.Sorted(maps.Keys(crmcontracts.PublicEventVersions)) {
+	for _, eventType := range slices.Sorted(maps.Keys(eventsapi.PublicEventVersions)) {
 		if len(sites[eventType]) > 0 || unemittedEventTypes.Waived(t, eventType) {
 			continue
 		}

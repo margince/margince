@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -133,10 +134,10 @@ func TestAWebsiteFormEnquiryStartsTheFirstResponseClock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if read.SlaState == nil || *read.SlaState != crmcontracts.LeadSlaStateLeadSlaStateBreached {
+	if read.SlaState == nil || *read.SlaState != commonapi.LeadSlaStateLeadSlaStateBreached {
 		t.Errorf("an unanswered website enquiry reads sla_state=%v, want breached", read.SlaState)
 	}
-	breached := crmcontracts.ListLeadsParamsSlaState(crmcontracts.LeadSlaStateLeadSlaStateBreached)
+	breached := leadsapi.ListLeadsParamsSlaState(commonapi.LeadSlaStateLeadSlaStateBreached)
 	page, _, err := e.store.ListLeads(e.ctx, ListLeadsInput{SLAState: &breached})
 	if err != nil {
 		t.Fatalf("list breached: %v", err)
@@ -167,10 +168,10 @@ func TestSLAStateReadsAndFiltersAlike(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if lead.SlaState == nil || *lead.SlaState != crmcontracts.LeadSlaStateLeadSlaStateBreached || lead.SlaDeadlineAt == nil {
+	if lead.SlaState == nil || *lead.SlaState != commonapi.LeadSlaStateLeadSlaStateBreached || lead.SlaDeadlineAt == nil {
 		t.Errorf("overdue lead sla_state=%v deadline=%v, want breached with a deadline", lead.SlaState, lead.SlaDeadlineAt)
 	}
-	breached := crmcontracts.ListLeadsParamsSlaState(crmcontracts.LeadSlaStateLeadSlaStateBreached)
+	breached := leadsapi.ListLeadsParamsSlaState(commonapi.LeadSlaStateLeadSlaStateBreached)
 	page, _, err := e.store.ListLeads(e.ctx, ListLeadsInput{SLAState: &breached})
 	if err != nil {
 		t.Fatalf("list breached: %v", err)
@@ -178,7 +179,7 @@ func TestSLAStateReadsAndFiltersAlike(t *testing.T) {
 	if len(page) != 1 || page[0].Id != lead.Id {
 		t.Errorf("sla_state=breached lists %d leads, want only %s", len(page), overdue)
 	}
-	within := crmcontracts.ListLeadsParamsSlaState(crmcontracts.LeadSlaStateLeadSlaStateWithinTarget)
+	within := leadsapi.ListLeadsParamsSlaState(commonapi.LeadSlaStateLeadSlaStateWithinTarget)
 	page, _, err = e.store.ListLeads(e.ctx, ListLeadsInput{SLAState: &within})
 	if err != nil {
 		t.Fatalf("list within: %v", err)
@@ -703,7 +704,7 @@ func TestTheScanReadsTheActivitiesRatherThanTheProjection(t *testing.T) {
 				t.Error("the scan found the response and did not record it, so the next scan re-reads " +
 					"every activity on this lead to reach the same answer")
 			}
-			if after.SlaState != nil && *after.SlaState == crmcontracts.LeadSlaStateLeadSlaStateBreached {
+			if after.SlaState != nil && *after.SlaState == commonapi.LeadSlaStateLeadSlaStateBreached {
 				t.Error("the lead reads sla_state=breached")
 			}
 		})

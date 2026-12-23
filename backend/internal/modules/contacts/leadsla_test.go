@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The derived state follows the §18.1 arithmetic against a pinned clock, and
@@ -21,12 +21,12 @@ func TestLeadSLAFieldsFollowTheClock(t *testing.T) {
 	cases := map[string]struct {
 		routed, created         time.Time
 		firstResponse, archived *time.Time
-		want                    *crmcontracts.LeadSlaState
+		want                    *commonapi.LeadSlaState
 	}{
-		"fresh, clock from created_at": {created: now.Add(-time.Hour), want: new(crmcontracts.LeadSlaStateLeadSlaStateWithinTarget)},
-		"routing restarts the clock":   {created: now.Add(-48 * time.Hour), routed: now.Add(-time.Hour), want: new(crmcontracts.LeadSlaStateLeadSlaStateWithinTarget)},
-		"inside the last quarter":      {created: routed, want: new(crmcontracts.LeadSlaStateLeadSlaStateAtRisk)},
-		"past the deadline":            {created: now.Add(-DefaultFirstResponseTarget - time.Minute), want: new(crmcontracts.LeadSlaStateLeadSlaStateBreached)},
+		"fresh, clock from created_at": {created: now.Add(-time.Hour), want: new(commonapi.LeadSlaStateLeadSlaStateWithinTarget)},
+		"routing restarts the clock":   {created: now.Add(-48 * time.Hour), routed: now.Add(-time.Hour), want: new(commonapi.LeadSlaStateLeadSlaStateWithinTarget)},
+		"inside the last quarter":      {created: routed, want: new(commonapi.LeadSlaStateLeadSlaStateAtRisk)},
+		"past the deadline":            {created: now.Add(-DefaultFirstResponseTarget - time.Minute), want: new(commonapi.LeadSlaStateLeadSlaStateBreached)},
 		"answered leads owe nothing":   {created: now.Add(-48 * time.Hour), firstResponse: &responded, want: nil},
 		"closed leads owe nothing":     {created: now.Add(-48 * time.Hour), archived: &closed, want: nil},
 	}

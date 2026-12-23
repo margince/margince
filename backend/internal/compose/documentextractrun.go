@@ -25,7 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -125,7 +125,7 @@ type documentReadStore interface {
 	BeginExtractionRead(ctx context.Context, readID ids.UUID, reclaimAfter time.Duration) (activities.ExtractionRead, error)
 	FinishExtractionRead(ctx context.Context, readID ids.UUID, outcome activities.ExtractionReadOutcome) error
 	ReleaseExtractionRead(ctx context.Context, readID ids.UUID, claimedAt time.Time) error
-	OpenAttachmentToRead(ctx context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error)
+	OpenAttachmentToRead(ctx context.Context, id ids.UUID) (commonapi.Attachment, io.ReadCloser, error)
 }
 
 // Read performs one reading. ctx claims and closes the run row; work opens the
@@ -296,7 +296,7 @@ func (d *DocumentExtractor) sourceFor(
 // answer for a wire that cannot be handed the file at all, not an improvement on
 // one that can.
 func (d *DocumentExtractor) laneFor(
-	ctx context.Context, meta crmcontracts.Attachment, mime string, bytes []byte,
+	ctx context.Context, meta commonapi.Attachment, mime string, bytes []byte,
 ) (documentSource, string, error) {
 	if model.CarriesMIME(documentTextMIMEs, mime) {
 		src, detail := d.textSource(meta, bytes)
@@ -332,7 +332,7 @@ func (d *DocumentExtractor) laneFor(
 // A file the engine will not open is a detail the rep reads. Any other failure
 // is the engine's, and is returned so the reading is tried again.
 func (d *DocumentExtractor) extractedSource(
-	ctx context.Context, meta crmcontracts.Attachment, raw []byte,
+	ctx context.Context, meta commonapi.Attachment, raw []byte,
 ) (documentSource, string, error) {
 	text, err := d.pdf.ReadWhole(ctx, raw, maxDocumentTextChars)
 	var tooLong *pdftext.TooLongError
@@ -374,7 +374,7 @@ func mediaTypeOf(contentType string) string {
 }
 
 // textSource takes the text lane, where the document's bytes are its text.
-func (d *DocumentExtractor) textSource(meta crmcontracts.Attachment, raw []byte) (documentSource, string) {
+func (d *DocumentExtractor) textSource(meta commonapi.Attachment, raw []byte) (documentSource, string) {
 	text := strings.TrimSpace(string(raw))
 	if text == "" {
 		return documentSource{}, documentWords.Empty.In(d.said.Lang())
@@ -393,18 +393,18 @@ func (d *DocumentExtractor) textSource(meta crmcontracts.Attachment, raw []byte)
 // Each parent kind the contract names maps to its own kind. A file on a contact
 // cited as an activity would cite a record that does not exist. A purge that
 // looks for the contact would then miss the call.
-func attachmentParent(meta crmcontracts.Attachment) ids.Ref {
+func attachmentParent(meta commonapi.Attachment) ids.Ref {
 	id := ids.UUID(meta.EntityId)
 	switch meta.EntityType {
-	case crmcontracts.AttachmentEntityTypeCompany:
+	case commonapi.AttachmentEntityTypeCompany:
 		return ids.From[ids.CompanyKind](id).Ref()
-	case crmcontracts.AttachmentEntityTypeContact:
+	case commonapi.AttachmentEntityTypeContact:
 		return ids.From[ids.ContactKind](id).Ref()
-	case crmcontracts.AttachmentEntityTypeDeal:
+	case commonapi.AttachmentEntityTypeDeal:
 		return ids.From[ids.DealKind](id).Ref()
-	case crmcontracts.AttachmentEntityTypeLead:
+	case commonapi.AttachmentEntityTypeLead:
 		return ids.From[ids.LeadKind](id).Ref()
-	case crmcontracts.AttachmentEntityTypeProject:
+	case commonapi.AttachmentEntityTypeProject:
 		return ids.From[ids.ProjectKind](id).Ref()
 	}
 	return ids.From[ids.ActivityKind](id).Ref()

@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -28,11 +28,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (s *Store) GetOffer(ctx context.Context, id ids.OfferID, archived storekit.ArchivedFilter) (crmcontracts.Offer, error) {
+func (s *Store) GetOffer(ctx context.Context, id ids.OfferID, archived storekit.ArchivedFilter) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionRead); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := visibleOffer(ctx, tx, id, archived); err != nil {
 			return err
@@ -50,13 +50,13 @@ type ListDealOffersInput struct {
 	Status *string
 }
 
-func (s *Store) ListDealOffers(ctx context.Context, dealID ids.DealID, in ListDealOffersInput) ([]crmcontracts.Offer, storekit.Page, error) {
+func (s *Store) ListDealOffers(ctx context.Context, dealID ids.DealID, in ListDealOffersInput) ([]offersapi.Offer, storekit.Page, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
 	limit := storekit.ClampLimit(in.Limit)
 
-	var offers []crmcontracts.Offer
+	var offers []offersapi.Offer
 	var page storekit.Page
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		// The deal is the offer's visibility anchor. Out of the caller's row
@@ -109,7 +109,7 @@ func (s *Store) ListDealOffers(ctx context.Context, dealID ids.DealID, in ListDe
 		return withholdOfferMoney(ctx, tx, offers)
 	})
 	if offers == nil {
-		offers = []crmcontracts.Offer{}
+		offers = []offersapi.Offer{}
 	}
 	return offers, page, err
 }
@@ -133,8 +133,8 @@ func dealOffersFilters(in ListDealOffersInput, arg func(any) int) ([]string, err
 
 // scanOffers drains an offer result set into rows (line items attached
 // separately).
-func scanOffers(rows pgx.Rows) ([]crmcontracts.Offer, error) {
-	var offers []crmcontracts.Offer
+func scanOffers(rows pgx.Rows) ([]offersapi.Offer, error) {
+	var offers []offersapi.Offer
 	for rows.Next() {
 		o, err := scanOffer(rows)
 		if err != nil {
@@ -149,7 +149,7 @@ func scanOffers(rows pgx.Rows) ([]crmcontracts.Offer, error) {
 }
 
 // attachOfferLines loads and nests each offer's derived line items.
-func attachOfferLines(ctx context.Context, tx pgx.Tx, offers []crmcontracts.Offer) error {
+func attachOfferLines(ctx context.Context, tx pgx.Tx, offers []offersapi.Offer) error {
 	for i := range offers {
 		lines, err := readOfferLines(ctx, tx, ids.From[ids.OfferKind](ids.UUID(offers[i].Id)))
 		if err != nil {
@@ -190,7 +190,7 @@ const offerColumns = `id, deal_id, offer_number, revision, status, currency,
 // unreadable reference gets onto an offer in the first place.
 //
 // ONE statement for the whole page, never a probe per row.
-func withholdUnreadableBuyer(ctx context.Context, tx pgx.Tx, offers []crmcontracts.Offer) error {
+func withholdUnreadableBuyer(ctx context.Context, tx pgx.Tx, offers []offersapi.Offer) error {
 	companyIDs := make([]ids.UUID, 0, len(offers))
 	for _, o := range offers {
 		if o.BuyerCompanyId != nil {
@@ -219,8 +219,8 @@ func withholdUnreadableBuyer(ctx context.Context, tx pgx.Tx, offers []crmcontrac
 // so withholding against `[]Offer{offer}` mutates the copy and leaves the
 // caller's own value carrying the reference. That failure is silent — the read
 // path keeps working and the buyer is still there.
-func withholdUnreadableBuyerOn(ctx context.Context, tx pgx.Tx, offer *crmcontracts.Offer) error {
-	single := []crmcontracts.Offer{*offer}
+func withholdUnreadableBuyerOn(ctx context.Context, tx pgx.Tx, offer *offersapi.Offer) error {
+	single := []offersapi.Offer{*offer}
 	if err := withholdUnreadableBuyer(ctx, tx, single); err != nil {
 		return err
 	}
@@ -259,7 +259,7 @@ func (e *BuyerNotReadableError) MessageFault() (code, message string) {
 // A missing grant, a row-scope miss and a missing row all answer
 // BuyerNotReadableError. An archived company stays readable, as it is for the
 // company read with include_archived.
-func readReadableBuyer(ctx context.Context, tx pgx.Tx, offer crmcontracts.Offer) (map[string]any, error) {
+func readReadableBuyer(ctx context.Context, tx pgx.Tx, offer offersapi.Offer) (map[string]any, error) {
 	if offer.BuyerCompanyId == nil {
 		return nil, nil //nolint:nilnil // a nil block is an offer that names no buyer, which renders and sends without one
 	}
@@ -294,14 +294,14 @@ func readReadableBuyer(ctx context.Context, tx pgx.Tx, offer crmcontracts.Offer)
 	return block, nil
 }
 
-func readOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit.ArchivedFilter) (crmcontracts.Offer, error) {
+func readOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit.ArchivedFilter) (offersapi.Offer, error) {
 	q := `SELECT ` + offerColumns + ` FROM offer WHERE id = $1`
 	if archived == storekit.LiveOnly {
 		q += ` AND archived_at IS NULL`
 	}
 	o, err := scanOffer(tx.QueryRow(ctx, q, id))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Offer{}, apperrors.ErrNotFound
+		return offersapi.Offer{}, apperrors.ErrNotFound
 	}
 	return o, err
 }
@@ -316,17 +316,17 @@ func readOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit
 // record a blank legal buyer — destroying the evidence rather than protecting
 // it. The rule is about what leaves the server, so it is applied where things
 // leave.
-func readOfferWithLines(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit.ArchivedFilter) (crmcontracts.Offer, error) {
+func readOfferWithLines(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit.ArchivedFilter) (offersapi.Offer, error) {
 	offer, err := readOffer(ctx, tx, id, archived)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	if err := withholdUnreadableBuyerOn(ctx, tx, &offer); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	lines, err := readOfferLines(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	offer.LineItems = &lines
 	// The two recurring figures are DERIVED at read, never stored. Storing them
@@ -335,13 +335,13 @@ func readOfferWithLines(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived
 	// signed.
 	recurring, err := OfferRecurringTotals(recurringInputsOf(lines))
 	if err != nil {
-		return crmcontracts.Offer{}, fmt.Errorf("derive recurring totals: %w", err)
+		return offersapi.Offer{}, fmt.Errorf("derive recurring totals: %w", err)
 	}
 	offer.ArrMinor = &recurring.ArrMinor
 	offer.NetTcvMinor = &recurring.NetTcvMinor
-	one := []crmcontracts.Offer{offer}
+	one := []offersapi.Offer{offer}
 	if err := withholdOfferMoney(ctx, tx, one); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	return one[0], nil
 }
@@ -349,7 +349,7 @@ func readOfferWithLines(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived
 // recurringInputsOf turns the read lines back into what the recurring engine
 // consumes. It reads the WIRE line rather than the row a second time, so the
 // figures are derived from exactly what the caller is being shown.
-func recurringInputsOf(lines []crmcontracts.OfferLineItem) []RecurringLineInput {
+func recurringInputsOf(lines []offersapi.OfferLineItem) []RecurringLineInput {
 	out := make([]RecurringLineInput, 0, len(lines))
 	for _, l := range lines {
 		in := RecurringLineInput{
@@ -375,8 +375,8 @@ func recurringInputsOf(lines []crmcontracts.OfferLineItem) []RecurringLineInput 
 	return out
 }
 
-func scanOffer(row pgx.Row) (crmcontracts.Offer, error) {
-	var o crmcontracts.Offer
+func scanOffer(row pgx.Row) (offersapi.Offer, error) {
+	var o offersapi.Offer
 	var id, dealID ids.UUID
 	var buyerCompanyID, templateID, legalEntityID *ids.UUID
 	var offerNumber string
@@ -403,7 +403,7 @@ func scanOffer(row pgx.Row) (crmcontracts.Offer, error) {
 	o.LegalEntityId = uuidPtr(legalEntityID)
 	o.OfferNumber = &offerNumber
 	o.Revision = &revision
-	o.Status = crmcontracts.OfferStatus(status)
+	o.Status = offersapi.OfferStatus(status)
 	o.BuyerSnapshot = buyerSnapshot
 	o.IssuerSnapshot = issuerSnapshot
 	if validUntil != nil {
@@ -420,7 +420,7 @@ func scanOffer(row pgx.Row) (crmcontracts.Offer, error) {
 	return o, nil
 }
 
-func readOfferLines(ctx context.Context, tx pgx.Tx, offerID ids.OfferID) ([]crmcontracts.OfferLineItem, error) {
+func readOfferLines(ctx context.Context, tx pgx.Tx, offerID ids.OfferID) ([]offersapi.OfferLineItem, error) {
 	rows, err := tx.Query(ctx,
 		`SELECT id, position, product_id, description, unit, quantity::text, unit_price_minor,
 		        discount_pct::text, tax_rate::text, evidence, price_grounded, version, created_at, updated_at,
@@ -431,9 +431,9 @@ func readOfferLines(ctx context.Context, tx pgx.Tx, offerID ids.OfferID) ([]crmc
 	}
 	defer rows.Close()
 
-	lines := []crmcontracts.OfferLineItem{}
+	lines := []offersapi.OfferLineItem{}
 	for rows.Next() {
-		var l crmcontracts.OfferLineItem
+		var l offersapi.OfferLineItem
 		var id ids.UUID
 		var productID *ids.UUID
 		var quantity, discount, taxRate string
@@ -447,11 +447,11 @@ func readOfferLines(ctx context.Context, tx pgx.Tx, offerID ids.OfferID) ([]crmc
 			return nil, err
 		}
 		if billingModel != nil {
-			model := crmcontracts.OfferLineItemBillingModel(*billingModel)
+			model := offersapi.OfferLineItemBillingModel(*billingModel)
 			l.BillingModel = &model
 		}
 		if taxCategory != nil {
-			category := crmcontracts.OfferLineItemTaxCategory(*taxCategory)
+			category := offersapi.OfferLineItemTaxCategory(*taxCategory)
 			l.TaxCategory = &category
 		}
 		fig, err := LineTotals(OfferLineInput{

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 )
 
 func TestEveryMoveBuilderRegistersItsActionAndCurrentValidator(t *testing.T) {
@@ -50,7 +50,7 @@ func TestEveryMoveBuilderRegistersItsActionAndCurrentValidator(t *testing.T) {
 		if built[rule] != 1 || definition.validate == nil || definition.action == "" {
 			t.Errorf("%s needs one actual builder and a complete action/validator pair", rule)
 		}
-		if definition.validate(crmcontracts.DealStatusCardMove{}, crmcontracts.DealStatusCardMove{}) {
+		if definition.validate(dealsapi.DealStatusCardMove{}, dealsapi.DealStatusCardMove{}) {
 			t.Errorf("%s accepts advice without a current basis", rule)
 		}
 		actions[definition.action] = true
@@ -121,7 +121,7 @@ func checkMoveLiteral(report func(string, ...any), node ast.Node, function strin
 	if !ok || named.Sel.Name != "DealStatusCardMove" {
 		return
 	}
-	action, ok := reflect.TypeFor[crmcontracts.DealStatusCardMove]().FieldByName("Action")
+	action, ok := reflect.TypeFor[dealsapi.DealStatusCardMove]().FieldByName("Action")
 	if !ok {
 		report("the contract's move lost its action field")
 		return
@@ -258,7 +258,7 @@ func TestTheMoveBuilderCensusRejectsUnregisteredConstruction(t *testing.T) {
 
 func positionalMoveFixture(t *testing.T) string {
 	t.Helper()
-	kind := reflect.TypeFor[crmcontracts.DealStatusCardMove]()
+	kind := reflect.TypeFor[dealsapi.DealStatusCardMove]()
 	action, ok := kind.FieldByName("Action")
 	if !ok {
 		t.Fatal("the contract lost its action field")

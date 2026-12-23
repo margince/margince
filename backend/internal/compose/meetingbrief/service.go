@@ -19,7 +19,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/contact360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -45,14 +47,14 @@ type (
 // rather than imported so this package composes one seam instead of
 // re-deriving a dozen gated reads that could disagree with the page's own.
 type Assembler interface {
-	AssembleScoped(ctx context.Context, contactID ids.ContactID, opts contact360.AssembleOptions) (crmcontracts.Contact360, error)
+	AssembleScoped(ctx context.Context, contactID ids.ContactID, opts contact360.AssembleOptions) (contactsapi.Contact360, error)
 }
 
 // ClaimReader reads one contact's live conversation claims inside a caller's
 // transaction. It is the contacts store's own read, injected because a module is
 // never imported across a compose seam by another module.
 type ClaimReader interface {
-	ClaimsForContact(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, within *ids.ProjectID, limit int) ([]crmcontracts.ConversationClaim, error)
+	ClaimsForContact(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, within *ids.ProjectID, limit int) ([]contactsapi.ConversationClaim, error)
 }
 
 // briefClaims bounds the commitments the brief reads per attendee. The contact
@@ -106,7 +108,7 @@ func (s *Service) WithLane(lane Completer) *Service {
 // everything the brief then says about the relationship arrives through the
 // caller's own composite read, which carries its own row scope. A brief can
 // therefore only describe records this caller could open themselves.
-func (s *Service) Get(ctx context.Context, activityID ids.UUID) (crmcontracts.MeetingBrief, error) {
+func (s *Service) Get(ctx context.Context, activityID ids.UUID) (activitiesapi.MeetingBrief, error) {
 	brief, _, err := s.GetFiled(ctx, activityID)
 	return brief, err
 }
@@ -120,7 +122,7 @@ func (s *Service) Get(ctx context.Context, activityID ids.UUID) (crmcontracts.Me
 // existence-hiding answer the tool surface gives a scope naming a project
 // the caller may not see. Only a meeting filed under NO project takes the
 // requested scope as its own.
-func (s *Service) GetScoped(ctx context.Context, activityID ids.UUID, requested *ids.ProjectID) (crmcontracts.MeetingBrief, error) {
+func (s *Service) GetScoped(ctx context.Context, activityID ids.UUID, requested *ids.ProjectID) (activitiesapi.MeetingBrief, error) {
 	brief, _, err := s.assembleFiled(ctx, activityID, requested)
 	return brief, err
 }
@@ -129,11 +131,11 @@ func (s *Service) GetScoped(ctx context.Context, activityID ids.UUID, requested 
 // is filed under none. The brief scopes itself by that project without
 // saying so on the wire; a surface that lets a caller ask for a project
 // needs it to tell an agreeing request from a disagreeing one.
-func (s *Service) GetFiled(ctx context.Context, activityID ids.UUID) (crmcontracts.MeetingBrief, *ids.UUID, error) {
+func (s *Service) GetFiled(ctx context.Context, activityID ids.UUID) (activitiesapi.MeetingBrief, *ids.UUID, error) {
 	return s.assembleFiled(ctx, activityID, nil)
 }
 
-func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, requested *ids.ProjectID) (crmcontracts.MeetingBrief, *ids.UUID, error) {
+func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, requested *ids.ProjectID) (activitiesapi.MeetingBrief, *ids.UUID, error) {
 	// NO human gate. It used to read "an agent reading records through a
 	// passport has the records themselves", and that argument is what produced
 	// two answers to one question: agents could not reach this, so a second
@@ -150,17 +152,17 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 	// meetings at all, and a reader with no activity grant would otherwise
 	// reach the brief through a path every sibling read refuses.
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return crmcontracts.MeetingBrief{}, nil, err
+		return activitiesapi.MeetingBrief{}, nil, err
 	}
 	// The brief names the contacts in the room and what they promised, so it is
 	// also a contact read — and the caller must hold that grant for the same
 	// reason the contact page does.
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
-		return crmcontracts.MeetingBrief{}, nil, err
+		return activitiesapi.MeetingBrief{}, nil, err
 	}
 	in, scope, err := s.assembleInput(ctx, activityID, requested)
 	if err != nil {
-		return crmcontracts.MeetingBrief{}, nil, err
+		return activitiesapi.MeetingBrief{}, nil, err
 	}
 	// The lane rewrites the same facts in Margince's voice, or answers the
 	// floor: Write decides, and writtenBy tells the reader which they got.
@@ -180,7 +182,7 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 	// thing — which is the property the "same facts" test holds.
 	coached, err := s.coachingProjected(ctx, in.Seats)
 	if err != nil {
-		return crmcontracts.MeetingBrief{}, nil, err
+		return activitiesapi.MeetingBrief{}, nil, err
 	}
 	if coached {
 		plan.ManagerCoaching = wireCoaching(in.words().coachingFor(written.plan))
@@ -190,11 +192,11 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 		id, err := ids.Parse(in.Project.ID)
 		if err != nil {
 			// The id is the string the header line prints, parsed back here.
-			return crmcontracts.MeetingBrief{}, nil, fmt.Errorf("meeting brief: project id %q read off the meeting is not an id: %w", in.Project.ID, err)
+			return activitiesapi.MeetingBrief{}, nil, fmt.Errorf("meeting brief: project id %q read off the meeting is not an id: %w", in.Project.ID, err)
 		}
 		filed = &id
 	}
-	out := crmcontracts.MeetingBrief{
+	out := activitiesapi.MeetingBrief{
 		ActivityId: openapi_types.UUID(activityID),
 		// Always the instant of the read. Nothing is stored, so there is no
 		// older instant this could honestly report.
@@ -211,7 +213,7 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 	citations := meetingCitations(&out)
 	nameCitations(citations, in)
 	if err := briefevidence.Attach(ctx, s.emailRows, emailTargets(citations)); err != nil {
-		return crmcontracts.MeetingBrief{}, nil, err
+		return activitiesapi.MeetingBrief{}, nil, err
 	}
 	return out, filed, nil
 }
@@ -221,11 +223,11 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 // Nil rather than an empty slice when the reader could see everything: the
 // contract's field is optional, and an empty array on the wire invites a client
 // to render an empty "what you cannot see" heading.
-func omissions(in Input) *[]crmcontracts.MeetingBriefOmission {
+func omissions(in Input) *[]commonapi.MeetingBriefOmission {
 	words := in.words()
-	var out []crmcontracts.MeetingBriefOmission
+	var out []commonapi.MeetingBriefOmission
 	if in.RoomHidden {
-		out = append(out, crmcontracts.MeetingBriefOmission{
+		out = append(out, commonapi.MeetingBriefOmission{
 			Source: "deal_room",
 			Reason: words.Say(omissionWords.Room),
 		})
@@ -236,7 +238,7 @@ func omissions(in Input) *[]crmcontracts.MeetingBriefOmission {
 	// relationship — which is exactly the wrong thing to walk into a room
 	// believing.
 	if withheld := withheldCount(in.History) + in.CompanyWithheld; withheld > 0 {
-		out = append(out, crmcontracts.MeetingBriefOmission{
+		out = append(out, commonapi.MeetingBriefOmission{
 			Source: "activity_history",
 			Reason: words.withheldHistory(withheld),
 		})
@@ -286,7 +288,7 @@ func (s *Service) foldRoom(
 //
 // It answers the scope report beside the input: the lead contact's page, or
 // roomScope when no contact leads the room.
-func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, requested *ids.ProjectID) (Input, *crmcontracts.ProjectScope, error) {
+func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, requested *ids.ProjectID) (Input, *commonapi.ProjectScope, error) {
 	var room meeting
 	language := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	var scope *ids.ProjectID
@@ -302,7 +304,7 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 	var seats []ids.UUID
 	var zone *time.Location
 	var dates datenotation.Notation
-	var viewScope *crmcontracts.ProjectScope
+	var viewScope *commonapi.ProjectScope
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		// The requested project is gated BEFORE the meeting is read, because
 		// the meeting read already narrows by it (the attendees' last-touch
@@ -407,8 +409,8 @@ type scopeChoice struct {
 // claimsPerAttendee reads what each contact in the room has promised, asked and
 // decided. It runs inside the meeting's own transaction so the commitments a
 // reader is shown are the ones that were true when the room was read.
-func (s *Service) claimsPerAttendee(ctx context.Context, tx pgx.Tx, room meeting, scope *ids.ProjectID) (map[ids.UUID][]crmcontracts.ConversationClaim, error) {
-	out := make(map[ids.UUID][]crmcontracts.ConversationClaim, len(room.Attendees))
+func (s *Service) claimsPerAttendee(ctx context.Context, tx pgx.Tx, room meeting, scope *ids.ProjectID) (map[ids.UUID][]contactsapi.ConversationClaim, error) {
+	out := make(map[ids.UUID][]contactsapi.ConversationClaim, len(room.Attendees))
 	for _, attendee := range room.Attendees {
 		// Claims are read per contact; a lead's conversations reach the brief
 		// through its history.
@@ -433,14 +435,14 @@ func (s *Service) claimsPerAttendee(ctx context.Context, tx pgx.Tx, room meeting
 // keeping it with the good citation attached would present it as checked when
 // it is not. A section reduced to nothing is omitted rather than emitted empty,
 // which is what the contract's minItems promises a renderer.
-func wireSections(in []Section) []crmcontracts.MeetingBriefSection {
-	out := make([]crmcontracts.MeetingBriefSection, 0, len(in))
+func wireSections(in []Section) []activitiesapi.MeetingBriefSection {
+	out := make([]activitiesapi.MeetingBriefSection, 0, len(in))
 	for _, section := range in {
 		sentences := wireSentences(section.Sentences)
 		if len(sentences) == 0 {
 			continue
 		}
-		out = append(out, crmcontracts.MeetingBriefSection{
+		out = append(out, activitiesapi.MeetingBriefSection{
 			Kind:      section.Kind,
 			Sentences: sentences,
 		})
@@ -448,16 +450,16 @@ func wireSections(in []Section) []crmcontracts.MeetingBriefSection {
 	return out
 }
 
-func wireSentences(in []Sentence) []crmcontracts.CompanyBriefSentence {
-	out := make([]crmcontracts.CompanyBriefSentence, 0, len(in))
+func wireSentences(in []Sentence) []commonapi.CompanyBriefSentence {
+	out := make([]commonapi.CompanyBriefSentence, 0, len(in))
 	for _, sentence := range in {
 		evidence, ok := wireEvidence(sentence.Evidence)
 		if !ok {
 			continue
 		}
-		wired := crmcontracts.CompanyBriefSentence{Text: sentence.Text, Evidence: evidence}
+		wired := commonapi.CompanyBriefSentence{Text: sentence.Text, Evidence: evidence}
 		if sentence.Nature != "" {
-			nature := crmcontracts.CompanyBriefSentenceNature(sentence.Nature)
+			nature := commonapi.CompanyBriefSentenceNature(sentence.Nature)
 			wired.Nature = &nature
 		}
 		out = append(out, wired)
@@ -468,19 +470,19 @@ func wireSentences(in []Sentence) []crmcontracts.CompanyBriefSentence {
 // wireEvidence parses one sentence's citations, refusing the whole set when any
 // of them is not an id. An uncited sentence is refused for the same reason: it
 // is a claim with nothing behind it.
-func wireEvidence(cited []Evidence) ([]crmcontracts.CompanyBriefEvidence, bool) {
+func wireEvidence(cited []Evidence) ([]commonapi.CompanyBriefEvidence, bool) {
 	if len(cited) == 0 {
 		return nil, false
 	}
-	out := make([]crmcontracts.CompanyBriefEvidence, 0, len(cited))
+	out := make([]commonapi.CompanyBriefEvidence, 0, len(cited))
 	for _, one := range cited {
 		parsed, err := ids.Parse(one.EntityID)
 		if err != nil {
 			return nil, false
 		}
-		out = append(out, crmcontracts.CompanyBriefEvidence{
+		out = append(out, commonapi.CompanyBriefEvidence{
 			EntityId:   openapi_types.UUID(parsed),
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityType(one.EntityType),
+			EntityType: commonapi.CompanyBriefEvidenceEntityType(one.EntityType),
 		})
 	}
 	return out, true

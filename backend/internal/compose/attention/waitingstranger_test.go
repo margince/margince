@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -27,8 +27,8 @@ func strangerRequest() WaitingCustomer {
 	}
 }
 
-func becauseKinds(row ranked) map[crmcontracts.WorklistReasonKind]bool {
-	kinds := map[crmcontracts.WorklistReasonKind]bool{}
+func becauseKinds(row ranked) map[briefapi.WorklistReasonKind]bool {
+	kinds := map[briefapi.WorklistReasonKind]bool{}
 	for _, because := range row.item.Because {
 		kinds[because.Kind] = true
 	}

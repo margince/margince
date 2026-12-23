@@ -27,7 +27,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -62,13 +63,13 @@ type DocumentFilters struct {
 // the roll-up widening what a parent already refuses.
 func (s *Store) ListCompanyDocuments(
 	ctx context.Context, companyID ids.UUID, in DocumentFilters,
-) ([]crmcontracts.Attachment, storekit.Page, error) {
+) ([]commonapi.Attachment, storekit.Page, error) {
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
 	lim := storekit.ClampLimit(in.Limit)
 	var (
-		out  []crmcontracts.Attachment
+		out  []commonapi.Attachment
 		page storekit.Page
 	)
 	err := s.tx(ctx, func(tx pgx.Tx) error {
@@ -105,7 +106,7 @@ func (s *Store) ListCompanyDocuments(
 		return withMailOrigins(ctx, tx, out)
 	})
 	if out == nil {
-		out = []crmcontracts.Attachment{}
+		out = []commonapi.Attachment{}
 	}
 	return out, page, err
 }
@@ -290,8 +291,8 @@ type DocumentMetadata struct {
 
 func (s *Store) writeAttachmentMetadata(
 	ctx context.Context, id ids.UUID, in DocumentMetadata, byUser bool,
-) (crmcontracts.Attachment, error) {
-	var out crmcontracts.Attachment
+) (commonapi.Attachment, error) {
+	var out commonapi.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// Locked even for a no-op patch, so an archived document answers Archived
 		// whatever the patch. attachment has no version column; the lock serializes.
@@ -351,13 +352,13 @@ func (s *Store) writeAttachmentMetadata(
 // carries the before and after. A title is text somebody typed, as a filename
 // is, so the event leaves it out of the delta.
 func announceAttachmentUpdate(
-	ctx context.Context, tx pgx.Tx, id ids.UUID, entityType string, before crmcontracts.Attachment, p *storekit.Patch,
+	ctx context.Context, tx pgx.Tx, id ids.UUID, entityType string, before commonapi.Attachment, p *storekit.Patch,
 ) error {
 	auditID, err := storekit.Audit(ctx, tx, "update", "attachment", id, p.Before(), p.After())
 	if err != nil {
 		return fmt.Errorf("activities: auditing document metadata on a %s attachment: %w", entityType, err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventAttachmentUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventAttachmentUpdated{
 		ParentType:  entityType,
 		ParentId:    openapi_types.UUID(before.EntityId),
 		ContentType: before.ContentType,
@@ -421,7 +422,7 @@ const codeCategoryNotAssertable = "category_not_assertable"
 // mislabeled row is exactly what a correction is for. What is refused is a
 // caller asserting arrival on a file that never arrived. `source` names the
 // writer of the row, and `upload` and `link` mean a human handed it over.
-func refuseAssertedProvenance(before crmcontracts.Attachment, in DocumentMetadata) error {
+func refuseAssertedProvenance(before commonapi.Attachment, in DocumentMetadata) error {
 	if in.Category == nil {
 		return nil
 	}
@@ -454,7 +455,7 @@ func refuseAssertedProvenance(before crmcontracts.Attachment, in DocumentMetadat
 // field the caller never mentioned is not in the patch at all, and a cleared one
 // rides as an explicit nil — the two are different edits and the store must not
 // collapse them.
-func documentMetadataPatch(before crmcontracts.Attachment, in DocumentMetadata) *storekit.Patch {
+func documentMetadataPatch(before commonapi.Attachment, in DocumentMetadata) *storekit.Patch {
 	p := storekit.NewPatch()
 	if in.Category != nil {
 		p.Set(fieldCategory, before.Category, *in.Category)
@@ -478,7 +479,7 @@ func documentMetadataPatch(before crmcontracts.Attachment, in DocumentMetadata) 
 // the PINNED half as well as the house (created_at, id) tuple, because the
 // library orders on all three — a token that dropped it would strand every
 // newer unpinned document behind the pinned group.
-func documentPage(ctx context.Context, last crmcontracts.Attachment) (storekit.Page, error) {
+func documentPage(ctx context.Context, last commonapi.Attachment) (storekit.Page, error) {
 	sort, err := documentSort(ctx)
 	if err != nil {
 		return storekit.Page{}, err

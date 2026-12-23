@@ -11,7 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -25,7 +26,7 @@ func TestEditingAMeetingsColleaguesMovesItsTranscriptReadersAtOnce(t *testing.T)
 	a := e.seedColleagueContact(t, "Transcript guest", "workspace")
 	meeting := e.logEntry(t, "meeting", deal, []ids.UUID{a}, e.other)
 	if _, err := meetingStore(e).SetAudience(meetingCtx(e), meeting,
-		SetAudienceInput{Audience: string(crmcontracts.ActivityAudienceParticipants)}); err != nil {
+		SetAudienceInput{Audience: string(commonapi.ActivityAudienceParticipants)}); err != nil {
 		t.Fatalf("limiting the meeting to its guests: %v", err)
 	}
 	created, err := transcriptOf(t, e, meeting, a, deal)
@@ -124,7 +125,7 @@ func (e *sendEnv) hiddenContactLogger() context.Context {
 func (e *sendEnv) logCallOnContacts(ctx context.Context, t *testing.T, contacts ...ids.UUID) ids.ActivityID {
 	t.Helper()
 	subject := "Contacts only"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Kind: crmcontracts.CreateActivityRequestKind("call"), Subject: &subject, Source: "manual"})
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Kind: activitiesapi.CreateActivityRequestKind("call"), Subject: &subject, Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +158,7 @@ func TestAnEditGivesContactsTheRolesLoggingWould(t *testing.T) {
 	deal := e.ownedDeal(t, "Roles")
 	a := e.seedColleagueContact(t, "Role one", "workspace")
 	b := e.seedColleagueContact(t, "Role two", "workspace")
-	inbound := string(crmcontracts.ActivityDirectionInbound)
+	inbound := string(commonapi.ActivityDirectionInbound)
 	id := e.logDirected(e.asDealOwner(), t, "call", &inbound, deal, []ids.UUID{a})
 	if got := e.roleOf(t, id, a); got != "from" {
 		t.Fatalf("a lone contact logs as %q, want from", got)

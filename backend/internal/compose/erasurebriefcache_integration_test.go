@@ -27,7 +27,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
@@ -218,16 +219,16 @@ func TestTheBriefWriterItselfDeclinesToCacheAnErasedSubject(t *testing.T) {
 // briefPageOf assembles the contact page the brief is written from, which is
 // the service's one injected collaborator.
 func briefPageOf(contact ids.UUID) contactbrief.Assembler {
-	return assembleFunc(func(ctx context.Context, id ids.ContactID) (crmcontracts.Contact360, error) {
-		return crmcontracts.Contact360{
-			Contact: crmcontracts.Contact{Id: openapitypes.UUID(contact), FullName: "Briefed Subject"},
+	return assembleFunc(func(ctx context.Context, id ids.ContactID) (contactsapi.Contact360, error) {
+		return contactsapi.Contact360{
+			Contact: commonapi.Contact{Id: openapitypes.UUID(contact), FullName: "Briefed Subject"},
 		}, nil
 	})
 }
 
-type assembleFunc func(context.Context, ids.ContactID) (crmcontracts.Contact360, error)
+type assembleFunc func(context.Context, ids.ContactID) (contactsapi.Contact360, error)
 
-func (f assembleFunc) AssembleScoped(ctx context.Context, id ids.ContactID, _ contact360.AssembleOptions) (crmcontracts.Contact360, error) {
+func (f assembleFunc) AssembleScoped(ctx context.Context, id ids.ContactID, _ contact360.AssembleOptions) (contactsapi.Contact360, error) {
 	return f(ctx, id)
 }
 

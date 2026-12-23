@@ -8,14 +8,15 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // stagedNewestFirst is count approvals in the inbox's order, newest first.
-func stagedNewestFirst(count int) []crmcontracts.Approval {
-	rows := make([]crmcontracts.Approval, count)
+func stagedNewestFirst(count int) []commonapi.Approval {
+	rows := make([]commonapi.Approval, count)
 	for i := range rows {
 		rows[i] = approval("Send the follow-up")
 		rows[i].CreatedAt = rankInstant.Add(-time.Duration(i) * time.Minute)
@@ -40,14 +41,14 @@ func TestTheApprovalTailStartsAfterTheLastApprovalTheLaneKept(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if kept := shownFrom(lane, string(crmcontracts.WorklistItemSourceApproval)); kept != 2 {
+	if kept := shownFrom(lane, string(briefapi.WorklistItemSourceApproval)); kept != 2 {
 		t.Fatalf("the lane kept %d approvals beside the pairs, want 2", kept)
 	}
 	want, err := approvals.PositionAfter(staged[1])
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := count.resumeAt[crmcontracts.WorklistItemSourceApproval]; got != want {
+	if got := count.resumeAt[briefapi.WorklistItemSourceApproval]; got != want {
 		t.Errorf("the approval tail starts at %q, want the position after the second approval", got)
 	}
 }
@@ -63,7 +64,7 @@ func TestALaneThatKeptNoApprovalStartsTheTailAtTheNewest(t *testing.T) {
 type recordedApprovals struct{ after []string }
 
 func (r *recordedApprovals) ApprovalsAfter(_ context.Context, _ ApprovalQuery, after string) (
-	[]Positioned[crmcontracts.Approval], bool, error,
+	[]Positioned[commonapi.Approval], bool, error,
 ) {
 	r.after = append(r.after, after)
 	return nil, false, nil
@@ -79,16 +80,16 @@ func TestACutApprovalSourceContinuesFromTheLanesResumePoint(t *testing.T) {
 	}
 	backlog := &recordedApprovals{}
 	svc := (&Service{view: viewDecisions}).WithApprovalBacklog(backlog)
-	resumeAt := map[crmcontracts.WorklistItemSource]string{crmcontracts.WorklistItemSourceApproval: from}
-	reading := svc.readingBacklog(t.Context(), crmcontracts.Attention{AsOf: rankInstant},
+	resumeAt := map[briefapi.WorklistItemSource]string{briefapi.WorklistItemSourceApproval: from}
+	reading := svc.readingBacklog(t.Context(), briefapi.Attention{AsOf: rankInstant},
 		besideDay{until: rankInstant.Add(time.Hour), zone: time.UTC, resumeAt: resumeAt}, false)
-	bounded := map[crmcontracts.WorklistItemSource]bool{crmcontracts.WorklistItemSourceApproval: true}
+	bounded := map[briefapi.WorklistItemSource]bool{briefapi.WorklistItemSourceApproval: true}
 
-	rest := reading.startTail(tailPage{scope: scopeMine, day: crmcontracts.Attention{AsOf: rankInstant}, bounded: bounded, first: true})
-	if rest == nil || rest.At[string(crmcontracts.WorklistItemSourceApproval)] != from {
+	rest := reading.startTail(tailPage{scope: scopeMine, day: briefapi.Attention{AsOf: rankInstant}, bounded: bounded, first: true})
+	if rest == nil || rest.At[string(briefapi.WorklistItemSourceApproval)] != from {
 		t.Fatalf("tail = %+v, want approvals resumed at the lane's position", rest)
 	}
-	_, after, _ := reading.backlogTail(pageReader(), tailPage{scope: scopeMine, day: crmcontracts.Attention{AsOf: rankInstant}}, 5, rest, nil)
+	_, after, _ := reading.backlogTail(pageReader(), tailPage{scope: scopeMine, day: briefapi.Attention{AsOf: rankInstant}}, 5, rest, nil)
 
 	if len(backlog.after) != 1 || backlog.after[0] != from {
 		t.Errorf("the tail read approvals from %q, want once from the lane's position", backlog.after)

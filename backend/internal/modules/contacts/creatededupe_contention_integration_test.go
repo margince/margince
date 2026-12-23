@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -79,7 +79,7 @@ func (e *dedupeEnv) beginHeldPhoneCreate(ctx context.Context, t *testing.T, name
 // racingCreate is one background create's whole outcome, so the test can
 // judge it after it has released the transaction that was blocking it.
 type racingCreate struct {
-	contact crmcontracts.Contact
+	contact commonapi.Contact
 	err     error
 }
 

@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,12 +49,12 @@ func TestATaskNamesTheSubjectOrItIsNotAdopted(t *testing.T) {
 
 	deal := ids.NewV7()
 	subject := subjectFindings{kind: "deal", id: deal}
-	linked := func(kind string, id ids.UUID) crmcontracts.Activity {
-		links := []crmcontracts.ActivityLink{{
-			EntityType: crmcontracts.ActivityLinkEntityType(kind),
+	linked := func(kind string, id ids.UUID) commonapi.Activity {
+		links := []commonapi.ActivityLink{{
+			EntityType: commonapi.ActivityLinkEntityType(kind),
 			EntityId:   openapi_types.UUID(id),
 		}}
-		return crmcontracts.Activity{Links: &links}
+		return commonapi.Activity{Links: &links}
 	}
 
 	if !linksToSubject(linked("deal", deal), subject) {
@@ -68,7 +68,7 @@ func TestATaskNamesTheSubjectOrItIsNotAdopted(t *testing.T) {
 		t.Error("a link of a different kind carrying the same id read as the subject's")
 	}
 	// A task with no links at all: nothing says it is still about this deal.
-	if linksToSubject(crmcontracts.Activity{}, subject) {
+	if linksToSubject(commonapi.Activity{}, subject) {
 		t.Error("a task naming nothing read as the subject's")
 	}
 }

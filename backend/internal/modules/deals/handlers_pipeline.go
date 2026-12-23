@@ -6,7 +6,8 @@ package deals
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -15,7 +16,7 @@ import (
 // ListPipelines serves the pipeline catalog. The page is the whole catalog —
 // a workspace holds a handful of pipelines — so the only dial is whether the
 // archived ones come with it.
-func (h Handlers) ListPipelines(w http.ResponseWriter, r *http.Request, params crmcontracts.ListPipelinesParams) {
+func (h Handlers) ListPipelines(w http.ResponseWriter, r *http.Request, params pipelinesapi.ListPipelinesParams) {
 	archived := storekit.LiveOnly
 	if params.IncludeArchived != nil && *params.IncludeArchived {
 		archived = storekit.IncludeArchived
@@ -25,14 +26,14 @@ func (h Handlers) ListPipelines(w http.ResponseWriter, r *http.Request, params c
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.PipelineListResponse{
+	httperr.WriteJSON(w, http.StatusOK, pipelinesapi.PipelineListResponse{
 		Data: pipelines,
-		Page: crmcontracts.PageInfo{HasMore: false},
+		Page: commonapi.PageInfo{HasMore: false},
 	})
 }
 
-func (h Handlers) CreatePipeline(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreatePipelineParams) {
-	var req crmcontracts.CreatePipelineRequest
+func (h Handlers) CreatePipeline(w http.ResponseWriter, r *http.Request, _ pipelinesapi.CreatePipelineParams) {
+	var req pipelinesapi.CreatePipelineRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -80,8 +81,8 @@ func (h Handlers) CreatePipeline(w http.ResponseWriter, r *http.Request, _ crmco
 
 // ReorderPipelines answers the live catalog in its new order, the same page
 // listPipelines serves, so the caller holds what every picker now shows.
-func (h Handlers) ReorderPipelines(w http.ResponseWriter, r *http.Request, _ crmcontracts.ReorderPipelinesParams) {
-	var req crmcontracts.PipelineOrderRequest
+func (h Handlers) ReorderPipelines(w http.ResponseWriter, r *http.Request, _ pipelinesapi.ReorderPipelinesParams) {
+	var req pipelinesapi.PipelineOrderRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -94,20 +95,20 @@ func (h Handlers) ReorderPipelines(w http.ResponseWriter, r *http.Request, _ crm
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.PipelineListResponse{
+	httperr.WriteJSON(w, http.StatusOK, pipelinesapi.PipelineListResponse{
 		Data: pipelines,
-		Page: crmcontracts.PageInfo{HasMore: false},
+		Page: commonapi.PageInfo{HasMore: false},
 	})
 }
 
 // ReorderStages answers the pipeline with its stages in their new order, pinned
 // by If-Match to the ladder the caller drew the order from.
-func (h Handlers) ReorderStages(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ReorderStagesParams) {
+func (h Handlers) ReorderStages(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ pipelinesapi.ReorderStagesParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.StageOrderRequest
+	var req pipelinesapi.StageOrderRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -123,7 +124,7 @@ func (h Handlers) ReorderStages(w http.ResponseWriter, r *http.Request, id crmco
 	httperr.WriteJSON(w, http.StatusOK, pipeline)
 }
 
-func (h Handlers) GetPipeline(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetPipeline(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	pipeline, err := h.store.GetPipeline(r.Context(), pathID[ids.PipelineKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)

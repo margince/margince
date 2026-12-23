@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -43,8 +43,8 @@ type ProjectScopeReport struct {
 // Wire renders the report in the contract's shape. A project without a key
 // sends null rather than "", so a renderer falls back to the name instead of
 // printing "Scoped to ".
-func (r ProjectScopeReport) Wire() crmcontracts.ProjectScope {
-	out := crmcontracts.ProjectScope{
+func (r ProjectScopeReport) Wire() commonapi.ProjectScope {
+	out := commonapi.ProjectScope{
 		ProjectId: openapi_types.UUID(r.ProjectID.UUID),
 		Name:      r.Name,
 		InScope:   r.InScope,

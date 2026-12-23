@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,7 +31,7 @@ type InviteInput struct {
 // The raw credential exists here and in the delivered mail, nowhere else.
 type IssuedInvitation struct {
 	RoomTitle   string
-	Participant crmcontracts.DealRoomParticipant
+	Participant dealsapi.DealRoomParticipant
 	Credential  string
 	ExpiresAt   time.Time
 }
@@ -109,7 +110,7 @@ func inviteTx(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, in InviteIn
 	if err != nil {
 		return IssuedInvitation{}, fmt.Errorf("audit deal room invite: %w", err)
 	}
-	invited := crmcontracts.PublicEventDealRoomParticipantInvited{
+	invited := eventsapi.PublicEventDealRoomParticipantInvited{
 		DealId:        room.DealId,
 		ParticipantId: openapi_types.UUID(id.UUID),
 		Capability:    in.Capability,
@@ -201,14 +202,14 @@ func (s *Store) ResendInvitation(ctx context.Context, roomID ids.DealRoomID, par
 // security control, and being unable to remove somebody from a room holding your
 // signed contract is a real hazard months after the deal closed — so unlike
 // every content mutation, this is never frozen along with the room.
-func (s *Store) RevokeParticipant(ctx context.Context, roomID ids.DealRoomID, participantID ids.DealRoomParticipantID) (crmcontracts.DealRoomParticipant, error) {
+func (s *Store) RevokeParticipant(ctx context.Context, roomID ids.DealRoomID, participantID ids.DealRoomParticipantID) (dealsapi.DealRoomParticipant, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.DealRoomParticipant{}, err
+		return dealsapi.DealRoomParticipant{}, err
 	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoomParticipant{}, err
+		return dealsapi.DealRoomParticipant{}, err
 	}
-	var out crmcontracts.DealRoomParticipant
+	var out dealsapi.DealRoomParticipant
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		room, err := readRoom(ctx, tx, roomID)
 		if err != nil {
@@ -246,7 +247,7 @@ func (s *Store) RevokeParticipant(ctx context.Context, roomID ids.DealRoomID, pa
 // revokeTx ends access three ways at once, because any one of them left standing
 // would keep the contact in: the participant row stops being live, their sessions
 // stop answering, and any credential still in a mailbox stops being exchangeable.
-func revokeTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, participantID ids.DealRoomParticipantID) error {
+func revokeTx(ctx context.Context, tx pgx.Tx, room dealsapi.DealRoom, participantID ids.DealRoomParticipantID) error {
 	if _, err := tx.Exec(ctx,
 		`UPDATE deal_room_participant SET revoked_at = now() WHERE id = $1`,
 		participantID); err != nil {
@@ -270,7 +271,7 @@ func revokeTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, partic
 	if err != nil {
 		return fmt.Errorf("audit deal room revoke: %w", err)
 	}
-	revoked := crmcontracts.PublicEventDealRoomParticipantRevoked{
+	revoked := eventsapi.PublicEventDealRoomParticipantRevoked{
 		DealId:        room.DealId,
 		ParticipantId: openapi_types.UUID(participantID.UUID),
 	}
@@ -294,14 +295,14 @@ type UpdateParticipantInput struct {
 // access to a different contact. It also invalidates the credential already sent,
 // because that link is in the OLD mailbox — leaving it live would mean the typo'd
 // address kept working.
-func (s *Store) UpdateParticipant(ctx context.Context, roomID ids.DealRoomID, participantID ids.DealRoomParticipantID, in UpdateParticipantInput) (crmcontracts.DealRoomParticipant, error) {
+func (s *Store) UpdateParticipant(ctx context.Context, roomID ids.DealRoomID, participantID ids.DealRoomParticipantID, in UpdateParticipantInput) (dealsapi.DealRoomParticipant, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.DealRoomParticipant{}, err
+		return dealsapi.DealRoomParticipant{}, err
 	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoomParticipant{}, err
+		return dealsapi.DealRoomParticipant{}, err
 	}
-	var out crmcontracts.DealRoomParticipant
+	var out dealsapi.DealRoomParticipant
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		room, err := readRoom(ctx, tx, roomID)
 		if err != nil {
@@ -329,7 +330,7 @@ func (s *Store) UpdateParticipant(ctx context.Context, roomID ids.DealRoomID, pa
 	return out, err
 }
 
-func applyParticipantPatch(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, current crmcontracts.DealRoomParticipant, id ids.DealRoomParticipantID, in UpdateParticipantInput) error {
+func applyParticipantPatch(ctx context.Context, tx pgx.Tx, room dealsapi.DealRoom, current dealsapi.DealRoomParticipant, id ids.DealRoomParticipantID, in UpdateParticipantInput) error {
 	p := storekit.NewPatch()
 	if in.FullName != nil {
 		p.Set("full_name", current.FullName, *in.FullName)
@@ -404,8 +405,8 @@ const (
 
 // emitCredentialReissued announces that whatever a participant was holding no
 // longer admits them.
-func emitCredentialReissued(ctx context.Context, tx pgx.Tx, auditID ids.UUID, room crmcontracts.DealRoom, participantID ids.DealRoomParticipantID, reason string) error {
-	reissued := crmcontracts.PublicEventDealRoomParticipantCredentialReissued{
+func emitCredentialReissued(ctx context.Context, tx pgx.Tx, auditID ids.UUID, room dealsapi.DealRoom, participantID ids.DealRoomParticipantID, reason string) error {
+	reissued := eventsapi.PublicEventDealRoomParticipantCredentialReissued{
 		DealId:        room.DealId,
 		ParticipantId: openapi_types.UUID(participantID.UUID),
 		Reason:        reason,

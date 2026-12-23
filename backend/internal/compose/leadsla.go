@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -103,7 +103,7 @@ func (leadSLAEscalation) Plan(_ context.Context, ev workflow.Event) (workflow.Ef
 }
 
 func (w leadSLAEscalation) Apply(ctx context.Context, ev workflow.Event, eff workflow.Effect, _ *workflow.ApprovalToken) (workflow.RunResult, error) {
-	var payload crmcontracts.PublicEventLeadSlaBreached
+	var payload eventsapi.PublicEventLeadSlaBreached
 	if err := json.Unmarshal(ev.Payload, &payload); err != nil {
 		return workflow.RunResult{}, fmt.Errorf("decode lead.sla_breached: %w", err)
 	}
@@ -197,7 +197,7 @@ func (w leadSLAEscalation) Apply(ctx context.Context, ev workflow.Event, eff wor
 }
 
 // leadSLANoticeHead names the waiting lead first when the breach carries its name.
-func leadSLANoticeHead(breach crmcontracts.PublicEventLeadSlaBreached, general string, language textlang.Lang) (*systemtext.Message, string, error) {
+func leadSLANoticeHead(breach eventsapi.PublicEventLeadSlaBreached, general string, language textlang.Lang) (*systemtext.Message, string, error) {
 	if breach.LeadName == nil || *breach.LeadName == "" {
 		return &systemtext.Message{Subject: systemtext.Sentence("notice.NoticeSLASubject")}, general, nil
 	}

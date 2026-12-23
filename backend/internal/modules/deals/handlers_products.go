@@ -6,13 +6,15 @@ package deals
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (h Handlers) ListProducts(w http.ResponseWriter, r *http.Request, params crmcontracts.ListProductsParams) {
+func (h Handlers) ListProducts(w http.ResponseWriter, r *http.Request, params offersapi.ListProductsParams) {
 	in := ListProductsInput{
 		Cursor:          params.Cursor,
 		Limit:           params.Limit,
@@ -27,11 +29,11 @@ func (h Handlers) ListProducts(w http.ResponseWriter, r *http.Request, params cr
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ProductListResponse{Data: products, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, offersapi.ProductListResponse{Data: products, Page: pageInfo(page)})
 }
 
-func (h Handlers) CreateProduct(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateProductParams) {
-	var req crmcontracts.CreateProductRequest
+func (h Handlers) CreateProduct(w http.ResponseWriter, r *http.Request, _ offersapi.CreateProductParams) {
+	var req offersapi.CreateProductRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -50,7 +52,7 @@ func (h Handlers) CreateProduct(w http.ResponseWriter, r *http.Request, _ crmcon
 	httperr.WriteJSON(w, http.StatusCreated, product)
 }
 
-func (h Handlers) GetProduct(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetProduct(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	product, err := h.store.GetProduct(r.Context(), pathID[ids.ProductKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -59,12 +61,12 @@ func (h Handlers) GetProduct(w http.ResponseWriter, r *http.Request, id crmcontr
 	httperr.WriteJSON(w, http.StatusOK, product)
 }
 
-func (h Handlers) UpdateProduct(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateProductParams) {
+func (h Handlers) UpdateProduct(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.UpdateProductParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateProductRequest
+	var req offersapi.UpdateProductRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -82,7 +84,7 @@ func (h Handlers) UpdateProduct(w http.ResponseWriter, r *http.Request, id crmco
 }
 
 // ArchiveProduct preserves the request version through the native archive writer.
-func (h Handlers) ArchiveProduct(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveProductParams) {
+func (h Handlers) ArchiveProduct(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.ArchiveProductParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -118,17 +120,17 @@ func billingClassificationOf[M ~string, I ~int](model *M, months *I) (*string, *
 	return outModel, outMonths
 }
 
-func (h Handlers) ListDealProducts(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListDealProducts(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	products, err := h.store.ListDealProducts(r.Context(), pathID[ids.DealKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DealProductListResponse{Data: products, Tag: ProductSetTag(products)})
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealProductListResponse{Data: products, Tag: ProductSetTag(products)})
 }
 
-func (h Handlers) ReplaceDealProducts(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.ReplaceDealProductsRequest
+func (h Handlers) ReplaceDealProducts(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req dealsapi.ReplaceDealProductsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -137,5 +139,5 @@ func (h Handlers) ReplaceDealProducts(w http.ResponseWriter, r *http.Request, id
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DealProductListResponse{Data: products, Tag: ProductSetTag(products)})
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealProductListResponse{Data: products, Tag: ProductSetTag(products)})
 }

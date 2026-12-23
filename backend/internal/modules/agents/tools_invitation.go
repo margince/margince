@@ -9,7 +9,8 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -21,14 +22,14 @@ import (
 
 // MeetingInviter queues real invitations through the shared scheduling engine.
 type MeetingInviter interface {
-	InviteMeeting(context.Context, crmcontracts.MeetingInvitationRequest) (crmcontracts.MeetingInvitation, error)
+	InviteMeeting(context.Context, activitiesapi.MeetingInvitationRequest) (commonapi.MeetingInvitation, error)
 	InvitationRoster
 }
 
 // InvitationRoster resolves a request's addresses as delivery will, so the
 // staged summary can mark the ones no consent check clears.
 type InvitationRoster interface {
-	InvitationRoster(context.Context, crmcontracts.MeetingInvitationRequest) ([]connector.CalendarAttendee, error)
+	InvitationRoster(context.Context, activitiesapi.MeetingInvitationRequest) ([]connector.CalendarAttendee, error)
 }
 type inviteMeetingTool struct {
 	inviter  MeetingInviter
@@ -49,12 +50,12 @@ func (t inviteMeetingTool) Spec() mcp.ToolSpec {
 		Unlisted:    true,
 		Description: inviteMeetingCopy.render(),
 		Instead:     inviteMeetingCopy.Instead,
-		InputSchema: argumentSchemaFor[crmcontracts.MeetingInvitationRequest](windowRule), OutputSchema: schemaFor[crmcontracts.MeetingInvitation](),
+		InputSchema: argumentSchemaFor[activitiesapi.MeetingInvitationRequest](windowRule), OutputSchema: schemaFor[commonapi.MeetingInvitation](),
 	}
 }
 
 func (t inviteMeetingTool) StageInfo(ctx context.Context, raw json.RawMessage) (StageInfo, error) {
-	var in crmcontracts.MeetingInvitationRequest
+	var in activitiesapi.MeetingInvitationRequest
 	if err := decodeArgs(raw, &in); err != nil {
 		return StageInfo{}, err
 	}
@@ -62,7 +63,7 @@ func (t inviteMeetingTool) StageInfo(ctx context.Context, raw json.RawMessage) (
 }
 
 func (t inviteMeetingTool) Handle(ctx context.Context, raw json.RawMessage) (json.RawMessage, error) {
-	var in crmcontracts.MeetingInvitationRequest
+	var in activitiesapi.MeetingInvitationRequest
 	if err := decodeArgs(raw, &in); err != nil {
 		return nil, err
 	}
@@ -85,13 +86,13 @@ type invitationResolver struct {
 // A nil roster stages the plain address list.
 //
 //nolint:ireturn // both transports bind the same governance resolver.
-func NewMeetingInvitationCall(records datasource.SystemOfRecordProvider, language baselanguage.Resolver, roster InvitationRoster, in crmcontracts.MeetingInvitationRequest) GovernedCall {
-	return bind[crmcontracts.MeetingInvitationRequest](invitationResolver{booking: &bookMeetingResolver{links: namedLinks{records: records}, language: language}, roster: roster}, in)
+func NewMeetingInvitationCall(records datasource.SystemOfRecordProvider, language baselanguage.Resolver, roster InvitationRoster, in activitiesapi.MeetingInvitationRequest) GovernedCall {
+	return bind[activitiesapi.MeetingInvitationRequest](invitationResolver{booking: &bookMeetingResolver{links: namedLinks{records: records}, language: language}, roster: roster}, in)
 }
 
 // invitationBooking reads every record the invitation files on, so the guards
 // probe the further links under the caller's row scope too.
-func invitationBooking(in crmcontracts.MeetingInvitationRequest) BookMeetingCommand {
+func invitationBooking(in activitiesapi.MeetingInvitationRequest) BookMeetingCommand {
 	links := []RecordLink{{EntityType: importObjectContact, EntityID: ids.UUID(in.ContactId)}}
 	if in.Links != nil {
 		for _, link := range *in.Links {
@@ -104,7 +105,7 @@ func invitationBooking(in crmcontracts.MeetingInvitationRequest) BookMeetingComm
 // invitationRecipients lists the invitation's addresses, primary first. With
 // the resolved roster, an address no visible record stands behind is marked as
 // entered. A hidden record holding it changes nothing.
-func (r invitationResolver) invitationRecipients(ctx context.Context, in crmcontracts.MeetingInvitationRequest) (string, error) {
+func (r invitationResolver) invitationRecipients(ctx context.Context, in activitiesapi.MeetingInvitationRequest) (string, error) {
 	recipients := []string{string(in.AttendeeEmail)}
 	if in.AttendeeEmails != nil {
 		for _, address := range *in.AttendeeEmails {
@@ -133,14 +134,14 @@ func (r invitationResolver) invitationRecipients(ctx context.Context, in crmcont
 	return strings.Join(marked, ", "), nil
 }
 
-func (r invitationResolver) Guards(ctx context.Context, in crmcontracts.MeetingInvitationRequest) error {
+func (r invitationResolver) Guards(ctx context.Context, in activitiesapi.MeetingInvitationRequest) error {
 	if err := httperr.RequireBodyID("contact_id", ids.UUID(in.ContactId)); err != nil {
 		return err
 	}
 	return r.booking.Guards(ctx, invitationBooking(in))
 }
 
-func (r invitationResolver) Subject(ctx context.Context, in crmcontracts.MeetingInvitationRequest) (StageInfo, error) {
+func (r invitationResolver) Subject(ctx context.Context, in activitiesapi.MeetingInvitationRequest) (StageInfo, error) {
 	out, err := r.booking.Subject(ctx, invitationBooking(in))
 	if err != nil {
 		return out, err

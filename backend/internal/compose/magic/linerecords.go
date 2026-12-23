@@ -28,7 +28,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -43,10 +44,10 @@ const recordsPageDefault = 50
 // that id — a retention line included, which names no record by design.
 func (s *Service) LineRecords(
 	ctx context.Context, lineID ids.UUID, since time.Time, cursor *string, limit int,
-) (crmcontracts.MagicLineRecords, error) {
+) (briefapi.MagicLineRecords, error) {
 	from, err := s.windowStart(ctx, &since, s.now().UTC())
 	if err != nil {
-		return crmcontracts.MagicLineRecords{}, err
+		return briefapi.MagicLineRecords{}, err
 	}
 	if limit <= 0 {
 		limit = recordsPageDefault
@@ -54,10 +55,10 @@ func (s *Service) LineRecords(
 	limit = min(limit, maxLimit)
 	pos, err := decodeRecordsCursor(cursor)
 	if err != nil {
-		return crmcontracts.MagicLineRecords{}, err
+		return briefapi.MagicLineRecords{}, err
 	}
 	offset := pos.offset
-	out := crmcontracts.MagicLineRecords{Data: []crmcontracts.MagicLineRecord{}}
+	out := briefapi.MagicLineRecords{Data: []briefapi.MagicLineRecord{}}
 	err = database.WithSnapshot(ctx, s.pool, func(ctx context.Context) error {
 		return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 			entries, _, err := doneSince(ctx, tx, from, maxLimit)
@@ -83,7 +84,7 @@ func (s *Service) LineRecords(
 			}
 			if end < len(members) {
 				next := recordsCursor{offset: end, asOf: pos.asOf}.encode()
-				out.Page = crmcontracts.PageInfo{HasMore: true, NextCursor: &next}
+				out.Page = commonapi.PageInfo{HasMore: true, NextCursor: &next}
 			}
 			total := len(members)
 			out.Page.Total = &total
@@ -94,13 +95,13 @@ func (s *Service) LineRecords(
 		err = s.labelReferences(ctx, recordChanges(out.Data))
 	}
 	if err != nil {
-		return crmcontracts.MagicLineRecords{}, fmt.Errorf("open a done line: %w", err)
+		return briefapi.MagicLineRecords{}, fmt.Errorf("open a done line: %w", err)
 	}
 	return out, nil
 }
 
-func recordChanges(records []crmcontracts.MagicLineRecord) [][]crmcontracts.MagicFieldChange {
-	out := make([][]crmcontracts.MagicFieldChange, len(records))
+func recordChanges(records []briefapi.MagicLineRecord) [][]commonapi.MagicFieldChange {
+	out := make([][]commonapi.MagicFieldChange, len(records))
 	for i := range records {
 		out[i] = records[i].Changes
 	}
@@ -147,8 +148,8 @@ func lineMembers(entries []entry, lineID ids.UUID) ([]entry, bool) {
 
 // recordsOf dresses a page of members and asks the undo judge about each, in
 // one call for the page.
-func (s *Service) recordsOf(ctx context.Context, tx pgx.Tx, members []entry) ([]crmcontracts.MagicLineRecord, error) {
-	out := make([]crmcontracts.MagicLineRecord, 0, len(members))
+func (s *Service) recordsOf(ctx context.Context, tx pgx.Tx, members []entry) ([]briefapi.MagicLineRecord, error) {
+	out := make([]briefapi.MagicLineRecord, 0, len(members))
 	subjects := make([]UndoSubject, 0, len(members))
 	held, err := heldCurrencies(ctx, tx, members)
 	if err != nil {
@@ -159,7 +160,7 @@ func (s *Service) recordsOf(ctx context.Context, tx pgx.Tx, members []entry) ([]
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, crmcontracts.MagicLineRecord{
+		out = append(out, briefapi.MagicLineRecord{
 			AuditId:    openapi_types.UUID(e.ID),
 			ReceiptId:  new(receiptIdentity(e)),
 			OccurredAt: e.OccurredAt,
@@ -168,7 +169,7 @@ func (s *Service) recordsOf(ctx context.Context, tx pgx.Tx, members []entry) ([]
 		})
 		subjects = append(subjects, UndoSubject{AuditID: e.ID, EntityType: e.EntityType})
 	}
-	answers := map[ids.UUID]*crmcontracts.MagicUndo{}
+	answers := map[ids.UUID]*commonapi.MagicUndo{}
 	if s.undo != nil {
 		if answers, err = s.undo.JudgeUndoPage(ctx, tx, subjects); err != nil {
 			return nil, err
@@ -190,9 +191,9 @@ func (s *Service) recordsOf(ctx context.Context, tx pgx.Tx, members []entry) ([]
 // changesOf is what one member's row shows as changed. A create or an archive
 // changed the whole record rather than some of its fields, and listing every
 // column of a new contact as "empty → value" says less than its name does.
-func changesOf(e entry) []crmcontracts.MagicFieldChange {
+func changesOf(e entry) []commonapi.MagicFieldChange {
 	if bulkActions[e.Action] || e.ParentType != nil {
-		return []crmcontracts.MagicFieldChange{}
+		return []commonapi.MagicFieldChange{}
 	}
 	if changes := technicalFieldChanges(e); len(changes) > 0 {
 		return changes
@@ -202,9 +203,9 @@ func changesOf(e entry) []crmcontracts.MagicFieldChange {
 
 // fieldChanges lists the shown fields an audit image moved, sorted by field.
 // They are the fields describe() names, each with how its value is read.
-func fieldChanges(entityType string, beforeRaw, afterRaw []byte) []crmcontracts.MagicFieldChange {
+func fieldChanges(entityType string, beforeRaw, afterRaw []byte) []commonapi.MagicFieldChange {
 	before, after := objectOf(beforeRaw), objectOf(afterRaw)
-	out := []crmcontracts.MagicFieldChange{}
+	out := []commonapi.MagicFieldChange{}
 	for k, v := range after {
 		if !presentedField(entityType, k) {
 			continue
@@ -213,7 +214,7 @@ func fieldChanges(entityType string, beforeRaw, afterRaw []byte) []crmcontracts.
 		if had && equalJSON(b, v) {
 			continue
 		}
-		change := crmcontracts.MagicFieldChange{Field: k, Before: b, After: v}
+		change := commonapi.MagicFieldChange{Field: k, Before: b, After: v}
 		readAs(&change, readingFor(entityType, k), before, after)
 		out = append(out, change)
 	}

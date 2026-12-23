@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -20,16 +20,16 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
-func overnightCandidates(page []crmcontracts.Activity, reader ids.UUID) (tasks, events, approvals []ids.UUID, positions map[ids.UUID]int) {
+func overnightCandidates(page []commonapi.Activity, reader ids.UUID) (tasks, events, approvals []ids.UUID, positions map[ids.UUID]int) {
 	positions = map[ids.UUID]int{}
 	for i := range page {
 		task := &page[i]
-		if task.Kind != crmcontracts.ActivityKindTask || task.SourceSystem == nil || *task.SourceSystem != provenance.OvernightReconcileSource {
+		if task.Kind != commonapi.ActivityKindTask || task.SourceSystem == nil || *task.SourceSystem != provenance.OvernightReconcileSource {
 			continue
 		}
 		task.SourceActivityId = nil
 		task.FollowUpMove = reviewMove(task, reader)
-		if task.SourceId == nil || task.ContentState == nil || *task.ContentState != crmcontracts.ActivityContentStateAvailable || reader.IsZero() {
+		if task.SourceId == nil || task.ContentState == nil || *task.ContentState != commonapi.ActivityContentStateAvailable || reader.IsZero() {
 			continue
 		}
 		_, event, direct := provenance.ParseFollowUpSourceID(*task.SourceId)
@@ -52,7 +52,7 @@ func overnightCandidates(page []crmcontracts.Activity, reader ids.UUID) (tasks, 
 // withOvernightEvidence recovers older tasks without rewriting them.
 // An old approval names the evidence in its released proposal. Both key
 // formats must still agree with the live task, its holder and its filing.
-func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, asOf time.Time) error {
+func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []commonapi.Activity, asOf time.Time) error {
 	reader := readerOrNobody(ctx)
 	tasks, events, approvals, positions := overnightCandidates(page, reader)
 	if len(tasks) == 0 || !auth.Allows(ctx, linkEntityDeal, principal.ActionRead) {
@@ -143,7 +143,7 @@ var overnightEvidenceSQL = `SELECT t.id,m.id,m.thread_key,m.kind,m.channel_provi
 // A task linked to several cards must be checked once for all of them.
 func attachOpenTaskEvidence(ctx context.Context, tx pgx.Tx, asOf time.Time, pages ...[]OpenTask) error {
 	copies := map[ids.UUID][]*OpenTask{}
-	var checks []crmcontracts.Activity
+	var checks []commonapi.Activity
 	for _, tasks := range pages {
 		for i := range tasks {
 			task := &tasks[i]
@@ -151,9 +151,9 @@ func attachOpenTaskEvidence(ctx context.Context, tx pgx.Tx, asOf time.Time, page
 				continue
 			}
 			if len(copies[task.ID]) == 0 {
-				checks = append(checks, crmcontracts.Activity{
-					Id: openapi_types.UUID(task.ID), Kind: crmcontracts.ActivityKindTask,
-					ContentState: new(crmcontracts.ActivityContentStateAvailable),
+				checks = append(checks, commonapi.Activity{
+					Id: openapi_types.UUID(task.ID), Kind: commonapi.ActivityKindTask,
+					ContentState: new(commonapi.ActivityContentStateAvailable),
 					Version:      &task.Version, AssigneeId: (*openapi_types.UUID)(task.AssigneeID), SourceSystem: &task.SourceSystem, SourceId: &task.sourceKey,
 				})
 			}

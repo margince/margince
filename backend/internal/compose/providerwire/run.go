@@ -6,7 +6,7 @@ package providerwire
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
@@ -14,23 +14,23 @@ import (
 // Run renders one provider run the way the contract spells it. The run
 // endpoint and the contact page both call it, so a skipped run reads the same
 // on each.
-func Run(r provider.Run) crmcontracts.ProviderRun {
+func Run(r provider.Run) commonapi.ProviderRun {
 	cats := make([]string, 0, len(r.RequestedCategories))
 	for _, c := range r.RequestedCategories {
 		cats = append(cats, string(c))
 	}
-	out := crmcontracts.ProviderRun{
+	out := commonapi.ProviderRun{
 		Id:                    uuidOf(r.ID),
-		SubjectKind:           crmcontracts.ProviderRunSubjectKind(r.SubjectKind),
-		Provider:              crmcontracts.Provider(r.Provider),
-		Trigger:               crmcontracts.ProviderRunTrigger(r.Trigger),
-		State:                 crmcontracts.ProviderRunState(r.State),
+		SubjectKind:           commonapi.ProviderRunSubjectKind(r.SubjectKind),
+		Provider:              commonapi.Provider(r.Provider),
+		Trigger:               commonapi.ProviderRunTrigger(r.Trigger),
+		State:                 commonapi.ProviderRunState(r.State),
 		ClaimsUnwritten:       r.ClaimsUnwritten,
 		Applied:               &r.Applied,
 		ConfigurationSnapshot: Snapshot(r.Snapshot),
 		ConnectionVersion:     r.ConnectionVersion,
 		RequestedCategories:   cats,
-		Reservations:          []crmcontracts.ProviderRunReservation{},
+		Reservations:          []commonapi.ProviderRunReservation{},
 		CreatedAt:             r.CreatedAt,
 		UpdatedAt:             r.UpdatedAt,
 		SubmittedAt:           r.SubmittedAt,
@@ -41,7 +41,7 @@ func Run(r provider.Run) crmcontracts.ProviderRun {
 		out.ContactId = &id
 	}
 	if r.SkipReason != "" {
-		reason := crmcontracts.ProviderRunSkipReason(r.SkipReason)
+		reason := commonapi.ProviderRunSkipReason(r.SkipReason)
 		out.SkipReason = &reason
 	}
 	if r.SafeStatusCode != "" {
@@ -49,7 +49,7 @@ func Run(r provider.Run) crmcontracts.ProviderRun {
 		out.SafeStatusCode = &code
 	}
 	for _, res := range r.Reservations {
-		out.Reservations = append(out.Reservations, crmcontracts.ProviderRunReservation{
+		out.Reservations = append(out.Reservations, commonapi.ProviderRunReservation{
 			Pool: string(res.Pool), ReservedCredits: res.Reserved, ActualCredits: res.Actual,
 		})
 	}

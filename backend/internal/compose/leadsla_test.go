@@ -6,7 +6,7 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -21,7 +21,7 @@ func TestAnSLANoticeNamesTheWaitingLeadWhenTheBreachCarriesTheName(t *testing.T)
 		{nil, "Ein Lead wartet auf eine erste Antwort"},
 	}
 	for _, tc := range cases {
-		text, subject, err := leadSLANoticeHead(crmcontracts.PublicEventLeadSlaBreached{LeadName: tc.lead}, "Ein Lead wartet auf eine erste Antwort", textlang.German)
+		text, subject, err := leadSLANoticeHead(eventsapi.PublicEventLeadSlaBreached{LeadName: tc.lead}, "Ein Lead wartet auf eine erste Antwort", textlang.German)
 		if err != nil || subject != tc.want {
 			t.Errorf("subject %q (%v), want %q", subject, err, tc.want)
 			continue

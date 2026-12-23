@@ -21,7 +21,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -67,7 +67,7 @@ func TestActivityCaptureEventPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventActivityCaptured
+	var decoded eventsapi.PublicEventActivityCaptured
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -115,7 +115,7 @@ func TestEngagementReplyPayload_WithContact(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventEngagementReply
+	var decoded eventsapi.PublicEventEngagementReply
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -136,7 +136,7 @@ func TestEngagementReplyPayload_NoContact(t *testing.T) {
 	if payload.ContactId != nil {
 		t.Errorf("expected nil, got %v", payload.ContactId)
 	}
-	if payload.OccurredPrecision == nil || *payload.OccurredPrecision != crmcontracts.ReplyTimeIsADay {
+	if payload.OccurredPrecision == nil || *payload.OccurredPrecision != eventsapi.ReplyTimeIsADay {
 		t.Errorf("a reply known only by its date names precision %v, want day", payload.OccurredPrecision)
 	}
 	raw, err := json.Marshal(payload)
@@ -174,7 +174,7 @@ func TestEngagementReplyPayload_ChannelReply(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventEngagementReply
+	var decoded eventsapi.PublicEventEngagementReply
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}

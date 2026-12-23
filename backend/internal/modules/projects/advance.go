@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -34,19 +35,19 @@ type AdvanceProjectPhaseInput struct {
 
 // AdvanceProjectPhase moves a project along the ladder, writing the row
 // change, its history row and project.phase_changed from one transaction.
-func (s *Store) AdvanceProjectPhase(ctx context.Context, id ids.ProjectID, in AdvanceProjectPhaseInput) (crmcontracts.Project, error) {
+func (s *Store) AdvanceProjectPhase(ctx context.Context, id ids.ProjectID, in AdvanceProjectPhaseInput) (projectsapi.Project, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	if err := in.normalize(); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 
-	var out crmcontracts.Project
+	var out projectsapi.Project
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -106,7 +107,7 @@ func (s *Store) AdvanceProjectPhase(ctx context.Context, id ids.ProjectID, in Ad
 // trigger is nil for the ordinary case, a human advancing a project they may
 // write. A move something else caused passes one; see automaticMove.
 func recordPhaseTransition(ctx context.Context, tx pgx.Tx, id ids.ProjectID,
-	current crmcontracts.Project, fromPhase string, in AdvanceProjectPhaseInput, by string,
+	current projectsapi.Project, fromPhase string, in AdvanceProjectPhaseInput, by string,
 	trigger *automaticMove,
 ) error {
 	p := phaseTransitionPatch(current, in)
@@ -155,8 +156,8 @@ type automaticMove struct {
 
 // projectPhaseChangedPayload builds the event body in one place, so a
 // field rename lands here rather than at every emit site.
-func projectPhaseChangedPayload(fromPhase string, in AdvanceProjectPhaseInput) crmcontracts.PublicEventProjectPhaseChanged {
-	payload := crmcontracts.PublicEventProjectPhaseChanged{
+func projectPhaseChangedPayload(fromPhase string, in AdvanceProjectPhaseInput) eventsapi.PublicEventProjectPhaseChanged {
+	payload := eventsapi.PublicEventProjectPhaseChanged{
 		FromPhase: &fromPhase,
 		ToPhase:   in.ToPhase,
 	}

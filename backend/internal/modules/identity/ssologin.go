@@ -25,11 +25,11 @@ import (
 	"net/url"
 	"time"
 
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -171,7 +171,7 @@ func clearLoginStateCookie(w http.ResponseWriter) {
 // StartOidcSignIn redirects to the provider's consent screen. Unconfigured
 // or unknown provider is a 404 — an authentically absent flow. The provider
 // parameter type is generated from crm.yaml's enumerated path parameter.
-func (h Handlers) StartOidcSignIn(w http.ResponseWriter, r *http.Request, providerParam crmcontracts.StartOidcSignInParamsProvider, params crmcontracts.StartOidcSignInParams) {
+func (h Handlers) StartOidcSignIn(w http.ResponseWriter, r *http.Request, providerParam identityapi.StartOidcSignInParamsProvider, params identityapi.StartOidcSignInParams) {
 	provider := string(providerParam)
 	source, ok := h.oidcProviders[provider]
 	if !ok {
@@ -240,7 +240,7 @@ func (h Handlers) StartOidcSignIn(w http.ResponseWriter, r *http.Request, provid
 	challenge := sha256.Sum256([]byte(verifier))
 	token := h.stateSigner.Sign(OIDCLoginState{
 		Provider: provider, ClientID: cfg.ClientID, Nonce: nonce, CodeVerifier: verifier,
-		ReturnToConsent: params.Return != nil && *params.Return == crmcontracts.StartOidcSignInParamsReturnConsent,
+		ReturnToConsent: params.Return != nil && *params.Return == identityapi.StartOidcSignInParamsReturnConsent,
 	}, oidcStateTTL)
 	setLoginStateCookie(w, token, oidcStateTTL)
 
@@ -260,7 +260,7 @@ func (h Handlers) StartOidcSignIn(w http.ResponseWriter, r *http.Request, provid
 // and mints a session — or redirects to a neutral failure marker. Every
 // error path below redirects rather than returning a JSON error: this route
 // is reached by a full-page browser navigation, not an API caller.
-func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, providerParam crmcontracts.OidcSignInCallbackParamsProvider, params crmcontracts.OidcSignInCallbackParams) {
+func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, providerParam identityapi.OidcSignInCallbackParamsProvider, params identityapi.OidcSignInCallbackParams) {
 	provider := string(providerParam)
 	ctx := r.Context()
 	// fail redirects to the neutral marker and records the cause SERVER-SIDE

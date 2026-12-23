@@ -9,14 +9,14 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/salesprogress"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // settleMix settles the won deals' mix parts against the values bookings_won
 // counts, which only this package can read.
-func settleMix(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, facts []reporting.Fact) ([]reporting.Fact, error) {
+func settleMix(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, facts []reporting.Fact) ([]reporting.Fact, error) {
 	totals, err := wonDealValues(ctx, tx, frame, facts)
 	if err != nil {
 		return nil, err
@@ -27,7 +27,7 @@ func settleMix(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingConte
 
 // wonDealValues reads each deal's value as bookings_won counts it: converted at
 // its close and behind the same field mask.
-func wonDealValues(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, facts []reporting.Fact) (map[ids.UUID]*int64, error) {
+func wonDealValues(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, facts []reporting.Fact) (map[ids.UUID]*int64, error) {
 	deals := make([]ids.UUID, 0, len(facts))
 	for _, fact := range facts {
 		deals = append(deals, fact.SourceID)

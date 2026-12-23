@@ -21,7 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
@@ -472,8 +472,8 @@ func importMeetingUnder(
 	t.Helper()
 	instance := start.UTC().Format(time.RFC3339)
 	system, subject := "hubspot", "Quarterly review"
-	req := crmcontracts.CreateActivityRequest{
-		Kind:         crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting,
+	req := activitiesapi.CreateActivityRequest{
+		Kind:         activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting,
 		Subject:      &subject,
 		OccurredAt:   &start,
 		SourceSystem: &system,

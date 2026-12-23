@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -61,5 +61,5 @@ func (e *Eraser) eraseRequestReminder(ctx context.Context, tx pgx.Tx, reminder i
 		return err
 	}
 	return storekit.EmitEventForEntity(ctx, tx, auditID, "activity", reminder,
-		retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &act.collateralReason))
+		retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &act.collateralReason))
 }

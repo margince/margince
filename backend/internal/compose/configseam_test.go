@@ -6,7 +6,7 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/config"
 )
 
@@ -23,7 +23,7 @@ func TestEverySourceHasAContractName(t *testing.T) {
 		}
 	}
 	base := settingOrigin(config.Origin{Source: config.SourceBaseFile, Name: "capture.auto_enrich", File: "/etc/margince/base.yaml"})
-	if base.Source != crmcontracts.SettingOriginSourceConfigFile || base.File == nil || *base.File != "/etc/margince/base.yaml" {
+	if base.Source != commonapi.SettingOriginSourceConfigFile || base.File == nil || *base.File != "/etc/margince/base.yaml" {
 		t.Fatalf("the base file answers %+v, want config_file naming the file", base)
 	}
 }

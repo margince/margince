@@ -18,7 +18,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -65,7 +65,7 @@ func readChatScreenshot(t *testing.T, modelReply string) chatFixture {
 
 func (f chatFixture) file(t *testing.T, body *string) (ids.UUID, error) {
 	t.Helper()
-	out, err := NewChatCaptureFile(f.env.Pool, nil).File(f.env.Admin(), f.attachment, crmcontracts.FileChatCaptureRequest{
+	out, err := NewChatCaptureFile(f.env.Pool, nil).File(f.env.Admin(), f.attachment, attachmentsapi.FileChatCaptureRequest{
 		ExtractionId: openapi_types.UUID(f.reading), ChannelProvider: "whatsapp", Body: body,
 	})
 	return ids.UUID(out.ActivityId), err
@@ -147,14 +147,14 @@ func TestAChatConfirmThatCannotBeTrustedWritesNothing(t *testing.T) {
 	t.Parallel()
 	f := readChatScreenshot(t, chatReply())
 	body := chatScreenshotText
-	_, err := NewChatCaptureFile(f.env.Pool, nil).File(f.env.Admin(), f.attachment, crmcontracts.FileChatCaptureRequest{
+	_, err := NewChatCaptureFile(f.env.Pool, nil).File(f.env.Admin(), f.attachment, attachmentsapi.FileChatCaptureRequest{
 		ExtractionId: openapi_types.UUID(f.reading), ChannelProvider: "carrier_pigeon", Body: &body,
 	})
 	var refused *activities.ChatCaptureError
 	if !errors.As(err, &refused) || refused.Field != "channel_provider" {
 		t.Fatalf("an unregistered channel was not refused by name: %v", err)
 	}
-	_, err = NewChatCaptureFile(f.env.Pool, nil).File(f.env.Admin(), f.attachment, crmcontracts.FileChatCaptureRequest{
+	_, err = NewChatCaptureFile(f.env.Pool, nil).File(f.env.Admin(), f.attachment, attachmentsapi.FileChatCaptureRequest{
 		ExtractionId: openapi_types.UUID(ids.NewV7()), ChannelProvider: "whatsapp", Body: &body,
 	})
 	if err == nil {
@@ -232,21 +232,21 @@ func TestAChatReadingIsNotDealFactsAndNotForAnAgent(t *testing.T) {
 	t.Parallel()
 	f := readChatScreenshot(t, chatReply())
 	h := activities.NewHandlers(f.env.DB()).WithBlobstore(f.blob)
-	poll := func(ctx context.Context, question *crmcontracts.GetAttachmentExtractionParamsQuestion) *httptest.ResponseRecorder {
+	poll := func(ctx context.Context, question *attachmentsapi.GetAttachmentExtractionParamsQuestion) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/v1/attachments/"+f.attachment.String()+"/extraction", nil).WithContext(ctx)
 		h.GetAttachmentExtraction(rec, req, openapi_types.UUID(f.attachment),
-			crmcontracts.GetAttachmentExtractionParams{Question: question})
+			attachmentsapi.GetAttachmentExtractionParams{Question: question})
 		return rec
 	}
 	if rec := poll(f.env.Admin(), nil); rec.Code != http.StatusNotFound {
 		t.Errorf("the deal-facts poll answered %d for a file read only as a chat, want 404: %s", rec.Code, rec.Body)
 	}
-	chat := crmcontracts.GetAttachmentExtractionParamsQuestionChatCapture
+	chat := attachmentsapi.GetAttachmentExtractionParamsQuestionChatCapture
 	rec := poll(f.env.Admin(), &chat)
-	var got crmcontracts.AttachmentExtraction
+	var got attachmentsapi.AttachmentExtraction
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); rec.Code != http.StatusOK || err != nil ||
-		got.Question != crmcontracts.AttachmentExtractionQuestionChatCapture {
+		got.Question != attachmentsapi.AttachmentExtractionQuestionChatCapture {
 		t.Fatalf("the chat poll = %d %s", rec.Code, rec.Body)
 	}
 	agent := f.env.AgentFor(t, f.env.AdminUser, nil, integration.AdminPerms)

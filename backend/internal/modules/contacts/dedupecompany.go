@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/namematch"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,7 +39,7 @@ type CompanyCandidate struct {
 	Domains []string
 	// Address and Phones are what a company not stored yet can share with a
 	// similar-named one (keepCorroborated). A stored subject is read instead.
-	Address *crmcontracts.Address
+	Address *commonapi.Address
 	Phones  []string
 	// ExcludeID drops one company from both tiers. The rename re-check
 	// scores an EXISTING row against its neighbours: without this it matches

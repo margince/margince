@@ -9,7 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
@@ -17,7 +18,7 @@ func putHistoryBaseline(h connectorHandlers, provider, body string) int {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPut, "/v1/connectors/"+provider+"/history-baseline", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	h.SetConnectorHistoryBaseline(rec, asSeat(req), crmcontracts.CaptureProvider(provider), crmcontracts.SetConnectorHistoryBaselineParams{})
+	h.SetConnectorHistoryBaseline(rec, asSeat(req), commonapi.CaptureProvider(provider), connectorsapi.SetConnectorHistoryBaselineParams{})
 	return rec.Code
 }
 

@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -18,7 +18,7 @@ import (
 // transaction, so the nil database is never reached.
 func TestAnOmittedShareSubjectIsNamed(t *testing.T) {
 	_, err := ShareCompanyContacts(context.Background(), nil, identity.NewService(nil),
-		ids.From[ids.CompanyKind](ids.NewV7()), crmcontracts.ShareCompanyContactsRequest{
+		ids.From[ids.CompanyKind](ids.NewV7()), companiesapi.ShareCompanyContactsRequest{
 			SubjectType: "user", Access: "read",
 		})
 	faulttest.AssertNamesOmittedID(t, err, "subject_id")

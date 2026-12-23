@@ -23,7 +23,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -43,9 +43,9 @@ func bulkEngineFor(e *integration.Env) *bulkEngine {
 
 // seedBulkContacts creates n contacts owned by owner through the contact
 // writer, and answers each as the item a list row would carry.
-func seedBulkContacts(t *testing.T, e *integration.Env, owner ids.UUID, n int) []crmcontracts.BulkItem {
+func seedBulkContacts(t *testing.T, e *integration.Env, owner ids.UUID, n int) []bulkapi.BulkItem {
 	t.Helper()
-	items := make([]crmcontracts.BulkItem, 0, n)
+	items := make([]bulkapi.BulkItem, 0, n)
 	for i := range n {
 		ownerID := ids.From[ids.UserKind](owner)
 		created, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{
@@ -54,14 +54,14 @@ func seedBulkContacts(t *testing.T, e *integration.Env, owner ids.UUID, n int) [
 		if err != nil {
 			t.Fatalf("seeding contact %d: %v", i, err)
 		}
-		items = append(items, crmcontracts.BulkItem{Id: created.Id, Version: *created.Version})
+		items = append(items, bulkapi.BulkItem{Id: created.Id, Version: *created.Version})
 	}
 	return items
 }
 
-func reassignTo(owner ids.UUID, items []crmcontracts.BulkItem) bulkChange {
+func reassignTo(owner ids.UUID, items []bulkapi.BulkItem) bulkChange {
 	return bulkChange{
-		recordType: crmcontracts.BulkRecordTypeContact, verb: crmcontracts.BulkVerbReassignOwner,
+		recordType: bulkapi.BulkRecordTypeContact, verb: bulkapi.BulkVerbReassignOwner,
 		items: items, ownerID: &owner,
 	}
 }
@@ -71,8 +71,8 @@ func contactOwner(t *testing.T, e *integration.Env, id openapi_types.UUID) strin
 	return e.WsScalar(t, `SELECT coalesce(owner_id::text, '') FROM contact WHERE id = $1`, id)
 }
 
-func skipReasons(skipped []crmcontracts.BulkSkip) map[openapi_types.UUID]crmcontracts.BulkSkipReason {
-	out := map[openapi_types.UUID]crmcontracts.BulkSkipReason{}
+func skipReasons(skipped []bulkapi.BulkSkip) map[openapi_types.UUID]bulkapi.BulkSkipReason {
+	out := map[openapi_types.UUID]bulkapi.BulkSkipReason{}
 	for _, s := range skipped {
 		out[s.Id] = s.Reason
 	}
@@ -121,13 +121,13 @@ func TestAPreviewExcludesWhatTheExecutionSkipsAndWritesNothing(t *testing.T) {
 	foreign := seedBulkContacts(t, e, e.Rep3, 1)
 	stale := own[1]
 	stale.Version--
-	missing := crmcontracts.BulkItem{Id: openapi_types.UUID(ids.NewV7()), Version: 1}
-	items := []crmcontracts.BulkItem{own[0], stale, colleagues[0], foreign[0], missing}
-	want := map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		stale.Id:         crmcontracts.BulkSkipReasonChangedSincePreview,
-		colleagues[0].Id: crmcontracts.BulkSkipReasonNoChange,
-		foreign[0].Id:    crmcontracts.BulkSkipReasonNotWritable,
-		missing.Id:       crmcontracts.BulkSkipReasonNotFound,
+	missing := bulkapi.BulkItem{Id: openapi_types.UUID(ids.NewV7()), Version: 1}
+	items := []bulkapi.BulkItem{own[0], stale, colleagues[0], foreign[0], missing}
+	want := map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		stale.Id:         bulkapi.BulkSkipReasonChangedSincePreview,
+		colleagues[0].Id: bulkapi.BulkSkipReasonNoChange,
+		foreign[0].Id:    bulkapi.BulkSkipReasonNotWritable,
+		missing.Id:       bulkapi.BulkSkipReasonNotFound,
 	}
 	rep1 := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.RepPerms)
 	engine := bulkEngineFor(e)
@@ -164,7 +164,7 @@ func TestAPreviewExcludesWhatTheExecutionSkipsAndWritesNothing(t *testing.T) {
 	}
 }
 
-func assertReasons(t *testing.T, door string, got, want map[openapi_types.UUID]crmcontracts.BulkSkipReason) {
+func assertReasons(t *testing.T, door string, got, want map[openapi_types.UUID]bulkapi.BulkSkipReason) {
 	t.Helper()
 	if len(got) != len(want) {
 		t.Errorf("%s left %d records alone, want %d: %v", door, len(got), len(want), got)
@@ -212,8 +212,8 @@ func TestTheInstallationsOwnCompanyIsLeftOutOfABulkArchive(t *testing.T) {
 		t.Fatalf("GetCompany: %v", err)
 	}
 	change := bulkChange{
-		recordType: crmcontracts.BulkRecordTypeCompany, verb: crmcontracts.BulkVerbArchive,
-		items: []crmcontracts.BulkItem{
+		recordType: bulkapi.BulkRecordTypeCompany, verb: bulkapi.BulkVerbArchive,
+		items: []bulkapi.BulkItem{
 			{Id: anchorRow.Id, Version: *anchorRow.Version},
 			{Id: other.Id, Version: *other.Version},
 		},
@@ -223,7 +223,7 @@ func TestTheInstallationsOwnCompanyIsLeftOutOfABulkArchive(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
-	if out.Changed != 1 || skipReasons(out.Skipped)[anchorRow.Id] != crmcontracts.BulkSkipReasonAnchorCompany {
+	if out.Changed != 1 || skipReasons(out.Skipped)[anchorRow.Id] != bulkapi.BulkSkipReasonAnchorCompany {
 		t.Fatalf("changed %d, skipped %v; want the customer archived and the anchor left out", out.Changed, out.Skipped)
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM company WHERE id = $1 AND archived_at IS NOT NULL`, other.Id); n != 1 {
@@ -251,7 +251,7 @@ func TestAChangeOfMoreThanTenNeedsItsPreviewsTokenAndTheTokenOpensOneExecution(t
 	token := *preview.ConfirmToken
 	withToken := func(change bulkChange) bulkChange { change.confirmToken = token; return change }
 
-	swapped := append(append([]crmcontracts.BulkItem{}, items[1:11]...), items[11])
+	swapped := append(append([]bulkapi.BulkItem{}, items[1:11]...), items[11])
 	for name, change := range map[string]bulkChange{
 		"another selection": withToken(reassignTo(e.Rep2, swapped)),
 		"another owner":     withToken(reassignTo(e.Rep3, selection)),
@@ -297,7 +297,7 @@ func TestARecordEditedAfterThePreviewIsSkippedNotOverwritten(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
-	if out.Changed != 1 || skipReasons(out.Skipped)[items[1].Id] != crmcontracts.BulkSkipReasonChangedSincePreview {
+	if out.Changed != 1 || skipReasons(out.Skipped)[items[1].Id] != bulkapi.BulkSkipReasonChangedSincePreview {
 		t.Fatalf("changed %d, skipped %v; want the edited contact skipped", out.Changed, out.Skipped)
 	}
 	if got := contactOwner(t, e, items[1].Id); got != e.Rep1.String() {
@@ -320,12 +320,12 @@ func TestARowTheDatabaseRefusesLeavesTheOtherRowsChanged(t *testing.T) {
 	}
 
 	out, err := bulkEngineFor(e).Execute(e.Admin(), bulkChange{
-		recordType: crmcontracts.BulkRecordTypeContact, verb: crmcontracts.BulkVerbArchive, items: items,
+		recordType: bulkapi.BulkRecordTypeContact, verb: bulkapi.BulkVerbArchive, items: items,
 	})
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
-	if out.Changed != 2 || skipReasons(out.Skipped)[refused.Id] != crmcontracts.BulkSkipReasonRefused {
+	if out.Changed != 2 || skipReasons(out.Skipped)[refused.Id] != bulkapi.BulkSkipReasonRefused {
 		t.Fatalf("changed %d, skipped %v; want the two others archived and the refused one reported", out.Changed, out.Skipped)
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM contact WHERE id = ANY($1) AND archived_at IS NOT NULL`,
@@ -369,8 +369,8 @@ func TestACallerWithoutTheGrantIsRefusedTheWholeChange(t *testing.T) {
 	}
 	rep1 := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.RepPerms)
 	_, err = bulkEngineFor(e).Preview(rep1, bulkChange{
-		recordType: crmcontracts.BulkRecordTypeCompany, verb: crmcontracts.BulkVerbArchive,
-		items: []crmcontracts.BulkItem{{Id: company.Id, Version: *company.Version}},
+		recordType: bulkapi.BulkRecordTypeCompany, verb: bulkapi.BulkVerbArchive,
+		items: []bulkapi.BulkItem{{Id: company.Id, Version: *company.Version}},
 	})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("archiving companies without the company grant → %v, want permission denied", err)
@@ -405,8 +405,8 @@ func TestAnExecutionNeverChangesARecordItsPreviewExcluded(t *testing.T) {
 		t.Fatalf("SetProjectCompany: %v", err)
 	}
 	change := bulkChange{
-		recordType: crmcontracts.BulkRecordTypeCompany, verb: crmcontracts.BulkVerbArchive,
-		items: []crmcontracts.BulkItem{
+		recordType: bulkapi.BulkRecordTypeCompany, verb: bulkapi.BulkVerbArchive,
+		items: []bulkapi.BulkItem{
 			{Id: first.Id, Version: currentVersion(t, e, "company", ids.UUID(first.Id))},
 			{Id: second.Id, Version: currentVersion(t, e, "company", ids.UUID(second.Id))},
 		},
@@ -434,8 +434,8 @@ func TestAnExecutionNeverChangesARecordItsPreviewExcluded(t *testing.T) {
 		t.Fatalf("Execute: %v", err)
 	}
 	reasons := skipReasons(out.Skipped)
-	if out.Changed != 0 || reasons[first.Id] != crmcontracts.BulkSkipReasonChangedSincePreview ||
-		reasons[second.Id] != crmcontracts.BulkSkipReasonNotPreviewed {
+	if out.Changed != 0 || reasons[first.Id] != bulkapi.BulkSkipReasonChangedSincePreview ||
+		reasons[second.Id] != bulkapi.BulkSkipReasonNotPreviewed {
 		t.Fatalf("changed %d, skipped %v; want nothing changed, the first changed_since_preview and the second not_previewed",
 			out.Changed, out.Skipped)
 	}
@@ -456,7 +456,7 @@ func TestTwoConcurrentChangesCannotBothSpendTheSameRemainder(t *testing.T) {
 	if err := meter.Consume(agent, agentvolume.Writes, 20); err != nil {
 		t.Fatalf("spending the window: %v", err)
 	}
-	batches := [][]crmcontracts.BulkItem{seedBulkContacts(t, e, e.Rep1, 10), seedBulkContacts(t, e, e.Rep1, 10)}
+	batches := [][]bulkapi.BulkItem{seedBulkContacts(t, e, e.Rep1, 10), seedBulkContacts(t, e, e.Rep1, 10)}
 
 	errs := make([]error, len(batches))
 	var wg sync.WaitGroup
@@ -546,16 +546,16 @@ func TestAChangeThatDoesNotCommitGivesItsReservationBack(t *testing.T) {
 // If-Match and no read-back for the caller. A lead's writer takes its own lock.
 // Each record also reads the trigger-source journal before its audit is written.
 // A deal's new owner is also asked for the open system tasks the deal carries.
-var bulkReassignStatementsPerRecord = map[crmcontracts.BulkRecordType]int64{
-	crmcontracts.BulkRecordTypeContact: 22,
-	crmcontracts.BulkRecordTypeCompany: 16,
-	crmcontracts.BulkRecordTypeDeal:    13,
-	crmcontracts.BulkRecordTypeLead:    17,
+var bulkReassignStatementsPerRecord = map[bulkapi.BulkRecordType]int64{
+	bulkapi.BulkRecordTypeContact: 22,
+	bulkapi.BulkRecordTypeCompany: 16,
+	bulkapi.BulkRecordTypeDeal:    13,
+	bulkapi.BulkRecordTypeLead:    17,
 }
 
-func seedBulkCompanies(t *testing.T, e *integration.Env, owner ids.UUID, n int) []crmcontracts.BulkItem {
+func seedBulkCompanies(t *testing.T, e *integration.Env, owner ids.UUID, n int) []bulkapi.BulkItem {
 	t.Helper()
-	items := make([]crmcontracts.BulkItem, 0, n)
+	items := make([]bulkapi.BulkItem, 0, n)
 	for i := range n {
 		ownerID := ids.From[ids.UserKind](owner)
 		created, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
@@ -564,15 +564,15 @@ func seedBulkCompanies(t *testing.T, e *integration.Env, owner ids.UUID, n int) 
 		if err != nil {
 			t.Fatalf("seeding company %d: %v", i, err)
 		}
-		items = append(items, crmcontracts.BulkItem{Id: created.Id, Version: *created.Version})
+		items = append(items, bulkapi.BulkItem{Id: created.Id, Version: *created.Version})
 	}
 	return items
 }
 
-func seedBulkDeals(t *testing.T, e *integration.Env, owner ids.UUID, n int) []crmcontracts.BulkItem {
+func seedBulkDeals(t *testing.T, e *integration.Env, owner ids.UUID, n int) []bulkapi.BulkItem {
 	t.Helper()
 	pipeline, open, _ := integration.DealFixture(t, e)
-	items := make([]crmcontracts.BulkItem, 0, n)
+	items := make([]bulkapi.BulkItem, 0, n)
 	for i := range n {
 		ownerID := ids.From[ids.UserKind](owner)
 		created, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
@@ -582,7 +582,7 @@ func seedBulkDeals(t *testing.T, e *integration.Env, owner ids.UUID, n int) []cr
 		if err != nil {
 			t.Fatalf("seeding deal %d: %v", i, err)
 		}
-		items = append(items, crmcontracts.BulkItem{Id: created.Id, Version: *created.Version})
+		items = append(items, bulkapi.BulkItem{Id: created.Id, Version: *created.Version})
 	}
 	return items
 }
@@ -599,22 +599,22 @@ func bulkStatements(ctx context.Context, t *testing.T, run func(context.Context)
 
 func TestABulkReassignmentCostsAFixedNumberOfStatementsPerRecord(t *testing.T) {
 	t.Parallel()
-	seeders := map[crmcontracts.BulkRecordType]func(*testing.T, *integration.Env, ids.UUID, int) []crmcontracts.BulkItem{
-		crmcontracts.BulkRecordTypeContact: seedBulkContacts,
-		crmcontracts.BulkRecordTypeCompany: seedBulkCompanies,
-		crmcontracts.BulkRecordTypeDeal:    seedBulkDeals,
-		crmcontracts.BulkRecordTypeLead:    seedBulkLeads,
+	seeders := map[bulkapi.BulkRecordType]func(*testing.T, *integration.Env, ids.UUID, int) []bulkapi.BulkItem{
+		bulkapi.BulkRecordTypeContact: seedBulkContacts,
+		bulkapi.BulkRecordTypeCompany: seedBulkCompanies,
+		bulkapi.BulkRecordTypeDeal:    seedBulkDeals,
+		bulkapi.BulkRecordTypeLead:    seedBulkLeads,
 	}
 	for recordType, ceiling := range bulkReassignStatementsPerRecord {
 		t.Run(string(recordType), func(t *testing.T) {
 			e := integration.Setup(t)
 			engine := bulkEngineFor(e)
-			change := func(items []crmcontracts.BulkItem) bulkChange {
-				return bulkChange{recordType: recordType, verb: crmcontracts.BulkVerbReassignOwner, items: items, ownerID: &e.Rep2}
+			change := func(items []bulkapi.BulkItem) bulkChange {
+				return bulkChange{recordType: recordType, verb: bulkapi.BulkVerbReassignOwner, items: items, ownerID: &e.Rep2}
 			}
 			small, large := bulkConfirmAbove+1, bulkConfirmAbove+11
 			seeded := seeders[recordType](t, e, e.Rep1, small+large)
-			cost := func(items []crmcontracts.BulkItem) (preview, execute int64) {
+			cost := func(items []bulkapi.BulkItem) (preview, execute int64) {
 				n := len(items)
 				confirmed := change(items)
 				preview = bulkStatements(e.Admin(), t, func(ctx context.Context) error {
@@ -653,7 +653,7 @@ func TestABulkSavepointKeepsTheTriggeredSourceInItsAuditAndEvent(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	id := integration.SeedBeforeSourceCheck(t, integration.OwnerConn(t), "contact", `INSERT INTO contact(id,full_name,owner_id,source,captured_by) VALUES($1,'Legacy bulk contact',$2,'gmail:bulk-41','human:old')`, e.Rep1)
-	items := []crmcontracts.BulkItem{{Id: openapi_types.UUID(id), Version: 1}}
+	items := []bulkapi.BulkItem{{Id: openapi_types.UUID(id), Version: 1}}
 	out, err := bulkEngineFor(e).Execute(e.Admin(), reassignTo(e.Rep2, items))
 	if err != nil || out.Changed != 1 {
 		t.Fatalf("bulk change=%+v err=%v", out, err)

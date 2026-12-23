@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -183,4 +183,4 @@ func TestSkippedBillingStillShowsTheContractTotalInTheRevenueReport(t *testing.T
 	}
 }
 
-func allowRevenuePrivacy(context.Context, pgx.Tx, crmcontracts.RevenueByMonth) error { return nil }
+func allowRevenuePrivacy(context.Context, pgx.Tx, reportsapi.RevenueByMonth) error { return nil }

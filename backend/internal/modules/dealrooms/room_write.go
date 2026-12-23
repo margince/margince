@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -33,19 +34,19 @@ type UpdateRoomInput struct {
 }
 
 // CreateRoom opens a Deal Room on a deal.
-func (s *Store) CreateRoom(ctx context.Context, in CreateRoomInput) (crmcontracts.DealRoom, error) {
+func (s *Store) CreateRoom(ctx context.Context, in CreateRoomInput) (dealsapi.DealRoom, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionCreate); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	if in.SourceRoomID != nil {
 		return s.copyRoom(ctx, in, by)
 	}
 
-	var out crmcontracts.DealRoom
+	var out dealsapi.DealRoom
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = createRoomTx(ctx, tx, in, by)
@@ -54,19 +55,19 @@ func (s *Store) CreateRoom(ctx context.Context, in CreateRoomInput) (crmcontract
 	return out, err
 }
 
-func createRoomTx(ctx context.Context, tx pgx.Tx, in CreateRoomInput, by string) (crmcontracts.DealRoom, error) {
+func createRoomTx(ctx context.Context, tx pgx.Tx, in CreateRoomInput, by string) (dealsapi.DealRoom, error) {
 	// Opening a room on a deal is a write against that deal's buyer-facing
 	// surface, so the caller needs write authority on the deal — seeing it is
 	// not enough to start showing it to an outside party.
 	// The deal row is held too, so a merge that retires the deal cannot slip in
 	// between this check and the room's insert.
 	if err := auth.HoldWritableLive(ctx, tx, dealTable, in.DealID.UUID); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 
 	steward, hasSteward, err := resolveSteward(ctx, tx, in)
 	if err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	var stewardArg *ids.UserID
 	if hasSteward {
@@ -76,7 +77,7 @@ func createRoomTx(ctx context.Context, tx pgx.Tx, in CreateRoomInput, by string)
 	// created_at defaults to this transaction's now(), the bound an expiry must clear.
 	now, err := transactionNow(ctx, tx)
 	if err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	expiresAt := storedExpiry(in.ExpiresAt, nil, now, now)
 
@@ -91,12 +92,12 @@ func createRoomTx(ctx context.Context, tx pgx.Tx, in CreateRoomInput, by string)
 		id, in.DealID, in.Title, in.WelcomeMessage, stewardArg, expiresAt, stateLive, in.Source, by)
 	if err != nil {
 		if isOneOpenRoomClash(err) {
-			return crmcontracts.DealRoom{}, errRoomAlreadyOpen
+			return dealsapi.DealRoom{}, errRoomAlreadyOpen
 		}
 		if storekit.IsForeignKeyViolation(err) {
-			return crmcontracts.DealRoom{}, apperrors.ErrNotFound
+			return dealsapi.DealRoom{}, apperrors.ErrNotFound
 		}
-		return crmcontracts.DealRoom{}, fmt.Errorf("insert deal room: %w", err)
+		return dealsapi.DealRoom{}, fmt.Errorf("insert deal room: %w", err)
 	}
 
 	created := map[string]any{"deal_id": in.DealID.UUID, columnTitle: in.Title, "state": stateLive}
@@ -105,9 +106,9 @@ func createRoomTx(ctx context.Context, tx pgx.Tx, in CreateRoomInput, by string)
 	}
 	auditID, err := storekit.Audit(ctx, tx, "create", roomObject, id.UUID, nil, created)
 	if err != nil {
-		return crmcontracts.DealRoom{}, fmt.Errorf("audit deal room create: %w", err)
+		return dealsapi.DealRoom{}, fmt.Errorf("audit deal room create: %w", err)
 	}
-	opened := crmcontracts.PublicEventDealRoomOpened{
+	opened := eventsapi.PublicEventDealRoomOpened{
 		DealId: openapi_types.UUID(in.DealID.UUID),
 		Title:  in.Title,
 	}
@@ -116,7 +117,7 @@ func createRoomTx(ctx context.Context, tx pgx.Tx, in CreateRoomInput, by string)
 		opened.StewardUserId = &u
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, opened); err != nil {
-		return crmcontracts.DealRoom{}, fmt.Errorf("emit deal_room.opened: %w", err)
+		return dealsapi.DealRoom{}, fmt.Errorf("emit deal_room.opened: %w", err)
 	}
 	return readRoom(ctx, tx, id)
 }
@@ -216,14 +217,14 @@ func stewardIsEligible(ctx context.Context, tx pgx.Tx, user ids.UserID) (bool, e
 //
 // The write reaches every invited buyer at once. Anything an outside party
 // reads is the user's to say, or their agent's, never passportless work's.
-func (s *Store) UpdateRoom(ctx context.Context, id ids.DealRoomID, in UpdateRoomInput) (crmcontracts.DealRoom, error) {
+func (s *Store) UpdateRoom(ctx context.Context, id ids.DealRoomID, in UpdateRoomInput) (dealsapi.DealRoom, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
-	var out crmcontracts.DealRoom
+	var out dealsapi.DealRoom
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := refuseArchivedRoom(ctx, tx, id); err != nil {
 			return err
@@ -261,7 +262,7 @@ func (s *Store) UpdateRoom(ctx context.Context, id ids.DealRoomID, in UpdateRoom
 		if err != nil {
 			return fmt.Errorf("audit deal room update: %w", err)
 		}
-		updated := crmcontracts.PublicEventDealRoomUpdated{
+		updated := eventsapi.PublicEventDealRoomUpdated{
 			DealId:        current.DealId,
 			ChangedFields: changedFields(p),
 		}
@@ -277,7 +278,7 @@ func (s *Store) UpdateRoom(ctx context.Context, id ids.DealRoomID, in UpdateRoom
 // namedSteward returns the steward an edit sets to somebody other than the
 // standing one, or nil. Repeating the standing steward is not checked, so
 // saving a title is not refused because that steward has left since.
-func namedSteward(current crmcontracts.DealRoom, in UpdateRoomInput) *ids.UserID {
+func namedSteward(current dealsapi.DealRoom, in UpdateRoomInput) *ids.UserID {
 	if in.StewardUserID == nil || *in.StewardUserID == nil {
 		return nil
 	}
@@ -288,7 +289,7 @@ func namedSteward(current crmcontracts.DealRoom, in UpdateRoomInput) *ids.UserID
 	return next
 }
 
-func buildRoomPatch(current crmcontracts.DealRoom, in UpdateRoomInput) *storekit.Patch {
+func buildRoomPatch(current dealsapi.DealRoom, in UpdateRoomInput) *storekit.Patch {
 	p := storekit.NewPatch()
 	if in.Title != nil {
 		p.Set(columnTitle, current.Title, *in.Title)
@@ -310,14 +311,14 @@ func buildRoomPatch(current crmcontracts.DealRoom, in UpdateRoomInput) *storekit
 // A nil expiry removes the bound. A past instant takes effect at once, which
 // cuts access short without ending the room. One at or before creation is
 // stored as the time of the call; a standing expiry already passed is kept.
-func (s *Store) SetExpiry(ctx context.Context, id ids.DealRoomID, expiresAt *time.Time, ifVersion *int64) (crmcontracts.DealRoom, error) {
+func (s *Store) SetExpiry(ctx context.Context, id ids.DealRoomID, expiresAt *time.Time, ifVersion *int64) (dealsapi.DealRoom, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
-	var out crmcontracts.DealRoom
+	var out dealsapi.DealRoom
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := refuseArchivedRoom(ctx, tx, id); err != nil {
 			return err
@@ -370,7 +371,7 @@ func (s *Store) SetExpiry(ctx context.Context, id ids.DealRoomID, expiresAt *tim
 		if err != nil {
 			return fmt.Errorf("audit deal room expiry: %w", err)
 		}
-		updated := crmcontracts.PublicEventDealRoomUpdated{
+		updated := eventsapi.PublicEventDealRoomUpdated{
 			DealId:        current.DealId,
 			ChangedFields: changedFields(p),
 		}
@@ -388,7 +389,7 @@ func (s *Store) SetExpiry(ctx context.Context, id ids.DealRoomID, expiresAt *tim
 // that names a retired member, and an expired room takes no edit to change its
 // steward first. So the later end takes the steward off in the same write. The
 // room then reads as needing a contact, as any room without one does.
-func dropRetiredSteward(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current crmcontracts.DealRoom, stored *time.Time, now time.Time) error {
+func dropRetiredSteward(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current dealsapi.DealRoom, stored *time.Time, now time.Time) error {
 	if string(current.State) != stateExpired || current.StewardUserId == nil {
 		return nil
 	}
@@ -475,7 +476,7 @@ func changedFields(p *storekit.Patch) []string {
 // It holds the deal row before the room's own write takes the room's. The deal
 // merge locks the deal first and then moves the room. Every room write that
 // adds access takes the two in that order.
-func ensureDealWritable(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom) error {
+func ensureDealWritable(ctx context.Context, tx pgx.Tx, room dealsapi.DealRoom) error {
 	return auth.HoldWritableLive(ctx, tx, dealTable, ids.UUID(room.DealId))
 }
 
@@ -484,6 +485,6 @@ func ensureDealWritable(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRo
 // no liveness, because archiving the deal is the moment somebody most wants to
 // cut off a buyer who is still reading its room. auth.EnsureRetractable states
 // the rule the pair implements.
-func ensureDealRetractable(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom) error {
+func ensureDealRetractable(ctx context.Context, tx pgx.Tx, room dealsapi.DealRoom) error {
 	return auth.EnsureRetractable(ctx, tx, dealTable, ids.UUID(room.DealId))
 }

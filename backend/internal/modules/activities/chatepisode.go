@@ -6,7 +6,7 @@ package activities
 import (
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -14,7 +14,7 @@ import (
 // summarises; the payload never holds the talk itself. Any other row, or a raw of another shape, answers nil.
 //
 //craft:ignore naked-any raw is the activity's free-form source payload column
-func chatEpisodeOf(sourceSystem *string, raw map[string]any) *crmcontracts.ChatEpisode {
+func chatEpisodeOf(sourceSystem *string, raw map[string]any) *commonapi.ChatEpisode {
 	if sourceSystem == nil || *sourceSystem != provenance.ChatSummarySource || raw == nil {
 		return nil
 	}
@@ -22,7 +22,7 @@ func chatEpisodeOf(sourceSystem *string, raw map[string]any) *crmcontracts.ChatE
 	if err != nil {
 		return nil
 	}
-	var episode crmcontracts.ChatEpisode
+	var episode commonapi.ChatEpisode
 	if err := json.Unmarshal(encoded, &episode); err != nil || episode.MessageCount < 1 || episode.EndedAt.IsZero() {
 		return nil
 	}

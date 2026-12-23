@@ -20,7 +20,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 	"github.com/riverqueue/river"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -49,7 +49,7 @@ func decodeSeedOverride(w http.ResponseWriter, r *http.Request) (string, bool) {
 	if r.ContentLength == 0 {
 		return "", true
 	}
-	var req crmcontracts.EnrichCompanyRequest
+	var req companiesapi.EnrichCompanyRequest
 	if !httperr.Decode(w, r, &req) {
 		return "", false
 	}
@@ -121,18 +121,18 @@ func (e *deepReadEngine) start(w http.ResponseWriter, r *http.Request, id openap
 //
 // The no-website case returns its DetailedError rather than writing one, so
 // either transport renders the same 422 from the same decision.
-func (e *deepReadEngine) startSiteRead(ctx context.Context, id ids.UUID, override string) (crmcontracts.SiteReadStarted, error) {
+func (e *deepReadEngine) startSiteRead(ctx context.Context, id ids.UUID, override string) (companiesapi.SiteReadStarted, error) {
 	companyID := ids.From[ids.CompanyKind](id)
 	seedURL, err := e.contacts.ResolveEnrichTargetURL(ctx, companyID, override)
 	if errors.Is(err, contacts.ErrNoEnrichTarget) {
-		return crmcontracts.SiteReadStarted{}, &httperr.DetailedError{
+		return companiesapi.SiteReadStarted{}, &httperr.DetailedError{
 			Status: http.StatusUnprocessableEntity,
 			Code:   companyUnreadable,
 			Detail: "This company has no website on file. Add a URL to read from.",
 		}
 	}
 	if err != nil {
-		return crmcontracts.SiteReadStarted{}, err
+		return companiesapi.SiteReadStarted{}, err
 	}
 
 	read, joined, err := e.contacts.StartSiteReadQueued(ctx, companyID, seedURL, requestedBy(ctx),
@@ -144,20 +144,20 @@ func (e *deepReadEngine) startSiteRead(ctx context.Context, id ids.UUID, overrid
 			}, siteDeepReadInsertOpts(DeepReadPriorityLive))
 		})
 	if err != nil {
-		return crmcontracts.SiteReadStarted{}, err
+		return companiesapi.SiteReadStarted{}, err
 	}
-	status := crmcontracts.SiteReadStartedStatusQueued
+	status := companiesapi.SiteReadStartedStatusQueued
 	if joined {
-		status = crmcontracts.SiteReadStartedStatusRunning
+		status = companiesapi.SiteReadStartedStatusRunning
 		if read.Status == siteReadStatusDeferred {
-			status = crmcontracts.SiteReadStartedStatusDeferred
+			status = companiesapi.SiteReadStartedStatusDeferred
 		}
 		// This request pressed the button for a read a boot-time sweep already
 		// queued — it must not wait behind that sweep's own housekeeping
 		// priority just because it joined instead of starting.
 		promoteQueuedSiteReadPriority(ctx, e.pool, e.logger(), read.ID)
 	}
-	return crmcontracts.SiteReadStarted{
+	return companiesapi.SiteReadStarted{
 		ReadId: openapi_types.UUID(read.ID),
 		Status: status,
 	}, nil
@@ -187,17 +187,17 @@ func (e *deepReadEngine) latestReport(w http.ResponseWriter, r *http.Request, id
 // siteReadReport maps the dossier onto the contract report. Lists are
 // always concrete (empty, never null): the report's whole point is an
 // explicit account.
-func siteReadReport(read contacts.SiteRead) crmcontracts.SiteReadReport {
+func siteReadReport(read contacts.SiteRead) companiesapi.SiteReadReport {
 	if read.CompanyID == nil {
 		panic("siteReadReport called for an unbound onboarding dossier")
 	}
-	report := crmcontracts.SiteReadReport{
+	report := companiesapi.SiteReadReport{
 		ReadId:         openapi_types.UUID(read.ID),
 		CompanyId:      openapi_types.UUID(read.CompanyID.UUID),
 		SeedUrl:        read.SeedURL,
-		Status:         crmcontracts.SiteReadReportStatus(read.Status),
-		Pages:          make([]crmcontracts.SiteReadPage, 0, len(read.Pages)),
-		Skipped:        make([]crmcontracts.SiteReadSkip, 0, len(read.Skipped)),
+		Status:         companiesapi.SiteReadReportStatus(read.Status),
+		Pages:          make([]companiesapi.SiteReadPage, 0, len(read.Pages)),
+		Skipped:        make([]companiesapi.SiteReadSkip, 0, len(read.Skipped)),
 		ProposalIds:    make([]openapi_types.UUID, 0, len(read.ProposalIDs)),
 		FactCount:      &read.FactCount,
 		CreatedAt:      read.CreatedAt,
@@ -207,25 +207,25 @@ func siteReadReport(read contacts.SiteRead) crmcontracts.SiteReadReport {
 		NextAttemptAt:  read.NextAttemptAt,
 	}
 	if read.StatusCode != nil {
-		code := crmcontracts.SiteReadReportStatusCode(*read.StatusCode)
+		code := companiesapi.SiteReadReportStatusCode(*read.StatusCode)
 		report.StatusCode = &code
 	}
 	for _, p := range read.Pages {
-		report.Pages = append(report.Pages, crmcontracts.SiteReadPage{Url: p.URL, Kind: crmcontracts.SiteReadPageKind(p.Kind)})
+		report.Pages = append(report.Pages, companiesapi.SiteReadPage{Url: p.URL, Kind: companiesapi.SiteReadPageKind(p.Kind)})
 	}
 	for _, s := range read.Skipped {
-		report.Skipped = append(report.Skipped, crmcontracts.SiteReadSkip{Url: s.URL, Reason: crmcontracts.SiteReadSkipReason(s.Reason)})
+		report.Skipped = append(report.Skipped, companiesapi.SiteReadSkip{Url: s.URL, Reason: companiesapi.SiteReadSkipReason(s.Reason)})
 	}
 	for _, id := range read.ProposalIDs {
 		report.ProposalIds = append(report.ProposalIds, openapi_types.UUID(id))
 	}
 	if read.StoppedReason != nil {
-		reason := crmcontracts.SiteReadReportStoppedReason(*read.StoppedReason)
+		reason := companiesapi.SiteReadReportStoppedReason(*read.StoppedReason)
 		report.StoppedReason = &reason
 	}
 	report.PagesRead = &read.PagesRead
 	if read.Phase != nil {
-		phase := crmcontracts.SiteReadReportPhase(*read.Phase)
+		phase := companiesapi.SiteReadReportPhase(*read.Phase)
 		report.Phase = &phase
 	}
 	return report
@@ -297,7 +297,7 @@ func (h siteReadHandlers) GetSiteRead(w http.ResponseWriter, r *http.Request, id
 	h.report(w, r, id, readID)
 }
 
-func (h siteReadHandlers) GetLatestSiteRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, _ crmcontracts.GetLatestSiteReadParams) {
+func (h siteReadHandlers) GetLatestSiteRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, _ companiesapi.GetLatestSiteReadParams) {
 	if h.latest == nil {
 		httperr.NotImplemented(w, r, "getLatestSiteRead (no crawl runner configured)")
 		return

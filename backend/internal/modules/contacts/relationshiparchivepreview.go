@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -19,8 +19,8 @@ import (
 
 // RelationshipArchivePreview makes archive effects visible before the relationship is retired.
 type RelationshipArchivePreview struct {
-	Relationship crmcontracts.Relationship
-	Successor    *crmcontracts.Relationship
+	Relationship commonapi.Relationship
+	Successor    *commonapi.Relationship
 }
 
 // PreviewRelationshipArchive resolves authorized effects without applying the proposed change.

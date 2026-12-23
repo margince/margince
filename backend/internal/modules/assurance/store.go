@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -279,15 +279,15 @@ func (s *Store) FinishRun(
 	// list that arrived on a bus is acting on a list somebody may already have
 	// resolved; the counts say how much of the pipeline was covered, which is
 	// the fact a consumer needs to decide whether to trust the run at all.
-	event := crmcontracts.PublicEventForecastAssuranceCreated{
+	event := eventsapi.PublicEventForecastAssuranceCreated{
 		RunId:           openapi_types.UUID(runID),
-		Status:          crmcontracts.PublicEventForecastAssuranceCreatedStatus(status),
+		Status:          eventsapi.PublicEventForecastAssuranceCreatedStatus(status),
 		EligibleDeals:   eligible.Deals,
 		EligibleSignals: &eligible.Signals,
 		DealId:          (*openapi_types.UUID)(deal),
 	}
 	if readiness != "" {
-		verdict := crmcontracts.PublicEventForecastAssuranceCreatedReadiness(readiness)
+		verdict := eventsapi.PublicEventForecastAssuranceCreatedReadiness(readiness)
 		event.Readiness = &verdict
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, runID, event)

@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -166,8 +166,8 @@ const dataTasksExecute = "execute"
 
 // dataTasksReport is what execute prints: the verdict, then every step.
 type dataTasksReport struct {
-	Verdict compose.DataTaskVerdict         `json:"verdict"`
-	Steps   []crmcontracts.DataTaskProgress `json:"steps"`
+	Verdict compose.DataTaskVerdict        `json:"verdict"`
+	Steps   []identityapi.DataTaskProgress `json:"steps"`
 }
 
 // execute prints the report. It fails unless every step finished, none left

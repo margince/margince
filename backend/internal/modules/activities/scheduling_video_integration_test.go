@@ -14,11 +14,13 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (f *invitationFixture) setVideoDefault(t *testing.T, on *bool) crmcontracts.SchedulingProfile {
+func (f *invitationFixture) setVideoDefault(t *testing.T, on *bool) activitiesapi.SchedulingProfile {
 	t.Helper()
 	profile, err := f.store.SchedulingProfile(f.ctx)
 	if err != nil {
@@ -32,7 +34,7 @@ func (f *invitationFixture) setVideoDefault(t *testing.T, on *bool) crmcontracts
 	return saved
 }
 
-func (f *invitationFixture) bookAt(t *testing.T, hour int, video *bool) crmcontracts.MeetingInvitation {
+func (f *invitationFixture) bookAt(t *testing.T, hour int, video *bool) commonapi.MeetingInvitation {
 	t.Helper()
 	f.request.Start, f.request.End, f.request.VideoCall = monday(hour), monday(hour+1), video
 	return f.book(t)
@@ -63,7 +65,7 @@ func TestANewMeetingGetsAVideoCallUnlessTheHostOrTheMeetingSaysNo(t *testing.T) 
 		if (meeting.VideoUrl != nil) != tc.want {
 			t.Fatalf("%s: video link = %v, want one = %v", tc.name, meeting.VideoUrl, tc.want)
 		}
-		if meeting.Provider == nil || *meeting.Provider != crmcontracts.MeetingInvitationProviderGcal {
+		if meeting.Provider == nil || *meeting.Provider != commonapi.MeetingInvitationProviderGcal {
 			t.Fatalf("%s: the host's read lost the provider: %+v", tc.name, meeting.Provider)
 		}
 	}
@@ -101,7 +103,7 @@ func TestAProposalsVideoChoiceSurvivesTheGuestsAcceptance(t *testing.T) {
 	t.Parallel()
 	f := newInvitationFixture(t)
 	off := false
-	link, err := f.store.CreateProposal(f.ctx, crmcontracts.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: "Walkthrough", DurationMinutes: 60, VideoCall: &off})
+	link, err := f.store.CreateProposal(f.ctx, activitiesapi.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: "Walkthrough", DurationMinutes: 60, VideoCall: &off})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +115,7 @@ func TestAProposalsVideoChoiceSurvivesTheGuestsAcceptance(t *testing.T) {
 		t.Fatalf("the proposal page promised %s for a meeting without video", *page.Profile.VideoApp)
 	}
 
-	body := crmcontracts.AcceptPublicMeetingProposalJSONRequestBody{Start: f.request.Start, End: f.request.End}
+	body := publicapi.AcceptPublicMeetingProposalJSONRequestBody{Start: f.request.Start, End: f.request.End}
 	body.Consent.Wording, body.Consent.PolicyVersion = "I agree", "v1"
 	payload, err := json.Marshal(body)
 	if err != nil {
@@ -121,7 +123,7 @@ func TestAProposalsVideoChoiceSurvivesTheGuestsAcceptance(t *testing.T) {
 	}
 	reply := httptest.NewRecorder()
 	handlers.AcceptPublicMeetingProposal(reply, httptest.NewRequest(http.MethodPost, "/public/proposal", bytes.NewReader(payload)).WithContext(f.ctx), token)
-	var accepted crmcontracts.MeetingInvitation
+	var accepted commonapi.MeetingInvitation
 	if err := json.Unmarshal(reply.Body.Bytes(), &accepted); err != nil || reply.Code != http.StatusAccepted {
 		t.Fatalf("accept: %d %s", reply.Code, reply.Body.String())
 	}
@@ -144,7 +146,7 @@ func TestThePublicPageNamesTheVideoAppOnlyWhenMeetingsGetOne(t *testing.T) {
 	// A paused page names nothing, so the page the guest reads is switched on.
 	savePage(t, f, true)
 	profile := f.setVideoDefault(t, nil)
-	if app := publicVideoApp(f.ctx, t, handlers, *profile.Slug); app != string(crmcontracts.PublicSchedulingProfileVideoAppGoogleMeet) {
+	if app := publicVideoApp(f.ctx, t, handlers, *profile.Slug); app != string(publicapi.PublicSchedulingProfileVideoAppGoogleMeet) {
 		t.Fatalf("video_app = %q, want google_meet by default", app)
 	}
 	off, on := false, true
@@ -152,12 +154,12 @@ func TestThePublicPageNamesTheVideoAppOnlyWhenMeetingsGetOne(t *testing.T) {
 	if app := publicVideoApp(f.ctx, t, handlers, *profile.Slug); app != "" {
 		t.Fatalf("video_app = %q with the host's video turned off", app)
 	}
-	link, err := f.store.CreateProposal(f.ctx, crmcontracts.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: "Walkthrough", DurationMinutes: 60, VideoCall: &on})
+	link, err := f.store.CreateProposal(f.ctx, activitiesapi.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: "Walkthrough", DurationMinutes: 60, VideoCall: &on})
 	if err != nil {
 		t.Fatal(err)
 	}
 	page := getPublicProposal(f.ctx, t, handlers, strings.Split(link.URL, "proposal-")[1])
-	if page.Profile.VideoApp == nil || *page.Profile.VideoApp != crmcontracts.PublicSchedulingProfileVideoAppGoogleMeet {
+	if page.Profile.VideoApp == nil || *page.Profile.VideoApp != publicapi.PublicSchedulingProfileVideoAppGoogleMeet {
 		t.Fatalf("a proposal asking for video did not say which app: %+v", page.Profile.VideoApp)
 	}
 }
@@ -165,8 +167,8 @@ func TestThePublicPageNamesTheVideoAppOnlyWhenMeetingsGetOne(t *testing.T) {
 func publicVideoApp(ctx context.Context, t *testing.T, handlers Handlers, slug string) string {
 	t.Helper()
 	reply := httptest.NewRecorder()
-	handlers.GetPublicSchedulingProfile(reply, httptest.NewRequest(http.MethodGet, "/public/scheduling", nil).WithContext(ctx), slug, crmcontracts.GetPublicSchedulingProfileParams{})
-	var out crmcontracts.PublicSchedulingProfile
+	handlers.GetPublicSchedulingProfile(reply, httptest.NewRequest(http.MethodGet, "/public/scheduling", nil).WithContext(ctx), slug, publicapi.GetPublicSchedulingProfileParams{})
+	var out publicapi.PublicSchedulingProfile
 	if err := json.Unmarshal(reply.Body.Bytes(), &out); err != nil || reply.Code != http.StatusOK {
 		t.Fatalf("public profile: %d %s", reply.Code, reply.Body.String())
 	}
@@ -176,11 +178,11 @@ func publicVideoApp(ctx context.Context, t *testing.T, handlers Handlers, slug s
 	return string(*out.VideoApp)
 }
 
-func getPublicProposal(ctx context.Context, t *testing.T, handlers Handlers, token string) crmcontracts.PublicMeetingProposal {
+func getPublicProposal(ctx context.Context, t *testing.T, handlers Handlers, token string) publicapi.PublicMeetingProposal {
 	t.Helper()
 	reply := httptest.NewRecorder()
 	handlers.GetPublicMeetingProposal(reply, httptest.NewRequest(http.MethodGet, "/public/proposal", nil).WithContext(ctx), token)
-	var out crmcontracts.PublicMeetingProposal
+	var out publicapi.PublicMeetingProposal
 	if err := json.Unmarshal(reply.Body.Bytes(), &out); err != nil || reply.Code != http.StatusOK {
 		t.Fatalf("proposal page: %d %s", reply.Code, reply.Body.String())
 	}
@@ -220,8 +222,8 @@ func TestTheGuestLengthDoesNotChangeTheHostsSavedDefault(t *testing.T) {
 	}
 	for _, test := range []struct{ length, want int }{{45, 45}, {60, 60}, {47, 30}} {
 		reply := httptest.NewRecorder()
-		Handlers{store: f.store}.GetPublicSchedulingProfile(reply, httptest.NewRequest(http.MethodGet, "/profile", nil).WithContext(f.ctx), *saved.Slug, crmcontracts.GetPublicSchedulingProfileParams{L: &test.length})
-		var guest crmcontracts.PublicSchedulingProfile
+		Handlers{store: f.store}.GetPublicSchedulingProfile(reply, httptest.NewRequest(http.MethodGet, "/profile", nil).WithContext(f.ctx), *saved.Slug, publicapi.GetPublicSchedulingProfileParams{L: &test.length})
+		var guest publicapi.PublicSchedulingProfile
 		if err := json.Unmarshal(reply.Body.Bytes(), &guest); err != nil || reply.Code != http.StatusOK || guest.DurationMinutes != test.want {
 			t.Fatalf("length %d: %d %s", test.length, reply.Code, reply.Body.String())
 		}

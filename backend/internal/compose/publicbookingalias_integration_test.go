@@ -19,7 +19,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
@@ -44,7 +45,7 @@ func newAliasHosts(t *testing.T) *aliasHosts {
 	e.WsExec(t, `UPDATE app_user SET display_name = 'Ben Host', status = 'active' WHERE id = $1`, e.Rep1)
 	h.ada, h.ben = e.Admin(), e.As(e.Rep1, nil, integration.AdminPerms)
 	for _, ctx := range []context.Context{h.ada, h.ben} {
-		if _, err := h.store.SaveSchedulingProfile(ctx, crmcontracts.SchedulingProfile{
+		if _, err := h.store.SaveSchedulingProfile(ctx, activitiesapi.SchedulingProfile{
 			Enabled: true, Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Intro",
 		}); err != nil {
 			t.Fatal(err)
@@ -54,7 +55,7 @@ func newAliasHosts(t *testing.T) *aliasHosts {
 	return h
 }
 
-func (h *aliasHosts) claim(t *testing.T, ctx context.Context, alias string) crmcontracts.SchedulingProfile {
+func (h *aliasHosts) claim(t *testing.T, ctx context.Context, alias string) activitiesapi.SchedulingProfile {
 	t.Helper()
 	profile, err := h.store.SetSchedulingAlias(ctx, alias)
 	if err != nil {
@@ -80,7 +81,7 @@ func (h *aliasHosts) host(t *testing.T, address string) string {
 	if response.Code == http.StatusNotFound {
 		return ""
 	}
-	var profile crmcontracts.PublicSchedulingProfile
+	var profile publicapi.PublicSchedulingProfile
 	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &profile) != nil {
 		t.Fatalf("%s: %d %s", address, response.Code, response.Body.String())
 	}

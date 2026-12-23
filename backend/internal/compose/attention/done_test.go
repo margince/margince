@@ -8,24 +8,24 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func withActions(verbs ...crmcontracts.AttentionItemActions) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) { i.Actions = verbs }
+func withActions(verbs ...briefapi.AttentionItemActions) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) { i.Actions = verbs }
 }
 
-func withMoved(at time.Time) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) { i.SubjectMovedAt = &at }
+func withMoved(at time.Time) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) { i.SubjectMovedAt = &at }
 }
 
-func withQuietDays(days int) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) { i.QuietDays = &days }
+func withQuietDays(days int) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) { i.QuietDays = &days }
 }
 
 // queueOf assembles one reader's page with the given rows marked done.
-func queueOf(t *testing.T, day crmcontracts.Attention, done map[RowRef]time.Time) []crmcontracts.WorklistItem {
+func queueOf(t *testing.T, day briefapi.Attention, done map[RowRef]time.Time) []briefapi.WorklistItem {
 	t.Helper()
 	return narrowedQueueOf(t, day, done, "")
 }
@@ -33,15 +33,15 @@ func queueOf(t *testing.T, day crmcontracts.Attention, done map[RowRef]time.Time
 // narrowedQueueOf is queueOf under a filter. A filter that opens the folded
 // groups skips the fold, so it is the path where only the first pass applies.
 func narrowedQueueOf(
-	t *testing.T, day crmcontracts.Attention, done map[RowRef]time.Time, filter string,
-) []crmcontracts.WorklistItem {
+	t *testing.T, day briefapi.Attention, done map[RowRef]time.Time, filter string,
+) []briefapi.WorklistItem {
 	t.Helper()
 	svc := &Service{marked: doneState{at: done}}
 	return svc.worklistFrom(t.Context(), day, scopeAll, filter, 50, waitingRead{}, worklistCursor{}, nil).Queue
 }
 
-func hasRow(queue []crmcontracts.WorklistItem, source crmcontracts.WorklistItemSource, id string) bool {
-	return slices.ContainsFunc(queue, func(row crmcontracts.WorklistItem) bool {
+func hasRow(queue []briefapi.WorklistItem, source briefapi.WorklistItemSource, id string) bool {
+	return slices.ContainsFunc(queue, func(row briefapi.WorklistItem) bool {
 		return row.Source == source && row.Id == id
 	})
 }
@@ -56,7 +56,7 @@ func TestADealMarkedDoneComesBackWhenItMoves(t *testing.T) {
 	day := func(d int) time.Time { return time.Date(2026, 8, d, 0, 0, 0, 0, time.UTC) }
 	cases := []struct {
 		name  string
-		risk  crmcontracts.AttentionItem
+		risk  briefapi.AttentionItem
 		shown bool
 	}{
 		{"quiet since before the press", item("deal", "deal_at_risk", withQuietDays(40),
@@ -71,7 +71,7 @@ func TestADealMarkedDoneComesBackWhenItMoves(t *testing.T) {
 			withDue(day(21)), withOverdue(true)), false},
 	}
 	for _, tc := range cases {
-		day := crmcontracts.Attention{AsOf: rankInstant, AtRisk: lane(tc.risk)}
+		day := briefapi.Attention{AsOf: rankInstant, AtRisk: lane(tc.risk)}
 		if !hasRow(queueOf(t, day, nil), sourceAtRisk, "deal") {
 			t.Fatalf("%s: the deal is not on the page unmarked, so this case proves nothing", tc.name)
 		}
@@ -92,7 +92,7 @@ func TestACaptureConcernComesBackAfterTheConnectionRecovered(t *testing.T) {
 		shown  bool
 	}{{pressed.Add(-time.Hour), false}, {pressed.Add(time.Hour), true}} {
 		concern := item("conn", "capture_health", withKind("reauth_required"), withMoved(tc.synced))
-		day := crmcontracts.Attention{AsOf: rankInstant, CaptureHealth: lane(concern)}
+		day := briefapi.Attention{AsOf: rankInstant, CaptureHealth: lane(concern)}
 		if got := hasRow(queueOf(t, day, done), "capture_health", "conn"); got != tc.shown {
 			t.Errorf("last synced %v: shown = %v, want %v", tc.synced, got, tc.shown)
 		}
@@ -108,7 +108,7 @@ func TestABookingPageMarkedDoneComesBackOnANewBlocker(t *testing.T) {
 	done := map[RowRef]time.Time{{Source: "booking_health", RowID: pressed.Id}: rankInstant.Add(-time.Hour)}
 	for blocker, shown := range map[string]bool{"calendar_read_only": false, "calendar_unavailable": true} {
 		row := bookingItem(BookingConcern{PageID: page, Blocker: blocker})
-		day := crmcontracts.Attention{AsOf: rankInstant, BookingHealth: lane(row)}
+		day := briefapi.Attention{AsOf: rankInstant, BookingHealth: lane(row)}
 		if got := hasRow(queueOf(t, day, done), "booking_health", row.Id); got != shown {
 			t.Errorf("blocker %s: shown = %v, want %v", blocker, got, shown)
 		}
@@ -125,7 +125,7 @@ func TestARowComesBackOnlyOnSomethingNewOnItsSubject(t *testing.T) {
 		{Source: "bounce", RowID: "new"}:      pressed,
 		{Source: sourceMeeting, RowID: "met"}: pressed,
 	}
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		Bounces: lane(
 			item("old", "bounce", withOccurred(pressed.Add(-time.Hour))),
@@ -163,14 +163,14 @@ func TestARowComesBackOnlyOnSomethingNewOnItsSubject(t *testing.T) {
 func TestAGroupMarkedDoneComesBackOnANewMember(t *testing.T) {
 	t.Parallel()
 	pressed := rankInstant.Add(-time.Hour)
-	groupOf := func(newest time.Time) crmcontracts.Attention {
-		needs := make([]crmcontracts.AttentionItem, 0, 12)
+	groupOf := func(newest time.Time) briefapi.Attention {
+		needs := make([]briefapi.AttentionItem, 0, 12)
 		for i := range 12 {
 			needs = append(needs, item(string(rune('a'+i)), "approval",
 				withKind("capture_counterparty"), withOccurred(pressed.Add(-24*time.Hour))))
 		}
 		needs[0].OccurredAt = &newest
-		return crmcontracts.Attention{AsOf: rankInstant, NeedsYou: needs}
+		return briefapi.Attention{AsOf: rankInstant, NeedsYou: needs}
 	}
 	quiet := groupOf(pressed.Add(-2 * time.Hour))
 	var groupID string
@@ -196,12 +196,12 @@ func TestAGroupMarkedDoneComesBackOnANewMember(t *testing.T) {
 // row's own verb already finishes it.
 func TestDoneIsOfferedWhereTheRowHasNoOtherWayOff(t *testing.T) {
 	t.Parallel()
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:     rankInstant,
 		AtRisk:   lane(item("deal", "deal_at_risk", withQuietDays(40))),
 		Bounces:  lane(item("bounced", "bounce", withOccurred(rankInstant.Add(-time.Hour)))),
-		Planned:  []crmcontracts.AttentionItem{item("task", "task", withActions("complete", "snooze"))},
-		NeedsYou: []crmcontracts.AttentionItem{item("approval", "approval", decidable())},
+		Planned:  []briefapi.AttentionItem{item("task", "task", withActions("complete", "snooze"))},
+		NeedsYou: []briefapi.AttentionItem{item("approval", "approval", decidable())},
 	}
 	want := map[string]bool{"deal": true, "bounced": true, "task": false, "approval": false}
 	for _, row := range queueOf(t, day, nil) {
@@ -211,7 +211,7 @@ func TestDoneIsOfferedWhereTheRowHasNoOtherWayOff(t *testing.T) {
 		}
 		delete(want, row.Id)
 		got := row.Dispositions != nil && slices.Equal(*row.Dispositions,
-			[]crmcontracts.WorklistItemDispositions{disposeHandled})
+			[]briefapi.WorklistItemDispositions{disposeHandled})
 		if got != offers {
 			t.Errorf("%s row %q offers Done alone = %v, want %v", row.Source, row.Id, got, offers)
 		}
@@ -234,7 +234,7 @@ func TestDeferredDomainQuestionReturnsOnlyForNewEvidence(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			question := domainQuestionItem(DomainQuestion{Domain: "example.test", AskedAt: rankInstant, EvidenceAt: tc.evidence})
-			day := crmcontracts.Attention{AsOf: rankInstant, DomainQuestions: lane(question)}
+			day := briefapi.Attention{AsOf: rankInstant, DomainQuestions: lane(question)}
 			done := map[RowRef]time.Time{{Source: "domain_question", RowID: "example.test"}: pressed}
 			if got := hasRow(queueOf(t, day, done), "domain_question", "example.test"); got != tc.shown {
 				t.Fatalf("question shown = %v, want %v", got, tc.shown)

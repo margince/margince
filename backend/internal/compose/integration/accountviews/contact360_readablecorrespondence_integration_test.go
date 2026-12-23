@@ -17,7 +17,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -83,7 +84,7 @@ func (f correspondenceFixture) setAudience(t *testing.T, audience string) {
 	}
 }
 
-func (f correspondenceFixture) page(t *testing.T, reader context.Context) crmcontracts.Contact360 {
+func (f correspondenceFixture) page(t *testing.T, reader context.Context) contactsapi.Contact360 {
 	t.Helper()
 	page, err := viewfixture.Contact(&f.e.Env).Assemble(reader, ids.From[ids.ContactKind](f.casey))
 	if err != nil {
@@ -114,7 +115,7 @@ func TestAReplyTheReaderCanOpenAnswersTheirFollowUpCard(t *testing.T) {
 	replyAt := viewfixture.Ago(2 * 24 * time.Hour)
 
 	alex := f.page(t, f.alex)
-	if alex.LastTouchBasis == nil || *alex.LastTouchBasis != crmcontracts.Contact360LastTouchBasisReadableByCaller {
+	if alex.LastTouchBasis == nil || *alex.LastTouchBasis != contactsapi.Contact360LastTouchBasisReadableByCaller {
 		t.Errorf("last_touch_basis = %v, want readable_by_caller", alex.LastTouchBasis)
 	}
 	if alex.LastInboundAt == nil || !alex.LastInboundAt.Equal(replyAt) {
@@ -123,10 +124,10 @@ func TestAReplyTheReaderCanOpenAnswersTheirFollowUpCard(t *testing.T) {
 	if !sameID(alex.LastInboundActivityId, f.inward) {
 		t.Errorf("Alex's last_inbound_activity_id = %v, want the reply %v", alex.LastInboundActivityId, f.inward)
 	}
-	if alex.RelationshipDirection == nil || *alex.RelationshipDirection != crmcontracts.RelationshipDirectionTwoWay {
+	if alex.RelationshipDirection == nil || *alex.RelationshipDirection != commonapi.RelationshipDirectionTwoWay {
 		t.Errorf("Alex's relationship_direction = %v, want two_way", alex.RelationshipDirection)
 	}
-	if alex.Moment != nil && alex.Moment.Rule == crmcontracts.ContactMomentRuleGoneQuiet {
+	if alex.Moment != nil && alex.Moment.Rule == commonapi.ContactMomentRuleGoneQuiet {
 		t.Errorf("Alex was told the outbound is unanswered although Casey's reply is readable: %+v", alex.Moment)
 	}
 	if touch := f.worklistTouch(t, f.alex); touch.InboundAt == nil || !touch.InboundAt.Equal(replyAt) {
@@ -151,7 +152,7 @@ func TestAReplyTheReaderCannotOpenChangesNothingTheySee(t *testing.T) {
 	if before.Moment == nil || after.Moment == nil {
 		t.Fatal("Blair's page has no moment")
 	}
-	if after.Moment.Rule != crmcontracts.ContactMomentRuleGoneQuiet {
+	if after.Moment.Rule != commonapi.ContactMomentRuleGoneQuiet {
 		t.Fatalf("Blair's moment = %s, want gone_quiet: Blair can open only the outbound", after.Moment.Rule)
 	}
 	if after.Moment.EvidenceFingerprint != before.Moment.EvidenceFingerprint ||
@@ -199,7 +200,7 @@ func TestTheFollowUpCardCitesItsOwnRowWithOneDateAnchor(t *testing.T) {
 	}
 
 	page := f.page(t, f.blair)
-	if page.Moment == nil || page.Moment.Rule != crmcontracts.ContactMomentRuleGoneQuiet {
+	if page.Moment == nil || page.Moment.Rule != commonapi.ContactMomentRuleGoneQuiet {
 		t.Fatalf("moment = %+v, want gone_quiet", page.Moment)
 	}
 	if page.LastOutboundActivityId == nil {

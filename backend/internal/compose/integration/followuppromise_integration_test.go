@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -64,12 +64,12 @@ func seedUnansweredMail(t *testing.T) unansweredPromise {
 	return u
 }
 
-func (u unansweredPromise) worklist(t *testing.T) crmcontracts.Worklist {
+func (u unansweredPromise) worklist(t *testing.T) briefapi.Worklist {
 	t.Helper()
 	return u.worklistIn(t, "mine")
 }
 
-func (u unansweredPromise) worklistIn(t *testing.T, scope string) crmcontracts.Worklist {
+func (u unansweredPromise) worklistIn(t *testing.T, scope string) briefapi.Worklist {
 	t.Helper()
 	page, err := compose.NewAttentionService(u.e.Pool, approvals.NewService(u.e.DB()), u.clock).
 		Worklist(u.e.Admin(), scope, "", ids.UUID{}, 100, "")
@@ -101,7 +101,7 @@ func (u unansweredPromise) update(t *testing.T, task ids.UUID, in activities.Upd
 	}
 }
 
-func countTotal(page crmcontracts.Worklist, category crmcontracts.WorklistCountCategory) int {
+func countTotal(page briefapi.Worklist, category briefapi.WorklistCountCategory) int {
 	for _, count := range page.Counts {
 		if count.Category == category && count.Total != nil {
 			return *count.Total
@@ -110,17 +110,17 @@ func countTotal(page crmcontracts.Worklist, category crmcontracts.WorklistCountC
 	return -1
 }
 
-func queued(page crmcontracts.Worklist, source crmcontracts.WorklistItemSource, id ids.UUID) (crmcontracts.WorklistItem, bool) {
+func queued(page briefapi.Worklist, source briefapi.WorklistItemSource, id ids.UUID) (briefapi.WorklistItem, bool) {
 	for _, row := range page.Queue {
 		if row.Source == source && row.Id == id.String() {
 			return row, true
 		}
 	}
-	return crmcontracts.WorklistItem{}, false
+	return briefapi.WorklistItem{}, false
 }
 
-func tasksTotal(page crmcontracts.Worklist) int {
-	return countTotal(page, crmcontracts.WorklistCountCategoryTasks)
+func tasksTotal(page briefapi.Worklist) int {
+	return countTotal(page, briefapi.WorklistCountCategoryTasks)
 }
 
 func TestAnUnansweredPromiseIsOneWorklistRowUntilItsTaskIsCompleted(t *testing.T) {
@@ -138,7 +138,7 @@ func TestAnUnansweredPromiseIsOneWorklistRowUntilItsTaskIsCompleted(t *testing.T
 	if row.EmailSummary == nil || ids.UUID(row.EmailSummary.ActivityId) != u.mail {
 		t.Fatalf("the promise does not carry the mail it was read out of: %+v", row.EmailSummary)
 	}
-	if !slices.Contains(row.Actions, crmcontracts.WorklistItemActionsReply) || !slices.Contains(row.Actions, crmcontracts.WorklistItemActionsComplete) {
+	if !slices.Contains(row.Actions, briefapi.WorklistItemActionsReply) || !slices.Contains(row.Actions, briefapi.WorklistItemActionsComplete) {
 		t.Errorf("actions = %v, want the follow-up draft and the completion", row.Actions)
 	}
 	if page.Summary.Total != 1 || tasksTotal(page) != 1 {
@@ -272,15 +272,15 @@ func TestASnoozedPromiseKeepsItsFollowUpTodayUntilItLeavesTheWindow(t *testing.T
 	if !ok || row.EmailSummary == nil {
 		t.Fatalf("the snoozed promise = %+v (shown %v), want it carrying its mail", row, ok)
 	}
-	if row.Category != crmcontracts.WorklistItemCategoryTasks {
+	if row.Category != briefapi.WorklistItemCategoryTasks {
 		t.Errorf("category = %s, want tasks: the follow-up is due today", row.Category)
 	}
 	if _, shown := queued(page, "awaiting_reply", u.mail); shown {
 		t.Error("the reminder is its own row beside its snoozed promise")
 	}
-	if page.Summary.Total != 1 || tasksTotal(page) != 1 || countTotal(page, crmcontracts.WorklistCountCategoryUpcoming) > 0 {
+	if page.Summary.Total != 1 || tasksTotal(page) != 1 || countTotal(page, briefapi.WorklistCountCategoryUpcoming) > 0 {
 		t.Errorf("summary %d, tasks %d, upcoming %d; want the follow-up once, today", page.Summary.Total, tasksTotal(page),
-			countTotal(page, crmcontracts.WorklistCountCategoryUpcoming))
+			countTotal(page, briefapi.WorklistCountCategoryUpcoming))
 	}
 
 	u.update(t, u.task, activities.UpdateActivityInput{DueAt: new(u.asOf.AddDate(0, 0, 30))})
@@ -327,7 +327,7 @@ func TestTheEarliestOfMyPromisesCarriesTheReminderUntilAllAreDone(t *testing.T) 
 	if row, ok := queued(page, "task", u.task); !ok || row.EmailSummary == nil {
 		t.Errorf("the earliest promise = %+v (shown %v), want it carrying the mail", row, ok)
 	}
-	if row, ok := queued(page, "task", later); !ok || row.EmailSummary != nil || slices.Contains(row.Actions, crmcontracts.WorklistItemActionsReply) {
+	if row, ok := queued(page, "task", later); !ok || row.EmailSummary != nil || slices.Contains(row.Actions, briefapi.WorklistItemActionsReply) {
 		t.Errorf("the later promise = %+v (shown %v), want a plain row", row, ok)
 	}
 
@@ -360,13 +360,13 @@ func TestALaterPromisePastTheUpcomingCapJoinsTodaysWork(t *testing.T) {
 
 	page := u.worklist(t)
 	row, ok := queued(page, "task", u.task)
-	if !ok || row.EmailSummary == nil || row.Category != crmcontracts.WorklistItemCategoryTasks {
+	if !ok || row.EmailSummary == nil || row.Category != briefapi.WorklistItemCategoryTasks {
 		t.Fatalf("the promise past the cap = %+v (shown %v), want it in today's work carrying its mail", row, ok)
 	}
 	if _, shown := queued(page, "awaiting_reply", u.mail); shown {
 		t.Error("the reminder is its own row beside its promise past the cap")
 	}
-	if tasks, upcoming := tasksTotal(page), countTotal(page, crmcontracts.WorklistCountCategoryUpcoming); tasks != 1 || upcoming != ahead {
+	if tasks, upcoming := tasksTotal(page), countTotal(page, briefapi.WorklistCountCategoryUpcoming); tasks != 1 || upcoming != ahead {
 		t.Errorf("tasks total %d, upcoming total %d; want 1 and %d", tasks, upcoming, ahead)
 	}
 }

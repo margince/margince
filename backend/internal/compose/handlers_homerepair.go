@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -29,7 +29,7 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 	if !adminadmit.Operator(w, r, "data_task", principal.ActionRead) {
 		return
 	}
-	var in crmcontracts.PreviewHomeRepairJSONBody
+	var in identityapi.PreviewHomeRepairJSONBody
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -87,7 +87,7 @@ const maxPreviewActivityIDs = 25
 
 // previewReviewScope keeps an absent id list (every candidate) apart from an
 // empty one, which selects nothing and is refused rather than widened.
-func previewReviewScope(in crmcontracts.PreviewHomeRepairJSONBody) (activities.OwedReviewScope, error) {
+func previewReviewScope(in identityapi.PreviewHomeRepairJSONBody) (activities.OwedReviewScope, error) {
 	scope := activities.OwedReviewScope{From: in.OccurredFrom, To: in.OccurredTo}
 	if in.ReaderId != nil {
 		scope.ReaderID = new(ids.UUID(*in.ReaderId))
@@ -108,7 +108,7 @@ func (h dataTaskHandlers) ActivateHomeRepair(w http.ResponseWriter, r *http.Requ
 	if !adminadmit.Operator(w, r, "data_task", principal.ActionUpdate) {
 		return
 	}
-	var in crmcontracts.ActivateHomeRepairJSONBody
+	var in identityapi.ActivateHomeRepairJSONBody
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -164,12 +164,12 @@ func (h dataTaskHandlers) previewClassification(ctx context.Context, source stri
 	return classifier.previewHomeRepairVerdicts(ctx, after, scope, limit, h.now())
 }
 
-func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepairReview, error) {
+func homeRepairReviewWire(review datatask.ReviewRequest) (identityapi.HomeRepairReview, error) {
 	var scope homeRepairScope
 	if err := json.Unmarshal(review.Scope, &scope); err != nil {
-		return crmcontracts.HomeRepairReview{}, err
+		return identityapi.HomeRepairReview{}, err
 	}
-	out := crmcontracts.HomeRepairReview{AsOf: review.AsOf, Digest: review.Digest, Limit: review.Limit, RuleVersion: review.RuleVersion, Tasks: make([]crmcontracts.HomeRepairTask, 0, len(scope.Tasks))}
+	out := identityapi.HomeRepairReview{AsOf: review.AsOf, Digest: review.Digest, Limit: review.Limit, RuleVersion: review.RuleVersion, Tasks: make([]identityapi.HomeRepairTask, 0, len(scope.Tasks))}
 	if review.PreviewToken != "" {
 		out.PreviewToken = &review.PreviewToken
 	}
@@ -181,11 +181,11 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepai
 	}
 	revalidate, normalize, correct := 0, 0, 0
 	for _, task := range scope.Tasks {
-		item := crmcontracts.HomeRepairTask{Id: openapi_types.UUID(task.ID), Version: task.Version, Action: crmcontracts.HomeRepairTaskAction(task.Action), Reason: task.Reason}
+		item := identityapi.HomeRepairTask{Id: openapi_types.UUID(task.ID), Version: task.Version, Action: identityapi.HomeRepairTaskAction(task.Action), Reason: task.Reason}
 		setReviewedVerdicts(&item, task)
 		item.Corrections = dealCorrectionsWire(task)
 		if task.Source != "" {
-			item.Source = new(crmcontracts.HomeRepairTaskSource(task.Source))
+			item.Source = new(identityapi.HomeRepairTaskSource(task.Source))
 		}
 		if task.Snapshot != "" {
 			item.Snapshot = &task.Snapshot
@@ -217,7 +217,7 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepai
 		case repairRevalidateSettlement:
 			revalidate++
 		default:
-			return crmcontracts.HomeRepairReview{}, apperrors.ErrInvalidArgument
+			return identityapi.HomeRepairReview{}, apperrors.ErrInvalidArgument
 		}
 	}
 	if normalize > 0 {
@@ -232,7 +232,7 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepai
 	return out, nil
 }
 
-func homeRepairReviewInput(in crmcontracts.HomeRepairReview) (datatask.ReviewRequest, error) {
+func homeRepairReviewInput(in identityapi.HomeRepairReview) (datatask.ReviewRequest, error) {
 	scope := homeRepairScope{Tasks: make([]homeRepairTaskRef, 0, len(in.Tasks))}
 	for _, task := range in.Tasks {
 		item := homeRepairTaskRef{ID: ids.UUID(task.Id), Version: task.Version, Action: homeRepairAction(task.Action), Reason: task.Reason}
@@ -261,7 +261,7 @@ func homeRepairReviewInput(in crmcontracts.HomeRepairReview) (datatask.ReviewReq
 
 // setReviewedVerdicts puts a reply review's verdicts in their own wire fields,
 // because the owed verdict's enum is a different vocabulary.
-func setReviewedVerdicts(item *crmcontracts.HomeRepairTask, task homeRepairTaskRef) {
+func setReviewedVerdicts(item *identityapi.HomeRepairTask, task homeRepairTaskRef) {
 	before, after := &item.BeforeVerdict, &item.AfterVerdict
 	if task.Source == repairSourceReply || task.Source == repairSourceLabel {
 		beforeText, afterText := &item.BeforeReply, &item.AfterReply
@@ -277,14 +277,14 @@ func setReviewedVerdicts(item *crmcontracts.HomeRepairTask, task homeRepairTaskR
 		return
 	}
 	if task.BeforeVerdict != "" {
-		*before = new(crmcontracts.HomeRepairTaskBeforeVerdict(task.BeforeVerdict))
+		*before = new(identityapi.HomeRepairTaskBeforeVerdict(task.BeforeVerdict))
 	}
 	if task.AfterVerdict != "" {
-		*after = new(crmcontracts.HomeRepairTaskAfterVerdict(task.AfterVerdict))
+		*after = new(identityapi.HomeRepairTaskAfterVerdict(task.AfterVerdict))
 	}
 }
 
-func reviewedVerdicts(task crmcontracts.HomeRepairTask) (before, after string) {
+func reviewedVerdicts(task identityapi.HomeRepairTask) (before, after string) {
 	for _, text := range []*string{task.BeforeReply, task.BeforeLabel} {
 		if text != nil {
 			before = *text

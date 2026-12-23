@@ -20,7 +20,7 @@ import (
 	"strconv"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -41,10 +41,10 @@ func TestClassForPlacesEveryKindAProducerRaises(t *testing.T) {
 		{KindApprovalPending, ClassApprovalPending},
 		{"meeting_team_request", ClassApprovalPending},
 		{"project_health_ai", classProjectHealth},
-		{string(crmcontracts.NoticeKindCoachReplyAging), classCoach},
-		{string(crmcontracts.NoticeKindCoachDealNeedsNextStep), classCoach},
-		{string(crmcontracts.NoticeKindCoachReviewBacklog), classCoach},
-		{string(crmcontracts.NoticeKindCoachGeneral), classCoach},
+		{string(noticesapi.NoticeKindCoachReplyAging), classCoach},
+		{string(noticesapi.NoticeKindCoachDealNeedsNextStep), classCoach},
+		{string(noticesapi.NoticeKindCoachReviewBacklog), classCoach},
+		{string(noticesapi.NoticeKindCoachGeneral), classCoach},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			t.Parallel()

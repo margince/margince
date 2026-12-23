@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -54,7 +54,7 @@ func (r attentionReceipts) Recent(ctx context.Context, since time.Time, limit in
 // RecentWithMore is Recent, and whether either source holds more than it
 // returned.
 func (r attentionReceipts) RecentWithMore(ctx context.Context, since time.Time, limit int) ([]attention.Receipt, bool, error) {
-	decided, more, err := attention.RecentReceipts(since, limit, func(cursor string, width int) ([]crmcontracts.Approval, storekit.Page, error) {
+	decided, more, err := attention.RecentReceipts(since, limit, func(cursor string, width int) ([]commonapi.Approval, storekit.Page, error) {
 		status := approvalStatusApproved
 		bySystem := true
 		return r.svc.ListWire(ctx, approvals.ListInput{

@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -21,7 +21,7 @@ type duePeriods struct {
 	LastSkipped time.Time
 }
 
-func catchUp(schedule crmcontracts.ReportingSchedule, now time.Time) (duePeriods, error) {
+func catchUp(schedule reportsapi.ReportingSchedule, now time.Time) (duePeriods, error) {
 	out := duePeriods{Next: schedule.NextDueAt}
 	for !out.Next.After(now) {
 		if out.Skipped > 12000 {
@@ -42,7 +42,7 @@ func catchUp(schedule crmcontracts.ReportingSchedule, now time.Time) (duePeriods
 	return out, nil
 }
 
-func (s *Service) materializeSchedule(ctx context.Context, tx pgx.Tx, schedule crmcontracts.ReportingSchedule) (int, error) {
+func (s *Service) materializeSchedule(ctx context.Context, tx pgx.Tx, schedule reportsapi.ReportingSchedule) (int, error) {
 	report, err := s.report(ctx, tx, ids.UUID(schedule.ReportId), false)
 	if err != nil {
 		return 0, err

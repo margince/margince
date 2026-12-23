@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -115,7 +115,7 @@ func TestDealArchiveApprovalNamesTheWritersEntireCascade(t *testing.T) {
 			}
 			stale := proposal
 			stale.TargetVersion = new(*proposal.TargetVersion - 1)
-			stalePreview, err := reader.archivePreview(ctx, stale, record.Fields, &crmcontracts.ApprovalPreview{})
+			stalePreview, err := reader.archivePreview(ctx, stale, record.Fields, &commonapi.ApprovalPreview{})
 			if err != nil || stalePreview == nil || stalePreview.State != "stale" {
 				t.Fatalf("changed archive context: %+v / %v", stalePreview, err)
 			}

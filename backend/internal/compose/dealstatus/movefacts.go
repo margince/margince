@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -81,7 +81,7 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		return map[ids.UUID]activities.DealActivityList{*card: {Activities: rows}}, err
 	}
 	one := 1
-	mail := string(crmcontracts.ActivityKindEmail)
+	mail := string(commonapi.ActivityKindEmail)
 	current, err := read(activities.ListActivitiesInput{Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true})
 	if err != nil {
 		return err
@@ -111,7 +111,7 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 	if err != nil {
 		return err
 	}
-	meeting := string(crmcontracts.ActivityKindMeeting)
+	meeting := string(commonapi.ActivityKindMeeting)
 	held, err := read(activities.ListActivitiesInput{Kind: &meeting, Limit: &one, InteractionsAsOf: &now})
 	if err != nil {
 		return err
@@ -130,7 +130,7 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 	return nil
 }
 
-func latestInteraction(rows []crmcontracts.Activity) *crmcontracts.Activity {
+func latestInteraction(rows []commonapi.Activity) *commonapi.Activity {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -154,7 +154,7 @@ func configureFacts(ctx context.Context, tx pgx.Tx, current map[ids.UUID]facts) 
 	return nil
 }
 
-func dealOwner(deal crmcontracts.Deal) *ids.UUID {
+func dealOwner(deal commonapi.Deal) *ids.UUID {
 	if deal.OwnerId == nil {
 		return nil
 	}

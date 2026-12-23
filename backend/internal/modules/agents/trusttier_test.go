@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -19,10 +19,10 @@ func TestBothSurfacesSpellTheProvenanceLabelsTheSameWay(t *testing.T) {
 	t.Parallel()
 	for _, pair := range []struct {
 		tool     string
-		contract crmcontracts.SearchResultTrustTier
+		contract searchapi.SearchResultTrustTier
 	}{
-		{datasource.TrustTierAuthoritative, crmcontracts.SearchResultTrustTierSearchResultTrustTierAuthoritative},
-		{datasource.TrustTierExternal, crmcontracts.SearchResultTrustTierSearchResultTrustTierExternal},
+		{datasource.TrustTierAuthoritative, searchapi.SearchResultTrustTierSearchResultTrustTierAuthoritative},
+		{datasource.TrustTierExternal, searchapi.SearchResultTrustTierSearchResultTrustTierExternal},
 	} {
 		if pair.tool != string(pair.contract) {
 			t.Errorf("the tool surface says %q where the contract says %q, so one record reads two ways",

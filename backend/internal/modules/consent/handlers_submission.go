@@ -11,14 +11,15 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListConfirmSubmissions implements (GET /confirm-submissions).
 func (h Handlers) ListConfirmSubmissions(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.ListConfirmSubmissionsParams,
+	w http.ResponseWriter, r *http.Request, params complianceapi.ListConfirmSubmissionsParams,
 ) {
 	in := ListSubmissionsInput{Resolved: params.Resolved}
 	if params.ContactId != nil {
@@ -35,11 +36,11 @@ func (h Handlers) ListConfirmSubmissions(
 		writeConsentErr(w, r, err)
 		return
 	}
-	out := make([]crmcontracts.ConfirmSubmission, 0, len(subs))
+	out := make([]complianceapi.ConfirmSubmission, 0, len(subs))
 	for _, sub := range subs {
 		out = append(out, wireSubmission(sub))
 	}
-	info := crmcontracts.PageInfo{HasMore: page.HasMore}
+	info := commonapi.PageInfo{HasMore: page.HasMore}
 	if page.NextCursor != "" {
 		info.NextCursor = &page.NextCursor
 	}
@@ -50,7 +51,7 @@ func (h Handlers) ListConfirmSubmissions(
 func (h Handlers) ResolveConfirmSubmission(
 	w http.ResponseWriter, r *http.Request, id openapi_types.UUID,
 ) {
-	var body crmcontracts.ResolveConfirmSubmissionJSONRequestBody
+	var body complianceapi.ResolveConfirmSubmissionJSONRequestBody
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -77,8 +78,8 @@ func (h Handlers) ResolveConfirmSubmission(
 }
 
 // wireSubmission renders one proposal for the API.
-func wireSubmission(sub Submission) crmcontracts.ConfirmSubmission {
-	out := crmcontracts.ConfirmSubmission{
+func wireSubmission(sub Submission) complianceapi.ConfirmSubmission {
+	out := complianceapi.ConfirmSubmission{
 		Id:            openapi_types.UUID(sub.ID),
 		ContactId:     openapi_types.UUID(sub.ContactID.UUID),
 		Kind:          sub.Kind,
@@ -98,7 +99,7 @@ func wireSubmission(sub Submission) crmcontracts.ConfirmSubmission {
 		out.CurrentValue = &current
 	}
 	if sub.Resolution != nil {
-		resolution := crmcontracts.ConfirmSubmissionResolution(*sub.Resolution)
+		resolution := complianceapi.ConfirmSubmissionResolution(*sub.Resolution)
 		out.Resolution = &resolution
 	}
 	return out

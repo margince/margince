@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -194,15 +194,15 @@ func (s *Store) warningLog() *slog.Logger {
 }
 
 // GetLeadSettings answers the installation's lead handling.
-func (s *Store) GetLeadSettings(ctx context.Context) (crmcontracts.LeadSettings, error) {
+func (s *Store) GetLeadSettings(ctx context.Context) (leadsapi.LeadSettings, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionRead); err != nil {
-		return crmcontracts.LeadSettings{}, err
+		return leadsapi.LeadSettings{}, err
 	}
 	policy, err := s.slaPolicy(ctx)
 	if err != nil {
-		return crmcontracts.LeadSettings{}, err
+		return leadsapi.LeadSettings{}, err
 	}
-	out := crmcontracts.LeadSettings{
+	out := leadsapi.LeadSettings{
 		FirstResponseEnabled: policy.enabled, FirstResponseTargetMinutes: policy.targetMinutes(),
 	}
 	// Read through the same resolver the breach emitter uses, so the screen
@@ -220,7 +220,7 @@ func (s *Store) GetLeadSettings(ctx context.Context) (crmcontracts.LeadSettings,
 		}
 		return nil
 	}); err != nil {
-		return crmcontracts.LeadSettings{}, err
+		return leadsapi.LeadSettings{}, err
 	}
 	return out, nil
 }
@@ -239,12 +239,12 @@ type UpdateLeadSettingsInput struct {
 
 // UpdateLeadSettings changes the lead handling (admin/ops). Each setting's
 // boot lock, validator and audit verb apply through the configuration.
-func (s *Store) UpdateLeadSettings(ctx context.Context, in UpdateLeadSettingsInput) (crmcontracts.LeadSettings, error) {
+func (s *Store) UpdateLeadSettings(ctx context.Context, in UpdateLeadSettingsInput) (leadsapi.LeadSettings, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.LeadSettings{}, err
+		return leadsapi.LeadSettings{}, err
 	}
 	if s.settings == nil {
-		return crmcontracts.LeadSettings{}, errors.New("contacts: lead settings are not wired; the installation cannot change them")
+		return leadsapi.LeadSettings{}, errors.New("contacts: lead settings are not wired; the installation cannot change them")
 	}
 	// Both land in ONE transaction: a target without its switch, or the
 	// reverse, is not a state the list should ever render.
@@ -268,7 +268,7 @@ func (s *Store) UpdateLeadSettings(ctx context.Context, in UpdateLeadSettingsInp
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.LeadSettings{}, err
+		return leadsapi.LeadSettings{}, err
 	}
 	return s.GetLeadSettings(ctx)
 }

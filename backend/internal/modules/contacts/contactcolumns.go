@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -106,7 +106,7 @@ func contactLastActivitySQL(ctx context.Context, arg func(any) int) (string, err
 
 // attachContactCreatedFrom fills the source record of a page of contacts, with
 // the gate createdFromSQL gives the single read, in one statement for the page.
-func attachContactCreatedFrom(ctx context.Context, tx pgx.Tx, contacts []crmcontracts.Contact) error {
+func attachContactCreatedFrom(ctx context.Context, tx pgx.Tx, contacts []commonapi.Contact) error {
 	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
 		return err
 	}

@@ -6,7 +6,8 @@ package activities
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -14,7 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params crmcontracts.ListActivitiesParams) {
+func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params activitiesapi.ListActivitiesParams) {
 	in := ListActivitiesInput{
 		Cursor:           params.Cursor,
 		Limit:            params.Limit,
@@ -67,7 +68,7 @@ func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params 
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := crmcontracts.ActivityListResponse{Data: activities, Page: pageInfo(page)}
+	out := commonapi.ActivityListResponse{Data: activities, Page: pageInfo(page)}
 	if h.listCalendar != nil {
 		calendar, owed, err := h.listCalendar(r.Context(), datasource.ActivityListScope{
 			Kinds:    in.Kinds,
@@ -85,8 +86,8 @@ func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params 
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h Handlers) LogActivity(w http.ResponseWriter, r *http.Request, _ crmcontracts.LogActivityParams) {
-	var req crmcontracts.CreateActivityRequest
+func (h Handlers) LogActivity(w http.ResponseWriter, r *http.Request, _ activitiesapi.LogActivityParams) {
+	var req activitiesapi.CreateActivityRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -124,7 +125,7 @@ func (h Handlers) LogActivity(w http.ResponseWriter, r *http.Request, _ crmcontr
 	httperr.WriteJSON(w, status, activity)
 }
 
-func (h Handlers) GetActivity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetActivity(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	activity, err := h.store.GetActivity(r.Context(), pathID[ids.ActivityKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -134,7 +135,7 @@ func (h Handlers) GetActivity(w http.ResponseWriter, r *http.Request, id crmcont
 }
 
 // ListLatestInbound serves a record page what it leads its Next bar with.
-func (h Handlers) ListLatestInbound(w http.ResponseWriter, r *http.Request, params crmcontracts.ListLatestInboundParams) {
+func (h Handlers) ListLatestInbound(w http.ResponseWriter, r *http.Request, params activitiesapi.ListLatestInboundParams) {
 	list, err := h.store.LatestInbound(r.Context(), string(params.EntityType), ids.UUID(params.EntityId))
 	if err != nil {
 		writeStoreErr(w, r, err)

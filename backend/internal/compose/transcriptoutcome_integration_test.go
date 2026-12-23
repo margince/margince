@@ -14,7 +14,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,7 +22,7 @@ import (
 )
 
 // reportFor answers the poll for one finished reading as the reader in ctx.
-func (e *transcriptEnv) reportFor(t *testing.T, ctx context.Context, read activities.TranscriptRead) crmcontracts.TranscriptReadReport {
+func (e *transcriptEnv) reportFor(t *testing.T, ctx context.Context, read activities.TranscriptRead) activitiesapi.TranscriptReadReport {
 	t.Helper()
 	engine := &transcriptReadEngine{activities: e.Activities, seats: identity.NewService(e.Pool), pool: e.Pool}
 	rec := httptest.NewRecorder()
@@ -31,14 +31,14 @@ func (e *transcriptEnv) reportFor(t *testing.T, ctx context.Context, read activi
 	if rec.Code != http.StatusOK {
 		t.Fatalf("the poll answered %d: %s", rec.Code, rec.Body)
 	}
-	var report crmcontracts.TranscriptReadReport
+	var report activitiesapi.TranscriptReadReport
 	if err := json.Unmarshal(rec.Body.Bytes(), &report); err != nil {
 		t.Fatal(err)
 	}
 	return report
 }
 
-func detailOf(report crmcontracts.TranscriptReadReport) string {
+func detailOf(report activitiesapi.TranscriptReadReport) string {
 	if report.Detail == nil {
 		return ""
 	}

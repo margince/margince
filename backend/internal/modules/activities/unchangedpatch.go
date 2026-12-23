@@ -6,18 +6,18 @@ package activities
 import (
 	"reflect"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
 // changesNothing is true when every field the patch names already holds the
 // sent value, and no clear names a field that holds one. That is a form saved
 // untouched: writing it would bump the version and audit an empty change set.
-func (in UpdateActivityInput) changesNothing(current crmcontracts.Activity) bool {
+func (in UpdateActivityInput) changesNothing(current commonapi.Activity) bool {
 	return !in.movesAField(current) && !in.clearsAValue(current) && !in.changesCustom(current)
 }
 
-func (in UpdateActivityInput) movesAField(current crmcontracts.Activity) bool {
+func (in UpdateActivityInput) movesAField(current commonapi.Activity) bool {
 	p := storekit.NewPatch()
 	if in.MeetingIntent != nil {
 		p.Set(fieldMeetingIntent, current.MeetingIntent, *in.MeetingIntent)
@@ -82,7 +82,7 @@ func (in UpdateActivityInput) movesAField(current crmcontracts.Activity) bool {
 	return !p.Empty()
 }
 
-func (in UpdateActivityInput) clearsAValue(current crmcontracts.Activity) bool {
+func (in UpdateActivityInput) clearsAValue(current commonapi.Activity) bool {
 	return (in.clears("due_at") && current.DueAt != nil) ||
 		(in.clears("remind_at") && current.RemindAt != nil) ||
 		(in.clears("assignee_id") && current.AssigneeId != nil) ||
@@ -94,7 +94,7 @@ func (in UpdateActivityInput) clearsAValue(current crmcontracts.Activity) bool {
 // nothing else, on a task that is already done. The state the caller asked for
 // holds, so its version no longer matters: a background write that moved the
 // version must not make Done fail.
-func (in UpdateActivityInput) asksOnlyForTheDoneItHolds(current crmcontracts.Activity) bool {
+func (in UpdateActivityInput) asksOnlyForTheDoneItHolds(current commonapi.Activity) bool {
 	return in.doneAtAnyVersion && current.IsDone != nil && *current.IsDone && in.onlyMarksTaskDone()
 }
 

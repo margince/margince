@@ -15,7 +15,8 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -24,7 +25,7 @@ import (
 // email a follow-up reminder is about. Empty for every other row.
 func derivedFrom(row ranked) string {
 	record := row.item.SourceRecord
-	if record == nil || record.Type != crmcontracts.AttentionSubjectTypeActivity {
+	if record == nil || record.Type != commonapi.AttentionSubjectTypeActivity {
 		return ""
 	}
 	if row.item.Source != sourceTask && row.item.Source != sourceAwaitingReply {
@@ -95,7 +96,7 @@ func withFollowUp(promise, reminder ranked) ranked {
 	item := &promise.item
 	item.EmailSummary = reminder.item.EmailSummary
 	item.Because = slices.Concat(item.Because, reminder.item.Because)
-	reply := crmcontracts.WorklistItemActionsReply
+	reply := briefapi.WorklistItemActionsReply
 	if slices.Contains(reminder.item.Actions, reply) && !slices.Contains(item.Actions, reply) {
 		item.Actions = append(slices.Clone(item.Actions), reply)
 	}
@@ -131,7 +132,7 @@ func withFollowUp(promise, reminder ranked) ranked {
 // reads it: a frozen walk takes its rows from this read, and without it shows
 // the reminder alone and counts the promise gone. A Done check needs it only
 // for an asked reminder.
-func (s *Service) readingFollowUpPromises(ctx context.Context, day crmcontracts.Attention) *Service {
+func (s *Service) readingFollowUpPromises(ctx context.Context, day briefapi.Attention) *Service {
 	scoped := *s
 	reader := readerOf(ctx)
 	todayCut, laterCut := plannedWindowsAtCap(day.Planned, true)
@@ -172,7 +173,7 @@ func (s *Service) readingFollowUpPromises(ctx context.Context, day crmcontracts.
 // promisesPastTheCap reads the reader's promises of these emails that are not
 // on the day, through the lane's own read. It skips one due after the reader's
 // first promise of the same email on the day.
-func (s *Service) promisesPastTheCap(ctx context.Context, day crmcontracts.Attention, reader ids.UUID, emails []ids.UUID) ([]Task, error) {
+func (s *Service) promisesPastTheCap(ctx context.Context, day briefapi.Attention, reader ids.UUID, emails []ids.UUID) ([]Task, error) {
 	promises, err := s.backlog.tasks.FollowUpPromises(ctx, emails)
 	if err != nil {
 		return nil, err
@@ -181,7 +182,7 @@ func (s *Service) promisesPastTheCap(ctx context.Context, day crmcontracts.Atten
 	for _, task := range day.Planned {
 		onTheDay[task.Id] = true
 		record := task.SourceRecord
-		if record == nil || record.Type != crmcontracts.AttentionSubjectTypeActivity ||
+		if record == nil || record.Type != commonapi.AttentionSubjectTypeActivity ||
 			task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != reader {
 			continue
 		}
@@ -244,7 +245,7 @@ func groupTaskSignals(rows []ranked) []ranked {
 	type identity struct {
 		task, source string
 		owner        ownerRef
-		kind         crmcontracts.TaskType
+		kind         commonapi.TaskType
 		audience     string
 		subject      ids.UUID
 	}
@@ -283,7 +284,7 @@ func groupTaskSignals(rows []ranked) []ranked {
 func mergeTaskSignal(task *ranked, signal ranked) {
 	keepUrgency(task, signal)
 	for _, reason := range signal.item.Because {
-		if !slices.ContainsFunc(task.item.Because, func(existing crmcontracts.WorklistReason) bool {
+		if !slices.ContainsFunc(task.item.Because, func(existing briefapi.WorklistReason) bool {
 			return existing.Kind == reason.Kind
 		}) {
 			task.item.Because = append(task.item.Because, reason)

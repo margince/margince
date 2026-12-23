@@ -13,7 +13,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -51,16 +53,16 @@ type CreateContractInput struct {
 }
 
 // CreateContract records an agreement.
-func (s *Store) CreateContract(ctx context.Context, in CreateContractInput) (crmcontracts.Contract, error) {
+func (s *Store) CreateContract(ctx context.Context, in CreateContractInput) (commonapi.Contract, error) {
 	if err := auth.Require(ctx, contractObject, principal.ActionCreate); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 
-	var out crmcontracts.Contract
+	var out commonapi.Contract
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -76,10 +78,10 @@ func (s *Store) CreateContract(ctx context.Context, in CreateContractInput) (crm
 	return out, err
 }
 
-func createContractTx(ctx context.Context, tx pgx.Tx, in CreateContractInput, by string, asOf time.Time, active []fieldcatalog.Column, fromRequest bool) (crmcontracts.Contract, error) {
+func createContractTx(ctx context.Context, tx pgx.Tx, in CreateContractInput, by string, asOf time.Time, active []fieldcatalog.Column, fromRequest bool) (commonapi.Contract, error) {
 	if in.Currency != nil {
 		if err := values.RequireAssignableCurrency(*in.Currency); err != nil {
-			return crmcontracts.Contract{}, err
+			return commonapi.Contract{}, err
 		}
 	}
 	// Naming the counterparty is a read of it, and naming a deal is a read of
@@ -87,18 +89,18 @@ func createContractTx(ctx context.Context, tx pgx.Tx, in CreateContractInput, by
 	// a caller may not hang an agreement off something it cannot see.
 	// Deal edits lock the deal before refreshing its company, so references use that order too.
 	if err := ensureLinksVisible(ctx, tx, fromRequest, dealRef(in.DealID), projectRef(in.ProjectID)); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 	companyProbe := auth.EnsureLinkTarget(ctx, tx, companyTable, in.CompanyID.UUID)
 	if fromRequest {
 		companyProbe = auth.NameMissingReference("company_id", companyProbe)
 	}
 	if companyProbe != nil {
-		return crmcontracts.Contract{}, companyProbe
+		return commonapi.Contract{}, companyProbe
 	}
 	if err := ensureLinksShareCompany(ctx, tx, in.CompanyID.UUID,
 		dealRef(in.DealID), projectRef(in.ProjectID)); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 
 	id := ids.New[ids.ContractKind]()
@@ -109,7 +111,7 @@ func createContractTx(ctx context.Context, tx pgx.Tx, in CreateContractInput, by
 		in.ArrMinor,
 	})
 	if err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 	_, err = tx.Exec(ctx,
 		`INSERT INTO contract (id, company_id, deal_id, project_id, contract_number, title,
@@ -121,20 +123,20 @@ func createContractTx(ctx context.Context, tx pgx.Tx, in CreateContractInput, by
 		args...)
 	if err != nil {
 		if storekit.IsForeignKeyViolation(err) {
-			return crmcontracts.Contract{}, apperrors.ErrNotFound
+			return commonapi.Contract{}, apperrors.ErrNotFound
 		}
 		if constraint, ok := storekit.CheckViolation(err); ok {
-			return crmcontracts.Contract{}, contractCheckError(constraint)
+			return commonapi.Contract{}, contractCheckError(constraint)
 		}
-		return crmcontracts.Contract{}, fmt.Errorf("insert contract: %w", err)
+		return commonapi.Contract{}, fmt.Errorf("insert contract: %w", err)
 	}
 
 	auditID, err := storekit.Audit(ctx, tx, "create", contractObject, id.UUID, nil,
 		map[string]any{"title": in.Title, "company_id": in.CompanyID.UUID})
 	if err != nil {
-		return crmcontracts.Contract{}, fmt.Errorf("audit contract create: %w", err)
+		return commonapi.Contract{}, fmt.Errorf("audit contract create: %w", err)
 	}
-	created := crmcontracts.PublicEventContractCreated{
+	created := eventsapi.PublicEventContractCreated{
 		Title:          in.Title,
 		CompanyId:      openapi_types.UUID(in.CompanyID.UUID),
 		Status:         StatusDraft,
@@ -146,7 +148,7 @@ func createContractTx(ctx context.Context, tx pgx.Tx, in CreateContractInput, by
 		created.DealId = &dealID
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, created); err != nil {
-		return crmcontracts.Contract{}, fmt.Errorf("emit contract.created: %w", err)
+		return commonapi.Contract{}, fmt.Errorf("emit contract.created: %w", err)
 	}
 	return readContractForCaller(ctx, tx, id, asOf, active)
 }
@@ -154,12 +156,12 @@ func createContractTx(ctx context.Context, tx pgx.Tx, in CreateContractInput, by
 // UpdateContract applies a partial patch. Status is absent by design: it moves
 // through ChangeStatus, so a correction to a term can never silently activate
 // an agreement.
-func (s *Store) UpdateContract(ctx context.Context, id ids.ContractID, in crmcontracts.UpdateContractRequest, cleared []string, ifVersion *int64) (crmcontracts.Contract, error) {
+func (s *Store) UpdateContract(ctx context.Context, id ids.ContractID, in contractsapi.UpdateContractRequest, cleared []string, ifVersion *int64) (commonapi.Contract, error) {
 	if err := auth.Require(ctx, contractObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 
-	var out crmcontracts.Contract
+	var out commonapi.Contract
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -274,7 +276,7 @@ func applyContractUpdate(ctx context.Context, tx pgx.Tx, id ids.ContractID,
 		return fmt.Errorf("audit %s: %w", what, err)
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID,
-		crmcontracts.PublicEventContractUpdated{ChangedFields: patch.After()}); err != nil {
+		eventsapi.PublicEventContractUpdated{ChangedFields: patch.After()}); err != nil {
 		return fmt.Errorf("emit contract.updated for %s: %w", what, err)
 	}
 	return nil
@@ -321,7 +323,7 @@ func (s *Store) ArchiveContract(ctx context.Context, id ids.ContractID) error {
 			return err
 		}
 		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID,
-			crmcontracts.PublicEventContractArchived{CompanyId: openapi_types.UUID(anchor)}); err != nil {
+			eventsapi.PublicEventContractArchived{CompanyId: openapi_types.UUID(anchor)}); err != nil {
 			return fmt.Errorf("emit contract.archived: %w", err)
 		}
 		return nil
@@ -340,7 +342,7 @@ func (s *Store) ArchiveContract(ctx context.Context, id ids.ContractID) error {
 //
 // Re-sending the currency the draft already holds is not a change and asks for
 // nothing.
-func refuseARedenominatedDraft(existing crmcontracts.Contract, in crmcontracts.UpdateContractRequest) error {
+func refuseARedenominatedDraft(existing commonapi.Contract, in contractsapi.UpdateContractRequest) error {
 	if in.Currency == nil || statusOf(existing) != StatusDraft {
 		return nil
 	}
@@ -378,7 +380,7 @@ func refuseARedenominatedDraft(existing crmcontracts.Contract, in crmcontracts.U
 // one afterwards would make an active foreign-currency contract with no rate —
 // the state the freeze exists to end. And a draft is the human's to re-price only
 // while it froze nothing: a rate on the row prices it, whatever the status says.
-func refuseRepricingAFrozenContract(existing crmcontracts.Contract, in crmcontracts.UpdateContractRequest) error {
+func refuseRepricingAFrozenContract(existing commonapi.Contract, in contractsapi.UpdateContractRequest) error {
 	if in.Currency == nil || (statusOf(existing) == StatusDraft && existing.FxRateToBase == nil) {
 		return nil
 	}
@@ -410,7 +412,7 @@ const (
 // Money is a trio. contract_money_currency_pair ties `currency` to
 // `value_minor` and `arr_minor`, so clearing one of them alone is a refusal the
 // CHECK states rather than one this map can.
-func clearableContractColumns(current crmcontracts.Contract) map[string]storekit.Clearable {
+func clearableContractColumns(current commonapi.Contract) map[string]storekit.Clearable {
 	return map[string]storekit.Clearable{
 		"deal_id":            {Column: "deal_id", Current: current.DealId},
 		"project_id":         {Column: "project_id", Current: current.ProjectId},
@@ -437,7 +439,7 @@ func clearableContractColumns(current crmcontracts.Contract) map[string]storekit
 // A field the caller sent as null is CLEARED rather than skipped. An absent
 // field means "leave it alone" and a null means "empty it", and reading both
 // off one nil pointer left a nullable column unclearable.
-func contractPatch(existing crmcontracts.Contract, in crmcontracts.UpdateContractRequest, cleared []string) (*storekit.Patch, error) {
+func contractPatch(existing commonapi.Contract, in contractsapi.UpdateContractRequest, cleared []string) (*storekit.Patch, error) {
 	patch := storekit.NewPatch()
 	if err := storekit.ApplyClears(patch, cleared, clearableContractColumns(existing)); err != nil {
 		return nil, err

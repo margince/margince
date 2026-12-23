@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -22,8 +23,8 @@ import (
 // sdrTeamTargets reads members' own targets, as the reporting service holds
 // them. The team review asks it once for the whole page of members.
 type sdrTeamTargets interface {
-	OwnerTargets(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope, metric crmcontracts.ReportingMetricID,
-		window crmcontracts.ReportingWindow, owners []ids.UUID) (map[ids.UUID]int64, bool, error)
+	OwnerTargets(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope, metric commonapi.ReportingMetricID,
+		window commonapi.ReportingWindow, owners []ids.UUID) (map[ids.UUID]int64, bool, error)
 }
 
 // sdrTeamLeads are one member's lead figures. monthQualified is the qualified
@@ -99,13 +100,13 @@ func mayReadHandoffs(ctx context.Context) bool {
 // and field masks leave out of a review. A mask on some leads leaves a count
 // over the rest, which would read as measured, so it withholds the figure. A
 // target held against a figure the reader may not see says nothing.
-func readerWithheldFigures(ctx context.Context, workflow crmcontracts.SdrTeamReviewWorkflow) ([]crmcontracts.SdrTeamReviewWithheldFigures, error) {
-	out := []crmcontracts.SdrTeamReviewWithheldFigures{}
+func readerWithheldFigures(ctx context.Context, workflow reportsapi.SdrTeamReviewWorkflow) ([]reportsapi.SdrTeamReviewWithheldFigures, error) {
+	out := []reportsapi.SdrTeamReviewWithheldFigures{}
 	if !weekly.MayReadMeetings(ctx) {
-		out = append(out, crmcontracts.SdrTeamReviewWithheldFiguresMeetings)
+		out = append(out, reportsapi.SdrTeamReviewWithheldFiguresMeetings)
 	}
 	if !mayReadHandoffs(ctx) {
-		out = append(out, crmcontracts.SdrTeamReviewWithheldFiguresHandoffs)
+		out = append(out, reportsapi.SdrTeamReviewWithheldFiguresHandoffs)
 	}
 	leads := auth.Allows(ctx, string(recordTypeLead), principal.ActionRead)
 	qualified, unanswered := true, true
@@ -116,16 +117,16 @@ func readerWithheldFigures(ctx context.Context, workflow crmcontracts.SdrTeamRev
 		}
 	}
 	if !leads {
-		out = append(out, crmcontracts.SdrTeamReviewWithheldFiguresLeads)
+		out = append(out, reportsapi.SdrTeamReviewWithheldFiguresLeads)
 	}
 	if leads && qualified {
-		out = append(out, crmcontracts.SdrTeamReviewWithheldFiguresQualified)
+		out = append(out, reportsapi.SdrTeamReviewWithheldFiguresQualified)
 	}
 	if leads && unanswered {
-		out = append(out, crmcontracts.SdrTeamReviewWithheldFiguresUnanswered)
+		out = append(out, reportsapi.SdrTeamReviewWithheldFiguresUnanswered)
 	}
-	if workflow == crmcontracts.SdrTeamReviewWorkflowQualification && (qualified || !auth.Allows(ctx, "sales_target", principal.ActionRead)) {
-		out = append(out, crmcontracts.SdrTeamReviewWithheldFiguresTargets)
+	if workflow == reportsapi.SdrTeamReviewWorkflowQualification && (qualified || !auth.Allows(ctx, "sales_target", principal.ActionRead)) {
+		out = append(out, reportsapi.SdrTeamReviewWithheldFiguresTargets)
 	}
 	return out, nil
 }
@@ -145,17 +146,17 @@ func leadReadingsMasked(ctx context.Context) (qualified, unanswered bool, err er
 // each under the requesting reader's own grant, and names the ones withheld.
 type sdrTeamMemberFigures struct {
 	targets  sdrTeamTargets
-	scope    crmcontracts.ReportingScope
-	workflow crmcontracts.SdrTeamReviewWorkflow
+	scope    commonapi.ReportingScope
+	workflow reportsapi.SdrTeamReviewWorkflow
 	calendar reporting.Calendar
 }
 
-func (f sdrTeamMemberFigures) apply(ctx context.Context, tx pgx.Tx, out *crmcontracts.SdrTeamReview, window sdrTeamWindow) error {
+func (f sdrTeamMemberFigures) apply(ctx context.Context, tx pgx.Tx, out *reportsapi.SdrTeamReview, window sdrTeamWindow) error {
 	seats := make([]ids.UUID, len(out.Members))
 	for index, member := range out.Members {
 		seats[index] = ids.UUID(member.Id)
 	}
-	if slices.Contains(out.WithheldFigures, crmcontracts.SdrTeamReviewWithheldFiguresLeads) {
+	if slices.Contains(out.WithheldFigures, reportsapi.SdrTeamReviewWithheldFiguresLeads) {
 		return nil
 	}
 	month, targets, err := f.readTargets(ctx, tx, out, window, seats)
@@ -167,13 +168,13 @@ func (f sdrTeamMemberFigures) apply(ctx context.Context, tx pgx.Tx, out *crmcont
 		return err
 	}
 	qualified := sdrQualifications{owners: map[ids.UUID]sdrTeamLeads{}}
-	readEvents := f.workflow == crmcontracts.SdrTeamReviewWorkflowQualification && !slices.Contains(out.WithheldFigures, crmcontracts.SdrTeamReviewWithheldFiguresQualified)
+	readEvents := f.workflow == reportsapi.SdrTeamReviewWorkflowQualification && !slices.Contains(out.WithheldFigures, reportsapi.SdrTeamReviewWithheldFiguresQualified)
 	if readEvents {
 		qualified, err = readSdrTeamQualifications(ctx, tx, seats, window, month, out.AsOf)
 		if err != nil {
 			return err
 		}
-		basis := crmcontracts.SdrTeamReviewQualificationBasis("first_qualification")
+		basis := reportsapi.SdrTeamReviewQualificationBasis("first_qualification")
 		out.QualificationBasis = &basis
 		out.QualificationUnattributed = &qualified.unattributed
 		out.QualificationTargetUnattributed = &qualified.monthUnattributed
@@ -185,22 +186,22 @@ func (f sdrTeamMemberFigures) apply(ctx context.Context, tx pgx.Tx, out *crmcont
 	for index := range out.Members {
 		member := &out.Members[index]
 		figures := leads[ids.UUID(member.Id)]
-		if !slices.Contains(out.WithheldFigures, crmcontracts.SdrTeamReviewWithheldFiguresQualified) {
+		if !slices.Contains(out.WithheldFigures, reportsapi.SdrTeamReviewWithheldFiguresQualified) {
 			member.Qualified = &figures.qualified
 			if readEvents {
 				q := qualified.owners[ids.UUID(member.Id)]
 				member.QualifiedEvents = &q.qualified
 			}
 		}
-		if !slices.Contains(out.WithheldFigures, crmcontracts.SdrTeamReviewWithheldFiguresUnanswered) {
+		if !slices.Contains(out.WithheldFigures, reportsapi.SdrTeamReviewWithheldFiguresUnanswered) {
 			member.Unanswered = &figures.unanswered
 		}
 		if value, ok := targets[ids.UUID(member.Id)]; ok {
-			member.Target = &crmcontracts.SdrTeamMemberTarget{Value: value, Actual: figures.monthQualified}
+			member.Target = &reportsapi.SdrTeamMemberTarget{Value: value, Actual: figures.monthQualified}
 		}
 		if value, ok := eventTargets[ids.UUID(member.Id)]; ok && readEvents {
 			q := qualified.owners[ids.UUID(member.Id)]
-			member.EventTarget = &crmcontracts.SdrTeamMemberTarget{Value: value, Actual: q.monthQualified}
+			member.EventTarget = &reportsapi.SdrTeamMemberTarget{Value: value, Actual: q.monthQualified}
 		}
 	}
 	return nil
@@ -209,12 +210,12 @@ func (f sdrTeamMemberFigures) apply(ctx context.Context, tx pgx.Tx, out *crmcont
 // readTargets reads the members' monthly targets for qualified leads, in
 // qualification mode only, held against the month an evaluation with a
 // monthly target basis reads.
-func (f sdrTeamMemberFigures) readTargets(ctx context.Context, tx pgx.Tx, out *crmcontracts.SdrTeamReview, window sdrTeamWindow, seats []ids.UUID) (*sdrTeamWindow, map[ids.UUID]int64, error) {
-	if f.workflow != crmcontracts.SdrTeamReviewWorkflowQualification || f.targets == nil ||
-		slices.Contains(out.WithheldFigures, crmcontracts.SdrTeamReviewWithheldFiguresTargets) {
+func (f sdrTeamMemberFigures) readTargets(ctx context.Context, tx pgx.Tx, out *reportsapi.SdrTeamReview, window sdrTeamWindow, seats []ids.UUID) (*sdrTeamWindow, map[ids.UUID]int64, error) {
+	if f.workflow != reportsapi.SdrTeamReviewWorkflowQualification || f.targets == nil ||
+		slices.Contains(out.WithheldFigures, reportsapi.SdrTeamReviewWithheldFiguresTargets) {
 		return nil, nil, nil
 	}
-	target, err := reporting.TargetWindow(crmcontracts.ReportingWindow{StartAt: window.from, EndAt: window.to}, "month", f.calendar)
+	target, err := reporting.TargetWindow(commonapi.ReportingWindow{StartAt: window.from, EndAt: window.to}, "month", f.calendar)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -222,7 +223,7 @@ func (f sdrTeamMemberFigures) readTargets(ctx context.Context, tx pgx.Tx, out *c
 	if err != nil || !readable {
 		return nil, nil, err
 	}
-	out.MemberTargets = &crmcontracts.SdrTeamMemberTargets{Metric: crmcontracts.SdrTeamMemberTargetsMetricLeadsPromoted, Window: target}
+	out.MemberTargets = &reportsapi.SdrTeamMemberTargets{Metric: reportsapi.SdrTeamMemberTargetsMetricLeadsPromoted, Window: target}
 	month := sdrTeamWindow{from: target.StartAt, to: target.EndAt}
 	if out.AsOf.Before(month.to) {
 		month.to = out.AsOf
@@ -230,7 +231,7 @@ func (f sdrTeamMemberFigures) readTargets(ctx context.Context, tx pgx.Tx, out *c
 	return &month, targets, nil
 }
 
-func (f sdrTeamMemberFigures) readEventTargets(ctx context.Context, tx pgx.Tx, out *crmcontracts.SdrTeamReview, month *sdrTeamWindow, seats []ids.UUID) (map[ids.UUID]int64, error) {
+func (f sdrTeamMemberFigures) readEventTargets(ctx context.Context, tx pgx.Tx, out *reportsapi.SdrTeamReview, month *sdrTeamWindow, seats []ids.UUID) (map[ids.UUID]int64, error) {
 	if month == nil || f.targets == nil || out.MemberTargets == nil {
 		return map[ids.UUID]int64{}, nil
 	}
@@ -239,6 +240,6 @@ func (f sdrTeamMemberFigures) readEventTargets(ctx context.Context, tx pgx.Tx, o
 	if err != nil || !readable {
 		return nil, err
 	}
-	out.MemberEventTargets = &crmcontracts.SdrTeamMemberTargets{Metric: reportingLeadsQualified, Window: window}
+	out.MemberEventTargets = &reportsapi.SdrTeamMemberTargets{Metric: reportingLeadsQualified, Window: window}
 	return targets, nil
 }

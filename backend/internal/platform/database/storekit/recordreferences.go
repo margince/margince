@@ -10,14 +10,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	linksapi "github.com/margince/margince/backend/internal/contracts/links"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ReadRecordReferences collects an already-authorized identity query inside the caller's bound transaction.
 // An empty statement follows the caller's object-grant check without opening a transaction.
-func ReadRecordReferences(ctx context.Context, store TxRunner, statement string, args ...any) ([]crmcontracts.RecordReference, error) {
-	references := []crmcontracts.RecordReference{}
+func ReadRecordReferences(ctx context.Context, store TxRunner, statement string, args ...any) ([]linksapi.RecordReference, error) {
+	references := []linksapi.RecordReference{}
 	if statement == "" {
 		return references, nil
 	}
@@ -26,8 +26,8 @@ func ReadRecordReferences(ctx context.Context, store TxRunner, statement string,
 		if err != nil {
 			return err
 		}
-		references, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.RecordReference, error) {
-			var reference crmcontracts.RecordReference
+		references, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (linksapi.RecordReference, error) {
+			var reference linksapi.RecordReference
 			var id ids.UUID
 			err := row.Scan(&id, &reference.Name, &reference.Archived)
 			reference.Id = openapi_types.UUID(id)

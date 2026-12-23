@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,12 +62,12 @@ var roomSortFields = map[string]storekit.SortField{
 }
 
 // ListRooms pages the Deal Rooms whose deals the caller can see.
-func (s *Store) ListRooms(ctx context.Context, in ListRoomsInput) ([]crmcontracts.DealRoom, storekit.Page, error) {
+func (s *Store) ListRooms(ctx context.Context, in ListRoomsInput) ([]dealsapi.DealRoom, storekit.Page, error) {
 	if err := requireRoomRead(ctx); err != nil {
 		return nil, storekit.Page{}, err
 	}
 	var (
-		out  []crmcontracts.DealRoom
+		out  []dealsapi.DealRoom
 		page storekit.Page
 	)
 	err := s.tx(ctx, func(tx pgx.Tx) error {
@@ -83,7 +84,7 @@ func (s *Store) ListRooms(ctx context.Context, in ListRoomsInput) ([]crmcontract
 	return out, page, err
 }
 
-func roomPage(ctx context.Context, tx pgx.Tx, in ListRoomsInput) ([]crmcontracts.DealRoom, storekit.Page, error) {
+func roomPage(ctx context.Context, tx pgx.Tx, in ListRoomsInput) ([]dealsapi.DealRoom, storekit.Page, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	// The sort FIRST: it may bind parameters of its own and the cursor clause
@@ -133,7 +134,7 @@ func roomPage(ctx context.Context, tx pgx.Tx, in ListRoomsInput) ([]crmcontracts
 	}
 	defer rows.Close()
 
-	out := make([]crmcontracts.DealRoom, 0, size)
+	out := make([]dealsapi.DealRoom, 0, size)
 	var cursorKeys []*string
 	for rows.Next() {
 		room, key, err := scanRoomPage(rows, sorted)
@@ -162,7 +163,7 @@ func roomPage(ctx context.Context, tx pgx.Tx, in ListRoomsInput) ([]crmcontracts
 
 // scanRoomPage scans one row of a sorted page: the published columns, and the
 // sort's cursor key where the sort appends one.
-func scanRoomPage(row pgx.Rows, sorted *storekit.ListSort) (crmcontracts.DealRoom, *string, error) {
+func scanRoomPage(row pgx.Rows, sorted *storekit.ListSort) (dealsapi.DealRoom, *string, error) {
 	var key *string
 	var dest []any
 	if sorted.CursorKeySuffix() != "" {
@@ -174,14 +175,14 @@ func scanRoomPage(row pgx.Rows, sorted *storekit.ListSort) (crmcontracts.DealRoo
 
 // ArchiveRoom ends the room. Buyer access goes with it; the releases stay, so
 // what a buyer was shown remains answerable after the room itself is gone.
-func (s *Store) ArchiveRoom(ctx context.Context, id ids.DealRoomID, ifVersion *int64) (crmcontracts.DealRoom, error) {
+func (s *Store) ArchiveRoom(ctx context.Context, id ids.DealRoomID, ifVersion *int64) (dealsapi.DealRoom, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionDelete); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
-	var out crmcontracts.DealRoom
+	var out dealsapi.DealRoom
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if _, err := storekit.LockRow(ctx, tx, roomObject, id.UUID, storekit.IncludeArchived); err != nil {
 			return err
@@ -210,7 +211,7 @@ func (s *Store) ArchiveRoom(ctx context.Context, id ids.DealRoomID, ifVersion *i
 	return out, err
 }
 
-func archiveRoomTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, ifVersion *int64) error {
+func archiveRoomTx(ctx context.Context, tx pgx.Tx, room dealsapi.DealRoom, ifVersion *int64) error {
 	id := ids.UUID(room.Id)
 	p := storekit.NewPatch()
 	// state and archived_at move together: the schema's CHECK requires them to
@@ -235,7 +236,7 @@ func archiveRoomTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, i
 	if err != nil {
 		return fmt.Errorf("audit deal room archive: %w", err)
 	}
-	archived := crmcontracts.PublicEventDealRoomArchived{DealId: room.DealId}
+	archived := eventsapi.PublicEventDealRoomArchived{DealId: room.DealId}
 	if err := storekit.EmitEvent(ctx, tx, auditID, id, archived); err != nil {
 		return fmt.Errorf("emit deal_room.archived: %w", err)
 	}

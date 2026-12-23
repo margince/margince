@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,7 +49,7 @@ func pickMainContact(seats []DealStakeholder) DealStakeholder {
 // shows and how many more the reader may see. It reads the committee through
 // StakeholderSeats, so a contact the reader may not see is neither named nor
 // counted. A reader without the contact or relationship grant gets no field.
-func attachMainContact(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal) error {
+func attachMainContact(ctx context.Context, tx pgx.Tx, deals []commonapi.Deal) error {
 	if len(deals) == 0 {
 		return nil
 	}
@@ -86,7 +86,7 @@ func attachMainContact(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal
 		if !found {
 			continue
 		}
-		deals[i].MainContact = &crmcontracts.DealMainContact{
+		deals[i].MainContact = &commonapi.DealMainContact{
 			ContactId: openapi_types.UUID(main.ContactID),
 			Name:      names[main.ContactID],
 			Role:      wireSeatRole(main.Role),

@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -24,22 +24,22 @@ import (
 // the row it decides on, and refuses what the edit may not do to it.
 func readCompanyToEdit(
 	ctx context.Context, tx pgx.Tx, id ids.CompanyID, in UpdateCompanyInput, active []fieldcatalog.Column,
-) (crmcontracts.Company, error) {
+) (companiesapi.Company, error) {
 	if err := auth.EnsureChangeable(auth.ContentEdit(ctx, in.OwnerID != nil, in.Clear), tx, "company", id.UUID); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := lockCompanyNameWritesForEdit(ctx, tx, in); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	current, err := readCompanyRow(ctx, tx, id, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("read company before update: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("read company before update: %w", err)
 	}
 	if err := refuseUnreadableCompany(current, in); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := checkCompanyEditText(ctx, current, in); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	return current, auth.EnsureOwnerHandOn(ctx, tx, (*ids.UUID)(current.OwnerId), in.OwnerID)
 }
