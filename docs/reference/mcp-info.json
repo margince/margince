@@ -20541,6 +20541,12 @@
                 "maxItems": 20,
                 "type": "array"
               },
+              "claim_team_id": {
+                "description": "The team that claims this form's new leads. Refused beside an owner_id.",
+                "format": "uuid",
+                "type": "string",
+                "x-names-record": false
+              },
               "consent_policy_version": {
                 "maxLength": 200,
                 "type": "string"
@@ -22278,6 +22284,12 @@
                 },
                 "maxItems": 20,
                 "type": "array"
+              },
+              "claim_team_id": {
+                "description": "The team that claims this form's new leads. Refused beside an owner_id; send owner_id null in the same request to move from one to the other.",
+                "format": "uuid",
+                "type": "string",
+                "x-names-record": false
               },
               "consent_policy_version": {
                 "maxLength": 200,
