@@ -356,10 +356,6 @@ function useAskTheRegister(companyId: string, answeredAt: string | null) {
       const { error, response } = await api.POST("/companies/{id}/vat-check", {
         params: { path: { id: asked.companyId } },
       });
-      // `response.ok` as well as `error`, and the second is what catches a
-      // failure here: this endpoint answers 202 with NO BODY, so a bodiless
-      // non-2xx leaves openapi-fetch nothing to parse and `error` comes back
-      // falsy. Checked alone it would report a refused request as asked.
       if (error || !response.ok) {
         throwProblem(error);
       }

@@ -18,6 +18,9 @@ import {
   problemDetails,
   problemFieldErrors,
   problemRequestId,
+  readableField,
+  saysWhy,
+  statusWithoutBody,
 } from "./problembody";
 import {
   archivedRecordCopy,
@@ -109,10 +112,6 @@ function fieldCopyKey(problem: unknown): MessageKey | undefined {
   return undefined;
 }
 
-function readableField(value: unknown): string | null {
-  return typeof value === "string" && value.trim() !== "" ? value : null;
-}
-
 export function problemMessage(
   problem: unknown,
   t?: (key: MessageKey) => string,
@@ -134,15 +133,19 @@ export class ProblemError extends Error {
   readonly problem: unknown;
   /** The response's own status, for a body that states none, as a proxy's does. */
   readonly httpStatus: number | undefined;
+  /** The surface's own words, for a body that has none. */
+  readonly sentence: string | undefined;
   constructor(
     problem: unknown,
     t?: (key: MessageKey) => string,
     httpStatus?: number,
+    sentence?: string,
   ) {
-    super(problemMessage(problem, t));
+    super(sentence ?? problemMessage(problem, t));
     this.name = "ProblemError";
     this.problem = problem;
     this.httpStatus = httpStatus;
+    this.sentence = sentence;
   }
 }
 
@@ -151,6 +154,21 @@ export function throwProblem(
   t?: (key: MessageKey) => string,
 ): never {
   throw new ProblemError(problem, t);
+}
+
+// throwProblem for a surface with a sentence of its own, already in the reader's
+// language. It stands in for a body that does not say why.
+export function throwProblemOr(
+  problem: unknown,
+  sentence: string,
+  httpStatus: number,
+): never {
+  throw new ProblemError(
+    problem,
+    undefined,
+    httpStatus,
+    saysWhy(problem) ? undefined : sentence,
+  );
 }
 
 // The data arm of an API call's result: the arm whose error is absent.
@@ -227,9 +245,7 @@ const NO_ANSWER_ERRORS = [
 // may have stopped waiting, or the connection may have dropped in flight.
 export function writeMayHaveLanded(error: unknown): boolean {
   if (error instanceof ConnectivityError) return !error.unsent;
-  if (error instanceof ProblemError) {
-    return (problemStatus(error) || (error.httpStatus ?? 0)) >= 500;
-  }
+  if (error instanceof ProblemError) return problemStatus(error) >= 500;
   return NO_ANSWER_ERRORS.some((kind) => error instanceof kind);
 }
 
@@ -274,7 +290,8 @@ export function problemMessageOf(
     error instanceof ProblemError
       ? problemDetail(error.problem, t, { labels })
       : null;
-  const message = detail ?? fallback ?? t("common.errorNoCause");
+  const sentence = error instanceof ProblemError ? error.sentence : undefined;
+  const message = detail ?? sentence ?? fallback ?? t("common.errorNoCause");
   const reference = problemReferenceOf(error, t);
   return reference ? `${message} ${reference}` : message;
 }
@@ -454,24 +471,13 @@ export function accessRefused(err: unknown): boolean {
   return status === 401 || status === 403;
 }
 
-// The HTTP status out of a thrown RFC-7807 body, or 0 when the failure carried
-// none (a dropped connection throws no problem document at all).
+// The HTTP status of a thrown problem, or 0 when the server gave none. The
+// response's own status stands in only for a 5xx (`statusWithoutBody`).
 export function problemStatus(err: unknown): number {
-  // `typeof null === "object"`, so the null check is needed. Without it, a
-  // ProblemError with a null body throws here and turns a handled error into
-  // an unhandled one.
-  if (
-    !(err instanceof ProblemError) ||
-    typeof err.problem !== "object" ||
-    err.problem === null
-  ) {
-    return 0;
-  }
-  if (!("status" in err.problem)) {
-    return 0;
-  }
-  const { status } = err.problem;
-  return typeof status === "number" ? status : 0;
+  if (!(err instanceof ProblemError)) return 0;
+  const stated = isRecord(err.problem) ? err.problem.status : undefined;
+  if (typeof stated === "number") return stated;
+  return statusWithoutBody(err.httpStatus ?? 0) ?? 0;
 }
 
 /**
@@ -479,17 +485,6 @@ export function problemStatus(err: unknown): number {
  * a rate limit. A network failure, a 5xx, 408 or 429 may pass when sent again.
  */
 export function refusedForGood(error: unknown): boolean {
-  if (!(error instanceof ProblemError)) return false;
-  const { problem } = error;
-  const status =
-    typeof problem === "object" && problem !== null && "status" in problem
-      ? problem.status
-      : undefined;
-  return (
-    typeof status === "number" &&
-    status >= 400 &&
-    status < 500 &&
-    status !== 408 &&
-    status !== 429
-  );
+  const status = problemStatus(error);
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
 }

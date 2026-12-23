@@ -8,7 +8,7 @@ import type { ProjectScope } from "../../design-system/projectpicker";
 import type { useT } from "../../i18n";
 import type { Locale } from "../../i18n/locale";
 import { characterCount } from "../../lib/charactercount";
-import { throwProblem } from "../../lib/problem";
+import { throwProblemOr } from "../../lib/problem";
 import type { RewriteVerb } from "../../lib/rewrites";
 import type { DealRoute } from "./composedealrecipient";
 import type { RelinkKind } from "./composerelink";
@@ -165,8 +165,7 @@ function isDrafted(data: DraftedPayload | undefined): data is DraftedPayload {
 }
 
 // What a draft route makes of its answer. A 501 says the stack has no model
-// lane. Success needs a 2xx with a body, because openapi-fetch reports a falsy
-// `error` for a bodiless gateway 5xx.
+// lane. Success needs a 2xx with a draft in it.
 function draftAnswer(
   response: Response,
   error: unknown,
@@ -178,7 +177,7 @@ function draftAnswer(
     return { available: false as const, reason: "no_model" as const };
   }
   if (!response.ok || !isDrafted(data)) {
-    throwProblem(error || { title: t("compose.actionFailed") });
+    throwProblemOr(error, t("compose.actionFailed"), response.status);
   }
   return {
     available: true as const,

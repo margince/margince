@@ -555,11 +555,9 @@ describe("ComposeWindow draft binding", () => {
 
   it("keeps the draft when a bodiless gateway failure refuses the rejection", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    // openapi-fetch reports a falsy `error` and no `data` for a bodiless
-    // non-2xx. So a rejection that never reached the server looks like one that
-    // succeeded. Clearing the composer on it would tell the rep their verdict
-    // was recorded while the signal is still open. The next send would then be
-    // classified against a draft the rep believes they discarded.
+    // Clearing the composer here would tell the rep their verdict was recorded
+    // while the signal is still open. The next send would then be classified
+    // against a draft the rep believes they discarded.
     const sent = stubRoutes({
       "GET /voice-profiles": () => jsonResponse(PROVISIONAL_VOICE_PROFILE),
       "POST /activities/act-1/draft-email": () =>
