@@ -26,7 +26,7 @@ func quietPriority(entry homeLeadEntry) int {
 	}
 	// An unanswered review must not put a recent booking behind a title alone.
 	l := entry.lead
-	if l.HasEngagement && l.Score > 0 && !outsideSales(d.LeadIntent) && colleagueLeadRank(d) == 0 {
+	if entry.engaged && !outsideSales(d.LeadIntent) && colleagueLeadRank(d) == 0 {
 		if l.VerifiedBuyer() {
 			return 0
 		}

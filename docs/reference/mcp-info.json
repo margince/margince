@@ -19352,10 +19352,32 @@
                     "format": "date-time",
                     "type": "string"
                   },
+                  "configuration": {
+                    "additionalProperties": false,
+                    "description": "The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review.",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "version"
+                    ],
+                    "type": "object"
+                  },
                   "counts": {
                     "additionalProperties": false,
                     "properties": {
                       "archive": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "correct": {
+                        "description": "Deals whose close date or win probability the review would write.",
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -19405,6 +19427,42 @@
                     "minLength": 64,
                     "type": "string"
                   },
+                  "estimate": {
+                    "additionalProperties": false,
+                    "description": "What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.",
+                    "properties": {
+                      "activities": {
+                        "description": "The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model.",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "currency": {
+                        "description": "ISO-4217; \"USD\" in v1.",
+                        "type": "string"
+                      },
+                      "estimate_quality": {
+                        "description": "observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor.",
+                        "enum": [
+                          "observed",
+                          "heuristic"
+                        ],
+                        "type": "string",
+                        "x-extensible-enum": true
+                      },
+                      "estimated_ai_tokens": {
+                        "description": "The estimator's input-anchored token figure for the model calls; absent on estimator fault.",
+                        "type": "integer"
+                      },
+                      "estimated_cost_minor": {
+                        "description": "USD minor units, priced like the history import estimate; absent when no rate applies.",
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "activities"
+                    ],
+                    "type": "object"
+                  },
                   "limit": {
                     "maximum": 1000,
                     "minimum": 0,
@@ -19436,10 +19494,15 @@
                             "reclassify_message",
                             "human_review",
                             "leave_current",
-                            "revalidate_settlement"
+                            "revalidate_settlement",
+                            "apply_deal_corrections"
                           ],
                           "type": "string",
                           "x-extensible-enum": true
+                        },
+                        "after_label": {
+                          "description": "The attention label the review would store. Set only for source `label`.",
+                          "type": "string"
                         },
                         "after_reply": {
                           "description": "The reply result the review would store. Set only for source `reply`.",
@@ -19453,6 +19516,10 @@
                           "type": "string",
                           "x-extensible-enum": true
                         },
+                        "before_label": {
+                          "description": "The attention label stored before review. Set only for source `label`.",
+                          "type": "string"
+                        },
                         "before_reply": {
                           "description": "The reply result stored before review. Set only for source `reply`.",
                           "type": "string"
@@ -19465,10 +19532,47 @@
                           "type": "string",
                           "x-extensible-enum": true
                         },
+                        "corrections": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "applies": {
+                                "description": "True when activation writes it; false when the review only shows it.",
+                                "type": "boolean"
+                              },
+                              "correction": {
+                                "enum": [
+                                  "deal_close_date",
+                                  "deal_probability",
+                                  "deal_amount",
+                                  "stage_move"
+                                ],
+                                "type": "string",
+                                "x-extensible-enum": true
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "correction",
+                              "value",
+                              "applies"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 4,
+                          "type": "array"
+                        },
                         "id": {
                           "format": "uuid",
                           "type": "string",
                           "x-names-record": "archiveActivity"
+                        },
+                        "plan": {
+                          "description": "The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`.",
+                          "maxLength": 16384,
+                          "type": "string"
                         },
                         "reason": {
                           "type": "string"
@@ -19485,6 +19589,8 @@
                             "suggestion",
                             "verdict",
                             "reply",
+                            "label",
+                            "deal",
                             "settlement"
                           ],
                           "type": "string",
@@ -29647,7 +29753,7 @@
             "additionalProperties": false,
             "properties": {
               "activity_ids": {
-                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.",
+                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply`, `label` and `deal`.",
                 "items": {
                   "format": "uuid",
                   "type": "string"
@@ -29661,20 +29767,31 @@
                 "format": "uuid",
                 "type": "string"
               },
+              "estimate_only": {
+                "default": false,
+                "description": "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`.",
+                "type": "boolean"
+              },
               "limit": {
                 "maximum": 1000,
                 "minimum": 1,
                 "type": "integer"
               },
               "occurred_from": {
-                "description": "Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.",
+                "description": "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`.",
                 "format": "date-time",
                 "type": "string"
               },
               "occurred_to": {
-                "description": "Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.",
+                "description": "Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds.",
                 "format": "date-time",
                 "type": "string"
+              },
+              "reader_id": {
+                "description": "Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`.",
+                "format": "uuid",
+                "type": "string",
+                "x-names-record": false
               },
               "source": {
                 "default": "task",
@@ -29684,6 +29801,8 @@
                   "suggestion",
                   "verdict",
                   "reply",
+                  "label",
+                  "deal",
                   "settlement"
                 ],
                 "type": "string"

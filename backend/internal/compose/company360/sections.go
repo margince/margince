@@ -176,7 +176,7 @@ func hiddenNextStepsExist(ctx context.Context, tx pgx.Tx, companyID ids.CompanyI
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
-	activityScope, err := auth.ActivityContentClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityContentClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return false, err
 	}
@@ -210,7 +210,7 @@ func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now 
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
-	activityScope, err := auth.ActivityContentClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityContentClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return nil, crmcontracts.PageInfo{}, nil, nil, err
 	}

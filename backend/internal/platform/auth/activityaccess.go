@@ -132,32 +132,35 @@ func activitySubset(ctx context.Context, tx pgx.Tx, rowIDs []ids.UUID, live bool
 	return out, nil
 }
 
-// candidateIDs keeps large sets in Postgres, where EXISTS can stop early
-// and an aggregate need not send a whole history over the wire.
-func candidateIDs(ctx context.Context, tx pgx.Tx, query string, args []any) ([]ids.UUID, bool, error) {
+// BoundedActivityIDs returns nil when the gate must stay in SQL.
+// An empty slice means the candidate query found nothing.
+func BoundedActivityIDs(ctx context.Context, tx pgx.Tx, query string, args []any) ([]ids.UUID, error) {
 	const batch = 512
 	if !snapshotreads.Active(ctx, tx) {
-		return nil, false, nil
+		return nil, nil
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf("SELECT * FROM (%s) candidates LIMIT %d", query, batch+1), args...)
 	if err != nil {
-		return nil, false, fmt.Errorf("read activity candidates: %w", err)
+		return nil, fmt.Errorf("read activity candidates: %w", err)
 	}
 	candidates, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 	if err != nil {
-		return nil, false, fmt.Errorf("scan activity candidates: %w", err)
+		return nil, fmt.Errorf("scan activity candidates: %w", err)
 	}
-	return candidates, len(candidates) <= batch, nil
+	if len(candidates) > batch {
+		return nil, nil
+	}
+	return candidates, nil
 }
 
 // ActivityContentAmong gates a projection whose candidate query returns activity ids.
 // A larger set or a transaction without a snapshot keeps the check in the projection.
 func ActivityContentAmong(ctx context.Context, tx pgx.Tx, alias, query string, args []any, arg func(any) int) (string, error) {
-	candidates, complete, err := candidateIDs(ctx, tx, query, args)
+	candidates, err := BoundedActivityIDs(ctx, tx, query, args)
 	if err != nil {
 		return "", err
 	}
-	if !complete {
+	if candidates == nil {
 		return ActivityContentClause(ctx, alias, arg)
 	}
 	return ActivityContentForIDs(ctx, tx, alias, candidates, arg)
@@ -186,11 +189,11 @@ func permittedContent(ctx context.Context, tx pgx.Tx, candidates []ids.UUID) ([]
 // ContentReadableInSnapshot returns the same id set as ContentReadableActivitiesSQL.
 // The candidate CTE belongs to both the standalone read and its consumer.
 func ContentReadableInSnapshot(ctx context.Context, tx pgx.Tx, with, need string, args []any, arg func(any) int) (string, error) {
-	candidates, complete, err := candidateIDs(ctx, tx, with+" "+need, args)
+	candidates, err := BoundedActivityIDs(ctx, tx, with+" "+need, args)
 	if err != nil {
 		return "", err
 	}
-	if !complete {
+	if candidates == nil {
 		return ContentReadableActivitiesSQL(ctx, need, arg)
 	}
 	allowed, err := permittedContent(ctx, tx, candidates)
@@ -202,11 +205,11 @@ func ContentReadableInSnapshot(ctx context.Context, tx pgx.Tx, with, need string
 
 // CountReadableActivities counts a query's distinct activity ids, with archive policy in the query.
 func CountReadableActivities(ctx context.Context, tx pgx.Tx, query string, args []any) (int, error) {
-	candidates, complete, err := candidateIDs(ctx, tx, query, args)
+	candidates, err := BoundedActivityIDs(ctx, tx, query, args)
 	if err != nil {
 		return 0, err
 	}
-	if complete {
+	if candidates != nil {
 		allowed, err := ActivityContentSubset(ctx, tx, candidates, false)
 		return len(allowed), err
 	}

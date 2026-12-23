@@ -5,7 +5,7 @@
 **Home** has two views, **Today** and [**Weekly**](your-week.md). For overdue invoices, see [Customer payments](customer-payments.md). Home can suggest what to do first and explain why, with your other priorities beside it. You can open an offer you sent and check the original message before you follow up, even without a deal.
 
 - **Prepare my priorities on Home** starts on for eligible members unless you turn it off in **Settings** under **Account**, **Review access**. The reviewer can read visible work and messages but cannot edit records or send mail. Margince checks overnight in your time zone and up to 8 times during working hours, at least an hour apart. Choose **Refresh AI review**, the refresh mark beside **Prepared at**, to update the review without hiding advice you can still read.
-- When an email goes from participants only to the whole workspace, your advice stays in place. Home checks for new work at the next review. If you lose access to a source, Home can hide the advice and check your access even outside working hours.
+- Home keeps the last review and its time when the app archives mail the review did not use. Home checks for new work at the next review. If your access changes, Home checks which actions you can still see. You may see their order without the original words. Those words can mention work you can no longer see. Check the activity before you act.
 - You share 3 extra attempts a day with automatic retries, at least 10 minutes apart. The last one is yours alone. Outside working hours, Home can use the next available hourly check to bring back a missing review. You can also request that check after the extra attempts run out. This uses one of today’s checks.
 - If records change during a review and Home has no advice it can show, it can try again after 10 minutes. Home can use one extra check for this in 24 hours. **Next slot from** shows the earliest time the limit allows.
 - The **Worklist** puts buyers to answer, tasks due, promises made, deals at risk and items to check in order. On **Home**, the tabs at the top go to **Deals**, **Leads** and **Meetings**. **Open Worklist** opens the first item. Press a task to see its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
@@ -81,7 +81,7 @@ A follow-up, future meeting, deal risk or system problem can offer **Done** to c
 
 A deal suggestion opens on why it is there, such as a close date within 2 weeks. It offers its next action, or **Open deal**, plus **Mark handled**. On the open card, **Mark handled**, **Snooze** and **Dismiss** are under **More actions**. Marking it handled clears the suggestion; it does not change the deal.
 
-To clear several rows, press **Select** and tick them. **Complete** finishes ticked tasks and promises; **Take off my list** clears the rest. One **Undo** brings them all back. **Cancel** ends the choice and puts you back on **Select**.
+To clear several rows, press **Select** and tick them. **Complete** finishes ticked tasks and promises; **Take off my list** clears the rest. One **Undo** brings them all back. **Cancel** or Esc ends the choice and puts you back on **Select**.
 
 **Done** and **Not mine** clear your own list only. **Not mine** shows only on a row someone else owns, or nobody owns. **Not a customer** removes the whole thread for everyone, and does not run out. Also called: dismiss, delete from worklist, hide, not relevant, mark as done, handled.
 
@@ -212,16 +212,16 @@ A deal that changed again reads "Replaced by a later change". To make Margince a
 
 ### What happens to a promise from a call or an email?
 A promise Margince reads in a call or meeting transcript or an email becomes something to watch or a task, by who made it.
-- A promise the customer made goes on their contact to watch, and never becomes a task. The deal's
-  **Overview** lists open ones under **Customer commitments**, with **Open message**. **Dismiss**
-  removes a wrong reading, if you may change the contact. Past its due day a promise asks **Overdue:
-  did it happen?** (**Done**, **No longer true**). Another total price shows **Differs from the deal value**.
+- A promise the customer made goes on their contact to watch. The deal's **Overview** lists open ones under
+  **Customer commitments**, with **Open message**. **Dismiss** removes a wrong reading, if you may change the contact.
+  Past its due day a promise asks **Overdue: did it happen?** (**Done**, **No longer true**). Another total price shows **Differs from the deal value**.
+- Whoever owns that conversation or logged that meeting is offered a task to follow it up, due the day after the promised day. Once accepted, it is done when the customer's promise is marked done or dismissed. Marking the follow-up **Done** leaves their promise open. Once you write to the customer on the thread, it asks **This may be done**.
 - A promise a named colleague made becomes their task. When Margince reads it clearly, it writes the task at once. If not, the colleague gets an **Add commitment task** proposal.
 - A promise nobody can be given stays on the contact with nobody asked. Press **I’ll take this** to make it your task. The contact then shows who took it and when.
 - A promise in private mail stays with the owner of that mail. Its task is visible to its holder alone.
 - In an email, only the words the sender wrote count, not text quoted from earlier mail.
 - The task has a due date only when the conversation named a day. If not, it waits in today's list with **No due date**.
-- Marking the task **Done** marks the promise kept, and the other way round. Opening the task again leaves the promise kept.
+- Marking a colleague's promise task **Done** marks the promise kept, and the other way round. Opening the task again leaves the promise kept.
 - A task you archived, a proposal you refused and a customer promise you dismissed do not come back when Margince reads the conversation again.
 
 When Margince reads old mail, it checks newer messages before it creates work. Work already done and offers to help create no new task. Neither does work that depends on something which has not happened yet. A request alone does not mean someone agreed to do it. **Commitment review** on the source shows why no task was made. Words such as "next week" set no due day; "this week" sets the last day the promiser works that week.

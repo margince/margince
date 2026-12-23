@@ -58,6 +58,8 @@ type Envelope struct {
 	BookingLink string `json:"booking_link,omitempty"`
 	// zone says which date is today for a date-only activity. Not sent to a model.
 	zone *time.Location
+	// titles stand before the recipient's name in a formal greeting. Not sent to a model.
+	titles string
 }
 
 // IdentityMaxRunes bounds the sender's name and address in the prompt.
@@ -154,6 +156,12 @@ func (e Envelope) Zone() *time.Location {
 	return e.zone
 }
 
+// WithTitles is the envelope with the titles of the recipient's name.
+func (e Envelope) WithTitles(titles string) Envelope {
+	e.titles = titles
+	return e
+}
+
 // Formal says whether this draft opens formally: the rep's stored register in
 // any language, else the Sie a German thread reads as.
 func (e Envelope) Formal() bool {
@@ -164,8 +172,8 @@ func (e Envelope) Formal() bool {
 }
 
 // Greeting uses the stored salutation for formal English and German mail.
-// An unset or neutral choice keeps the full name. Names are folded to one
-// line so they cannot open a paragraph of their own.
+// An unset or neutral choice keeps the full name and its titles. Names are
+// folded to one line so they cannot open a paragraph of their own.
 func (e Envelope) Greeting(firstName, lastName string) string {
 	if e.LearnedGreeting != "" {
 		return e.LearnedGreeting
@@ -188,6 +196,11 @@ func (e Envelope) Greeting(firstName, lastName string) string {
 				return "Dear Ms " + lastName + ","
 			}
 		}
+		firstName = e.titles + " " + firstName
+	}
+	if e.Formal() && lastName == "" && e.titles != "" && NameLine(firstName) != "" {
+		// A name that could not be split keeps its titles before the whole of it.
+		firstName, lastName = e.titles, firstName
 	}
 	return OpeningLine(e.Lang(), e.Band(), e.Formal(), firstName, lastName)
 }

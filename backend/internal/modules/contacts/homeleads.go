@@ -70,6 +70,10 @@ type HomeLead struct {
 	LastInboundPrecision *crmcontracts.OccurredPrecision
 	InboundIDs           []ids.UUID
 	LastOutboundAt       *time.Time
+	// LastMeetingAt is the newest meeting, held or booked, that proves engagement.
+	LastMeetingAt *time.Time
+	// BuyerConfirmed outlives a masked override reason, which blanks ScoreReason.
+	BuyerConfirmed bool
 	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
 	NextTaskID        *ids.UUID
 	NextTaskSubject   *string
@@ -90,7 +94,21 @@ func (l HomeLead) Historical(now time.Time) bool {
 // RecentEnquiry uses the buyer's message date. Import time, copies and a
 // seller's own mail say nothing about whether the buyer has been in touch.
 func (l HomeLead) RecentEnquiry(now time.Time) bool {
-	return l.LastInboundAt != nil && !l.LastInboundAt.Before(now.Add(-dormantAge))
+	return withinDormantAge(l.LastInboundAt, now)
+}
+
+// CurrentEngagement limits how long a message or meeting can raise a quiet lead.
+// A date the reader may not see raises nothing, so the order cannot reveal it.
+// Buyer evidence a rep confirmed stands until the rep clears it.
+func (l HomeLead) CurrentEngagement(now time.Time) bool {
+	if !l.HasEngagement || l.Score <= 0 {
+		return false
+	}
+	return l.BuyerConfirmed || l.RecentEnquiry(now) || withinDormantAge(l.LastMeetingAt, now)
+}
+
+func withinDormantAge(at *time.Time, now time.Time) bool {
+	return at != nil && !at.Before(now.Add(-dormantAge))
 }
 
 // HomeLeadsTx lists the leads Home shows the reader, under the reader's own
@@ -217,9 +235,9 @@ var homeLeadWithheld = map[string]func(*HomeLead){
 	maskScore: func(l *HomeLead) {
 		l.Score, l.ScoreReason, l.ScoreOverrideReason = 0, nil, nil
 		l.ScoreHidden = new(true)
-		l.HasEngagement = false
+		l.HasEngagement, l.BuyerConfirmed = false, false
 	},
-	"score_reason": func(l *HomeLead) { l.ScoreReason = nil; l.HasEngagement = false },
+	"score_reason": func(l *HomeLead) { l.ScoreReason = nil; l.HasEngagement, l.BuyerConfirmed = false, false },
 	leadScoreOverrideReasonField: func(l *HomeLead) {
 		if l.ScoreOverrideReason != nil {
 			l.ScoreReason, l.ScoreOverrideReason = nil, nil
@@ -250,11 +268,14 @@ type homeLeadPool struct {
 	onTeam, scope string
 }
 
+// OpenHomeLeadSQL keeps the queue and dated priorities on the same set of live prospects.
+const OpenHomeLeadSQL = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged') AND colleague_test_at IS NULL`
+
 // where is the open lead the reader owns. It is also the unassigned lead whose
 // reply is overdue, when the reader is on the SDR team and may take it. That arm
 // keeps the oldest homeLeadRows deadlines among the leads the reader may see.
 func (p homeLeadPool) where(arg func(any) int) string {
-	const open = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged') AND colleague_test_at IS NULL`
+	const open = OpenHomeLeadSQL
 	pool := "FALSE"
 	if p.policy.enabled && p.mayTake {
 		start := "COALESCE(routed_at, created_at)"
@@ -281,9 +302,10 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 		page.Folded += folded
 		page.Dormant += dormant
 	}
+	l.BuyerConfirmed = l.ScoreReason != nil && isBuyerFactor(*l.ScoreReason)
 	l.AssessmentStatus = string(assessment.status(l.CreatedAt, now))
 	l.LastInboundAt, l.LastOutboundAt = assessment.inbound, assessment.outbound
-	l.UpcomingMeeting = assessment.upcoming
+	l.UpcomingMeeting, l.LastMeetingAt = assessment.upcoming, assessment.met
 	l.LastActivityAt, l.ActivityIDs = assessment.last, assessment.activityIDs
 	l.LastCaptureAt = assessment.capture
 	if at := assessment.sharedEmail; at != nil && assessment.last != nil && !at.Before(now.Add(-dormantAge)) && at.Equal(*assessment.last) {
@@ -326,8 +348,9 @@ func (page *LeadCardWindow) ReadTx(ctx context.Context, tx pgx.Tx, reader ids.UU
 }
 
 // Each unreviewed lead without links has no reply, task, meeting or last
-// activity. Within each quietPriority group only score, arrival and id break
-// ties. Keep a full window per group so merging with richer leads stays exact.
+// activity, so only confirmed buyer evidence can raise it. Within each
+// quietPriority group only score, arrival and id break ties. Keep a full
+// window per group so merging with richer leads stays exact.
 func (page *LeadCardWindow) rankedSQL(ctx context.Context, from string, arg func(any) int) string {
 	reviewed := fmt.Sprintf("$%d::text[]", arg(page.Reviewed))
 	shown := fmt.Sprintf("$%d::uuid[]", arg(page.ShownContacts))
@@ -337,8 +360,8 @@ func (page *LeadCardWindow) rankedSQL(ctx context.Context, from string, arg func
  CASE WHEN lead.id::text = ANY(` + reviewed + `) OR EXISTS (SELECT 1 FROM activity_link touched WHERE touched.lead_id = lead.id)
       THEN 'all'
       WHEN ` + dormantLeadSQL(ctx, arg) + ` THEN 'dormant'
-      WHEN evidence.engaged AND score>0 THEN CASE WHEN score_override_reason IS NULL AND starts_with(evidence.reason,'` + buyerFactorPrefix + `')
-          THEN 'buyer' ELSE 'engaged' END
+      WHEN evidence.engaged AND score>0 AND starts_with(evidence.reason,'` + buyerFactorPrefix + `')
+      THEN CASE WHEN score_override_reason IS NULL THEN 'buyer' ELSE 'engaged' END
       ELSE 'quiet' END AS lane
  FROM ` + from + `
  AND NOT EXISTS (SELECT 1 FROM contact_email ce WHERE ce.contact_id = ANY(` + shown + `) AND ce.archived_at IS NULL AND ce.email = lead.email)

@@ -546,6 +546,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zum Archivieren geprüfter Aufgaben brauchst du die Berechtigung, Aktivitäten zu archivieren.",
   "homeRepair.classificationPermission":
     "Zum Ändern von Nachrichtenergebnissen ist die Berechtigung zum Bearbeiten von Aktivitäten erforderlich.",
+  "homeRepair.reason.dealCorrectionsReady":
+    "Der Deal hat Änderungen, die die Prüfung schreiben kann.",
+  "homeRepair.reason.dealCurrent": "Das Ergebnis passt bereits zum Deal.",
+  "homeRepair.reason.dealSwitchedOff":
+    "Wer für diesen Deal verantwortlich ist, hat alle automatischen Änderungen abgeschaltet.",
+  "homeRepair.reason.dealNoEvidence":
+    "Der Deal hat keine E-Mail zur Beurteilung.",
+  "homeRepair.reason.dealOwnerOnly":
+    "Die Prüfung zeigt eine Änderung von Betrag oder Phase und überlässt die Entscheidung dem Deal-Verantwortlichen.",
   "homeRepair.reason.classificationNotAttempted":
     "Es liegt keine abgeschlossene Prüfung vor. Prüfe erneut, sobald die Einordnung verfügbar ist.",
   "homeRepair.reclassify": "Nachricht neu einordnen",
@@ -639,6 +648,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeRepair.apply_one": "{count} geprüfte Änderung anwenden",
   "homeRepair.apply_other": "{count} geprüfte Änderungen anwenden",
   "homeRepair.settlements": "Beantwortete Anfragen",
+  "homeRepair.correctDeal": "Deal korrigieren",
   "homeRepair.revalidate": "Anfrage neu beurteilen",
   "homeRepair.revalidateSummary_one": "{count} Anfrage wird neu beurteilt.",
   "homeRepair.revalidateSummary_other":
@@ -3121,6 +3131,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.provider_claims_received": "Erhaltene Anbieterangaben",
   "history.field.reachability": "Erreichbar",
   "history.field.readiness": "Bereit für den Termin",
+  "history.field.capture_label": "Aufmerksamkeitslabel",
   "history.field.reply_verdict": "Ergebnis der Antwort",
   "history.field.reply_verdict_by": "Ergebnis der Antwort von",
   "history.field.research_claims_accepted": "Übernommene Rechercheangaben",
@@ -19962,6 +19973,37 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.chatConfirm": "Mit Code bestätigen",
   "account.chatRemove": "Entfernen",
   "account.chatRemoved": "Konto entfernt",
+  "aiInstructions.title": "Deine Anweisungen für die Mail-Entscheidung",
+  "aiInstructions.help":
+    "Ergänze die Standardentscheidung um eigene Worte. Diese gelten nur für dein Postfach. Diese ändern nie das Antwortformat, eine Sicherheitsregel oder wer eine Mail lesen darf.",
+  "aiInstructions.textLabel": "Deine Anweisungen",
+  "aiInstructions.textHint":
+    "Bis zu 600 Zeichen. Die Mailarten unten gelten auch bei leerem Text.",
+  "aiInstructions.businessLegend": "Diese Mailarten als geschäftlich werten",
+  "aiInstructions.notBusinessLegend":
+    "Diese Mailarten als nicht geschäftlich werten",
+  "aiInstructions.configuration": "Verwendete Konfiguration: {configuration}",
+  "aiInstructions.changed": "Zuletzt geändert {when}",
+  "aiInstructions.neverChanged": "Noch nicht geändert",
+  "aiInstructions.save": "Speichern",
+  "aiInstructions.clear": "Meine Anweisungen löschen",
+  "aiInstructions.saved": "Anweisungen gespeichert",
+  "aiInstructions.cleared": "Anweisungen gelöscht",
+  "aiInstructions.failed": "Deine Anweisungen konnten nicht gespeichert werden",
+  "aiInstructions.kind.business": "Geschäftlich",
+  "aiInstructions.kind.schedule": "Termin",
+  "aiInstructions.kind.delivered": "Lieferung oder Versand",
+  "aiInstructions.kind.assignment": "Aufgabe",
+  "aiInstructions.kind.legal": "Recht",
+  "aiInstructions.kind.finance": "Finanzen",
+  "aiInstructions.kind.personnel": "Personal",
+  "aiInstructions.kind.personal": "Privat",
+  "aiInstructions.kind.security": "Sicherheit",
+  "aiInstructions.kind.notification": "Benachrichtigung",
+  "aiInstructions.kind.marketing": "Marketing",
+  "aiInstructions.kind.cold": "Kaltakquise",
+  "aiInstructions.kind.social": "Soziales",
+  "aiInstructions.kind.other": "Sonstiges",
   "account.chatFailed": "Das hat nicht geklappt. Versuche es noch einmal.",
   "account.pictureWrongType":
     "Bild nicht hochgeladen. Nimm eine PNG-, JPEG- oder WebP-Datei.",
@@ -23408,6 +23450,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.skew":
     "Die Nachricht wurde bereits gesendet, gelöscht oder verschoben. Lade die Liste neu.",
   "sched.writeFailed": "Änderung nicht gespeichert",
+  "sched.writeUnconfirmed": "Änderung nicht bestätigt",
+  "sched.writeUnconfirmedHow":
+    "Suche die Nachricht in der Liste und prüfe ihre Zeit, bevor du es erneut versuchst.",
   "sched.reload": "Neu laden",
   "sched.view": "Ansicht",
   "sched.view.upcoming": "Anstehend",
@@ -23436,6 +23481,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.week.last": "Letzte Woche",
   "sched.week.of": "Woche vom {date}",
   "sched.moved": "Nachricht auf {when} verschoben",
+  "sched.moveNotMoved": "Nachricht nicht verschoben. Bitte versuche es erneut.",
+  "sched.moveNotConfirmed":
+    "Neue Zeit nicht bestätigt. Prüfe die hier angezeigte Zeit, bevor du es erneut versuchst.",
   "sched.undo": "Rückgängig",
   "sched.moveFor": "Neu planen: {subject}",
   "sched.bulkMoveFor_one": "{count} Nachricht neu planen",
@@ -23446,6 +23494,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.bulkMoved_other": "{count} Nachrichten auf {when} verschoben",
   "sched.bulkNotMoved_one": "{count} Nachricht nicht verschoben",
   "sched.bulkNotMoved_other": "{count} Nachrichten nicht verschoben",
+  "sched.bulkNotConfirmed_one": "{count} Nachricht nicht bestätigt",
+  "sched.bulkNotConfirmed_other": "{count} Nachrichten nicht bestätigt",
   "sched.bulkMovedBack_one": "{count} Nachricht zurückverschoben",
   "sched.bulkMovedBack_other": "{count} Nachrichten zurückverschoben",
   "sched.bulkNotMovedBack_one": "{count} Nachricht nicht zurückverschoben",

@@ -23,10 +23,14 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
 	"github.com/margince/margince/backend/internal/compose/momentaction"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
 // worklistQuestion reads the reader's Worklist as of then and answers the
@@ -140,6 +144,43 @@ func TestTheWorklistAsksDoneAsTheContactPageDoesAndHoldsItsNotYet(t *testing.T) 
 	newer := e.LogThreadMail(e.Admin(), t, p.Contact, "thread-listing", p.Address, "outbound", p.SentAt.AddDate(0, 0, 6).Add(3*time.Hour))
 	if again := worklistQuestion(t, e, task, at); again == nil || ids.UUID(again.EmailActivityId) != newer {
 		t.Errorf("a newer mail did not ask again: %+v", again)
+	}
+}
+
+// A follow-up chases the customer's promise, so our later mail to them asks
+// whether the chasing is done. The customer is not one the task promised.
+func TestAFollowUpAsksOnceWeWroteToTheCustomerWhosePromiseItChases(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	p := e.SeedPromiseThread(t)
+	said := e.LogThreadMail(e.Admin(), t, p.Contact, "thread-listing", p.Address, "inbound", p.SentAt.Add(time.Hour))
+	claim := e.RecordClaim(e.Admin(), t, contacts.ClaimInput{
+		ContactID: p.Contact, Kind: "commitment_theirs", Body: "Send the signed offer", ActivityID: said,
+		Quote: "I will send you the signed offer tomorrow.", Source: provenance.RecordSourceManual,
+	})
+	locator := e.WsScalar(t, `SELECT evidence_fingerprint FROM conversation_claim WHERE id = $1`, claim.Id)
+	due := p.SentAt.AddDate(0, 0, 2)
+	followUp, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
+		Kind: "task", Subject: new("Follow up on: Send the signed offer"), Source: provenance.RecordSourceManual,
+		SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, "")}, DueAt: &due,
+		AssigneeID: new(ids.From[ids.UserKind](e.AdminUser)), SourceSystem: new(activities.CommitmentTaskSource),
+		SourceID: &locator, SourceActivityID: &said,
+		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: p.Contact.UUID}},
+	})
+	if err != nil {
+		t.Fatalf("filing the follow-up: %v", err)
+	}
+	task, at := ids.UUID(followUp.Id), p.SentAt.AddDate(0, 0, 7)
+	if q := worklistQuestion(t, e, task, at); q != nil {
+		t.Fatalf("the follow-up asked before we wrote again: %+v", q)
+	}
+	reply := e.LogThreadMail(e.Admin(), t, p.Contact, "thread-listing", p.Address, "outbound", p.SentAt.AddDate(0, 0, 3))
+	q := worklistQuestion(t, e, task, at)
+	if q == nil || ids.UUID(q.EmailActivityId) != reply || ids.UUID(q.ContactId) != p.Contact.UUID {
+		t.Fatalf("may_be_done = %+v, want our reply to the customer", q)
+	}
+	if row, _ := worklistTaskRow(t, e, task, at); row.PromiseRecipients != nil {
+		t.Errorf("the follow-up lists %+v as promised to, want none", *row.PromiseRecipients)
 	}
 }
 
