@@ -208,7 +208,7 @@ A blocked reviewer or a reduced budget stops the worker before the first paid ca
 If Gemini omits the model name on a decision, the [router](../../backend/internal/modules/ai/maildispatch.go)
 uses the configured model and still rejects a different name.
 
-Wording can choose which question the model gets. It never gives the answer. A pattern knows
+For work and privacy, wording can choose which question the model gets. It never gives the answer. A pattern knows
 a few phrases in a few languages, and “Payroll software recommendations?” matches the same
 word as a payslip. A cue for sensitive wording therefore protects the message until the model
 answers, and the worker asks the privacy question if no earlier answer reported private

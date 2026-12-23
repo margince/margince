@@ -215,9 +215,6 @@ func (e OwnerEvidence) protection() string {
 func (e OwnerEvidence) business(topic string) bool {
 	f := e.Flags
 	if !f["calendar"] {
-		if f["signature"] && f["authenticated"] && (f["document"] || e.Role == roleDirect) {
-			return true
-		}
 		if f["sent"] && f["thread"] && !f.has("forward", marketingCue, "ack") && !valid(topic, "personal", "cold", marketingCue) {
 			return true
 		}

@@ -7,6 +7,8 @@ import (
 	"errors"
 	"slices"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/modules/activities"
 )
 
 func TestAPrivacyCueAsksTheModelAndTakesItsAnswer(t *testing.T) {
@@ -42,7 +44,7 @@ func TestAPrivacyCueAsksTheModelAndTakesItsAnswer(t *testing.T) {
 func TestAPrivacyCueProtectsMailUntilAModelAnswers(t *testing.T) {
 	cue := OwnerEvidence{Readable: true, Direction: labelInbound, Role: roleDirect, Flags: Signals{"authenticated": true, "reply": true, "personnel": true}}
 	marked := cue
-	marked.Flags = Signals{"authenticated": true, "confidential": true}
+	marked.Flags = Signals{"authenticated": true, "reply": true, "personnel": true, "confidential": true}
 	open := func(stage, _ OwnerStage) (OwnerVote, error) {
 		if stage == ContextStage || stage == CheckStage {
 			return OwnerVote{Work: labelYes, Protection: "no", Action: labelAbstain, Check: &OwnerCheck{Protection: .95}}, nil
@@ -112,6 +114,55 @@ func TestMeetingNotesTakeTheModelsWorkAnswerAndAssignNothing(t *testing.T) {
 		})
 		if err != nil || got != (Ranking{Work: tc.want, Protection: "no", ActionCandidate: "no"}) || !slices.Equal(asked, tc.asked) {
 			t.Errorf("first %s, review %s: %+v after %v, %v", tc.first, tc.review, got, asked, err)
+		}
+	}
+}
+
+func TestWordingNeverOverrulesAModelThatSeesNoWork(t *testing.T) {
+	weak := &OwnerConfidence{Work: .6, Protection: .95, Action: .95}
+	for _, tc := range []struct {
+		name, role, direction string
+		flags                 Signals
+	}{
+		{"signature phrase", roleDirect, labelInbound, Signals{"authenticated": true, "signature": true}},
+		{"signature phrase with a personnel word", roleDirect, labelInbound, Signals{"signature": true, "personnel": true}},
+		{"financial word on a document", roleDirect, labelInbound, Signals{"authenticated": true, "document": true, "financial": true, "reply": true}},
+		{"legal word on a forwarded file", roleAuthor, labelOutbound, Signals{"sent": true, "document": true, "forward": true, "legal": true, "reply": true}},
+	} {
+		e := OwnerEvidence{Readable: true, Role: tc.role, Direction: tc.direction, Flags: tc.flags}
+		got, err := SelectOwnerMail(e, false, func(stage, purpose OwnerStage) (OwnerVote, error) {
+			switch stage {
+			case DecisionStage:
+				return OwnerVote{Work: "no", Protection: "no", Action: "no", Confidence: weak}, nil
+			case PrivacyStage:
+				return OwnerVote{Work: labelAbstain, Protection: "no", Action: labelAbstain}, nil
+			case CheckStage:
+				return OwnerVote{Work: "no", Protection: "no", Action: labelAbstain, Check: &OwnerCheck{Protection: .95}}, nil
+			default:
+				return OwnerVote{Work: "no", Protection: "no", Action: "no"}, nil
+			}
+		})
+		if err != nil || got != (Ranking{Work: "no", Protection: "no", ActionCandidate: "no"}) {
+			t.Errorf("%s: %+v %v", tc.name, got, err)
+		}
+	}
+}
+
+func TestACalendarSubjectFromAPersonIsNotACalendarMessage(t *testing.T) {
+	for _, tc := range []struct {
+		origin       string
+		attached, on bool
+	}{
+		{"human", false, false},
+		{"human", true, true},
+		{"machine", false, true},
+	} {
+		e, _ := ObserveOwnerMail(activities.MailEvidence{
+			Subject: "Accepted: price proposal for 2027", Origin: tc.origin,
+			Delivery: activities.MailDelivery{Direction: labelInbound, Calendar: tc.attached},
+		}, false)
+		if e.Flags["calendar"] != tc.on {
+			t.Errorf("%+v: %+v", tc, e.Flags)
 		}
 	}
 }

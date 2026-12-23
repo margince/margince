@@ -190,7 +190,7 @@ func (e OwnerEvidence) followup(first Ranking) OwnerStage {
 func (e OwnerEvidence) checkWork(first Ranking) OwnerStage {
 	d, f := e.Decision, e.Flags
 	switch {
-	case first.Work == labelYes && first.Protection == labelYes && (d.Work == labelYes || f["signature"]):
+	case first.Work == labelYes && first.Protection == labelYes && d.Work == labelYes:
 		return ""
 	case f["sent"] && f["thread"] && first.Work == labelYes && d.Work == "no":
 		// Resolve disagreement about an authored thread before treating it as work.

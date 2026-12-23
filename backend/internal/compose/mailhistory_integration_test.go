@@ -203,15 +203,22 @@ func importedReview(t *testing.T, from, subject, headers, body string) (*integra
 
 func TestImportedMeetingNotesReachTheModelAndAssignNothing(t *testing.T) {
 	t.Parallel()
-	e, reader, id, at := importedReview(t, "gemini-notes@google.com", "Notes: “Release”", "", "Please approve the release.")
-	s := reviewSnapshot(reader, t, e, id)
-	if got := localMail(s, at); got.Stop != mailDisabled || got.Assessment.Work != mailUnresolved || !s.Evidence.MeetingNotes() {
-		t.Fatalf("notes settled without a model: %+v, origin %s", got, s.Evidence.Origin)
-	}
-	provider := &ownerFixture{id: id}
-	got, err := runOwnerAssessment(reader, provider, s, id, at, func() error { return nil })
-	if err != nil || got.Assessment.Work != ownerWorkLabel || got.Assessment.Suggestions != (activities.MailSuggestions{}) || provider.calls != 1 {
-		t.Fatalf("notes: %+v calls=%d err=%v", got, provider.calls, err)
+	for name, body := range map[string]string{
+		"short": "Please approve the release.",
+		"long":  strings.Repeat("The buyer asked for a lower price on the second order. ", 80),
+	} {
+		t.Run(name, func(t *testing.T) {
+			e, reader, id, at := importedReview(t, "gemini-notes@google.com", "Notes: “Release”", "", body)
+			s := reviewSnapshot(reader, t, e, id)
+			if got := localMail(s, at); got.Stop != mailDisabled || got.Assessment.Work != mailUnresolved || !s.Evidence.MeetingNotes() || s.Evidence.PartialMail() != (name == "long") {
+				t.Fatalf("notes settled without a model: %+v, partial %t", got, s.Evidence.PartialMail())
+			}
+			provider := &ownerFixture{id: id}
+			got, err := runOwnerAssessment(reader, provider, s, id, at, func() error { return nil })
+			if err != nil || got.Assessment.Work != ownerWorkLabel || got.Assessment.Suggestions != (activities.MailSuggestions{}) || provider.calls != 1 {
+				t.Fatalf("notes: %+v calls=%d err=%v", got, provider.calls, err)
+			}
+		})
 	}
 }
 

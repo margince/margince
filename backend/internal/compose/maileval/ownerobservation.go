@@ -40,7 +40,7 @@ func ObserveOwnerMail(e activities.MailEvidence, signing bool) (OwnerEvidence, b
 	current := e.Subject + " " + e.Authored
 	thread := ownerThread.MatchString(e.Subject)
 	flags := Signals{
-		"authenticated": d.Authenticated, "auto": e.Origin == "machine", "bulk": d.List, "calendar": d.Calendar || ownerCalendar.MatchString(e.Subject),
+		"authenticated": d.Authenticated, "auto": e.Origin == "machine", "bulk": d.List, "calendar": d.Calendar || e.Origin == "machine" && ownerCalendar.MatchString(e.Subject),
 		"sent": d.Sent, "thread": thread, "reply": thread || len(e.Prior) > 0,
 		"forward": mailsubject.IsForward(e.Subject), "document": d.Document, "signature": signing || ownerSignature.MatchString(current),
 		"humanFile": e.DocumentState == "unread" && e.Origin == activities.OriginHuman, "service": e.Wrapper != "", "discussion": e.Wrapper != "" && e.Authored != "" && e.CanCiteRequest(),
