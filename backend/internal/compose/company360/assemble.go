@@ -128,6 +128,16 @@ func (s *Service) AssembleScoped(ctx context.Context, companyID ids.CompanyID, o
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
 		return crmcontracts.Company360{}, err
 	}
+	var out crmcontracts.Company360
+	err := database.WithReadAdmission(ctx, s.pool, func(ctx context.Context) error {
+		var err error
+		out, err = s.assembleAdmitted(ctx, companyID, opts)
+		return err
+	})
+	return out, err
+}
+
+func (s *Service) assembleAdmitted(ctx context.Context, companyID ids.CompanyID, opts AssembleOptions) (crmcontracts.Company360, error) {
 	now := s.now().UTC()
 	out := crmcontracts.Company360{AsOf: now, SectionsOmitted: []crmcontracts.Company360SectionsOmitted{}}
 	// The custom-field catalog is read above the transaction, not inside it:

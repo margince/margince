@@ -66,13 +66,9 @@ export function PageZones({
   // The right rail: the business around the subject. Same absent-vs-empty rule
   // as `rail`.
   aside?: ReactNode;
-  // Whether that right rail STANDS OPEN. A page with a details toggle hands
-  // its pane over whether or not it is showing and says so here, rather than
-  // handing `aside` over only while open: a column has to still BE a column on
-  // its way out, or there is nothing for the track to travel from. The node is
-  // only ever mounted while the pane is open or leaving, so a closed pane
-  // costs its content nothing. Absent means open, which is what a page with no
-  // such toggle means.
+  // Whether that right rail stands open. A caller that folds its pane keeps
+  // handing `aside` over, so the track has a column to travel from. The node is
+  // mounted only while the pane is open or leaving.
   asideOpen?: boolean;
   // The aside's accessible name, on the same rule as `railLabel`. Two
   // landmarks sharing one name is a dead end for anyone moving between them,

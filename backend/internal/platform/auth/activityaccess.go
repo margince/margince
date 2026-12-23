@@ -11,6 +11,8 @@ package auth
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -128,4 +130,93 @@ func activitySubset(ctx context.Context, tx pgx.Tx, rowIDs []ids.UUID, live bool
 		}
 	}
 	return out, nil
+}
+
+// candidateIDs keeps large sets in Postgres, where EXISTS can stop early
+// and an aggregate need not send a whole history over the wire.
+func candidateIDs(ctx context.Context, tx pgx.Tx, query string, args []any) ([]ids.UUID, bool, error) {
+	const batch = 512
+	if !snapshotreads.Active(ctx, tx) {
+		return nil, false, nil
+	}
+	rows, err := tx.Query(ctx, fmt.Sprintf("SELECT * FROM (%s) candidates LIMIT %d", query, batch+1), args...)
+	if err != nil {
+		return nil, false, fmt.Errorf("read activity candidates: %w", err)
+	}
+	candidates, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	if err != nil {
+		return nil, false, fmt.Errorf("scan activity candidates: %w", err)
+	}
+	return candidates, len(candidates) <= batch, nil
+}
+
+// ActivityContentAmong gates a projection whose candidate query returns activity ids.
+// A larger set or a transaction without a snapshot keeps the check in the projection.
+func ActivityContentAmong(ctx context.Context, tx pgx.Tx, alias, query string, args []any, arg func(any) int) (string, error) {
+	candidates, complete, err := candidateIDs(ctx, tx, query, args)
+	if err != nil {
+		return "", err
+	}
+	if !complete {
+		return ActivityContentClause(ctx, alias, arg)
+	}
+	return ActivityContentForIDs(ctx, tx, alias, candidates, arg)
+}
+
+// ActivityContentForIDs keeps archive policy with the reader, as ActivityContentClause does.
+func ActivityContentForIDs(ctx context.Context, tx pgx.Tx, alias string, candidates []ids.UUID, arg func(any) int) (string, error) {
+	if !snapshotreads.Active(ctx, tx) {
+		return ActivityContentClause(ctx, alias, arg)
+	}
+	allowed, err := permittedContent(ctx, tx, candidates)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%s.id = ANY($%d::uuid[])", alias, arg(allowed)), nil
+}
+
+func permittedContent(ctx context.Context, tx pgx.Tx, candidates []ids.UUID) ([]ids.UUID, error) {
+	allowed, err := ActivityContentSubset(ctx, tx, candidates, false)
+	if err != nil {
+		return nil, err
+	}
+	return slices.AppendSeq([]ids.UUID{}, maps.Keys(allowed)), nil
+}
+
+// ContentReadableInSnapshot returns the same id set as ContentReadableActivitiesSQL.
+// The candidate CTE belongs to both the standalone read and its consumer.
+func ContentReadableInSnapshot(ctx context.Context, tx pgx.Tx, with, need string, args []any, arg func(any) int) (string, error) {
+	candidates, complete, err := candidateIDs(ctx, tx, with+" "+need, args)
+	if err != nil {
+		return "", err
+	}
+	if !complete {
+		return ContentReadableActivitiesSQL(ctx, need, arg)
+	}
+	allowed, err := permittedContent(ctx, tx, candidates)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("SELECT unnest($%d::uuid[]) AS id", arg(allowed)), nil
+}
+
+// CountReadableActivities counts a query's distinct activity ids, with archive policy in the query.
+func CountReadableActivities(ctx context.Context, tx pgx.Tx, query string, args []any) (int, error) {
+	candidates, complete, err := candidateIDs(ctx, tx, query, args)
+	if err != nil {
+		return 0, err
+	}
+	if complete {
+		allowed, err := ActivityContentSubset(ctx, tx, candidates, false)
+		return len(allowed), err
+	}
+	readable, err := ContentReadableActivitiesSQL(ctx, query, func(v any) int { args = append(args, v); return len(args) })
+	if err != nil {
+		return 0, err
+	}
+	var n int
+	if err := tx.QueryRow(ctx, "SELECT count(*) FROM ("+readable+") permitted", args...).Scan(&n); err != nil {
+		return 0, fmt.Errorf("count readable activities: %w", err)
+	}
+	return n, nil
 }

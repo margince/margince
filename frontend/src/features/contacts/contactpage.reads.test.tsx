@@ -84,6 +84,26 @@ function liveRoutes(): RouteMap {
 }
 
 describe("the contact page's row read", () => {
+  it("retries a timed out contact summary without reloading the page", async () => {
+    const routes = liveRoutes();
+    const client = createQueryClient();
+    let waiting = true;
+    routes["GET /contacts/p-1/360"] = () =>
+      waiting
+        ? jsonResponse({ status: 503, code: "request_timed_out" }, 503)
+        : jsonResponse(liveView);
+    mount(routes, client);
+    const retry = await screen.findByRole("button", {
+      name: en["common.retry"],
+    });
+    waiting = false;
+    await userEvent.setup().click(retry);
+    await waitFor(() =>
+      expect(document.querySelector(".focus-card")).toBeTruthy(),
+    );
+    expect(screen.queryByText(en["contact.page.notOpened"])).toBeNull();
+  });
+
   for (const status of [404, 500]) {
     it(`cannot open the page when the row answers ${status}, whatever the 360 says`, async () => {
       const routes = liveRoutes();

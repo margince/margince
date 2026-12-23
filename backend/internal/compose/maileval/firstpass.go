@@ -20,10 +20,6 @@ func (e OwnerEvidence) resolveFirst(first Ranking) (Ranking, bool) {
 		}
 		return first, false
 	}
-	if e.protectedBusiness(first) && (d.Work != "no" || c.Work < .8) {
-		first.Work = labelYes
-		return first, true
-	}
 	return first, e.confidentSkip(first) || e.confirmedComment()
 }
 
@@ -51,16 +47,4 @@ func (e OwnerEvidence) confirmedComment() bool {
 	return e.Role == roleDirect && d.Work == labelYes && d.Confidence.Work >= .7 &&
 		f["auto"] && f["service"] && f["authenticated"] && f["discussion"] && !e.LocalWork &&
 		!f.has("signature", "document", "shareNotice")
-}
-
-func (e OwnerEvidence) protectedBusiness(first Ranking) bool {
-	if first.Protection != labelYes || e.Flags[marketingCue] {
-		return false
-	}
-	f := e.Flags
-	if e.Role == roleDirect && f["signature"] && f["personnel"] {
-		return true
-	}
-	return f["document"] && f["authenticated"] && f.has("financial", "legal", "personnel") &&
-		f.has("service", "reply")
 }

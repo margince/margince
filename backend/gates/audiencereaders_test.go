@@ -59,6 +59,7 @@ import (
 // directly, and the Ensure* probes reach it through
 // EnsureActivityContentVisible.
 var audienceScopeMarkers = []string{
+	"ActivityContentAmong", "ActivityContentForIDs", "ContentReadableInSnapshot", "CountReadableActivities", "BookedMeetingFilter",
 	"ActivityContentClause", "ActivityHiddenContentClause", "ActivityMessageContentClause", "ActivityAudienceArm", "AudienceWorkspaceOnly", "WorkspaceAudienceSQL", "AutomaticMailContent",
 	// WorkspaceAudienceSQL plus the restricted-message test, for a system pass.
 	"VisibleToAllSQL",

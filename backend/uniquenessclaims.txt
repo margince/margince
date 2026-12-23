@@ -466,7 +466,6 @@ internal/platform/database/storekit/sqlstate.go#func pgViolation
 internal/platform/database/storekit/storekit.go#func EmitPipelinePayload
 internal/platform/database/storekit/storekit.go#package storekit
 internal/platform/events/dedupe.go#const DedupeKeyPrefix
-internal/platform/events/relay.go#func ClientOptions
 internal/platform/extsecrets/store.go#package extsecrets
 internal/platform/extsecrets/store_integration_test.go#func TestSecretsUserScopeRefusesAnUnknownUser
 internal/platform/htmltext/htmltext.go#func linkText

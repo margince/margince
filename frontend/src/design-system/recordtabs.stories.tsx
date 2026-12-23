@@ -104,8 +104,7 @@ export const LabelledCounts: Story = {
 };
 
 // A record read in ONE body. The lone tab is a LABEL for the page the reader
-// is already on — no press, no handler — and what earns the row is the control
-// riding at its end, which stands where every other record page keeps it.
+// is already on: no press, no handler.
 export const Single: Story = {
   render: () => (
     <RecordTabs
@@ -150,9 +149,8 @@ export const SingleSqueezed: Story = {
   },
 };
 
-// The row's far end carries the control that opens the record's details
-// column. It sits off the strip's own scroll, so it stays in view however
-// many tabs there are, and reads as the page's control rather than a tab.
+// The trailing control sits off the strip's own scroll, so it stays in view
+// however many tabs there are.
 export const WithTrailingControl: Story = {
   render: () => (
     <RecordTabs

@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -46,11 +47,16 @@ func (s *Service) ListWire(ctx context.Context, in ListInput) ([]crmcontracts.Ap
 
 // GetWire is Get in the contract shape.
 func (s *Service) GetWire(ctx context.Context, id ids.ApprovalID) (crmcontracts.Approval, error) {
-	a, err := s.Get(ctx, id)
-	if err != nil {
-		return crmcontracts.Approval{}, err
-	}
-	return s.contextWire(ctx, a)
+	var out crmcontracts.Approval
+	err := database.WithReadAdmission(ctx, s.db.Pool(), func(ctx context.Context) error {
+		a, err := s.Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		out, err = s.contextWire(ctx, a)
+		return err
+	})
+	return out, err
 }
 
 // DecideWire is Decide in the contract shape.
