@@ -51,7 +51,7 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 	// The reply and label repairs re-judge only chosen mail, never every judged message.
 	scoped := reviewsClassification(source)
 	estimateOnly := in.EstimateOnly != nil && *in.EstimateOnly
-	if err != nil || (!scoped && scope.Narrowed()) || (source != repairSourceVerdict && scoped && !scope.Narrowed()) || (estimateOnly && source != repairSourceVerdict) {
+	if err != nil || (!scoped && scope.Narrowed()) || (source != repairSourceVerdict && scoped && !scope.Narrowed()) || (estimateOnly && source != repairSourceVerdict) || (source == repairSourceDeal && scope.ReaderID != nil) {
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)
 		return
 	}
@@ -116,6 +116,10 @@ func (h dataTaskHandlers) ActivateHomeRepair(w http.ResponseWriter, r *http.Requ
 		httperr.Write(w, r, err)
 		return
 	}
+	if err := h.configurationHolds(r.Context(), in.Review); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), adminadmit.ReadTimeout)
 	defer cancel()
 	review, err := homeRepairReviewInput(in.Review)
@@ -141,11 +145,13 @@ func (h dataTaskHandlers) ActivateHomeRepair(w http.ResponseWriter, r *http.Requ
 
 // reviewsClassification says whether a source re-asks a classifier about mail.
 func reviewsClassification(source string) bool {
-	return source == repairSourceVerdict || source == repairSourceReply || source == repairSourceLabel
+	return source == repairSourceVerdict || source == repairSourceReply || source == repairSourceLabel || source == repairSourceDeal
 }
 
 func (h dataTaskHandlers) previewClassification(ctx context.Context, source string, after ids.UUID, scope activities.OwedReviewScope, limit int) (datatask.ReviewRequest, error) {
 	switch source {
+	case repairSourceDeal:
+		return h.previewDeals(ctx, after, scope, limit)
 	case repairSourceReply:
 		return previewHomeRepairReplies(ctx, h.pool, h.replyBrain, after, scope, limit, h.now(), h.now)
 	case repairSourceLabel:
@@ -167,15 +173,25 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepai
 	if review.PreviewToken != "" {
 		out.PreviewToken = &review.PreviewToken
 	}
-	revalidate, normalize := 0, 0
+	if scope.Configuration != nil {
+		out.Configuration = &struct {
+			Name    string `json:"name"`
+			Version string `json:"version"`
+		}{Name: scope.Configuration.Name, Version: scope.Configuration.Version}
+	}
+	revalidate, normalize, correct := 0, 0, 0
 	for _, task := range scope.Tasks {
 		item := crmcontracts.HomeRepairTask{Id: openapi_types.UUID(task.ID), Version: task.Version, Action: crmcontracts.HomeRepairTaskAction(task.Action), Reason: task.Reason}
 		setReviewedVerdicts(&item, task)
+		item.Corrections = dealCorrectionsWire(task)
 		if task.Source != "" {
 			item.Source = new(crmcontracts.HomeRepairTaskSource(task.Source))
 		}
 		if task.Snapshot != "" {
 			item.Snapshot = &task.Snapshot
+		}
+		if task.Plan != "" {
+			item.Plan = &task.Plan
 		}
 		out.Tasks = append(out.Tasks, item)
 		if !legacyHomeRepairAction(task.Action) {
@@ -192,6 +208,8 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepai
 			out.Counts.Withdraw++
 		case repairSupersedeSuggestion:
 			out.Counts.Supersede++
+		case repairCorrectDeal:
+			correct++
 		case repairHumanReview:
 			out.Counts.Review++
 		case repairLeaveCurrent:
@@ -204,6 +222,9 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepai
 	}
 	if normalize > 0 {
 		out.Counts.Normalize = &normalize
+	}
+	if correct > 0 {
+		out.Counts.Correct = &correct
 	}
 	if revalidate > 0 {
 		out.Counts.Revalidate = &revalidate
@@ -222,7 +243,13 @@ func homeRepairReviewInput(in crmcontracts.HomeRepairReview) (datatask.ReviewReq
 		if task.Snapshot != nil {
 			item.Snapshot = *task.Snapshot
 		}
+		if task.Plan != nil {
+			item.Plan = *task.Plan
+		}
 		scope.Tasks = append(scope.Tasks, item)
+	}
+	if in.Configuration != nil {
+		scope.Configuration = &reviewConfiguration{Name: in.Configuration.Name, Version: in.Configuration.Version}
 	}
 	encoded, err := json.Marshal(scope)
 	review := datatask.ReviewRequest{Scope: encoded, Digest: in.Digest, Limit: in.Limit, RuleVersion: in.RuleVersion, AsOf: in.AsOf}

@@ -546,6 +546,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zum Archivieren geprüfter Aufgaben brauchst du die Berechtigung, Aktivitäten zu archivieren.",
   "homeRepair.classificationPermission":
     "Zum Ändern von Nachrichtenergebnissen ist die Berechtigung zum Bearbeiten von Aktivitäten erforderlich.",
+  "homeRepair.reason.dealCorrectionsReady":
+    "Der Deal hat Änderungen, die die Prüfung schreiben kann.",
+  "homeRepair.reason.dealCurrent": "Das Ergebnis passt bereits zum Deal.",
+  "homeRepair.reason.dealSwitchedOff":
+    "Wer für diesen Deal verantwortlich ist, hat alle automatischen Änderungen abgeschaltet.",
+  "homeRepair.reason.dealNoEvidence":
+    "Der Deal hat keine E-Mail zur Beurteilung.",
+  "homeRepair.reason.dealOwnerOnly":
+    "Die Prüfung zeigt eine Änderung von Betrag oder Phase und überlässt die Entscheidung dem Deal-Verantwortlichen.",
   "homeRepair.reason.classificationNotAttempted":
     "Es liegt keine abgeschlossene Prüfung vor. Prüfe erneut, sobald die Einordnung verfügbar ist.",
   "homeRepair.reclassify": "Nachricht neu einordnen",
@@ -639,6 +648,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeRepair.apply_one": "{count} geprüfte Änderung anwenden",
   "homeRepair.apply_other": "{count} geprüfte Änderungen anwenden",
   "homeRepair.settlements": "Beantwortete Anfragen",
+  "homeRepair.correctDeal": "Deal korrigieren",
   "homeRepair.revalidate": "Anfrage neu beurteilen",
   "homeRepair.revalidateSummary_one": "{count} Anfrage wird neu beurteilt.",
   "homeRepair.revalidateSummary_other":
