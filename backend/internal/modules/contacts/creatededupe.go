@@ -384,8 +384,8 @@ func recordNearMatch(ctx context.Context, tx pgx.Tx, entityType string, createdI
 
 // recordLineNameCollision runs the name-collision lane for a pair whose only
 // shared numbers are company lines. The exact phone tier routed past that
-// lane, and colleagues of one name still deserve a look, so it runs against
-// every holder of those numbers and not only the routed one.
+// lane, and colleagues of one name still deserve a look. So it runs against
+// every holder of those numbers, not only the routed one.
 func (m ContactResolution) recordLineNameCollision(ctx context.Context, tx pgx.Tx, createdID ids.ContactID, source, by string) (bool, error) {
 	numbers, err := sharedContactPhones(ctx, tx, createdID.UUID, m.ContactID.UUID)
 	if err != nil {
