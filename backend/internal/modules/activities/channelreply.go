@@ -29,7 +29,7 @@ func (s *Store) SendMessage(ctx context.Context, anchorID ids.ActivityID, in Sen
 		return crmcontracts.Activity{}, err
 	}
 	var sent crmcontracts.Activity
-	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
+	err = s.txQueuedForThread(ctx, message.anchorID, func(tx pgx.Tx) error {
 		var err error
 		sent, err = s.stageChannelReplyTx(ctx, tx, message, stager)
 		return err

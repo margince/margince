@@ -2990,6 +2990,7 @@ export const en = {
   "history.field.provider_claims_received": "Provider claims received",
   "history.field.reachability": "Reachable",
   "history.field.readiness": "Ready for the meeting",
+  "history.field.capture_label": "Attention label",
   "history.field.reply_verdict": "Reply result",
   "history.field.reply_verdict_by": "Reply result by",
   "history.field.research_claims_accepted": "Research claims accepted",
