@@ -41,8 +41,8 @@ import { usePortalPanelFocus } from "./portalfocus";
 import { useTopLayer } from "./toplayer";
 import "./popover.css";
 
-/** `variant` draws the trigger as a `Button`, not as text in its line. Only that
- *  one takes `pending` and `waiting`, which refuse to open and keep focus. */
+/** `variant` draws the trigger as a `Button`, not as text in its line. `pending`
+ *  and `waiting` are that `Button`'s: they refuse to open, and keep focus. */
 type TriggerFace =
   | Readonly<{ variant: ButtonVariant; pending?: boolean; waiting?: boolean }>
   | Readonly<{ variant?: ButtonVariant; pending?: never; waiting?: never }>;
@@ -75,14 +75,11 @@ export function Popover({
 }: Readonly<{
   label: ReactNode;
   className?: string;
-  // Refuses to OPEN. For a trigger whose surroundings have stood down — the
-  // caret beside a verb whose write is in flight — where the panel behind it
-  // can answer nothing, so revealing it hands the reader a list of controls
-  // that all refuse the press and a keyboard reader a panel focus cannot enter.
-  //
-  // It never closes an open panel, and never disables an OPEN trigger, which
-  // Escape hands focus back to. A write the panel itself starts is `pending`
-  // or `waiting`: the native attribute would drop that focus.
+  // Refuses to OPEN a panel that can answer nothing, such as the caret beside a
+  // verb whose write is in flight. It never closes an open panel, and never
+  // disables an OPEN trigger, which Escape hands focus back to. A trigger that
+  // may hold focus as a write starts takes `pending` or `waiting` instead: the
+  // native attribute would drop that focus.
   disabled?: boolean;
   // Also opens when the pointer SETTLES on the trigger, and closes when it
   // leaves. For an aside a reader takes in on the way past — the receipt under

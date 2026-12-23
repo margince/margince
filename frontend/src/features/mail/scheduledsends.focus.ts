@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useEffect, useRef } from "react";
+import { pointerPressed } from "../../design-system/toastfocus";
 
 export function rowOf(id: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`li[data-send="${id}"]`);
@@ -21,44 +22,73 @@ export function focusDropped(): boolean {
   return !active?.isConnected || active === document.body;
 }
 
-/** The row in the tab order, or the selected tab when the tab has no row. */
-export function focusQueue(): void {
-  const place =
-    document.querySelector<HTMLElement>(
-      '.scheduledsends-view li[data-send][tabindex="0"]',
-    ) ??
-    document.querySelector<HTMLElement>(
-      '.scheduledsends-tabs button[aria-pressed="true"]',
-    );
-  place?.focus();
+export function rowInTabOrder(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(
+    '.scheduledsends-view li[data-send][tabindex="0"]',
+  );
 }
 
-/** Puts dropped focus back once a move ends: under another day, a row is a new node.
- *  `running` is the moving message's id, or any other name for a bulk move. */
-export function useFocusAfterMove(running: string | undefined): void {
+function selectedTab(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(
+    '.scheduledsends-tabs button[aria-pressed="true"]',
+  );
+}
+
+// A message's id, or null for a bulk move, which names no one message.
+type Run = string | null;
+
+const isIn = (id: Run, target: EventTarget | null) =>
+  id !== null && target instanceof Node && rowOf(id)?.contains(target) === true;
+
+function land(run: Run, options: FocusOptions): void {
+  if (!focusDropped()) return;
+  const trigger = run === null ? null : rescheduleTriggerOf(run);
+  (trigger ?? rowInTabOrder() ?? selectedTab())?.focus(options);
+}
+
+/** Puts dropped focus back as each move ends: under another day, a row is a new
+ *  node. A move the pointer started leaves the page where the reader scrolled it. */
+export function useFocusAfterMove(
+  movingIds: readonly (string | undefined)[],
+  bulkMoving: boolean,
+): void {
   // A move already running at mount began on an earlier visit: not followed.
-  const seen = useRef(running);
-  const followed = useRef<string | undefined>(undefined);
+  const seen = useRef<readonly Run[] | null>(null);
+  const followed = useRef(new Map<Run, FocusOptions>());
+  const byPointer = useRef(false);
+
   useEffect(() => {
-    const started = running !== seen.current;
+    const running: Run[] = movingIds.filter((id) => id !== undefined);
+    if (bulkMoving) running.push(null);
+    const before = seen.current ?? running;
     seen.current = running;
-    if (running === undefined) {
-      const id = followed.current;
-      followed.current = undefined;
-      if (id === undefined || !focusDropped()) return;
-      const trigger = rescheduleTriggerOf(id);
-      if (trigger) trigger.focus();
-      else focusQueue();
-      return;
+    for (const run of running.filter((each) => !before.includes(each))) {
+      followed.current.set(run, { preventScroll: byPointer.current });
     }
-    if (started) followed.current = running;
-    // Not every browser focuses what a pointer presses, so a press elsewhere
-    // also says the reader has moved on.
-    const moveOn = ({ target }: PointerEvent) => {
-      if (target instanceof Node && rowOf(running)?.contains(target)) return;
-      followed.current = undefined;
+    for (const run of before.filter((each) => !running.includes(each))) {
+      const options = followed.current.get(run);
+      followed.current.delete(run);
+      if (options) land(run, options);
+    }
+  }, [movingIds, bulkMoving]);
+
+  useEffect(() => {
+    const pressed = (event: MouseEvent) => {
+      byPointer.current = pointerPressed(event);
     };
+    // Not every browser focuses what a pointer presses, so a press elsewhere
+    // also says the reader has moved on. A toast hands focus back itself.
+    const moveOn = ({ target }: PointerEvent) => {
+      if (target instanceof Element && target.closest(".toast-region")) return;
+      for (const run of followed.current.keys()) {
+        if (!isIn(run, target)) followed.current.delete(run);
+      }
+    };
+    document.addEventListener("click", pressed, true);
     document.addEventListener("pointerdown", moveOn);
-    return () => document.removeEventListener("pointerdown", moveOn);
-  }, [running]);
+    return () => {
+      document.removeEventListener("click", pressed, true);
+      document.removeEventListener("pointerdown", moveOn);
+    };
+  }, []);
 }

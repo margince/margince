@@ -27,8 +27,8 @@ import {
 import { sharedZone, useBulkMove } from "./scheduledsends.bulkmove";
 import {
   focusDropped,
-  focusQueue,
   rescheduleTriggerOf,
+  rowInTabOrder,
   rowOf,
 } from "./scheduledsends.focus";
 import { Named } from "./scheduledsends.parts";
@@ -255,6 +255,6 @@ function useFocusBackToRows(shown: boolean) {
   useEffect(() => {
     const left = wasShown.current && !shown;
     wasShown.current = shown;
-    if (left && focusDropped()) focusQueue();
+    if (left && focusDropped()) rowInTabOrder()?.focus();
   }, [shown]);
 }

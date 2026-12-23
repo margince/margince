@@ -16,7 +16,7 @@ import { en } from "../../i18n/en";
 import {
   mountQueue,
   type Send,
-  WAITING,
+  waiting,
 } from "../../testing/scheduledsends.testkit";
 
 // Only the clock's date is faked: the fixtures sit on 1 September, and
@@ -31,14 +31,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const quote = (index: number, overrides: Partial<Send> = {}): Send => ({
-  ...WAITING,
-  id: `019f7e65-fbf7-7114-b114-40af4af64${String(index).padStart(3, "0")}`,
-  subject: `Quote ${index}`,
-  scheduled_at: `2026-09-01T0${index}:00:00Z`,
-  ...overrides,
-});
-
 const LATER = "2026-09-04T07:00:00Z";
 
 /** A queue whose next read holds what each answered write left behind. */
@@ -50,12 +42,14 @@ function mountMoving(start: readonly Send[]) {
       `PATCH /scheduled-sends/${send.id}`,
       () =>
         new Promise<Response>((resolve) => {
-          const at = answers.length % 2 === 0 ? LATER : send.scheduled_at;
+          const there = rows.some(
+            (row) => row.id === send.id && row.scheduled_at === LATER,
+          );
           answers.push(() => {
             const moved: Send = {
               ...send,
               status: "scheduled",
-              scheduled_at: at,
+              scheduled_at: there ? send.scheduled_at : LATER,
               version: send.version + answers.length,
             };
             rows = rows.map((row) => (row.id === send.id ? moved : row));
@@ -64,11 +58,11 @@ function mountMoving(start: readonly Send[]) {
         }),
     ]),
   );
-  mountQueue([...start], undefined, [], {
+  const { setOpen } = mountQueue([...start], undefined, [], {
     ...routes,
     "GET /scheduled-sends": () => Response.json(rows),
   });
-  return answers;
+  return { answers, setOpen };
 }
 
 const triggerOf = (subject: string) =>
@@ -95,7 +89,7 @@ const settled = () =>
 
 it("follows a message to the day it moved to, and back with its Undo", async () => {
   const user = userEvent.setup();
-  const answers = mountMoving([quote(1), quote(2)]);
+  const { answers } = mountMoving([waiting(1), waiting(2)]);
   await saveByKey(user, "Reschedule: Quote 1");
   const before = triggerOf("Quote 1");
   expect(before).toHaveFocus();
@@ -117,7 +111,7 @@ it("follows a message to the day it moved to, and back with its Undo", async () 
 
 it("keeps the reader on the same row when a bulk Undo draws it under its old day", async () => {
   const user = userEvent.setup();
-  const answers = mountMoving([quote(1), quote(2)]);
+  const { answers } = mountMoving([waiting(1), waiting(2)]);
   await user.click(await screen.findByRole("checkbox", { name: /Quote 1/ }));
   await saveByKey(user, "Reschedule 1 message");
   act(() => answers[0]?.());
@@ -137,9 +131,9 @@ it("keeps the reader on the same row when a bulk Undo draws it under its old day
 
 it("goes to the row in the tab order when the moved message left the tab", async () => {
   const user = userEvent.setup();
-  const answers = mountMoving([
-    quote(1, { status: "held" }),
-    quote(2, { status: "held" }),
+  const { answers } = mountMoving([
+    waiting(1, { status: "held" }),
+    waiting(2, { status: "held" }),
   ]);
   await user.click(await screen.findByRole("button", { name: /^Needs you/ }));
   await saveByKey(user, "Reschedule: Quote 1");
@@ -150,7 +144,7 @@ it("goes to the row in the tab order when the moved message left the tab", async
 
 it("goes to the selected tab when the moved message was its last", async () => {
   const user = userEvent.setup();
-  const answers = mountMoving([quote(1, { status: "held" })]);
+  const { answers } = mountMoving([waiting(1, { status: "held" })]);
   await user.click(await screen.findByRole("button", { name: /^Needs you/ }));
   await saveByKey(user, "Reschedule: Quote 1");
   act(() => answers[0]?.());
@@ -162,7 +156,7 @@ it("goes to the selected tab when the moved message was its last", async () => {
 
 it("leaves focus where the reader took it while the message moved", async () => {
   const user = userEvent.setup();
-  const answers = mountMoving([quote(1), quote(2)]);
+  const { answers } = mountMoving([waiting(1), waiting(2)]);
   await saveByKey(user, "Reschedule: Quote 1");
   act(() => rowOf("Quote 2")?.focus());
   act(() => answers[0]?.());
@@ -173,7 +167,7 @@ it("leaves focus where the reader took it while the message moved", async () => 
 
 it("takes no focus once the reader pressed elsewhere on the page", async () => {
   const user = userEvent.setup();
-  const answers = mountMoving([quote(1), quote(2)]);
+  const { answers } = mountMoving([waiting(1), waiting(2)]);
   await saveByKey(user, "Reschedule: Quote 1");
   act(() => triggerOf("Quote 1").blur());
   fireEvent.pointerDown(document.body);
@@ -185,7 +179,7 @@ it("takes no focus once the reader pressed elsewhere on the page", async () => {
 
 it("does not take focus again once a followed move has ended", async () => {
   const user = userEvent.setup();
-  const answers = mountMoving([quote(1), quote(2)]);
+  const { answers } = mountMoving([waiting(1), waiting(2)]);
   await saveByKey(user, "Reschedule: Quote 1");
   act(() => answers[0]?.());
   await screen.findByText(/^Message moved to /);
@@ -193,5 +187,120 @@ it("does not take focus again once a followed move has ended", async () => {
   act(() => triggerOf("Quote 1").blur());
   fireEvent.click(screen.getByRole("checkbox", { name: /Quote 2/ }));
   await screen.findByText("1 selected");
+  expect(document.body).toHaveFocus();
+});
+
+const undo = () => screen.getByRole("button", { name: "Undo" });
+
+/** Quote 1 has moved and its Undo is up, then Quote 2 is saved by key. */
+async function saveSecondOverAnUndo(user: UserEvent) {
+  const page = mountMoving([waiting(1), waiting(2), waiting(3)]);
+  await saveByKey(user, "Reschedule: Quote 1");
+  act(() => page.answers[0]?.());
+  await screen.findByRole("button", { name: "Undo" });
+  await settled();
+  await saveByKey(user, "Reschedule: Quote 2");
+  return page.answers;
+}
+
+async function pressByKey(user: UserEvent, control: HTMLElement) {
+  act(() => control.focus());
+  await user.keyboard("{Enter}");
+}
+
+it.each([
+  ["key", pressByKey],
+  ["pointer", (user: UserEvent, control: HTMLElement) => user.click(control)],
+] as const)(
+  "follows each of two overlapping moves when an Undo is pressed by %s",
+  async (_, press) => {
+    const user = userEvent.setup();
+    const answers = await saveSecondOverAnUndo(user);
+    await press(user, undo());
+    await waitFor(() => expect(answers).toHaveLength(3));
+    await waitFor(() => expect(triggerOf("Quote 2")).toHaveFocus());
+
+    const before = triggerOf("Quote 2");
+    act(() => answers[1]?.());
+    await waitFor(() => expect(before.isConnected).toBe(false));
+    await waitFor(() => expect(triggerOf("Quote 2")).toHaveFocus());
+    expect(triggerOf("Quote 1")).toHaveAttribute("aria-busy", "true");
+
+    act(() => answers[2]?.());
+    await settled();
+    expect(triggerOf("Quote 2")).toHaveFocus();
+  },
+);
+
+it("follows neither of two overlapping moves once the reader pressed the empty page", async () => {
+  const user = userEvent.setup();
+  const answers = await saveSecondOverAnUndo(user);
+  await pressByKey(user, undo());
+  await waitFor(() =>
+    expect(triggerOf("Quote 1")).toHaveAttribute("aria-busy", "true"),
+  );
+  await waitFor(() => expect(triggerOf("Quote 2")).toHaveFocus());
+  act(() => triggerOf("Quote 2").blur());
+  fireEvent.pointerDown(document.body);
+
+  act(() => answers[2]?.());
+  await waitFor(() =>
+    expect(triggerOf("Quote 1")).not.toHaveAttribute("aria-busy"),
+  );
+  act(() => answers[1]?.());
+  await settled();
+  expect(document.body).toHaveFocus();
+});
+
+it("follows a message whose move ends while a bulk Undo still runs", async () => {
+  const user = userEvent.setup();
+  const { answers } = mountMoving([waiting(1), waiting(2)]);
+  await user.click(await screen.findByRole("checkbox", { name: /Quote 1/ }));
+  await saveByKey(user, "Reschedule 1 message");
+  act(() => answers[0]?.());
+  await screen.findByRole("button", { name: "Undo" });
+  await settled();
+  await saveByKey(user, "Reschedule: Quote 2");
+  await pressByKey(user, undo());
+  await waitFor(() => expect(answers).toHaveLength(3));
+  await waitFor(() => expect(triggerOf("Quote 2")).toHaveFocus());
+
+  act(() => answers[1]?.());
+  await waitFor(() =>
+    expect(triggerOf("Quote 2")).not.toHaveAttribute("aria-busy"),
+  );
+  expect(triggerOf("Quote 1")).toHaveAttribute("aria-disabled", "true");
+  expect(triggerOf("Quote 2")).toHaveFocus();
+  act(() => answers[2]?.());
+  await settled();
+  expect(triggerOf("Quote 2")).toHaveFocus();
+});
+
+it("goes to the selected tab when a bulk move took its last message", async () => {
+  const user = userEvent.setup();
+  const { answers } = mountMoving([waiting(1, { status: "held" })]);
+  await user.click(await screen.findByRole("button", { name: /^Needs you/ }));
+  await user.click(await screen.findByRole("checkbox", { name: /Quote 1/ }));
+  await saveByKey(user, "Reschedule 1 message");
+  act(() => answers[0]?.());
+  await screen.findByText(en["sched.empty.attention"]);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /^Needs you/ })).toHaveFocus(),
+  );
+});
+
+it("takes no focus for a move that was running when the page was opened again", async () => {
+  const user = userEvent.setup();
+  const { answers, setOpen } = mountMoving([waiting(1), waiting(2)]);
+  await saveByKey(user, "Reschedule: Quote 1");
+  setOpen(false);
+  setOpen(true);
+  const reopened = await screen.findByRole("button", {
+    name: "Reschedule: Quote 1",
+  });
+  expect(reopened).toHaveAttribute("aria-busy", "true");
+  act(() => answers[0]?.());
+  await waitFor(() => expect(reopened.isConnected).toBe(false));
+  await settled();
   expect(document.body).toHaveFocus();
 });

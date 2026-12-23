@@ -21,7 +21,7 @@ import {
   mountQueue,
   readerZone,
   type Send,
-  WAITING,
+  waiting,
 } from "../../testing/scheduledsends.testkit";
 
 // Only the clock's date is faked: the fixtures sit on 1 September, and the
@@ -36,17 +36,6 @@ afterEach(() => {
   vi.useRealTimers();
   focusManager.setFocused(undefined);
 });
-
-function waiting(index: number, overrides: Partial<Send> = {}): Send {
-  return {
-    ...WAITING,
-    id: `019f7e65-fbf7-7114-b114-40af4af64${String(index).padStart(3, "0")}`,
-    subject: `Quote ${index}`,
-    scheduled_at: new Date(Date.UTC(2026, 8, 1, 7, index)).toISOString(),
-    version: 10 + index,
-    ...overrides,
-  };
-}
 
 const TEN = Array.from({ length: 10 }, (_, index) => waiting(index));
 
