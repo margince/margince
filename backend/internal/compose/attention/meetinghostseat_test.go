@@ -13,19 +13,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// organizersSaying answers a fixed set of organizers.
-type organizersSaying map[ids.UUID]ids.UUID
-
-func (o organizersSaying) MeetingOrganizers(_ context.Context, meetingIDs []ids.UUID) (map[ids.UUID]ids.UUID, error) {
-	out := map[ids.UUID]ids.UUID{}
-	for _, id := range meetingIDs {
-		if organizer, ok := o[id]; ok {
-			out[id] = organizer
-		}
-	}
-	return out, nil
-}
-
 func meetingRow(source crmcontracts.WorklistItemSource, meeting, calendarSeat ids.UUID) crmcontracts.WorklistItem {
 	seat := crmcontracts.WorklistOwner{Kind: crmcontracts.WorklistOwnerKindWorklistOwnerUser, Id: idPtr(calendarSeat)}
 	host := seat
@@ -43,10 +30,12 @@ func TestAMeetingRowIsHostedByTheColleagueWhoOrganizedIt(t *testing.T) {
 	t.Parallel()
 	organizer, invitee := ids.NewV7(), ids.NewV7()
 	organized, outsider := ids.NewV7(), ids.NewV7()
-	svc := &Service{
-		organizers: organizersSaying{organized: organizer},
-		teammates:  roster{{UserID: organizer, DisplayName: "Ana Organizer"}, {UserID: invitee, DisplayName: "Ben Invitee"}},
-	}
+	svc := (&Service{}).WithRowBatch(func(_ context.Context, want RowRequest) (RowFacts, error) {
+		if !want.Owners || len(want.Meetings) != 3 {
+			t.Fatalf("missing meetings or owners: %+v", want)
+		}
+		return RowFacts{Organizers: map[ids.UUID]ids.UUID{organized: organizer}, Owners: map[ids.UUID]string{organizer: "Ana Organizer", invitee: "Ben Invitee"}}, nil
+	})
 	rows := []crmcontracts.WorklistItem{
 		meetingRow(sourceMeeting, organized, invitee),
 		meetingRow(sourceMeetingOutcome, organized, invitee),
@@ -73,12 +62,17 @@ func TestAMeetingRowIsHostedByTheColleagueWhoOrganizedIt(t *testing.T) {
 func TestOnlyAMeetingRowAsksWhoOrganizedIt(t *testing.T) {
 	t.Parallel()
 	task := ids.NewV7()
-	svc := &Service{organizers: organizersSaying{task: ids.NewV7()}}
+	svc := (&Service{}).WithRowBatch(func(_ context.Context, want RowRequest) (RowFacts, error) {
+		if len(want.Meetings) != 0 {
+			t.Error("asked for the organizer of a task")
+		}
+		return RowFacts{}, nil
+	})
 	rows := []crmcontracts.WorklistItem{{
 		Source:  "task",
 		Subject: &crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectTypeActivity, Id: openapi_types.UUID(task)},
 	}}
-	if err := svc.nameTheOrganizers(context.Background(), rows); err != nil {
+	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("naming the organizers: %v", err)
 	}
 	if rows[0].Host != nil {
