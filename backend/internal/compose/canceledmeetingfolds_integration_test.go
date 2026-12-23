@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/accounthealth"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -46,18 +47,6 @@ func contactWithEmail(t *testing.T, e *integration.Env, name, email string) ids.
 		t.Fatalf("creating %s: %v", name, err)
 	}
 	return ids.UUID(p.Id)
-}
-
-func employedAt(t *testing.T, e *integration.Env, company ids.UUID, name string) ids.UUID {
-	t.Helper()
-	contact := e.SeedContact(t, name, nil)
-	contactID, companyID, primary := ids.From[ids.ContactKind](contact), ids.From[ids.CompanyKind](company), true
-	if _, err := e.Contacts.CreateRelationship(e.Admin(), contacts.CreateRelationshipInput{
-		Kind: "employment", ContactID: &contactID, CompanyID: &companyID, IsCurrentPrimary: &primary,
-	}); err != nil {
-		t.Fatalf("employing %s: %v", name, err)
-	}
-	return contact
 }
 
 func logMail(t *testing.T, e *integration.Env, contact ids.UUID, direction string, at time.Time) {
@@ -181,7 +170,7 @@ func TestACanceledMeetingIsNotTheGhostedScansNewestInteraction(t *testing.T) {
 	now := time.Now().UTC()
 	company := e.SeedCompany(t, "Fold Ghost Co", nil)
 	e.WsExec(t, `UPDATE company SET status = 'opportunity' WHERE id = $1`, company)
-	contact := employedAt(t, e, company, "Gale Ghost")
+	contact := integration.EmployedAt(t, e, company, "Gale Ghost")
 	logMail(t, e, contact, "inbound", now.AddDate(0, 0, -20))
 	ours := logMeeting(t, e, onContact(contact), "outbound", now.AddDate(0, 0, -16))
 
@@ -207,14 +196,14 @@ func TestACanceledMeetingIsNotTheAccountsNewestMessage(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	company := e.SeedCompany(t, "Fold Reply Co", nil)
-	acct := quietAccount{company: ids.From[ids.CompanyKind](company), now: time.Now().UTC()}
-	acct.contact = employedAt(t, e, company, "Rae Reply")
-	logMail(t, e, acct.contact, "outbound", acct.now.AddDate(0, 0, -10))
-	chat := integration.CalendarMeeting{Event: "evt-fold-chat", At: acct.now.AddDate(0, 0, -2), Links: contactLink(acct.contact)}
+	now := time.Now().UTC()
+	contact := integration.EmployedAt(t, e, company, "Rae Reply")
+	logMail(t, e, contact, "outbound", now.AddDate(0, 0, -10))
+	chat := integration.CalendarMeeting{Event: "evt-fold-chat", At: now.AddDate(0, 0, -2), Links: contactLink(contact)}
 	chat.Capture(t, e)
 
 	asksForAReply := func() bool {
-		page := pageOf(t, e, acct)
+		page := accounthealth.ReadPage(t, e, ids.From[ids.CompanyKind](company), now, NewApprovalsService(InstallationDB(e.Pool)))
 		if page.Suggestions == nil {
 			t.Fatal("the account page carries no suggestions section")
 		}

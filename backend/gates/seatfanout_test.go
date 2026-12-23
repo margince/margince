@@ -111,6 +111,7 @@ func TestEveryScheduledOccurrenceIsNamedForOneSeat(t *testing.T) {
 // iteration is meaningless to them: nothing they produce is inserted, so
 // nothing they produce can collide.
 var mintsAShapeRatherThanAnOccurrence = gatekit.Waive(map[string]string{
+	"internal/compose/sellerday/slots.go:NextCheck":                            "reads this member's existing job times for Home. Only a time reaches the response and no job is enqueued.",
 	"internal/compose/sellerday/schedule.go:Run":                               "compares a queued job with the authenticated reader's own day before assessment. Only Seed enqueues jobs and its per-grant call stays subject to this check.",
 	"internal/compose/certcase_agentlooptrigger.go:refuseUnmintableTriggerRef": "mints a ref from a fixed day and seat so the certification fixture validator can compare a corpus trigger ref's SHAPE against what the writer produces, rather than restating the format; the value is compared and discarded, and never reaches EnqueueJob or a job row",
 })

@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/mailcoverage"
@@ -62,7 +63,7 @@ func newHomeDealSource(pool *pgxpool.Pool, now func() time.Time) homeDealSource 
 		pool: pool, deals: dealStore,
 		// Reading takes neither the rules nor the owner's seat, only the store.
 		stored:   dealstatus.NewStoredStandings(nil, dealStore, nil),
-		coverage: mailCaptureCoverageReader(db), names: newAttentionNames(db), now: now,
+		coverage: capturehealth.MailCoverage(db), names: newAttentionNames(db), now: now,
 	}
 }
 
@@ -430,10 +431,20 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 		f.progress = &events
 	}
 	priorities, err := homePrioritiesFor(review)
-	if err == nil {
-		f.priorities = priorities
+	if err != nil {
+		return err
 	}
-	return err
+	if priorities.Review.Coverage == crmcontracts.HomeReviewCoveragePending && priorities.Review.AsOf == nil {
+		at, err := review.NextCheck(ctx, tx, f.now)
+		if err != nil {
+			return err
+		}
+		if !at.IsZero() {
+			priorities.Review.NextReview = &at
+		}
+	}
+	f.priorities = priorities
+	return nil
 }
 
 func homePrioritiesFor(review sellerday.Read) (attention.HomePriorities, error) {

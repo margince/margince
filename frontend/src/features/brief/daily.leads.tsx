@@ -123,7 +123,12 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
 }
 
 /** Leads parked as dormant stay one press away, as on the classic Home. */
-function DormantLine({ count }: Readonly<{ count: number }>) {
+function DormantLine({ leads }: Readonly<{ leads?: HomeDeals["leads"] }>) {
+  const count = leads?.dormant_count ?? 0;
+  const active =
+    (leads?.rows.length ?? 0) +
+    (leads?.folded?.count ?? 0) +
+    (leads?.waiting?.length ?? 0);
   const plural = usePlural();
   const { locale } = useLocale();
   const viewer = useViewerId(count > 0);
@@ -133,6 +138,14 @@ function DormantLine({ count }: Readonly<{ count: number }>) {
   });
   return (
     <p className="daily-foot">
+      {active > 0 && (
+        <>
+          {plural("home.leads.open", count + active, {
+            count: formatNumber(count + active, locale),
+          })}{" "}
+          ·{" "}
+        </>
+      )}
       {viewer ? (
         <AppLink
           href={`${routeHash({ screen: "leads" })}?${new URLSearchParams({ owner_id: viewer, status: "dormant" })}`}
@@ -325,10 +338,11 @@ export function DailyLeads({
   const dormant = data?.leads.dormant_count ?? 0;
   const quiet =
     !rows.length && view.currency !== "failed" && view.currency !== "loading";
+  const waiting = data?.leads.waiting;
   const none =
     !folded &&
     dormant === 0 &&
-    !data?.leads.waiting?.length &&
+    !waiting?.length &&
     !data?.leads.prospects?.length;
   if (view.currency === "confirmed_empty" && none && full)
     return (
@@ -343,7 +357,7 @@ export function DailyLeads({
   if (
     !full &&
     !cards.length &&
-    !data?.leads.waiting?.length &&
+    !waiting?.length &&
     view.currency === "confirmed_empty"
   )
     return (
@@ -357,12 +371,7 @@ export function DailyLeads({
           title={t("daily.page.leads")}
           more={<SeeSection page="leads" label={t("daily.leads.seeAll")} />}
         />
-        <QuietLine
-          folded={folded}
-          dormant={dormant}
-          none={none}
-          label={view.emptyLabel}
-        />
+        <QuietLine leads={data?.leads} none={none} label={view.emptyLabel} />
       </section>
     );
   return (
@@ -401,24 +410,24 @@ export function DailyLeads({
           </ul>
         </SurfaceState>
       )}
-      {data?.leads.waiting && <WaitingLines waiting={data.leads.waiting} />}
+      {waiting && <WaitingLines waiting={waiting} />}
       <QuietLeads
         folded={folded}
         full={full}
         shown={cards}
         prospects={prospects}
       />
-      <DormantLine count={dormant} />
+      <DormantLine leads={data?.leads} />
     </section>
   );
 }
 
 function QuietLine({
-  folded,
-  dormant,
+  leads,
   label,
   none,
-}: Readonly<{ none: boolean; folded?: Fold; dormant: number; label: string }>) {
+}: Readonly<{ none: boolean; leads?: HomeDeals["leads"]; label: string }>) {
+  const folded = leads?.folded;
   const t = useT();
 
   return none ? (
@@ -432,7 +441,7 @@ function QuietLine({
         <p className="daily-foot">{label}</p>
       )}
       {folded && <FoldedLine folded={folded} />}
-      <DormantLine count={dormant} />
+      <DormantLine leads={leads} />
     </div>
   );
 }

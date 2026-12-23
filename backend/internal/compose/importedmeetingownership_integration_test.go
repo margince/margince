@@ -38,12 +38,12 @@ func seedImporterDefaultMeeting(t *testing.T, e *integration.Env, at time.Time) 
 func TestImporterDefaultsDoNotAssignMeetingsOrHistoricalCredit(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	ahead := seedImporterDefaultMeeting(t, e, laneDay.Add(time.Hour))
-	past := seedImporterDefaultMeeting(t, e, laneDay.Add(-time.Hour))
-	anonymous := seedImporterDefaultMeeting(t, e, laneDay.Add(2*time.Hour))
+	ahead := seedImporterDefaultMeeting(t, e, integration.LaneDay.Add(time.Hour))
+	past := seedImporterDefaultMeeting(t, e, integration.LaneDay.Add(-time.Hour))
+	anonymous := seedImporterDefaultMeeting(t, e, integration.LaneDay.Add(2*time.Hour))
 	e.WsExec(t, `UPDATE activity SET source_author_id=NULL WHERE id=$1`, anonymous)
 	targets := []ids.UUID{ahead, past, anonymous}
-	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return laneDay })
+	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	reader := e.As(e.Rep1, nil, integration.AdminPerms)
 	mine, err := feed.Worklist(reader, "mine", "all", ids.Nil, 100, "")
 	if err != nil {
@@ -111,7 +111,7 @@ func TestExplicitAndSourceAttributedImportedHostsRemainKnown(t *testing.T) {
 	host := ids.From[ids.UserKind](e.Rep1)
 	for _, named := range []bool{false, true} {
 		in := activities.LogActivityInput{
-			Kind: "meeting", MeetingStatus: new("booked"), Subject: new("Known review"), OccurredAt: new(laneDay.Add(time.Hour)), Source: "import",
+			Kind: "meeting", MeetingStatus: new("booked"), Subject: new("Known review"), OccurredAt: new(integration.LaneDay.Add(time.Hour)), Source: "import",
 			SourceSystem: new("mirror:legacy_crm"), SourceID: new(ids.NewV7().String()), Author: storekit.SourceAuthorInput{AuthorID: &e.Rep2},
 		}
 		want := e.Rep2
@@ -143,7 +143,7 @@ func TestSnapshotsAndNonCreationEvidenceDoNotDeclareAMeetingHost(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	for _, action := range []string{"restore", "update"} {
-		id := seedImporterDefaultMeeting(t, e, laneDay.Add(time.Hour))
+		id := seedImporterDefaultMeeting(t, e, integration.LaneDay.Add(time.Hour))
 		if err := e.DB().Tx(e.Admin(), func(tx pgx.Tx) error {
 			_, err := storekit.AuditWithEvidence(e.Admin(), tx, action, "activity", id, map[string]any{"host_user_id": e.Rep1}, map[string]any{"host_user_id": e.Rep1}, map[string]any{storekit.ExplicitMeetingHostEvidence: e.Rep1})
 			return err

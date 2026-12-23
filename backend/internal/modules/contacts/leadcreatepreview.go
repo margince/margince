@@ -100,7 +100,6 @@ func scoreNewLead(ctx context.Context, tx pgx.Tx, title string, origin *string) 
 	if err != nil {
 		return LeadScoring{}, err
 	}
-	// New leads have no behavioral signals to age.
 	return ScoreLeadDetail(title, intents.Of(origin), nil, time.Time{}), nil
 }
 

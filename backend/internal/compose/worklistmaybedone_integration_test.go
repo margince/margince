@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
 	"github.com/margince/margince/backend/internal/compose/momentaction"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -78,13 +79,13 @@ func TestATaskTheAnsweredRuleClosedIsNotAsked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if done := readTask(t, e, task).IsDone; done == nil || !*done {
+	if done := contactmoments.ReadTask(t, e, task).IsDone; done == nil || !*done {
 		t.Fatal("the rule left the task open")
 	}
 	if row, ok := worklistTaskRow(t, e, task, at); ok {
 		t.Fatalf("a closed task is still on the Worklist: %+v", row.MayBeDone)
 	}
-	if moment := momentOf(e.Admin(), t, pageAsOf(e, at), p.Contact); moment.MayBeDone != nil {
+	if moment := contactmoments.MomentOf(e.Admin(), t, contactmoments.PageAsOf(e, at), p.Contact); moment.MayBeDone != nil {
 		t.Fatalf("the contact page asked about a closed task: %+v", moment)
 	}
 }
@@ -107,13 +108,13 @@ func TestTheWorklistAsksDoneAsTheContactPageDoesAndHoldsItsNotYet(t *testing.T) 
 	if ids.UUID(q.EmailActivityId) != reply || ids.UUID(q.ContactId) != p.Contact.UUID || q.ClaimKey != momentaction.DoneKey(openapi_types.UUID(task)) {
 		t.Fatalf("may_be_done = %+v, want the reply, the recipient and the shared key", q)
 	}
-	if done := readTask(t, e, task).IsDone; done != nil && *done {
+	if done := contactmoments.ReadTask(t, e, task).IsDone; done != nil && *done {
 		t.Fatal("the question closed the task by itself")
 	}
 
 	// The contact page asks the same question with the same key and fingerprint.
-	page := pageAsOf(e, at)
-	moment := momentOf(e.Admin(), t, page, p.Contact)
+	page := contactmoments.PageAsOf(e, at)
+	moment := contactmoments.MomentOf(e.Admin(), t, page, p.Contact)
 	if moment.MayBeDone == nil || moment.MayBeDone.PromiseType != crmcontracts.ContactMomentMayBeDonePromiseTypeTask {
 		t.Fatalf("the contact page does not ask about the task: %+v", moment)
 	}
@@ -131,7 +132,7 @@ func TestTheWorklistAsksDoneAsTheContactPageDoesAndHoldsItsNotYet(t *testing.T) 
 	if again := worklistQuestion(t, e, task, at); again != nil {
 		t.Errorf("Not yet did not hold on the Worklist: %+v", again)
 	}
-	if after := momentOf(e.Admin(), t, page, p.Contact); after.MayBeDone != nil {
+	if after := contactmoments.MomentOf(e.Admin(), t, page, p.Contact); after.MayBeDone != nil {
 		t.Errorf("Not yet did not hold on the contact page: %+v", after)
 	}
 
@@ -158,7 +159,7 @@ func TestANotYetForOneRecipientHoldsUntilWeWriteToAnyRecipientAgain(t *testing.T
 		t.Fatalf("may_be_done = %+v, want the newest mail, to Lena", q)
 	}
 	// Not yet on Lena's page holds for the task, though Jonas had an older mail.
-	page := pageAsOf(e, at)
+	page := contactmoments.PageAsOf(e, at)
 	if err := page.DismissMoment(e.Admin(), p.Contact, crmcontracts.DismissContactMomentRequest{
 		ClaimKey: q.ClaimKey, EvidenceFingerprint: q.EvidenceFingerprint,
 	}); err != nil {
@@ -202,7 +203,7 @@ func TestAUsersAgentIsAskedAsTheyAreAndSharesTheirNotYet(t *testing.T) {
 	if asked == nil {
 		t.Fatal("the agent's Worklist did not ask what its user's asks")
 	}
-	if err := pageAsOf(e, at).DismissMoment(e.Admin(), p.Contact, crmcontracts.DismissContactMomentRequest{
+	if err := contactmoments.PageAsOf(e, at).DismissMoment(e.Admin(), p.Contact, crmcontracts.DismissContactMomentRequest{
 		ClaimKey: asked.ClaimKey, EvidenceFingerprint: asked.EvidenceFingerprint,
 	}); err != nil {
 		t.Fatal(err)

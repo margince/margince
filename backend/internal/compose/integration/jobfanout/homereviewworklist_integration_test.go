@@ -27,6 +27,14 @@ import (
 
 // Home and the Worklist read one personal review. A paused first deal gives up
 // its place on Home, so it must not keep the top of the Worklist either.
+func secondReviewDeal(t *testing.T, re *runnerEnv, stages apptest.SeededStages) {
+	t.Helper()
+
+	if status := re.Call(t, http.MethodPost, "/v1/deals", integration.AnyMap{"name": "Birch renewal", "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "source": "manual"}, nil, nil); status != http.StatusCreated {
+		t.Fatalf("create second deal returned %d", status)
+	}
+}
+
 func TestTheWorklistDropsAPausedFirstDealAsHomeDoes(t *testing.T) {
 	t.Parallel()
 	re := setupRunner(t)
@@ -35,10 +43,7 @@ func TestTheWorklistDropsAPausedFirstDealAsHomeDoes(t *testing.T) {
 	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
 	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
 	apptest.CreateOpenDeal(t, re.AppEnv, stages)
-	var second crmcontracts.Deal
-	if status := re.Call(t, http.MethodPost, "/v1/deals", integration.AnyMap{"name": "Birch renewal", "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "source": "manual"}, nil, &second); status != http.StatusCreated {
-		t.Fatalf("create second deal returned %d", status)
-	}
+	secondReviewDeal(t, re, stages)
 	// A close date in the past puts both deals in the Worklist's at-risk lane.
 	// The create refuses a past date, so it is set in the table.
 	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET expected_close_date = $1 WHERE status = 'open'`, clocktest.Now(t).AddDate(0, 0, -3).Format(time.DateOnly)); err != nil {
@@ -168,35 +173,21 @@ func TestHomeReviewChangingZonesCannotRefillTheLast24Hours(t *testing.T) {
 	t.Parallel()
 	var recorder *testdb.StatementRecorder
 	re := setupRunnerPool(t, nil, func(cfg *pgxpool.Config) { recorder = testdb.RecordStatements(cfg) })
-	setReviewHours(t, re)
-	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
-		t.Fatalf("grant: %d", status)
-	}
+	deal, first := spendReviewSlots(t, re, false)
 	seller := re.asRep(re.sessionUser(t))
 	scheduler := sellerday.Scheduler{DB: compose.InstallationDB(re.pool)}
-	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
-	// Midnight in Kolkata, eight hourly slots on shift and three manual requests.
-	first := time.Date(2026, 1, 5, 18, 35, 0, 0, time.UTC)
 	tick := func(at time.Time) {
 		t.Helper()
 		if err := re.svc.Tick(re.wsCtx, at); err != nil {
 			t.Fatal(err)
 		}
 	}
-	tick(first)
-	for hour := 6; hour <= 16; hour++ {
-		at := first.Add(time.Duration(hour) * time.Hour)
-		if hour >= 14 {
-			if err := scheduler.Refresh(seller, at); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if hour == 16 {
-			re.brain.Script(reviewAnswer)
-			re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
-		}
-		tick(at)
+	if err := scheduler.Refresh(seller, first.Add(16*time.Hour)); err != nil {
+		t.Fatal(err)
 	}
+	re.brain.Script(reviewAnswer)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	tick(first.Add(16 * time.Hour))
 	if status := re.Call(t, http.MethodPut, "/v1/me/timezone", integration.AnyMap{"timezone": "Pacific/Kiritimati", "source": "chosen"}, nil, nil); status != http.StatusOK {
 		t.Fatalf("zone: %d", status)
 	}
@@ -221,6 +212,7 @@ func TestHomeReviewChangingZonesCannotRefillTheLast24Hours(t *testing.T) {
 	checkAdvice(t, re, at, hiddenAdvice, 1)
 	write("SELECT bump_home_access_version()")
 	readMail(at.Add(2*time.Minute), true)
+	checkWaitingPlanReuse(t, re.pool)
 	limit, ok := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, at))
 	if !ok || limit.RetryAfter != 7*time.Hour {
 		t.Fatalf("expected wait for first slot to leave the window, got %+v", limit)
@@ -273,4 +265,60 @@ func TestWebsitePitchLeavesPersonalWorklistAfterReview(t *testing.T) {
 		t.Fatalf("reviewed inquiry: %d %+v (%d calls)", status, page.Data, len(re.brain.Calls()))
 	}
 	check(0)
+}
+
+func checkWaitingPlanReuse(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	var reused bool
+	for _, conn := range pool.AcquireAllIdle(t.Context()) {
+		defer conn.Release()
+		var generic, custom, size int
+		err := conn.QueryRow(t.Context(), `SELECT coalesce(max(generic_plans),0), coalesce(sum(custom_plans),0), coalesce(max(octet_length(statement)),0)
+ FROM pg_prepared_statements WHERE statement LIKE '%SELECT waiting.*%' AND statement NOT LIKE '%pg_prepared_statements%'`, pgx.QueryExecModeExec).Scan(&generic, &custom, &size)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("waiting statement %d bytes, generic uses %d, custom uses %d", size, generic, custom)
+		if custom != 0 {
+			t.Errorf("waiting mail used %d custom plans", custom)
+		}
+		reused = reused || generic >= 2
+	}
+	if !reused {
+		t.Fatal("no connection reused the waiting plan across review checks")
+	}
+}
+
+func spendReviewSlots(t *testing.T, re *runnerEnv, publish bool) (string, time.Time) {
+	t.Helper()
+	setReviewHours(t, re)
+	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("grant: %d", status)
+	}
+	seller := re.asRep(re.sessionUser(t))
+	scheduler := sellerday.Scheduler{DB: compose.InstallationDB(re.pool)}
+	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	// Midnight in Kolkata, eight hourly slots on shift and two manual requests.
+	first := time.Date(2026, 1, 5, 18, 35, 0, 0, time.UTC)
+	tick := func(at time.Time) {
+		t.Helper()
+		if err := re.svc.Tick(re.wsCtx, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tick(first)
+	for hour := 6; hour <= 15; hour++ {
+		at := first.Add(time.Duration(hour) * time.Hour)
+		if hour >= 14 {
+			if err := scheduler.Refresh(seller, at); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if hour == 15 && publish {
+			re.brain.Script(reviewAnswer)
+			re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+		}
+		tick(at)
+	}
+	return deal, first
 }

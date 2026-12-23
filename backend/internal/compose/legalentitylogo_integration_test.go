@@ -193,3 +193,6 @@ func TestARemovedEntityLogoIsLeftForTheSweepWhenItsDeleteFails(t *testing.T) {
 		t.Errorf("the dropped key has %d intents, want 1 so the sweep collects its bytes", intentsFor(t, key))
 	}
 }
+
+// The further legal entities these suites describe follow the at pack.
+func init() { integration.RegisterEntityLawPack("at") }

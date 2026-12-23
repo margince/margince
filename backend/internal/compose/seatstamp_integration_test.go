@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,7 +23,7 @@ func captureSentMail(t *testing.T, e *integration.Env, messageID, to string) ids
 	if err != nil {
 		t.Fatalf("parsing %s: %v", messageID, err)
 	}
-	ref, err := newCaptureSink(e.Pool, CaptureConfig{}).Upsert(mailboxOwnerCtx(e, e.Rep1),
+	ref, err := newCaptureSink(e.Pool, CaptureConfig{}).Upsert(mailcapture.MailboxOwnerCtx(e.Rep1),
 		parsed.AttestSentByOwner(true).ToRecord("gmail", raw))
 	if err != nil {
 		t.Fatalf("capturing %s: %v", messageID, err)
