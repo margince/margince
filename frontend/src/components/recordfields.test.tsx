@@ -379,6 +379,25 @@ it("keeps a rendered group's link in place and pauses its edit while another fie
   );
 });
 
+it("draws a record nobody here may edit with no room for an edit button", () => {
+  const { container } = render(
+    <RecordFields
+      title="Details"
+      kind="contact"
+      fields={[
+        ...fields,
+        { key: "tags", labelText: "Tags", type: "multiselect" },
+      ]}
+      record={{ ...record, tags: "a" }}
+      canEdit={false}
+      save={async () => undefined}
+    />,
+    { wrapper },
+  );
+  expect(screen.getByText("Tags")).toBeInTheDocument();
+  expect(container.querySelector(".editable-value")).toBeNull();
+});
+
 it("edits a group in a dialog titled by the row, never inside the row", async () => {
   const user = userEvent.setup();
   render(

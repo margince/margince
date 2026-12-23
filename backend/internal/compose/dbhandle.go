@@ -6,7 +6,7 @@ package compose
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/margince/margince/backend/internal/compose/installseam"
+	"github.com/margince/margince/backend/internal/compose/installseam/dealseam"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -40,5 +40,5 @@ func ProjectsStoreOver(db *database.DB) *projects.Store {
 	return projects.NewStore(db).
 		WithFieldCatalog(customfields.NewService(db.Pool(), nil)).
 		WithCompanyEdges(contacts.AttachCompanyToProjectTx, projects.CompaniesFrom(contacts.CompaniesOnProjectTx), contacts.FirstCustomersOnProjectsTx).
-		WithDealLink(installseam.ProjectDealLink(deals.NewStore(db, DealsInstallation())))
+		WithDealLink(dealseam.ProjectDealLink(deals.NewStore(db, DealsInstallation())))
 }

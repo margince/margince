@@ -188,14 +188,14 @@ function DealCloseDate({ deal }: Readonly<{ deal: Deal }>) {
     closeDate,
   );
   const { open, editing } = useFieldEditor(
-    write.canEdit,
+    !write.paused,
     write.onEditingChange,
   );
   return (
     <>
       <Button
         action="changeCloseDate"
-        pending={!write.canEdit}
+        pending={write.paused}
         onClick={() => editing(true)}
       >
         {t("deal.card.changeCloseDate")}

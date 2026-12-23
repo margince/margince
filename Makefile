@@ -222,7 +222,15 @@ CHECK_WRITERS := fe-install composition drift contract-frontend-drift
 # line and do nothing, and the backend gate leaves out drift and
 # generators-twice. The generators lane runs generators-twice in a copy of the
 # tree, so it writes nothing the other lanes read.
-CHECK_LANES := check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-lane-generators
+CHECK_LANES := check-lane-craft check-lane-gates check-lane-backend check-lane-fe
+# Off CI the check is scoped to the change: vitest runs the files the diff
+# reaches, and generators-twice is left to main-health, as on a pull request.
+# CHECK_FULL=1 runs both in full, which CI always does.
+ifneq ($(CI)$(CHECK_FULL),)
+CHECK_LANES += check-lane-generators
+else
+FE_UNIT_SCOPE = --changed $(CHECK_BASE_REF) --passWithNoTests
+endif
 
 # How many lanes run at once. CI runs all of them. A local run takes the width
 # memory allows (scripts/check-width.sh): lanes that do not fit swap each other
@@ -760,7 +768,7 @@ fe-unit:
 	node --test scripts/ensure-pnpm.test.mjs
 	bash frontend/scripts/check-lcov-paths.test.sh
 	bash frontend/scripts/check-shard-union.test.sh
-	cd frontend && pnpm install --frozen-lockfile && pnpm exec vitest run \
+	cd frontend && pnpm install --frozen-lockfile && pnpm exec vitest run $(FE_UNIT_SCOPE) \
 		$(if $(FE_SHARD),--shard=$(FE_SHARD) --reporter=blob --outputFile=$(FE_BLOB_DIR)/blob-$(subst /,-,$(FE_SHARD)).json --reporter=default) \
 		$(if $(FE_COVERAGE),--coverage.enabled)
 	$(if $(FE_SHARD),,$(if $(FE_COVERAGE),frontend/scripts/check-lcov-paths.sh frontend/coverage/lcov.info))

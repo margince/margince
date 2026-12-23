@@ -438,9 +438,6 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     ).toBeTruthy();
   });
 
-  // The deal's tags ride in the context rail, beside the seats, the deal room
-  // and the mail card. A contact and a company draw theirs in the same column,
-  // the details pane every record page draws.
   it("draws the deal's tags in the context rail", async () => {
     const d = deal({ id: "x" });
     vi.stubGlobal("fetch", stubBackend([d], { single: d }));
