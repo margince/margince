@@ -162,7 +162,8 @@ func (r Read) Current() bool { return r.stamp.valid }
 
 type publication struct {
 	homereview.Result
-	Access [sha256.Size]byte
+	Continuity *continuity `json:"continuity,omitempty"`
+	Access     [sha256.Size]byte
 }
 
 // Legacy advice without an access proof is valid only for the exact snapshot.
@@ -250,7 +251,7 @@ func (s reviewStamp) confirm(ctx context.Context, tx pgx.Tx, result homereview.R
 	return s.recordPublication(ctx, tx, result, nil)
 }
 
-func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result, now, next time.Time) error {
+func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result, now, next time.Time, proof *continuity) error {
 	if err := s.lockPublication(ctx, tx, result, now); err != nil {
 		return err
 	}
@@ -266,7 +267,7 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
     result=excluded.result WHERE home_review.revision=$8
     AND (home_review.cursor_hash,home_review.revision,home_review.next_at,home_review.reviewed_at)
         IS DISTINCT FROM (excluded.cursor_hash,excluded.revision,excluded.next_at,excluded.reviewed_at)`,
-		s.reader, revision, s.passport, s.cursor[:], result.At, next, publication{Result: result, Access: s.access}, s.revision)
+		s.reader, revision, s.passport, s.cursor[:], result.At, next, publication{Result: result, Access: s.access, Continuity: proof}, s.revision)
 	if err != nil {
 		return fmt.Errorf("publish Home review: %w", err)
 	}

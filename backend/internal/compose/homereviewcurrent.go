@@ -39,7 +39,7 @@ func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeRe
 		if err != nil {
 			return err
 		}
-		priorities, err := homePrioritiesFor(review)
+		priorities, err := homePrioritiesFor(ctx, tx, review)
 		if err != nil {
 			return err
 		}

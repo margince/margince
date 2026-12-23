@@ -349,6 +349,15 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send Casey the revision.","review":""}]}}`)
 	tick()
 	check("Send Casey the revision.")
+	if _, err := re.Owner.Exec(re.wsCtx, "SELECT bump_home_access_version()"); err != nil {
+		t.Fatal(err)
+	}
+	var dated crmcontracts.HomeDeals
+	call(http.MethodGet, "home/deals", nil, &dated, http.StatusOK)
+	if dated.Review == nil || dated.Review.First == nil || *dated.Review.First != "lead:"+lead.ID || len(dated.Review.Decisions) != 1 || dated.Review.Decisions[0].Why == "" || strings.Contains(dated.Review.Decisions[0].Why, "Casey") || dated.Review.Decisions[0].SuggestDeal != nil {
+		t.Fatalf("expected the lead priority without shared wording or a qualification suggestion: %+v", dated.Review)
+	}
+	check("")
 	id, err := ids.Parse(revision)
 	if err != nil {
 		t.Fatal(err)
