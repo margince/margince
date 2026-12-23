@@ -40,7 +40,7 @@ type ownerMailCase struct {
 // reader on the message.
 const mailRoleUnknown = "unknown"
 
-// The roles capture gives a reader on a list delivery and on mail to several people.
+// The roles capture gives a reader on a list delivery and among several recipients.
 const (
 	mailRoleList     = "list"
 	mailRoleMultiple = "multiple"

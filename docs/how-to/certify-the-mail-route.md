@@ -41,8 +41,8 @@ The run writes three kinds of record under `backend/internal/compose/aicert/reco
 | Route | `route_<site>_<decision model>_<review model>_<env>.json` | Each site's route, end to end. |
 
 The route record runs each scenario as many times as the review record ran it. Each run goes through
-the code the worker runs: its own rules first, then the decisions, then the review model where they
-leave the message open. The run is judged on the answer the worker would store. A message left open counts as no
+the code the worker runs. Its own rules come first, then the decisions, then the review model where
+they leave the message open. The run is judged on the answer the worker would store. A message left open counts as no
 answer, so a scenario that expects `yes` or `no` fails it.
 
 ## 3. Read the route record
