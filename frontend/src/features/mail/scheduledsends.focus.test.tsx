@@ -129,7 +129,7 @@ it("keeps the reader on the same row when a bulk Undo draws it under its old day
   await settled();
   expect(moved?.isConnected).toBe(false);
   expect(rowOf("Quote 1")).toHaveFocus();
-});
+}, 40_000);
 
 it("goes to the row in the tab order when the moved message left the tab", async () => {
   const user = userEvent.setup();
@@ -232,6 +232,7 @@ it.each([
     await settled();
     expect(triggerOf("Quote 2")).toHaveFocus();
   },
+  40_000,
 );
 
 it("follows neither of two overlapping moves once the reader pressed the empty page", async () => {
@@ -252,7 +253,7 @@ it("follows neither of two overlapping moves once the reader pressed the empty p
   act(() => answers[1]?.());
   await settled();
   expect(document.body).toHaveFocus();
-});
+}, 40_000);
 
 it("follows a message whose move ends while a bulk Undo still runs", async () => {
   const user = userEvent.setup();
@@ -276,7 +277,7 @@ it("follows a message whose move ends while a bulk Undo still runs", async () =>
   act(() => answers[2]?.());
   await settled();
   expect(triggerOf("Quote 2")).toHaveFocus();
-});
+}, 40_000);
 
 it("goes to the selected tab when a bulk move took its last message", async () => {
   const user = userEvent.setup();

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { formatNumber } from "../../format/format";
 import { browserZone } from "../../format/timezone";
 import { translate, translatePlural } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -107,7 +108,9 @@ function Screen() {
 }
 
 const bulkName = (count: number) =>
-  translatePlural("en", "sched.bulkMoveFor", count, { count: String(count) });
+  translatePlural("en", "sched.bulkMoveFor", count, {
+    count: formatNumber(count, "en"),
+  });
 
 const rowName = (index: number) =>
   translate("en", "sched.moveFor", { subject: ROWS[index]?.subject ?? "" });
