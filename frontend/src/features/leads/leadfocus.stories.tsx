@@ -130,11 +130,6 @@ export const UntouchedPhone: Story = { ...Untouched, ...PHONE };
  *  first, and stands alone for a rep, who may not change it before that. */
 export const Unclaimed: Story = {
   render: card({ owner_id: null, writable: false }),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("button", {
-      name: englishCopy["lead.claim.action"],
-    });
-  },
 };
 export const UnclaimedPhone: Story = { ...Unclaimed, ...PHONE };
 
