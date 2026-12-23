@@ -16,8 +16,8 @@ import {
 import { refusedForGood } from "../../lib/problem";
 import {
   nextDecision,
-  stillStanding,
-  whenNoneStands,
+  notSharedSince,
+  whenAllSharedSince,
 } from "../../lib/threaddecisions";
 import type { HeldThread } from "./held-threads";
 
@@ -83,16 +83,7 @@ export function useHeldDecision(): HeldDecide {
     } catch (caught) {
       setPending((now) => ({ ...now, [side]: now[side] - 1 }));
       setRefused(caught);
-      // A refused keep from Undo leaves threads shared and off the list, so
-      // the reader gets the same press again, unless it can never succeed.
-      if (!share) {
-        const notSaved = t("heldThreads.notSaved");
-        if (refusedForGood(caught)) {
-          toast.show(notSaved, REFUSAL);
-        } else {
-          offerKeep(notSaved, threads, order, RETRY);
-        }
-      }
+      if (!share) reportNotKept(caught, threads, order);
       return new Set<string>();
     }
     setPending((now) => ({ ...now, [side]: now[side] - 1 }));
@@ -107,29 +98,41 @@ export function useHeldDecision(): HeldDecide {
     );
     return keys;
   };
-  // Shows a message that offers to keep `threads` private, for as long as that
-  // still answers the reader's last decision on one of them.
+  // A refused keep from Undo leaves threads shared and off the list, so the
+  // reader gets the same press again, unless it can never succeed. Once they
+  // shared the threads again, the older keep is no loss to report.
+  const reportNotKept = (
+    caught: unknown,
+    threads: readonly Target[],
+    order: number,
+  ) => {
+    const notSaved = t("heldThreads.notSaved");
+    if (refusedForGood(caught)) {
+      toast.show(notSaved, REFUSAL);
+    } else if (notSharedSince(order, threads).length > 0) {
+      offerKeep(notSaved, threads, order, RETRY);
+    }
+  };
+  // Shows a message that offers to keep `threads` private, until the reader has
+  // shared each of them again. The report stands without its verb.
   const offerKeep = (
     message: string,
     threads: readonly Target[],
     order: number,
     { label, ...options }: Offer,
   ) => {
-    if (threads.length === 0) {
+    if (notSharedSince(order, threads).length === 0) {
       toast.show(message);
       return;
     }
-    // Decided again before this one answered. Shown even for a moment, the
-    // message would take the place of another thread's live Undo.
-    if (stillStanding(order, threads).length === 0) return;
-    const id = toast.show(message, {
+    toast.show(message, {
       ...options,
       action: undoAction(
         t(label),
-        () => void send(stillStanding(order, threads), false),
+        () => void send(notSharedSince(order, threads), false),
       ),
+      until: (withdraw) => whenAllSharedSince(order, threads, withdraw),
     });
-    whenNoneStands(order, threads, () => toast.dismiss(id));
   };
   const run = async (rows: readonly HeldThread[], share: boolean) => {
     if (rows.length === 0) {

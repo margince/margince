@@ -103,6 +103,7 @@ type ToastMessage = Readonly<{
   /** Kept until something dismisses it. */
   sticky: boolean;
   action: ToastAction | null;
+  until: ToastOptions["until"];
   /** It took the place of the message on screen, rather than waiting its turn. */
   replacedShown: boolean;
 }>;
@@ -122,6 +123,11 @@ export type ToastOptions = Readonly<{
   tone?: ToastTone;
   /** The verb the message carries. Lengthens its life, and gives it a way out. */
   action?: ToastAction;
+  /**
+   * Watches for what makes the message untrue, and calls `withdraw` then. What
+   * it returns stops the watch, and runs however the message leaves.
+   */
+  until?: (withdraw: () => void) => () => void;
 }>;
 
 export type Toast = Readonly<{
@@ -192,6 +198,7 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
         tone: options?.tone ?? "success",
         sticky: options?.sticky ?? action?.kind === "open",
         action,
+        until: options?.until,
         replacedShown: false,
       };
       // A write that outlived its session still holds that session's controls.
@@ -208,11 +215,31 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
     <ToastControlsContext.Provider value={controls}>
       <ToastSessionContext.Provider value={endSession}>
         <ToastQueueContext.Provider value={queue}>
+          {queue.map(
+            ({ id, until }) =>
+              until && (
+                <Watch key={id} id={id} until={until} dismiss={dismiss} />
+              ),
+          )}
           {children}
         </ToastQueueContext.Provider>
       </ToastSessionContext.Provider>
     </ToastControlsContext.Provider>
   );
+}
+
+/** Holds one message's `until` for as long as the message is in the queue. */
+function Watch({
+  id,
+  until,
+  dismiss,
+}: Readonly<{
+  id: ToastId;
+  until: NonNullable<ToastOptions["until"]>;
+  dismiss: Toast["dismiss"];
+}>) {
+  useEffect(() => until(() => dismiss(id)), [id, until, dismiss]);
+  return null;
 }
 
 function enqueue(

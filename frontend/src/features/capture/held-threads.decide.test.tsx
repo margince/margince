@@ -24,7 +24,7 @@ import type { HeldThread } from "./held-threads";
 import { useHeldDecision } from "./held-threads.decide";
 
 // What a decision tells the reader, and what happens to an Undo already on
-// offer when an earlier one fails. A newer decision on the thread ends an offer.
+// offer when an earlier one fails. A newer share of the thread ends an offer.
 
 type Asked = Readonly<{
   share: boolean;
@@ -190,7 +190,7 @@ describe("an Undo that fails while a newer Undo is on offer", () => {
   });
 });
 
-describe("an offer to keep a thread private, once it is decided again", () => {
+describe("an offer to keep a thread private, once it is shared again", () => {
   // Shares the threads, then fails the Undo, so a Retry is on offer.
   async function failUndo(
     decide: (keys: string[], share: boolean) => void,
@@ -221,12 +221,12 @@ describe("an offer to keep a thread private, once it is decided again", () => {
     await answer(0, decided);
     await button(en["common.undo"]);
 
-    decideOnEmail("a", false);
+    decideOnEmail("a", true);
     await answer(1, decidedOne);
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   });
 
-  it("retries only the threads not decided again", async () => {
+  it("retries only the threads not shared again", async () => {
     const user = steppedClock();
     const { decide, decideOnEmail } = renderDecision();
     const retry = await failUndo(decide, user, ["a", "b"]);
@@ -238,7 +238,7 @@ describe("an offer to keep a thread private, once it is decided again", () => {
     expect(keptKeys(3)).toEqual(["b"]);
   });
 
-  it("keeps the Retry when the newer decision fails", async () => {
+  it("keeps the Retry when the newer share fails", async () => {
     const user = steppedClock();
     const { decide, decideOnEmail } = renderDecision();
     const retry = await failUndo(decide, user, ["a"]);
@@ -248,7 +248,7 @@ describe("an offer to keep a thread private, once it is decided again", () => {
     expect(retry).toBeInTheDocument();
   });
 
-  it("keeps the Retry when the newer decision is on a colleague's hold", async () => {
+  it("keeps the Retry when the newer share is of a colleague's hold", async () => {
     const user = steppedClock();
     const { decide, decideOnEmail } = renderDecision();
     const retry = await failUndo(decide, user, ["a"]);
@@ -276,22 +276,35 @@ describe("an offer to keep a thread private, once it is decided again", () => {
     await user.click(await button(en["common.undo"]));
     await waitFor(() => expect(sent).toHaveLength(5));
     expect(keptKeys(4)).toEqual(["b"]);
+    expect(screen.queryByText(en["heldThreads.notSaved"])).toBeNull();
   });
 
-  it("does not take another thread's Undo when the older share answers last", async () => {
+  // The two writes can land in either order, so the thread may be open now.
+  it("offers Undo for a share that answers after a newer keep", async () => {
     const user = steppedClock();
     const { decide, decideOnEmail } = renderDecision();
     decide(["a"], true);
     decideOnEmail("a", false);
     await answer(1, decidedOne);
-    decide(["b"], true);
-    await answer(2, decided);
-    await button(en["common.undo"]);
 
     await answer(0, decided);
     await user.click(await button(en["common.undo"]));
-    await waitFor(() => expect(sent).toHaveLength(4));
-    expect(keptKeys(3)).toEqual(["b"]);
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect(keptKeys(2)).toEqual(["a"]);
+  });
+
+  it("still reports what an older share did not reach", async () => {
+    steppedClock();
+    const { decide, decideOnEmail } = renderDecision();
+    decide(["a", "b"], true);
+    decideOnEmail("a", true);
+    await answer(1, decidedOne);
+
+    await answer(0, (asked) => decided(asked, 1));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "1 was not reached.",
+    );
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 
