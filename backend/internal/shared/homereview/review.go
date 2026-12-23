@@ -18,6 +18,7 @@ import (
 
 // Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
+	Dependencies map[string][]string `json:"-"`
 	// Titles are already in Summary. Keep the originals outside Fact so
 	// the fallback never changes the evidence digests of deals and leads.
 	TaskTitles            map[string]string `json:"-"`
@@ -121,6 +122,7 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
+	Inherited             bool                             `json:"inherited,omitempty"`
 	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
 	WorkVersions          map[string]string                `json:"work_versions,omitempty"`
 	ActivitySources       map[string]bool                  `json:"activity_sources"`
@@ -158,6 +160,7 @@ func (out Result) SourcesKnown() bool {
 
 // Replay the original tool calls before new ones that may use their aliases.
 func (r *Review) bindSources(out *Result) {
+	out.Inherited = len(r.reused) > 0
 	out.ActivitySources = r.activitySources()
 	out.LeadSources = r.leadEvidence != nil
 	out.Reads, out.UsedTools = r.Reads, len(r.Reads) > 0
@@ -207,6 +210,14 @@ func untrackedProfile(reads []ReadProof) bool {
 		}
 	}
 	return false
+}
+
+// DatedCheck preserves a priority without repeating text drawn from other records.
+func (d Decision) DatedCheck(reason string) (Decision, bool) {
+	if !d.priority() {
+		return Decision{}, false
+	}
+	return Decision{ID: d.ID, Action: checkFirst, Why: reason}, true
 }
 
 func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }

@@ -193,6 +193,9 @@ type Task struct {
 	SystemDisplay    *crmcontracts.SystemDisplay
 	SourceActivityID *ids.UUID
 	Recipients       []crmcontracts.WorklistPromiseRecipient
+	// Chased are the customers whose open promise this follow-up task chases.
+	// Our later mail to them may have done the chasing.
+	Chased []ids.UUID
 	// Commitment marks a task written for a promise read out of a message.
 	Commitment bool
 	// MayBeDone is the question whether our later mail kept the promise, set
