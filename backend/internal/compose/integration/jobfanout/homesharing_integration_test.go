@@ -8,6 +8,7 @@ package jobfanout
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -671,4 +673,68 @@ func TestHomeReviewChecksArchiveWithUnknownSources(t *testing.T) {
 	write(`UPDATE home_review SET result=result-'activity_sources'`)
 	write(`UPDATE activity SET archived_at=now() WHERE id=@id`, pgx.NamedArgs{"id": unrelated})
 	checkAdvice(t, re, now, hiddenAdvice, 1)
+}
+
+func TestHomeKeepsIndependentPrioritiesDuringAnAccessCheck(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	re.brain.ScriptSteps(ai.FakeStep{Text: `{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Call about the first deal.","review":""},{"id":"f2","action":"act","why":"Check the first buyer's terms before calling.","review":""}]}}`})
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	home := func() *crmcontracts.HomeReview {
+		t.Helper()
+		var day crmcontracts.HomeDeals
+		if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &day); status != http.StatusOK || day.Review == nil {
+			t.Fatalf("Home HTTP %d, review %+v", status, day.Review)
+		}
+		return day.Review
+	}
+	before := home()
+	if before.First == nil || before.AsOf == nil || len(before.Decisions) != 2 {
+		t.Fatalf("initial advice %+v", before)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, "SELECT bump_home_access_version()"); err != nil {
+		t.Fatal(err)
+	}
+	waiting := home()
+	if waiting.First == nil || *waiting.First != *before.First || len(waiting.Decisions) != 2 || waiting.AsOf == nil || !waiting.AsOf.Equal(*before.AsOf) || waiting.Coverage != crmcontracts.HomeReviewCoveragePending {
+		t.Fatalf("lost dated priorities %+v", waiting)
+	}
+	reviewWriter(t, re)("UPDATE deal SET owner_id=NULL WHERE id=@deal", pgx.NamedArgs{"deal": strings.TrimPrefix(*before.First, "deal:")})
+	after := home()
+	if after.First == nil || *after.First == *before.First || len(after.Decisions) != 1 || after.AsOf == nil || !after.AsOf.Equal(*before.AsOf) {
+		t.Fatalf("independent priority lost %+v", after)
+	}
+	d := after.Decisions[0]
+	if d.Obligation != *after.First || d.Action != crmcontracts.HomeDecisionActionCheck || d.Why == "" || strings.Contains(d.Why, "first") || len(re.brain.Calls()) != 1 {
+		t.Fatalf("unsafe advice %+v, calls %d", d, len(re.brain.Calls()))
+	}
+	reviewWriter(t, re)("UPDATE deal SET owner_id=NULL WHERE id=@deal", pgx.NamedArgs{"deal": strings.TrimPrefix(*after.First, "deal:")})
+	if gone := home(); gone.AsOf != nil || gone.First != nil || len(gone.Decisions) != 0 {
+		t.Fatalf("showed inaccessible work %+v", gone)
+	}
+}
+
+func TestHomeRecoversTheOriginalWordsBesideNewWork(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	if _, err := re.Owner.Exec(re.wsCtx, "SELECT bump_home_access_version()"); err != nil {
+		t.Fatal(err)
+	}
+	later := now.Add(time.Minute)
+	if err := re.svc.Tick(re.wsCtx, later); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, later, lastAdvice, 1)
+	var day crmcontracts.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &day); status != http.StatusOK || day.Review == nil || day.Review.AsOf == nil || !day.Review.AsOf.Equal(now) || len(day.Review.Decisions) != 1 || day.Review.Decisions[0].Why != "Confirm the date." {
+		t.Fatalf("dated advice HTTP %d, review %+v", status, day.Review)
+	}
 }
