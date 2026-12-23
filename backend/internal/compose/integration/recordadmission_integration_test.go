@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 )
 
@@ -96,11 +97,11 @@ func checkPageCapacity(t *testing.T, e *apptest.AppEnv, paths []recordRead) {
 		case <-tick.C:
 		}
 	}
-	start := time.Now()
+	start := clocktest.Now(t)
 	if err := fetchRecord(ctx, app, recordRead{"/v1/me", http.StatusOK}); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("GET /me with all page slots occupied: %s", time.Since(start))
+	t.Logf("GET /me with all page slots occupied: %s", clocktest.Now(t).Sub(start))
 	resume()
 	for range cap(results) {
 		if err := <-results; err != nil {

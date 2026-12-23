@@ -8,11 +8,11 @@ package integration
 import (
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 )
 
@@ -25,9 +25,9 @@ func TestContactFirstReadCost(t *testing.T) {
 	var recorder *testdb.StatementRecorder
 	cold := e.RebootWith(t, func(cfg *pgxpool.Config) { recorder = testdb.RecordStatements(cfg) })
 	recorder.Start()
-	start := time.Now()
+	start := clocktest.Now(t)
 	mustCall(t, cold, http.MethodGet, "/v1/contacts/"+contact+"/360", nil, http.StatusOK, nil)
-	elapsed := time.Since(start)
+	elapsed := clocktest.Now(t).Sub(start)
 	sent, _, _ := recorder.Recorded()
 	size, large := testdb.DistinctSQL(sent)
 	t.Logf("contact first read %s, %d statements, %d distinct bytes, %d over 8 KiB", elapsed, len(sent), size, large)

@@ -88,7 +88,7 @@ func (w *visibleWindow) add(ctx context.Context, tx pgx.Tx, batch []sectionCandi
 	}
 	for _, id := range candidates {
 		v := access[id]
-		if v.Live && v.Discover && (!draft || v.Content) {
+		if visibleInSection(v, draft) {
 			w.shown = append(w.shown, id)
 			if v.Content {
 				w.readable = append(w.readable, id)
@@ -97,11 +97,15 @@ func (w *visibleWindow) add(ctx context.Context, tx pgx.Tx, batch []sectionCandi
 	}
 	for _, id := range meetings {
 		v := access[id]
-		if v.Live && v.Discover && (!draft || v.Content) {
+		if visibleInSection(v, draft) {
 			w.meetings = append(w.meetings, id)
 		}
 	}
 	return true, nil
+}
+
+func visibleInSection(v auth.ActivityAccess, draft bool) bool {
+	return v.Live && v.Discover && (!draft || v.Content)
 }
 
 func (w visibleWindow) projection(more bool, arg func(any) int) sectionWindow {
@@ -120,7 +124,7 @@ func foldInvitation(meetings string) string {
 func candidateWindow(ctx context.Context, tx pgx.Tx, where string, args []any, order sectionOrder, limit, offset int) ([]sectionCandidate, bool, error) {
 	args = append(args, limit+1, offset)
 	query := fmt.Sprintf(`SELECT a.id,a.occurred_at,a.kind='email' AND a.calendar_uid IS NOT NULL
- FROM activity a WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d`, where, order, len(args)-1, len(args))
+ FROM activity a WHERE %s AND (%s) ORDER BY %s LIMIT $%d OFFSET $%d`, auth.ActivityReadableClause("a"), where, order, len(args)-1, len(args))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, false, fmt.Errorf("read contact timeline candidates: %w", err)

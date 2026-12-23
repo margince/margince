@@ -211,21 +211,9 @@ func (s *Service) assembleAdmitted(ctx context.Context, contactID ids.ContactID,
 			}
 			out.Contact = contact
 			out.CreatedBy = contact.CreatedBy
-			// Every section depends on the project filter, so a refusal applies to the whole page.
-			if opts.ProjectID != nil {
-				if err := activities.RequireProjectScope(ctx, tx, *opts.ProjectID); err != nil {
-					return err
-				}
-				scope, err := activities.ReadProjectScope(ctx, tx, *opts.ProjectID, func(arg func(any) int) string {
-					return fmt.Sprintf(contactReachesActivity, bind(arg(contactID)))
-				})
-				if err != nil {
-					return err
-				}
-				wired := scope.Wire()
-				out.Scope = &wired
+			if err := attachProjectScope(ctx, tx, contactID, opts, &out); err != nil {
+				return err
 			}
-
 			ctx, err = storekit.WithMailSeatIdentitySnapshot(ctx, tx)
 			if err != nil {
 				return err
@@ -250,6 +238,25 @@ func (s *Service) assembleAdmitted(ctx context.Context, contactID ids.ContactID,
 		out.MailCoverage = &coverage
 	}
 	return out, nil
+}
+
+func attachProjectScope(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, out *crmcontracts.Contact360) error {
+	// Every section depends on the project filter, so a refusal applies to the whole page.
+	if opts.ProjectID == nil {
+		return nil
+	}
+	if err := activities.RequireProjectScope(ctx, tx, *opts.ProjectID); err != nil {
+		return err
+	}
+	scope, err := activities.ReadProjectScope(ctx, tx, *opts.ProjectID, func(arg func(any) int) string {
+		return fmt.Sprintf(contactReachesActivity, bind(arg(contactID)))
+	})
+	if err != nil {
+		return err
+	}
+	wired := scope.Wire()
+	out.Scope = &wired
+	return nil
 }
 
 // readSections runs every section in order. A section the caller may not read

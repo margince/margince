@@ -22,7 +22,7 @@ import (
 // placeholder. The projection is named: a bare `src.id` subselect reaches the
 // caller as `id`. The list's `ORDER BY "id"` is then ambiguous.
 func contactColumns(ctx context.Context, tx pgx.Tx, id ids.ContactID, arg func(any) int) (string, error) {
-	if !auth.ReadGranted(ctx, "activity") {
+	if !auth.ReadGranted(ctx, "contact") || !auth.ReadGranted(ctx, "activity") {
 		return contactListColumns(ctx, arg)
 	}
 	need := "SELECT created_from_activity_id FROM contact WHERE id=$1 AND created_from_activity_id IS NOT NULL"

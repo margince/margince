@@ -237,40 +237,13 @@ func (s *Service) readActivities(ctx context.Context, tx pgx.Tx, contactID ids.C
 	if err != nil {
 		return nil, false, err
 	}
-	draft := draftRead(opts, order)
 	if snapshotreads.Active(ctx, tx) {
-		var visible visibleWindow
-		// Keep a short second pass for sparse visibility. For a longer tail
-		// Postgres can fold the rest without bringing every id into memory.
-		offset := 0
-		for _, limit := range []int{initialWindow, initialWindow * 4} {
-			batch, more, err := candidateWindow(ctx, tx, where, args, order, limit, offset)
-			if err != nil {
-				return nil, false, err
-			}
-			if len(batch) == 0 && more {
-				break
-			}
-			complete, err := visible.add(ctx, tx, batch, draft, where, args)
-			if err != nil {
-				return nil, false, err
-			}
-			if !complete {
-				break
-			}
-			offset += len(batch)
-			if more && len(visible.shown) <= sectionCap {
-				continue
-			}
-			var params []any
-			window := visible.projection(more, func(v any) int { params = append(params, v); return len(params) })
-			out, hasMore, incomplete, err := s.projectSection(ctx, tx, contactID, opts, order, window, params)
-			if err != nil || !incomplete {
-				return out, hasMore, err
-			}
+		rows, more, incomplete, err := s.readSectionWindows(ctx, tx, contactID, opts, order, where, args)
+		if err != nil || !incomplete {
+			return rows, more, err
 		}
 	}
-	window, err := inlineWindow(ctx, where, arg, order, draft)
+	window, err := inlineWindow(ctx, where, arg, order, draftRead(opts, order))
 	if err != nil {
 		return nil, false, err
 	}
@@ -286,6 +259,41 @@ func (s *Service) readActivities(ctx context.Context, tx pgx.Tx, contactID ids.C
 		}
 	}
 	return nil, false, errors.New("a collapsed section read never ran unbounded")
+}
+
+func (s *Service) readSectionWindows(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, order sectionOrder, where string, args []any) ([]crmcontracts.Activity, bool, bool, error) {
+	draft := draftRead(opts, order)
+	var visible visibleWindow
+	// Keep a short second pass for sparse visibility. For a longer tail
+	// Postgres can fold the rest without bringing every id into memory.
+	offset := 0
+	for _, limit := range []int{initialWindow, initialWindow * 4} {
+		batch, more, err := candidateWindow(ctx, tx, where, args, order, limit, offset)
+		if err != nil {
+			return nil, false, false, err
+		}
+		if len(batch) == 0 && more {
+			break
+		}
+		complete, err := visible.add(ctx, tx, batch, draft, where, args)
+		if err != nil {
+			return nil, false, false, err
+		}
+		if !complete {
+			break
+		}
+		offset += len(batch)
+		if more && len(visible.shown) <= sectionCap {
+			continue
+		}
+		var params []any
+		window := visible.projection(more, func(v any) int { params = append(params, v); return len(params) })
+		out, hasMore, incomplete, err := s.projectSection(ctx, tx, contactID, opts, order, window, params)
+		if err != nil || !incomplete {
+			return out, hasMore, false, err
+		}
+	}
+	return nil, false, true, nil
 }
 
 func (s *Service) projectSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, order sectionOrder, window sectionWindow, args []any) ([]crmcontracts.Activity, bool, bool, error) {
