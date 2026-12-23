@@ -12,6 +12,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -70,7 +71,7 @@ func (h Handlers) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	if versioned {
+	if versioned && healthyPlanSources(&out) {
 		httperr.WriteJSONVersioned(w, version, out)
 		return
 	}
@@ -119,6 +120,9 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	dealsRead, dealsErr := s.readHomeDeals(ctx)
 	if dealsErr != nil {
 		slog.WarnContext(ctx, "the Home deal rows failed", "error", dealsErr)
+	}
+	if dealsErr != nil || slices.Contains(dealsRead.Failed, "review") {
+		dealsRead.Review = s.independentReview(ctx)
 	}
 	owned := map[ids.UUID]bool{}
 	represented := map[string]bool{}
@@ -182,6 +186,8 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		OtherWork: sectionOf(len(other), dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc)),
 		Meetings:  sectionOf(len(meetings), dayErr, nil, false),
 	}
+	out.Plan = s.homePlan(ctx, &out, leadRows)
+	slog.DebugContext(ctx, "Home plan assembled", "mode", out.Plan.Mode, "items", len(out.Plan.Items))
 	return out, nil
 }
 

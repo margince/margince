@@ -435,11 +435,15 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 		return err
 	}
 	if priorities.Review.Coverage == crmcontracts.HomeReviewCoveragePending && priorities.Review.NextReview == nil {
-		at, err := review.NextCheck(ctx, tx, f.now)
-		if err != nil {
+		var at time.Time
+		err := database.WithDegradableRead(ctx, homeOptionalBudget, func(ctx context.Context) error {
+			var err error
+			at, err = review.NextCheck(ctx, tx, f.now)
 			return err
-		}
-		if !at.IsZero() {
+		})
+		if err != nil {
+			slog.WarnContext(ctx, "Home review schedule unavailable", "reason", "next_check")
+		} else if !at.IsZero() {
 			priorities.Review.NextReview = &at
 		}
 	}

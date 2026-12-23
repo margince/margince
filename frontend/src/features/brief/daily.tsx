@@ -185,8 +185,18 @@ function FrontPage({
       {idle && <CustomerPaymentsCard />}
     </>
   );
-  if (data && isClearDay(data, front, queue.length, read.refreshFailed))
-    return <DailyClearDay checkedAt={data.as_of} aside={aside} />;
+  if (
+    data &&
+    (!data.plan || data.plan.mode === "quiet") &&
+    isClearDay(data, front, queue.length, read.refreshFailed)
+  )
+    return (
+      <DailyClearDay
+        checkedAt={data.as_of}
+        reviewedAt={data.plan?.as_of}
+        aside={aside}
+      />
+    );
   return (
     <HomeSections
       parts={{

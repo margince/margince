@@ -13867,6 +13867,10 @@ export const en = {
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
+  "homeReview.steps":
+    "Check promises due today, then customer replies. If both are clear, review your highest-ranked open lead.",
+  "homeReview.openList": "Open Worklist",
+  "homeReview.prepared": "AI review from {when}",
   "homeReview.previous":
     "AI review from {when}. Worklist tasks update separately.",
   "homeReview.pending": "No priority selected yet.",

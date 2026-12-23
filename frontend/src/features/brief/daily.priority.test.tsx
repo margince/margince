@@ -9,8 +9,10 @@ import { formatDateAbbrev } from "../../format/format.dates";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { render } from "../../testing/brief.testkit";
+import { dailyQuiet } from "../../testing/daily.fixtures";
 import { leadRow } from "../../testing/home.fixtures";
 import type { DailyFront, Recommendation } from "./daily.model";
+import { dailyFront } from "./daily.model";
 import { DailyPriority } from "./daily.priority";
 
 afterEach(() => {
@@ -81,4 +83,53 @@ it("tells a website form lead's source and arrival day, and marks the advice as 
   );
   expect(screen.getByText(en["daily.priority.suggestedByAi"])).toBeTruthy();
   expect(screen.queryByText(en["trust.agentUnnamed"])).toBeNull();
+});
+
+it("keeps a verified task on the front page even outside every list", () => {
+  const task = "00000000-0000-4000-8000-000000000016";
+  const data = {
+    ...dailyQuiet,
+    plan: {
+      mode: "dated" as const,
+      as_of: arrivedAt,
+      items: [
+        {
+          action: "check" as const,
+          obligation: `activity:${task}`,
+          why: "Confirm the quote deadline.",
+        },
+      ],
+    },
+  };
+  render(
+    <DailyPriority
+      data={data}
+      front={dailyFront(data, [])}
+      stale={false}
+      pending={false}
+    />,
+  );
+  expect(screen.getByText("Confirm the quote deadline.")).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: en["home.action.openTask"] })
+      .getAttribute("href"),
+  ).toContain(task);
+  expect(screen.getByText(/AI review from/)).toBeTruthy();
+});
+
+it("keeps a working plan during the first read without inventing a review", () => {
+  render(
+    <DailyPriority
+      data={undefined}
+      front={dailyFront(undefined, [])}
+      stale={false}
+      pending
+    />,
+  );
+  expect(screen.getByText(en["homeReview.steps"])).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: en["homeReview.openList"] }),
+  ).toBeTruthy();
+  expect(screen.queryByText(en["daily.priority.suggestedByAi"])).toBeNull();
 });

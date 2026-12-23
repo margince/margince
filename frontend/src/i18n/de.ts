@@ -14017,6 +14017,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
+  "homeReview.steps":
+    "Prüfe zuerst die Zusagen für heute und dann offene Kundenanfragen. Wenn beides erledigt ist, sieh dir den offenen Lead mit der höchsten Bewertung an.",
+  "homeReview.openList": "Worklist öffnen",
+  "homeReview.prepared": "KI-Einschätzung vom {when}",
   "homeReview.previous":
     "KI-Prüfung vom {when}. Aufgaben in der Worklist werden separat aktualisiert.",
   "homeReview.pending": "Noch keine Priorität ausgewählt.",

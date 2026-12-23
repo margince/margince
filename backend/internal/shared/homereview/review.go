@@ -312,3 +312,22 @@ func (out *Result) deferCopy(at, best int) {
 		d.Why = strings.TrimSpace(body)
 	}
 }
+
+// asksNothing is a mail the reader owes nothing: our own sent mail, or one the
+// classifier judged to ask for nothing. An unjudged mail may still ask.
+func (f Fact) asksNothing() bool {
+	return !f.Obligation && (f.Kind == sentKind || f.AsksNothing)
+}
+
+func (in Input) hasOpenPriority() bool {
+	if in.Prior == nil {
+		return false
+	}
+	active := make(map[string]bool, len(in.Facts))
+	for _, f := range in.Facts {
+		active[f.ID] = true
+	}
+	return slices.ContainsFunc(in.Prior.Decisions, func(d Decision) bool {
+		return d.priority() && active[d.ID]
+	})
+}

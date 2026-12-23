@@ -2,14 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { CircleCheck, Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { calendarDay } from "../../format/calendarday";
-import { formatTimeOfDay } from "../../format/format.dates";
+import { formatDateTime, formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { CREATE_ID } from "../../lib/createpage";
+import { markJourney } from "../../lib/journeymarks";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
@@ -93,8 +94,9 @@ export function DailyAdd({ kind }: Readonly<{ kind: "deal" | "lead" }>) {
  */
 export function DailyClearDay({
   checkedAt,
+  reviewedAt,
   aside,
-}: Readonly<{ checkedAt: string; aside: ReactNode }>) {
+}: Readonly<{ checkedAt: string; reviewedAt?: string; aside: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -103,6 +105,9 @@ export function DailyClearDay({
   const range = useCalendarRange(today, zone, true);
   const clear = calendarClearToday(range, today, zone);
   const notice = diaryNote(range, t);
+  useEffect(() => {
+    if (reviewedAt) markJourney("home:quiet-plan");
+  }, [reviewedAt]);
   return (
     <>
       <section className="daily-clear" aria-labelledby="brief-today">
@@ -126,6 +131,13 @@ export function DailyClearDay({
             {t("daily.clear.note")}
             {clear && ` ${t("daily.clear.calendar")}`}
           </p>
+          {reviewedAt && (
+            <p className="daily-foot">
+              {t("homeReview.prepared", {
+                when: formatDateTime(reviewedAt, locale, zone),
+              })}
+            </p>
+          )}
           {notice && <p className="daily-foot">{notice}</p>}
           <NewTask primary />
         </div>

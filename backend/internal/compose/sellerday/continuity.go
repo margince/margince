@@ -117,6 +117,10 @@ func (r Read) Display(ctx context.Context, tx pgx.Tx) (homereview.Result, bool, 
 	if !r.Granted() || len(r.body) == 0 || r.stamp.readable() {
 		return r.Result()
 	}
+	return r.dated(ctx, tx)
+}
+
+func (r Read) dated(ctx context.Context, tx pgx.Tx) (homereview.Result, bool, error) {
 	var result homereview.Result
 	var saved publication
 	if err := json.Unmarshal(r.body, &saved); err != nil {

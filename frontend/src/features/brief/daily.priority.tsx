@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
-import { Badge, Button, PendingBody } from "../../design-system/atoms";
+import { Badge, Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
@@ -19,6 +19,7 @@ import {
   sourceText,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { markJourney } from "../../lib/journeymarks";
 import { useOpenSource } from "../../lib/opensource";
 import { routeHash } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
@@ -32,6 +33,7 @@ import { Kicker } from "./daily.kicker";
 import {
   type DailyAdvice,
   type DailyFront,
+  entrySentence,
   nextRows,
   quietWords,
   type Recommendation,
@@ -119,7 +121,9 @@ function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
         >
           {t("daily.priority.followUp")}
         </Button>
-      ) : null;
+      ) : (
+        link(waitingMessageHref(rec.id), t("deal.standing.next.openMessage"))
+      );
   }
 }
 
@@ -242,18 +246,24 @@ function QuietLead({
   const plural = usePlural();
   const { locale } = useLocale();
   const countId = useId();
-  if (pending)
-    return (
-      <div className="daily-lead">
-        <PendingBody label={t("common.loading")} lines={2} />
-      </div>
-    );
+  const next = front.advice.state === "pending" ? front.advice.next : undefined;
+  const note =
+    next && !stale && data?.plan?.mode !== "working"
+      ? entrySentence(next, t)?.text
+      : undefined;
   return (
     <DailyStrip
       titleId="brief-today"
-      title={quietWords(t, plural, locale, data, front, stale)}
+      title={
+        pending
+          ? t("common.loading")
+          : quietWords(t, plural, locale, data, front, stale)
+      }
+      note={
+        data?.plan?.mode === "quiet" ? undefined : note || t("homeReview.steps")
+      }
       action={
-        work > 0 && (
+        work > 0 ? (
           <>
             <button
               type="button"
@@ -270,6 +280,10 @@ function QuietLead({
               })}
             </span>
           </>
+        ) : (
+          <Button variant="link" onClick={() => openQueue()}>
+            {t("homeReview.openList")}
+          </Button>
         )
       }
     />
@@ -338,6 +352,14 @@ export function DailyPriority({
   const t = useT();
   const { advice } = front;
   const first = advice.state === "reviewed" ? advice.first : undefined;
+  useEffect(() => {
+    if (pending || !data) return;
+    if (first) markJourney("home:ai-priority");
+    else
+      markJourney(
+        data?.plan?.mode === "quiet" ? "home:quiet-plan" : "home:working-plan",
+      );
+  }, [first, pending, data]);
   const upNext = nextRows(front, t, locale);
   const staleAsOf = data ? formatDateTime(data.as_of, locale, zone) : undefined;
   return (
@@ -357,6 +379,14 @@ export function DailyPriority({
             work={front.round.length}
           />
         )}
+        {data?.plan?.as_of &&
+          (data.plan.mode === "personal" || data.plan.mode === "quiet") && (
+            <p className="daily-front-note">
+              {t("homeReview.prepared", {
+                when: formatDateTime(data.plan.as_of, locale, zone),
+              })}
+            </p>
+          )}
         <AdviceNote advice={advice} staleAsOf={staleAsOf} led={!!first} />
       </div>
       {upNext.length > 0 && <UpNext recs={upNext} />}

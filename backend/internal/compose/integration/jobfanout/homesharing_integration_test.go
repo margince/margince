@@ -754,3 +754,113 @@ func TestAnArchivedMessageCanStillSupportADatedDealPriority(t *testing.T) {
 		t.Fatalf("inaccessible source still supports advice HTTP %d, review %+v", status, hidden.Review)
 	}
 }
+
+func TestHomeOrderSurvivesLossOfSharedProseAndEndsWithGrant(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	read := func() *crmcontracts.HomePlan {
+		t.Helper()
+		var home crmcontracts.HomeDeals
+		if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Plan == nil {
+			t.Fatalf("Home HTTP %d plan %+v", status, home.Plan)
+		}
+		return home.Plan
+	}
+	before := read()
+	if len(before.Items) != 1 || before.Items[0].Why != "Confirm the date." {
+		t.Fatalf("initial plan %+v", before)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, "UPDATE report_projection_fence SET generation=generation+1"); err != nil {
+		t.Fatal(err)
+	}
+	after := read()
+	if after.Mode != crmcontracts.HomePlanModeDated || after.AsOf == nil || !after.AsOf.Equal(now) || len(after.Items) != 1 || after.Items[0].Obligation != "deal:"+deal || strings.Contains(after.Items[0].Why, "Confirm the date.") {
+		t.Fatalf("dated plan %+v", after)
+	}
+	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": false}, nil, nil); status != http.StatusOK {
+		t.Fatalf("withdrawal: %d", status)
+	}
+	if last := read(); last.Mode != crmcontracts.HomePlanModeWorking || last.AsOf != nil || len(last.Items) != 0 {
+		t.Fatalf("withdrawn plan %+v", last)
+	}
+	var left int
+	if err := re.Owner.QueryRow(re.wsCtx, "SELECT count(*) FROM home_priority_order").Scan(&left); err != nil || left != 0 || len(re.brain.Calls()) != 1 {
+		t.Fatalf("retained %d, calls %d: %v", left, len(re.brain.Calls()), err)
+	}
+}
+
+func TestHomeOrderUpgradesOnRotationAndForgetsDirectRevocation(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	// A publication from before the upgrade has a continuity proof but no order.
+	write := reviewWriter(t, re)
+	write("DELETE FROM home_priority_order")
+	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("rotate: %d", status)
+	}
+	var home crmcontracts.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Plan == nil || len(home.Plan.Items) != 1 || home.Plan.Items[0].Obligation != "deal:"+deal || home.Plan.Mode != crmcontracts.HomePlanModeDated {
+		t.Fatalf("after rotation %d %+v", status, home.Plan)
+	}
+	write("UPDATE passport SET revoked_at=now() WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')")
+	var saved bool
+	if err := re.Owner.QueryRow(re.wsCtx, "SELECT EXISTS(SELECT FROM home_priority_order)").Scan(&saved); err != nil || saved {
+		t.Fatalf("survived direct revocation: %v %v", saved, err)
+	}
+}
+
+func TestHomeOrderRequiresProofBeforeReplacingChoices(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	write := reviewWriter(t, re)
+	write("UPDATE home_review SET reviewed_at=reviewed_at+interval '1 minute', cursor_hash=cursor_hash, result=result-'continuity'")
+	var count int
+	if err := re.Owner.QueryRow(re.wsCtx, "SELECT jsonb_array_length(choices) FROM home_priority_order").Scan(&count); err != nil || count != 1 {
+		t.Fatalf("lost choice after missing proof: %d %v", count, err)
+	}
+	write("UPDATE home_review SET cursor_hash=cursor_hash, result=result || '{\"Decisions\":[],\"Partial\":false}'::jsonb")
+	if err := re.Owner.QueryRow(re.wsCtx, "SELECT jsonb_array_length(choices) FROM home_priority_order").Scan(&count); err != nil || count != 0 {
+		t.Fatalf("quiet review retained choices: %d %v", count, err)
+	}
+}
+
+func TestHomeOrderOutlastsTheDelegateButNotItsRevocation(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	var expiry time.Time
+	if err := re.Owner.QueryRow(re.wsCtx, "SELECT p.expires_at FROM passport p JOIN home_review h ON h.passport_id=p.id").Scan(&expiry); err != nil {
+		t.Fatal(err)
+	}
+	ctx := re.asRep(re.sessionUser(t))
+	check := func(want int) {
+		t.Helper()
+		if err := database.WithTx(ctx, re.pool, func(tx pgx.Tx) error {
+			review, err := sellerday.HomeReviewTx(ctx, tx, expiry)
+			if err != nil {
+				return err
+			}
+			order, err := sellerday.PriorityOrderTx(ctx, tx, expiry)
+			if review.Granted() || len(order.Decisions) != want || (want == 1 && order.First != "deal:"+deal) {
+				t.Errorf("delegate granted=%t order=%+v", review.Granted(), order)
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check(1)
+	reviewWriter(t, re)("UPDATE passport SET revoked_at=now() WHERE id=(SELECT passport_id FROM home_review)")
+	check(0)
+}
