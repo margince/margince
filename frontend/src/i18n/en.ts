@@ -505,6 +505,15 @@ export const en = {
     "Activity archive permission is required to archive reviewed tasks.",
   "homeRepair.classificationPermission":
     "Activity editing permission is required to change message results.",
+  "homeRepair.reason.dealCorrectionsReady":
+    "The deal has changes the review can write.",
+  "homeRepair.reason.dealCurrent":
+    "The deal already matches what its mail says.",
+  "homeRepair.reason.dealSwitchedOff":
+    "The owner switched off every automatic change for this deal.",
+  "homeRepair.reason.dealNoEvidence": "The deal has no mail to judge.",
+  "homeRepair.reason.dealOwnerOnly":
+    "The review shows an amount or stage change and leaves it to the owner.",
   "homeRepair.reason.classificationNotAttempted":
     "No completed check is available. Preview again when classification is available.",
   "homeRepair.reclassify": "Reclassify message",
@@ -596,6 +605,7 @@ export const en = {
   "homeRepair.apply_one": "Apply {count} reviewed change",
   "homeRepair.apply_other": "Apply {count} reviewed changes",
   "homeRepair.settlements": "Answered requests",
+  "homeRepair.correctDeal": "Correct the deal",
   "homeRepair.revalidate": "Judge the request again",
   "homeRepair.revalidateSummary_one": "{count} request is judged again.",
   "homeRepair.revalidateSummary_other": "{count} requests are judged again.",

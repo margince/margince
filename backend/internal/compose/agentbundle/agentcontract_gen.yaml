@@ -208,7 +208,8 @@ paths:
       description: |-
         Requires data_task:read and each record's content permissions. This operation changes no work.
         Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
-        Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ. Suggestion and proposal pages contain at most 200.
+        Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ.
+        Source `deal` reads each open deal the reader owns that the reader's own imported chosen mail is filed on, once per deal. It applies a close date or win probability only where the stored value is untouched machine output (an empty close date with no audit entry also counts), and only shows amount and stage changes. The preview names the AI configuration it used, and a changed configuration refuses an older review. Suggestion and proposal pages contain at most 200.
         Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
         The application reviews 25 records per page.
 
@@ -226,15 +227,15 @@ paths:
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
-                source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, settlement], default: task}
+                source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, deal, settlement], default: task}
                 activity_ids:
                   type: array
                   minItems: 1
                   maxItems: 25
-                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply` and `label`.
+                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply`, `label` and `deal`.
                   items: {type: string, format: uuid}
-                occurred_from: {type: string, format: date-time, description: "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply` and `label`."}
-                occurred_to: {type: string, format: date-time, description: "Review only mail that occurred before this time. Only for sources `verdict`, `reply` and `label`. Sources `reply` and `label` need one of the three bounds."}
+                occurred_from: {type: string, format: date-time, description: "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`."}
+                occurred_to: {type: string, format: date-time, description: "Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds."}
                 reader_id: {type: string, format: uuid, description: "Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`."}
                 estimate_only: {type: boolean, default: false, description: "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`."}
       responses:
@@ -53182,8 +53183,24 @@ components:
         estimate: {$ref: '#/components/schemas/HomeRepairEstimate'}
         digest: {type: string, minLength: 64, maxLength: 64}
         rule_version: {type: string}
+        configuration:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [name, version]
+          description: The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review.
+          properties:
+            name: {type: string}
+            version: {type: string}
         limit: {type: integer, minimum: 0, maximum: 1000}
         as_of: {type: string, format: date-time}
+    HomeRepairCorrection:
+      type: object
+      additionalProperties: false
+      required: [correction, value, applies]
+      properties:
+        correction: {type: string, enum: [deal_close_date, deal_probability, deal_amount, stage_move]}
+        value: {type: string}
+        applies: {type: boolean, description: True when activation writes it; false when the review only shows it.}
     HomeRepairEstimate:
       type: object
       additionalProperties: false
@@ -53201,7 +53218,7 @@ components:
       required: [id, version, action, reason]
       properties:
         id: {type: string, format: uuid}
-        source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, settlement]}
+        source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, deal, settlement]}
         before_verdict: {type: string, enum: [asks_us, informs_us]}
         before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
         after_verdict: {type: string, enum: [asks_us, informs_us]}
@@ -53209,10 +53226,15 @@ components:
         before_label: {type: string, description: The attention label stored before review. Set only for source `label`.}
         after_label: {type: string, description: The attention label the review would store. Set only for source `label`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
+        plan: {type: string, maxLength: 16384, description: "The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`."}
+        corrections:
+          type: array
+          maxItems: 4
+          items: {$ref: '#/components/schemas/HomeRepairCorrection'}
         version: {type: integer, format: int64}
         action:
           type: string
-          enum: [archive_automatic_reminder, normalize_automatic_task, withdraw_proposal, supersede_suggestion, reclassify_message, human_review, leave_current, revalidate_settlement]
+          enum: [archive_automatic_reminder, normalize_automatic_task, withdraw_proposal, supersede_suggestion, reclassify_message, human_review, leave_current, revalidate_settlement, apply_deal_corrections]
         reason: {type: string}
     HomeRepairCounts:
       type: object
@@ -53225,6 +53247,7 @@ components:
         supersede: {type: integer, minimum: 0}
         review: {type: integer, minimum: 0}
         keep: {type: integer, minimum: 0}
+        correct: {type: integer, minimum: 0, description: Deals whose close date or win probability the review would write.}
         revalidate: {type: integer, minimum: 0, description: Older settled request results the email-request settlement pass judges again.}
         normalize: {type: integer, minimum: 0, description: Pristine automatic tasks with a proved source reference or generated notification date to correct.}
     DataTaskControl:
