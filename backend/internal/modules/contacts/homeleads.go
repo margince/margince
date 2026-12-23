@@ -268,6 +268,7 @@ type homeLeadPool struct {
 	onTeam, scope string
 }
 
+// OpenHomeLeadSQL keeps the queue and dated priorities on the same set of live prospects.
 const OpenHomeLeadSQL = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged') AND colleague_test_at IS NULL`
 
 // where is the open lead the reader owns. It is also the unassigned lead whose

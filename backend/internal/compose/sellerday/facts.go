@@ -36,8 +36,10 @@ import (
 )
 
 const (
-	dealKind = "deal"
-	leadKind = "lead"
+	activityKind = "activity"
+	sentKind     = "sent"
+	dealKind     = "deal"
+	leadKind     = "lead"
 )
 
 const (
@@ -277,7 +279,7 @@ func (m personalMail) include(in *homereview.Input) {
 		}
 	}
 	for _, f := range m.facts {
-		if f.Kind == "sent" && held[f.Record] {
+		if f.Kind == sentKind && held[f.Record] {
 			continue
 		}
 		if len(reminders[f.Record]) == 0 {
@@ -432,7 +434,7 @@ func (m *personalMail) addSent(sent []attention.AwaitedReply, now time.Time) {
 		}
 		id := row.ActivityID.String()
 		m.facts = append(m.facts, homereview.Fact{
-			ID: "sent:" + id, Kind: "sent", Owner: "me", Record: id, Thread: row.ThreadKey,
+			ID: "sent:" + id, Kind: sentKind, Owner: "me", Record: id, Thread: row.ThreadKey,
 			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s", row.SentAt.In(now.Location()).Format(time.DateOnly),
 				derefString(mail.Counterparty), row.Subject),
 			Entries: mailText(row.ActivityID, mail.Preview, homereview.Entry{Head: entrySent}),

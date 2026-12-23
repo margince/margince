@@ -72,7 +72,7 @@ func portfolio(in homereview.Input) map[string]string {
 	}
 	out := make(map[string]string, len(in.Facts)+1)
 	s := in.Subjects
-	for kind, keys := range map[string][]ids.UUID{"contact": s.Contacts, "company": s.Companies, "activity": s.Activities, "lead": s.Leads, "deal": s.Deals, "project": s.Projects} {
+	for kind, keys := range map[string][]ids.UUID{"contact": s.Contacts, "company": s.Companies, activityKind: s.Activities, "lead": s.Leads, "deal": s.Deals, "project": s.Projects} {
 		for _, key := range keys {
 			out["subject:"+kind+":"+key.String()] = "present"
 		}
@@ -181,7 +181,7 @@ func (p *continuity) allVisible(ctx context.Context, tx pgx.Tx, reader ids.UUID)
 	return true, nil
 }
 
-func (p *continuity) visible(ctx context.Context, tx pgx.Tx, reader ids.UUID) (map[string]bool, error) {
+func (p *continuity) recordGroups() map[string][]ids.UUID {
 	groups := map[string][]ids.UUID{}
 	seen := map[string]bool{}
 	for _, refs := range p.Items {
@@ -196,37 +196,48 @@ func (p *continuity) visible(ctx context.Context, tx pgx.Tx, reader ids.UUID) (m
 				continue
 			}
 			switch kind {
-			case "mail", "sent", "history":
-				kind = "activity"
-			case "activity", "deal", "lead", "company", "contact", "project":
+			case "mail", sentKind, "history":
+				kind = activityKind
+			case activityKind, "deal", "lead", "company", "contact", "project":
 			default:
 				continue
 			}
 			groups[kind] = append(groups[kind], id)
 		}
 	}
+	return groups
+}
+
+func admitActivities(ctx context.Context, tx pgx.Tx, keys []ids.UUID, visible map[string]bool) error {
+	if !auth.Allows(ctx, activityKind, principal.ActionRead) {
+		return nil
+	}
+	access, err := auth.ActivityAccessOf(ctx, tx, keys)
+	if err != nil {
+		return err
+	}
+	for id, a := range access {
+		if !a.Content {
+			continue
+		}
+		// An archive ends the action on the message. It can still support
+		// a dated priority on an open deal while the reader has access.
+		visible["history:"+id.String()] = true
+		if a.Live {
+			for _, prefix := range []string{"mail:", "sent:", "activity:"} {
+				visible[prefix+id.String()] = true
+			}
+		}
+	}
+	return nil
+}
+
+func (p *continuity) visible(ctx context.Context, tx pgx.Tx, reader ids.UUID) (map[string]bool, error) {
 	visible := map[string]bool{}
-	for kind, keys := range groups {
-		if kind == "activity" {
-			if !auth.Allows(ctx, kind, principal.ActionRead) {
-				continue
-			}
-			access, err := auth.ActivityAccessOf(ctx, tx, keys)
-			if err != nil {
+	for kind, keys := range p.recordGroups() {
+		if kind == activityKind {
+			if err := admitActivities(ctx, tx, keys, visible); err != nil {
 				return nil, err
-			}
-			for id, a := range access {
-				if !a.Content {
-					continue
-				}
-				// An archive ends the action on the message. It can still support
-				// a dated priority on an open deal while the reader has access.
-				visible["history:"+id.String()] = true
-				if a.Live {
-					for _, prefix := range []string{"mail:", "sent:", "activity:"} {
-						visible[prefix+id.String()] = true
-					}
-				}
 			}
 			continue
 		}
@@ -268,12 +279,12 @@ func visibleRecords(ctx context.Context, tx pgx.Tx, kind string, keys []ids.UUID
 		if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
 			return nil, err
 		}
-		query = "SELECT id FROM lead WHERE id=ANY(@keys) AND owner_id=@reader AND " + contacts.OpenHomeLeadSQL
+		query = "SELECT id FROM lead WHERE id=ANY(@keys) AND owner_id=@seller AND " + contacts.OpenHomeLeadSQL
 	case "deal":
 		if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 			return nil, err
 		}
-		query = "SELECT id FROM deal WHERE id=ANY(@keys) AND owner_id=@reader AND status='open' AND merged_into_id IS NULL"
+		query = "SELECT id FROM deal WHERE id=ANY(@keys) AND owner_id=@seller AND status='open' AND merged_into_id IS NULL"
 	default:
 		if err := auth.Require(ctx, kind, principal.ActionRead); err != nil {
 			return nil, err
@@ -283,7 +294,7 @@ func visibleRecords(ctx context.Context, tx pgx.Tx, kind string, keys []ids.UUID
 	if err != nil || query == "" {
 		return live, err
 	}
-	rows, err := tx.Query(ctx, query, pgx.NamedArgs{"keys": keys, "reader": reader})
+	rows, err := tx.Query(ctx, query, pgx.NamedArgs{"keys": keys, "seller": reader})
 	if err != nil {
 		return nil, err
 	}
