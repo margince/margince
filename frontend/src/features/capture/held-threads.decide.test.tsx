@@ -18,12 +18,13 @@ import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { useThreadAudience } from "../../lib/audienceservice";
 import { steppedClock } from "../../testing/steppedclock";
 import type { HeldThread } from "./held-threads";
 import { useHeldDecision } from "./held-threads.decide";
 
 // What a decision tells the reader, and what happens to an Undo already on
-// offer when an earlier one fails.
+// offer when an earlier one fails. A newer decision on the thread ends an offer.
 
 type Asked = Readonly<{
   share: boolean;
@@ -76,6 +77,9 @@ function decided({ share, threads }: Asked, reached = threads.length) {
   });
 }
 
+const decidedOne = ({ share }: Asked) =>
+  json({ messages: 1, shared: share, held_by_others: 0, activity_ids: [] });
+
 const row = (thread_key: string): HeldThread => ({
   thread_key,
   status: "held",
@@ -96,11 +100,22 @@ function renderDecision() {
       </LocaleProvider>
     </QueryClientProvider>
   );
-  const { result } = renderHook(() => useHeldDecision(), { wrapper });
-  return (keys: string[], share: boolean) =>
-    act(() => {
-      void result.current.run(keys.map(row), share);
-    });
+  const { result } = renderHook(
+    () => ({
+      list: useHeldDecision(),
+      email: useThreadAudience({ invalidate: () => [] }),
+    }),
+    { wrapper },
+  );
+  return {
+    decide: (keys: string[], share: boolean) =>
+      act(() => {
+        void result.current.list.run(keys.map(row), share);
+      }),
+    // The same decision, made on an email of the thread instead of in the list.
+    decideOnEmail: (threadKey: string, share: boolean, onBehalfOf?: string) =>
+      act(() => result.current.email.mutate({ threadKey, share, onBehalfOf })),
+  };
 }
 
 async function answer(at: number, response: (asked: Asked) => Response) {
@@ -134,7 +149,7 @@ describe("an Undo that fails while a newer Undo is on offer", () => {
     },
   ])("keeps both messages when it $failure", async (failed) => {
     const user = steppedClock();
-    const decide = renderDecision();
+    const { decide } = renderDecision();
 
     decide(["a-1", "a-2"], true);
     await answer(0, decided);
@@ -160,7 +175,7 @@ describe("an Undo that fails while a newer Undo is on offer", () => {
 
   it("keeps the Retry when a newer share offers its own Undo", async () => {
     const user = steppedClock();
-    const decide = renderDecision();
+    const { decide } = renderDecision();
     decide(["a"], true);
     await answer(0, decided);
     await user.click(await button(en["common.undo"]));
@@ -175,10 +190,115 @@ describe("an Undo that fails while a newer Undo is on offer", () => {
   });
 });
 
+describe("an offer to keep a thread private, once it is decided again", () => {
+  // Shares the threads, then fails the Undo, so a Retry is on offer.
+  async function failUndo(
+    decide: (keys: string[], share: boolean) => void,
+    user: ReturnType<typeof steppedClock>,
+    keys: string[],
+  ) {
+    decide(keys, true);
+    await answer(0, decided);
+    await user.click(await button(en["common.undo"]));
+    await answer(1, () => refusal(503));
+    return button(en["common.retry"]);
+  }
+
+  it("takes the Retry off screen", async () => {
+    const user = steppedClock();
+    const { decide, decideOnEmail } = renderDecision();
+    await failUndo(decide, user, ["a"]);
+
+    decideOnEmail("a", true);
+    await answer(2, decidedOne);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  });
+
+  it("takes an Undo off screen too", async () => {
+    steppedClock();
+    const { decide, decideOnEmail } = renderDecision();
+    decide(["a"], true);
+    await answer(0, decided);
+    await button(en["common.undo"]);
+
+    decideOnEmail("a", false);
+    await answer(1, decidedOne);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  });
+
+  it("retries only the threads not decided again", async () => {
+    const user = steppedClock();
+    const { decide, decideOnEmail } = renderDecision();
+    const retry = await failUndo(decide, user, ["a", "b"]);
+
+    decideOnEmail("a", true);
+    await answer(2, decidedOne);
+    await user.click(retry);
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(keptKeys(3)).toEqual(["b"]);
+  });
+
+  it("keeps the Retry when the newer decision fails", async () => {
+    const user = steppedClock();
+    const { decide, decideOnEmail } = renderDecision();
+    const retry = await failUndo(decide, user, ["a"]);
+
+    decideOnEmail("a", true);
+    await answer(2, () => refusal(503));
+    expect(retry).toBeInTheDocument();
+  });
+
+  it("keeps the Retry when the newer decision is on a colleague's hold", async () => {
+    const user = steppedClock();
+    const { decide, decideOnEmail } = renderDecision();
+    const retry = await failUndo(decide, user, ["a"]);
+
+    decideOnEmail("a", true, "11111111-1111-4111-8111-111111111111");
+    await answer(2, decidedOne);
+    expect(retry).toBeInTheDocument();
+  });
+
+  it("offers nothing when the older write fails last, and leaves another Undo", async () => {
+    const user = steppedClock();
+    const { decide, decideOnEmail } = renderDecision();
+    decide(["a"], true);
+    await answer(0, decided);
+    await user.click(await button(en["common.undo"]));
+    decide(["b"], true);
+    await answer(2, decided);
+    decideOnEmail("a", true);
+    await answer(3, decidedOne);
+
+    await answer(1, () => refusal(503));
+    expect(
+      screen.queryByRole("button", { name: en["common.retry"] }),
+    ).toBeNull();
+    await user.click(await button(en["common.undo"]));
+    await waitFor(() => expect(sent).toHaveLength(5));
+    expect(keptKeys(4)).toEqual(["b"]);
+  });
+
+  it("does not take another thread's Undo when the older share answers last", async () => {
+    const user = steppedClock();
+    const { decide, decideOnEmail } = renderDecision();
+    decide(["a"], true);
+    decideOnEmail("a", false);
+    await answer(1, decidedOne);
+    decide(["b"], true);
+    await answer(2, decided);
+    await button(en["common.undo"]);
+
+    await answer(0, decided);
+    await user.click(await button(en["common.undo"]));
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(keptKeys(3)).toEqual(["b"]);
+  });
+});
+
 describe("what a decision's message offers", () => {
   it("keeps a refusal for good on screen, without a Retry", async () => {
     steppedClock();
-    const decide = renderDecision();
+    const { decide } = renderDecision();
     decide(["a"], false);
     await answer(0, () => refusal(403));
     expect(await screen.findByRole("status")).toHaveTextContent(
@@ -197,7 +317,7 @@ describe("what a decision's message offers", () => {
 
   it("confirms a finished keep without a verb", async () => {
     steppedClock();
-    const decide = renderDecision();
+    const { decide } = renderDecision();
     decide(["a"], false);
     await answer(0, decided);
     await screen.findByRole("status");
@@ -208,7 +328,7 @@ describe("what a decision's message offers", () => {
   // Its verb is an Undo, so a newer share's Undo still takes its place.
   it("keeps a share that stopped part way an ordinary Undo", async () => {
     steppedClock();
-    const decide = renderDecision();
+    const { decide } = renderDecision();
     decide(["a-1", "a-2"], true);
     await answer(0, (asked) => decided(asked, 1));
     await button(en["common.undo"]);

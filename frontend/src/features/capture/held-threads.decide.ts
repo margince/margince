@@ -14,6 +14,11 @@ import {
   useThreadAudiences,
 } from "../../lib/audienceservice";
 import { refusedForGood } from "../../lib/problem";
+import {
+  nextDecision,
+  stillStanding,
+  whenNoneStands,
+} from "../../lib/threaddecisions";
 import type { HeldThread } from "./held-threads";
 
 /** What the held list and its review hand a decision to. */
@@ -35,6 +40,10 @@ type Target = Readonly<{ thread_key: string; on_behalf_of?: string }>;
 // Holds the region until the reader answers it, so no newer undo replaces it
 // and it replaces none.
 const REFUSAL: ToastOptions = { tone: "danger", sticky: true };
+
+type Offer = ToastOptions & Readonly<{ label: "common.undo" | "common.retry" }>;
+const UNDO: Offer = { label: "common.undo" };
+const RETRY: Offer = { label: "common.retry", ...REFUSAL };
 
 /**
  * One way to share or keep held threads, for one row or a page of them. A
@@ -61,21 +70,28 @@ export function useHeldDecision(): HeldDecide {
     share: boolean,
   ): Promise<ReadonlySet<string>> => {
     let outcome: ThreadAudienceBatchOutcome;
+    const order = nextDecision();
     const side = share ? "share" : "keep";
     // Counted per answer, because the mutation reports only its latest call.
     setPending((now) => ({ ...now, [side]: now[side] + 1 }));
     try {
-      outcome = await batch.mutateAsync({ threads: [...threads], share });
+      outcome = await batch.mutateAsync({
+        threads: [...threads],
+        share,
+        order,
+      });
     } catch (caught) {
       setPending((now) => ({ ...now, [side]: now[side] - 1 }));
       setRefused(caught);
       // A refused keep from Undo leaves threads shared and off the list, so
       // the reader gets the same press again, unless it can never succeed.
       if (!share) {
-        toast.show(
-          t("heldThreads.notSaved"),
-          refusedForGood(caught) ? REFUSAL : retryKeep(threads),
-        );
+        const notSaved = t("heldThreads.notSaved");
+        if (refusedForGood(caught)) {
+          toast.show(notSaved, REFUSAL);
+        } else {
+          offerKeep(notSaved, threads, order, RETRY);
+        }
       }
       return new Set<string>();
     }
@@ -83,39 +99,37 @@ export function useHeldDecision(): HeldDecide {
     setRefused(null);
     const keys = new Set(outcome.decided.map((thread) => thread.thread_key));
     setDecided((before) => new Set([...before, ...keys]));
-    toast.show(report(outcome, share), followUp(threads, outcome, share));
+    offerKeep(
+      report(outcome, share),
+      unsettled(threads, outcome, share),
+      order,
+      share ? UNDO : RETRY,
+    );
     return keys;
   };
-  const retryKeep = (threads: readonly Target[]): ToastOptions => ({
-    ...REFUSAL,
-    action: undoAction(t("common.retry"), () => void send(threads, false)),
-  });
-  // A share offers Undo for the threads it opened. A keep that stopped part
-  // way offers Retry: an undo's unfinished threads stay shared and off the list.
-  const followUp = (
+  // Shows a message that offers to keep `threads` private, for as long as that
+  // still answers the reader's last decision on one of them.
+  const offerKeep = (
+    message: string,
     threads: readonly Target[],
-    outcome: ThreadAudienceBatchOutcome,
-    share: boolean,
-  ): ToastOptions => {
-    const pick = (keep: (key: string) => boolean) =>
-      threads.filter((target) => keep(target.thread_key));
-    if (share) {
-      const opened = pick((key) =>
-        outcome.decided.some(
-          (thread) => thread.thread_key === key && thread.outcome.shared,
-        ),
-      );
-      return opened.length > 0
-        ? {
-            action: undoAction(
-              t("common.undo"),
-              () => void send(opened, false),
-            ),
-          }
-        : {};
+    order: number,
+    { label, ...options }: Offer,
+  ) => {
+    if (threads.length === 0) {
+      toast.show(message);
+      return;
     }
-    const unfinished = pick((key) => outcome.unfinished.includes(key));
-    return unfinished.length > 0 ? retryKeep(unfinished) : {};
+    // Decided again before this one answered. Shown even for a moment, the
+    // message would take the place of another thread's live Undo.
+    if (stillStanding(order, threads).length === 0) return;
+    const id = toast.show(message, {
+      ...options,
+      action: undoAction(
+        t(label),
+        () => void send(stillStanding(order, threads), false),
+      ),
+    });
+    whenNoneStands(order, threads, () => toast.dismiss(id));
   };
   const run = async (rows: readonly HeldThread[], share: boolean) => {
     if (rows.length === 0) {
@@ -135,6 +149,23 @@ export function useHeldDecision(): HeldDecide {
     error: refused,
     decided,
   };
+}
+
+// The threads a message can still offer to keep private: those a share opened,
+// or those a keep did not reach. After an Undo, these stay shared and off the list.
+function unsettled(
+  threads: readonly Target[],
+  outcome: ThreadAudienceBatchOutcome,
+  share: boolean,
+): readonly Target[] {
+  const keys = new Set(
+    share
+      ? outcome.decided
+          .filter((thread) => thread.outcome.shared)
+          .map((thread) => thread.thread_key)
+      : outcome.unfinished,
+  );
+  return threads.filter((target) => keys.has(target.thread_key));
 }
 
 // What the batch did, in one sentence. It counts the threads changed, those a

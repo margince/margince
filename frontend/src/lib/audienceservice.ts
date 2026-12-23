@@ -21,6 +21,7 @@ import type { components } from "../api/schema";
 import { ifMatch, requireVersion } from "../api/version";
 import { showsAMessage } from "./activitykeys";
 import { unwrap } from "./problem";
+import { nextDecision, recordDecision } from "./threaddecisions";
 
 type ThreadAudienceOutcome = components["schemas"]["ThreadAudienceOutcome"];
 type ActivityAudience = components["schemas"]["ActivityAudience"];
@@ -81,7 +82,11 @@ export function useThreadAudience(options: {
       );
       return { threadKey: variables.threadKey, outcome: data ?? null };
     },
-    onSuccess: async (result) => {
+    onMutate: nextDecision,
+    onSuccess: async (result, { threadKey, onBehalfOf }, order) => {
+      recordDecision(order, [
+        { thread_key: threadKey, on_behalf_of: onBehalfOf },
+      ]);
       queryClient.invalidateQueries({ queryKey: ["system-health"] });
       queryClient.invalidateQueries({ queryKey: ["capture-health"] });
       // Every read that could be drawing one of the changed messages, not the
@@ -111,12 +116,21 @@ export function useThreadAudiences(options: { invalidate: () => QueryKey[] }) {
     mutationFn: async (variables: {
       threads: readonly ThreadAudienceTarget[];
       share: boolean;
+      /** From `nextDecision`, so the caller can ask later whether it stands. */
+      order: number;
     }): Promise<ThreadAudienceBatchOutcome> =>
       unwrap(
         await api.POST("/activities/threads/audience", {
           body: { share: variables.share, threads: [...variables.threads] },
         }),
       ),
+    onSuccess: ({ decided }, { order, threads }) => {
+      const reached = new Set(decided.map((thread) => thread.thread_key));
+      recordDecision(
+        order,
+        threads.filter((target) => reached.has(target.thread_key)),
+      );
+    },
     onSettled: async () => {
       queryClient.invalidateQueries({ queryKey: ["system-health"] });
       queryClient.invalidateQueries({ queryKey: ["capture-health"] });
