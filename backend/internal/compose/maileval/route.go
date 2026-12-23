@@ -83,7 +83,7 @@ func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(sta
 }
 
 func (e OwnerEvidence) routeStages(options routingOptions, dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
-	if !e.valid() || e.Decision != nil || e.Review != nil || e.Strong != nil || e.Context != nil {
+	if !e.valid() || e.answered() {
 		return Ranking{}, errors.New("provide valid local mail evidence without model votes")
 	}
 	if !e.Readable || e.fixedPartial(options.directionDisputed) {
@@ -106,26 +106,49 @@ func (e OwnerEvidence) routeStages(options routingOptions, dispatch func(stage, 
 		return Ranking{}, errors.New("check the first mail decision")
 	}
 	if e.Flags[meetingNotesCue] {
-		if first.Work == labelAbstain || first.Protection == labelAbstain {
-			return e.fullReview(ReviewStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) })
+		return e.routeNotes(dispatch)
+	}
+	if options.selectiveReview && !e.LocalAssignment {
+		switch {
+		case e.accessNotice() || e.Flags["deferredWork"]:
+			return e.reviewNotice(dispatch)
+		case e.needsRequestReview():
+			return e.reviewRequest(dispatch)
 		}
+	}
+	return e.routeOrdinary(options, dispatch)
+}
+
+func (e OwnerEvidence) answered() bool {
+	return e.Decision != nil || e.Review != nil || e.Strong != nil || e.Context != nil
+}
+
+func (e OwnerEvidence) routeNotes(dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
+	if e.Decision.Work != labelAbstain && e.Decision.Protection != labelAbstain {
 		return e.rank(), nil
 	}
-	if options.selectiveReview && (e.accessNotice() || e.Flags["deferredWork"]) && !e.LocalAssignment {
-		result, err := e.fullReview(ReviewStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) })
-		if err == nil && first.Protection == labelAbstain && result.Protection != labelYes {
-			context, reviewErr := e.fullReview(ContextStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ContextStage) })
-			if reviewErr != nil {
-				return Ranking{}, reviewErr
-			}
-			result.Protection = context.Protection
+	return e.fullReview(ReviewStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) })
+}
+
+func (e OwnerEvidence) needsRequestReview() bool {
+	return e.Flags.has("groupChoice", "operationalRequest", "confirmTerms", "recordedChange") ||
+		e.Flags["verifyRequest"] && e.rank().Work == labelYes
+}
+
+func (e OwnerEvidence) reviewNotice(dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
+	result, err := e.fullReview(ReviewStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) })
+	if err == nil && e.Decision.Protection == labelAbstain && result.Protection != labelYes {
+		context, reviewErr := e.fullReview(ContextStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ContextStage) })
+		if reviewErr != nil {
+			return Ranking{}, reviewErr
 		}
-		return result, err
+		result.Protection = context.Protection
 	}
+	return result, err
+}
+
+func (e OwnerEvidence) routeOrdinary(options routingOptions, dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
 	initial := e.rank()
-	if options.selectiveReview && !e.LocalAssignment && (e.Flags.has("groupChoice", "operationalRequest", "confirmTerms", "recordedChange") || initial.Work == labelYes && e.Flags["verifyRequest"]) {
-		return e.reviewRequest(dispatch)
-	}
 	if options.selectiveReview && e.routineReply() {
 		return initial, nil
 	}

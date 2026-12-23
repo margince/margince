@@ -388,7 +388,8 @@ const (
 	// Raised by 29 to carry the Premium decision model and each task's decision tier on the routing wire.
 	// Raised by 250 for the reply re-classification of reviewed mail. Raised by 107 for the mail chain run in certification. Raised by 15 for the deal topic site name, the boot call that registers a unit's site overrides and the override in the digest. Raised by 11 to skip a hidden thread. Raised by 9 for the repair queue and current reply checks. Raised by 23 so the mail fixture can state a recorded direction and an unknown role, and a failed decision call voids a route run. Raised by 36 for mail review questions and the check for a shared request.
 	// 42 lines bind the scheduler context and write the gauge. Raised by 7 to add the next check time to pending Home reviews.
-	composeRootProductionLines = 240_063
+	// Raised by 18 for the meeting-notes question, its review sentence and the privacy answer for text too sensitive to send.
+	composeRootProductionLines = 240_081
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -558,7 +559,8 @@ const (
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
 	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 31 for repair visibility, queue and citation tests. Raised by 14 for the route test of a failed decision call. Raised by 13 to verify a review request survives a second question.
 	// 28 lines check all four states, including zero. Raised by 30 to replay Home reads after lead reuse and proof overflow.
-	composeRootTestLines = 375_043
+	// Raised by 67 for the imported meeting notes, the hidden mail queue and the wording of the meeting-notes question.
+	composeRootTestLines = 375_110
 )
 
 // A read under these floors stopped early or read the wrong place, and would

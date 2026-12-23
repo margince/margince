@@ -148,7 +148,7 @@ func TestWordingNeverOverrulesAModelThatSeesNoWork(t *testing.T) {
 	}
 }
 
-func TestACalendarSubjectFromAPersonIsNotACalendarMessage(t *testing.T) {
+func TestACalendarSubjectFromAHumanSenderIsNotACalendarMessage(t *testing.T) {
 	for _, tc := range []struct {
 		origin       string
 		attached, on bool
