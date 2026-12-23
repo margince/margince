@@ -6,13 +6,19 @@ import {
   type RefObject,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Button, Checkbox } from "./atoms";
-import { coveredByDialog, panelsOpenedFrom } from "./dialogfocus";
+import {
+  coveredByDialog,
+  focusableWithin,
+  panelsOpenedFrom,
+} from "./dialogfocus";
+import { useFocusHandoff } from "./focushandoff";
 import { IconAction } from "./iconaction";
 import type { ListSelection } from "./listcolumn";
 import { SelectionBar } from "./selectionbar";
@@ -140,7 +146,8 @@ export function useSelectAll<Row>({
     setWalkFrom(null);
   }
 
-  useEffect(() => {
+  // Not a passive effect: a clear before it ran would get its ticks back.
+  useLayoutEffect(() => {
     if (!walking || failed || narrowed || !selection) {
       return;
     }
@@ -258,7 +265,6 @@ export function SelectSlot({
 export function SelectAllControls({
   all,
 }: Readonly<{ all: SelectAll }>): ReactNode {
-  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   return (
@@ -282,13 +288,30 @@ export function SelectAllControls({
               })}
         </span>
       )}
-      {!all.complete && !all.atLimit && (
-        <Button variant="ghost" pending={all.pending} onClick={all.run}>
-          {t("bulk.selectAll")}
-        </Button>
-      )}
+      {!all.complete && !all.atLimit && <SelectAllButton all={all} />}
     </span>
   );
+}
+
+function SelectAllButton({ all }: Readonly<{ all: SelectAll }>) {
+  const t = useT();
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusHandoff(button, firstControlOfFocusedBar, { preventScroll: true });
+  return (
+    <Button
+      ref={button}
+      variant="ghost"
+      pending={all.pending}
+      onClick={all.run}
+    >
+      {t("bulk.selectAll")}
+    </Button>
+  );
+}
+
+function firstControlOfFocusedBar(): HTMLElement | null {
+  const bar = document.activeElement?.closest<HTMLElement>(".lt-bulkbar");
+  return bar ? (focusableWithin(bar)[0] ?? null) : null;
 }
 
 /**
@@ -320,9 +343,8 @@ export function ListBulkBar<Row>({
   );
 }
 
-/** Escape clears while focus is in `within` or nowhere, and a drawer around it
- * stays open. An `openControl` match, a panel opened from `within`, or a dialog
- * over it goes first. */
+/** Escape clears while focus is in `within` or nowhere, and a drawer stays open.
+ * An `openControl` match, a panel from `within` or a dialog over it goes first. */
 export function useClearOnEscape(
   bar: RefObject<HTMLElement | null>,
   clear: () => void,

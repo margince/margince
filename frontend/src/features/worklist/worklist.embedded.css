@@ -125,8 +125,7 @@
 }
 
 /* The whole card opens the row's details: the title's own button reaches over
-   it, and the card's other controls stand above that reach. The rank stays
-   under it: a press there opens the details its label promises. The row keeps
+   it, and the card's other controls stand above that reach. The row keeps
    those layers to itself, so they never rise over the drawer's sticky head. */
 .worklist-embedded .worklist-list > li > .worklist-row {
   isolation: isolate;
@@ -152,6 +151,7 @@
   > .btn[aria-haspopup="dialog"]:active:not(:disabled, [aria-disabled="true"]) {
   transform: none;
 }
+/* The rank stays under: its label promises the details. */
 .worklist-embedded
   .worklist-list
   > li

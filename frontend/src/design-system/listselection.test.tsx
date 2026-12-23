@@ -339,6 +339,27 @@ describe("selecting every row of a list", () => {
     );
   });
 
+  it("hands focus to ✕ when Select all leaves with every row ticked", async () => {
+    const user = userEvent.setup();
+    render(<PagedList total={10} perRead={10} searched />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    await user.click(screen.getByRole("button", { name: selectAll }));
+    await screen.findByText("10 chosen");
+    expect(screen.queryByRole("button", { name: selectAll })).toBeNull();
+    expect(screen.getByRole("button", { name: clearSelection })).toHaveFocus();
+  });
+
+  it("hands focus to the search when Select all leaves with its bar", async () => {
+    const user = userEvent.setup();
+    render(<PagedList total={10} perRead={10} searched />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    act(() => screen.getByRole("button", { name: selectAll }).focus());
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.getByRole("searchbox", { name: "Search" })).toHaveFocus(),
+    );
+  });
+
   it("hands focus to the search when a verb empties the selection", async () => {
     const user = userEvent.setup();
     render(<PagedList total={10} perRead={10} searched />);

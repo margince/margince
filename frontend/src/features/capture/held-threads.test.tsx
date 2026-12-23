@@ -366,6 +366,28 @@ describe("sorting many held threads", () => {
     expect(heldDrawer()).not.toBeInTheDocument();
   });
 
+  it("keeps focus on the page box through Select all and the Escape after it", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("checkbox", {
+        name: `Select ${JUDGED.subject}`,
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["bulk.selectAll"] }),
+    );
+    expect(await screen.findByText("2 selected")).toBeInTheDocument();
+    const pageBox = screen.getByRole("checkbox", {
+      name: en["bulk.selectPage"],
+    });
+    expect(pageBox).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    expect(pageBox).not.toBeChecked();
+    expect(pageBox).toHaveFocus();
+    expect(heldDrawer()).toBeInTheDocument();
+  });
+
   it("leaves focus alone when a row's own answer takes the last tick with it", async () => {
     const user = await renderCard([PENDING, JUDGED]);
     const box = await screen.findByRole("checkbox", {
