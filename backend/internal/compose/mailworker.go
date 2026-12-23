@@ -19,6 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 const (
@@ -49,6 +51,8 @@ func drainOwnerMail(ctx context.Context, db *database.DB, owner completer, press
 }
 
 func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Service, store *activities.Store, owner completer, l capture.MailLease) error {
+	// Each attempt needs its own trace because the job context spans a batch.
+	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	start := time.Now()
 	reader := ctx
 	var snapshot activities.MailSnapshot
@@ -70,6 +74,17 @@ func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Serv
 			return itemErr
 		}
 		decision := localMail(snapshot, start)
+		if decision.Stop == mailLocal && owner != nil && snapshot.Evidence.Delivery.Original {
+			// A local result cannot see the reader's own kinds, so a reader who set some gets the review.
+			g, err := ownGuidance(held, db)
+			if err != nil {
+				itemErr = err
+				return err
+			}
+			if g.HasKinds() {
+				decision.Stop = mailDisabled
+			}
+		}
 		if decision.Stop == mailDisabled && owner != nil {
 			if snapshot.Evidence.Delivery.Original {
 				claimed = true
@@ -84,21 +99,20 @@ func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Serv
 		_, disposition := mailOutcome(stop, nil)
 		return l.Checkpoint(ctx, tx, disposition)
 	})
-	if itemErr == nil && err != nil {
-		return err
-	}
-	if itemErr != nil || claimed {
+	if itemErr != nil || (claimed && err == nil) {
 		if claimed {
 			stop, itemErr = reviewOwnerMail(reader, db, store, owner, l, snapshot, start)
 		}
 		var disposition capture.MailDisposition
 		stop, disposition = mailOutcome(stop, itemErr)
-		if err := db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, disposition) }); err != nil {
-			return err
-		}
+		err = db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, disposition) })
+	}
+	if err != nil && stop != mailFailed {
+		stop, _ = mailOutcome("", err)
+		itemErr = err
 	}
 	logMailResult(ctx, l, start, stop, itemErr)
-	return nil
+	return err
 }
 
 func logMailResult(ctx context.Context, l capture.MailLease, start time.Time, stop string, err error) {
@@ -148,7 +162,11 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 	checks := 0
 	reserved := false
 	digest := s.Evidence.Digest
-	decision, err := runOwnerAssessment(call, brain, s, l.Activity, now, func() error {
+	guidance, err := ownGuidance(call, db)
+	if err != nil {
+		return mailFailed, err
+	}
+	decision, err := runOwnerAssessmentFor(call, brain, s, l.Activity, now, func() error {
 		live, err := store.MailSnapshot(call, l.Activity)
 		if err != nil {
 			return err
@@ -173,7 +191,7 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 			return errors.Join(ai.ErrMailNotAttempted, err)
 		}
 		return call.Err()
-	})
+	}, guidance)
 	if errors.Is(err, errReviewSpent) {
 		return mailSpent, nil
 	}

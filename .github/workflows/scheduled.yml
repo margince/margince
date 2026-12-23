@@ -161,7 +161,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # Restore-only here: the action saves on `push` to main, and a schedule is
       # not a push, so this lane never competes with the writers in ci.yml.
       - name: Restore the Go build cache
@@ -346,7 +348,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       - name: Restore the Go build cache
         uses: ./.github/actions/go-build-cache
         with:
@@ -483,7 +487,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # The `integration` flavour, not a third one of its own: this suite builds
       # with `-tags 'integration bench'`, and the dependency builds underneath —
       # which is what the restored cache is actually worth — are the ones the
@@ -565,7 +571,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       - name: Restore the Go build cache
         uses: ./.github/actions/go-build-cache
         with:
@@ -740,7 +748,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # What a paid sweep owes, as a number in the run's summary, beside the other
       # weekly trend. It reports and never fails: the sweep is a maintainer's
       # choice and costs money.
@@ -1033,7 +1043,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       - name: Restore the Go build cache
         uses: ./.github/actions/go-build-cache
         with:
@@ -1066,7 +1078,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       - name: Restore the Go build cache
         uses: ./.github/actions/go-build-cache
         with:
@@ -1113,7 +1127,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       - name: Restore the Go build cache
         uses: ./.github/actions/go-build-cache
         with:

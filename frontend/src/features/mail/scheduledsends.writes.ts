@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
-  useIsMutating,
   useMutation,
+  useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useState } from "react";
@@ -13,6 +13,7 @@ import { undoAction, useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import { isVersionSkewOf, problemMessageOf, unwrap } from "../../lib/problem";
+import { writtenId } from "../../lib/writtenid";
 import { readerMoment } from "./scheduledmoment";
 import { type ScheduledSend, undoable } from "./scheduledqueue";
 import type { Move } from "./scheduledsends.reschedule";
@@ -20,7 +21,7 @@ import type { Move } from "./scheduledsends.reschedule";
 type Removal = Readonly<{ id: string }>;
 type FailedMove = Readonly<{ id: string; error: Error }>;
 // `from` is the row as it stood, for the toast and its Undo; an undo has none.
-type RowMove = Readonly<{ move: Move; from?: ScheduledSend }>;
+type RowMove = Move & Readonly<{ from?: ScheduledSend; fallbackZone: string }>;
 
 const ROW_MOVE = ["scheduled-sends", "row-move"] as const;
 
@@ -78,13 +79,12 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
       return;
     }
     move.mutate({
-      move: {
-        id: from.id,
-        version: moved.version,
-        at: from.scheduled_at,
-        tz: from.scheduled_tz,
-        intent: from.scheduled_intent,
-      },
+      id: from.id,
+      version: moved.version,
+      at: from.scheduled_at,
+      tz: from.scheduled_tz,
+      intent: from.scheduled_intent,
+      fallbackZone: readerZone,
     });
   };
   const said = (moved: ScheduledSend, from: ScheduledSend) => {
@@ -101,16 +101,20 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
 
   const move = useMutation({
     mutationKey: ROW_MOVE,
-    mutationFn: ({ move: input }: RowMove) => patchMove(input, readerZone, t),
+    mutationFn: (input: RowMove) => patchMove(input, input.fallbackZone, t),
     onMutate: () => setFailed(undefined),
-    onError: (error, { move: input }) => setFailed({ id: input.id, error }),
+    onError: (error, { id }) => setFailed({ id, error }),
     // The list is read again first, so the arrival plays at the row's new place.
     onSuccess: async (moved, { from }) => {
       await queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
       if (from) said(moved, from);
     },
   });
-  const movePending = useIsMutating({ mutationKey: ROW_MOVE }) > 0;
+  // From the cache, so a page opened again still marks the row that moves.
+  const movingIds = useMutationState({
+    filters: { mutationKey: ROW_MOVE, status: "pending" },
+    select: ({ state }) => writtenId(state.variables),
+  });
 
   const remove = useMutation({
     mutationFn: async ({ id }: Removal) => {
@@ -129,8 +133,8 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
     },
   });
 
-  const moveWithUndo = (input: Move, send: ScheduledSend) =>
-    move.mutate({ move: input, from: send });
+  const moveWithUndo = (input: Move, from: ScheduledSend) =>
+    move.mutate({ ...input, from, fallbackZone: readerZone });
 
   // A 409 on either write means the row on screen is not the row on the server.
   // It already fired, was deleted, or another surface moved it first.
@@ -151,7 +155,7 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   };
 
   return {
-    movePending,
+    movingIds,
     remove,
     moveWithUndo,
     skew,

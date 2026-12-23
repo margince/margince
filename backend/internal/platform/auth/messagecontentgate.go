@@ -36,7 +36,7 @@ func taskFreeSQL(alias string) string {
 // where the task hops are false and drop out, about two thirds of its size.
 // It refuses every other row, so it never admits what contentGateFor denies.
 func messageContentGateFor(p principal.Principal, alias string, arg func(any) int) string {
-	gate := taskFreeSQL(alias) + " AND " + ActivityAvailableClause(alias) + " AND " + discoverReach(p, alias, arg, nil)
+	gate := taskFreeSQL(alias) + " AND " + ActivityReadableClause(alias) + " AND " + discoverReach(p, alias, arg, nil)
 	if p.Type == principal.PrincipalSystem {
 		return gate
 	}

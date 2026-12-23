@@ -485,6 +485,8 @@ export const CommitmentsToReview: Story = {
               direction: "outbound",
               body: "I will send the pricing by Friday.",
               commitmentReviewCount: 1,
+              // The count is a chip that opens the message on its commitments.
+              onOpenCommitments: () => {},
             }),
             entry("private-promise", "2026-08-12T10:00:00Z", {
               withheld: true,

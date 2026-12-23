@@ -260,8 +260,9 @@
 }
 
 /* View keeps the row's end whether or not a search stands before it, so it
-   is where a reader left it on every list. */
-.lt-tools > .lt-menu-wrap:has(.lt-vtrigger) {
+   is where a reader left it on every list. Only View: a menu that leads the
+   row (the deals pipeline) wears the same trigger and must stay at the start. */
+.lt-tools > .lt-viewmenu {
   margin-inline-start: auto;
 }
 
@@ -302,7 +303,7 @@
 .lt-tools-drawer > .lt-layout {
   margin-inline-start: auto;
 }
-.lt-tools-drawer > .lt-layout ~ .lt-menu-wrap:has(.lt-vtrigger) {
+.lt-tools-drawer > .lt-layout ~ .lt-viewmenu {
   margin-inline-start: 0;
 }
 .lt-pin-face {

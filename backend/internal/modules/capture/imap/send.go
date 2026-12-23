@@ -262,12 +262,11 @@ func submitError(err error) error {
 // filedInSent reports whether the Sent folder already holds a message with
 // this identity. It is the retry lookup the EmailSender contract asks for.
 func (c *Connector) filedInSent(ctx context.Context, creds Credentials, messageID string) (bool, error) {
-	client, _, err := c.dial(ctx, creds)
+	client, _, end, err := c.boundedSession(ctx, creds, pullDeadline)
 	if err != nil {
 		return false, err
 	}
-	//craft:ignore swallowed-errors best-effort close of the lookup session — the search below answered the question
-	defer func() { _ = client.Close() }()
+	defer end()
 	sent, err := sentFolder(client)
 	if err != nil {
 		return false, err
@@ -288,12 +287,11 @@ func (c *Connector) fileSentCopy(ctx context.Context, creds Credentials, message
 }
 
 func (c *Connector) appendSent(ctx context.Context, creds Credentials, messageID string, raw []byte) error {
-	client, _, err := c.dial(ctx, creds)
+	client, _, end, err := c.boundedSession(ctx, creds, fileDeadline)
 	if err != nil {
 		return err
 	}
-	//craft:ignore swallowed-errors best-effort close of the filing session — the APPEND's own answer is the result
-	defer func() { _ = client.Close() }()
+	defer end()
 	sent, err := sentFolder(client)
 	if err != nil {
 		return err

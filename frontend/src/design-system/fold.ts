@@ -60,6 +60,63 @@ export function useFold(
   return mounted;
 }
 
+// The body of a closed `<details>` carries no attribute of its own.
+const CLOSED_PART =
+  '[hidden], [inert], [aria-hidden="true"], details:not([open]) > :not(summary)';
+
+/** Whether `element` sits in a part of the page that is closed, so it takes no focus. */
+export function inClosedPart(element: Element): boolean {
+  return element.closest(CLOSED_PART) !== null;
+}
+
+/** The control on screen that names the region `id` in its `aria-controls`. */
+function controlNaming(id: string): HTMLElement | null {
+  const named = [
+    ...document.querySelectorAll<HTMLElement>("[aria-controls]"),
+  ].filter((each) =>
+    each.getAttribute("aria-controls")?.split(" ").includes(id),
+  );
+  return named.find((each) => !inClosedPart(each) && drawn(each)) ?? null;
+}
+
+// `checkVisibility` is newer than some supported browsers. Without it, only a
+// control the stylesheet hides is missed.
+function drawn(element: HTMLElement): boolean {
+  return (
+    typeof element.checkVisibility !== "function" ||
+    element.checkVisibility({ visibilityProperty: true })
+  );
+}
+
+/** Where focus meant for `element` lands. While it sits in a closed part, that is
+ * the control on screen that opens the part, if there is one. */
+export function focusableStandIn(element: HTMLElement): HTMLElement {
+  if (!inClosedPart(element)) {
+    return element;
+  }
+  let region = element.closest<HTMLElement>("[id]");
+  while (region !== null) {
+    const control = controlNaming(region.id);
+    // An expanded control opens nothing: its region is not the closed part.
+    if (control !== null && control.getAttribute("aria-expanded") !== "true") {
+      return control;
+    }
+    region = region.parentElement?.closest<HTMLElement>("[id]") ?? null;
+  }
+  return element;
+}
+
+/** Focuses the control that opened a layer. The part of the page it sits in can
+ * close under that layer. */
+export function focusTrigger(
+  trigger: RefObject<HTMLElement | null>,
+  options?: FocusOptions,
+): void {
+  if (trigger.current) {
+    focusableStandIn(trigger.current).focus(options);
+  }
+}
+
 /** When code closes a body that holds focus, focus goes to the control naming it in
  * `aria-controls`; `inert` would drop it to the page. */
 export function useFocusHandBack(body: string, open: boolean) {
@@ -67,33 +124,25 @@ export function useFocusHandBack(body: string, open: boolean) {
   useLayoutEffect(() => {
     const closed = was.current && !open;
     was.current = open;
-    const region = document.getElementById(body);
     if (
-      !closed ||
-      region === null ||
-      !region.contains(document.activeElement)
+      closed &&
+      document.getElementById(body)?.contains(document.activeElement)
     ) {
-      return;
-    }
-    const control = [...document.querySelectorAll("[aria-controls]")].find(
-      (each) => each.getAttribute("aria-controls") === body,
-    );
-    if (control instanceof HTMLElement) {
-      control.focus();
+      controlNaming(body)?.focus();
     }
   }, [body, open]);
 }
 
-// While open the box follows its content: through the open motion, and to each
-// new height a late read brings. A new width alone only re-measures.
+// While open the box follows its content to each new height; a new width only
+// re-measures. A hidden box has no height to move from, so it returns unmoved.
 function follow(
   element: HTMLElement,
   ends: FoldEnds,
   current: () => boolean,
 ): () => void {
-  let rest = 0;
+  let rest: number | null = null;
   const measure = () => {
-    rest = ends(element).open;
+    rest = element.getClientRects().length > 0 ? ends(element).open : null;
   };
   const settle = () => {
     if (!current() || !element.hasAttribute(FOLDING)) {
@@ -118,7 +167,7 @@ function follow(
     }
     const before = rest;
     measure();
-    if (Math.abs(rest - before) < 0.5) {
+    if (before === null || rest === null || Math.abs(rest - before) < 0.5) {
       return;
     }
     moveTo(element, before, rest);

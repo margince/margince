@@ -20,7 +20,7 @@ import (
 
 var routeColumns = []string{
 	siteColumn, statusColumn, "VERDICT", "DECISION_MODEL", "REVIEW_MODEL", envColumn, runsColumn, "PASSED",
-	"SETTLED", "SETTLED_WRONG", "REVIEWED", "REVIEWED_WRONG", "UNDECIDED", "FALLBACK_RATE",
+	"LOCAL", "LOCAL_WRONG", "SETTLED", "SETTLED_WRONG", "REVIEWED", "REVIEWED_WRONG", "UNDECIDED", "FALLBACK_RATE",
 }
 
 // routeReport is the route table over this build's route stamps. A stamp that
@@ -76,6 +76,6 @@ func routeCells(row aicert.RouteRow) []string {
 		return cells
 	}
 	return append(cells, stats.ReviewProvider+" · "+stats.ReviewModel, rec.EnvClass,
-		fmt.Sprint(rec.Runs), fmt.Sprint(rec.Passed), fmt.Sprint(stats.Settled), fmt.Sprint(stats.SettledWrong),
+		fmt.Sprint(rec.Runs), fmt.Sprint(rec.Passed), fmt.Sprint(stats.Local), fmt.Sprint(stats.LocalWrong), fmt.Sprint(stats.Settled), fmt.Sprint(stats.SettledWrong),
 		fmt.Sprint(stats.Reviewed), fmt.Sprint(stats.ReviewedWrong), fmt.Sprint(stats.Undecided), fmt.Sprintf("%.2f", stats.FallbackRate))
 }

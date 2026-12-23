@@ -38,6 +38,8 @@ func mailAssessmentSQL(write bool) string {
  ` + readerSetAsideSQL("i.user_id", "false") + `)::text,
  EXISTS(SELECT 1 FROM attachment d WHERE d.entity_type='activity' AND d.entity_id=a.id
    AND d.archived_at IS NULL AND d.filename ~* '\.(pdf|docx?|xlsx?|pptx?|csv|odt|rtf)$'),
+ coalesce((SELECT bool_and(coalesce(d.content_type IN ('image/jpeg','image/png') AND NOT d.bytes_withheld,false))
+ FROM attachment d WHERE d.entity_type='activity' AND d.entity_id=a.id AND d.archived_at IS NULL),false),
  coalesce((SELECT string_agg(left(files.filename,160),' ' ORDER BY files.id)
  FROM (SELECT d.id,d.filename FROM attachment d WHERE d.entity_type='activity' AND d.entity_id=a.id AND d.archived_at IS NULL ORDER BY d.id LIMIT 16) files),''),
  coalesce(` + storekit.MailDocumentsSQL + `::text,''),
@@ -57,7 +59,7 @@ func mailAssessmentSQL(write bool) string {
  jsonb_agg(jsonb_build_array(c.id,c.generation,c.mail_posture,c.status,c.account_bound_at) ORDER BY c.id) settings
  FROM capture_connection c WHERE c.user_id=i.user_id AND ` + storekit.MailboxMarkSQL("c") + `=ANY(i.delivered_by)
  ) mailbox
- WHERE a.id=@id AND a.kind='email' AND a.restricted_at IS NULL AND a.archived_at IS NULL`
+ WHERE a.id=@id AND a.kind='email' AND a.restricted_at IS NULL AND a.hidden_at IS NULL AND a.archived_at IS NULL`
 	if write {
 		query += " FOR UPDATE OF a,i"
 	}
@@ -90,7 +92,7 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	var sender mailSenderFacts
 	var reason, status *string
 	err := tx.QueryRow(ctx, mailAssessmentSQL(write), args).Scan(&snapshot.ImportID, &snapshot.SourceVersion, &s.Delivery.Direction, &s.Delivery.Calendar, &s.At, &s.Subject, &s.Body, &s.BodyState, &s.NoticeDigest, &s.Mailbox, &received,
-		&sender.intact, &sender.address, &sender.machine, &sender.authenticated, &envelope.List, &envelope.VerifiedSender, &s.SourceRevision, &snapshot.Owed, &snapshot.ReviewedOwed, &s.OwnerRevision, &s.BusinessFile, &s.Delivery.FileTitles, &s.DocumentRevision, &s.ParticipantRevision,
+		&sender.intact, &sender.address, &sender.machine, &sender.authenticated, &envelope.List, &envelope.VerifiedSender, &s.SourceRevision, &snapshot.Owed, &snapshot.ReviewedOwed, &s.OwnerRevision, &s.BusinessFile, &s.ImagesOnly, &s.Delivery.FileTitles, &s.DocumentRevision, &s.ParticipantRevision,
 		&envelope.From, &envelope.To, &envelope.Copies, &snapshot.Audience, &reason, &status, &snapshot.HumanReply, &snapshot.HumanLink, &snapshot.ExistingWork, &snapshot.Settled, &snapshot.SetAside)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return snapshot, apperrors.ErrNotFound
@@ -178,7 +180,7 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
       AND old.source_occurred_at=p.occurred_at AND i.source_occurred_at=a.occurred_at
       AND cardinality(i.delivered_by)=1 AND old.delivered_by=i.delivered_by
       AND old.provider_received_at<i.provider_received_at))
- AND p.audience='workspace' AND p.restricted_at IS NULL AND old.verdict_status IN ('cleared','shared_by_owner')
+ AND p.audience='workspace' AND p.restricted_at IS NULL AND p.hidden_at IS NULL AND old.verdict_status IN ('cleared','shared_by_owner')
  ), allowed AS MATERIALIZED (%s),
  earlier AS (SELECT * FROM candidates WHERE %s), latest AS (
  SELECT e.occurred_at,e.direction,e.subject,jsonb_build_array(e.id,e.version)::text revision,
@@ -189,7 +191,7 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
  SELECT t.updated_at,jsonb_build_array(t.id,t.version,e.id,e.version)::text revision,
  left(coalesce(t.subject,''),512) AS title,t.is_done,%s AS due_at,t.id
  FROM earlier e JOIN activity t ON t.source_activity_id=e.id
- WHERE t.kind='task' AND t.assignee_id=e.user_id AND t.archived_at IS NULL AND t.restricted_at IS NULL
+ WHERE t.kind='task' AND t.assignee_id=e.user_id AND t.archived_at IS NULL AND t.restricted_at IS NULL AND t.hidden_at IS NULL
  AND t.audience='workspace' AND (t.is_done OR %s) AND (%s) AND t.created_at<e.cutoff AND t.updated_at<e.cutoff
  AND (NOT t.is_done OR t.done_at<e.cutoff)
  ORDER BY t.is_done,t.updated_at DESC,t.id DESC LIMIT %d

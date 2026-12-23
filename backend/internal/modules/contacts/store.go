@@ -30,6 +30,7 @@ const ownerIDColumn = "owner_id"
 // every write rides the storekit audit+outbox shape in one transaction.
 type Store struct {
 	leadReview              leadReviewFunc
+	leadOrder               leadOrderFunc
 	participantCohortFiler  ParticipantCohortFiler
 	companyReferenceCarrier CompanyReferenceCarrier
 	privacyReviewer         PrivacyReviewer

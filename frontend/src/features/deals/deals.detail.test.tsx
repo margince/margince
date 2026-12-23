@@ -7,7 +7,6 @@ import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import { openChoiceDialog } from "../../testing/choicedialog.testkit";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { DealScreen } from "./deals";
 import {
   deal,
@@ -439,20 +438,10 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     ).toBeTruthy();
   });
 
-  // The deal's tags ride in the context rail, beside the seats, the deal room
-  // and the mail card. A contact and a company draw theirs in the same column,
-  // the details pane every record page draws.
   it("draws the deal's tags in the context rail", async () => {
     const d = deal({ id: "x" });
     vi.stubGlobal("fetch", stubBackend([d], { single: d }));
-    // The shell's pane around the screen, open. Without it the screen has no
-    // pane to draw, and a bare screen reports the card missing whichever column
-    // it was written into.
-    render(
-      <RecordShell>
-        <DealScreen id="x" />
-      </RecordShell>,
-    );
+    render(<DealScreen id="x" />);
 
     const tag = await screen.findByText("Renewal");
     expect(tag.closest("aside")).not.toBeNull();

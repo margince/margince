@@ -1986,10 +1986,13 @@ paths:
         JPEG, PNG, GIF and WebP are accepted. HEIC and HEIF are refused with `422` and code
         `unsupported_type`; the photo must be saved as JPEG or PNG first. A photo larger than
         8,388,608 bytes is refused with `413` before it is read. The reading runs inside
-        the request. `422` with code `no_cards` means the photo shows no business card, and `422`
-        with `not_readable` means the configured model cannot read photos or the reply could not
-        be used. `501` means the installation has no model configured. `503` means the model did
-        not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
+        the request. `422` with code `no_cards` means the photo shows no business card.
+        `422` with `not_readable` means the model's reply could not be used.
+        `422` with `format_not_carried` means the model reads JPEG, but not this photo's format.
+        Save the photo as JPEG and upload that. `422` with `model_reads_no_photos` means the
+        configured model reads no JPEG photos. Ask an administrator to configure a model that
+        reads images. `501` means the installation has no model configured. `503` means the
+        model did not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
         `provider_*` code when the AI provider is blocked, and `assistant_unavailable` otherwise.
       x-mcp-tool: { verb: read_card_photo, router: run_research, action: read_card_photo, tier: auto_execute, scope: enrich, served_by: route, egress: false }
       requestBody:
@@ -14345,7 +14348,11 @@ paths:
       description: |
         Leads are segregated by construction: they never appear in /contacts.
         Without an explicit `sort`, the inbound view orders by latest visible inquiry
-        descending, using creation time when there is no inquiry. Other views
+        descending, using creation time when there is no inquiry. For the current
+        owner's list, the personal Home and Worklist order applies before pagination.
+        If that order changes between pages, restart without a cursor on a
+        malformed_cursor field error to avoid missing or repeating leads.
+        Dormant imports follow open work and conversation history. Other views
         put unanswered inquiries first even without an SLA.
         A response target puts breached inquiries first, then those at risk.
         Score descending and oldest first break ties within each band.
@@ -24558,6 +24565,175 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /activities/threads/{thread_key}/hide:
+    parameters:
+      - name: thread_key
+        in: path
+        required: true
+        schema: { type: string, maxLength: 998 }
+        description: The thread's key, as an activity reports it.
+    post:
+      tags: [Activities]
+      operationId: hideMailThread
+      summary: Hide a mail thread as not relevant, without deleting it.
+      description: |
+        The thread leaves timelines, lists, search, briefs and every AI pass for the whole team. The
+        stored mail is kept and the change can be undone with `restoreMailThread`. It reaches the
+        messages of the thread you may read. The reason and who hid it are recorded in the audit
+        trail. A later message on the thread is hidden too.
+      x-agent-access: human-only
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason: { type: string, maxLength: 200, description: 'Why the thread is not relevant, kept in the audit trail.' }
+      responses:
+        '200':
+          description: The thread that was hidden.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailHideOutcome' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /activities/threads/{thread_key}/restore:
+    parameters:
+      - name: thread_key
+        in: path
+        required: true
+        schema: { type: string, maxLength: 998 }
+        description: The thread's key, as an activity reports it.
+    post:
+      tags: [Activities]
+      operationId: restoreMailThread
+      summary: Bring a hidden mail thread back.
+      description: |
+        Undoes `hideMailThread`. Only the one who hid the thread, the owner of the mailbox it came
+        through, or an operator who may change data tasks can restore it. The restore is recorded in
+        the audit trail.
+      x-agent-access: human-only
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: The thread that was restored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailHideOutcome' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /capture/hidden-mail:
+    get:
+      tags: [Capture]
+      operationId: listHiddenMail
+      summary: The hidden mail threads you may restore.
+      description: |
+        Threads you hid or own, and for an operator who may change data tasks every hidden thread. A
+        subject shows only on a thread you hid or own.
+      x-agent-access: human-only
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { name: after, in: query, required: false, schema: { type: string, maxLength: 998 }, description: The last thread key of the previous page. }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 50 } }
+      responses:
+        '200':
+          description: One page of hidden threads in thread-key order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailHidePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /admin/mail-hide/preview:
+    post:
+      tags: [Capture]
+      operationId: previewMailHide
+      summary: Preview which mail threads a hide or restore would change.
+      description: |
+        Requires data_task:read and the content permissions of each message. This operation changes no
+        mail. Name threads, one sender address or one domain. A page holds at most 50 threads. Threads
+        a colleague filed to a record, or whose sender was marked as business, are listed as protected and
+        a sender or domain scope leaves them alone. Read the next page with `after`.
+      x-agent-access: human-only
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, limit]
+              properties:
+                action: { type: string, enum: [hide, restore] }
+                thread_ids: { type: array, minItems: 1, maxItems: 50, items: { type: string, maxLength: 998 }, x-names-record: false }
+                sender: { type: string, maxLength: 320, description: One sender address. }
+                domain: { type: string, maxLength: 253, description: One mail domain. }
+                after: { type: string, maxLength: 998 }
+                limit: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        '200':
+          description: The reviewed page. Send its threads and digest to activate it.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailHidePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /admin/mail-hide/activate:
+    post:
+      tags: [Capture]
+      operationId: activateMailHide
+      summary: Hide or restore exactly the reviewed page of mail threads.
+      description: |
+        Requires data_task:update. The digest must match the threads as they stand now, otherwise the
+        answer is a conflict and another preview is needed. Protected threads are skipped under a sender
+        or domain scope and listed in `skipped`. Every changed thread is recorded in the audit trail.
+      x-agent-access: human-only
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, scope, thread_ids, digest]
+              properties:
+                action: { type: string, enum: [hide, restore] }
+                scope: { type: string, enum: [thread, sender, domain] }
+                thread_ids: { type: array, minItems: 1, maxItems: 50, items: { type: string, maxLength: 998 }, x-names-record: false }
+                digest: { type: string, maxLength: 64 }
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: What the change reached and what it left alone.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailHideOutcome' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /capture/held-threads:
@@ -40541,8 +40717,11 @@ paths:
         One tap for a reader who has fallen behind: every unread notice they hold is marked
         read, and their center comes back clear.
 
-        Always the CALLER's own: there is no id by which one contact clears another's, and an
-        agent carrying its grantor's authority does not answer its grantor's notices for them.
+        Always the CALLER's own: there is no id by which one contact clears another's. An agent
+        clears the center of the user it acts for.
+
+        A press that settled something answers with its `id`. Send that to
+        `POST /notices/read-all/{id}/undo` to make the same notices unread again.
 
         Idempotent, like settling one notice twice: a second tap on a center already clear moves
         no row and records no ledger entry for a change nobody made.
@@ -40552,10 +40731,49 @@ paths:
         the bus for a single tap. A subscriber tracking read state therefore re-reads the lane
         after this rather than hearing about each line.
       responses:
+        '200':
+          description: 'Settled. The body names this press, so it can be undone.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoticesMarkedRead' }
         '204':
-          description: 'Settled. Clearing an already-clear center is the same success: the goal state holds.'
+          description: 'The center was already clear, so nothing was settled and there is nothing to undo.'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /notices/read-all/{id}/undo:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+        description: The `id` that `POST /notices/read-all` answered with.
+    post:
+      tags: [Notices]
+      operationId: undoMarkAllNoticesRead
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: undo_mark_all_notices_read, router: change_attention, action: undo_mark_all_notices_read, tier: auto_execute, scope: write, served_by: route }
+      summary: Make unread again the notices that one mark-all-read settled.
+      description: |
+        Makes unread exactly what that press settled, including notices the badge does not
+        count. A notice read before the press, or settled again after an earlier undo, stays read.
+
+        An undone notice whose email was sent is not emailed again on its own. Like any unread
+        notice, it can be listed in the next daily digest.
+
+        A second undo of the same press is the same success. It moves no row and records no
+        ledger entry. As with the press, no event is sent for each notice.
+      responses:
+        '204':
+          description: 'Undone, or already undone.'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such press by the acting contact (another contact's press reads as not-found).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   /brief/items/{itemId}/dismiss:
     parameters:
@@ -41679,6 +41897,66 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BriefDelivery' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/ai-task-instructions/{task}:
+    parameters:
+      - name: task
+        in: path
+        required: true
+        description: The AI task the instructions are for. Only `mail_assessment` takes them.
+        schema: { type: string, maxLength: 80 }
+    get:
+      tags: [AI]
+      operationId: getMyAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge its user's mail
+      summary: Your own decision instructions for a task.
+      description: |
+        Always the CALLER's own, never anybody else's: no id names another member, and no
+        seat, admin included, reads a colleague's instructions through this API.
+
+        A member who has saved none gets empty text and no kinds, which is not an error.
+        `configuration` names what the task runs under for this member now. It is `core`
+        when nothing is added, and otherwise changes with every change of text or kinds.
+      responses:
+        '200':
+          description: The caller's instructions and the configuration they make.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    put:
+      tags: [AI]
+      operationId: saveMyAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge its user's mail
+      summary: Write or clear your own decision instructions for a task.
+      description: |
+        Applies to the caller's own mailbox only. It never changes how a colleague's copy of
+        the same mail is judged and never widens what anyone may read. The core rules, the
+        answer format and the safety rules stay fixed: the text is read as data about this
+        reader's preferences.
+
+        Empty text and no kinds clear the instructions. Each change is recorded with who
+        and when. A save that changes nothing writes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveMyAiTaskInstructionRequest' }
+      responses:
+        '200':
+          description: The instructions as stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -46460,6 +46738,14 @@ components:
           description: The websites a `browser` form takes posts from, as origins (`https://example.com`).
         lead_origin: { type: [string, 'null'], description: 'The `/lead-origins` key every lead from this form carries.' }
         owner_id: { type: [string, 'null'], format: uuid, description: 'Who owns the leads this form creates; null leaves them in the unassigned queue.' }
+        claim_team_id:
+          type: [string, 'null']
+          format: uuid
+          description: |
+            The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+            may claim it is told through their notification preference, and the first to claim it owns it.
+            Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+            is named. A handling plan decides instead of it.
         handling_automation_id: { type: [string, 'null'], format: uuid, description: 'Reviewed inquiry policy. Null retains legacy handling; a paused policy never reactivates legacy handling.' }
         handling_cutover_at: { type: [string, 'null'], format: date-time, description: 'When the handling reference last changed; completed submissions retain their original handling.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in; null captures leads with no product.' }
@@ -46533,6 +46819,7 @@ components:
           description: Required, and only allowed, for a `browser` form.
         lead_origin: { type: [string, 'null'] }
         owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
+        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that claims this form''s new leads. Refused beside an owner_id.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.', x-names-record: archiveProduct }
         field_map:
           type: object
@@ -46563,6 +46850,7 @@ components:
           items: { type: string, maxLength: 300 }
         lead_origin: { type: [string, 'null'] }
         owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
+        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that claims this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Send null to stop naming one.', x-names-record: archiveProduct }
         field_map:
           type: object
@@ -50971,6 +51259,34 @@ components:
         thread_key: { type: string, description: The key as the request named it. }
         outcome: { $ref: '#/components/schemas/ThreadAudienceOutcome' }
 
+    MailHideThread:
+      type: object
+      description: One mail thread on a hide or restore page.
+      required: [thread_key, messages, last_at, protected]
+      properties:
+        thread_key: { type: string }
+        messages: { type: integer }
+        last_at: { type: string, format: date-time }
+        subject: { type: string, description: Shown only for mail the caller can read. }
+        protected: { type: boolean, description: A colleague filed it to a record or marked its sender as business. }
+        protected_reason: { type: string, enum: [filed, business_sender], x-extensible-enum: true }
+        hidden_at: { type: string, format: date-time }
+
+    MailHidePreview:
+      type: object
+      required: [threads, digest]
+      properties:
+        threads: { type: array, items: { $ref: '#/components/schemas/MailHideThread' } }
+        digest: { type: string, description: Names this page. Send it back to activate the page. }
+        next_after: { type: string, description: Send as `after` to read the next page. }
+
+    MailHideOutcome:
+      type: object
+      required: [changed, skipped]
+      properties:
+        changed: { type: array, items: { $ref: '#/components/schemas/MailHideThread' } }
+        skipped: { type: array, description: Protected threads left alone., items: { type: string } }
+
     ThreadAudienceBatchOutcome:
       type: object
       description: What a batch decision reached, thread by thread.
@@ -55352,6 +55668,22 @@ components:
             On an approval notice, its subject taken apart into the sentence and the field values,
             so a client can show the values as a list. Absent on any other notice, and on one
             written before the parts were kept.
+    NoticesMarkedRead:
+      type: object
+      description: One mark-all-read that settled something.
+      required: [id, marked_read_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: This press. Send it to `POST /notices/read-all/{id}/undo` to undo it.
+        marked_read_count:
+          type: integer
+          minimum: 0
+          description: |
+            How many of the settled notices `unread_count` was counting. The press also settles
+            notices the badge does not count, and the undo brings those back too, so this can be
+            smaller than what moved. It is 0 when only such notices were settled.
     NotificationPage:
       type: object
       description: One window of the calling contact's notification center.
@@ -63704,6 +64036,43 @@ components:
           properties:
             expected_version: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 }
 
+    SaveMyAiTaskInstructionRequest:
+      type: object
+      additionalProperties: false
+      required: [instruction]
+      properties:
+        instruction: { type: string, maxLength: 600, description: "Short free text, at most 600 characters. Empty clears it." }
+        count_as_business:
+          type: array
+          maxItems: 14
+          items: { type: string, maxLength: 40 }
+          description: Kinds of mail this member counts as business. Omitted means none.
+        count_as_not_business:
+          type: array
+          maxItems: 14
+          items: { type: string, maxLength: 40 }
+          description: Kinds of mail this member counts as not business. A kind is on one side only.
+    MyAiTaskInstruction:
+      type: object
+      additionalProperties: false
+      required: [task, instruction, count_as_business, count_as_not_business, configuration, layers]
+      properties:
+        task: { type: string, maxLength: 80 }
+        instruction: { type: string, maxLength: 600 }
+        count_as_business: { type: array, items: { type: string, maxLength: 40 } }
+        count_as_not_business: { type: array, items: { type: string, maxLength: 40 } }
+        configuration:
+          type: string
+          maxLength: 64
+          description: |
+            The configuration the task runs under for this member. `core` with nothing added,
+            otherwise a fingerprint that changes with any change of text or kinds. A reviewed
+            re-run names it and folds it into its review version.
+        layers:
+          type: array
+          items: { type: string, maxLength: 20 }
+          description: The layers that apply, core first. A decision can show them as the reason it went this way.
+        updated_at: { type: [string, 'null'], format: date-time, description: When the member last changed it. }
     EmailSignature:
       type: object
       required: [body, html, title, phone, template_active]
@@ -72106,6 +72475,11 @@ components:
             split or shortened.
 
     # ---- Lead ----
+    LeadEngagement:
+      type: string
+      x-extensible-enum: true
+      enum: [commercial, networking, rejection, colleague, irrelevant, uncertain]
+      description: The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
     LeadIntent:
       type: string
       x-extensible-enum: true
@@ -72124,6 +72498,7 @@ components:
         last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
         last_inbound_id: { type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry. }
         last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
+        lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
@@ -72243,6 +72618,7 @@ components:
         next_task_due_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Due time of the earliest open task linked to this lead; undated tasks follow dated ones.' }
         next_task_due_has_time: { type: boolean, readOnly: true, description: 'True when next_task_due_at names a time of day; false when the next task is due on a date with no time.' }
         next_task_due_intent: { allOf: [{ $ref: '#/components/schemas/IntentTime' }], readOnly: true, description: 'The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.' }
+        score_hidden: { type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.' }
         score_reason: { type: [string, 'null'], readOnly: true, description: 'The highest-impact factor in the retained current score explanation, for a compact queue reason.' }
         source: { type: string, description: 'The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from.' }
         web_form_name: { type: [string, 'null'], readOnly: true, description: 'The current name of the website form this lead came through; null for every other lead, and for one whose form was deleted.' }
@@ -72253,7 +72629,7 @@ components:
           enum: [inbound, outbound, unclassified]
           x-go-type: string
           readOnly: true
-          description: How the lead started. Separate from whether it needs a reply today.
+          description: How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
         reply_due:
           type: boolean
           readOnly: true
@@ -73254,11 +73630,12 @@ components:
         factor:
           type: string
           description: |
-            The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+            The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+            `manager_title`, `high_intent_source`,
             `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
             `meeting_booked`), or a human-provided one (`manual:<factor>`).
         points: { type: number, description: 'Contribution after decay. May be negative (low_intent_source).' }
-        base_points: { type: [number, 'null'], description: 'The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay.' }
+        base_points: { type: [number, 'null'], description: 'Original points for a historical time-weighted activity. Current readiness uses the strongest milestone once, regardless of age.' }
         source_activity_ids:
           type: array
           items: { type: string, format: uuid }
@@ -73311,16 +73688,16 @@ components:
 
     LeadManualSignalFactor:
       type: string
-      enum: [web_traffic, employees, budget_hint]
+      enum: [web_traffic, employees, budget_hint, buyer_evidence]
       x-extensible-enum: true
-      description: The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+      description: The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 
     LeadSignalBand:
       type: object
       required: [id, points, min, max, company_size_bands]
       properties:
         id: { type: string }
-        points: { type: integer, description: 'What the band adds to the score. May be negative.' }
+        points: { type: integer, description: 'Base points before readiness limits. May be negative.' }
         min: { type: [integer, 'null'], description: 'Inclusive lower bound, null when the band has no numeric range.' }
         max: { type: [integer, 'null'], description: 'Inclusive upper bound, null when open-ended or without a numeric range.' }
         company_size_bands:
@@ -90232,7 +90609,8 @@ components:
           minimum: 0
           description: |
             Changes an agent, a connector or the system made that a member of the team undid
-            inside the week.
+            inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+            counted.
     TeamWeeklyCoverage:
       type: object
       additionalProperties: false
@@ -92279,6 +92657,7 @@ components:
       description: The record and reason to review, in priority order. The reason never supplies executable arguments.
       required: [obligation, action, why]
       properties:
+        lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         obligation: { type: string, description: 'Stable record kind and UUID separated by a colon.' }
@@ -92759,12 +93138,12 @@ components:
         prospects:
           type: array
           maxItems: 3
-          description: 'Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work.'
+          description: 'Reviewed commercial conversations on a quiet day. Already counted in folded, never due work.'
           items: { $ref: '#/components/schemas/HomeQuietLead' }
         dormant_count: { type: integer, minimum: 1, description: 'Dormant imports, excluded from the folded count.' }
         rows:
           type: array
-          description: 'Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.'
+          description: 'Recent unanswered inquiries, then reviewed work and outstanding replies or attempts. Potential breaks ties.'
           items: { $ref: '#/components/schemas/HomeLeadRow' }
         folded:
           description: The leads with no action due today. Absent when there are none.
@@ -92808,10 +93187,15 @@ components:
         title: { type: string, description: 'Recorded job title for a prospect.' }
         activity_year: { type: integer, description: 'Year of the last recorded activity in the reader’s time zone.' }
         score: { type: integer }
+        score_hidden: { type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.' }
+        score_reason: { type: string, readOnly: true, description: 'The leading factor from the same score history as the lead list.' }
+        score_override_reason: { type: string, readOnly: true, description: 'The visible reason for a manually assigned score.' }
         shared_email_precision: { $ref: '#/components/schemas/OccurredPrecision' }
         shared_email_at: { type: string, format: date-time, readOnly: true, description: 'A recent human email addressed to this lead by someone else. Context only, never a reply.' }
+        preview_basis: { type: string, enum: [inquiry, meeting, task, shared], x-extensible-enum: true, readOnly: true, description: The visible evidence for showing this lead without a sales recommendation. }
         preview: { type: boolean, readOnly: true, description: Eligible for the quiet lead preview based on recent sales evidence. }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
+        lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         assessment_reason: { type: string, readOnly: true }
     HomeLeadRow:
@@ -92822,6 +93206,7 @@ components:
         last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
         last_inbound_id: { type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry. }
         last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
+        lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
@@ -92840,6 +93225,9 @@ components:
         new_since_brief: { type: boolean }
         arrived_at: { type: string, format: date-time, description: 'When the lead was created.' }
         score: { type: integer, minimum: 0, maximum: 100, description: 'The lead score. The screen reads the band from it.' }
+        score_hidden: { type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.' }
+        score_reason: { type: string, readOnly: true, description: 'The leading factor from the same score history as the lead list.' }
+        score_override_reason: { type: string, readOnly: true, description: 'The visible reason for a manually assigned score.' }
         source:
           type: object
           required: [channel]

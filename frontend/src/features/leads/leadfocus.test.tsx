@@ -3,8 +3,14 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import type { Locale } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
@@ -40,8 +46,10 @@ function focus(
   record: Lead,
   locale: Locale = "en",
   grants: GrantSpec["lead"] = ["read", "update"],
+  routes: Parameters<typeof installFetchStub>[0] = {},
 ) {
   installFetchStub({
+    ...routes,
     "GET /me": meRoute({ lead: grants, activity: ["read", "create"] }),
     "GET /lead-disqualify-reasons": () =>
       jsonResponse({
@@ -69,7 +77,7 @@ function focus(
 }
 
 it("heads an untouched lead with its wait and offers the call that touches it", async () => {
-  focus({ ...lead, status: "new" });
+  focus({ ...lead, status: "new", owner_id: "u-1" });
   expect(
     await screen.findByRole("heading", {
       name: new RegExp(englishCopy["lead.focus.noTouch"]),
@@ -95,6 +103,46 @@ it("leaves Qualify and Email to the head", async () => {
   expect(
     screen.queryByRole("button", { name: englishCopy["record.verb.email"] }),
   ).toBeNull();
+});
+
+// A rep may not change an unowned lead, so the claim is all the card offers.
+it("offers a lead nobody owns for claiming, and nothing else until then", async () => {
+  const claimed = vi.fn(() => jsonResponse({}));
+  focus(
+    { ...lead, status: "new", owner_id: null, writable: false },
+    "en",
+    ["read", "update"],
+    { "POST /records/lead/l-1/claim": claimed },
+  );
+  const button = await screen.findByRole("button", {
+    name: englishCopy["lead.claim.action"],
+  });
+  expect(screen.getByText(englishCopy["lead.claim.title"])).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: englishCopy["lead.focus.logCall"] }),
+  ).toBeNull();
+  fireEvent.click(button);
+  await waitFor(() => expect(claimed).toHaveBeenCalledOnce());
+});
+
+it("says so when the claim does not land", async () => {
+  focus(
+    { ...lead, status: "new", owner_id: null, writable: false },
+    "en",
+    ["read", "update"],
+    {
+      "POST /records/lead/l-1/claim": () =>
+        jsonResponse({ title: "Conflict", status: 409 }, 409),
+    },
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: englishCopy["lead.claim.action"],
+    }),
+  );
+  expect(
+    await screen.findByText(englishCopy["lead.claim.refused"]),
+  ).toBeVisible();
 });
 
 it("gives a reader who may not change the lead a statement, not a verb", async () => {

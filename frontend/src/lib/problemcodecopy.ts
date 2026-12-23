@@ -334,6 +334,8 @@ const CARD_PHOTO_REFUSAL_COPY: Readonly<Record<string, MessageKey>> = {
   too_large: "vcardImport.photoRefused.tooLarge",
   body_too_large: "vcardImport.photoRefused.tooLarge",
   not_readable: "vcardImport.photoRefused.notReadable",
+  format_not_carried: "vcardImport.photoRefused.formatNotCarried",
+  model_reads_no_photos: "vcardImport.photoRefused.noModel",
   too_many_cards: "vcardImport.photoRefused.tooManyCards",
   no_cards: "vcardImport.photoRefused.noCards",
   not_implemented: "vcardImport.photoRefused.noModel",

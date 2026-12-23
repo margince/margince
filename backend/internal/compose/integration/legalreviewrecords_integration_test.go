@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/legalreviewrecords"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contracts"
@@ -89,7 +90,7 @@ func TestTheReviewPackReadsOnlyTheDealsOwnAgreementsTouchesAndTasks(t *testing.T
 }
 
 func packSeat(e *Env, user ids.UUID, team ids.UUID) context.Context {
-	perms := activityLifecyclePerms
+	perms := testworkspace.ActivityLifecyclePerms
 	perms.Objects = map[string]principal.ObjectGrant{
 		"activity": {Create: true, Read: true, Update: true},
 		"deal":     {Read: true},

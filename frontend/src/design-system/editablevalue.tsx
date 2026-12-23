@@ -16,8 +16,12 @@ export type EditableValueProps = Readonly<{
   editLabel: string;
   /** Opens the editor. */
   onEdit: () => void;
-  /** False draws the value read-only. */
-  editable?: boolean;
+  /**
+   * A save elsewhere on the record holds this value: the button goes and its
+   * room stays, so the row keeps its height. A value the reader may never
+   * change is plain text, not this.
+   */
+  paused?: boolean;
   /** Shown in the pill while `children` is empty ("Add industry"). */
   placeholder?: ReactNode;
   /**
@@ -36,7 +40,7 @@ export function EditableValue({
   children,
   editLabel,
   onEdit,
-  editable = true,
+  paused = false,
   placeholder,
   link = false,
   testId,
@@ -44,9 +48,6 @@ export function EditableValue({
   const verbId = useId();
   const faceId = useId();
   const edit = useRef<HTMLButtonElement>(null);
-  if (!editable) {
-    return <span data-testid={testId}>{children}</span>;
-  }
   const face = (
     <span id={faceId} className="editable-value-face">
       {isBlank(children) ? (
@@ -58,38 +59,52 @@ export function EditableValue({
   );
   const bubble = (
     <span className="editable-value-bubble" aria-hidden="true">
-      <Pencil />
+      {paused ? null : <Pencil />}
     </span>
   );
+  const wrapper = link
+    ? "editable-value editable-value-link"
+    : "editable-value";
+  const button = link ? "editable-value-edit" : "editable-value-press";
+  if (paused) {
+    return (
+      <span className={`${wrapper} editable-value-paused`} data-testid={testId}>
+        {link ? face : null}
+        <span className={button}>
+          {link ? null : face}
+          {bubble}
+        </span>
+      </span>
+    );
+  }
+  const openEditor = () => {
+    // The dialog gives focus back to its opener, so the opener must hold it.
+    edit.current?.focus();
+    onEdit();
+  };
   const pressPadding = (event: MouseEvent<HTMLElement>) => {
     const hit =
       event.target instanceof Element ? event.target.closest(PRESSABLE) : null;
     if (hit && event.currentTarget.contains(hit)) return;
-    // The dialog gives focus back to its opener, so the opener must hold it.
-    edit.current?.focus();
-    onEdit();
+    openEditor();
   };
   // The button keeps its slot in both modes. A first value that makes a link
   // then keeps the element the dialog hands focus back to.
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut to the edit button inside, which is the keyboard's way in
     // biome-ignore lint/a11y/useKeyWithClickEvents: the edit button inside is the keyboard's way in; a key here would land on the link first
-    <span
-      className={link ? "editable-value editable-value-link" : "editable-value"}
-      data-testid={testId}
-      onClick={pressPadding}
-    >
+    <span className={wrapper} data-testid={testId} onClick={pressPadding}>
       {link ? face : null}
       <button
         ref={edit}
         type="button"
-        className={link ? "editable-value-edit" : "editable-value-press"}
+        className={button}
         // Outside a link the verb and the value both name it, so the words a
         // reader sees are words a voice command can say.
         aria-label={link ? editLabel : undefined}
         aria-labelledby={link ? undefined : `${verbId} ${faceId}`}
         aria-haspopup="dialog"
-        onClick={onEdit}
+        onClick={openEditor}
       >
         {link ? null : (
           <span id={verbId} className="sr-only">

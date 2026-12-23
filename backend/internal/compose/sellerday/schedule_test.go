@@ -493,3 +493,51 @@ func TestHiddenHomeCanRecoverAfterTheLastWorkingHourSlot(t *testing.T) {
 		t.Fatal("spent a recovery on readable advice")
 	}
 }
+
+func TestHistoricalLeadNotesAreReviewedOnceWithoutCreatingWork(t *testing.T) {
+	now := time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC)
+	reader, note := ids.NewV7(), ids.NewV7()
+	old := now.AddDate(-1, 0, 0)
+	lead := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, Source: "import", Name: "Casey", AssessmentStatus: "review", ActivityIDs: []ids.UUID{note}, LastActivityAt: &old}
+	dormant := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, Source: "import", AssessmentStatus: "dormant"}
+	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Revision: "review", Subjects: &model.Subjects{}}
+	includeLeads(&in, []contacts.HomeLead{dormant, lead}, reader, now, time.UTC)
+	if len(in.Facts) != 1 || !in.Facts[0].HistoryOnly || in.Facts[0].Obligation || in.Facts[0].Record != lead.ID.String() {
+		t.Fatalf("historical evidence: %+v", in.Facts)
+	}
+	a := crmcontracts.Activity{Id: openapi_types.UUID(note), OccurredAt: old, Kind: "note", Body: new("Alex met Casey at the conference. They agreed to stay in touch.")}
+	addLeadEntries(&in.Facts[0], lead, map[ids.UUID]crmcontracts.Activity{note: a}, now, nil)
+	review, err := homereview.Prepare(in, now)
+	if err != nil || !strings.Contains(review.Evidence, "stay in touch") {
+		t.Fatalf("missing note: %v", err)
+	}
+	result, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","lead_intent":"prospect","lead_engagement":"colleague","what_happened":"Alex met Casey last October.","why":"They agreed to stay in touch.","next_step":"Ask Alex about further contact."}]}`))
+	if err != nil || len(result.Decisions) != 1 {
+		t.Fatalf("review: %+v %v", result, err)
+	}
+	in.Prior = &result
+	next := now.AddDate(0, 0, 1)
+	in.Day = next.Format(time.DateOnly)
+	lead.Score, lead.ScoreReason = 10, new("department_lead_title")
+	lead.Version++
+	in.Facts = nil
+	in.Subjects = &model.Subjects{}
+	includeLeads(&in, []contacts.HomeLead{dormant, lead}, reader, next, time.UTC)
+	if len(in.Facts) != 1 {
+		t.Fatalf("rescoring added unrelated leads to the review: %+v", in.Facts)
+	}
+	addLeadEntries(&in.Facts[0], lead, map[ids.UUID]crmcontracts.Activity{note: a}, next, nil)
+	cached, err := homereview.Prepare(in, next)
+	if err != nil || cached.NeedsModel() {
+		t.Fatalf("unchanged history was not reused: %v", err)
+	}
+	saved, err := cached.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+	if err != nil || len(saved.Decisions) != 1 || saved.Decisions[0].Engagement != "colleague" || saved.Decisions[0].LeadReason() != "Alex met Casey last October. They agreed to stay in touch. Ask Alex about further contact." || saved.First != "" {
+		t.Fatalf("cached advice: %+v %v", saved, err)
+	}
+	in.Facts[0].Entries[0].Text = "Casey wants a quote."
+	changed, err := homereview.Prepare(in, next)
+	if err != nil || !changed.NeedsModel() {
+		t.Fatalf("change missed: %v", err)
+	}
+}

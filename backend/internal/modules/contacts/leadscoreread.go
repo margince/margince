@@ -3,19 +3,7 @@
 
 package contacts
 
-// "Explain This Score" (AC-S7, ADR-0105/A156): the read side of the
-// retained series.
-//
-// Three rules this file exists to hold, each of which produces a lie if
-// it is dropped:
-//
-//   - The breakdown is READ, never recomputed. Behavioral factors decay
-//     continuously, so a fresh computation explains a number the record
-//     does not carry.
-//   - Under a Commercial Judgement override the factors explain the
-//     MACHINE value, not the human's. The response names both.
-//   - Source activities are re-read through the CALLER's scope, not the
-//     system-side list the recompute walked.
+// Read the stored explanation, then resolve its activities in the reader’s scope.
 
 import (
 	"context"

@@ -34,6 +34,10 @@
 #                     NOT a request factory, and must not be described as one.
 #                     Each agent_loop site is ONE scheduled agent: the task is
 #                     the engine it runs on, the site is the run.
+#   overridable       true when an extension may change this site's system text and
+#                     add optional answer fields (api/ai-task-overrides.yaml in the
+#                     unit). Only a one_shot site that names itself on its request,
+#                     on a task without decision: true, may say so; gates hold all three.
 #   tools             on an agent_loop site, and only there: the tools that
 #                     agent attaches. The listing rides in EVERY step of a
 #                     tool-fed window, so this list is both what a run MAY call
@@ -119,7 +123,7 @@ tasks:
     execution_mode: background
     status: shipped
     subject_restriction: honour
-    sites: [classify, deal_topic]
+    sites: [classify, {name: deal_topic, overridable: true}]
     company_context: none
     cost_unit: per_message
     no_payload: true

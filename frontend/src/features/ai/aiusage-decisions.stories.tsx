@@ -69,12 +69,13 @@ export const FallbacksPhone: Story = {
   tags: ["uat-phone"],
 };
 
+// One decision of eight failed, so the strip shows 88% answered.
 const mail = { task: "mail_assessment", tokens_in: 12, tokens_out: 2 };
 export const PrivateMail: Story = {
   args: {
     decisions: [
       ...DECISIONS,
-      { task: mail.task, asked: 7, decided: 7, fallbacks: {} },
+      { task: mail.task, asked: 8, decided: 7, fallbacks: {} },
     ],
     taskName: (task) => (task === mail.task ? "Private mail assessment" : task),
     usage: [

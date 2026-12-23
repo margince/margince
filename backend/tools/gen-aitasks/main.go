@@ -92,6 +92,10 @@ type siteDef struct {
 	Kind     string   `yaml:"kind"`
 	Tools    []string `yaml:"tools"`
 	Thinking string   `yaml:"thinking"`
+	// Overridable lets an extension change the site's system text and add
+	// optional answer fields. Only a one_shot site that names itself on its
+	// request may say so.
+	Overridable bool `yaml:"overridable"`
 }
 
 // UnmarshalYAML accepts both spellings so the common case — a one-shot site —
@@ -102,15 +106,17 @@ func (s *siteDef) UnmarshalYAML(node *yaml.Node) error {
 		return nil
 	}
 	var raw struct {
-		Name     string   `yaml:"name"`
-		Kind     string   `yaml:"kind"`
-		Tools    []string `yaml:"tools"`
-		Thinking string   `yaml:"thinking"`
+		Name        string   `yaml:"name"`
+		Kind        string   `yaml:"kind"`
+		Tools       []string `yaml:"tools"`
+		Thinking    string   `yaml:"thinking"`
+		Overridable bool     `yaml:"overridable"`
 	}
 	if err := decodeMapping(node, &raw); err != nil {
 		return fmt.Errorf("site: %w", err)
 	}
 	s.Name, s.Kind, s.Tools, s.Thinking = raw.Name, raw.Kind, raw.Tools, raw.Thinking
+	s.Overridable = raw.Overridable
 	if s.Kind == "" {
 		s.Kind = kindOneShot
 	}

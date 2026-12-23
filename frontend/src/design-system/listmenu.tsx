@@ -12,6 +12,7 @@ import {
   coveredByDialog,
   focusableWithin,
   panelsOpenedFrom,
+  pressedOnToast,
 } from "./dialogfocus";
 
 export function Menu({
@@ -239,7 +240,7 @@ export function useCloseOnOutsideClick(close: () => void) {
       // attribute list for that attribute's values. A detached node has no
       // ancestors to find, yet the click was inside the menu. Treating it as
       // outside closed the menu on the step that should have advanced it.
-      if (!target.isConnected) {
+      if (!target.isConnected || pressedOnToast(target)) {
         return;
       }
       if (

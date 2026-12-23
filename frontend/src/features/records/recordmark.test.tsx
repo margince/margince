@@ -19,7 +19,6 @@ import {
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
 import { mount, view } from "../../testing/contactpage.testkit";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { CompaniesScreen, CompanyScreen } from "../companies/companies";
 import { WriteToHost } from "../settings/writetohost";
 
@@ -41,9 +40,7 @@ function render(ui: ReactNode) {
   return rtlRender(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <WriteToHost>
-          <RecordShell>{ui}</RecordShell>
-        </WriteToHost>
+        <WriteToHost>{ui}</WriteToHost>
       </LocaleProvider>
     </QueryClientProvider>,
   );

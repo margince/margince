@@ -41,17 +41,21 @@ The run writes three kinds of record under `backend/internal/compose/aicert/reco
 | Route | `route_<site>_<decision model>_<review model>_<env>.json` | Each site's route, end to end. |
 
 The route record runs each scenario as many times as the review record ran it. Each run goes through
-the code the worker runs: the decisions first, then the review model where they leave the message
-open. The run is judged on the answer the worker would store. A message left open counts as no
+the code the worker runs. Its own rules come first, then the decisions, then the review model where
+they leave the message open. The run is judged on the answer the worker would store. A message left open counts as no
 answer, so a scenario that expects `yes` or `no` fails it.
 
 ## 3. Read the route record
 
 Its `route` block counts where each run ended:
 
+- `local`, `local_wrong`: runs the worker's own rules answered before any model, and how many of
+  those were wrong. A record with no such run leaves both out.
 - `settled`, `settled_wrong`: runs the decisions alone answered, and how many of those were wrong.
 - `reviewed`, `reviewed_wrong`: runs that reached the review model.
 - `undecided`: runs where a decision, or an answer, could not be used, so the message stayed open.
+  A decision call that fails at the provider is not counted here: it stops the run with an error,
+  and the record is not written.
 - `fallback_rate`: `reviewed` over all runs, which is how often the review model is paid.
 - `mean_decision_calls`, `mean_review_calls`: the calls one message costs.
 
@@ -68,9 +72,12 @@ record and whether it is current.
 
 ## 4. When the route changes
 
-A route record holds a stamp for each scenario. The stamp covers the scenario, each request the route
-sends on its way to the review model, and the rule that judges a route run. The route turns on its
-answers, so the stamp is taken over three set runs that call no provider.
+A route record holds a stamp for each scenario. The stamp covers the scenario and each request the
+route sends on its way to the review model. It also covers the answer stored by each run the
+decisions settle, and the rule that judges a route run. The route turns on its answers. So the stamp
+is taken over six set runs that call no provider: three ways to answer, each at two confidences.
 
-A change to a decision question, to the review prompt, or to the scenario makes the record stale. Run
-step 2 again with no `SITE=` and no `SCENARIO=`, so the run writes every route record again.
+The record goes stale when the scenario, a decision question or the review prompt changes. It also
+goes stale when the code changes what a run the decisions settle stores. The stamp never reads a
+review reply. So after a change to how a review reply is stored, run step 2 again yourself. Run it
+with no `SITE=` and no `SCENARIO=`, so the run writes every route record again.

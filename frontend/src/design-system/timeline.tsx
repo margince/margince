@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useLocale, useT } from "../i18n";
 import { useHistoryEntry } from "../lib/historyentry";
 import { Button } from "./atoms";
+import { CommitmentReviewFlag } from "./commitmentreview";
 import { EmailEntry } from "./emailentry";
 import { GeneratedText } from "./generatedtext";
 import { isFilePlaceholder, MessageFiles } from "./messagefiles";
@@ -15,7 +16,6 @@ import { ChatEpisodeLine, ChatSummaryFlag } from "./timelinechat";
 import {
   AiAssistedFlag,
   AutomaticFlag,
-  CommitmentReviewFlag,
   CopiesFlag,
   dotClass,
   groupCountLabel,
@@ -380,6 +380,7 @@ function RowMeta({
       <CopiesFlag entry={entry} />
       <CommitmentReviewFlag
         count={entry.withheld ? 0 : entry.commitmentReviewCount}
+        onOpen={entry.onOpenCommitments}
       />
       {flag}
     </span>
@@ -431,6 +432,7 @@ export function TimelineRow({
             <CopiesFlag entry={entry} />
             <CommitmentReviewFlag
               count={entry.withheld ? 0 : entry.commitmentReviewCount}
+              onOpen={entry.onOpenCommitments}
             />
           </span>
           {entry.actions && <span className="tl-actions">{entry.actions}</span>}

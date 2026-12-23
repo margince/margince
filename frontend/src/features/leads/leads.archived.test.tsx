@@ -86,10 +86,9 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     // reports PASS on a page it never read.
     await openLeadActions();
     // A control that changes what is drawn does not change the record, and a
-    // terminal lead is read-only rather than unreadable. The tab strip picks
-    // which body is open and the toggle puts the context column away. These are
-    // named, since nothing in the DOM tells a view control from a write. So the
-    // list stays short, and a mutation added later is still caught.
+    // terminal lead is read-only rather than unreadable. These are named, since
+    // nothing in the DOM tells a view control from a write. So the list stays
+    // short, and a mutation added later is still caught.
     // The tabs are skipped structurally below: a tab's name carries a count
     // that changes with the record.
     const viewControls = new Set([
@@ -105,23 +104,18 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     // "Disqualified: <reason>" with no way back. An operator then re-keys the
     // lead, losing its history and its score with it.
     const closureReversals = new Set(["Reopen"]);
-    // The pane's own controls are skipped structurally rather than by label.
-    // What folds a disclosure in it is a view control, and "Hide" is too
-    // ordinary a word to exempt everywhere it might appear.
-    const contextColumn = document.querySelector(".page-zones-aside-column");
     for (const button of screen.getAllByRole("button")) {
-      // The accessible name, not the text: the panel switch is icon-only,
+      // The accessible name, not the text: an icon-only button has no text,
       // and a verb tile's text is its short word. A set keyed on text would
       // exempt every unlabelled button on the page along with it.
       const name =
         button.getAttribute("aria-label") || button.textContent?.trim() || "";
-      // The call's own disclosure is skipped the same way. It opens the
+      // The call's own disclosure is skipped structurally. It opens the
       // readings a verdict rests on and writes nothing. Its name carries a
       // count that changes with the record.
       if (
         viewControls.has(name) ||
         closureReversals.has(name) ||
-        contextColumn?.contains(button) ||
         button.closest(".recordtabs-strip") ||
         button.classList.contains("r360-rests-toggle") ||
         // The timeline's zoom picks how far back the line looks, and a marker
@@ -258,21 +252,22 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     expect(screen.getByText("Model score: 50")).toBeTruthy();
   });
 
-  it("explains the score with its factors and one line on the total and its decay", async () => {
+  it("explains the score with its factors and its evidence limit", async () => {
     stubFetchWithMe(async (url) => {
       if (url.includes("/score")) {
         return jsonResponse({
-          score: 46,
+          score: 49,
           explained: true,
           current: {
-            score: 46,
-            score_computed: 46,
-            raw_sum: 45.6,
-            rounded_sum: 46,
+            score: 49,
+            score_computed: 49,
+            raw_sum: 49,
+            rounded_sum: 49,
             computed_at: "2026-06-04T00:00:00Z",
             factors: [
               { factor: "decision_maker_title", points: 15 },
-              { factor: "reply", points: 22.6, base_points: 25 },
+              { factor: "reply", points: 40 },
+              { factor: "readiness_limit", points: -6 },
             ],
           },
         });
@@ -281,9 +276,8 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     });
     render(<LeadScreen id="l-1" />);
 
-    // A decayed factor puts the decay rule in the foot, once for the card.
     const foot = await screen.findByText(
-      "46 in total · activity points halve every 14 days",
+      "49 in total · Only the strongest milestone counts. Fit adjusts the score within its range. Scores of 60 or more require verified buyer evidence.",
     );
     // Scoped to the score card: the readings behind the Focus card name the same
     // factors as what Fit and Engagement rest on.
@@ -295,7 +289,9 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
       within(card).getByText(en["lead.factor.decision_maker_title"]),
     ).toBeTruthy();
     expect(within(card).getByText(en["lead.factor.reply"])).toBeTruthy();
-    expect(within(card).queryByText(/halved every/)).toBeNull();
+    expect(
+      within(card).getByText(en["lead.factor.readiness_limit"]),
+    ).toBeTruthy();
   });
 
   it("shows a manual signal from the breakdown, and offers the questions that add one", async () => {
@@ -343,7 +339,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     await waitFor(() =>
       expect(budget?.textContent).toContain("Set by Lena F."),
     );
-    expect(screen.getAllByText(en["lead.signal.notAsked"])).toHaveLength(2);
+    expect(screen.getAllByText(en["lead.signal.notAsked"])).toHaveLength(3);
     // The questions that add one sit behind the card's link.
     expect(screen.queryByLabelText("Budget?")).toBeNull();
     await userEvent.click(

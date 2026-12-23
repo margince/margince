@@ -25,7 +25,7 @@ func TestBookingApprovalShowsTheHostTimeAndCompleteFiling(t *testing.T) {
 			contact := e.SeedContact(t, "Evan Reviewer", &e.AdminUser)
 			payload := fmt.Sprintf(`{"attendee_emails":["buyer@example.test"],"start":"2027-01-12T09:00:00+07:00","end":"2027-01-12T10:00:00+07:00","links":[{"entity_type":"contact","entity_id":%q},{"entity_type":"contact","entity_id":%q},{"entity_type":"contact","entity_id":%q}]}`, first, contact, contact)
 			if rest {
-				payload = fmt.Sprintf(`{"operation":"bookMeeting","body":%s}`, payload)
+				payload = fmt.Sprintf(`{"operation":"integration.BookMeeting","body":%s}`, payload)
 			}
 			raw, hash, err := diffhash.Canonical([]byte(payload))
 			if err != nil {

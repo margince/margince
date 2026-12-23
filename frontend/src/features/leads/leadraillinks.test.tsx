@@ -14,7 +14,6 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { steppedClock } from "../../testing/steppedclock";
 import { LeadScreen } from "./leads";
 
@@ -148,11 +147,7 @@ describe("LeadScreen: the Deals tab's deal and project verbs", () => {
       return jsonResponse({ data: [] });
     });
 
-    render(
-      <RecordShell>
-        <LeadScreen id="l-1" />
-      </RecordShell>,
-    );
+    render(<LeadScreen id="l-1" />);
 
     await screen.findByRole("heading", { level: 1, name: "Jonas Petersen" });
     const tab = await openDealsTab(user);
@@ -193,11 +188,7 @@ describe("LeadScreen: the Deals tab's deal and project verbs", () => {
       return jsonResponse({ data: [] });
     });
 
-    render(
-      <RecordShell>
-        <LeadScreen id="l-1" />
-      </RecordShell>,
-    );
+    render(<LeadScreen id="l-1" />);
 
     await screen.findByRole("heading", { level: 1, name: "Jonas Petersen" });
     const tab = await openDealsTab(user);
@@ -227,11 +218,7 @@ describe("LeadScreen: the Deals tab's deal and project verbs", () => {
       return jsonResponse({ data: [] });
     });
 
-    render(
-      <RecordShell>
-        <LeadScreen id="l-1" />
-      </RecordShell>,
-    );
+    render(<LeadScreen id="l-1" />);
 
     await screen.findByRole("heading", { level: 1, name: "Jonas Petersen" });
     const tab = await openDealsTab(user);
@@ -273,11 +260,7 @@ describe("LeadScreen: the Deals tab's deal and project verbs", () => {
       return jsonResponse({ data: [] });
     });
 
-    render(
-      <RecordShell>
-        <LeadScreen id="l-1" />
-      </RecordShell>,
-    );
+    render(<LeadScreen id="l-1" />);
 
     const tab = await openDealsTab(user);
     const link = await within(tab).findByRole("link", {
@@ -302,11 +285,7 @@ describe("LeadScreen: the Deals tab's deal and project verbs", () => {
       return jsonResponse({ data: [] });
     });
 
-    render(
-      <RecordShell>
-        <LeadScreen id="l-1" />
-      </RecordShell>,
-    );
+    render(<LeadScreen id="l-1" />);
 
     await screen.findByRole("heading", { level: 1, name: "Jonas Petersen" });
     const tab = await openDealsTab(user);
@@ -368,11 +347,7 @@ describe("LeadScreen: Deals tab", () => {
       return jsonResponse({ data: [] });
     });
 
-    render(
-      <RecordShell>
-        <LeadScreen id="l-1" />
-      </RecordShell>,
-    );
+    render(<LeadScreen id="l-1" />);
 
     const tab = await screen.findByRole("button", {
       name: en["tab.deals"],

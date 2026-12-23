@@ -115,9 +115,16 @@ trap 'rm -f "$log"' EXIT
 # above is what makes waiving it sound: each checkout writes its own cache, so
 # a `run` here has nothing to collide with. Only `run` takes the flag — the
 # other subcommands (cache, version) do not know it.
+#
+# Off CI the runs queue on that lock instead: one cold pass peaks at about
+# 7 GiB, so two side by side fill a 16 GiB laptop and swap until both stall.
 parallel_ok=()
 if [[ "${1:-}" == "run" ]]; then
-  parallel_ok=(--allow-parallel-runners)
+  if [[ -n "${CI:-}" ]]; then
+    parallel_ok=(--allow-parallel-runners)
+  else
+    parallel_ok=(--allow-serial-runners)
+  fi
 fi
 
 set +e

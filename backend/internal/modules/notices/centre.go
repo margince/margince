@@ -153,17 +153,29 @@ func (s *Store) ListFor(ctx context.Context, limit int, cursor string) (CentrePa
 	return page, nil
 }
 
-// MarkAllRead settles every unread notice the calling contact holds and answers
-// how many of them the reader could SEE.
+// AuditKeyReadAll marks a MarkAllRead in its audit entry's after image.
+const AuditKeyReadAll = "read_all"
+
+// auditKeyUnread is how many notices the contact holds unread, in both images.
+const auditKeyUnread = "unread"
+
+// BulkSettle is one MarkAllRead that moved something. Its zero ID says that
+// nothing was unread, so there is nothing to undo.
+type BulkSettle struct {
+	// ID is the settle's own audit entry, which UndoMarkAllRead takes.
+	ID ids.UUID
+	// Shown is how many settled notices the reader's badge was counting.
+	Shown int
+}
+
+// MarkAllRead settles every unread notice the calling contact holds. It answers
+// the settle's id, for UndoMarkAllRead, and how many notices the badge counted.
 //
-// The two numbers differ, and which one leaves this function is the whole point.
-// The statement settles everything — self-made stage moves and muted classes
-// included — because both are hidden from the badge, so leaving them unread
-// would strand rows in the partial unread index that no act of the reader's
-// could ever clear. The ANSWER counts the lines the reader's BADGE was
-// carrying, because a figure a reader is ever shown may not exceed the one it
-// replaces: "3 notifications marked read" over a badge that read two is a lie
-// to them. The ledger entry keeps the true figure.
+// That count and the number of rows settled differ. Self-made stage moves and
+// muted classes are hidden from the badge and settled too. Left unread, they
+// would stay in the partial unread index, and no act of the reader's could clear
+// them. A figure shown to a reader may not exceed the badge it replaces. The
+// ledger entry keeps the true figure.
 //
 // ONE ledger entry, and no announcement. A seat clearing a month of notices is
 // one act by one contact, and the per-notice alternative puts a hundred
@@ -175,12 +187,13 @@ func (s *Store) ListFor(ctx context.Context, limit int, cursor string) (CentrePa
 //
 // Idempotent, like settling one notice twice: a second tap on a lane already
 // clear moves no row and writes no entry for a change nobody made.
-func (s *Store) MarkAllRead(ctx context.Context) (int, error) {
+func (s *Store) MarkAllRead(ctx context.Context) (BulkSettle, error) {
 	seat, err := actingSeat(ctx, "settling your notifications")
 	if err != nil {
-		return 0, err
+		return BulkSettle{}, err
 	}
-	var settled, shown int
+	var press BulkSettle
+	var settled int
 	if err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		// RETURNING the visibility predicate rather than counting twice: one
 		// statement settles the rows and says, per row, whether the reader was
@@ -206,7 +219,7 @@ func (s *Store) MarkAllRead(ctx context.Context) (int, error) {
 			}
 			settled++
 			if theBadgeWasCountingIt {
-				shown++
+				press.Shown++
 			}
 		}
 		if err := rows.Err(); err != nil {
@@ -233,14 +246,14 @@ func (s *Store) MarkAllRead(ctx context.Context) (int, error) {
 		// The count is the rows that MOVED and not the reader-facing figure:
 		// the ledger is what an operator reads to know what the write did,
 		// and it says so without a reader subtracting one image from the other.
-		_, txErr = storekit.Audit(ctx, tx, "update", "user", seat,
-			map[string]any{"unread": settled},
-			map[string]any{"unread": 0, "read_all": true, "count": settled})
+		press.ID, txErr = storekit.Audit(ctx, tx, "update", "user", seat,
+			map[string]any{auditKeyUnread: settled},
+			map[string]any{auditKeyUnread: 0, AuditKeyReadAll: true, "count": settled})
 		return txErr
 	}); err != nil {
-		return 0, fmt.Errorf("notices: settling your notifications: %w", err)
+		return BulkSettle{}, fmt.Errorf("notices: settling your notifications: %w", err)
 	}
-	return shown, nil
+	return press, nil
 }
 
 // boundedPageSize is how many lines one call may answer with. An absent or

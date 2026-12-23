@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/compose/contact360 frontend/src/features/contacts/contactpage.tsx frontend/src/features/contacts/contactopening.tsx frontend/src/features/contacts/contactoverview.tsx frontend/src/features/contacts/contacttoday.tsx frontend/src/features/contacts/contactsourcereview.tsx frontend/src/components/sourcereviewdialog.tsx frontend/src/features/contacts/contactconsentpanel.tsx frontend/src/features/contacts/contactstanding.ts frontend/src/components/latestinbound.tsx backend/internal/modules/activities/latestinbound.go frontend/src/components/contactcase.entry.tsx frontend/src/design-system/timelineentry.tsx frontend/src/design-system/verbvolume.tsx -->
+<!-- describes: backend/internal/compose/contact360 frontend/src/features/contacts/contactpage.tsx frontend/src/features/contacts/contactopening.tsx frontend/src/features/contacts/contactoverview.tsx frontend/src/features/contacts/contacttoday.tsx frontend/src/features/contacts/contactsourcereview.tsx frontend/src/components/sourcereviewdialog.tsx frontend/src/features/contacts/contactconsentpanel.tsx frontend/src/features/contacts/contactstanding.ts frontend/src/components/latestinbound.tsx backend/internal/modules/activities/latestinbound.go frontend/src/components/contactcase.entry.tsx frontend/src/design-system/recordview.tsx frontend/src/design-system/recordview.fold.ts frontend/src/design-system/timelineentry.tsx frontend/src/design-system/verbvolume.tsx -->
 # The contact record page
 
 The Overview tab puts recorded context and real work first. A new contact must not look like an old relationship that is now silent.
@@ -12,6 +12,15 @@ its cached name. The loading sentence stays until the 360 sections are ready; re
 and section counts wait for those sections. A refused read does not supply an opening identity.
 Archived records keep their separate read-only page.
 
+The contact summary waits for a read slot before it reads the custom fields.
+If the wait times out, the reader can retry without leaving the page.
+
+The sections share one snapshot. Once the page checks who can open an activity,
+it can reuse that answer for the same reader in that snapshot. The timeline checks the newest
+rows first and looks further back if hidden rows or copies leave the page short. It keeps copies
+from the same second together. A caller in a Read Committed transaction checks access in the
+statement that returns the rows.
+
 ## Reading order
 
 The newest thing the contact sent in the last 7 days that nobody has answered is "Just in". The server reads it (`GET /activities/latest-inbound`, `backend/internal/modules/activities/latestinbound.go`). Mail and messages come from the `waiting_reply` read. A website form counts until a later sent mail or message, a call or a held meeting answers it. An item a task stands for is left out.
@@ -22,7 +31,7 @@ On a deal, lead or project, `useLastExchange` gives the record's last exchange (
 
 On a contact, the empty step slot says "No follow-up task recorded." only after the quiet rung. It needs the contact's tasks read, with none hidden from the reader (`answer` in `contacttoday.tsx`). A reader who may log activity also gets **Add follow-up**, which opens the task form.
 
-**Create task** accepts a mail's request when the server says it can (`accepts_request`), so finishing the task settles it. Anything else becomes a task made from the item. "Noticed" hides it in this browser, and no older item takes its place. It writes no record, so a reader who may change nothing keeps it and **Read email**. On the other tabs it is one line under the badges.
+**Create task** accepts a mail's request when the server says it can (`accepts_request`), so finishing the task settles it. Anything else becomes a task made from the item. "Noticed" hides it in this browser, and no older item takes its place. It writes no record, so a reader who may change nothing keeps it and **Read email**. On the other tabs it is one line under the badges. On a phone those tabs fold the head (`recordview.fold.ts`), and the line stands under the verbs until the reader opens the head.
 
 After it, a moment that needs action, an open task or a promise still owed comes first. Otherwise the relationship brief comes first. When no brief exists, a plain line that states the recorded identity takes its place. Source and the date the record was created show beside the owner in the header. A failed brief has its own retry; a failure does not turn into an empty profile.
 

@@ -187,12 +187,13 @@ func (s *Store) readClaims(
 		extra = `c.kind = 'commitment_ours' AND c.status = 'open' AND ` + admission
 	}
 
-	scope, err := claimContentClause(ctx, arg)
+	source, err := auth.ActivityContentAmong(ctx, tx, "a", "SELECT source_activity_id FROM conversation_claim WHERE contact_id = $1", []any{contactID}, arg)
 	if err != nil {
 		return nil, err
 	}
-	if scope == "" {
-		scope = sqlAlwaysVisible
+	scope, err := claimEvidence(ctx, source, arg)
+	if err != nil {
+		return nil, err
 	}
 	filed := sqlAlwaysVisible
 	if within != nil {

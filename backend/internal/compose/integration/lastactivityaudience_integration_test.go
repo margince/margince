@@ -49,7 +49,7 @@ func TestLastActivityAudience_NarrowingTheNewestMessageMovesEveryClockButTheDeal
 	}); err != nil {
 		t.Fatal(err)
 	}
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Held Clock Deal", AmountMinor: new(int64(100)), Currency: new("EUR"),
 		PipelineID: pipeline, StageID: open, CompanyID: &companyID, Source: "manual",

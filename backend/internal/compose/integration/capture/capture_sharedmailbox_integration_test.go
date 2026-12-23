@@ -269,7 +269,7 @@ func TestAnArchivedReaderTeamReadsNothingAndStopsTheSync(t *testing.T) {
 		t.Fatal("an archived reader team still reads the shared mailbox")
 	}
 	// Due by its own clock, so only the reader team decides.
-	if _, err := e.Owner.Exec(context.Background(), `UPDATE capture_sync_state SET next_sync_at = now() - interval '1 minute' WHERE connection_id = $1`, box); err != nil {
+	if _, err := e.Owner.Exec(context.Background(), `UPDATE capture_sync_state SET next_sync_at = @due WHERE connection_id = @id`, pgx.StrictNamedArgs{"due": captureNow.Add(-time.Minute), "id": box}); err != nil {
 		t.Fatal(err)
 	}
 	due, err := env.registry.DueConnections(context.Background(), sharedMailboxProvider)
