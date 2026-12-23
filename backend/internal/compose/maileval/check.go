@@ -54,18 +54,11 @@ func (e checkedMail) checked(stage OwnerStage, request ownerRequest) (Ranking, e
 	}
 	e.Context = &vote
 	result := e.rank()
-	if e.forwardedLegalDocument() {
-		result.Work = labelYes
-	}
 	result.Protection, err = e.checkedProtection(stage, result.Protection, check, request)
 	if err != nil {
 		return Ranking{}, err
 	}
 	return result, nil
-}
-
-func (e OwnerEvidence) forwardedLegalDocument() bool {
-	return e.Role == roleAuthor && e.Flags["sent"] && e.Flags["document"] && e.Flags["forward"] && e.Flags["legal"]
 }
 
 func (e checkedMail) checkedProtection(stage OwnerStage, protection string, check OwnerCheck, request ownerRequest) (string, error) {
