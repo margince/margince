@@ -322,7 +322,9 @@ describe("NotificationSettingsCard", () => {
     render(<NotificationSettingsCard />);
     await pickOption(
       user,
-      await screen.findByRole("combobox", { name: /New website leads/i }),
+      await screen.findByRole("combobox", {
+        name: en["notifications.class.website_lead.label"],
+      }),
       en["notifications.delivery.in_app"],
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
