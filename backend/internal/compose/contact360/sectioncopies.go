@@ -17,11 +17,10 @@ import (
 // sectionQuery is one section statement. A collapsed one selects
 // activities.SeatCopyColumns after the projection.
 type sectionQuery struct {
-	sql       string
-	args      []any
-	collapsed bool
-	// bounded says the fold read only the newest candidates.
-	bounded bool
+	sql           string
+	args          []any
+	collapsed     bool
+	more, bounded bool
 }
 
 // readSection runs a section read, caps it at sectionCap and finishes the rows
@@ -54,7 +53,7 @@ func readSection(ctx context.Context, tx pgx.Tx, q sectionQuery, columns activit
 	if err := rows.Err(); err != nil {
 		return nil, false, false, err
 	}
-	if q.bounded && connector.FoldIncomplete(len(out), sectionCap+1, activities.FoldedInFull(copies)) {
+	if q.more && len(out) <= sectionCap || q.bounded && connector.FoldIncomplete(len(out), sectionCap+1, activities.FoldedInFull(copies)) {
 		return nil, false, true, nil
 	}
 	hasMore := len(out) > sectionCap

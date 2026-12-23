@@ -53,9 +53,9 @@ func (s *Service) strengthSection(
 // The quiet count starts from the touch the last-touch section prints.
 func (s *Service) relationshipChangesSection(
 	ctx context.Context, tx pgx.Tx, contactID ids.ContactID,
-	now time.Time, opts AssembleOptions, out *crmcontracts.Contact360,
+	now time.Time, opts AssembleOptions, touch func() (LastTouch, error), out *crmcontracts.Contact360,
 ) error {
-	touched, err := LastTouchFor(ctx, tx, []ids.ContactID{contactID}, opts)
+	touched, err := touch()
 	if err != nil {
 		return err
 	}
@@ -64,7 +64,7 @@ func (s *Service) relationshipChangesSection(
 		return err
 	}
 	changes, err := s.contacts.ContactRelationshipChangesTx(
-		ctx, tx, contactID, now, opts.ProjectID, touched[contactID].Touches(), zone)
+		ctx, tx, contactID, now, opts.ProjectID, touched.Touches(), zone)
 	if err != nil {
 		return err
 	}

@@ -12,6 +12,15 @@ its cached name. The loading sentence stays until the 360 sections are ready; re
 and section counts wait for those sections. A refused read does not supply an opening identity.
 Archived records keep their separate read-only page.
 
+The contact summary waits for a read slot before it reads the custom fields.
+If the wait times out, the reader can retry without leaving the page.
+
+The sections share one snapshot. Once the page checks who can open an activity,
+it can reuse that answer for the same reader in that snapshot. The timeline checks the newest
+rows first and looks further back if hidden rows or copies leave the page short. It keeps copies
+from the same second together. A caller in a Read Committed transaction checks access in the
+statement that returns the rows.
+
 ## Reading order
 
 The newest thing the contact sent in the last 7 days that nobody has answered is "Just in". The server reads it (`GET /activities/latest-inbound`, `backend/internal/modules/activities/latestinbound.go`). Mail and messages come from the `waiting_reply` read. A website form counts until a later sent mail or message, a call or a held meeting answers it. An item a task stands for is left out.

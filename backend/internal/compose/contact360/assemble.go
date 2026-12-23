@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -26,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -168,6 +170,16 @@ func (s *Service) AssembleScoped(ctx context.Context, contactID ids.ContactID, o
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return crmcontracts.Contact360{}, err
 	}
+	var out crmcontracts.Contact360
+	err := database.WithReadAdmission(ctx, s.pool, func(ctx context.Context) error {
+		var err error
+		out, err = s.assembleAdmitted(ctx, contactID, opts)
+		return err
+	})
+	return out, err
+}
+
+func (s *Service) assembleAdmitted(ctx context.Context, contactID ids.ContactID, opts AssembleOptions) (crmcontracts.Contact360, error) {
 	now := s.now().UTC()
 	if opts.AsOf.IsZero() {
 		opts.AsOf = now
@@ -186,39 +198,33 @@ func (s *Service) AssembleScoped(ctx context.Context, contactID ids.ContactID, o
 	if opts.activityColumns, err = s.activityColumns(ctx); err != nil {
 		return crmcontracts.Contact360{}, err
 	}
-	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		contact, err := s.contacts.GetContactTx(ctx, tx, contactID, storekit.LiveOnly, active)
-		if err != nil {
-			return err
-		}
-		out.Contact = contact
-		out.CreatedBy = contact.CreatedBy
-		// The scope is a read of the project, gated before any section
-		// filters on it — and as the whole read's refusal, not a section's:
-		// a page narrowed to a project the caller may not see has no honest
-		// sections at all.
-		if opts.ProjectID != nil {
-			if err := activities.RequireProjectScope(ctx, tx, *opts.ProjectID); err != nil {
-				return err
-			}
-			scope, err := activities.ReadProjectScope(ctx, tx, *opts.ProjectID, func(arg func(any) int) string {
-				return fmt.Sprintf(contactReachesActivity, bind(arg(contactID)))
-			})
+	err = database.WithSnapshot(ctx, s.pool, func(ctx context.Context) error {
+		return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+			ctx, release, err := snapshotreads.OpenChecked(ctx, tx)
 			if err != nil {
 				return err
 			}
-			wired := scope.Wire()
-			out.Scope = &wired
-		}
-
-		// Each section's statement carries tens of kilobytes of row scope and
-		// plans longer than it runs, so the sections keep their generic plans.
-		if err := database.ReuseGenericPlansTx(ctx, tx, func() error {
-			return s.readSections(ctx, tx, contactID, now, opts, &out)
-		}); err != nil {
-			return err
-		}
-		return standingline.AttachTx(ctx, tx, standingline.KindContact, contactID.UUID, &out.StandingLine)
+			defer release()
+			contact, err := s.contacts.GetContactTx(ctx, tx, contactID, storekit.LiveOnly, active)
+			if err != nil {
+				return err
+			}
+			out.Contact = contact
+			out.CreatedBy = contact.CreatedBy
+			if err := attachProjectScope(ctx, tx, contactID, opts, &out); err != nil {
+				return err
+			}
+			ctx, err = storekit.WithMailSeatIdentitySnapshot(ctx, tx)
+			if err != nil {
+				return err
+			}
+			if err := database.ReuseGenericPlansTx(ctx, tx, func() error {
+				return s.readSections(ctx, tx, contactID, now, opts, &out)
+			}); err != nil {
+				return err
+			}
+			return standingline.AttachTx(ctx, tx, standingline.KindContact, contactID.UUID, &out.StandingLine)
+		})
 	})
 	if err != nil {
 		return crmcontracts.Contact360{}, err
@@ -234,11 +240,34 @@ func (s *Service) AssembleScoped(ctx context.Context, contactID ids.ContactID, o
 	return out, nil
 }
 
+func attachProjectScope(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, out *crmcontracts.Contact360) error {
+	// Every section depends on the project filter, so a refusal applies to the whole page.
+	if opts.ProjectID == nil {
+		return nil
+	}
+	if err := activities.RequireProjectScope(ctx, tx, *opts.ProjectID); err != nil {
+		return err
+	}
+	scope, err := activities.ReadProjectScope(ctx, tx, *opts.ProjectID, func(arg func(any) int) string {
+		return fmt.Sprintf(contactReachesActivity, bind(arg(contactID)))
+	})
+	if err != nil {
+		return err
+	}
+	wired := scope.Wire()
+	out.Scope = &wired
+	return nil
+}
+
 // readSections runs every section in order. A section the caller may not read
 // is named, not returned empty. Any other failure fails the whole read, because
 // a reader of half a page cannot tell which half is missing.
 func (s *Service) readSections(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, now time.Time, opts AssembleOptions, out *crmcontracts.Contact360) error {
-	for _, section := range s.sections(contactID, now, opts) {
+	touch := sync.OnceValues(func() (LastTouch, error) {
+		rows, err := LastTouchFor(ctx, tx, []ids.ContactID{contactID}, opts)
+		return rows[contactID], err
+	})
+	for _, section := range s.sections(contactID, now, opts, touch) {
 		if err := section.read(ctx, tx, out); err != nil {
 			if errors.Is(err, apperrors.ErrPermissionDenied) {
 				out.SectionsOmitted = append(out.SectionsOmitted, section.name)
@@ -256,13 +285,13 @@ type section struct {
 	read func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error
 }
 
-func (s *Service) sections(contactID ids.ContactID, now time.Time, opts AssembleOptions) []section {
+func (s *Service) sections(contactID ids.ContactID, now time.Time, opts AssembleOptions, touch func() (LastTouch, error)) []section {
 	return []section{
 		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedStrength, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
 			return s.strengthSection(ctx, tx, contactID, now, opts.ProjectID, out)
 		}},
 		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedRelationshipChanges, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
-			return s.relationshipChangesSection(ctx, tx, contactID, now, opts, out)
+			return s.relationshipChangesSection(ctx, tx, contactID, now, opts, touch, out)
 		}},
 		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedEmployments, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
 			return s.employmentsSection(ctx, tx, contactID, out)
@@ -283,7 +312,7 @@ func (s *Service) sections(contactID ids.ContactID, now time.Time, opts Assemble
 			return s.nextStepsSection(ctx, tx, contactID, opts, out)
 		}},
 		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedLastTouch, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
-			return s.lastTouchSection(ctx, tx, contactID, opts, out)
+			return lastTouchSection(touch, out)
 		}},
 		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedNetwork, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
 			return s.networkSection(ctx, tx, contactID, now, out)

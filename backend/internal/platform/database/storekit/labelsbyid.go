@@ -32,11 +32,15 @@ import (
 // and this cannot tell those apart, which is the point: everywhere the label
 // pass speaks, they are the same answer.
 func LabelsByID(ctx context.Context, tx pgx.Tx, statement string, args ...any) (map[ids.UUID]string, error) {
-	labels := map[ids.UUID]string{}
 	rows, err := tx.Query(ctx, statement, args...)
 	if err != nil {
 		return nil, err
 	}
+	return ScanLabels(rows, map[ids.UUID]string{})
+}
+
+// ScanLabels fills labels from a scoped query or batch result.
+func ScanLabels(rows pgx.Rows, labels map[ids.UUID]string) (map[ids.UUID]string, error) {
 	defer rows.Close()
 	for rows.Next() {
 		var id ids.UUID

@@ -15,7 +15,6 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -25,9 +24,9 @@ type stubCompanyTouch struct {
 	err     error
 }
 
-func (s *stubCompanyTouch) LastTouch(_ context.Context, companyIDs []ids.UUID) (map[ids.UUID]TouchMoments, error) {
-	s.asked = append(s.asked, append([]ids.UUID(nil), companyIDs...))
-	return s.moments, s.err
+func (s *stubCompanyTouch) read(_ context.Context, want RowRequest) (RowFacts, error) {
+	s.asked = append(s.asked, want.Companies)
+	return RowFacts{Companies: s.moments}, s.err
 }
 
 func companyRow(company ids.UUID) crmcontracts.WorklistItem {
@@ -44,13 +43,13 @@ func TestCompanyRowsSayWhenEachSideLastWrote(t *testing.T) {
 	acme, hidden := ids.NewV7(), ids.NewV7()
 	weWrote := rankInstant.Add(-9 * 24 * time.Hour)
 	touch := &stubCompanyTouch{moments: map[ids.UUID]TouchMoments{acme: {LastOutbound: &weWrote}}}
-	svc := (&Service{}).WithCompanyTouch(touch)
+	svc := (&Service{}).WithRowBatch(touch.read)
 	rows := []crmcontracts.WorklistItem{
 		companyRow(acme), companyRow(acme), companyRow(hidden),
 		{Id: "deal", Source: "deal_at_risk", Subject: &crmcontracts.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(ids.NewV7())}},
 	}
 
-	if err := svc.nameTheCompanies(context.Background(), rows); err != nil {
+	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("naming the companies: %v", err)
 	}
 
@@ -73,17 +72,17 @@ func TestCompanyRowsSayWhenEachSideLastWrote(t *testing.T) {
 }
 
 // A reader who may not read activity is refused the moments, not the page.
-func TestARefusedActivityReadWithholdsTheAccountMomentsNotTheRows(t *testing.T) {
-	svc := (&Service{}).WithCompanyTouch(&stubCompanyTouch{err: apperrors.ErrPermissionDenied})
+func TestWithheldActivityLeavesTheAccountMomentsNotTheRows(t *testing.T) {
+	svc := (&Service{}).WithRowBatch((&stubCompanyTouch{}).read)
 	rows := []crmcontracts.WorklistItem{companyRow(ids.NewV7())}
-	if err := svc.nameTheCompanies(context.Background(), rows); err != nil {
+	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("a refusal failed the page: %v", err)
 	}
 	if rows[0].Company == nil || rows[0].Company.Touch != nil {
 		t.Fatalf("the row carries %+v, wanted its company and no moments", rows[0].Company)
 	}
-	broken := (&Service{}).WithCompanyTouch(&stubCompanyTouch{err: errors.New("connection reset")})
-	if err := broken.nameTheCompanies(context.Background(), rows); err == nil {
+	broken := (&Service{}).WithRowBatch((&stubCompanyTouch{err: errors.New("connection reset")}).read)
+	if err := broken.nameRows(context.Background(), rows, nil); err == nil {
 		t.Fatal("a database failure was rendered as an account nobody wrote to")
 	}
 }
@@ -92,7 +91,7 @@ func TestARefusedActivityReadWithholdsTheAccountMomentsNotTheRows(t *testing.T) 
 func TestAnUnboundReaderStillNamesTheCompany(t *testing.T) {
 	company := ids.NewV7()
 	rows := []crmcontracts.WorklistItem{companyRow(company)}
-	if err := (&Service{}).nameTheCompanies(context.Background(), rows); err != nil {
+	if err := (&Service{}).nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("an unbound pass failed: %v", err)
 	}
 	if rows[0].Company == nil || ids.UUID(rows[0].Company.Id) != company || rows[0].Company.Touch != nil {
