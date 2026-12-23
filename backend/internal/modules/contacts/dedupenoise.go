@@ -9,8 +9,10 @@ package contacts
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/margince/margince/backend/internal/platform/mailrole"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 )
 
 // companyLinePhoneHolders is how many contacts at one mail domain make a
@@ -29,9 +31,21 @@ func mailDomainsDiffer(left, right []string) bool {
 	return !slices.ContainsFunc(left, func(d string) bool { return slices.Contains(right, d) })
 }
 
-// nameCollisionIsNoise reports whether a name-only collision proves nothing.
-func nameCollisionIsNoise(name string, candidateDomains, heldDomains []string) bool {
-	return isRoleName(name) || mailDomainsDiffer(candidateDomains, heldDomains)
+// namesItsOwnMailbox reports whether the name is the local part of one of the
+// addresses: "Operations" at operations@acme.test is a mailbox, not a contact.
+func namesItsOwnMailbox(name string, emails []string) bool {
+	key := NormalizeContactName(name)
+	return key != "" && slices.ContainsFunc(emails, func(email string) bool {
+		local, _, _ := strings.Cut(normalizeEmail(email), "@")
+		return NormalizeContactName(correspondence.LocalPartBase(local)) == key
+	})
+}
+
+// nameCollisionIsNoise reports whether a name-only collision proves nothing:
+// a role label, or a mailbox name held on two different mail domains.
+func nameCollisionIsNoise(name string, candidateEmails, heldDomains []string) bool {
+	return isRoleName(name) ||
+		mailDomainsDiffer(mailDomainsOf(candidateEmails), heldDomains) && namesItsOwnMailbox(name, candidateEmails)
 }
 
 // roleNameOnlyEvidence reports whether the evidence is a role label and no other

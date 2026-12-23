@@ -89,7 +89,7 @@ func TestTheRecheckKeepsADigraphNamePairUntilTheNameMoves(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.as()
 	incumbent := e.plainContact(ctx, t, "Björn Beispiel", "one@first.test")
-	created := e.plainContact(ctx, t, "Bjoern Beispiel", "two@first.test")
+	created := e.plainContact(ctx, t, "Bjoern Beispiel", "two@second.test")
 	pair := e.openPairID(ctx, t, entityContact, incumbent, created)
 	e.assertRecheckKeeps(ctx, t, pair)
 

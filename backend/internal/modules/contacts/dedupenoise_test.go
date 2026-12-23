@@ -10,21 +10,24 @@ import (
 )
 
 func TestNameCollisionIsNoise(t *testing.T) {
-	a, b := []string{"acme.test"}, []string{"globex.test"}
+	acme, globex := []string{"info@acme.test"}, []string{"globex.test"}
 	for _, tc := range []struct {
-		name        string
-		left, right []string
-		want        bool
+		name   string
+		emails []string
+		held   []string
+		want   bool
 	}{
-		{"Sales", a, b, true},
-		{" SALES ", a, a, true},
-		{"Lucy Vo", a, b, true},
-		{"Lucy Vo", a, a, false},
-		{"Lucy Vo", nil, b, false},
-		{"Lucy Vo", nil, nil, false},
+		{"Sales", []string{"x@acme.test"}, []string{"acme.test"}, true},
+		{"Operations", []string{"operations@acme.test"}, globex, true},
+		{"Operations", []string{"Operations+crm@acme.test"}, globex, true},
+		{"Operations", []string{"operations@acme.test"}, []string{"acme.test"}, false},
+		{"Operations", []string{"x@acme.test"}, globex, false},
+		{"Lucy Vo", []string{"lucy@acme.test"}, globex, false},
+		{"Lucy Vo", acme, nil, false},
+		{"", acme, globex, false},
 	} {
-		if got := nameCollisionIsNoise(tc.name, tc.left, tc.right); got != tc.want {
-			t.Errorf("nameCollisionIsNoise(%q, %v, %v) = %v, want %v", tc.name, tc.left, tc.right, got, tc.want)
+		if got := nameCollisionIsNoise(tc.name, tc.emails, tc.held); got != tc.want {
+			t.Errorf("nameCollisionIsNoise(%q, %v, %v) = %v, want %v", tc.name, tc.emails, tc.held, got, tc.want)
 		}
 	}
 }
