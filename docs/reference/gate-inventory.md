@@ -165,6 +165,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `listsortdeclared_test.go` | H2 | An operation that declares the shared `Sort` parameter has a handler that reads it. |
 | `listsortvocabulary_test.go` | H3 | A sort the list offers is a sort the server accepts. |
 | `localedoc_test.go` | H2 | The docs name the locales the tree ships, and the catalogs are the set the Go validators admit. |
+| `localfrontendscope_test.go` | H2 | A local `make check` leaves out the frontend lane when the change touches no path of ci.yml's `frontend` filter. |
 | `lockspelling_test.go` | H2 | One lock, two modules, and no import between them. |
 | `logokeycolumns_test.go` | H3 | The mark reference check reads every column a mark's key can be stored in. |
 | `magiccaptureconcerns_test.go` | H2 | Every condition capture can raise is a condition the watching lane draws. |
