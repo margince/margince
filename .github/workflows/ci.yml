@@ -528,8 +528,8 @@ jobs:
         uses: ./.github/actions/go-build-cache
         with:
           # An instrumented leg reads the `unit-cover` compile cache-warm.yml
-          # writes; from `plain` it would recompile the whole tree.
-          flavor: ${{ matrix.unit-cover == 'on' && needs.changes.outputs.unit_coverage == 'true' && 'unit-cover' || 'plain' }}
+          # writes in the image; off the image no such entry exists.
+          flavor: ${{ matrix.unit-cover == 'on' && needs.changes.outputs.unit_coverage == 'true' && needs.ci-image.outputs.pinned-image != '' && 'unit-cover' || 'plain' }}
       # `make tools` compiles golangci-lint, go-arch-lint, govulncheck and
       # oasdiff into ~/go/bin, which setup-go's caches do not cover. Restored,
       # never saved: an entry a PR saves serves that PR alone, so cache-warm.yml
