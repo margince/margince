@@ -81614,8 +81614,7 @@ components:
         digest: {type: string, minLength: 64, maxLength: 64}
         rule_version: {type: string}
         configuration:
-          type: object
-          nullable: true
+          type: [object, 'null']
           additionalProperties: false
           required: [name, version]
           description: The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review.

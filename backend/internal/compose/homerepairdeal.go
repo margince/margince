@@ -272,12 +272,21 @@ func (p dealVerdictPass) previewDeal(
 	if reason, stop, hard := dealAskReason(ctx, askErr); reason != "" || hard != nil {
 		return ref(dealOutcome{Reason: reason}), stop, hard
 	}
-	payload, parseErr := dealverdict.Parse(resp.Text, read.in)
-	if uncertain := parseErr != nil; uncertain {
-		return ref(dealOutcome{Reason: reasonClassificationUncertain}), false, nil
+	payload, reason := parseDealAnswer(resp.Text, read.in)
+	if reason != "" {
+		return ref(dealOutcome{Reason: reason}), false, nil
 	}
 	decisions, err := p.decide(ctx, read, payload, night.at)
 	return ref(dealOutcome{Decisions: decisions}), false, err
+}
+
+// parseDealAnswer reads the model's answer; an unreadable one is the deal's own reason.
+func parseDealAnswer(text string, in dealverdict.Input) (dealverdict.Payload, string) {
+	payload, err := dealverdict.Parse(text, in)
+	if err != nil {
+		return dealverdict.Payload{}, reasonClassificationUncertain
+	}
+	return payload, ""
 }
 
 // dealAskReason turns a failed model call into the deal's own reason. A failure

@@ -19355,7 +19355,6 @@
                   "configuration": {
                     "additionalProperties": false,
                     "description": "The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review.",
-                    "nullable": true,
                     "properties": {
                       "name": {
                         "type": "string"
