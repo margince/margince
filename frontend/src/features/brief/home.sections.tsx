@@ -2,10 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ExtensionDescriptor } from "@composition/extensions";
-import { type ComponentType, Fragment, type ReactNode, Suspense } from "react";
+import {
+  type ComponentType,
+  Fragment,
+  type ReactNode,
+  Suspense,
+  useState,
+} from "react";
 import { PendingBody } from "../../design-system/atoms";
 import { CardBoundary } from "../../design-system/cardboundary";
 import { useT } from "../../i18n";
+import { lazy } from "../../i18n/lazy";
+import { APPROVAL_PARAM } from "../../lib/approvalhref";
 import {
   type ExtensionHomeSection,
   homeLayout,
@@ -13,6 +21,8 @@ import {
 import type { ExtensionHomeRegistry } from "../../lib/extensions";
 import { composedHomes } from "../../lib/extensionscreens";
 import { useMe } from "../../lib/session";
+import { useUrlParams } from "../../lib/urlstate";
+import { Quiet } from "./brief.deferred";
 
 /**
  * A section a unit adds to Home, drawn as the core draws its own. A render
@@ -65,4 +75,24 @@ export function HomeSections({
       )}
     </>
   );
+}
+
+export const loadApproval = () => import("../automations/approvaldrawer");
+
+const ApprovalDrawer = lazy(
+  async () => ({ default: (await loadApproval()).LinkedApprovalDrawer }),
+  "complete",
+  Quiet,
+);
+
+/**
+ * A link to one decision, from a notice or a receipt, opens it over Home. Once
+ * opened it stays mounted, so closing it plays the drawer's exit. A unit's
+ * whole Home keeps it too, so the link opens whichever Home is drawn.
+ */
+export function LinkedApprovalDrawer() {
+  const [params] = useUrlParams();
+  const [asked, setAsked] = useState(false);
+  if (params.get(APPROVAL_PARAM) && !asked) setAsked(true);
+  return asked ? <ApprovalDrawer /> : null;
 }

@@ -47,6 +47,7 @@ import { ScreenErrorBoundary } from "./app/errorboundary";
 import { CREATE_ID, IMPORT_ID, opensReservedPage } from "./app/nav";
 import { UnsavedGuard } from "./components/unsaved";
 import { CardBoundary } from "./design-system/cardboundary";
+import { LinkedApprovalDrawer } from "./features/brief/home.sections";
 import { RESET_ROUTE } from "./features/sign-in/auth.route";
 import { CompleteLocale } from "./i18n";
 import { isContactTab } from "./lib/contacttab";
@@ -204,6 +205,7 @@ function HomeRoute() {
   const UnitHome = replacement.Component;
   return (
     <div className="wrap" data-home-unit={replacement.unit}>
+      <LinkedApprovalDrawer />
       <CardBoundary>
         <UnitHome />
       </CardBoundary>

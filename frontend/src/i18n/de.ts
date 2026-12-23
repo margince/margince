@@ -18506,7 +18506,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extAccess.home.addFirst": "Fügt oben einen eigenen Abschnitt hinzu",
   "extAccess.home.section.meetings": "Termine",
   "extAccess.home.section.win": "Erfolg des Tages",
-  "extAccess.home.section.work_queue": "Arbeitsliste",
+  "extAccess.home.section.work_queue": "Worklist",
   "extAccess.home.section.pipeline": "Pipeline",
   "extAccess.home.section.leads": "Leads",
   "extAccess.home.section.other_work": "Weitere Arbeit",

@@ -44,6 +44,10 @@ vi.mock("@composition/screens", () => ({
   },
 }));
 
+vi.mock("./features/automations/approvaldrawer", () => ({
+  LinkedApprovalDrawer: () => <p>Approval drawer</p>,
+}));
+
 let allow: GrantSpec = {};
 
 beforeEach(() => {
@@ -81,6 +85,13 @@ describe("a unit that replaces Home", () => {
       await screen.findByRole("heading", { name: "Quotes home" }),
     ).toBeTruthy();
     expect(document.querySelector('[data-surface="daily"]')).toBeNull();
+  });
+
+  it("still opens a linked approval beside the unit's Home", async () => {
+    window.location.hash = "#/home?approval=abc";
+    renderApp();
+    expect(await screen.findByText("Approval drawer")).toBeTruthy();
+    expect(screen.getByText("Quotes home")).toBeTruthy();
   });
 
   it("falls back to the core's Home for a reader without the object", async () => {

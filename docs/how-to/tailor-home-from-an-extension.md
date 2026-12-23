@@ -69,11 +69,11 @@ The core refuses anything outside this table at `make gen` and again when the se
 - A section added after the same anchor by two units stays in that order.
 - A hidden section is still a place to anchor to, so an added section keeps its position.
 - Only the front page of Home has sections. The Deals, Leads and Meetings pages of Home stay the core's.
-- A clear day shows the core's clear-day card, whatever a unit declares.
+- A clear day shows the core's clear-day card in place of the sections, whatever a unit changes. A swap that the reader may open is not affected.
 
 ## Who sees what
 
-A change moves and hides what the core already draws, so it cannot show a reader more than their role may read. A core section the reader may not see still answers for itself, wherever it sits. An added section or a replacement shows only to a reader with `read` on its object. Everyone else sees the core's layout, with no error. A unit that is turned off leaves the registry, so Home returns to the core layout with no change to any data.
+A change moves and hides what the core already draws, so it cannot show a reader more than their role may read. A core section the reader may not see still answers for itself, wherever it sits. An added section or a replacement shows only to a reader with `read` on its object. Everyone else gets no added section and no swap, and still sees the hide and move changes, with no error. A unit that is turned off leaves the registry, so Home returns to the core layout with no change to any data.
 
 The Extensions and access screen lists each change on the unit's card, under "Changes Home", with its reason. The reasons are also in the unit's `manifest.generated.json`, which an installation reviews with the rest of the unit's declaration.
 
@@ -86,7 +86,8 @@ The Extensions and access screen lists each change on the unit's card, under "Ch
 | The same section changed twice by one unit, or the same export added twice | `Home.Validate` |
 | `Changes` beside `Replace` in one unit | `Home.Validate` |
 | An object that is not the unit's own, or that no operation gates on | `Home.Validate` and `make gen` |
-| An export that is not a component name, or is missing from the frontend package | `Home.Validate` and `make gen` |
+| An export that is not a component name | `Home.Validate` and `make gen` |
+| An export missing from the frontend package | `make fe-typecheck-composed`, which `make check-fe` runs |
 | A unit that declares a section or replacement and ships no frontend package | `make gen` |
 | A second unit that replaces Home | `make gen` and the server start, through `extension.CheckHomes` |
 | A core section that two units both hide or move | `make gen` and the server start, through `extension.CheckHomes` |

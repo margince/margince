@@ -8,7 +8,6 @@ import { Heading } from "../../design-system/heading";
 import { greetingNameOf } from "../../format/greetingname";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
-import { APPROVAL_PARAM } from "../../lib/approvalhref";
 import { useCan } from "../../lib/capability";
 import { useMe } from "../../lib/session";
 import { TASK_PARAM } from "../../lib/taskreminders";
@@ -32,6 +31,7 @@ import { DailyEdition, DailyHead } from "./daily";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
+import { LinkedApprovalDrawer, loadApproval } from "./home.sections";
 import "./brief.css";
 
 export function BriefScreen() {
@@ -173,7 +173,6 @@ function FocusDetails({
 
 const loadDetails = () => import("../worklist/taskdetailmodal");
 const loadPane = () => import("../worklist/worklist.pane");
-const loadApproval = () => import("../automations/approvaldrawer");
 
 const MeetingDetailModal = lazy(
   async () => ({ default: (await loadDetails()).MeetingDetailModal }),
@@ -192,20 +191,3 @@ const WorklistPane = lazy(
   "complete",
   Quiet,
 );
-
-const ApprovalDrawer = lazy(
-  async () => ({ default: (await loadApproval()).LinkedApprovalDrawer }),
-  "complete",
-  Quiet,
-);
-
-/**
- * A link to one decision, from a notice or a receipt, opens it over Home. Once
- * opened it stays mounted, so closing it plays the drawer's exit.
- */
-function LinkedApprovalDrawer() {
-  const [params] = useUrlParams();
-  const [asked, setAsked] = useState(false);
-  if (params.get(APPROVAL_PARAM) && !asked) setAsked(true);
-  return asked ? <ApprovalDrawer /> : null;
-}

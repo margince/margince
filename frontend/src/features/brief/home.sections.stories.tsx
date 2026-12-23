@@ -73,7 +73,7 @@ function Reader({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 const meta: Meta<typeof HomeSections> = {
-  title: "Home/Sections a unit tailors",
+  title: "Shell/Home/Sections a unit tailors",
   component: HomeSections,
   parameters: { layout: "padded" },
   decorators: [
