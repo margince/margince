@@ -1,9 +1,9 @@
 import { type ReactNode, Suspense, useDeferredValue, useState } from "react";
-import { HomeRoute } from "./App.home";
 import {
   AnalyticsScreen,
   ArchivedRecordHistory,
   BookingScreen,
+  BriefScreen,
   BuyerRoomScreen,
   ClientSurfaceScreen,
   CompaniesScreen,
@@ -46,6 +46,7 @@ import { CUSTOM_SCREEN } from "./app/custom";
 import { ScreenErrorBoundary } from "./app/errorboundary";
 import { CREATE_ID, IMPORT_ID, opensReservedPage } from "./app/nav";
 import { UnsavedGuard } from "./components/unsaved";
+import { HomeRoute } from "./features/brief/home.sections";
 import { RESET_ROUTE } from "./features/sign-in/auth.route";
 import { CompleteLocale } from "./i18n";
 import { isContactTab } from "./lib/contacttab";
@@ -79,7 +80,9 @@ type ScreenArgs = Readonly<{ id?: string; id2?: string; id3?: string }>;
 // fallback arm cannot tell an unwired screen from an unknown address.
 const SCREEN_VIEWS: Readonly<Record<Screen, (args: ScreenArgs) => ReactNode>> =
   {
-    home: () => <HomeRoute />,
+    home: () => (
+      <HomeRoute core={<BriefScreen />} pending={<ScreenPending />} />
+    ),
     // The tab rides the URL, so it survives a reload and can be linked to.
     // An unknown segment falls back to overview rather than rendering an
     // empty page: a mistyped link should land somewhere, not nowhere.

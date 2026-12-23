@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
+import { calendarDay } from "../../format/calendarday";
 import { formatDayLong } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
@@ -32,9 +33,8 @@ import { DailyLeads } from "./daily.leads";
 import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
-import { DailyPrepared } from "./daily.prepared";
 import { DailyPriority } from "./daily.priority";
-import { DailyRefresh } from "./daily.refresh";
+import { DailyPrepared, DailyRefresh } from "./daily.refresh";
 import { DailyWeek } from "./daily.week";
 import { diaryNote, useCalendarRange } from "./daily.week.range";
 import { DailyMoved, DailyWin } from "./daily.win";

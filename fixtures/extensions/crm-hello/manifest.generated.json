@@ -43,6 +43,17 @@
       "object": "ext_crm_hello_ping"
     }
   ],
+  "home": {
+    "changes": [
+      {
+        "action": "add",
+        "after": "work_queue",
+        "export": "HomeHello",
+        "object": "ext_crm_hello_ping",
+        "reason": "Shows the smoke fixture's greeting on Home."
+      }
+    ]
+  },
   "instrumentation": {
     "start": true,
     "browser": "instrument",
