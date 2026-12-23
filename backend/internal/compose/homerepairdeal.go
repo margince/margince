@@ -30,7 +30,7 @@ import (
 )
 
 // A reviewed deal re-run asks the deal verdict again for the open deals the
-// acting person's own imported mail is filed on, each deal once. It applies a
+// acting member's own imported mail is filed on, each deal once. It applies a
 // close date or probability only where the stored value is untouched machine
 // output. Amount and stage changes are shown and never written: the nightly
 // reading decides them under the owner's own switches.
@@ -78,7 +78,7 @@ type dealReviewFacts struct {
 	Snapshot string
 	Seen     deals.VerdictValues
 	// CloseDateHuman and ProbabilityHuman say the stored value is not untouched
-	// machine output: a person wrote it, or nothing proves a machine did.
+	// machine output: a member wrote it, or nothing proves a machine did.
 	CloseDateHuman, ProbabilityHuman bool
 }
 
@@ -98,8 +98,8 @@ func planDealDecisions(f dealReviewFacts, decisions []dealverdict.Decision) (rev
 		if d.Change == nil || d.Outcome != dealverdict.OutcomeApply {
 			continue
 		}
-		switch {
-		case d.Change.Correction == deals.VerdictCloseDateCorrection || d.Change.Correction == deals.VerdictProbabilityCorrection:
+		switch d.Change.Correction {
+		case deals.VerdictCloseDateCorrection, deals.VerdictProbabilityCorrection:
 			if f.protects(d.Change.Correction) {
 				protected = true
 				continue
@@ -112,7 +112,7 @@ func planDealDecisions(f dealReviewFacts, decisions []dealverdict.Decision) (rev
 	return plan, protected
 }
 
-// protects reports whether a person or an unknown writer owns the field a correction would change.
+// protects reports whether a member or an unknown writer owns the field a correction would change.
 func (f dealReviewFacts) protects(correction string) bool {
 	return (correction == deals.VerdictCloseDateCorrection && f.CloseDateHuman) ||
 		(correction == deals.VerdictProbabilityCorrection && f.ProbabilityHuman)
@@ -195,7 +195,7 @@ func (c dealPlanChange) verdictChange() (deals.VerdictChange, error) {
 }
 
 func (p dealVerdictPass) previewHomeRepairDeals(
-	ctx context.Context, person ids.UUID, after ids.UUID, scope activities.OwedReviewScope, limit int, asOf time.Time, config reviewConfiguration,
+	ctx context.Context, member ids.UUID, after ids.UUID, scope activities.OwedReviewScope, limit int, asOf time.Time, config reviewConfiguration,
 ) (datatask.ReviewRequest, error) {
 	if limit < 1 || limit > 1000 {
 		return datatask.ReviewRequest{}, apperrors.ErrInvalidArgument
@@ -205,13 +205,13 @@ func (p dealVerdictPass) previewHomeRepairDeals(
 	night := verdictNight{at: p.now(), lang: identity.BaseLanguageForPrompt(ctx, p.pool)}
 	err := InstallationDB(p.pool).Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		if picked, err = reviewedDealIDsTx(ctx, tx, person, after, scope, min(limit, 25)); err != nil {
+		if picked, err = reviewedDealIDsTx(ctx, tx, member, after, scope, min(limit, 25)); err != nil {
 			return err
 		}
 		if night.today, err = installationToday(ctx, tx, night.at); err != nil {
 			return err
 		}
-		switched, err = ownerVerdictSwitches(ctx, tx, person)
+		switched, err = ownerVerdictSwitches(ctx, tx, member)
 		return err
 	})
 	if err != nil {
@@ -273,7 +273,7 @@ func (p dealVerdictPass) previewDeal(
 		return ref(dealOutcome{Reason: reason}), stop, hard
 	}
 	payload, parseErr := dealverdict.Parse(resp.Text, read.in)
-	if parseErr != nil {
+	if uncertain := parseErr != nil; uncertain {
 		return ref(dealOutcome{Reason: reasonClassificationUncertain}), false, nil
 	}
 	decisions, err := p.decide(ctx, read, payload, night.at)
@@ -294,9 +294,9 @@ func dealAskReason(ctx context.Context, err error) (reason string, stop bool, ha
 	return "", false, err
 }
 
-// reviewedDealIDsTx lists the open deals of the person that their own
+// reviewedDealIDsTx lists the open deals of the member that their own
 // imported, readable mail is filed on. Chosen mail narrows by id or time.
-func reviewedDealIDsTx(ctx context.Context, tx pgx.Tx, person, after ids.UUID, scope activities.OwedReviewScope, limit int) ([]ids.UUID, error) {
+func reviewedDealIDsTx(ctx context.Context, tx pgx.Tx, member, after ids.UUID, scope activities.OwedReviewScope, limit int) ([]ids.UUID, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -309,7 +309,7 @@ func reviewedDealIDsTx(ctx context.Context, tx pgx.Tx, person, after ids.UUID, s
 	if err != nil {
 		return nil, err
 	}
-	personArg, afterArg, idsArg := arg(person), arg(after), arg(scope.IDs)
+	memberArg, afterArg, idsArg := arg(member), arg(after), arg(scope.IDs)
 	fromArg, toArg, limitArg := arg(scope.From), arg(scope.To), arg(limit)
 	query := fmt.Sprintf(`SELECT d.id FROM deal d
  WHERE d.status = 'open' AND d.archived_at IS NULL AND NOT d.legal_hold AND d.owner_id = $%[1]d AND d.id > $%[2]d
@@ -320,7 +320,7 @@ func reviewedDealIDsTx(ctx context.Context, tx pgx.Tx, person, after ids.UUID, s
                   AND (coalesce(cardinality($%[5]d::uuid[]), 0) = 0 OR a.id = ANY($%[5]d::uuid[]))
                   AND ($%[6]d::timestamptz IS NULL OR %[9]s)
                   AND ($%[7]d::timestamptz IS NULL OR %[10]s))
- ORDER BY d.id LIMIT $%[8]d`, personArg, afterArg, gate, auth.ActivityRestrictedSQL("a.id"), idsArg, fromArg, toArg, limitArg,
+ ORDER BY d.id LIMIT $%[8]d`, memberArg, afterArg, gate, auth.ActivityRestrictedSQL("a.id"), idsArg, fromArg, toArg, limitArg,
 		occurredday.FromSQL("a", fmt.Sprintf("$%d::timestamptz", fromArg)), occurredday.BeforeSQL("a", fmt.Sprintf("$%d::timestamptz", toArg)))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
@@ -330,7 +330,7 @@ func reviewedDealIDsTx(ctx context.Context, tx pgx.Tx, person, after ids.UUID, s
 }
 
 // readDealReviewFactsTx reads the version and what protects each field. The
-// last audit row that wrote a field decides: a person's or none at all
+// last audit row that wrote a field decides: a member's or none at all
 // protects it, and an estimate nobody confirmed does not.
 func readDealReviewFactsTx(ctx context.Context, tx pgx.Tx, id ids.UUID, read dealVerdictRead) (dealReviewFacts, error) {
 	facts := dealReviewFacts{Snapshot: read.checksum, Seen: read.state.Seen}
@@ -351,7 +351,7 @@ func readDealReviewFactsTx(ctx context.Context, tx pgx.Tx, id ids.UUID, read dea
 }
 
 func (h dataTaskHandlers) previewDeals(ctx context.Context, after ids.UUID, scope activities.OwedReviewScope, limit int) (datatask.ReviewRequest, error) {
-	person, err := actingPerson(ctx)
+	member, err := actingMember(ctx)
 	if err != nil {
 		return datatask.ReviewRequest{}, err
 	}
@@ -361,11 +361,11 @@ func (h dataTaskHandlers) previewDeals(ctx context.Context, after ids.UUID, scop
 	}
 	pass := newDealVerdictPass(h.pool, h.dealBrain, slog.Default())
 	pass.now = func() time.Time { return h.now().UTC() }
-	return pass.previewHomeRepairDeals(ctx, person, after, scope, limit, h.now(), config)
+	return pass.previewHomeRepairDeals(ctx, member, after, scope, limit, h.now(), config)
 }
 
 // configurationHolds refuses a reviewed page whose configuration is no longer
-// the one the acting person is under.
+// the one the acting member is under.
 func (h dataTaskHandlers) configurationHolds(ctx context.Context, review crmcontracts.HomeRepairReview) error {
 	if review.Configuration == nil {
 		return nil

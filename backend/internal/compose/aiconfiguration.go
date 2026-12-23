@@ -24,7 +24,7 @@ type reviewConfiguration struct {
 }
 
 // aiConfigurationReader answers which instructions an AI task applies for the
-// person acting in ctx. A layer that adds instructions per person implements
+// member acting in ctx. A layer that adds instructions per member implements
 // it and joins through WithAIConfigurationReader; the core-only default below
 // stands in until then.
 type aiConfigurationReader interface {

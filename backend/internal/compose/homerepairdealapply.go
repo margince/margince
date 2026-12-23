@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -19,8 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// checkOwnedOpenDealTx returns the deal's checksum once it is the person's, open, unheld and unchanged since the review.
-func checkOwnedOpenDealTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef, person ids.UUID) (string, error) {
+// checkOwnedOpenDealTx returns the deal's checksum once it is the member's, open, unheld and unchanged since the review.
+func checkOwnedOpenDealTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef, member ids.UUID) (string, error) {
 	var owner *ids.UUID
 	var status, checksum string
 	var hold bool
@@ -29,7 +30,7 @@ func checkOwnedOpenDealTx(ctx context.Context, tx pgx.Tx, expected homeRepairTas
 	switch {
 	case err != nil:
 		return "", apperrors.ErrNotFound
-	case owner == nil || *owner != person:
+	case owner == nil || *owner != member:
 		return "", apperrors.ErrPermissionDenied
 	case deals.DealStatus(status) != deals.DealOpen || hold || checksum != expected.Snapshot:
 		return "", apperrors.ErrConflict
@@ -41,11 +42,11 @@ func validateHomeRepairDealTx(ctx context.Context, tx pgx.Tx, expected homeRepai
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
 		return err
 	}
-	person, err := actingPerson(ctx)
+	member, err := actingMember(ctx)
 	if err != nil {
 		return err
 	}
-	checksum, err := checkOwnedOpenDealTx(ctx, tx, expected, person)
+	checksum, err := checkOwnedOpenDealTx(ctx, tx, expected, member)
 	if err != nil {
 		return err
 	}
@@ -70,8 +71,8 @@ func validateHomeRepairDealTx(ctx context.Context, tx pgx.Tx, expected homeRepai
 	return nil
 }
 
-// actingPerson is the person the acting principal is: a user, or the user an agent acts for.
-func actingPerson(ctx context.Context) (ids.UUID, error) {
+// actingMember is the member the acting principal is: a user, or the user an agent acts for.
+func actingMember(ctx context.Context) (ids.UUID, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.HumanOrItsAgent() {
 		return ids.Nil, apperrors.ErrPermissionDenied
@@ -106,7 +107,7 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 		}
 		changes = append(changes, change)
 	}
-	person, err := actingPerson(ctx)
+	member, err := actingMember(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -114,7 +115,7 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 		return skip(expected.Reason)
 	}
 	pass := newDealVerdictPass(pool, nil, nil)
-	switched, err := ownerVerdictSwitches(ctx, tx, person)
+	switched, err := ownerVerdictSwitches(ctx, tx, member)
 	if err != nil {
 		return false, err
 	}
@@ -122,17 +123,15 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM offer o WHERE o.deal_id = $1 AND o.archived_at IS NULL AND o.accepted_at IS NOT NULL`, expected.ID).Scan(&read.acceptedOffers); err != nil {
 		return false, err
 	}
-	outcomes, _, err := pass.applyAsOwner(ctx, verdictCandidate{deal: expected.ID, owner: person, switched: switched}, read, changes)
+	outcomes, _, err := pass.applyAsOwner(ctx, verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
 	if replySkippable(err) {
 		return skip(classificationSkipReason(err))
 	}
 	if err != nil {
 		return false, err
 	}
-	for _, outcome := range outcomes {
-		if outcome == deals.VerdictApplied {
-			return true, nil
-		}
+	if slices.Contains(outcomes, deals.VerdictApplied) {
+		return true, nil
 	}
 	return skip("deal_" + outcomes[0])
 }
