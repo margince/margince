@@ -42,6 +42,8 @@ export type TimelineFilters = Readonly<{
   chat_provider?: MessengerProvider;
   kinds?: readonly ActivityKind[];
   q?: string;
+  /** Also list the hidden mail threads the reader may restore. */
+  include_hidden?: boolean;
   after?: ISODate | "";
   before?: ISODate | "";
 }>;
@@ -55,6 +57,7 @@ export function hasTimelineFilters(filters: TimelineFilters): boolean {
       filters.kind ||
       filters.kinds?.length ||
       filters.q ||
+      filters.include_hidden ||
       filters.after ||
       filters.before,
   );
@@ -109,6 +112,7 @@ export function timelineQueryParams(
   const kinds = filters.kind ? [filters.kind] : filters.kinds;
   if (kinds?.length) query.kind = [...kinds];
   if (filters.q?.trim()) query.q = filters.q.trim();
+  if (filters.include_hidden) query.include_hidden = true;
   if (filters.after) query.occurred_after = dayStartIso(filters.after, zone);
   if (filters.before)
     query.occurred_before = dayStartIso(filters.before, zone, 1);

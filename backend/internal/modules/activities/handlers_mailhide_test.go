@@ -3,7 +3,11 @@
 
 package activities
 
-import "testing"
+import (
+	"context"
+	"strings"
+	"testing"
+)
 
 func TestMailPageNamesTheNextKeyOnlyWhenFull(t *testing.T) {
 	threads := []MailThread{{ThreadKey: "a"}, {ThreadKey: "b", Protected: true, ProtectedReason: MailProtectedFiled}}
@@ -23,5 +27,26 @@ func TestMailHideOutcomeAnswersNoNullSkippedList(t *testing.T) {
 	out := mailHideOutcomeContract(MailHideOutcome{Changed: []MailThread{{ThreadKey: "a"}}})
 	if out.Skipped == nil || len(out.Changed) != 1 {
 		t.Errorf("outcome = %+v", out)
+	}
+}
+
+func TestListGateAddsHiddenMailOnlyWhenAsked(t *testing.T) {
+	ctx := teamScopedCtx()
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	if got, err := orHiddenMail(ctx, ListActivitiesInput{}, "gate", arg); err != nil || got != "gate" {
+		t.Fatalf("a plain list changed its gate: %q, %v", got, err)
+	}
+	got, err := orHiddenMail(ctx, ListActivitiesInput{IncludeHidden: true}, "gate", arg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"(gate OR (", "a.hidden_at IS NOT NULL", "a.hidden_by = $", "capture_import"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("hidden arm lacks %q: %s", want, got)
+		}
+	}
+	if _, err := orHiddenMail(context.Background(), ListActivitiesInput{IncludeHidden: true}, "gate", arg); err == nil {
+		t.Error("a caller with no seat was served hidden mail")
 	}
 }

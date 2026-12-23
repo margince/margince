@@ -9977,6 +9977,14 @@ paths:
             `copies`. Off by default, so an export or sync client still reads every row. With
             `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer
             whose meeting is on the same page set is folded onto that meeting's `invitation`.
+        - name: include_hidden
+          x-agent-hidden: true
+          in: query
+          schema: { type: boolean, default: false }
+          description: >-
+            Also list mail threads hidden as not relevant, when the caller may restore them: the
+            one who hid the thread, the owner of the mailbox it came through, or an operator who may
+            change data tasks. Other hidden mail stays out. Only a signed-in human is served this.
       responses:
         '200':
           description: A page of activities (newest first by default).

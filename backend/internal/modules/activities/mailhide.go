@@ -121,6 +121,29 @@ func mailState(ctx context.Context, restore bool, arg func(any) int) (string, er
 	return `(` + content + `) AND ` + mailOwnerSQL("a", "$"+itoa(arg(actor.UserID))), nil
 }
 
+// orHiddenMail widens a list's row gate by the hidden threads the seat may
+// restore and read. Nothing else hidden joins, so the switch shows no colleague's
+// hidden mail the seat could not bring back itself.
+func orHiddenMail(ctx context.Context, in ListActivitiesInput, scope string, arg func(any) int) (string, error) {
+	if !in.IncludeHidden {
+		return scope, nil
+	}
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID == ids.Nil {
+		return "", apperrors.ErrPermissionDenied
+	}
+	readable, err := auth.ActivityHiddenContentClause(ctx, "a", arg)
+	if err != nil {
+		return "", err
+	}
+	arm := `a.hidden_at IS NOT NULL AND a.kind = 'email' AND ` + readable
+	if !auth.Allows(ctx, "data_task", principal.ActionUpdate) {
+		seat := "$" + itoa(arg(actor.UserID))
+		arm += ` AND (a.hidden_by = ` + seat + ` OR ` + mailOwnerSQL("a", seat) + `)`
+	}
+	return "(" + scope + " OR (" + arm + "))", nil
+}
+
 // mailProtectedColumns say whether a colleague filed the mail, or marked its
 // sender as business. Either keeps it out of a sender or domain scope.
 func mailProtectedColumns() string {
