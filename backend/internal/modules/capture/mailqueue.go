@@ -80,7 +80,7 @@ WITH page AS (
  ORDER BY mail_due_at DESC,user_id DESC LIMIT 64)
  ) AND mail_due_at<=now() FOR UPDATE SKIP LOCKED
 ), eligible AS (
- SELECT p.*,a.archived_at IS NULL AND a.restricted_at IS NULL AS active
+ SELECT p.*,a.archived_at IS NULL AND a.restricted_at IS NULL AND a.hidden_at IS NULL AS active
  FROM page p JOIN activity a ON a.id=p.activity_id
  FOR SHARE OF a SKIP LOCKED
 ), park AS (
@@ -144,7 +144,7 @@ func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader id
 	_, err := tx.Exec(ctx, `UPDATE capture_import i SET mail_waiting=false,mail_due_at=now()
  FROM activity a
  WHERE a.id=i.activity_id AND a.kind='email' AND a.thread_key=@mailThread AND i.user_id=@reader
- AND a.archived_at IS NULL AND a.restricted_at IS NULL
+ AND a.archived_at IS NULL AND a.restricted_at IS NULL AND a.hidden_at IS NULL
  AND (i.mail_due_at>now() OR (i.mail_due_at IS NULL AND EXISTS (
      SELECT 1 FROM activity_mail_assessment m WHERE m.activity_id=a.id
        AND m.reader_id=i.user_id AND m.work_origin='machine')))`,

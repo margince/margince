@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/extensionprivacy"
+	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contracts"
@@ -40,7 +41,7 @@ type Env struct {
 // the workspace/user/team fixture, returning the ready Env.
 func Setup(t *testing.T) *Env {
 	t.Helper()
-	e := &Env{Env: *recordfixture.Setup(t)}
+	e := &Env{Env: *recordfixture.SetupWith(t, installseam.Deals())}
 	// The registry a composition of no units hands its merge doors: the core
 	// modules' declared tables.
 	core, err := extensionprivacy.Registry(nil)
