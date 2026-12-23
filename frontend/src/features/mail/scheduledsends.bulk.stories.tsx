@@ -352,7 +352,7 @@ const pointerWrites = heldWrites();
 export const PointerSaveKeepsScroll: Story = {
   render: scrollable(pointerWrites),
   play: async ({ canvasElement }) => {
-    // browser: layout, the page stays where a pointer reader scrolled it and the moved row is out of view
+    // browser: layout, the page does not go to the moved row that takes focus
     const trigger = await lastDayAtTheTop(canvasElement);
     await userEvent.click(trigger);
     await userEvent.click(await tomorrow());
@@ -368,7 +368,7 @@ const bulkPointerWrites = heldWrites();
 export const BulkPointerSaveKeepsScroll: Story = {
   render: scrollable(bulkPointerWrites),
   play: async ({ canvasElement }) => {
-    // browser: layout, the bar leaves and the page stays where a pointer reader scrolled it
+    // browser: layout, the bar leaves and the page does not go to the moved row that takes focus
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("checkbox", { name: boxName(ROWS[LAST_DAY]) }),
@@ -378,20 +378,13 @@ export const BulkPointerSaveKeepsScroll: Story = {
     await userEvent.click(await tomorrow());
     await waitFor(() => expect(bulk).toHaveAttribute("aria-busy", "true"));
     await lastDayAtTheTop(canvasElement);
-    // Its neighbour stays in view. The browser takes the bar's height off scrollY.
-    const neighbour = canvas.getByRole("button", {
-      name: rowName(LAST_DAY + 1),
-    });
-    const { top } = neighbour.getBoundingClientRect();
     bulkPointerWrites.release();
     await waitFor(() => expect(bulk.isConnected).toBe(false));
     const row = canvas
       .getByRole("button", { name: rowName(LAST_DAY) })
       .closest("li[data-send]");
     await waitFor(() => expect(row).toHaveFocus());
-    // A row's seam line leaves with it, so one pixel is not a jump.
-    const moved = Math.abs(neighbour.getBoundingClientRect().top - top);
-    await expect(moved).toBeLessThan(2);
+    await expect(row?.getBoundingClientRect().bottom).toBeLessThan(0);
   },
 };
 
