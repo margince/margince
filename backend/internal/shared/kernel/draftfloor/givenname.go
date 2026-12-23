@@ -39,13 +39,13 @@ func VietnameseFamilyNames() []string {
 	return out
 }
 
-// GivenName is the word of a display name a greeting uses. That is the last
-// word when the name starts with a Vietnamese family name, else the first.
+// GivenName is the word of a display name a greeting uses, titles skipped.
+// That is the last word after a Vietnamese family name, else the first.
 // A name that also ends with one is written in Western order already.
 func GivenName(display string) string {
-	fields := slices.DeleteFunc(strings.Fields(OneLine(display)), func(word string) bool {
+	_, fields := SplitTitles(slices.DeleteFunc(strings.Fields(NameLine(display)), func(word string) bool {
 		return strings.Contains(word, "@")
-	})
+	}))
 	switch {
 	case len(fields) == 0:
 		return ""

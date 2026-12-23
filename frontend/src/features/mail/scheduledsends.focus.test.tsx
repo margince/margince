@@ -15,8 +15,14 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import {
+  keepingMoves,
+  LATER,
+  LOST_ANSWERS,
+  type MoveAnswer,
   mountMoving,
   mountQueue,
+  refused,
+  type Send,
   waiting,
 } from "../../testing/scheduledsends.testkit";
 
@@ -299,4 +305,61 @@ it("takes no focus for a move that was running when the page was opened again", 
   await waitFor(() => expect(reopened.isConnected).toBe(false));
   await settled();
   expect(document.body).toHaveFocus();
+});
+
+/** Quote 1, due on another day than its new time, saved by key and then answered. */
+async function saveAndAnswer(answered: (rows: Send[]) => MoveAnswer) {
+  const user = userEvent.setup();
+  const rows = [waiting(1, { scheduled_at: LATER }), waiting(2)];
+  let answer: () => void = () => {};
+  const held: MoveAnswer = (commit) =>
+    new Promise<void>((resolve) => {
+      answer = resolve;
+    }).then(() => answered(rows)(commit));
+  mountQueue(
+    rows,
+    undefined,
+    [],
+    keepingMoves(rows, { [waiting(1).id]: [held] }),
+  );
+  await saveByKey(user, "Reschedule: Quote 1");
+  const before = triggerOf("Quote 1");
+  act(answer);
+  return before;
+}
+
+const drop = LOST_ANSWERS["a dropped connection"];
+
+it("follows a message that moved though the answer was lost", async () => {
+  const before = await saveAndAnswer(() => (commit) => {
+    commit();
+    return drop();
+  });
+  await screen.findByRole("button", { name: en["sched.undo"] });
+  await settled();
+  expect(before.isConnected).toBe(false);
+  expect(triggerOf("Quote 1")).toHaveFocus();
+});
+
+it("follows a message another screen moved, when nobody can confirm the move", async () => {
+  const before = await saveAndAnswer((rows) => () => {
+    rows[0] = waiting(1, { scheduled_at: "2026-09-03T07:00:00Z", version: 13 });
+    return drop();
+  });
+  await screen.findByText(en["sched.moveNotConfirmed"]);
+  await settled();
+  expect(before.isConnected).toBe(false);
+  expect(triggerOf("Quote 1")).toHaveFocus();
+});
+
+it.each<[string, MoveAnswer]>([
+  ["was lost before the message moved", () => drop()],
+  ["is a refusal", refused],
+])("stays on Reschedule when the answer %s", async (_, answered) => {
+  const before = await saveAndAnswer(() => answered);
+  const line = await screen.findByRole("alert");
+  await settled();
+  expect(rowOf("Quote 1")).toContainElement(line);
+  expect(triggerOf("Quote 1")).toBe(before);
+  expect(before).toHaveFocus();
 });

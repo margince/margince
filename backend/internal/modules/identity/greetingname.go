@@ -5,10 +5,8 @@ package identity
 
 // The name a member's colleagues greet them by.
 //
-// The first word of the display name is the wrong word often enough to matter:
-// "Dr. Sofia Meier" was greeted "Hi Dr.," and "Nguyễn Thị Lan" "Chào Nguyễn".
-// So a member may say which word it is. NULL means nobody has said, and every
-// greeting falls back to that first word through draftfloor.GreetingName.
+// "Maria Sofia Meier" may go by Sofia, so a member may say which word it is.
+// NULL means nobody has, and greetings fall back to draftfloor.GreetingName.
 //
 // Three writers, one rule between them: the member themselves, the invite form,
 // and the first federated sign-in, which fills an empty value from the

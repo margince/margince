@@ -234,14 +234,15 @@ func MailMovesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf t
 	wanted := arg(activityIDs)
 	// The mails and every mail on their threads share one content gate, which
 	// the later mail the move walks tests membership in.
-	readable, err := MailThreadReadableSQL(ctx, mailMoveCandidates, arg)
+	candidates := `WITH ` + mailMoveCandidates + ` AS MATERIALIZED (
+  SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
+   WHERE a.id = ANY(` + fmt.Sprintf("$%d", wanted) + `) AND a.kind = 'email' AND a.restricted_at IS NULL)`
+	readable, err := auth.ContentReadableInSnapshot(ctx, tx, candidates, answerNeedSQL(mailMoveCandidates), args, arg)
 	if err != nil {
 		return nil, err
 	}
 	in := moveInputsGatedBy(ctx, arg, asOf, InGatedSetSQL(mailMoveReadable, "later"))
-	rows, err := tx.Query(ctx, `WITH `+mailMoveCandidates+` AS MATERIALIZED (
-  SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
-   WHERE a.id = ANY(`+fmt.Sprintf("$%d", wanted)+`) AND a.kind = 'email' AND a.restricted_at IS NULL),
+	rows, err := tx.Query(ctx, candidates+`,
 `+mailMoveReadable+` AS MATERIALIZED (`+readable+`)
 SELECT a.id, `+moveSQL(in, mailKinds)+` FROM activity a
  WHERE a.id IN (SELECT id FROM `+mailMoveCandidates+`) AND `+InGatedSetSQL(mailMoveReadable, "a"), args...)

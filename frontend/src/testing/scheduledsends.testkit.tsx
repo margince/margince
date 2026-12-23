@@ -9,6 +9,7 @@ import { ScheduledSendsScreen } from "../features/mail/scheduledsends";
 import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
+import { problemResponse } from "./compose.testkit";
 import {
   allowedPreview,
   isPreviewDoor,
@@ -108,20 +109,81 @@ async function readCall(
   };
 }
 
+type Route = (call: Call) => Response | Promise<Response>;
+
+/** How a PATCH that got no usable answer reaches the client. */
+export const LOST_ANSWERS = {
+  "a dropped connection": () =>
+    Promise.reject(new TypeError("Failed to fetch")),
+  "a gateway's 504 page": () =>
+    new Response("<html><h1>504 Gateway Time-out</h1></html>", {
+      status: 504,
+      headers: { "Content-Type": "text/html" },
+    }),
+  "a gateway's empty 504": () =>
+    new Response(null, { status: 504, headers: { "Content-Length": "0" } }),
+  "an empty 200": () => new Response(null, { status: 200 }),
+} as const;
+
+/** Answers one PATCH; calling `commit` first is the server keeping the move. */
+export type MoveAnswer = (commit: () => Send) => Response | Promise<Response>;
+
+const refusal = (status: number, code: string) =>
+  problemResponse(
+    { type: "about:blank", title: "Refused", status, code },
+    status,
+  );
+
+export const refused: MoveAnswer = () => refusal(422, "mailbox_not_connected");
+
+/**
+ * PATCH routes of a server that keeps each move in `rows` and refuses a stale
+ * If-Match. `answers` takes the first writes to a message, by its id, in turn.
+ */
+export function keepingMoves(
+  rows: Send[],
+  answers: Readonly<Record<string, readonly MoveAnswer[]>> = {},
+): Record<string, Route> {
+  const taken = new Map<string, number>();
+  return Object.fromEntries(
+    rows.map(({ id }, index) => [
+      `PATCH /scheduled-sends/${id}`,
+      ({ body, ifMatch }: Call) => {
+        const commit = () => {
+          const row = rows[index];
+          if (!row) throw new Error(`no row ${id}`);
+          const kept = {
+            ...row,
+            ...(typeof body === "object" ? body : {}),
+            status: "scheduled" as const,
+            version: row.version + 1,
+          };
+          rows[index] = kept;
+          return kept;
+        };
+        const turn = taken.get(id) ?? 0;
+        taken.set(id, turn + 1);
+        const answer = answers[id]?.[turn];
+        if (answer) return answer(commit);
+        return ifMatch === String(rows[index]?.version)
+          ? json(commit())
+          : refusal(409, "version_skew");
+      },
+    ]),
+  );
+}
+
 export function mountQueue(
   rows: Send[],
   preview: PreviewFor = allowedPreview,
   mailboxes: readonly unknown[] = [],
-  routes: Readonly<Record<string, () => Response | Promise<Response>>> = {},
+  routes: Readonly<Record<string, Route>> = {},
 ) {
   const calls: Call[] = [];
-  const answer = ({
-    method,
-    path,
-    body,
-  }: Call): Response | Promise<Response> => {
+  const answer = (call: Call): Response | Promise<Response> => {
+    const { method, path, body } = call;
     const route = routes[`${method} ${path.replace(/^\/v1/, "")}`];
-    if (route) return route();
+    if (route) return route(call);
     if (path.endsWith("/cancel")) return new Response(null, { status: 204 });
     if (method === "PATCH") {
       const moved = rows.find((row) => path.endsWith(row.id));
@@ -158,7 +220,7 @@ export function mountQueue(
   return { calls, setOpen };
 }
 
-const LATER = "2026-09-04T07:00:00Z";
+export const LATER = "2026-09-04T07:00:00Z";
 
 /** A queue whose next read holds what each answered write left behind. */
 export function mountMoving(start: readonly Send[]) {

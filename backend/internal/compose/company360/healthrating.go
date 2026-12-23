@@ -173,7 +173,7 @@ func (a *assembly) meetingsAround() (last, next *occurredday.Moment, err error) 
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(a.companyID.UUID)
 	nowPos := arg(a.now)
-	activityScope, err := auth.ActivityDiscoverClause(a.ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityContentClause(a.ctx, a.tx, a.companyID, arg)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -183,12 +183,8 @@ func (a *assembly) meetingsAround() (last, next *occurredday.Moment, err error) 
 	// The body of work, on the same terms as every other activity read on this
 	// page: a page narrowed to one project must not rate its health from
 	// another project's meeting.
-	reached := fmt.Sprintf(`SELECT a.id FROM activity a WHERE a.kind = 'meeting' AND a.archived_at IS NULL AND %s AND %s`,
+	openable := fmt.Sprintf(`SELECT a.id FROM activity a WHERE a.kind = 'meeting' AND a.archived_at IS NULL AND %s AND %s`,
 		activityScope, activities.CompanyLinkedActivityExists(companyPos)) + a.opts.projectScope(arg)
-	openable, err := auth.ContentReadableActivitiesSQL(a.ctx, reached, arg)
-	if err != nil {
-		return nil, nil, err
-	}
 	where := auth.ContentReadableMember("a.id", "openable_meeting")
 	now := fmt.Sprintf("$%d", nowPos)
 	rows, err := a.tx.Query(a.ctx, fmt.Sprintf(`

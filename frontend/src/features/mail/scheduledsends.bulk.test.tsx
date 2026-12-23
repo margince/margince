@@ -20,9 +20,13 @@ import { en } from "../../i18n/en";
 import { useShortcutDispatcher } from "../../lib/shortcuts";
 import {
   type Call,
+  keepingMoves,
+  LOST_ANSWERS,
+  type MoveAnswer,
   mountMoving,
   mountQueue,
   readerZone,
+  refused,
   type Send,
   waiting,
 } from "../../testing/scheduledsends.testkit";
@@ -441,6 +445,54 @@ it("marks the messages of two bulk Undos until each one's own Undo ends", async 
   );
 }, 40_000);
 
+it("marks a bulk Undo's messages until the list is read again, though none is known to be back", async () => {
+  const user = userEvent.setup();
+  const rows = [waiting(1), waiting(2), waiting(3), waiting(4)];
+  const moves: MoveAnswer = (commit) => Response.json(commit());
+  const drop = LOST_ANSWERS["a dropped connection"];
+  const movedElsewhere: MoveAnswer = (commit) => {
+    rows[2] = { ...commit(), scheduled_at: "2026-09-03T07:00:00Z" };
+    return drop();
+  };
+  let reads = 0;
+  let answer: () => void = () => {};
+  const reread = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  const { calls } = mountQueue(rows, undefined, [], {
+    ...keepingMoves(rows, {
+      [waiting(1).id]: [moves, refused],
+      [waiting(2).id]: [moves, () => drop()],
+      [waiting(3).id]: [moves, movedElsewhere],
+    }),
+    "GET /scheduled-sends": async () => {
+      reads += 1;
+      if (reads === 3) await reread;
+      return Response.json(rows);
+    },
+  });
+  await screen.findByText("Quote 1");
+  for (const index of [1, 2, 3]) await user.click(box(`Quote ${index}`));
+  await moveTomorrow(user, 3);
+  await user.click(await screen.findByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(reads).toBe(3));
+  expect(patches(calls)).toHaveLength(6);
+  expect(rowFaces()).toEqual({
+    "Quote 1": "saving",
+    "Quote 2": "saving",
+    "Quote 3": "saving",
+    "Quote 4": "waiting",
+  });
+
+  act(answer);
+  await screen.findByText(
+    "2 messages not moved back · 1 message not confirmed",
+  );
+  await waitFor(() =>
+    expect(new Set(Object.values(rowFaces()))).toEqual(new Set(["live"])),
+  );
+}, 40_000);
+
 it("keeps a message marked until its own move and the bulk Undo over it both end", async () => {
   const user = userEvent.setup();
   const { answers, undo } = await movedTogether(
@@ -584,6 +636,16 @@ it("hands focus back to the row last worked on when the bar leaves", async () =>
   );
   expect(screen.queryByText(/selected$/)).toBeNull();
   expect(rowOf("Quote 2")).toHaveFocus();
+});
+
+it("hands focus back to a row when Escape clears after Select all", async () => {
+  const user = userEvent.setup();
+  mountQueue([waiting(1), waiting(2)]);
+  await tickAll(user, "Quote 1");
+  expect(screen.getByText("2 selected").closest(".lt-bulkbar")).toHaveFocus();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByText(/selected$/)).toBeNull();
+  expect(rowOf("Quote 1")).toHaveFocus();
 });
 
 it("hands Escape's focus to the trigger once a key-opened picker has saved", async () => {
