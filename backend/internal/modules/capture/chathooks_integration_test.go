@@ -6,6 +6,7 @@
 package capture
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -258,5 +259,47 @@ func TestAChatHookHoldOnARestrictedMessageReportsNotHeld(t *testing.T) {
 		return nil
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The sink's own hold and filing writes settle without a failing capture. A
+// held message reports true, a spent context reports false, and a filing write
+// outlives the caller's cancelled context.
+func TestTheSinkHoldsAChatMessageAndSettlesItsFilingPastACancelledContext(t *testing.T) {
+	t.Parallel()
+	ctx, pool := meetingTenureEnv(t)
+	ws, _ := ctx.Value(tenantKey{}).(ids.UUID)
+	s := NewSink(database.BindTo(pool, ids.From[ids.WorkspaceKind](ws)))
+	seat, chat := ids.NewV7(), ids.NewV7()
+	if _, err := pool.Exec(ctx, `INSERT INTO app_user (id, email, display_name, status)
+		VALUES ($1, $2, 'Seat', 'active')`, seat, seat.String()+"@seat.example"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, thread_key, channel_provider)
+		VALUES ($1, 'message', 's', 'hello', 'inbound', 'telegram', $2, 'telegram:'||$2, 'connector:telegram', 'telegram:scope:room', 'telegram')`,
+		chat, "sink-"+chat.String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, chat, seat); err != nil {
+		t.Fatal(err)
+	}
+	if !s.holdChatMessage(ctx, chat) {
+		t.Error("a message a seat imported must report held")
+	}
+	spent, cancel := context.WithCancel(ctx)
+	cancel()
+	if s.holdChatMessage(spent, chat) {
+		t.Error("a hold on a spent context must report not held")
+	}
+	changed := []HookChange{{Unit: "u", Hook: "counterparty", Reason: "vip", Declared: true, Result: HookChanged, Effect: EffectHeld}}
+	s.recordChatFiling(spent, chat, changed, chatApplied{held: true})
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if _, err := holdChatMessageTx(spent, tx, ids.ActivityID{UUID: chat}); err == nil {
+		t.Error("reading the seats on a spent context must fail")
 	}
 }
