@@ -16,11 +16,6 @@ import { en as englishCopy } from "../../i18n/en";
 import { LeadManualSignals } from "./leadsignals";
 import { SIGNAL_CATALOG } from "./leadsignals.fixture";
 
-// The manual half of the lead score, asked as three plain questions. What the
-// suite is here to hold is the wire: a rep who answers a question and presses
-// save must not have a claim about evidence quality or certainty recorded in
-// their name, and the provenance the contract requires must still arrive.
-
 type Write = { url: string; method: string; body: unknown };
 
 /** The factor a PUT body names, "" for anything that is not one of them. */
@@ -129,7 +124,7 @@ afterEach(() => {
 });
 
 describe("LeadManualSignals", () => {
-  it("asks the three questions the server has factors for, each offering only that factor's bands", async () => {
+  it("asks the questions the server has factors for, each offering only that factor's bands", async () => {
     const user = userEvent.setup();
     const writes: Write[] = [];
     await show(writes);
@@ -161,6 +156,33 @@ describe("LeadManualSignals", () => {
     ]) {
       expect(within(budget).getByRole("option", { name: band })).toBeTruthy();
     }
+  });
+
+  it("requires explicit verification before saving buyer evidence", async () => {
+    const user = userEvent.setup();
+    const writes: Write[] = [];
+    await show(writes);
+    await pickOption(
+      user,
+      question("What did the buyer confirm?"),
+      "Intent to buy and an agreed next step",
+    );
+    await evidence(
+      user,
+      "The buyer asked to sign and agreed to meet on Tuesday.",
+    );
+    expect(save().hasAttribute("disabled")).toBe(true);
+    await pickOption(user, question("Evidence quality"), "Verified");
+    await user.click(save());
+    await waitFor(() =>
+      expect(sentSignals(writes)).toEqual([
+        expect.objectContaining({
+          factor: "buyer_evidence",
+          band: "purchase",
+          signal_kind: "fact",
+        }),
+      ]),
+    );
   });
 
   it("records an answer nobody qualified as an estimate with no confidence claimed", async () => {

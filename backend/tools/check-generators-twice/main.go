@@ -141,9 +141,8 @@ func judge(p plan, stamps stamps, tree worktree, out *log.Logger, last *lastPass
 	}
 	var notChecked []string
 	unwritten, notChecked = splitBySkipped(unwritten, p.skipped)
-	if len(notChecked) > 0 {
-		out.Printf("check-generators-twice: NOT CHECKED, the frontend generators did not run:\n  %s\n",
-			strings.Join(notChecked, "\n  "))
+	if err := reportNotChecked(notChecked, os.Getenv("GENERATORS_REQUIRE_FRONTEND") == "1", out); err != nil {
+		return err
 	}
 	if len(unwritten) > 0 {
 		return fmt.Errorf("no generator this gate runs wrote %d file(s) that say a generator wrote them:\n  %s\n"+
@@ -230,4 +229,19 @@ func details(p plan, out *log.Logger) {
 	for _, output := range slices.Sorted(maps.Keys(p.unrun)) {
 		out.Printf("  not checked, a tagged test writes it: %s\n", output)
 	}
+}
+
+// reportNotChecked names the outputs of the frontend scripts that did not run.
+// Where the frontend is required, as in CI, a skip is a failure, not a pass.
+func reportNotChecked(notChecked []string, required bool, out *log.Logger) error {
+	if len(notChecked) == 0 {
+		return nil
+	}
+	list := strings.Join(notChecked, "\n  ")
+	if required {
+		return fmt.Errorf("the frontend generators did not run, so these outputs are unchecked:\n  %s\n"+
+			"Install pnpm and the frontend packages before this gate", list)
+	}
+	out.Printf("check-generators-twice: NOT CHECKED, the frontend generators did not run:\n  %s\n", list)
+	return nil
 }

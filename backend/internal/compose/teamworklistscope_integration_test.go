@@ -79,7 +79,7 @@ func waitingIDs(rows []activities.WaitingReply) []ids.UUID {
 func TestTheTeamWaitingScanIsTheWorkspaceScanKeptToTheTeamsMail(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	at := quietLaneNow.AddDate(0, 0, -1)
+	at := integration.QuietLaneNow.AddDate(0, 0, -1)
 	mailbox := seatMailboxes(t, e, e.Rep1, e.Rep2, e.Rep3)
 	member := seedAskingMail(t, e, at, "member", mailbox[e.Rep1])
 	otherMember := seedAskingMail(t, e, at.Add(time.Minute), "other-member", mailbox[e.Rep2])
@@ -88,7 +88,7 @@ func TestTheTeamWaitingScanIsTheWorkspaceScanKeptToTheTeamsMail(t *testing.T) {
 	team := []ids.UUID{e.Rep1, e.Rep2}
 
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
-	asOf := quietLaneNow
+	asOf := integration.QuietLaneNow
 	every, err := e.Activities.WaitingRepliesBefore(reader, asOf, activities.WaitingPosition{})
 	if err != nil {
 		t.Fatal(err)
@@ -129,17 +129,17 @@ func TestTheTeamWaitingScanIsTheWorkspaceScanKeptToTheTeamsMail(t *testing.T) {
 func TestTheTeamWorklistShowsItsMembersWaitingMailAndQuietContactsOnly(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	at := quietLaneNow.AddDate(0, 0, -1)
+	at := integration.QuietLaneNow.AddDate(0, 0, -1)
 	mailbox := seatMailboxes(t, e, e.Rep1, e.Rep2, e.Rep3)
 	member := seedAskingMail(t, e, at, "member", mailbox[e.Rep2])
 	outsider := seedAskingMail(t, e, at.Add(time.Minute), "outsider", mailbox[e.Rep3])
 	shared := seedAskingMail(t, e, at.Add(2*time.Minute), "shared", mailbox[e.Rep1], mailbox[e.Rep2])
 	memberContact := e.SeedContact(t, "Quiet with a member", &e.Rep2)
 	outsiderContact := e.SeedContact(t, "Quiet with an outsider", &e.Rep3)
-	seedQuietExchange(t, e, e.Rep2, ids.UUID{}, memberContact, 60)
-	seedQuietExchange(t, e, e.Rep3, ids.UUID{}, outsiderContact, 60)
+	integration.SeedQuietExchange(t, e, e.Rep2, ids.UUID{}, memberContact, 60)
+	integration.SeedQuietExchange(t, e, e.Rep3, ids.UUID{}, outsiderContact, 60)
 
-	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return quietLaneNow })
+	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.QuietLaneNow })
 	page, err := feed.Worklist(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), "team", "all", ids.Nil, 100, "")
 	if err != nil {
 		t.Fatal(err)

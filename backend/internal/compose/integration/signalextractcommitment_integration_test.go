@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -565,7 +566,7 @@ func TestCapturedOldPromiseNeedsACurrentDeadline(t *testing.T) {
 			if got := e.WsCount(t, `SELECT count(*) FROM signal WHERE kind = 'commitment_made' AND status = 'open'`); got != expected {
 				t.Fatalf("current signals = %d, want %d", got, expected)
 			}
-			page, err := contactRoomService(e).Assemble(e.Admin(), ids.From[ids.ContactKind](buyer))
+			page, err := viewfixture.Contact(&e.Env).Assemble(e.Admin(), ids.From[ids.ContactKind](buyer))
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -173,7 +173,10 @@ function LiveTagsPanel({
             entityID={entityID}
             employer={employer}
             tag={applied}
-            onClose={() => setApplied(null)}
+            // Late, it must not close the offer of a tag applied since.
+            onClose={() =>
+              setApplied((latest) => (latest === applied ? null : latest))
+            }
           />
         </div>
       )}
@@ -196,7 +199,14 @@ function TagFollowOffer({
   onClose: () => void;
 }>) {
   if (entityType === "contact" && employer) {
-    return <EmployerTagOffer employer={employer} tag={tag} onClose={onClose} />;
+    return (
+      <EmployerTagOffer
+        key={employer.company_id}
+        employer={employer}
+        tag={tag}
+        onClose={onClose}
+      />
+    );
   }
   if (entityType === "company") {
     return (

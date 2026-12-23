@@ -542,7 +542,7 @@ func TestWebhookApprovalFanOutGatesOnTargetVisibility(t *testing.T) {
 	postsFor := func(eventType string, targetType *string, targetID *ids.UUID) int64 {
 		t.Helper()
 		approvalID := ids.NewV7()
-		we.insertApproval(t, approvalID, targetType, targetID)
+		we.insertApproval(t, approvalID, targetType, targetID, now.Add(24*time.Hour))
 		env := makeEnvelopeFor(we.wsID, eventType, "approval")
 		env.Entity.ID = approvalID
 		before := rcv.count.Load()
@@ -676,7 +676,7 @@ func (we *webhookEnv) seedProduct(t *testing.T, name string) ids.UUID {
 // insertApproval inserts a staged approval row with a caller-chosen id and
 // target (both nil for a target-less staging), so the delivery gate can be
 // driven against a known approval subject.
-func (we *webhookEnv) insertApproval(t *testing.T, id ids.UUID, targetType *string, targetID *ids.UUID) {
+func (we *webhookEnv) insertApproval(t *testing.T, id ids.UUID, targetType *string, targetID *ids.UUID, expires time.Time) {
 	t.Helper()
 	decider := ids.NewV7()
 	we.execInWorkspace(t,
@@ -686,10 +686,10 @@ func (we *webhookEnv) insertApproval(t *testing.T, id ids.UUID, targetType *stri
 		INSERT INTO approval (id, kind, proposed_by, target_entity_type, target_entity_id,
 		                      summary, proposed_change, diff_hash, expires_at,
 		                      requested_decider_id, requested_decider_source)
-		VALUES ($1, 'advance_deal', 'agent:test', $2, $3,
-		        'staged change', '{}'::jsonb, 'sha256:test', now() + interval '1 day',
-		        $4, 'record_owner')`,
-		id, targetType, targetID, decider)
+		VALUES (@id, 'advance_deal', 'agent:test', @type, @target,
+		        'staged change', '{}'::jsonb, 'sha256:test', @expires,
+		        @decider, 'record_owner')`,
+		pgx.StrictNamedArgs{"id": id, "type": targetType, "target": targetID, "expires": expires, "decider": decider})
 }
 
 // execInWorkspace runs one statement on an owner tx and commits it. It answers

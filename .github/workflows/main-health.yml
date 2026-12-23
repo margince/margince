@@ -128,11 +128,32 @@ jobs:
           # A dispatch from another branch would save an entry only it can read.
           # One leg saves, so four runners do not race for the same key.
           save: ${{ matrix.part == 'unit' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && 'true' || 'false' }}
+      # Drift regenerates the frontend's types and generators-twice runs the
+      # gen:* scripts; without the packages both skip the frontend.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: matrix.tree-gates == 'on' || matrix.generator-gates != ''
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: matrix.tree-gates == 'on' || matrix.generator-gates != ''
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Frontend packages for the drift and generator gates
+        if: matrix.tree-gates == 'on' || matrix.generator-gates != ''
+        working-directory: frontend
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      # gen:pwa-icons draws the icons in Chromium. ci.yml's image ships it, and
+      # this bare runner does not.
+      - name: Install the Playwright Chromium browser
+        if: matrix.generator-gates == 'generators-twice'
+        uses: ./.github/actions/install-playwright-chromium
       - name: Backend merge gate (make check-backend)
         working-directory: .
         env:
           CONTRACT_BREAKING_REQUIRE_BASE: "1"
           MIGRATION_VERSIONS_REQUIRE_BASE: "1"
+          GENERATORS_REQUIRE_FRONTEND: "1"
           # The extension units' merged coverage profile, written by the
           # `test-extensions` leg this gate already runs — instrumenting the run
           # that decides the verdict rather than repeating it, the same trade
@@ -251,8 +272,14 @@ jobs:
   # It needs the SPA lane for the same fail-fast reason ci.yml gives: there is no
   # point driving Playwright through a tree that does not typecheck or build.
   uat:
-    name: uat (main)
+    name: uat (main) (${{ matrix.shard }}/3)
     timeout-minutes: 20
+    # Split as ci.yml splits it: whole, the suite outruns this budget on a slow
+    # runner, and a cancelled lane says nothing about main.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     needs: [frontend]
     runs-on: ubuntu-latest
     permissions:
@@ -285,7 +312,7 @@ jobs:
       - name: Install the Playwright Chromium browser
         uses: ./.github/actions/install-playwright-chromium
       - name: Screen-acceptance UAT (build → preview → AC + axe)
-        run: make frontend-e2e
+        run: make frontend-e2e E2E_ARGS=--shard=${{ matrix.shard }}/3
 
   # main's SonarCloud analysis, published from here.
   #

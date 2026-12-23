@@ -32,32 +32,15 @@ const SIGNAL_KIND: Record<
   judgement: "lead.factorKind.judgement",
 };
 
-// The server's score grants points to a title naming a decision maker, by this
-// pattern. It is mirrored here only to say why a title earned nothing; it never
-// adds to the score, which the server computes.
-const DECISION_MAKER_TITLE =
-  /(chief|vp|head|director|founder|owner|c[a-z]o)\b/i;
-
-// What a lead is missing, in the model's own terms. It shows when no retained
-// breakdown exists yet.
-//
-// A zero score and an unscored lead show the same number and mean opposite
-// things: "assessed, and it earns nothing" versus "not assessed". A rep reads
-// both as a bad prospect, and only one is (ADR-0108). These reasons are always
-// derivable, so the page states them rather than our own storage history.
 function ScoreShortfall({ lead }: Readonly<{ lead: Lead }>) {
   const t = useT();
   const origins = useLeadOrigins();
   const missing: string[] = [];
   if (!lead.title) {
     missing.push(t("lead.shortfall.noTitle"));
-  } else if (!DECISION_MAKER_TITLE.test(lead.title)) {
-    missing.push(t("lead.shortfall.titleNotSenior", { title: lead.title }));
   }
   const origin = origins.data?.find((o) => o.key === lead.origin);
   if (!lead.origin) {
-    // Split as the title pair above is: interpolating an absent value
-    // would print "Came in as undefined" at a rep.
     missing.push(t("lead.shortfall.noOrigin"));
   } else if (origin?.intent === "low") {
     missing.push(
@@ -182,8 +165,6 @@ function useScoreReading(lead: Lead): ScoreReading {
   const sum = t("lead.scoreTotal", {
     score: formatNumber(current.score_computed, locale),
   });
-  // Behavioural points decay; the server sends `base_points` only for them.
-  const decays = factors.some((factor) => factor.base_points != null);
   return {
     body:
       factors.length === 0 ? (
@@ -195,7 +176,7 @@ function useScoreReading(lead: Lead): ScoreReading {
           ))}
         </OverviewList>
       ),
-    foot: decays ? `${sum} · ${t("lead.scoreHalves")}` : sum,
+    foot: factors.length ? `${sum} · ${t("lead.scoreReadiness")}` : sum,
   };
 }
 

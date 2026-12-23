@@ -272,7 +272,12 @@ describe("the add-tag picker", () => {
   // reader is told the tag now exists, and can pick it to try again.
   it("says the tag was created when putting it on the record is refused", async () => {
     const user = userEvent.setup();
-    mount({
+    let land: (response: Response) => void = () => {};
+    const applied = mount({
+      apply: () =>
+        new Promise<Response>((resolve) => {
+          land = resolve;
+        }),
       routes: {
         "GET /me": meRoute({ tag: ["read", "create"] }, { roles: ["admin"] }),
         "POST /tags": () =>
@@ -304,6 +309,15 @@ describe("the add-tag picker", () => {
         .replace("{reason}", "This record is locked."),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    // The next pick is its own attempt, so the old refusal goes at the press.
+    await user.clear(panel.getByRole("combobox"));
+    await user.click(panel.getByRole("option", { name: "Key Account" }));
+    expect(applied).toHaveLength(1);
+    await waitFor(() => expect(panel.queryByRole("alert")).toBeNull());
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    land(new Response(null, { status: 204 }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("creates and applies a missing word in one step for a seat that may create tags", async () => {

@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -34,18 +33,18 @@ func TestSharingCompanyContactsGrantsOnlyTheReadableCurrentContactsTheCallerMayS
 	for _, name := range []string{"Buyer", "Engineer", "Finance"} {
 		contact := e.SeedContact(t, name, &e.Rep1)
 		owned = append(owned, contact)
-		shareCompanyEmployee(t, e, company, contact, false)
+		ShareCompanyEmployee(t, e, company, contact, false)
 		e.MakeCapturePrivate(t, "contact", contact, e.Rep1)
 	}
 	visible := e.SeedContact(t, "Readable colleague contact", &e.Rep3)
-	shareCompanyEmployee(t, e, company, visible, false)
+	ShareCompanyEmployee(t, e, company, visible, false)
 	hidden := e.SeedContact(t, "Hidden colleague contact", &e.Rep3)
-	shareCompanyEmployee(t, e, company, hidden, false)
+	ShareCompanyEmployee(t, e, company, hidden, false)
 	e.MakeCapturePrivate(t, "contact", hidden, e.Rep3)
 	former := e.SeedContact(t, "Former employee", &e.Rep1)
-	shareCompanyEmployee(t, e, company, former, true)
+	ShareCompanyEmployee(t, e, company, former, true)
 	archived := e.SeedContact(t, "Archived employee", &e.Rep1)
-	shareCompanyEmployee(t, e, company, archived, false)
+	ShareCompanyEmployee(t, e, company, archived, false)
 	if _, err := e.Contacts.ArchiveContact(e.Admin(), ContactIDOf(archived), nil); err != nil {
 		t.Fatal(err)
 	}
@@ -91,20 +90,6 @@ func TestSharingCompanyContactsGrantsOnlyTheReadableCurrentContactsTheCallerMayS
 	}
 }
 
-func shareCompanyEmployee(t *testing.T, e *Env, company ids.CompanyID, contact ids.UUID, ended bool) {
-	t.Helper()
-	in := contacts.CreateRelationshipInput{
-		Kind: "employment", CompanyID: &company, ContactID: new(ContactIDOf(contact)), Source: "manual",
-	}
-	if ended {
-		in.StartedAt = new(time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC))
-		in.EndedAt = new(time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC))
-	}
-	if _, err := e.Contacts.CreateRelationship(e.Admin(), in); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestSharingCompanyContactsValidatesRecipientsWithoutEligibleContacts(t *testing.T) {
 	t.Parallel()
 	for _, populated := range []bool{false, true} {
@@ -114,7 +99,7 @@ func TestSharingCompanyContactsValidatesRecipientsWithoutEligibleContacts(t *tes
 				company := companyIDOf(e.SeedCompany(t, "Empty or unshareable", &e.Rep1))
 				if populated {
 					contact := e.SeedContact(t, "Another owner's contact", &e.Rep3)
-					shareCompanyEmployee(t, e, company, contact, false)
+					ShareCompanyEmployee(t, e, company, contact, false)
 				}
 				recipient := e.Rep2
 				want := apperrors.ErrSeatTierInsufficient
@@ -149,7 +134,7 @@ func TestSharingCompanyContactsRestatesAnExistingMemberGrantAtTheChosenLevel(t *
 	e := Setup(t)
 	company := companyIDOf(e.SeedCompany(t, "Shared account", &e.Rep1))
 	contact := e.SeedContact(t, "Shared employee", &e.Rep1)
-	shareCompanyEmployee(t, e, company, contact, false)
+	ShareCompanyEmployee(t, e, company, contact, false)
 	e.MakeCapturePrivate(t, "contact", contact, e.Rep1)
 	caller := e.As(e.Rep1, nil, principal.Permissions{
 		RoleKeys: []string{"rep"}, RowScope: principal.RowScopeOwn,
@@ -238,7 +223,7 @@ func TestSharingCompanyContactsThroughTheOwnersAgent(t *testing.T) {
 	e := Setup(t)
 	company := companyIDOf(e.SeedCompany(t, "Owner's account", &e.Rep1))
 	contact := e.SeedContact(t, "Owner's employee", &e.Rep1)
-	shareCompanyEmployee(t, e, company, contact, false)
+	ShareCompanyEmployee(t, e, company, contact, false)
 	e.MakeCapturePrivate(t, "contact", contact, e.Rep1)
 	agent := e.AgentOnPassport(t, e.Rep1, []ids.UUID{e.Team1}, principal.Permissions{
 		RoleKeys: []string{"rep"}, RowScope: principal.RowScopeOwn,

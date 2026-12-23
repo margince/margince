@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -408,7 +409,7 @@ func TestAuditLogResolvesTheHumanBehindEveryRow(t *testing.T) {
 func TestAuditLogWithholdsALimitedActivitysImageFromOutsideItsAudience(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	subject := "Q3 renewal terms"
@@ -462,7 +463,7 @@ func TestAuditLogWithholdsALimitedActivitysImageFromOutsideItsAudience(t *testin
 func TestAuditLogKeepsTheImageForAReaderInsideTheAudience(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	subject := "Q3 renewal terms"

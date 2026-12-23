@@ -84,8 +84,10 @@ decision. Edits, forwards and partial bodies do not qualify.
    later unread workspace mail in the thread or a reader correction takes precedence.
    A matching subject in another thread cannot prove completion. A suggestion creates
    no task and grants no access. An intact, authenticated Gemini notes message to one proven
-   reader counts as a notice when its subject names a meeting. Its text stays available for
-   meeting and privacy review. A reader's correction still wins.
+   reader normally counts as a notice when its subject names a meeting. The
+   [mail selection rules](../../backend/internal/modules/activities/mailselection.go)
+   count a structured summary with business evidence as work. The generated next steps
+   cannot assign a task. The text stays available for meeting and privacy review. A reader's correction still wins.
    Quoted history cannot create a promise. A direct request from a human sender needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
    cannot produce a reminder. A forward needs a separate note above the original header.
@@ -209,6 +211,13 @@ uses the configured model and still rejects a different name.
 The [selection rules](../../backend/internal/compose/maileval/route.go)
 check work, sensitivity and possible obligations separately. The worker can ask for a
 specific passage before requesting a full review. A missing answer or missing usage cannot support a decision. A disputed direction cannot support an assignment.
+A proposed meeting time change can need a response from each recipient.
+A reviewer can flag that choice for attention. The group question alone cannot
+establish a personal assignment. A request inside a shared file notice needs its
+own evidence. A sensitive payroll reply can still be work on a mailing list.
+An invitation to a project can change access without creating an obligation. The reviewer
+checks for a separate request. It also checks whether a sender who postponed work has
+committed to doing it later.
 No result grants access or writes a task. The budget for a recorded sample does not
 limit spending on future mail. Compare costs on the same messages at the same rates.
 Keep the other tasks and their models fixed. Add every paid `mail_assessment`
