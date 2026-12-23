@@ -379,14 +379,13 @@ export function DailyPriority({
             work={front.round.length}
           />
         )}
-        {data?.plan?.as_of &&
-          (data.plan.mode === "personal" || data.plan.mode === "quiet") && (
-            <p className="daily-front-note">
-              {t("homeReview.prepared", {
-                when: formatDateTime(data.plan.as_of, locale, zone),
-              })}
-            </p>
-          )}
+        {data?.plan?.as_of && data.plan.mode !== "dated" && (
+          <p className="daily-front-note">
+            {t("homeReview.prepared", {
+              when: formatDateTime(data.plan.as_of, locale, zone),
+            })}
+          </p>
+        )}
         <AdviceNote advice={advice} staleAsOf={staleAsOf} led={!!first} />
       </div>
       {upNext.length > 0 && <UpNext recs={upNext} />}

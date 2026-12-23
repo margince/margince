@@ -161,7 +161,7 @@ func (in Input) CanPublish(result Result) bool {
 	}
 	// A missing source cannot prove a quiet day or displace a prior plan.
 	if (in.Partial || result.Partial) && (len(result.Decisions) == 0 ||
-		in.hasOpenPriority() && !slices.ContainsFunc(result.Decisions, Decision.priority)) {
+		in.hasOpenPriority(result.At.Location()) && !slices.ContainsFunc(result.Decisions, Decision.priority)) {
 		return false
 	}
 	if len(result.Decisions) == 0 {
@@ -361,11 +361,7 @@ func (r *Review) dueReached(f Fact) bool {
 }
 
 func (r *Review) checkPause(d Decision, f Fact) error {
-	due := f.Due
-	if at, err := time.Parse(time.RFC3339, due); err == nil {
-		due = at.In(r.now.Location()).Format(time.DateOnly)
-	}
-	if f.Obligation && due != "" && due < f.WaitingUntil {
+	if f.dueDuringPause(r.now.Location()) {
 		if d.Action == actNow || d.Action == checkFirst {
 			return nil
 		}

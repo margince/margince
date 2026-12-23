@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -32,15 +34,15 @@ func TestPlanKeepsReviewedLeadsOutsideTheCardWindow(t *testing.T) {
 	r.First = &r.Decisions[54].Obligation
 	home := &crmcontracts.HomeDeals{Review: r}
 	svc := &Service{}
-	p := svc.homePlan(t.Context(), home, leads)
+	p := svc.homePlan(t.Context(), home, leads, false)
 	if p.Mode != crmcontracts.HomePlanModeDated || p.AsOf != r.AsOf || len(p.Items) != 5 || p.Items[0] != r.Decisions[54] || p.Items[1] != r.Decisions[51] {
 		t.Fatalf("lost the dated order %+v", p)
 	}
-	p = svc.homePlan(t.Context(), home, leads[:54])
+	p = svc.homePlan(t.Context(), home, leads[:54], false)
 	if len(p.Items) != 3 || p.Items[0] != r.Decisions[51] {
 		t.Fatalf("no safe successor %+v", p)
 	}
-	p = svc.homePlan(t.Context(), home, nil)
+	p = svc.homePlan(t.Context(), home, nil, false)
 	if p.Mode != crmcontracts.HomePlanModeWorking || len(p.Items) > 0 {
 		t.Fatalf("retained unavailable targets %+v", p)
 	}
@@ -83,7 +85,7 @@ func TestFailedOrderReadCannotBeCached(t *testing.T) {
 	loaded := sectionOf(0, nil, nil, false)
 	home.Sections.Deals, home.Sections.Leads, home.Sections.OtherWork = loaded, loaded, loaded
 	svc := &Service{homeDeals: unreadableOrder{}}
-	plan := svc.homePlan(t.Context(), home, nil)
+	plan := svc.homePlan(t.Context(), home, nil, false)
 	if healthyPlanSources(home) || plan.Mode != crmcontracts.HomePlanModeWorking {
 		t.Fatalf("reusable response after order failure: %+v, %+v", home.Sections, plan)
 	}
@@ -115,9 +117,14 @@ func TestFailedMailCheckKeepsTheDatedLeadNames(t *testing.T) {
 	svc := &Service{homeDeals: savedPrioritySource{order: order}, awaiting: brokenFollowUps{}}
 	home := &crmcontracts.HomeDeals{}
 	home.Sections.Deals = sectionOf(0, nil, nil, false)
-	plan := svc.homePlan(t.Context(), home, leads)
+	plan := svc.homePlan(t.Context(), home, leads, false)
 	if plan.Mode != crmcontracts.HomePlanModeDated || len(plan.Items) != 2 || plan.Items[0].Why != "Ada — Check this." || plan.Items[1].Why != "Sam — Check this." || home.Sections.Deals.State != crmcontracts.HomeSectionStateStatePartial {
 		t.Fatalf("lost or ambiguous choices: %+v", plan)
+	}
+	svc.names = &stubNames{labels: map[ids.UUID]string{leads[0].ID: "Ada", leads[1].ID: "Sam"}}
+	plan = svc.homePlan(t.Context(), home, nil, false)
+	if len(plan.Items) != 2 || plan.Items[0].Why != "Ada — Check this." || plan.Items[1].Why != "Sam — Check this." {
+		t.Fatalf("failed lead list lost choices: %+v", plan)
 	}
 }
 
@@ -134,5 +141,22 @@ func TestTruncatedMailCannotConfirmAnEmptyPlan(t *testing.T) {
 	order := crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{{Obligation: key, Action: crmcontracts.HomeDecisionActionCheck}}}
 	if err := svc.checkMissingMail(t.Context(), &crmcontracts.HomeDeals{}, order, map[string]bool{}); err == nil {
 		t.Fatal("truncated scan treated an unresolved message as answered")
+	}
+}
+
+func TestDatedTasksKeepTheirNamesOnDealCards(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	review := &crmcontracts.HomeReview{Coverage: crmcontracts.HomeReviewCoveragePending, AsOf: &at}
+	home := &crmcontracts.HomeDeals{Review: review}
+	for _, title := range []string{"Check delivery", "Confirm terms"} {
+		task := openapi_types.UUID(ids.NewV7())
+		action := &crmcontracts.HomeDealAction{TaskId: &task, TaskSubject: &title}
+		home.Deals = append(home.Deals, crmcontracts.HomeDealRow{Id: openapi_types.UUID(ids.NewV7()), Action: action})
+		review.Decisions = append(review.Decisions, crmcontracts.HomeDecision{Obligation: "activity:" + task.String(), Action: crmcontracts.HomeDecisionActionCheck, Why: "Review this."})
+	}
+	plan := (&Service{}).homePlan(t.Context(), home, nil, false)
+	if len(plan.Items) != 2 || plan.Items[0].Why != "Check delivery — Review this." || plan.Items[1].Why != "Confirm terms — Review this." {
+		t.Fatalf("ambiguous tasks: %+v", plan)
 	}
 }

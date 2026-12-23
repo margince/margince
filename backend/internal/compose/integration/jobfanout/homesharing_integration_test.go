@@ -761,16 +761,9 @@ func TestHomeOrderSurvivesLossOfSharedProseAndEndsWithGrant(t *testing.T) {
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
-	read := func() *crmcontracts.HomePlan {
-		t.Helper()
-		var home crmcontracts.HomeDeals
-		if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Plan == nil {
-			t.Fatalf("Home HTTP %d plan %+v", status, home.Plan)
-		}
-		return home.Plan
-	}
+	read := func() *crmcontracts.HomePlan { return readHomePlan(t, re) }
 	before := read()
-	if len(before.Items) != 1 || before.Items[0].Why != "Confirm the date." {
+	if len(before.Items) != 1 || !strings.HasSuffix(before.Items[0].Why, "Confirm the date.") {
 		t.Fatalf("initial plan %+v", before)
 	}
 	if _, err := re.Owner.Exec(re.wsCtx, "UPDATE report_projection_fence SET generation=generation+1"); err != nil {
@@ -839,28 +832,23 @@ func TestHomeOrderOutlastsTheDelegateButNotItsRevocation(t *testing.T) {
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
-	var expiry time.Time
-	if err := re.Owner.QueryRow(re.wsCtx, "SELECT p.expires_at FROM passport p JOIN home_review h ON h.passport_id=p.id").Scan(&expiry); err != nil {
-		t.Fatal(err)
+	write := reviewWriter(t, re)
+	write("UPDATE passport SET created_at=now()-interval '29 days', expires_at=now()-interval '1 day' WHERE id=(SELECT passport_id FROM home_review)")
+	read := func() *crmcontracts.HomePlan { return readHomePlan(t, re) }
+	if p := read(); p.Mode != crmcontracts.HomePlanModeDated || len(p.Items) != 1 || p.Items[0].Obligation != "deal:"+deal || strings.Contains(p.Items[0].Why, "Confirm the date.") {
+		t.Fatalf("expired delegate %+v", p)
 	}
-	ctx := re.asRep(re.sessionUser(t))
-	check := func(want int) {
-		t.Helper()
-		if err := database.WithTx(ctx, re.pool, func(tx pgx.Tx) error {
-			review, err := sellerday.HomeReviewTx(ctx, tx, expiry)
-			if err != nil {
-				return err
-			}
-			order, err := sellerday.PriorityOrderTx(ctx, tx, expiry)
-			if review.Granted() || len(order.Decisions) != want || (want == 1 && order.First != "deal:"+deal) {
-				t.Errorf("delegate granted=%t order=%+v", review.Granted(), order)
-			}
-			return err
-		}); err != nil {
-			t.Fatal(err)
-		}
+	write("UPDATE passport SET revoked_at=now() WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')")
+	if p := read(); p.Mode != crmcontracts.HomePlanModeWorking || p.AsOf != nil || len(p.Items) != 0 {
+		t.Fatalf("revoked delegate %+v", p)
 	}
-	check(1)
-	reviewWriter(t, re)("UPDATE passport SET revoked_at=now() WHERE id=(SELECT passport_id FROM home_review)")
-	check(0)
+}
+
+func readHomePlan(t *testing.T, re *runnerEnv) *crmcontracts.HomePlan {
+	t.Helper()
+	var home crmcontracts.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Plan == nil {
+		t.Fatalf("Home HTTP %d plan %+v", status, home.Plan)
+	}
+	return home.Plan
 }

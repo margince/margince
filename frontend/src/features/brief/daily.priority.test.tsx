@@ -133,3 +133,21 @@ it("keeps a working plan during the first read without inventing a review", () =
   ).toBeTruthy();
   expect(screen.queryByText(en["daily.priority.suggestedByAi"])).toBeNull();
 });
+
+it("dates the last review separately from the working steps", () => {
+  const data = {
+    ...dailyQuiet,
+    plan: { mode: "working" as const, as_of: arrivedAt, items: [] },
+  };
+  render(
+    <DailyPriority
+      data={data}
+      front={dailyFront(data, [])}
+      stale={false}
+      pending={false}
+    />,
+  );
+  expect(screen.getByText(en["homeReview.steps"])).toBeTruthy();
+  expect(screen.getByText(/AI review from/)).toBeTruthy();
+  expect(screen.queryByText(en["daily.priority.suggestedByAi"])).toBeNull();
+});

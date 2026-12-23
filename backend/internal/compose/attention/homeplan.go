@@ -12,6 +12,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -89,12 +90,22 @@ func planItems(review *crmcontracts.HomeReview, live map[string]bool) []crmcontr
 	return items
 }
 
-func (s *Service) homePlan(ctx context.Context, home *crmcontracts.HomeDeals, leads []contacts.HomeLead) *crmcontracts.HomePlan {
+func (s *Service) homePlan(ctx context.Context, home *crmcontracts.HomeDeals, leads []contacts.HomeLead, noPublication bool) *crmcontracts.HomePlan {
+	if noPublication {
+		return &crmcontracts.HomePlan{Mode: crmcontracts.HomePlanModeWorking, Items: []crmcontracts.HomeDecision{}}
+	}
 	plan := s.selectPlan(ctx, home, leads)
 	if plan.Mode == crmcontracts.HomePlanModeDated {
 		names := make(map[string]string, len(leads))
 		for _, deal := range home.Deals {
 			names["deal:"+deal.Id.String()] = deal.Name
+			if action := deal.Action; action != nil && action.TaskId != nil {
+				title := deal.Name
+				if action.TaskSubject != nil && *action.TaskSubject != "" {
+					title = *action.TaskSubject
+				}
+				names["activity:"+action.TaskId.String()] = title
+			}
 		}
 		for _, row := range home.OtherWork {
 			switch row.Source {
@@ -115,6 +126,7 @@ func (s *Service) homePlan(ctx context.Context, home *crmcontracts.HomeDeals, le
 		for _, lead := range leads {
 			names["lead:"+lead.ID.String()] = lead.Name
 		}
+		s.fillMissingLeadNames(ctx, plan.Items, names)
 		for i, item := range plan.Items {
 			if name := names[item.Obligation]; item.Headline == nil && name != "" && !strings.HasPrefix(item.Why, name) {
 				plan.Items[i].Why = name + " — " + item.Why
@@ -122,6 +134,35 @@ func (s *Service) homePlan(ctx context.Context, home *crmcontracts.HomeDeals, le
 		}
 	}
 	return plan
+}
+
+func (s *Service) fillMissingLeadNames(ctx context.Context, items []crmcontracts.HomeDecision, names map[string]string) {
+	var missing []ids.UUID
+	for _, item := range items {
+		key, lead := strings.CutPrefix(item.Obligation, "lead:")
+		if _, known := names[item.Obligation]; !lead || known || item.Headline != nil {
+			continue
+		}
+		if id, err := ids.Parse(key); err == nil {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) == 0 || s.names == nil {
+		return
+	}
+	err := s.degradable(ctx, "home_priority_labels", laneBudget, func(ctx context.Context) error {
+		labels, err := s.names.Labels(ctx, "lead", missing)
+		if err != nil {
+			return err
+		}
+		for id, name := range labels {
+			names["lead:"+id.String()] = name
+		}
+		return nil
+	})
+	if err != nil {
+		slog.WarnContext(ctx, "Home priority names unavailable", "count", len(missing))
+	}
 }
 
 func nameChoice(items []crmcontracts.HomeDecision, key, name string) {

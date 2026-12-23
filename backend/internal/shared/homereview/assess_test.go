@@ -869,6 +869,15 @@ func TestPartialReviewProtectsOnlyOpenPriorities(t *testing.T) {
 	if in.CanPublish(result) {
 		t.Fatal("lost open task to an incomplete review")
 	}
+	in.Facts[1].WaitingUntil = "2026-06-20"
+	if !in.CanPublish(result) {
+		t.Fatal("paused work blocked a valid update")
+	}
+	in.Facts[1].Obligation = true
+	in.Facts[1].Due = "2026-06-19T08:00:00Z"
+	if in.CanPublish(result) {
+		t.Fatal("lost a commitment due during the pause")
+	}
 	in.Facts = in.Facts[:1]
 	if !in.CanPublish(result) {
 		t.Fatal("a completed task blocked the new deal review")
