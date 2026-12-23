@@ -38,7 +38,11 @@ function ClaimCard({
     <>
       <ClaimRefused kind={kind} ownerId={ownerId} claim={claim} />
       <FocusCard
-        status={{ word: t("lead.statusNew"), tone: "neutral" }}
+        status={{
+          word: t("lead.statusNew"),
+          tone: "neutral",
+          writtenBy: "deterministic",
+        }}
         steps={ownerId ? [] : [claimStep(kind, 1, claim, t)]}
       />
     </>

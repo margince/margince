@@ -43,6 +43,7 @@ export function claimStep(
     key: `${kind}-claim`,
     kind: "urgent",
     title: t(WORDS[kind].title),
+    writtenBy: "deterministic",
     sub: t("record.claim.sub"),
     action: (
       <Button
