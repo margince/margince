@@ -24813,6 +24813,7 @@ paths:
       description: |
         Later mail from the sender or domain is no longer hidden. Mail the rule already hid stays hidden
         until it is restored. The change is recorded in the audit trail.
+      x-archives: false
       x-agent-access: human-only
       x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
       security: [ { cookieAuth: [] } ]
