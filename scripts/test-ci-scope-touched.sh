@@ -70,6 +70,19 @@ case_is "a nested go.sum" yes "mkdir -p tools/x && echo a > tools/x/go.sum && $c
 case_is "one star stays in one directory" no "mkdir -p backend/kernel/a/b/testdata && echo a > backend/kernel/a/b/testdata/x && $commit"
 case_is "one star matches its directory" yes "mkdir -p backend/kernel/a/testdata && echo a > backend/kernel/a/testdata/x && $commit"
 
+# The base moves on after the fork: its frontend change is not this change.
+git -C "$repo" reset -q --hard "$base"
+git -C "$repo" clean -qfdx -e scripts -e .github
+git -C "$repo" checkout -q -b upstream
+echo a >"$repo/frontend/upstream.ts"
+(cd "$repo" && eval "$commit")
+git -C "$repo" checkout -q --detach "$base"
+mkdir -p "$repo/backend/y" && echo a >"$repo/backend/y/a.go"
+(cd "$repo" && eval "$commit")
+got="$(cd "$repo" && scripts/ci-scope-touched.sh frontend upstream)"
+[[ "$got" == no ]] || fail "a frontend change only on the moved base: answered $got, want no"
+echo "ok: a frontend change only on the moved base"
+
 list="$(cd "$repo" && scripts/ci-scope-touched.sh --list frontend)"
 [[ "$list" == $'frontend/**\nbackend/api/**\n**/go.sum\nbackend/kernel/*/testdata/*' ]] || fail "--list frontend printed: $list"
 echo "ok: --list prints the scope's globs and no comment"
@@ -87,5 +100,9 @@ refused() {
 refused "an unknown scope" "lists no paths" missing "$base"
 refused "an alias" "YAML alias" aliased "$base"
 refused "a base that is not a commit" "is not a commit" frontend no-such-ref
+git -C "$repo" checkout -q --detach "$base"
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_1=diff.algorithm GIT_CONFIG_VALUE_1=invalid
+refused "a git diff that fails" "diff.algorithm" frontend "$base"
+export GIT_CONFIG_COUNT=1
 
-echo "PASS: ci-scope-touched.sh holds on all 15 cases"
+echo "PASS: ci-scope-touched.sh holds on all 17 cases"

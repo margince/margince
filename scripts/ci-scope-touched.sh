@@ -3,7 +3,7 @@
 # that ci.yml's `changes` filter lists under <scope>? Prints `yes` or `no`.
 # `ci-scope-touched.sh --list <scope>` prints the scope's globs instead.
 #
-# The change is what a local check judges: commits since <base>, plus staged,
+# The change is what a local check judges: commits since the fork from <base>, plus staged,
 # unstaged and untracked files. Git's `:(glob)` pathspec matches the globs, so
 # `**` spans directories as it does for the filter.
 set -euo pipefail
@@ -63,8 +63,9 @@ if ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
 	echo "ci-scope-touched: base $base is not a commit here" >&2
 	exit 1
 fi
-changed="$(
-	git diff --name-only "$base" -- "${pathspecs[@]}"
-	git ls-files --others --exclude-standard -- "${pathspecs[@]}"
-)"
+# From the fork point, so a file the base moved on since then is not this
+# change. A failed git command fails the script rather than reading as `no`.
+fork="$(git merge-base "$base" HEAD)"
+changed="$(git diff --name-only "$fork" -- "${pathspecs[@]}" &&
+	git ls-files --others --exclude-standard -- "${pathspecs[@]}")"
 if [[ -n "$changed" ]]; then echo yes; else echo no; fi
