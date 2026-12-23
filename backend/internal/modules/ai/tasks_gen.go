@@ -217,7 +217,7 @@ const (
 // TaskContractHash is the sha256 of api/ai-tasks.yaml at generation
 // time: a build fingerprint the cert runner can compare against a
 // freshly hashed contract file to catch a stale generated table.
-const TaskContractHash = "297e82da5589304312c04497b4b413bbfe4f51fc7636888ee5224d1a2d5d72a5"
+const TaskContractHash = "4014ed8bdbf423668a9c5eead9cf87da01be16a8905c8228372b4ea5a1470160"
 
 // AllTasks returns every contract task, sorted — the completeness
 // check a certification run walks to prove it covers every routed
@@ -481,7 +481,7 @@ var taskSites = map[Task][]Site{
 		{Name: "rank", Kind: "one_shot"},
 	},
 	TaskCaptureClassify: {
-		{Name: "classify", Kind: "one_shot"},
+		{Name: "classify", Kind: "one_shot", Overridable: true},
 		{Name: "deal_topic", Kind: "one_shot", Overridable: true},
 	},
 	TaskCaptureConfidentialityVerdict: {
@@ -604,7 +604,7 @@ var taskSites = map[Task][]Site{
 		{Name: "standing_line", Kind: "one_shot"},
 	},
 	TaskTagSuggest: {
-		{Name: "interest", Kind: "one_shot"},
+		{Name: "interest", Kind: "one_shot", Overridable: true},
 	},
 	TaskTranscriptPropose: {
 		{Name: "next_steps", Kind: "one_shot"},

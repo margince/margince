@@ -47,7 +47,7 @@ func TestAITaskOverridesAreReadAndCheckedAtBuildTime(t *testing.T) {
 		want string
 	}{
 		"an unknown site":        {strings.Replace(goodOverride, "deal_topic", "nope", 1), "has no site"},
-		"a site not overridable": {strings.Replace(goodOverride, "deal_topic", "classify", 1), "not overridable"},
+		"a site not overridable": {strings.NewReplacer("capture_classify", "owed_verdict", "deal_topic", "owed").Replace(goodOverride), "not overridable"},
 		"an unknown task":        {strings.Replace(goodOverride, "capture_classify", "nope", 1), "not a core AI task"},
 		"a missing reason":       {strings.Replace(goodOverride, "Our deals carry a project code in the subject.", "short", 1), "reason must be"},
 		"an unknown key":         {goodOverride + "    colour: red\n", "colour"},
