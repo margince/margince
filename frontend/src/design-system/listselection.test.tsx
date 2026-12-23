@@ -8,6 +8,7 @@ import { en } from "../i18n/en";
 import { viewMenuName } from "../testing/listview.names";
 import { Modal } from "./atoms";
 import { Disclosure } from "./disclosure";
+import { Heading } from "./heading";
 import { useClearOnEscape, useRowSelection } from "./listselection";
 import { ListTable } from "./listtable";
 import { columns, type Row, render, testRows } from "./listtable.testkit";
@@ -521,7 +522,7 @@ function DrawerWithTicks({ children }: Readonly<{ children?: ReactNode }>) {
       labelledBy="drawer-title"
       intent="drawer-reading"
     >
-      <h2 id="drawer-title">Drawer</h2>
+      <Heading size="large" id="drawer-title">Drawer</Heading>
       {ticked && <SelectionBar barRef={bar}>2 chosen</SelectionBar>}
       {children}
     </Modal>
@@ -539,7 +540,7 @@ describe("Escape with ticks in a drawer", () => {
         labelledBy="table-title"
         intent="drawer-reading"
       >
-        <h2 id="table-title">Drawer</h2>
+        <Heading size="large" id="table-title">Drawer</Heading>
         <PagedList total={3} perRead={3} />
       </Modal>,
     );

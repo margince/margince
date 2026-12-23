@@ -22,6 +22,7 @@ import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Modal } from "../../design-system/atoms";
+import { Heading } from "../../design-system/heading";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -118,7 +119,7 @@ function WorklistDrawer() {
       labelledBy="queue-title"
       intent="drawer-reading"
     >
-      <h2 id="queue-title">Queue</h2>
+      <Heading size="large" id="queue-title">Queue</Heading>
       <WorklistScreen embedded />
     </Modal>
   );
@@ -459,7 +460,12 @@ describe("leaving selection mode", () => {
     renderUnderAToastRegion(<WorklistDrawer />);
     const user = await startSelecting();
     await user.click(tickBox("Send the retrofit quote"));
-    const [menu] = screen.getAllByRole("button", { name: /^More actions/ });
+    const menu = screen.getByRole("button", {
+      name: en["worklist.rowMenu"].replace(
+        "{title}",
+        "Send the retrofit quote",
+      ),
+    });
     await user.click(menu);
     expect(menu.getAttribute("aria-expanded")).toBe("true");
 
