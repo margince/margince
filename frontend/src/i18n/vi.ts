@@ -535,8 +535,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Kết luận về giao dịch đã khớp với giao dịch.",
   "homeRepair.reason.dealSwitchedOff":
     "Chủ sở hữu đã tắt mọi thay đổi tự động cho giao dịch này.",
-  "homeRepair.reason.dealNoEvidence":
-    "Giao dịch không có thư để đánh giá.",
+  "homeRepair.reason.dealNoEvidence": "Giao dịch không có thư để đánh giá.",
   "homeRepair.reason.dealOwnerOnly":
     "Lần xem xét chỉ hiển thị thay đổi số tiền hoặc giai đoạn và để chủ sở hữu quyết định.",
   "homeRepair.reason.classificationNotAttempted":

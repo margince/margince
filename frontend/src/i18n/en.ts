@@ -508,11 +508,10 @@ export const en = {
   "homeRepair.reason.dealCorrectionsReady":
     "The deal has changes the review can write.",
   "homeRepair.reason.dealCurrent":
-    "The deal verdict already matches the deal.",
+    "The deal already matches what its mail says.",
   "homeRepair.reason.dealSwitchedOff":
     "The owner switched off every automatic change for this deal.",
-  "homeRepair.reason.dealNoEvidence":
-    "The deal has no mail to judge.",
+  "homeRepair.reason.dealNoEvidence": "The deal has no mail to judge.",
   "homeRepair.reason.dealOwnerOnly":
     "The review shows an amount or stage change and leaves it to the owner.",
   "homeRepair.reason.classificationNotAttempted":

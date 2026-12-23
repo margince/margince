@@ -548,8 +548,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zum Ändern von Nachrichtenergebnissen ist die Berechtigung zum Bearbeiten von Aktivitäten erforderlich.",
   "homeRepair.reason.dealCorrectionsReady":
     "Der Deal hat Änderungen, die die Prüfung schreiben kann.",
-  "homeRepair.reason.dealCurrent":
-    "Das Deal-Urteil passt bereits zum Deal.",
+  "homeRepair.reason.dealCurrent": "Das Deal-Urteil passt bereits zum Deal.",
   "homeRepair.reason.dealSwitchedOff":
     "Die Besitzerin oder der Besitzer hat alle automatischen Änderungen für diesen Deal abgeschaltet.",
   "homeRepair.reason.dealNoEvidence":
