@@ -46,7 +46,7 @@ If a member says no or turns it off, the app leaves it off. This does not enable
 
 The worker has one slot at the start of the reader's local day. A start in working hours takes the first of up to 8 slots at least an hour apart. A failed job consumes its slot. If the facts change while the model works, the worker checks the answer against the new facts once. The worker checks the last 24 hours of attempts before it reads mail and deals. It checks again under lock in case a refresh took the slot.
 
-If the answer no longer fits and Home has no safe advice, the worker can retry after ten minutes. It has one extra slot per 24 hours for this case. If no slot is free, readable advice stays. If a check on hidden advice fails, that worker waits until the next hour. A change in access, a new review or a free slot ends the wait. New work can arrive while Home shows the last review with its original time.
+If the answer no longer fits and Home has no safe advice, the worker can retry after ten minutes. It has one extra slot per 24 hours for this case. If no slot is free, readable advice stays. If a check on hidden advice fails, that worker waits until the next hour. A change in access, a new review or a free slot ends the wait. Home can show new work beside the last review and its original time.
 
 The audit keeps the order of actions and why an action left the last review. It uses row numbers and leaves out names and message text. The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. If advice names a colleague the task does not name, Home uses the task title. A task without a safe title stays in the Worklist.
 
