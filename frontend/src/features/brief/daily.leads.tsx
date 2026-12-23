@@ -115,7 +115,12 @@ function LeadCardWords({
 function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
   const t = useT();
   const tone = leadAssessment(row, t)?.tone;
-  const score = useHomeLeadScore(row, isLeadNotice(row));
+  // A card that is no button itself gives the score a stop of its own.
+  const score = useHomeLeadScore(
+    row,
+    isLeadNotice(row),
+    row.unassigned ? "panel" : "card",
+  );
   return (
     <li>
       {row.unassigned ? (

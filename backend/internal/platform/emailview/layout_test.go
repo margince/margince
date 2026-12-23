@@ -144,7 +144,7 @@ func TestASecondChoiceStandsBesideTheMessagesButton(t *testing.T) {
 	body.Action("Open lead", "https://example.test/#lead")
 	body.SecondaryAction("Assign to a colleague", "https://example.test/#assign")
 	main, _ := renderBlocks(body.Blocks, "")
-	row := regexp.MustCompile(`(?s)display:inline-block[^>]*>.*c-textOnAccentControl"[^>]*>Open lead<.*display:inline-block[^>]*>.*>Assign to a colleague<`)
+	row := regexp.MustCompile(`<div><div style="display:inline-block[^>]*><table.*c-textOnAccentControl"[^>]*>Open lead</a></td></tr></table></div><div style="display:inline-block[^>]*><table.*>Assign to a colleague</a></td></tr></table></div></div>`)
 	if !row.MatchString(main) {
 		t.Fatalf("the two choices do not share one row, the first of them filled:\n%s", main)
 	}

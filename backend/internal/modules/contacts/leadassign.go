@@ -133,11 +133,18 @@ func assignOutcomeOf(id ids.LeadID, lead crmcontracts.Lead, err error) (AssignLe
 		return AssignLeadOutcome{LeadID: id, Outcome: crmcontracts.AssignLeadOutcomeKindConflict}, true
 	case errors.Is(err, apperrors.ErrNotFound):
 		return AssignLeadOutcome{LeadID: id, Outcome: crmcontracts.AssignLeadOutcomeKindNotFound}, true
-	case errors.Is(err, apperrors.ErrPermissionDenied):
+	case errors.Is(err, apperrors.ErrPermissionDenied), refusesAssignee(err):
 		return AssignLeadOutcome{LeadID: id, Outcome: crmcontracts.AssignLeadOutcomeKindForbidden}, true
 	default:
 		return AssignLeadOutcome{}, false
 	}
+}
+
+// refusesAssignee says the owner named may not have this one lead, such as an
+// unowned lead for a colleague whose role hides leads.
+func refusesAssignee(err error) bool {
+	_, refused := errors.AsType[*auth.AssigneeNotAllowedError](err)
+	return refused
 }
 
 // ensureLeadUpdateAuthority is the write gate in front of a lead update, and

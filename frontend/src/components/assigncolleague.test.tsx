@@ -26,6 +26,7 @@ import { AssignButton, useAssignOnPage } from "./assigncolleague";
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   window.location.hash = "";
 });
 
@@ -141,6 +142,64 @@ it("still says a colleague was first when the record can no longer be read", asy
   expect(
     await screen.findByText(englishCopy["record.assign.taken"]),
   ).toBeVisible();
+});
+
+// Somebody edited the lead meanwhile, and nobody took it. The same list picks
+// again, at the version the lead has now.
+it("picks again from the same list after the lead was only edited", async () => {
+  let version = 3;
+  stub({
+    "GET /leads/l-1": () => jsonResponse({ id: "l-1", version }),
+    "PATCH /leads/l-1": async () => {
+      // As over a network, the list is shown pending before the answer.
+      await new Promise((answer) => setTimeout(answer, 20));
+      if (version === 4) return jsonResponse({ id: "l-1", version: 5 });
+      version = 4;
+      return jsonResponse(
+        { title: "Conflict", status: 409, code: "version_skew" },
+        409,
+      );
+    },
+  });
+  const versions: (string | null)[] = [];
+  const answers = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    if (request.method === "PATCH")
+      versions.push(request.headers.get("If-Match"));
+    return answers(request);
+  });
+  const user = userEvent.setup();
+  show();
+  await user.click(await screen.findByRole("button", { name: PICK }));
+  await user.click(await screen.findByRole("option", { name: "Rita Reader" }));
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.queryByText(englishCopy["record.assign.taken"])).toBeNull();
+  await user.click(screen.getByRole("option", { name: "Rita Reader" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(versions).toEqual(["3", "4"]);
+});
+
+it("blames no colleague when the lead cannot be read after a failed pick", async () => {
+  let down = false;
+  stub({
+    "GET /leads/l-1": () =>
+      down
+        ? jsonResponse({ title: "Unavailable", status: 503 }, 503)
+        : jsonResponse({ id: "l-1", version: 3 }),
+    "PATCH /leads/l-1": () => {
+      down = true;
+      return jsonResponse({ title: "Unavailable", status: 503 }, 503);
+    },
+  });
+  const user = userEvent.setup();
+  show();
+  await user.click(await screen.findByRole("button", { name: PICK }));
+  await user.click(await screen.findByRole("option", { name: "Rita Reader" }));
+  expect(
+    await screen.findByText(englishCopy["record.assign.unread"]),
+  ).toBeVisible();
+  expect(screen.queryByText(englishCopy["record.assign.taken"])).toBeNull();
 });
 
 it("can be tried again after a read that failed", async () => {

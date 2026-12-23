@@ -21189,7 +21189,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webForms.field.claimTeam": "{team}, verteilt die Leads",
   "webForms.field.claimTeamKept": "Gespeichertes Team (nicht in der Liste)",
   "webForms.field.claimTeamHint":
-    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads bearbeiten dürfen. Das Team behält ihn oder weist ihn einem Teammitglied zu.",
+    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads bearbeiten und Aktivitäten lesen dürfen. Das Team behält ihn oder weist ihn einem Teammitglied zu.",
   "webForms.row.claimTeam": "verteilt die Leads",
   "webForms.field.ownerNone": "Nicht zugewiesen",
   "webForms.field.ownerGone":

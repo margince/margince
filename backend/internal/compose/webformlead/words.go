@@ -29,8 +29,8 @@ type websitePost struct {
 	// assignedBy names the colleague who gave the record to its owner. Empty
 	// when the owner had it as the post landed.
 	assignedBy string
-	// assignedAt is when they gave it.
-	assignedAt time.Time
+	// changedAt is when the record got the owner it has, or lost its last one.
+	changedAt time.Time
 	// reoffered says the team had the record before, and somebody gave it back.
 	reoffered bool
 }

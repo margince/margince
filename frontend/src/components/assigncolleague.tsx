@@ -18,6 +18,7 @@ import {
 import { useCanWrite } from "../lib/capability";
 import { ACTION_PARAM, ASSIGN_ACTION } from "../lib/leads.address";
 import { useMemberName } from "../lib/membernames";
+import { accessRefused, isGone } from "../lib/problem";
 import { invalidateRecord } from "../lib/recordwritekeys";
 import { useMe } from "../lib/session";
 import { useAddressWriters, useUrlParams } from "../lib/urlstate";
@@ -114,16 +115,23 @@ function AssignList({
       onClose={onClose}
       heading={t("record.assign.action")}
       record={record.data}
-      assign={async (ownerId, opened) => {
+      assign={async (ownerId) => {
+        // The record as it was last read, which after a refusal is newer than
+        // the one the list opened on.
+        const seen = record.data;
         try {
-          await assignRecord(type, { ...record.data, ...opened }, ownerId, me);
+          await assignRecord(type, seen, ownerId, me);
         } catch (error) {
           const now = await record.refetch();
           await invalidateRecord(queryClient, type, id);
           const holder = now.data?.owner_id ?? undefined;
           // A reader who may see only their own records loses sight of this one
-          // the moment a colleague has it.
-          setLost(now.isError || (holder !== undefined && holder !== owner));
+          // the moment a colleague has it. Any other failed read proves nothing.
+          setLost(
+            now.isError
+              ? isGone(now.error) || accessRefused(now.error)
+              : holder !== undefined && holder !== owner,
+          );
           throw error;
         }
       }}

@@ -74,11 +74,11 @@ Also called: assign website leads, lead owner, route form leads, handle question
 ### Can a few colleagues hand out new website leads?
 Yes. Put them on a team, edit the form and pick that team under **Owner of new leads**, such as **Front desk, hands out the leads**. Your teams are listed there above the colleagues.
 
-A new lead then arrives with no owner. Every active member of the team who may edit leads gets a notice under **New website leads**, by email unless they choose another way. It holds what the form sent: name, email, company, phone and message.
+A new lead then arrives with no owner. Every active member of the team gets a notice under **New website leads**, by email unless they choose another way. Their role must let them edit leads and read activities. It holds what the form sent: name, email, company, phone and message. A long message is cut in the notice under the bell; the lead has all of it.
 
 The mail and the notice under the bell offer two choices. **Open lead** shows the lead. **Assign to a colleague** opens the list of colleagues on its page. A link in the mail assigns nothing by itself.
 
-The lead also shows on each member's **Home** and in their **Worklist** right away, with the same two choices. On the lead, **Keep it myself** makes it yours. A contact with no owner has the same button.
+The lead also shows on each member's **Home** and in their **Worklist** right away, with the same two choices. On the lead, **Keep it myself** makes it yours. The page of a contact with no owner has the same button, unless your role may change such a contact without it. Then set its owner as on any other contact.
 
 The colleague who gets the lead is told at once, by the same kind of notice. The others see who has it: their notice changes to "{name} has this lead now", and the lead leaves their **Home** and **Worklist**. If two of you assign it at the same moment, the first one counts, and the second is told who has it.
 

@@ -6,7 +6,9 @@ package systemtext
 import "github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 
 var formDefinitions = map[string]Definition{
-	// Lines written before a notice listed each field keep owner_body.
+	// Lines written before a notice listed each field keep owner_body, and offers
+	// written before a team handed leads out keep claim_subject.
+	"form.claim_subject":  {Words: langcopy.Phrase{En: "Website lead to claim: %s", De: "Website-Lead zum Übernehmen: %s", Vi: "Lead từ trang web chờ người nhận: %s"}, Arguments: []string{argumentText}},
 	"form.owner_subject":  {Words: langcopy.Phrase{En: "New website lead: %s", De: "Neue Website-Anfrage: %s", Vi: "Khách hàng mới từ trang web: %s"}, Arguments: []string{argumentText}},
 	"form.owner_body":     {Words: langcopy.Phrase{En: "Name: %s · Company: %s · Email: %s", De: "Name: %s · Unternehmen: %s · E-Mail: %s", Vi: "Tên: %s · Công ty: %s · Email: %s"}, Arguments: []string{argumentText, argumentText, argumentText}},
 	"form.lead_arrived":   {Words: langcopy.Phrase{En: "New lead: %s via %s", De: "Neuer Lead: %s über %s", Vi: "Lead mới: %s qua %s"}, Arguments: []string{argumentText, argumentText}},

@@ -66473,8 +66473,9 @@ type NotificationDelivery string
 // whether they have already answered it.
 type NotificationItem struct {
 	// Assignable True on a website lead the reader may still give to a colleague: nobody owns it, or
-	// it was given to them and they have not read this yet. Absent on every other notice.
-	// It says nothing about `read_at`, so a lead somebody only looked at keeps it.
+	// it was given to them and this notice is still unread. Absent on every other notice.
+	// Reading the notice takes it off a lead the reader owns. It stays on a lead nobody
+	// owns, whatever `read_at` says.
 	Assignable *bool `json:"assignable,omitempty"`
 
 	// Body The notice's own words beneath the headline. Absent when it had none.

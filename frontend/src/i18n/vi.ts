@@ -20602,7 +20602,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webForms.field.claimTeam": "{team}, phân chia lead",
   "webForms.field.claimTeamKept": "Nhóm đã lưu (không có trong danh sách)",
   "webForms.field.claimTeamHint":
-    "Mọi thành viên được phép sửa lead trong nhóm này đều được báo về mỗi lead mới. Họ giữ lead hoặc giao cho đồng nghiệp.",
+    "Mọi thành viên được phép sửa lead và xem hoạt động trong nhóm này đều được báo về mỗi lead mới. Họ giữ lead hoặc giao cho đồng nghiệp.",
   "webForms.row.claimTeam": "phân chia lead",
   "webForms.field.ownerNone": "Chưa giao",
   "webForms.field.ownerGone": "{name} (đã nghỉ, lead mới sẽ chưa được giao)",

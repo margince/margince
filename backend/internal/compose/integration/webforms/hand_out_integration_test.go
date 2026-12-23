@@ -126,6 +126,7 @@ func TestALeadGivenBackIsOfferedToTheTeamAgain(t *testing.T) {
 		t.Fatalf("take the lead: %d", status)
 	}
 	f.deliver(t, "lead.updated", lead)
+	f.wantLines(t, "Mia read: Tom has this lead now: Vera Visitor", "Tom read: New lead: Vera Visitor via Contact us")
 	_, version, _ = f.lead(t, "vera@visitor.example")
 	if status := assign(t, f.admin, lead, version, nobody); status != http.StatusOK {
 		t.Fatalf("give the lead back: %d", status)
@@ -204,7 +205,7 @@ func TestALateAssignmentCreditsNobodyWithTheNextOwner(t *testing.T) {
 		}
 	}
 	f.handle(t, late)
-	f.wantLines(t, "Mia read: Tom has this lead now: Vera Visitor", "Tom unread: New lead: Vera Visitor via Contact us")
+	f.wantLines(t, "Mia read: Tom has this lead now: Vera Visitor", "Tom read: New lead: Vera Visitor via Contact us")
 }
 
 func TestAnAutomationsAssignmentNamesNobodyAsTheGiver(t *testing.T) {

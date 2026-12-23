@@ -174,7 +174,7 @@ func TestATeamFormTellsEveryMemberAndTheFirstClaimWins(t *testing.T) {
 	}
 
 	f.deliver(t, "lead.updated", lead)
-	f.wantLines(t, "Mia read: Tom has this lead now: Vera Visitor", "Tom unread: New lead: Vera Visitor via Contact us")
+	f.wantLines(t, "Mia read: Tom has this lead now: Vera Visitor", "Tom read: New lead: Vera Visitor via Contact us")
 }
 
 func TestAReturningVisitorReachesWhoeverClaimedTheLead(t *testing.T) {
@@ -188,7 +188,10 @@ func TestAReturningVisitorReachesWhoeverClaimedTheLead(t *testing.T) {
 	f.deliver(t, "lead.updated", lead)
 
 	f.post(t, "again@visitor.example", "Second question")
-	f.wantLines(t, "Mia unread: New lead: Vera Visitor via Contact us", "Mia unread: New lead: Vera Visitor via Contact us", "Tom read: Mia has this lead now: Vera Visitor")
+	want := []string{"Mia read: New lead: Vera Visitor via Contact us", "Mia unread: New lead: Vera Visitor via Contact us", "Tom read: Mia has this lead now: Vera Visitor"}
+	f.wantLines(t, want...)
+	f.deliver(t, "lead.updated", lead)
+	f.wantLines(t, want...)
 }
 
 func TestLeadRoutingLeavesATeamsLeadForTheTeam(t *testing.T) {

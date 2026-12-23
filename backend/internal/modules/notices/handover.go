@@ -66,17 +66,24 @@ func (s *Store) SettleTx(ctx context.Context, tx pgx.Tx, in NewNotice) (bool, er
 	return !id.IsZero(), err
 }
 
-// ReopenTx puts one announcement in front of its recipient again, unread, or
-// writes it if they never had it. A line that already says this stays as it
-// is, and false comes back. Its mail attempt is kept, as HandOverTx keeps it.
-func (s *Store) ReopenTx(ctx context.Context, tx pgx.Tx, in NewNotice) (ids.UUID, bool, error) {
-	return s.putBackTx(ctx, tx, in, "", "(retracted_at IS NOT NULL OR subject <> $3)")
+// AnswerTx is SettleTx for a line its reader has answered themselves. It counts
+// as read even when its words stay the same.
+func (s *Store) AnswerTx(ctx context.Context, tx pgx.Tx, in NewNotice) (bool, error) {
+	id, err := s.rewriteTx(ctx, tx, in, "read_at = COALESCE(n.read_at, now())", "retracted_at IS NULL AND (subject <> $3 OR read_at IS NULL)")
+	return !id.IsZero(), err
 }
 
-// TellAgainTx is ReopenTx for something that happened at since. A line its
-// recipient read or was mailed before then opens again, and a mail sent before
-// then no longer counts as this one's. So each event is told and mailed once,
-// however often it is delivered.
+// ReopenTx puts one announcement in front of its recipient again, unread, or
+// writes it if they never had it. since is when it became true again, so a line
+// read before then opens too. A line that already says this stays as it is, and
+// false comes back. Its mail attempt is kept, as HandOverTx keeps it.
+func (s *Store) ReopenTx(ctx context.Context, tx pgx.Tx, in NewNotice, since time.Time) (ids.UUID, bool, error) {
+	return s.putBackTx(ctx, tx, in, "", "(retracted_at IS NOT NULL OR subject <> $3 OR read_at < $9)", since)
+}
+
+// TellAgainTx is ReopenTx for a new event at since that is mailed too. A mail
+// sent before then no longer counts as this one's. So each event is told and
+// mailed once, however often it is delivered.
 func (s *Store) TellAgainTx(ctx context.Context, tx pgx.Tx, in NewNotice, since time.Time) (ids.UUID, bool, error) {
 	return s.putBackTx(ctx, tx, in, `,
 		email_error = CASE WHEN n.email_attempted_at < $9 THEN NULL ELSE n.email_error END,

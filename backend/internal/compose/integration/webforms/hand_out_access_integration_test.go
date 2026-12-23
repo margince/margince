@@ -81,6 +81,37 @@ func TestEveryOrderOfEventsEndsInTheSameLines(t *testing.T) {
 	}
 }
 
+// Mia hands the lead to Rita while Tom keeps it, both from the same page state.
+func TestOneLeadHandedOutTwiceAtOnceEndsWithOneOwner(t *testing.T) {
+	t.Parallel()
+	f := setupClaimTeam(t)
+	_, rita := f.rita(t)
+	f.post(t, "vera@visitor.example", "Please call me")
+	lead, version, _ := f.lead(t, "vera@visitor.example")
+	start, answered := make(chan struct{}), make(chan [2]int)
+	go func() { <-start; answered <- [2]int{0, assign(t, f.mia, lead, version, rita)} }()
+	go func() { <-start; answered <- [2]int{1, claim(t, f.tom, lead, version)} }()
+	close(start)
+	var statuses [2]int
+	for range statuses {
+		answer := <-answered
+		statuses[answer[0]] = answer[1]
+	}
+
+	want, lines := rita, []string{"Mia read: Rita has this lead now: Vera Visitor", "Rita unread: Mia assigned you a lead: Vera Visitor", "Tom read: Rita has this lead now: Vera Visitor"}
+	if statuses[1] == http.StatusOK {
+		want, lines = f.tID, []string{"Mia read: Tom has this lead now: Vera Visitor", "Tom read: New lead: Vera Visitor via Contact us"}
+	}
+	if (statuses[0] == http.StatusOK) == (statuses[1] == http.StatusOK) {
+		t.Fatalf("both at once answered %v, want one to win", statuses)
+	}
+	if _, _, owner := f.lead(t, "vera@visitor.example"); owner == nil || *owner != want {
+		t.Fatalf("owner = %v, want the one whose press was accepted", owner)
+	}
+	f.deliver(t, "lead.updated", lead)
+	f.wantLines(t, lines...)
+}
+
 func TestALateHandOverLeavesTheNextOwnersNoticeAlone(t *testing.T) {
 	t.Parallel()
 	f := setupClaimTeam(t)
@@ -190,6 +221,36 @@ func TestAnOfferTakenBackBeforeAMergeReopensOnTheSurvivor(t *testing.T) {
 		t.Fatalf("%d offers open the contact that was merged away", elsewhere)
 	}
 	f.wantLines(t, "Mia unread: New lead: Vera Visitor via Contact us", "Tom unread: New lead: Vera Visitor via Contact us")
+}
+
+// Mia gave Tom Paul's contact. Vera's newer post came along with a merge, before
+// the hand-over was told.
+func TestAPostThatAMergeBroughtAlongWasNotHandedOver(t *testing.T) {
+	t.Parallel()
+	f := setupClaimTeam(t)
+	paul, vera := f.contact(t, "Paul Private", "paul@visitor.example", nil), f.contact(t, "Vera Visitor", "vera@visitor.example", nil)
+	f.postAs(t, "Paul Private", "paul@visitor.example", "Hello")
+	f.post(t, "vera@visitor.example", "Please call me")
+	f.handOn(t, f.mia, paul, f.tID, http.StatusOK)
+	if status := f.admin.Call(t, "POST", "/v1/contacts/"+vera+"/merge", integration.AnyMap{"target_id": paul}, nil, nil); status != http.StatusOK {
+		t.Fatalf("merge: %d", status)
+	}
+	f.deliver(t, "contact.updated", paul)
+	f.wantLines(t,
+		"Mia read: Tom has this lead now: Paul Private", "Mia read: Tom has this lead now: Vera Visitor",
+		"Tom unread: New lead: Paul Private via Contact us", "Tom unread: New lead: Vera Visitor via Contact us")
+}
+
+// The notices follow the newest post, so Home and the Worklist do too.
+func TestALeadIsHandedOutByTheFormOfItsNewestPost(t *testing.T) {
+	t.Parallel()
+	f := setupClaimTeam(t)
+	f.post(t, "vera@visitor.example", "Please call me")
+	lead, _, _ := f.lead(t, "vera@visitor.example")
+	f.wantListed(t, "the team's post", lead, map[*apptest.AppEnv]bool{f.mia: true})
+	f.form = createForm(t, f.admin, integration.AnyMap{"name": "Newsletter", "sender": "browser", "allowed_origins": []string{siteOrigin}})
+	f.post(t, "vera@visitor.example", "And the newsletter")
+	f.wantListed(t, "another form's newer post", lead, map[*apptest.AppEnv]bool{f.mia: false})
 }
 
 // handOn patches a contact's owner alone, at the version it has now.

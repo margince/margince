@@ -101,7 +101,7 @@ func (w claimed) Apply(ctx context.Context, ev workflow.Event, eff workflow.Effe
 		}); err != nil || gone {
 			return err
 		}
-		told, err := w.announce.FollowOwner(bound, to, owner, to != from)
+		told, err := w.announce.FollowOwner(bound, to, owner)
 		changed += told
 		return err
 	})

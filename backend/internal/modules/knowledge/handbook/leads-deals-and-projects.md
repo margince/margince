@@ -114,9 +114,9 @@ Also called: update a lead, rename a lead, correct a prospect.
 **Referred by partner** shows once a company is a partner, to a role that may see companies and partners. On a lead that names a partner, a role that may change partners then sees **Accept for partner**; see [Partners and commission](partners.md#what-does-activated-mean). The **Leads** table then offers a **Referred by partner** column under **View** → **Columns**. A lead that no one has accepted for its partner yet says **Awaiting acceptance** there.
 
 ### How do I change a lead's owner?
-To change or set the owner of a lead in Margince, open the lead. Press **Edit** in the **People** section of its details. Search under **Search colleagues** and pick a colleague. The pick saves at once, with no **Save** button, and confirms "Assigned to {name}".
+To change or set the owner of a lead in Margince, open the lead. Press **Edit** in the **People** section of its details. Search under **Search colleagues** and pick a colleague. The pick saves at once, with no **Save** button, and confirms "Assigned to {name}". Pick **Unassigned**, first in that list, to put the lead back in the queue.
 
-To take an open lead with no owner, press **Keep it myself** at the top of its page. To hand it on, press **Assign to a colleague** beside it and pick one. Both show when your role may edit leads. If a colleague was first, the page says who has it now. **Unassigned**, first in the list, puts the lead back in the queue and confirms "Returned to the unassigned queue". The current owner is marked; picking them changes nothing.
+To take an open lead with no owner, press **Keep it myself** at the top of its page. To hand it on, press **Assign to a colleague** beside it and pick one. Both show when your role may edit leads. If a colleague was first, the page says who has it now. The current owner is marked; picking them changes nothing.
 
 For many leads, tick them on the **Leads** table and use **Choose owner** → **Assign owner**. The list starts with **Unassigned**, then you, then every colleague by name. A message says how many leads went to the new owner, or back to the queue. The new owner must be "an active colleague you may assign work to".
 Also called: assign a lead, reassign a prospect, take a lead, claim a lead.

@@ -17,36 +17,44 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// handOver is the change that gave a record the owner it has. A nil by is the
-// product's own act, whose post Tell announces.
+// handOver is the change that gave a record the owner it has, or took its last
+// one off. A nil by is the product's own act, whose post Tell announces.
 type handOver struct {
 	by ids.UUID
 	at time.Time
+	// merged says another record was merged into this one since. Its posts came
+	// along, and nobody was given those.
+	merged bool
 }
 
-// lastHandOver reads who gave a record to the owner it has now, off its
-// history. It is empty when the last change there names another owner, as after
-// an import.
-func (a *Announcer) lastHandOver(ctx context.Context, target notices.Target, owner ids.UUID) (handOver, error) {
+// lastHandOver reads the last change of a record's owner off its history. It is
+// empty when that change names another owner than the record has, as after an
+// import.
+func (a *Announcer) lastHandOver(ctx context.Context, target notices.Target, owner *ids.UUID) (handOver, error) {
 	var out handOver
 	err := a.db.Tx(ctx, func(tx pgx.Tx) error {
 		var actorType, actor string
 		var onBehalfOf *ids.UUID
-		var to *string
-		var at time.Time
+		var to *ids.UUID
+		var last handOver
 		err := tx.QueryRow(ctx, `
-			SELECT actor_type, actor_id, on_behalf_of, after->>'owner_id', occurred_at FROM audit_log
-			 WHERE entity_type = $1 AND entity_id = $2 AND after ? 'owner_id'
-			   AND after->>'owner_id' IS DISTINCT FROM before->>'owner_id'
-			 ORDER BY occurred_at DESC, id DESC LIMIT 1`, target.Type, target.ID).Scan(&actorType, &actor, &onBehalfOf, &to, &at)
+			SELECT given.actor_type, given.actor_id, given.on_behalf_of, (given.after->>'owner_id')::uuid, given.occurred_at,
+			       EXISTS (SELECT 1 FROM audit_log merged WHERE merged.entity_type = $1 AND merged.entity_id = $2
+			                  AND merged.action = 'merge' AND merged.occurred_at >= given.occurred_at)
+			  FROM audit_log given
+			 WHERE given.entity_type = $1 AND given.entity_id = $2 AND given.after ? 'owner_id'
+			   AND given.after->>'owner_id' IS DISTINCT FROM given.before->>'owner_id'
+			 ORDER BY given.occurred_at DESC, given.id DESC LIMIT 1`, target.Type, target.ID).
+			Scan(&actorType, &actor, &onBehalfOf, &to, &last.at, &last.merged)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
-			return fmt.Errorf("website lead: reading who gave the record to its owner: %w", err)
+			return fmt.Errorf("website lead: reading the last change of its owner: %w", err)
 		}
-		if to != nil && *to == owner.String() {
-			out = handOver{by: humanBehind(actorType, actor, onBehalfOf), at: at}
+		if sameSeat(to, owner) {
+			out = last
+			out.by = humanBehind(actorType, actor, onBehalfOf)
 		}
 		return nil
 	})

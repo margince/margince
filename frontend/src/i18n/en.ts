@@ -20880,7 +20880,7 @@ export const en = {
   "webForms.field.claimTeam": "{team}, hands out the leads",
   "webForms.field.claimTeamKept": "Saved team (not listed)",
   "webForms.field.claimTeamHint":
-    "Everyone on this team who may edit leads is told about each new one. They keep it or assign it to a colleague.",
+    "Everyone on this team who may edit leads and read activities is told about each new lead. They keep it or assign it to a colleague.",
   "webForms.row.claimTeam": "hands out the leads",
   "webForms.field.ownerNone": "Unassigned",
   "webForms.field.ownerGone": "{name} (left, so new leads arrive unassigned)",

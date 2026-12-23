@@ -169,7 +169,7 @@ func (a *Announcer) notify(ctx context.Context, post websitePost, recipient ids.
 func (a *Announcer) write(ctx context.Context, tx pgx.Tx, post websitePost, line notices.NewNotice) (ids.UUID, bool, error) {
 	store := notices.NewStore(a.db)
 	if post.reoffered {
-		return store.ReopenTx(ctx, tx, line)
+		return store.ReopenTx(ctx, tx, line, post.changedAt)
 	}
 	if post.assignedBy == "" {
 		return store.CreateTxNew(ctx, tx, line)
@@ -177,7 +177,7 @@ func (a *Announcer) write(ctx context.Context, tx pgx.Tx, post websitePost, line
 	if err := store.RetractWebsiteLeadOffer(ctx, tx, line.Recipient, post.source); err != nil {
 		return ids.Nil, false, err
 	}
-	return store.TellAgainTx(ctx, tx, line, post.assignedAt)
+	return store.TellAgainTx(ctx, tx, line, post.changedAt)
 }
 
 // NoticeStands keeps a queued email from a former owner, and from a team once
