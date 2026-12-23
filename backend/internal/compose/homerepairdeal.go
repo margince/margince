@@ -48,8 +48,8 @@ const (
 	reasonNotAttempted    = "classification_not_attempted"
 )
 
-// reviewedDealPlan is what a deal item would do, kept in the reviewed scope so
-// activation writes exactly what was shown and never asks the model again.
+// reviewedDealPlan is what a deal item would do. It stays in the reviewed scope,
+// so activation writes what was shown and never asks the model again.
 type reviewedDealPlan struct {
 	Seen     deals.VerdictValues `json:"seen"`
 	Changes  []dealPlanChange    `json:"changes,omitempty"`

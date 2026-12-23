@@ -59544,7 +59544,7 @@ type HomeRepairTask struct {
 	Corrections   *[]HomeRepairCorrection      `json:"corrections,omitempty"`
 	Id            openapi_types.UUID           `json:"id"`
 
-	// Plan The reviewed deal changes
+	// Plan The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`.
 	Plan     *string               `json:"plan,omitempty"`
 	Reason   string                `json:"reason"`
 	Snapshot *string               `json:"snapshot,omitempty"`

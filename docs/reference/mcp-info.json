@@ -19527,8 +19527,7 @@
                           "x-names-record": "archiveActivity"
                         },
                         "plan": {
-                          "description": "The reviewed deal changes",
-                          "kept by the review. Send it back unchanged on activation. Set only for source `deal`.": null,
+                          "description": "The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`.",
                           "maxLength": 16384,
                           "type": "string"
                         },

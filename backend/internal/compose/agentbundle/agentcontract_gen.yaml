@@ -53211,7 +53211,7 @@ components:
         after_verdict: {type: string, enum: [asks_us, informs_us]}
         after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
-        plan: {type: string, maxLength: 16384, description: The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`.: ''}
+        plan: {type: string, maxLength: 16384, description: "The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`."}
         corrections:
           type: array
           maxItems: 4
