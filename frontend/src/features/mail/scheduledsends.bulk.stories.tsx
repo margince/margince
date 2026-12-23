@@ -392,6 +392,22 @@ export const BulkPointerSaveKeepsScroll: Story = {
   },
 };
 
+export const EscapeScrollsToTheRow: Story = {
+  render: scrollable(heldWrites()),
+  play: async ({ canvasElement }) => {
+    // browser: layout, Escape after a pointer press brings the row that takes focus into view
+    await tick(canvasElement, 1);
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: en["bulk.selectAll"] }),
+    );
+    await lastDayAtTheTop(canvasElement);
+    await userEvent.keyboard("{Escape}");
+    const row = canvasElement.querySelector('li[data-send][tabindex="0"]');
+    await waitFor(() => expect(row).toHaveFocus());
+    await expect(row?.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+  },
+};
+
 const keyWrites = heldWrites();
 
 export const KeySaveScrollsToTheRow: Story = {

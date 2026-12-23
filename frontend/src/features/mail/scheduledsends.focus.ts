@@ -34,16 +34,23 @@ export function queueStop(): HTMLElement | null {
   );
 }
 
-/** Whether the last click was a pointer's. Focus handed back after one leaves
- *  the page where the reader scrolled it. */
-export function useClickedByPointer(): RefObject<boolean> {
+/** Whether the reader last acted by pointer rather than by key. Focus handed back
+ *  after a pointer press leaves the page where the reader scrolled it. */
+export function useLastActByPointer(): RefObject<boolean> {
   const byPointer = useRef(false);
   useEffect(() => {
     const clicked = (event: MouseEvent) => {
       byPointer.current = pointerPressed(event);
     };
+    const keyed = () => {
+      byPointer.current = false;
+    };
     document.addEventListener("click", clicked, true);
-    return () => document.removeEventListener("click", clicked, true);
+    document.addEventListener("keydown", keyed, true);
+    return () => {
+      document.removeEventListener("click", clicked, true);
+      document.removeEventListener("keydown", keyed, true);
+    };
   }, []);
   return byPointer;
 }
@@ -68,7 +75,7 @@ export function useFocusAfterMove(
   // A move already running at mount began on an earlier visit: not followed.
   const seen = useRef<readonly Run[] | null>(null);
   const followed = useRef(new Map<Run, FocusOptions>());
-  const byPointer = useClickedByPointer();
+  const byPointer = useLastActByPointer();
 
   useEffect(() => {
     const running: Run[] = movingIds.filter((id) => id !== undefined);

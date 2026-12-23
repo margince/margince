@@ -30,7 +30,7 @@ import {
   queueStop,
   rescheduleTriggerOf,
   rowOf,
-  useClickedByPointer,
+  useLastActByPointer,
 } from "./scheduledsends.focus";
 import { Named } from "./scheduledsends.parts";
 import { MomentPanel } from "./scheduledsends.reschedule";
@@ -253,7 +253,7 @@ export function QueueBulkBar({
 // The bar leaves with the last tick, and takes the focused control with it.
 function useFocusBackToRows(shown: boolean) {
   const wasShown = useRef(shown);
-  const byPointer = useClickedByPointer();
+  const byPointer = useLastActByPointer();
   useEffect(() => {
     const left = wasShown.current && !shown;
     wasShown.current = shown;
