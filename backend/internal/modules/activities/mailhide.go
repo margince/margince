@@ -121,6 +121,13 @@ func mailState(ctx context.Context, restore bool, arg func(any) int) (string, er
 	return `(` + content + `) AND ` + mailOwnerSQL("a", "$"+itoa(arg(actor.UserID))), nil
 }
 
+// hiddenMailAsked honours include_hidden for a signed-in human alone. An agent
+// or connector that sends it is served the ordinary list.
+func hiddenMailAsked(ctx context.Context, asked *bool) bool {
+	actor, ok := principal.Actor(ctx)
+	return asked != nil && *asked && ok && actor.Type == principal.PrincipalHuman
+}
+
 // orHiddenMail widens a list's row gate by the hidden threads the seat may
 // restore and read. Nothing else hidden joins, so the switch shows no colleague's
 // hidden mail the seat could not bring back itself.

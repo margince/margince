@@ -7,6 +7,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestMailPageNamesTheNextKeyOnlyWhenFull(t *testing.T) {
@@ -48,5 +50,19 @@ func TestListGateAddsHiddenMailOnlyWhenAsked(t *testing.T) {
 	}
 	if _, err := orHiddenMail(context.Background(), ListActivitiesInput{IncludeHidden: true}, "gate", arg); err == nil {
 		t.Error("a caller with no seat was served hidden mail")
+	}
+}
+
+func TestHiddenMailIsAskedByAHumanOnly(t *testing.T) {
+	yes, no := true, false
+	if !hiddenMailAsked(teamScopedCtx(), &yes) {
+		t.Error("a human's request was ignored")
+	}
+	if hiddenMailAsked(teamScopedCtx(), &no) || hiddenMailAsked(teamScopedCtx(), nil) {
+		t.Error("hidden mail was asked for without a request")
+	}
+	agent := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalAgent})
+	if hiddenMailAsked(agent, &yes) || hiddenMailAsked(context.Background(), &yes) {
+		t.Error("a caller that is not a human was served hidden mail")
 	}
 }
