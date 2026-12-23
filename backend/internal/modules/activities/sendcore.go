@@ -46,7 +46,7 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 		return crmcontracts.Activity{}, err
 	}
 	var sent crmcontracts.Activity
-	if err := s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
+	if err := s.txQueuedForThread(ctx, origin.anchor, func(tx pgx.Tx) error {
 		sent = crmcontracts.Activity{}
 		if err := s.replaceScheduledTx(ctx, tx, in.Replaces); err != nil {
 			return err
@@ -263,11 +263,6 @@ func withTemplateMarkup(safeHTML, body string, sign SignOff) string {
 // both paths produce byte-identical writes and DRAFT-AC-N-7's invariant — one
 // activity, one delivery, one job, or none of them — holds for both.
 func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin, p PreparedSend, stager DeliveryStager) (crmcontracts.Activity, error) {
-	// Staging takes the thread's lock without waiting and holds it to the commit.
-	// Replies sent to one thread together queue here, before any thread row.
-	if err := storekit.WaitActivityThreadTx(ctx, tx, origin.anchor.UUID); err != nil {
-		return crmcontracts.Activity{}, err
-	}
 	// A reply's anchor is re-read under a lock FIRST, because everything below
 	// derives from it: threading() does not filter archived rows, so an anchor
 	// archived since preparation would otherwise be threaded onto silently.

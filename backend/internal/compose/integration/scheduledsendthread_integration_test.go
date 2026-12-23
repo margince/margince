@@ -17,9 +17,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -45,9 +48,8 @@ func (p *preflightEnv) onTheDeal() AnyMap {
 	return AnyMap{"communication_context": "active_deal_followup", "evidence": AnyMap{"deal_id": p.dealID}}
 }
 
-// atOnce stops every request inside the send check, on the deal's row or behind
-// the request that waits there. Then it lets them all go and returns the status
-// each one answered.
+// atOnce holds every request inside the send check until all of them are in it.
+// Without that a fast one is done before the next starts, and none collides.
 func (p *preflightEnv) atOnce(t *testing.T, request func(i int) int) []int {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
@@ -142,5 +144,42 @@ func TestRepliesOfOneThreadAreSentTogether(t *testing.T) {
 
 	if got := p.stagedDeliveries(t); got != sameThreadRequests {
 		t.Errorf("%d deliveries are staged, want %d", got, sameThreadRequests)
+	}
+}
+
+// A due message holds its own row while it fires, and a cancel or a move needs
+// that row. So a fire that meets a busy thread ends its attempt, and the next
+// one sends the message.
+//
+// Mutation: drop WithoutThreadQueue from FireScheduledSend, and the fire waits
+// for the thread until its statement times out.
+func TestAFireThatMeetsABusyThreadLeavesTheMessageForTheNextAttempt(t *testing.T) {
+	t.Parallel()
+	p := setupOneThread(t)
+	id := p.scheduleClaiming(t, p.onTheDeal())
+	p.makeDue(t, id)
+
+	owner := testworkspace.FreshOwnerConn(t)
+	holder, err := owner.Begin(t.Context())
+	if err != nil {
+		t.Fatalf("opening the holder: %v", err)
+	}
+	if _, err := storekit.LockActivityThreadTx(t.Context(), holder, uuidOf(t, p.activityID)); err != nil {
+		t.Fatalf("holding the thread: %v", err)
+	}
+	err = compose.DriveScheduledSendForTest(t.Context(), p.Pool, p.workspaceID(t), id, compose.SendOrigin{PublicBaseURL: preflightBaseURL})
+	if !storekit.IsLockCycle(err) {
+		t.Errorf("firing on a busy thread → %v, want the conflict that has the job try again", err)
+	}
+	if status, _ := p.scheduledStatus(t, id); status != activities.ScheduledStatusScheduled {
+		t.Errorf("the message reads %q after the attempt, want it still scheduled", status)
+	}
+	if err := holder.Rollback(t.Context()); err != nil {
+		t.Fatalf("releasing the thread: %v", err)
+	}
+
+	p.fire(t, id)
+	if !p.sent(t, id) {
+		t.Error("the message was not sent once the thread was free")
 	}
 }

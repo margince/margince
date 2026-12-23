@@ -132,11 +132,19 @@ func threadLockKeys(keys []string) []string {
 	return slices.Compact(slices.DeleteFunc(keys, func(key string) bool { return key == "" }))
 }
 
+type noThreadQueueKey struct{}
+
+// WithoutThreadQueue is for a caller whose own transaction holds rows while it
+// asks other stores. Queuing beneath it would keep those rows from everyone.
+func WithoutThreadQueue(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noThreadQueueKey{}, true)
+}
+
 // WaitActivityThreadTx queues for the component of the activity's thread, before
-// the caller locks thread rows. The writer's own lock still settles which thread
+// the caller locks any row. The writer's own lock still settles which thread
 // it is, so an activity that is missing or moves meanwhile is no error here.
 func WaitActivityThreadTx(ctx context.Context, tx pgx.Tx, activity ids.UUID) error {
-	if activity.IsZero() {
+	if activity.IsZero() || ctx.Value(noThreadQueueKey{}) != nil {
 		return nil
 	}
 	var key string

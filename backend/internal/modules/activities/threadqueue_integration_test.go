@@ -22,7 +22,7 @@ import (
 
 // holdThread puts the anchor in a conversation another transaction holds until
 // the test ends.
-func (e *sendEnv) holdThread(t *testing.T, anchor ids.ActivityID) {
+func (e *sendEnv) holdThread(t *testing.T, anchor ids.ActivityID) pgx.Tx {
 	t.Helper()
 	ctx := context.Background()
 	var key string
@@ -42,43 +42,71 @@ func (e *sendEnv) holdThread(t *testing.T, anchor ids.ActivityID) {
 	if err := storekit.LockThreadKeysTx(ctx, holder, key); err != nil {
 		t.Fatalf("holding the thread: %v", err)
 	}
+	return holder
 }
 
-// A reply that is cancelled while it queues ends there, before any write.
+// A send that is cancelled while it queues ends there, before any write. A held
+// message that waits in the queue stays free for a cancel or a correction.
 //
-// Mutation: drop the thread wait from either writer, and the reply never waits
-// behind the thread's holder.
-func TestAReplyQueuesForItsThreadBeforeItWritesAnything(t *testing.T) {
+// Mutation: drop the thread wait from txQueuedForThread, and no send waits
+// behind the thread's holder. Claim the held row before the wait, and the
+// message's row is locked while its resume queues.
+func TestASendQueuesForItsThreadHoldingNothing(t *testing.T) {
 	t.Parallel()
-	for _, transport := range []string{"mail", "chat"} {
-		t.Run(transport, func(t *testing.T) {
+	type send func(ctx context.Context) error
+	for name, prepare := range map[string]func(*testing.T, *sendEnv, *recordingStager) (ids.ActivityID, send){
+		"mail": func(t *testing.T, e *sendEnv, stager *recordingStager) (ids.ActivityID, send) {
+			anchor := e.seedAnchor(t, "", "")
+			return anchor, func(ctx context.Context) error {
+				_, err := e.store(stubUnsubscribeLinker{}).SendEmail(ctx, FromActivity(anchor), soloSendInput("transactional"), stubConsentGate{}, stager)
+				return err
+			}
+		},
+		"chat": func(t *testing.T, e *sendEnv, _ *recordingStager) (ids.ActivityID, send) {
+			anchor := e.seedChannelAnchor(t)
+			store := e.channelStore(reaches(map[ids.UUID]string{e.linkContact(t, anchor, "Chat Buyer"): testChannelAccount}))
+			return anchor, func(ctx context.Context) error {
+				_, err := store.SendMessage(ctx, anchor, channelInput(), stubConsentGate{}, &recordingChannelStager{})
+				return err
+			}
+		},
+		"held mail": func(t *testing.T, e *sendEnv, stager *recordingStager) (ids.ActivityID, send) {
+			anchor := e.seedAnchor(t, "", "")
+			store := e.store(stubUnsubscribeLinker{})
+			intent := store.holdForReview(e.as(principal.RowScopeAll), FromActivity(anchor), soloSendInput("transactional")).id
+			return anchor, func(ctx context.Context) error {
+				_, err := store.ResumeHeldSend(ctx, intent, stubConsentGate{}, stager)
+				return err
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			e := setupSend(t)
+			stager := &recordingStager{}
+			anchor, run := prepare(t, e, stager)
+			before := e.outboundCount(t)
+			holder := e.holdThread(t, anchor)
+
 			ctx, cancel := context.WithCancel(e.as(principal.RowScopeAll))
 			defer cancel()
-			var staged int
 			var sendErr error
-			held, returned := make(chan struct{}), make(chan struct{})
+			returned := make(chan struct{})
 			go func() {
 				defer close(returned)
-				staged, sendErr = e.sendWhile(ctx, t, transport, func(anchor ids.ActivityID) {
-					e.holdThread(t, anchor)
-					close(held)
-				})
+				sendErr = run(ctx)
 			}()
-			select {
-			case <-held:
-			case <-returned:
-				t.Fatalf("the reply ended before its thread was held: %v", sendErr)
+			testdb.AwaitQueuedBehind(t, e.owner, int32(e.owner.PgConn().PID()), 1, returned, "the "+name+" send")
+			if _, err := holder.Exec(t.Context(), `SELECT 1 FROM scheduled_send FOR UPDATE NOWAIT`); err != nil {
+				t.Errorf("a waiting message is locked while its send queues: %v", err)
 			}
-			testdb.AwaitQueuedBehind(t, e.owner, int32(e.owner.PgConn().PID()), 1, returned, "the "+transport+" reply")
 			cancel()
 			<-returned
 			if !errors.Is(sendErr, context.Canceled) {
-				t.Fatalf("a reply cancelled in the queue → %v, want the cancellation", sendErr)
+				t.Fatalf("a send cancelled in the queue → %v, want the cancellation", sendErr)
 			}
-			if staged != 0 || e.outboundCount(t) != 0 {
-				t.Fatalf("a reply that never got its thread staged %d deliveries and logged %d activities, want none", staged, e.outboundCount(t))
+			if after := e.outboundCount(t); len(stager.staged) != 0 || after != before {
+				t.Fatalf("a send that never got its thread staged %d deliveries and logged %d activities", len(stager.staged), after-before)
 			}
 		})
 	}
