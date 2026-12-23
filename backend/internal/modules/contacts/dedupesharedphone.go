@@ -183,7 +183,8 @@ func keepSharedPhoneEvidence(ctx context.Context, tx pgx.Tx, pair openPair, numb
 	if err != nil || tag.RowsAffected() == 0 {
 		return err
 	}
-	_, err = storekit.Audit(ctx, tx, "update", auditEntityDedupe, pair.id, nil,
+	_, err = storekit.Audit(ctx, tx, "update", auditEntityDedupe, pair.id,
+		map[string]any{auditKeyConfidence: pair.confidence},
 		map[string]any{auditKeyReason: "shared_phone_changed", "evidence": sharedPhoneEvidence(number)})
 	return err
 }

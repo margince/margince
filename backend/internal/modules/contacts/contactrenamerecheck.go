@@ -111,7 +111,7 @@ type matcherReader func(context.Context, pgx.Tx) (*freemail.Matcher, error)
 
 func (r matcherReader) read(ctx context.Context, tx pgx.Tx) (*freemail.Matcher, error) {
 	if r == nil {
-		return nil, nil
+		return consumerMailBaseline, nil
 	}
 	return r(ctx, tx)
 }

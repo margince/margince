@@ -61,6 +61,7 @@ var auditOnlyWrites = gatekit.Waive(map[string]string{
 	"internal/modules/assurance:CloseRetiredReviewTx":           "a data task closing the findings of a retired review type. No assurance_exception.* verb exists, as for BundleExceptionTx; the night's own clearing of findings emits nothing either, and the task each review was delivered as completes through the activities writer, which emits its own event",
 	"internal/modules/contacts:RecordSubjectWroteTx":            "source evidence is recorded with its privacy notice decision, like RelabelHeldMailTx; the closed event catalog has no acquisition-evidence event, and contact.updated would claim a change to contact fields that did not happen",
 	"internal/modules/contacts:refreshContactPhoneEvidence":     "refreshing a duplicate question's evidence is review-flow state, like filing and reopening it. The closed event catalog defines no dedupe type, and no subscriber acts on a proposed match. Its audit records the replacement score and reason",
+	"internal/modules/contacts:keepSharedPhoneEvidence": "pointing a duplicate question's evidence at another shared number is review-flow state, like refreshContactPhoneEvidence. The closed event catalog defines no dedupe type, and no subscriber acts on a proposed match. Its audit records the reason",
 	"internal/modules/chatlinks:reviewUnresolvedMessengerTx":    messengerMetadataAuditOnly,
 	"internal/modules/chatlinks:applySyncOptionsTx":             chatLinksAuditOnly,
 	"internal/modules/chatlinks:stageRootTx":                    chatLinksAuditOnly,

@@ -92,6 +92,7 @@ var unguardedByIDUpdates = gatekit.Waive(map[string]string{
 	"internal/modules/consent:assessNoticeSourceTx":         "lockNoticeCase holds this privacy_notice_case FOR UPDATE before the assessment reads or writes it",
 	"internal/modules/consent:ReviewUnverifiedNoticeTx":     "lockNoticeCase holds this privacy_notice_case FOR UPDATE before the source decision is read or changed",
 	"internal/modules/contacts:refreshContactPhoneEvidence": "recheckBatch holds every candidate from lockOpenPairs FOR UPDATE OF d through the evidence refresh in the same transaction",
+	"internal/modules/contacts:keepSharedPhoneEvidence": "recheckBatch holds every candidate from lockOpenPairs FOR UPDATE OF d through the evidence change in the same transaction",
 	"internal/modules/identity:applyMemberRetirement":       "retireMemberTx locks the source with readRetirementMember and both members through retirementPreviewTx before applying the confirmed preview",
 	"internal/modules/identity:recordMemberSurvivor":        "retirementPreviewTx locks the survivor with readRetirementTarget before retireMemberTx reaches this merge receipt",
 	"internal/modules/identity:recordTeamChange":            "the app_user touch runs only for setTeamMemberTx, under lockAuthorization; it writes only updated_at and no domain before-image",

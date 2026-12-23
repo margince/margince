@@ -35,9 +35,8 @@ func heldBy(holders []phoneHolder, id ids.UUID) bool {
 	return false
 }
 
-// previewLineStands reports whether the matched contact's holding of a number
-// still pairs it with the new contact: it holds the number, and the number is
-// no company line once the new contact joins it.
+// previewLineStands reports whether the matched contact still pairs with the new one.
+// It must hold the number. The number must be no company line once the new contact joins.
 func previewLineStands(holders []phoneHolder, newID ids.UUID, emails []string, matched ids.UUID, consumerMail *freemail.Matcher) bool {
 	return heldBy(holders, matched) && !isCompanyLine(withNewHolder(holders, newID, emails), newID, matched, consumerMail)
 }
