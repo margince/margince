@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -281,8 +280,8 @@ func (p dealVerdictPass) previewDeal(
 	return ref(dealOutcome{Decisions: decisions}), false, err
 }
 
-// dealAskReason turns a failed model call into the deal's own reason, or hard
-// when the failure is not the models' to own and must reach the caller.
+// dealAskReason turns a failed model call into the deal's own reason. A failure
+// the models do not own comes back as hard, so it reaches the caller.
 func dealAskReason(ctx context.Context, err error) (reason string, stop bool, hard error) {
 	switch {
 	case err == nil:
@@ -349,124 +348,6 @@ func readDealReviewFactsTx(ctx context.Context, tx pgx.Tx, id ids.UUID, read dea
 		return facts, fmt.Errorf("compose: reading what protects a deal's fields: %w", err)
 	}
 	return facts, nil
-}
-
-// checkOwnedOpenDealTx returns the deal's checksum once it is the person's, open, unheld and unchanged since the review.
-func checkOwnedOpenDealTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef, person ids.UUID) (string, error) {
-	var owner *ids.UUID
-	var status, checksum string
-	var hold bool
-	err := tx.QueryRow(ctx, `SELECT d.owner_id, d.status, d.legal_hold, `+dealVerdictChecksumSQL()+` FROM deal d WHERE d.id = $1 AND d.archived_at IS NULL`, expected.ID).
-		Scan(&owner, &status, &hold, &checksum)
-	switch {
-	case err != nil:
-		return "", apperrors.ErrNotFound
-	case owner == nil || *owner != person:
-		return "", apperrors.ErrPermissionDenied
-	case deals.DealStatus(status) != deals.DealOpen || hold || checksum != expected.Snapshot:
-		return "", apperrors.ErrConflict
-	}
-	return checksum, nil
-}
-
-func validateHomeRepairDealTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef) error {
-	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
-		return err
-	}
-	person, err := actingPerson(ctx)
-	if err != nil {
-		return err
-	}
-	checksum, err := checkOwnedOpenDealTx(ctx, tx, expected, person)
-	if err != nil {
-		return err
-	}
-	var plan reviewedDealPlan
-	if expected.Plan != "" {
-		if err := json.Unmarshal([]byte(expected.Plan), &plan); err != nil {
-			return apperrors.ErrInvalidArgument
-		}
-	}
-	facts, err := readDealReviewFactsTx(ctx, tx, expected.ID, dealVerdictRead{checksum: checksum, state: dealverdict.State{Seen: plan.Seen}})
-	if err != nil {
-		return err
-	}
-	if facts.Version != expected.Version {
-		return apperrors.ErrConflict
-	}
-	for _, change := range plan.Changes {
-		if facts.protects(change.Correction) {
-			return apperrors.ErrConflict
-		}
-	}
-	return nil
-}
-
-// actingPerson is the person the acting principal is: a user, or the user an agent acts for.
-func actingPerson(ctx context.Context) (ids.UUID, error) {
-	actor, ok := principal.Actor(ctx)
-	if !ok || !actor.HumanOrItsAgent() {
-		return ids.Nil, apperrors.ErrPermissionDenied
-	}
-	if actor.Type == principal.PrincipalAgent && !actor.OnBehalfOf.IsZero() {
-		return actor.OnBehalfOf, nil
-	}
-	return actor.UserID, nil
-}
-
-func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, expected homeRepairTaskRef, activation datatask.Activation, runID ids.UUID) (bool, error) {
-	skip := func(reason string) (bool, error) {
-		return false, recordHomeRepairSkip(ctx, tx, expected, reason, activation.RuleVersion, runID)
-	}
-	if err := validateHomeRepairDealTx(ctx, tx, expected); replySkippable(err) {
-		return skip(classificationSkipReason(err))
-	} else if err != nil {
-		return false, err
-	}
-	if expected.Action != repairCorrectDeal {
-		return skip(expected.Reason)
-	}
-	var plan reviewedDealPlan
-	if err := json.Unmarshal([]byte(expected.Plan), &plan); err != nil {
-		return false, apperrors.ErrInvalidArgument
-	}
-	changes := make([]deals.VerdictChange, 0, len(plan.Changes))
-	for _, planned := range plan.Changes {
-		change, err := planned.verdictChange()
-		if err != nil {
-			return false, err
-		}
-		changes = append(changes, change)
-	}
-	person, err := actingPerson(ctx)
-	if err != nil {
-		return false, err
-	}
-	if len(changes) == 0 {
-		return skip(expected.Reason)
-	}
-	pass := newDealVerdictPass(pool, nil, nil)
-	switched, err := ownerVerdictSwitches(ctx, tx, person)
-	if err != nil {
-		return false, err
-	}
-	read := dealVerdictRead{checksum: expected.Snapshot, state: dealverdict.State{Seen: plan.Seen, SwitchedOn: switched}}
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM offer o WHERE o.deal_id = $1 AND o.archived_at IS NULL AND o.accepted_at IS NOT NULL`, expected.ID).Scan(&read.acceptedOffers); err != nil {
-		return false, err
-	}
-	outcomes, _, err := pass.applyAsOwner(ctx, verdictCandidate{deal: expected.ID, owner: person, switched: switched}, read, changes)
-	if replySkippable(err) {
-		return skip(classificationSkipReason(err))
-	}
-	if err != nil {
-		return false, err
-	}
-	for _, outcome := range outcomes {
-		if outcome == deals.VerdictApplied {
-			return true, nil
-		}
-	}
-	return skip("deal_" + outcomes[0])
 }
 
 func (h dataTaskHandlers) previewDeals(ctx context.Context, after ids.UUID, scope activities.OwedReviewScope, limit int) (datatask.ReviewRequest, error) {

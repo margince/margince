@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/compose/homerepairdeal.go backend/internal/compose/aiconfiguration.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/compose/homerepairreply.go backend/internal/modules/activities/owedreview.go backend/internal/modules/activities/replyreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
+<!-- describes: backend/internal/compose/homerepairdeal.go backend/internal/compose/homerepairdealapply.go backend/internal/compose/aiconfiguration.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/compose/homerepairreply.go backend/internal/modules/activities/owedreview.go backend/internal/modules/activities/replyreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
 # Should a new mail classifier change old decisions?
 
 Leave existing decisions alone. A reviewed proposal for a narrow class of machine mistakes could
