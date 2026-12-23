@@ -378,8 +378,8 @@ dependency builds under them are shared:
 
 | Kind | Written by | Read by |
 |---|---|---|
-| `plain` | `cache-warm.yml` job `plain`, its `runner` part | `live-boot`, and the [CI image](ci-image.md) jobs when they run on the runner |
-| `plain-in-image` | `cache-warm.yml` job `plain`, its `image` part | `deterministic-gates` |
+| `plain` | `cache-warm.yml` job `plain` on the runner, only when the CI image cannot be pulled | the [CI image](ci-image.md) jobs when they fall back to the runner. `live-boot`, `main-health` and the scheduled jobs gate no pull request and compile from cold |
+| `plain-in-image` | `cache-warm.yml` job `plain`, in the image | `deterministic-gates` |
 | `lint`, `lint-in-image` | `lint-cache.yml`, after each push to `main`: it compiles, and runs no test | `backend-lint` |
 | `integration` | `cache-warm.yml` job `integration`, on `main` only | `integration build` |
 
