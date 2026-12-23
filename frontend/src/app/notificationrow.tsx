@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
 import { AppLink } from "../design-system/applink";
-import { faceClass } from "../design-system/button";
 import { ClampedText } from "../design-system/focuscard";
 import { IconAction } from "../design-system/iconaction";
 import { ProvenanceTag } from "../design-system/provenance";
@@ -201,18 +200,10 @@ function HandOutChoices({
   };
   return (
     <span className="notifrow-choices">
-      <AppLink
-        className={`btn ${faceClass("primary")}`}
-        href={open.href}
-        onClick={follow}
-      >
+      <AppLink className="btn btn-primary" href={open.href} onClick={follow}>
         {t(open.label)}
       </AppLink>
-      <AppLink
-        className={`btn ${faceClass("ghost")}`}
-        href={assign}
-        onClick={follow}
-      >
+      <AppLink className="btn btn-ghost" href={assign} onClick={follow}>
         {t("record.assign.action")}
       </AppLink>
     </span>

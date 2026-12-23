@@ -4,7 +4,6 @@
 import { AssignButton } from "../../components/assigncolleague";
 import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
-import { faceClass } from "../../design-system/button";
 import { useT } from "../../i18n";
 import type { WorklistItem } from "./worklist.queries";
 
@@ -30,7 +29,7 @@ export function LeadAnswer({
   return (
     <>
       {href && (
-        <AppLink className={`btn ${faceClass("primary")}`} href={href}>
+        <AppLink className="btn btn-primary" href={href}>
           {t("notifications.action.openLead")}
         </AppLink>
       )}

@@ -67,6 +67,7 @@ export const Default: Story = {};
 /** The colleagues who may have the lead. */
 export const Open: Story = {
   play: async ({ canvasElement }) => {
+    // state: the colleagues show only after the button is pressed.
     await press(canvasElement);
     await screen.findByRole("option", { name: "Rita Reader" });
   },
@@ -77,6 +78,7 @@ export const OpenDark: Story = { ...Open, globals: { theme: "dark" } };
 export const Taken: Story = {
   args: { taken: true },
   play: async ({ canvasElement }) => {
+    // state: the toast shows only after a press that came too late.
     await press(canvasElement);
     await screen.findByText("Rita Reader has it now");
   },
