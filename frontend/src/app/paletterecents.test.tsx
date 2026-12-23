@@ -185,8 +185,10 @@ it.each([403, 404])("prunes a definitive %s refusal", async (status) => {
 it.each([403, 404])("keeps a record a proxy's empty %s hid", async (status) => {
   writeRecents(me.user.id, [record, query]);
   mount(() => new Response(null, { status }));
-  await screen.findByText("Acme");
-  await waitFor(() => expect(screen.queryByText(record.label)).toBeNull());
+  const checking = () => screen.queryByText("Loading…");
+  expect(checking()).not.toBeNull();
+  await waitFor(() => expect(checking()).toBeNull());
+  expect(screen.queryByText(record.label)).toBeNull();
   expect(readRecents(me.user.id).entries).toEqual([record, query]);
 });
 it("prunes archived records while keeping a transiently failed read for another opening", async () => {

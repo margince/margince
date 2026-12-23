@@ -266,9 +266,9 @@ describe("a failure that carried no body", () => {
 
   // As a proxy sends one, with a length, and as a stream that ends at once.
   it.each([
-    ["no body", 404, null, undefined],
+    ["no body", 500, null, undefined],
     ["a length of zero", 502, null, { "Content-Length": "0" }],
-    ["an empty stream", 500, "", undefined],
+    ["an empty stream", 503, "", undefined],
   ])(
     "reaches a caller that checks only `error`, with %s",
     async (_, status, body, headers) => {
@@ -280,6 +280,15 @@ describe("a failure that carried no body", () => {
       expect(error).toEqual({ type: "about:blank", status });
     },
   );
+
+  it("states no status for a refusal, which a proxy alone would send empty", async () => {
+    answers(() => new Response(null, { status: 404 }));
+
+    const { error, response } = await revoke();
+
+    expect(response.status).toBe(404);
+    expect(error).toEqual({ type: "about:blank" });
+  });
 
   it("keeps the headers, and the reference among them", async () => {
     answers(
@@ -293,7 +302,7 @@ describe("a failure that carried no body", () => {
     const { error, response } = await revoke();
 
     expect(response.headers.get("Retry-After")).toBe("30");
-    expect(error).toMatchObject({ status: 429, request_id: "req-7" });
+    expect(error).toMatchObject({ request_id: "req-7" });
   });
 
   it("leaves a proxy's own page as it came", async () => {

@@ -8,7 +8,7 @@ import {
   recentIdentity,
   writeRecents,
 } from "../lib/paletterecents.storage";
-import { answeredByServer, problemStatus } from "../lib/problem";
+import { problemCodeOf, problemStatus } from "../lib/problem";
 import {
   readStored,
   removeStored,
@@ -46,11 +46,12 @@ async function serializeRemember(seat: string, write: () => Promise<void>) {
 }
 
 const EMPTY: RecentState = { entries: [], hasStored: false, pending: false };
-// Only the server's own refusal: a proxy's says nothing about the record, and a
-// dropped entry does not come back.
 function definitive(error: unknown) {
-  const status = problemStatus(error);
-  return answeredByServer(error) && (status === 403 || status === 404);
+  return (
+    problemCodeOf(error) === "permission_denied" ||
+    problemStatus(error) === 403 ||
+    problemStatus(error) === 404
+  );
 }
 async function validate(
   entry: RecentEntry,

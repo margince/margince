@@ -3,7 +3,7 @@
 
 import type { components } from "../api/schema";
 import type { MessengerUris } from "../format/contacturi";
-import { problemCodeOf } from "./problem";
+import { problemStatus } from "./problem";
 import { useInstallationSettings } from "./uploadlimit";
 
 type InstallationSettings = components["schemas"]["InstallationSettings"];
@@ -59,7 +59,6 @@ export function useCallMessengers(): readonly Messenger[] {
     return MESSENGERS.filter((messenger) => messengerOn(data, messenger));
   }
   // A role refused this read still gets the installation default, which is on.
-  // Any other failure, a proxy's 403 included, shows none, or a link an admin
-  // turned off would return.
-  return problemCodeOf(error) === "permission_denied" ? MESSENGERS : [];
+  // Any other failure shows none, or a link an admin turned off would return.
+  return problemStatus(error) === 403 ? MESSENGERS : [];
 }

@@ -14,6 +14,7 @@ import {
 import {
   type FieldProblem,
   isRecord,
+  meansSomethingFromProxy,
   problemCode,
   problemDetails,
   problemFieldErrors,
@@ -153,11 +154,6 @@ export function throwProblem(
   t?: (key: MessageKey) => string,
 ): never {
   throw new ProblemError(problem, t);
-}
-
-/** Whether the server itself answered this failure, and not a proxy before it. */
-export function answeredByServer(error: unknown): boolean {
-  return error instanceof ProblemError && saysWhy(error.problem);
 }
 
 // throwProblem for a surface with a sentence of its own, already in the reader's
@@ -475,23 +471,21 @@ export function accessRefused(err: unknown): boolean {
   return status === 401 || status === 403;
 }
 
-// The HTTP status of a thrown problem: the one its body states, else the one
-// the response came with. 0 when nothing answered, as on a dropped connection.
+// The HTTP status of a thrown problem, or 0 when the server gave none. The
+// response's own status stands in only where a proxy's answer means something.
 export function problemStatus(err: unknown): number {
   if (!(err instanceof ProblemError)) return 0;
   const stated = isRecord(err.problem) ? err.problem.status : undefined;
-  return typeof stated === "number" ? stated : (err.httpStatus ?? 0);
+  if (typeof stated === "number") return stated;
+  const { httpStatus = 0 } = err;
+  return meansSomethingFromProxy(httpStatus) ? httpStatus : 0;
 }
 
 /**
- * Whether a request was refused for good: the server's own 4xx, other than a
- * timeout or a rate limit. A network failure, a 5xx, 408 or 429 may pass when
- * sent again. So may a proxy's refusal, except a 413: the same body is too large
- * again.
+ * Whether the server refused a request for good: a 4xx other than a timeout or
+ * a rate limit. A network failure, a 5xx, 408 or 429 may pass when sent again.
  */
 export function refusedForGood(error: unknown): boolean {
   const status = problemStatus(error);
-  if (status === 413) return true;
-  if (!answeredByServer(error)) return false;
   return status >= 400 && status < 500 && status !== 408 && status !== 429;
 }

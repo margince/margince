@@ -6,8 +6,10 @@ import type { MessageKey } from "../i18n/en";
 import { en as englishCopy } from "../i18n/en";
 import { ConnectivityError, RequestTimeoutError } from "./connectivity";
 import {
+  accessRefused,
   EmptySuccessError,
   isConsentNotGranted,
+  isGone,
   logUnexpectedError,
   ProblemError,
   problemExistingId,
@@ -591,16 +593,19 @@ describe("a success that carried no body", () => {
   });
 
   it.each([
-    // A proxy's refusal may pass when sent again; a body too large does not.
-    { status: 404, forGood: false, mayHaveLanded: false },
-    { status: 413, forGood: true, mayHaveLanded: false },
-    { status: 503, forGood: false, mayHaveLanded: true },
+    // A proxy's 403 or 404 says nothing about the record or the reader's rights.
+    { status: 403, read: 0, forGood: false, mayHaveLanded: false },
+    { status: 404, read: 0, forGood: false, mayHaveLanded: false },
+    { status: 413, read: 413, forGood: true, mayHaveLanded: false },
+    { status: 503, read: 503, forGood: false, mayHaveLanded: true },
   ])(
-    "names the status of an empty $status, and judges it by that",
-    ({ status, forGood, mayHaveLanded }) => {
+    "carries the status of an empty $status, and acts on it as $read",
+    ({ status, read, forGood, mayHaveLanded }) => {
       const thrown = thrownBy(undefined, status);
       expect(thrown).toBeInstanceOf(ProblemError);
-      expect(problemStatus(thrown)).toBe(status);
+      expect(thrown).toHaveProperty("httpStatus", status);
+      expect(problemStatus(thrown)).toBe(read);
+      expect(isGone(thrown) || accessRefused(thrown)).toBe(false);
       expect(refusedForGood(thrown)).toBe(forGood);
       expect(writeMayHaveLanded(thrown)).toBe(mayHaveLanded);
     },
