@@ -27,6 +27,9 @@ type dataTaskHandlers struct {
 	classifier *OwedClassifier
 	// replyBrain is the capture-classification lane that judges reply verdicts.
 	replyBrain completer
+	// dealBrain is the deal verdict lane; configuration names the instructions it judges under.
+	dealBrain     completer
+	configuration aiConfigurationReader
 	// owedEstimator prices a classification review before it runs; nil leaves the count alone.
 	owedEstimator owedVerdictEstimator
 	pool          *pgxpool.Pool

@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package compose
+
+import (
+	"context"
+	"encoding/json"
+	"maps"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/datatask"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// dealReview drives the reviewed deal re-run for the owner of the fixture deal.
+type dealReview struct {
+	*dealVerdictEnv
+	operator, system context.Context
+	engine           *datatask.Engine
+}
+
+func setupDealReview(t *testing.T) *dealReview {
+	t.Helper()
+	v := setupDealVerdict(t)
+	v.WsExec(t, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, v.note, v.Rep1)
+	v.WsExec(t, `UPDATE role SET permissions=jsonb_set(permissions,'{objects,data_task}','{"read":true,"update":true,"create":false,"delete":false}'::jsonb) WHERE key='rep'`)
+	permissions := integration.AdminPerms
+	permissions.Objects = maps.Clone(permissions.Objects)
+	permissions.Objects["data_task"] = principal.ObjectGrant{Read: true, Update: true}
+	r := &dealReview{dealVerdictEnv: v, operator: v.As(v.Rep1, nil, permissions)}
+	r.system = principal.SystemActing(r.operator, "system:review-fixture")
+	clock := v.pass.now
+	engine, err := datatask.New(v.Pool, []datatask.Task{homeRepairDataTask(v.Pool, clock)}, "test", clock, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := engine.Seed(r.system); err != nil {
+		t.Fatal(err)
+	}
+	r.engine = engine
+	return r
+}
+
+func (r *dealReview) preview(t *testing.T, member ids.UUID) (datatask.ReviewRequest, []homeRepairTaskRef) {
+	t.Helper()
+	scope := activities.OwedReviewScope{IDs: []ids.UUID{ids.MustParse(r.note)}}
+	review, err := r.pass.previewHomeRepairDeals(r.operator, member, ids.Nil, scope, 25, r.pass.now(), reviewConfiguration{Name: "core", Version: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reviewed homeRepairScope
+	if err := json.Unmarshal(review.Scope, &reviewed); err != nil {
+		t.Fatal(err)
+	}
+	return review, reviewed.Tasks
+}
+
+func (r *dealReview) activate(t *testing.T, review datatask.ReviewRequest) error {
+	t.Helper()
+	if err := r.engine.Activate(r.operator, homeRepairTaskID, "reviewed_tasks", 1, review); err != nil {
+		return err
+	}
+	_, err := r.engine.Execute(r.system)
+	return err
+}
+
+func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndOnlyShowsTheAmount(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	review, tasks := r.preview(t, r.Rep1)
+	if review.PreviewToken == "" || len(tasks) != 1 || tasks[0].Action != repairCorrectDeal || tasks[0].Reason != reasonDealCorrections {
+		t.Fatalf("review %q tasks %+v, want one correction", review.PreviewToken, tasks)
+	}
+	applies := map[string]bool{}
+	for _, c := range *dealCorrectionsWire(tasks[0]) {
+		applies[string(c.Correction)] = c.Applies
+	}
+	if !applies["deal_close_date"] || !applies["deal_probability"] || applies["deal_amount"] {
+		t.Fatalf("corrections %v: the money must only be shown", applies)
+	}
+	if got := r.field(t, "expected_close_date"); got != "" {
+		t.Fatalf("a preview wrote the close date %q", got)
+	}
+	if err := r.activate(t, review); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.field(t, "expected_close_date"); got != r.lane.date {
+		t.Fatalf("close date %q, want %s", got, r.lane.date)
+	}
+	if got := r.field(t, "win_probability_set_by"); got != "margince" {
+		t.Fatalf("probability set by %q, want margince", got)
+	}
+	if got := r.field(t, "amount_minor"); got != "4000000" {
+		t.Fatalf("amount %s: the review must not write money", got)
+	}
+}
+
+// writesNothing reports that no planned correction would be written; money and stage are only shown.
+func writesNothing(tasks []homeRepairTaskRef) bool {
+	for _, task := range tasks {
+		if task.Action == repairCorrectDeal {
+			return false
+		}
+		if shown := dealCorrectionsWire(task); shown != nil {
+			for _, c := range *shown {
+				if c.Applies {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}
+
+func TestAReviewedDealRerunKeepsWhatAMemberSetOrCleared(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	date, probability := r.now.AddDate(0, 5, 0), 33
+	id := ids.From[ids.DealKind](r.deal)
+	if _, err := r.Deals.UpdateDeal(r.Admin(), id, deals.UpdateDealInput{ExpectedClose: &date, WinProbability: &probability}); err != nil {
+		t.Fatal(err)
+	}
+	review, tasks := r.preview(t, r.Rep1)
+	if len(tasks) != 1 || !writesNothing(tasks) {
+		t.Fatalf("a member's values were not protected: %+v", tasks)
+	}
+	if err := r.activate(t, review); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.field(t, "expected_close_date"); got != date.Format("2006-01-02") {
+		t.Fatalf("close date %q: the review overwrote a member's value", got)
+	}
+	// Clearing a field is a member's decision too, and it stays theirs.
+	if _, err := r.Deals.UpdateDeal(r.Admin(), id, deals.UpdateDealInput{Clear: []string{"expected_close_date", "win_probability"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, tasks := r.preview(t, r.Rep1); len(tasks) != 1 || !writesNothing(tasks) {
+		t.Fatalf("a member's clear was not protected: %+v", tasks)
+	}
+}
+
+func TestAReviewedDealRerunReadsOnlyTheMembersOwnDeals(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	if review, tasks := r.preview(t, r.Rep2); len(tasks) != 0 || review.PreviewToken != "" {
+		t.Fatalf("a colleague's review read the deal: %+v", tasks)
+	}
+}
+
+func TestAReviewedDealRerunRefusesADealChangedSinceThePreview(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	review, _ := r.preview(t, r.Rep1)
+	amount := int64(5_000_000)
+	if _, err := r.Deals.UpdateDeal(r.Admin(), ids.From[ids.DealKind](r.deal), deals.UpdateDealInput{AmountMinor: &amount}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.activate(t, review); err == nil {
+		if got := r.field(t, "expected_close_date"); got != "" {
+			t.Fatalf("a stale review wrote the close date %q", got)
+		}
+	}
+}
+
+func TestAReviewedDealRerunWithNothingToChangeLeavesTheDealCurrent(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	r.pass.brain = replyReviewBrain{text: `{"actions":[]}`}
+	review, tasks := r.preview(t, r.Rep1)
+	if len(tasks) != 1 || tasks[0].Action != repairLeaveCurrent || tasks[0].Reason != reasonDealCurrent || tasks[0].Plan != "" {
+		t.Fatalf("tasks %+v, want the deal left current", tasks)
+	}
+	if err := r.activate(t, review); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.field(t, "expected_close_date"); got != "" {
+		t.Fatalf("close date %q written with nothing to change", got)
+	}
+}
+
+func TestAReviewedDealRerunSaysWhenTheAnswerCannotBeRead(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	r.pass.brain = replyReviewBrain{text: `not json`}
+	if _, tasks := r.preview(t, r.Rep1); len(tasks) != 1 || tasks[0].Reason != reasonClassificationUncertain {
+		t.Fatalf("tasks %+v, want an unreadable answer named", tasks)
+	}
+	r.pass.brain = nil
+	if _, tasks := r.preview(t, r.Rep1); len(tasks) != 1 || tasks[0].Reason != reasonNotAttempted {
+		t.Fatalf("tasks %+v, want no model named", tasks)
+	}
+}
+
+func TestAReviewedDealRerunWritesNothingToADealThatLeftTheOwnersOpenHands(t *testing.T) {
+	t.Parallel()
+	for name, change := range map[string]string{
+		"archived":   `UPDATE deal SET archived_at = now() WHERE id = @id`,
+		"held":       `UPDATE deal SET legal_hold = true WHERE id = @id`,
+		"reassigned": `UPDATE deal SET owner_id = @other WHERE id = @id`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := setupDealReview(t)
+			review, _ := r.preview(t, r.Rep1)
+			r.WsExec(t, change, pgx.NamedArgs{"id": r.deal, "other": r.Rep2})
+			t.Logf("activation of a deal that was %s: %v", name, r.activate(t, review))
+			if got := r.field(t, "expected_close_date"); got != "" {
+				t.Fatalf("a deal that was %s received the close date %q", name, got)
+			}
+		})
+	}
+}

@@ -275,7 +275,8 @@ var maskGate = objectGate{
 // predicateMaskedAmountReads: the statement names an amount column but no
 // figure reaches a reader who could be masked.
 var predicateMaskedAmountReads = gatekit.Waive(map[string]string{
-	"internal/modules/deals/legalreviewterms.go:readReviewTerms": "the deal's amount and currency, hashed with the current offer into the fingerprint a legal approval is bound to. Only the SHA-256 leaves the function; the stage gate compares two of them and neither reaches a reader",
+	"internal/compose/homerepairdealapply.go:checkOwnedOpenDealTx": "the deal's amount, hashed with its other verdict inputs into the checksum a reviewed deal re-run compares against the one it sealed. Only the equality of two hashes decides, and nothing of the amount leaves the function",
+	"internal/modules/deals/legalreviewterms.go:readReviewTerms":   "the deal's amount and currency, hashed with the current offer into the fingerprint a legal approval is bound to. Only the SHA-256 leaves the function; the stage gate compares two of them and neither reaches a reader",
 })
 
 // lifecycleMaskedAmountReads: the read runs as PrincipalSystem, which

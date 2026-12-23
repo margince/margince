@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/capturelabel"
+	"github.com/margince/margince/backend/internal/compose/dealverdict"
 	"github.com/margince/margince/backend/internal/compose/lifecyclereview"
 	"github.com/margince/margince/backend/internal/compose/owedverdict"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -25,7 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-var homeRepairVersion = "3:" + activities.SettlementRepairVersion + ":" + activities.CommitmentAdmissionVersion + ":" + deals.SuggestionRepairVersion + ":" + lifecyclereview.RuleVersion + ":" + owedverdict.Ruleset + ":" + capturelabel.Ruleset
+var homeRepairVersion = "4:" + activities.SettlementRepairVersion + ":" + activities.CommitmentAdmissionVersion + ":" + deals.SuggestionRepairVersion + ":" + lifecyclereview.RuleVersion + ":" + owedverdict.Ruleset + ":" + capturelabel.Ruleset + ":" + dealverdict.PromptVersion + ":" + dealVerdictRulesVersion
 
 const (
 	repairSourceTask       = "task"
@@ -33,6 +34,7 @@ const (
 	repairSourceSuggestion = "suggestion"
 	repairSourceVerdict    = "verdict"
 	repairSourceReply      = "reply"
+	repairSourceDeal       = "deal"
 	repairSourceLabel      = "label"
 	repairSourceSettlement = "settlement"
 	repairCurrentWork      = "current_work"
@@ -40,7 +42,9 @@ const (
 )
 
 type homeRepairScope struct {
-	Tasks []homeRepairTaskRef `json:"tasks"`
+	// Configuration is the AI configuration the review judged under. It is part of the digest, so a changed one refuses the review.
+	Configuration *reviewConfiguration `json:"configuration,omitempty"`
+	Tasks         []homeRepairTaskRef  `json:"tasks"`
 }
 
 type homeRepairTaskRef struct {
@@ -52,6 +56,8 @@ type homeRepairTaskRef struct {
 	Version       int64            `json:"version"`
 	Action        homeRepairAction `json:"action"`
 	Reason        string           `json:"reason"`
+	// Plan is the encoded dealPlan of a deal item; a string keeps the ref comparable.
+	Plan string `json:"plan,omitempty"`
 }
 
 func previewHomeRepairAfterTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int, asOf time.Time) (datatask.ReviewRequest, error) {
@@ -160,11 +166,13 @@ func validateHomeRepairTx(ctx context.Context, tx pgx.Tx, review datatask.Review
 }
 
 func validateHomeRepairItemTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef, review datatask.ReviewRequest) error {
-	if expected.Source == repairSourceVerdict || expected.Source == repairSourceReply || expected.Source == repairSourceLabel {
+	if expected.Source == repairSourceVerdict || expected.Source == repairSourceReply || expected.Source == repairSourceLabel || expected.Source == repairSourceDeal {
 		if !review.Trusted {
 			return apperrors.ErrPermissionDenied
 		}
 		switch expected.Source {
+		case repairSourceDeal:
+			return validateHomeRepairDealTx(ctx, tx, expected)
 		case repairSourceReply:
 			return validateHomeRepairReplyTx(ctx, tx, expected)
 		case repairSourceLabel:
