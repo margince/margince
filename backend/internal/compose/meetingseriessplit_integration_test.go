@@ -22,6 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
@@ -97,7 +98,7 @@ func (s seriesSplit) sync(t *testing.T, uid, organizer string, guests ...string)
 // onHome answers the meetings Home's lane lists around the slot.
 func (s seriesSplit) onHome(t *testing.T) []attention.Meeting {
 	t.Helper()
-	lane := attentionMeetings{store: activities.NewStore(InstallationDB(s.e.Pool))}
+	lane := workmeetings.Meetings{Store: activities.NewStore(InstallationDB(s.e.Pool))}
 	window := attention.MeetingWindow{From: s.slot.Add(-time.Hour), Until: s.slot.Add(time.Hour)}
 	shown, _, err := lane.Today(s.e.Admin(), window, 12, attention.TasksVisible, ids.UUID{})
 	if err != nil {

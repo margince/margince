@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/approvalexpiry"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -33,7 +34,7 @@ func TestNoticeReconciliationRetractsDecidedExpiredAndSupersededProposals(t *tes
 				}
 			case "expired":
 				a.e.WsExec(t, `UPDATE approval SET expires_at = TIMESTAMPTZ '2000-01-01' WHERE id = @id`, pgx.StrictNamedArgs{"id": id})
-				expired, err := a.svc.ExpireDue(expiryCtx(a.e))
+				expired, err := a.svc.ExpireDue(approvalexpiry.ExpiryCtx())
 				if err != nil || len(expired) != 1 || expired[0].ID != id {
 					t.Fatalf("expiry pass=%v err=%v", expired, err)
 				}

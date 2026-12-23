@@ -165,9 +165,14 @@ func checkLintBaseParts(t *testing.T, path, job string, parts []string, runners 
 	}
 }
 
+// mainOnlyGeneratorGates run in main-health and on no pull request runner.
+// generators-twice takes most of the solo leg, which the integration lane waits
+// for, while drift on every pull request already fails a stale generated file.
+var mainOnlyGeneratorGates = []string{"generators-twice"}
+
 // drift and generators-twice run after a leg's tests, on whichever runners
 // CHECK_GENERATOR_GATES names. On no runner a gate is skipped; on two it runs
-// twice.
+// twice. main-health runs every gate; a pull request all but the main-only ones.
 func TestEachGeneratorGateRunsOnOneRunner(t *testing.T) {
 	t.Parallel()
 	body, err := gatekit.ReadFile(backendMakefile)
@@ -178,15 +183,27 @@ func TestEachGeneratorGateRunsOnOneRunner(t *testing.T) {
 	if len(gates) == 0 {
 		t.Fatalf("%s sets no literal GENERATOR_GATES, so this test has no gate to look for", backendMakefile)
 	}
-	for _, workflow := range []struct{ path, job string }{
-		{aggregateWorkflow, testLegsJob},
-		{mainHealthWorkflow, mainHealthGatesJob},
+	for _, gate := range mainOnlyGeneratorGates {
+		if !slices.Contains(gates, gate) {
+			t.Errorf("main-only generator gate %s is not in GENERATOR_GATES %v", gate, gates)
+		}
+	}
+	for _, workflow := range []struct {
+		path, job string
+		mainOnly  bool
+	}{
+		{aggregateWorkflow, testLegsJob, false},
+		{mainHealthWorkflow, mainHealthGatesJob, true},
 	} {
 		ran := generatorGatesRunBy(t, readStepRuns(t, workflow.path), workflow.job, gates)
 		for _, gate := range gates {
-			if count := countOf(ran, gate); count != 1 {
-				t.Errorf("%s job %q runs %s on %d runners (%v), want 1: pass it in exactly one matrix entry's CHECK_GENERATOR_GATES",
-					workflow.path, workflow.job, gate, count, ran)
+			want := 1
+			if !workflow.mainOnly && slices.Contains(mainOnlyGeneratorGates, gate) {
+				want = 0
+			}
+			if count := countOf(ran, gate); count != want {
+				t.Errorf("%s job %q runs %s on %d runners (%v), want %d: name it in that many matrix entries' CHECK_GENERATOR_GATES",
+					workflow.path, workflow.job, gate, count, ran, want)
 			}
 		}
 	}

@@ -40,7 +40,7 @@ func TestAnEventNamingASeatsLoginInEitherSpellingBindsTheSeat(t *testing.T) {
 	e := integration.Setup(t)
 	loginInUnicode(t, e, e.Rep3, "rep3@bücher.example")
 	captureCalendarEvent(t, e, e.Rep1, meetingmap.Event{
-		ID: "evt-idna", Subject: "Spelled in punycode", StartsAt: laneDay.Add(2 * time.Hour), EndsAt: laneDay.Add(3 * time.Hour),
+		ID: "evt-idna", Subject: "Spelled in punycode", StartsAt: integration.LaneDay.Add(2 * time.Hour), EndsAt: integration.LaneDay.Add(3 * time.Hour),
 		Organizer: meetingmap.Actor{Email: "buyer@customer.test"},
 		Attendees: []meetingmap.Actor{{Email: "rep3@xn--bcher-kva.example"}},
 	})
