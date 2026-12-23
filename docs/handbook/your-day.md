@@ -212,16 +212,16 @@ A deal that changed again reads "Replaced by a later change". To make Margince a
 
 ### What happens to a promise from a call or an email?
 A promise Margince reads in a call or meeting transcript or an email becomes something to watch or a task, by who made it.
-- A promise the customer made goes on their contact to watch, and never becomes a task. The deal's
-  **Overview** lists open ones under **Customer commitments**, with **Open message**. **Dismiss**
-  removes a wrong reading, if you may change the contact. Past its due day a promise asks **Overdue:
-  did it happen?** (**Done**, **No longer true**). Another total price shows **Differs from the deal value**.
+- A promise the customer made goes on their contact to watch. The deal's **Overview** lists open ones under
+  **Customer commitments**, with **Open message**. **Dismiss** removes a wrong reading, if you may change the contact.
+  Past its due day a promise asks **Overdue: did it happen?** (**Done**, **No longer true**). Another total price shows **Differs from the deal value**.
+- Whoever owns that conversation or logged that meeting is offered a task to follow it up, due the day after the promised day. Once accepted, it is done when the customer's promise is marked done or dismissed. Marking the follow-up **Done** leaves their promise open. Once you write to the customer on the thread, it asks **This may be done**.
 - A promise a named colleague made becomes their task. When Margince reads it clearly, it writes the task at once. If not, the colleague gets an **Add commitment task** proposal.
 - A promise nobody can be given stays on the contact with nobody asked. Press **I’ll take this** to make it your task. The contact then shows who took it and when.
 - A promise in private mail stays with the owner of that mail. Its task is visible to its holder alone.
 - In an email, only the words the sender wrote count, not text quoted from earlier mail.
 - The task has a due date only when the conversation named a day. If not, it waits in today's list with **No due date**.
-- Marking the task **Done** marks the promise kept, and the other way round. Opening the task again leaves the promise kept.
+- Marking a colleague's promise task **Done** marks the promise kept, and the other way round. Opening the task again leaves the promise kept.
 - A task you archived, a proposal you refused and a customer promise you dismissed do not come back when Margince reads the conversation again.
 
 When Margince reads old mail, it checks newer messages before it creates work. Work already done and offers to help create no new task. Neither does work that depends on something which has not happened yet. A request alone does not mean someone agreed to do it. **Commitment review** on the source shows why no task was made. Words such as "next week" set no due day; "this week" sets the last day the promiser works that week.

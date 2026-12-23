@@ -383,7 +383,7 @@ removed. It records an audited review and takes the change off the list, but wri
 `CommitmentDispatcher` in `commitmentdispatch.go` is the one rule every extractor calls, for meetings and
 mail alike:
 
-- A customer's promise is filed as a claim on their contact and watched. It never becomes a task, since nobody here can do it. `GET /deals/{id}/commitments` lists the open ones for the deal's account.
+- A customer's promise is filed as a claim on their contact and watched. It never becomes a task, since nobody here can do it. `GET /deals/{id}/commitments` lists the open ones for the deal's account. A new one stages a follow-up task for the member who owns the conversation (`followUpOf`). The task shares the claim's source and evidence key but is not the claim's task, so its **Done** leaves the promise open. Settling the claim completes the follow-up (`commitmentsettle.go`), and later mail to the customer on the thread asks **This may be done** about it (`ClaimsOnOrChasedByTasks`).
 - A named colleague's promise becomes their task. At or above `CommitmentTaskConfidence` (0.85) the task is written at once, captured by the extractor's `agent:` principal. Below it the promise is staged as a `commitment_task` proposal.
 - If no colleague can take the promise as a task, it stays an open claim on the contact. No task or proposal is made. This happens when nobody is named, when the named seat is an agent or has left, or when they may not read the private mail.
 - In private mail, `PrivateTo` keeps the promise with its owner, and the task is readable by its holder alone.

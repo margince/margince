@@ -140,6 +140,34 @@ func (t *CommitmentSettleTrigger) completeSettledClaimTask(ctx context.Context, 
 	return completed, err
 }
 
+// completeSettledTasks completes the task a kept promise stands for, and the
+// follow-up that chases a settled customer promise.
+func (t *CommitmentSettleTrigger) completeSettledTasks(ctx context.Context, settled contacts.ClaimSettlement) error {
+	if settled.Status == claimStatusDone && settled.TaskID != nil {
+		if _, err := t.completeSettledClaimTask(ctx, settled); err != nil {
+			return err
+		}
+	}
+	if settled.Kind != claimKindTheirs {
+		return nil
+	}
+	return t.completeChasingFollowUp(ctx, settled)
+}
+
+// completeChasingFollowUp completes the task that chases a customer's promise
+// once the promise is settled: kept or dismissed, nothing is left to chase. The
+// follow-up is written under the promise's locator (followUpOf).
+func (t *CommitmentSettleTrigger) completeChasingFollowUp(ctx context.Context, settled contacts.ClaimSettlement) error {
+	return t.db.Tx(ctx, func(tx pgx.Tx) error {
+		followUp, err := t.tasks.OpenCommitmentTaskTx(ctx, tx, settled.Locator, nil)
+		if err != nil || followUp.ID.IsZero() {
+			return err
+		}
+		_, err = t.tasks.CompleteTaskTx(ctx, tx, ids.From[ids.ActivityKind](followUp.ID), settled.At)
+		return err
+	})
+}
+
 func (t *CommitmentSettleTrigger) recipientsSettledTx(ctx context.Context, tx pgx.Tx, taskID *ids.UUID, sourceID ids.UUID, locator string) (bool, error) {
 	if taskID != nil {
 		ready, err := t.claims.TaskClaimsSettledTx(ctx, tx, *taskID)

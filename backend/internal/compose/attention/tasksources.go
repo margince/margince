@@ -21,7 +21,7 @@ func Sourced(tasks []Task) []ids.UUID {
 }
 
 // DoneCandidates are the promise tasks with a source message, each with its
-// open recipients.
+// open recipients and the customers it chases.
 func DoneCandidates(tasks []Task) []momentaction.DoneCandidate {
 	var out []momentaction.DoneCandidate
 	for _, task := range tasks {
@@ -34,6 +34,7 @@ func DoneCandidates(tasks []Task) []momentaction.DoneCandidate {
 				candidate.Recipients = append(candidate.Recipients, ids.UUID(recipient.ContactId))
 			}
 		}
+		candidate.Recipients = append(candidate.Recipients, task.Chased...)
 		out = append(out, candidate)
 	}
 	return out
