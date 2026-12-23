@@ -529,6 +529,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cần quyền chuyển hoạt động vào kho lưu trữ để chuyển các công việc đã xem xét vào kho lưu trữ.",
   "homeRepair.classificationPermission":
     "Cần quyền chỉnh sửa hoạt động để đổi kết quả tin nhắn.",
+  "homeRepair.reason.dealCorrectionsReady":
+    "Giao dịch có thay đổi mà lần xem xét có thể ghi.",
+  "homeRepair.reason.dealCurrent":
+    "Kết luận về giao dịch đã khớp với giao dịch.",
+  "homeRepair.reason.dealSwitchedOff":
+    "Chủ sở hữu đã tắt mọi thay đổi tự động cho giao dịch này.",
+  "homeRepair.reason.dealNoEvidence":
+    "Giao dịch không có thư để đánh giá.",
+  "homeRepair.reason.dealOwnerOnly":
+    "Lần xem xét chỉ hiển thị thay đổi số tiền hoặc giai đoạn và để chủ sở hữu quyết định.",
   "homeRepair.reason.classificationNotAttempted":
     "Chưa có lần kiểm tra hoàn tất. Xem trước lại khi có thể phân loại.",
   "homeRepair.reclassify": "Phân loại lại",

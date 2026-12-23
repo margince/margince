@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -119,4 +120,13 @@ func dealReviewWire(name, version string) crmcontracts.HomeRepairReview {
 		Name    string `json:"name"`
 		Version string `json:"version"`
 	}{Name: name, Version: version}}
+}
+
+func TestAnOverlongPlanIsLeftForReview(t *testing.T) {
+	decision := dealDecision(deals.VerdictCloseDateCorrection)
+	decision.Change.Evidence["basis"] = strings.Repeat("x", maxDealPlanLength)
+	ref := homeRepairDealRef(ids.NewV7(), dealReviewFacts{}, dealOutcome{Decisions: []dealverdict.Decision{decision}})
+	if ref.Action != repairHumanReview || ref.Reason != reasonClassificationUncertain || ref.Plan != "" {
+		t.Fatalf("ref=%+v", ref)
+	}
 }

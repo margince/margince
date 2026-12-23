@@ -505,6 +505,16 @@ export const en = {
     "Activity archive permission is required to archive reviewed tasks.",
   "homeRepair.classificationPermission":
     "Activity editing permission is required to change message results.",
+  "homeRepair.reason.dealCorrectionsReady":
+    "The deal has changes the review can write.",
+  "homeRepair.reason.dealCurrent":
+    "The deal verdict already matches the deal.",
+  "homeRepair.reason.dealSwitchedOff":
+    "The owner switched off every automatic change for this deal.",
+  "homeRepair.reason.dealNoEvidence":
+    "The deal has no mail to judge.",
+  "homeRepair.reason.dealOwnerOnly":
+    "The review shows an amount or stage change and leaves it to the owner.",
   "homeRepair.reason.classificationNotAttempted":
     "No completed check is available. Preview again when classification is available.",
   "homeRepair.reclassify": "Reclassify message",

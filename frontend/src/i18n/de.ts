@@ -546,6 +546,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zum Archivieren geprüfter Aufgaben brauchst du die Berechtigung, Aktivitäten zu archivieren.",
   "homeRepair.classificationPermission":
     "Zum Ändern von Nachrichtenergebnissen ist die Berechtigung zum Bearbeiten von Aktivitäten erforderlich.",
+  "homeRepair.reason.dealCorrectionsReady":
+    "Der Deal hat Änderungen, die die Prüfung schreiben kann.",
+  "homeRepair.reason.dealCurrent":
+    "Das Deal-Urteil passt bereits zum Deal.",
+  "homeRepair.reason.dealSwitchedOff":
+    "Die Besitzerin oder der Besitzer hat alle automatischen Änderungen für diesen Deal abgeschaltet.",
+  "homeRepair.reason.dealNoEvidence":
+    "Der Deal hat keine E-Mail zur Beurteilung.",
+  "homeRepair.reason.dealOwnerOnly":
+    "Die Prüfung zeigt eine Änderung von Betrag oder Phase und überlässt sie der Besitzerin oder dem Besitzer.",
   "homeRepair.reason.classificationNotAttempted":
     "Es liegt keine abgeschlossene Prüfung vor. Prüfe erneut, sobald die Einordnung verfügbar ist.",
   "homeRepair.reclassify": "Nachricht neu einordnen",

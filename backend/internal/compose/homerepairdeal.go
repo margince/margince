@@ -118,6 +118,9 @@ func (f dealReviewFacts) protects(correction string) bool {
 		(correction == deals.VerdictProbabilityCorrection && f.ProbabilityHuman)
 }
 
+// maxDealPlanLength is the longest encoded plan the review contract carries.
+const maxDealPlanLength = 16384
+
 func homeRepairDealRef(id ids.UUID, f dealReviewFacts, o dealOutcome) homeRepairTaskRef {
 	item := homeRepairTaskRef{Source: repairSourceDeal, ID: id, Version: f.Version, Snapshot: f.Snapshot, Action: repairHumanReview, Reason: o.Reason}
 	switch o.Reason {
@@ -144,7 +147,7 @@ func homeRepairDealRef(id ids.UUID, f dealReviewFacts, o dealOutcome) homeRepair
 		return item
 	}
 	encoded, err := json.Marshal(plan)
-	if err != nil {
+	if err != nil || len(encoded) > maxDealPlanLength {
 		item.Action, item.Reason = repairHumanReview, reasonClassificationUncertain
 		return item
 	}
@@ -339,8 +342,8 @@ func reviewedDealIDsTx(ctx context.Context, tx pgx.Tx, member, after ids.UUID, s
 }
 
 // readDealReviewFactsTx reads the version and what protects each field. The
-// last audit row that wrote a field decides: a member's or none at all
-// protects it, and an estimate nobody confirmed does not.
+// last audit row that wrote a field decides: a member's protects it, even when
+// they cleared the field. With no row at all, an empty field is unprotected.
 func readDealReviewFactsTx(ctx context.Context, tx pgx.Tx, id ids.UUID, read dealVerdictRead) (dealReviewFacts, error) {
 	facts := dealReviewFacts{Snapshot: read.checksum, Seen: read.state.Seen}
 	lastWriterIsUser := func(field string) string {
@@ -349,8 +352,8 @@ func readDealReviewFactsTx(ctx context.Context, tx pgx.Tx, id ids.UUID, read dea
 	}
 	err := tx.QueryRow(ctx, `
 		SELECT d.version,
-		       NOT (d.expected_close_date IS NULL OR d.close_date_provisional OR coalesce(NOT `+lastWriterIsUser("expected_close_date")+`, false)),
-		       NOT (d.win_probability_set_by IS NULL OR d.win_probability_set_by = $2)
+		       NOT (d.close_date_provisional OR coalesce(NOT `+lastWriterIsUser("expected_close_date")+`, d.expected_close_date IS NULL)),
+		       NOT (d.win_probability_set_by = $2 OR (d.win_probability_set_by IS NULL AND coalesce(NOT `+lastWriterIsUser("win_probability_set_by")+`, true)))
 		  FROM deal d WHERE d.id = $1`, id, string(deals.SourceMargince)).
 		Scan(&facts.Version, &facts.CloseDateHuman, &facts.ProbabilityHuman)
 	if err != nil {

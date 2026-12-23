@@ -109,7 +109,7 @@ that the reader's own imported chosen mail is filed on. A deal is read once, how
 mails sit on it. A colleague's copy of a mail never selects a deal, and the scope needs
 `activity_ids`, `occurred_from` or `occurred_to`, 25 deals to a page.
 
-The preview asks the deal verdict about each deal and stores nothing. Activation writes a close
+The preview asks the deal verdict about each deal and does not change any deal. A non-empty preview stores a hashed review token, the reviewed plan and an audit entry, and expires after 15 minutes. Activation writes a close
 date or a win probability only while the stored value is untouched machine output. A value a
 colleague wrote, or one no audit entry explains, stays protected and shows a reason. The write
 runs as the owner's agent with the owner's switches and an Undo, as the nightly reading does.

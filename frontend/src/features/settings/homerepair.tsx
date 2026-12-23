@@ -36,6 +36,11 @@ const actionLabels: Record<Task["action"], MessageKey> = {
   apply_deal_corrections: "homeRepair.correctDeal",
 };
 export const HOME_REPAIR_REASON_LABELS: Record<string, MessageKey> = {
+  deal_corrections_ready: "homeRepair.reason.dealCorrectionsReady",
+  deal_verdict_current: "homeRepair.reason.dealCurrent",
+  deal_switched_off: "homeRepair.reason.dealSwitchedOff",
+  deal_no_evidence: "homeRepair.reason.dealNoEvidence",
+  deal_money_or_stage_left_to_owner: "homeRepair.reason.dealOwnerOnly",
   classification_not_attempted: "homeRepair.reason.classificationNotAttempted",
   classification_declined: "homeRepair.reason.classificationDeclined",
   classification_uncertain: "homeRepair.reason.classificationUncertain",
