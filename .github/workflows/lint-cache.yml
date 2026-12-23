@@ -4,7 +4,7 @@ name: lint-cache
 # so a pull request's backend-lint starts from the tip it merges into rather than
 # from cache-warm's last green run, often hours and dozens of merges behind.
 # Each run restores the previous entry, so it analyzes only what the push changed.
-# It also saves the `lint` Go build cache for its branch: golangci compiles every
+# On main it also saves the `lint` Go build cache: golangci compiles every
 # package it loads, and a build cache hours behind made that load most of the
 # lint job even when every analysis was cached.
 # It gates nothing: a red run still analyzed the tree, and its entries are saved.
@@ -135,10 +135,10 @@ jobs:
           path: ~/.cache/golangci-lint
           key: ${{ steps.golangci-key.outputs.key }}
       # No test runs here, so the entry replays no test result and needs no
-      # census of test inputs.
+      # census of test inputs. Main only, as cache-warm's build caches are.
       - name: Save the lint Go build cache
         id: save-build
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/go-build
