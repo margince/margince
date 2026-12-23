@@ -128,7 +128,7 @@ mails sit on it. A colleague's copy of a mail never selects a deal, and the scop
 
 The preview asks the deal verdict about each deal and does not change any deal. A non-empty preview stores a hashed review token, the reviewed plan and an audit entry, and expires after 15 minutes. Activation writes a close
 date or a win probability only while the stored value is untouched machine output. A value a
-colleague wrote, or one no audit entry explains, stays protected and shows a reason. The write
+colleague wrote, or one no audit entry explains, stays protected and shows a reason. An empty close date with no audit entry is not protected and can be filled. The write
 runs as the owner's agent with the owner's switches and an Undo, as the nightly reading does.
 An amount or a stage change is shown with the deal and never written: no approval card exists for
 them yet, so the nightly reading decides them under the owner's switches.
