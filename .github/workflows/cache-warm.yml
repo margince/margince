@@ -226,6 +226,55 @@ jobs:
           path: ~/.cache/go-build
           key: ${{ steps.go-cache.outputs.key }}
 
+  # What ci.yml's `unit` and `solo` legs read when they run instrumented: the
+  # untagged `-cover -coverpkg=./...` compile. From `plain` those legs recompile
+  # the whole tree, about half their time. In the CI image, where they run, and
+  # on the default branch only, since a pull request into develop instruments
+  # nothing. The legs pass -shuffle, so the entry replays no test result and
+  # needs no input census.
+  unit-cover:
+    name: warm unit-cover
+    timeout-minutes: 60
+    needs: [ci-image]
+    if: needs.ci-image.outputs.pinned-image != '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    container: ${{ needs.ci-image.outputs.pinned-image }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
+      # Key only, for the reason spelled out on the `plain` job above.
+      - name: Compute the Go build cache key (this job writes it, never reads it)
+        id: go-cache
+        uses: ./.github/actions/go-build-cache
+        with:
+          flavor: unit-cover
+          restore: "false"
+      - name: Compile and run the instrumented legs (make check-backend)
+        working-directory: .
+        env:
+          CONTRACT_BREAKING_REQUIRE_BASE: "1"
+          MIGRATION_VERSIONS_REQUIRE_BASE: "1"
+          UNIT_COVERDIR: ${{ runner.temp }}/unit-covdata
+          TEST_SHUFFLE_SEED: ${{ github.run_number }}
+          CHECK_LEG_JOBS: "2"
+        run: make check-backend CHECK_LEGS="test-cached test-extensions test-solo" CHECK_TREE_GATES=off CHECK_GENERATOR_GATES=""
+      # !cancelled(), as on `plain`: a red leg still compiled the tree.
+      - name: Refresh the shared build cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: ${{ steps.go-cache.outputs.key }}
+
   # What the integration lane's build job reads: the `-tags=integration -cover
   # -coverpkg=./...` compile. The shards read no build cache.
   integration:
@@ -335,7 +384,7 @@ jobs:
   prune:
     name: prune older build cache entries
     timeout-minutes: 10
-    needs: [plain, integration, frontend]
+    needs: [plain, unit-cover, integration, frontend]
     if: ${{ !cancelled() && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     permissions:

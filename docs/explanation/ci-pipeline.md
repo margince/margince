@@ -373,14 +373,14 @@ loads that first snapshot forever.
   [`.github/actions/go-module-cache`](../../.github/actions/go-module-cache/action.yml) loads the
   module cache beside this action's build cache.
 
-Three kinds exist. A build tag and coverage code change the package builds, and only the
-dependency builds under them are shared:
+Four kinds exist. A build tag and coverage code change the package builds, and only the dependency builds under them are shared:
 
 | Kind | Written by | Read by |
 |---|---|---|
 | `plain` | `cache-warm.yml` job `plain`, its `runner` part | `live-boot`, and the [CI image](ci-image.md) jobs when they run on the runner |
 | `plain-in-image` | `cache-warm.yml` job `plain`, its `image` part | `deterministic-gates` |
 | `lint`, `lint-in-image` | `lint-cache.yml`, after each push to `main` or `develop`: it compiles, and runs no test | `backend-lint` |
+| `unit-cover-in-image` | `cache-warm.yml` job `unit-cover`, on `main` only: the `-cover -coverpkg=./...` compile with no build tag | the `unit` and `solo` parts of `deterministic-gates` when they run with coverage |
 | `integration` | `cache-warm.yml` job `integration`, on `main` only | `integration build` |
 
 ### The writer lives in `cache-warm.yml`, on `main` and `develop`
