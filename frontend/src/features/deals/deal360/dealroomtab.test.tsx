@@ -214,9 +214,6 @@ describe("DealRoomTab on a deal the reader may not change", () => {
 });
 
 describe("the tab carries the room's own access list", () => {
-  // On the tab, not in the record's details pane: the pane is shut when a
-  // reader arrives, so a room they had just opened offered them no way to let
-  // anybody into it.
   it("names who may enter once a room exists", async () => {
     stubWithSession(
       {

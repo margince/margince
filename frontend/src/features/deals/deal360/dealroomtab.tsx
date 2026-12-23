@@ -151,8 +151,8 @@ function RoomReading({
       ) : null}
       <RoomBrief roomId={room.id} dealId={room.deal_id} />
       <DealRoomConversation room={room} refusal={refusal} layout="deck" />
-      {/* Who may walk in, and the verbs that change it, ON the tab: the
-          record's details pane is shut when a reader arrives. */}
+      {/* Who may walk in, and the verbs that change it, ON the tab: on a
+          phone the record's details are folded away past Overview. */}
       <DealRoomAccess room={room} mayManage={mayWrite && !finished} />
       {mayWrite ? (
         <ManageRoomDialog
