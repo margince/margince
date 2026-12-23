@@ -98,7 +98,7 @@ func (claimed) IdempotencyKey(ev workflow.Event) string {
 // visitor's post now. They differ only after a merge, whose survivor the team
 // can still claim.
 func offeredRecord(ev workflow.Event) (from, to notices.Target, err error) {
-	from = notices.Target{Type: "lead", ID: ev.Entity.ID}
+	from = notices.Target{Type: leadType, ID: ev.Entity.ID}
 	if ev.Entity.Type == datasource.EntityContact {
 		from.Type = "contact"
 	}

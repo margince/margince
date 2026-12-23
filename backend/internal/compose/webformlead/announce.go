@@ -62,7 +62,7 @@ func (a *Announcer) Tell(ctx context.Context, formID, source ids.UUID, target no
 		}
 		post := websitePost{form: form.Name, source: source, target: target, owner: owner}
 		if owner != nil {
-			return a.tell(bound, post, *owner)
+			return a.notify(bound, post, *owner)
 		}
 		if team == nil {
 			return nil
@@ -72,7 +72,7 @@ func (a *Announcer) Tell(ctx context.Context, formID, source ids.UUID, target no
 			return err
 		}
 		for _, claimant := range claimants {
-			if err := a.tell(bound, post, claimant); err != nil {
+			if err := a.notify(bound, post, claimant); err != nil {
 				return err
 			}
 		}
@@ -105,9 +105,9 @@ type websitePost struct {
 	owner *ids.UUID
 }
 
-// tell writes one colleague's notice, unless their own access hides the record
+// notify writes one colleague's notice, unless their own access hides the record
 // or the post from them.
-func (a *Announcer) tell(ctx context.Context, post websitePost, recipient ids.UUID) error {
+func (a *Announcer) notify(ctx context.Context, post websitePost, recipient ids.UUID) error {
 	seat, live, err := a.seat(ctx, recipient)
 	if err != nil || !live {
 		return err
@@ -184,7 +184,7 @@ func NoticeStands(ctx context.Context, db *database.DB, attempt notices.EmailAtt
 func recordOwner(ctx context.Context, db *database.DB, target notices.Target) (*ids.UUID, error) {
 	store := contacts.NewStore(db)
 	switch target.Type {
-	case "lead":
+	case leadType:
 		lead, err := store.GetLead(ctx, ids.From[ids.LeadKind](target.ID), storekit.LiveOnly)
 		if err != nil || lead.OwnerId == nil {
 			return nil, err

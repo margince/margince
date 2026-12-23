@@ -30,11 +30,15 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
+	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
 // webFormLeadSource is the lead and note `source` a website form stamps.
 const webFormLeadSource = "web_form"
+
+// leadType names a lead where a record type is given as text.
+const leadType = string(datasource.EntityLead)
 
 // FieldValue is the value a lead custom field takes from the text a form sent
 // for it. It answers false when the text does not fit the field.
@@ -87,7 +91,7 @@ func (l Lander) Land(ctx context.Context, landing webforms.Landing) error {
 }
 
 func (l Lander) land(ctx context.Context, landing webforms.Landing) error {
-	active, err := l.catalog.ActiveColumns(ctx, "lead")
+	active, err := l.catalog.ActiveColumns(ctx, leadType)
 	if err != nil {
 		return fmt.Errorf("compose: reading the lead custom fields: %w", err)
 	}

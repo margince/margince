@@ -66,7 +66,7 @@ func (w websiteLeadRouting) Apply(ctx context.Context, ev workflow.Event, eff wo
 		if err != nil || post == nil || post.planned {
 			return err
 		}
-		err = w.announce.Tell(lookup, post.form, post.note, notices.Target{Type: "lead", ID: ev.Entity.ID})
+		err = w.announce.Tell(lookup, post.form, post.note, notices.Target{Type: leadType, ID: ev.Entity.ID})
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return nil
 		}
@@ -104,7 +104,7 @@ func (w websiteLeadRouting) postOf(ctx context.Context, leadID ids.UUID) (*lande
 	}
 	notes, _, err := activities.NewStore(w.db).ListActivities(ctx, activities.ListActivitiesInput{
 		Kind: new("note"), SourceSystem: new(provenance.WebFormSource), SourceIDs: []string{*lead.SourceId},
-		EntityType: new("lead"), EntityID: &leadID, Limit: new(1),
+		EntityType: new(leadType), EntityID: &leadID, Limit: new(1),
 	})
 	if err != nil || len(notes) == 0 || notes[0].WebForm == nil {
 		return nil, err

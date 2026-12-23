@@ -35,8 +35,7 @@ function frontWith(rec: Recommendation): DailyFront {
   };
 }
 
-it("tells a website form lead's source and arrival day, and marks the advice as Margince AI's", () => {
-  const lead = leadRow("lead-1", { arrived_at: arrivedAt });
+function renderLeadPriority(lead: ReturnType<typeof leadRow>) {
   render(
     <DailyPriority
       data={undefined}
@@ -54,7 +53,28 @@ it("tells a website form lead's source and arrival day, and marks the advice as 
       stale={false}
     />,
   );
-  const kicker = document.querySelector(".daily-kicker")?.textContent ?? "";
+  return document.querySelector(".daily-kicker")?.textContent ?? "";
+}
+
+it("keeps a cached lead visible without its arrival day or a trailing separator", () => {
+  const lead = leadRow("lead-1");
+  Reflect.deleteProperty(lead, "arrived_at");
+  const kicker = renderLeadPriority(lead);
+  expect(kicker).toContain(lead.name);
+  expect(kicker.endsWith(en["home.lead.source.webform"])).toBe(true);
+});
+
+it("omits an unreadable arrival date", () => {
+  const kicker = renderLeadPriority(
+    leadRow("lead-1", { arrived_at: "unknown" }),
+  );
+  expect(kicker.endsWith(en["home.lead.source.webform"])).toBe(true);
+});
+
+it("tells a website form lead's source and arrival day, and marks the advice as Margince AI's", () => {
+  const kicker = renderLeadPriority(
+    leadRow("lead-1", { arrived_at: arrivedAt }),
+  );
   expect(kicker).toContain(en["home.lead.source.webform"]);
   expect(kicker).toContain(
     activityDay(arrivedAt, "instant", "en", browserZone(), formatDateAbbrev),
