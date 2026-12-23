@@ -84540,7 +84540,7 @@ type PreviewHomeRepairJSONBody struct {
 	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
 	After       *openapi_types.UUID   `json:"after,omitempty"`
 
-	// EstimateOnly Count the mail the review would read and price the model calls
+	// EstimateOnly Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`.
 	EstimateOnly *bool `json:"estimate_only,omitempty"`
 	Limit        int   `json:"limit" maximum:"1000" minimum:"1"`
 

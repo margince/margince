@@ -72969,16 +72969,6 @@ export interface operations {
                      * @default false
                      */
                     estimate_only?: boolean;
-                    /**
-                     * Format: uuid
-                     * @description Review only mail that this colleague's mailbox imported. Only for sources `verdict` and `reply`.
-                     */
-                    reader_id?: string;
-                    /**
-                     * @description Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`.
-                     * @default false
-                     */
-                    estimate_only?: boolean;
                 };
             };
         };
