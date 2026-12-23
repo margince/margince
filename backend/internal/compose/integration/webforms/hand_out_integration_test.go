@@ -50,12 +50,12 @@ func (f claimFixture) mails(t *testing.T) int {
 	return queued
 }
 
-// colleague adds a rep who is not on the form's team.
-func (f claimFixture) colleague(t *testing.T, email, name string) (*apptest.AppEnv, string) {
+// rita adds a rep who is not on the form's team.
+func (f claimFixture) rita(t *testing.T) (*apptest.AppEnv, string) {
 	t.Helper()
-	seat, id := f.join(t, email, name)
+	seat, id := f.join(t, "rita@claims.example", "Rita")
 	if status := f.admin.Call(t, "DELETE", "/v1/teams/"+f.team+"/members/"+id, nil, nil, nil); status >= http.StatusBadRequest {
-		t.Fatalf("take %s off the team: %d", name, status)
+		t.Fatalf("take Rita off the team: %d", status)
 	}
 	return seat, id
 }
@@ -68,7 +68,7 @@ func assign(t *testing.T, seat *apptest.AppEnv, lead string, version int64, owne
 func TestAColleagueGivenALeadIsToldAndTheTeamSeesWhoHasIt(t *testing.T) {
 	t.Parallel()
 	f := setupClaimTeam(t)
-	_, rita := f.colleague(t, "rita@claims.example", "Rita")
+	_, rita := f.rita(t)
 	f.post(t, "vera@visitor.example", "Please call me")
 	f.wantLines(t, "Mia unread: New lead: Vera Visitor via Contact us", "Tom unread: New lead: Vera Visitor via Contact us")
 	lead, version, _ := f.lead(t, "vera@visitor.example")
@@ -122,10 +122,10 @@ func TestALeadGivenBackIsOfferedToTheTeamAgain(t *testing.T) {
 	f.wantLines(t, "Mia unread: New lead: Vera Visitor via Contact us", "Tom unread: New lead: Vera Visitor via Contact us")
 }
 
-// owned gives the lead to owner through the API, and tells whoever was told.
-func (f claimFixture) owned(t *testing.T, seat *apptest.AppEnv, email string, owner any) string {
+// owned gives Vera's lead to owner through the API, and tells whoever was told.
+func (f claimFixture) owned(t *testing.T, seat *apptest.AppEnv, owner any) string {
 	t.Helper()
-	lead, version, _ := f.lead(t, email)
+	lead, version, _ := f.lead(t, "vera@visitor.example")
 	if status := assign(t, seat, lead, version, owner); status != http.StatusOK {
 		t.Fatalf("give the lead to %v: %d", owner, status)
 	}
@@ -137,32 +137,32 @@ func TestAMemberGivenALeadTwiceIsToldTwice(t *testing.T) {
 	t.Parallel()
 	f := setupClaimTeam(t)
 	f.post(t, "vera@visitor.example", "Please call me")
-	f.owned(t, f.mia, "vera@visitor.example", f.tID)
-	f.owned(t, f.admin, "vera@visitor.example", nil)
+	f.owned(t, f.mia, f.tID)
+	f.owned(t, f.admin, nil)
 	f.wantLines(t, "Mia unread: New lead: Vera Visitor via Contact us", "Tom unread: New lead: Vera Visitor via Contact us")
-	f.owned(t, f.mia, "vera@visitor.example", f.tID)
+	f.owned(t, f.mia, f.tID)
 	f.wantLines(t, "Mia read: Tom has this lead now: Vera Visitor", "Tom unread: Mia assigned you a lead: Vera Visitor")
 }
 
 func TestALeadGivenBackIsNotOfferedToWhoLeftTheTeam(t *testing.T) {
 	t.Parallel()
 	f := setupClaimTeam(t)
-	_, rita := f.colleague(t, "rita@claims.example", "Rita")
+	_, rita := f.rita(t)
 	f.post(t, "vera@visitor.example", "Please call me")
-	f.owned(t, f.mia, "vera@visitor.example", rita)
+	f.owned(t, f.mia, rita)
 	if status := f.admin.Call(t, "DELETE", "/v1/teams/"+f.team+"/members/"+f.tID, nil, nil, nil); status >= http.StatusBadRequest {
 		t.Fatalf("take Tom off the team: %d", status)
 	}
-	f.owned(t, f.admin, "vera@visitor.example", nil)
+	f.owned(t, f.admin, nil)
 	f.wantLines(t, "Mia unread: New lead: Vera Visitor via Contact us")
 }
 
 func TestAClosedLeadAsksNobodyForAnythingAnyMore(t *testing.T) {
 	t.Parallel()
 	f := setupClaimTeam(t)
-	_, rita := f.colleague(t, "rita@claims.example", "Rita")
+	_, rita := f.rita(t)
 	f.post(t, "vera@visitor.example", "Please call me")
-	lead := f.owned(t, f.mia, "vera@visitor.example", rita)
+	lead := f.owned(t, f.mia, rita)
 	if status := f.admin.Call(t, "DELETE", "/v1/leads/"+lead, nil, nil, nil); status != http.StatusOK {
 		t.Fatalf("disqualify: %d", status)
 	}
@@ -174,7 +174,7 @@ func TestAClosedLeadAsksNobodyForAnythingAnyMore(t *testing.T) {
 func TestALateAssignmentCreditsNobodyWithTheNextOwner(t *testing.T) {
 	t.Parallel()
 	f := setupClaimTeam(t)
-	_, rita := f.colleague(t, "rita@claims.example", "Rita")
+	_, rita := f.rita(t)
 	f.post(t, "vera@visitor.example", "Please call me")
 	lead, version, _ := f.lead(t, "vera@visitor.example")
 	if status := assign(t, f.mia, lead, version, rita); status != http.StatusOK {
@@ -278,7 +278,7 @@ func TestOnlyAFreshPostIsNewsToItsNewOwner(t *testing.T) {
 func TestATeamsNewLeadIsOnEachMembersHomeAndWorklistUntilSomebodyHasIt(t *testing.T) {
 	t.Parallel()
 	f := setupClaimTeam(t)
-	rita, ritaID := f.colleague(t, "rita@claims.example", "Rita")
+	rita, ritaID := f.rita(t)
 	f.post(t, "vera@visitor.example", "Please call me")
 	lead, version, _ := f.lead(t, "vera@visitor.example")
 

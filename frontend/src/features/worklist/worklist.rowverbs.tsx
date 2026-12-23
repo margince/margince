@@ -3,8 +3,6 @@
 
 import { Sparkles } from "lucide-react";
 import { createContext, type ReactNode, useContext, useState } from "react";
-import { AssignButton } from "../../components/assigncolleague";
-import { LeadSpam } from "../../components/leadspam";
 import { ActionGlyph } from "../../design-system/actionicons";
 import { AppLink } from "../../design-system/applink";
 import { Button, OverflowMenu } from "../../design-system/atoms";
@@ -37,6 +35,7 @@ import {
   PutDownLines,
   useRowPutDown,
 } from "./worklist.dispositions";
+import { LeadAnswer, spamFor } from "./worklist.leadanswer";
 import { ReassignForm } from "./worklist.manager";
 import { PinLine } from "./worklist.pinline";
 import type { WorklistItem } from "./worklist.queries";
@@ -129,7 +128,6 @@ export function RowActs({
       item={item}
       lead={lead}
       primary={primary}
-      href={href}
       onOpenEmail={onOpenEmail}
       framed={framed}
     />
@@ -159,7 +157,7 @@ export function RowActs({
       {framed ? (
         <>
           {answer}
-          {assignFor(item, title)}
+          <LeadAnswer item={item} title={title} href={href} />
           {verbs}
           {context}
           {others}
@@ -170,7 +168,7 @@ export function RowActs({
           {verbs}
           {others}
           {answer}
-          {assignFor(item, title)}
+          <LeadAnswer item={item} title={title} href={href} />
         </>
       )}
       {[menu, ways.length > 0, pins, handsOff, putsDown, folds].some(
@@ -268,14 +266,12 @@ function RowAnswer({
   item,
   lead,
   primary,
-  href,
   onOpenEmail,
   framed,
 }: Readonly<{
   item: WorklistItem;
   lead: RoutedVerb | undefined;
   primary?: ReactNode;
-  href: string | undefined;
   onOpenEmail?: (id: string) => void;
   framed?: boolean;
 }>) {
@@ -300,11 +296,6 @@ function RowAnswer({
           </AppLink>
         )}
       {primary}
-      {handedLead(item) && href && (
-        <AppLink className={reviewVerb(false)} href={href}>
-          {t("notifications.action.openLead")}
-        </AppLink>
-      )}
     </>
   );
 }
@@ -502,23 +493,3 @@ const VERB_LABEL: Record<
   keep_private: (t) => t("task.held.keepPrivate"),
   not_about_deal: (t) => t("task.held.notThisDeal"),
 };
-
-// A website lead has two answers, in the order its mail gives them: open it,
-// or hand it to a colleague. The first keeps its fill down the queue, because a
-// customer waits behind it.
-function handedLead(item: WorklistItem): string | undefined {
-  return item.source === "lead_response" && item.subject?.type === "lead"
-    ? item.subject.id
-    : undefined;
-}
-
-function assignFor(item: WorklistItem, title: string) {
-  const lead = handedLead(item);
-  return lead ? <AssignButton type="lead" id={lead} name={title} /> : null;
-}
-
-function spamFor(item: WorklistItem) {
-  return item.source === "lead_response" && item.subject?.type === "lead" ? (
-    <LeadSpam id={item.subject.id} />
-  ) : null;
-}
