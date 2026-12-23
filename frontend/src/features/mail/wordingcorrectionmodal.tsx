@@ -29,7 +29,11 @@ async function saveCorrection(
     body: command.body,
   });
   if (!result.response.ok || !result.data) {
-    throwProblemOr(result.error, "The wording correction was not saved.");
+    throwProblemOr(
+      result.error,
+      "The wording correction was not saved.",
+      result.response.status,
+    );
   }
   return result.data;
 }

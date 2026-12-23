@@ -106,7 +106,7 @@ export async function directSend(
     if (response.status === 409 && error?.code === "already_sent") {
       return "alreadySent";
     }
-    throwProblemOr(error, "The message was not sent.");
+    throwProblemOr(error, "The message was not sent.", response.status);
   }
   return response.status === 202 ? "scheduled" : "sent";
 }

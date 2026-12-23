@@ -234,7 +234,7 @@ export function useComposeSend({
       if (response.status === 501) return { sent: false as const };
       // Only a real 2xx is a send, and only a send may close the modal.
       if (!response.ok) {
-        throwProblemOr(error, t("compose.actionFailed"));
+        throwProblemOr(error, t("compose.actionFailed"), response.status);
       }
       return {
         sent: true as const,

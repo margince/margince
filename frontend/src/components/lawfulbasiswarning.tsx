@@ -139,7 +139,11 @@ function useAskForConsent(requests: readonly ConsentRequest[]) {
             },
           );
           if (!answered.response.ok) {
-            throwProblemOr(answered.error, t("lawfulBasis.askFailed"));
+            throwProblemOr(
+              answered.error,
+              t("lawfulBasis.askFailed"),
+              answered.response.status,
+            );
           }
           setAsked((before) => [...before, request]);
         } catch (error) {
@@ -209,7 +213,11 @@ export function useLawfulBasisGate(
         body: { subjects },
       });
       if (!answered.response.ok) {
-        throwProblemOr(answered.error, t("lawfulBasis.failed"));
+        throwProblemOr(
+          answered.error,
+          t("lawfulBasis.failed"),
+          answered.response.status,
+        );
       }
       return answered.data;
     },

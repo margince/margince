@@ -13,7 +13,7 @@ export async function fetchReview(reviewId: string) {
   );
   // Success is a real 2xx with a body. Without one the modal would open empty.
   if (!response.ok || !data) {
-    throwProblemOr(error, "The review could not be opened.");
+    throwProblemOr(error, "The review could not be opened.", response.status);
   }
   return data;
 }

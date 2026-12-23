@@ -266,7 +266,7 @@ export function useVoiceDraft({
       );
       // Only a real 2xx landed. After anything else the server's signal is open.
       if (!response.ok) {
-        throwProblemOr(error, t("compose.actionFailed"));
+        throwProblemOr(error, t("compose.actionFailed"), response.status);
       }
     },
     onMutate: () => {

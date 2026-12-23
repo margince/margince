@@ -145,6 +145,7 @@ export function useSendPermission(args: {
         throwProblemOr(
           answered.error,
           `send permission: the preview answered ${answered.response.status}`,
+          answered.response.status,
         );
       }
       // An answer this build cannot read is not an answer. A 200 with no

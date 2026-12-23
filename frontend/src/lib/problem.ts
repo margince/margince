@@ -155,13 +155,21 @@ export function throwProblem(
 
 // throwProblem for a surface with a sentence of its own. A body that says
 // nothing, as a proxy's does, takes `title`; one with words or a code keeps them.
-export function throwProblemOr(problem: unknown, title: string): never {
+export function throwProblemOr(
+  problem: unknown,
+  title: string,
+  httpStatus: number,
+): never {
   const body = isRecord(problem) ? problem : {};
   const speaks =
     (problemCode(body) ??
       readableField(body.title) ??
       readableField(body.detail)) !== null;
-  throw new ProblemError(speaks ? body : { ...body, title });
+  throw new ProblemError(
+    speaks ? body : { ...body, title },
+    undefined,
+    httpStatus,
+  );
 }
 
 // The data arm of an API call's result: the arm whose error is absent.

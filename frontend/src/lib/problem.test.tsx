@@ -20,7 +20,6 @@ import {
   refusalSentences,
   refusedForGood,
   throwProblem,
-  throwProblemOr,
   unwrap,
   writeMayHaveLanded,
 } from "./problem";
@@ -919,16 +918,6 @@ describe("the refusals a screen words itself", () => {
       );
     }
     expect(problemMessageOf(lapsed, t)).toContain("Edit header");
-  });
-});
-
-describe("throwProblemOr", () => {
-  it.each([
-    ["a body that says nothing", { status: 502 }, "Not sent."],
-    ["a proxy's page", "<html></html>", "Not sent."],
-    ["the server's own words", { status: 409, title: "Taken" }, "Taken"],
-  ])("words %s", (_, problem, words) => {
-    expect(() => throwProblemOr(problem, "Not sent.")).toThrow(words);
   });
 });
 

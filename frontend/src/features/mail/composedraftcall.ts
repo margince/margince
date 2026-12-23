@@ -177,7 +177,7 @@ function draftAnswer(
     return { available: false as const, reason: "no_model" as const };
   }
   if (!response.ok || !isDrafted(data)) {
-    throwProblemOr(error, t("compose.actionFailed"));
+    throwProblemOr(error, t("compose.actionFailed"), response.status);
   }
   return {
     available: true as const,
