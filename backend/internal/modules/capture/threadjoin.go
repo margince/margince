@@ -64,7 +64,7 @@ func (s *Sink) WithThreadJoin(j ThreadJoiner) *Sink {
 func (s *Sink) joinThread(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, created bool,
 ) error {
-	before, err := threadKeyOf(ctx, tx, id)
+	before, err := threadShapeOf(ctx, tx, id)
 	if err != nil {
 		return err
 	}
@@ -92,21 +92,29 @@ func (s *Sink) joinThread(
 	return applyHideRules(ctx, tx, id)
 }
 
-// threadKeyOf reads the thread key the message holds now, empty when it has none.
-func threadKeyOf(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (string, error) {
-	var key *string
-	if err := tx.QueryRow(ctx, `SELECT thread_key::text FROM activity WHERE id = $1`, id).Scan(&key); err != nil {
-		return "", err
-	}
-	if key == nil {
-		return "", nil
-	}
-	return *key, nil
+// threadShape is a message's thread key and how many messages hold it, so a
+// merge into a key the message already had still shows as a change.
+type threadShape struct {
+	key   string
+	count int
+}
+
+// threadShapeOf reads the shape of the message's thread now.
+func threadShapeOf(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (threadShape, error) {
+	var shape threadShape
+	err := tx.QueryRow(ctx, `SELECT coalesce(a.thread_key::text, ''),
+	    (SELECT count(*) FROM activity o WHERE o.thread_key = a.thread_key AND o.kind = 'email')
+	  FROM activity a WHERE a.id = $1`, id).Scan(&shape.key, &shape.count)
+	return shape, err
 }
 
 // firstDeliveryOrMoved says whether an existing message is new to this
-// importer in this transaction, or joined another thread since before.
-func firstDeliveryOrMoved(ctx context.Context, tx pgx.Tx, id ids.ActivityID, before string) (bool, error) {
+// importer in this transaction, or its thread changed or grew since before.
+func firstDeliveryOrMoved(ctx context.Context, tx pgx.Tx, id ids.ActivityID, before threadShape) (bool, error) {
+	after, err := threadShapeOf(ctx, tx, id)
+	if err != nil || after != before {
+		return err == nil, err
+	}
 	importer := actorUserID(ctx)
 	connection, shared := sharedMailboxOf(ctx)
 	if shared {
@@ -120,9 +128,8 @@ func firstDeliveryOrMoved(ctx context.Context, tx pgx.Tx, id ids.ActivityID, bef
 		column = "connection_id"
 	}
 	var fresh bool
-	err := tx.QueryRow(ctx, `SELECT coalesce((SELECT thread_key::text FROM activity WHERE id = $1), '') <> $3
-	    OR EXISTS (SELECT 1 FROM capture_import WHERE activity_id = $1 AND `+column+` = $2 AND imported_at = now())`,
-		id, importer, before).Scan(&fresh)
+	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM capture_import
+	    WHERE activity_id = $1 AND `+column+` = $2 AND imported_at = now())`, id, importer).Scan(&fresh)
 	return fresh, err
 }
 
