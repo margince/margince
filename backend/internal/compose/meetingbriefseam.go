@@ -19,6 +19,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/meetingbrief"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -88,5 +89,5 @@ func newContact360Service(db *database.DB, contactsStore *contacts.Store) *conta
 	return contact360.NewService(pool, contactsStore, deals.NewStore(db, DealsInstallation()), ProjectsStore(pool),
 		consent.NewStore(db),
 		comms.NewStore(db, time.Now, activities.NewStore(db)),
-		ai.NewFeedbackStore(db), time.Now).WithMailCoverage(mailCaptureCoverageReader(db))
+		ai.NewFeedbackStore(db), time.Now).WithMailCoverage(capturehealth.MailCoverage(db))
 }

@@ -1030,10 +1030,13 @@ export interface paths {
          *     JPEG, PNG, GIF and WebP are accepted. HEIC and HEIF are refused with `422` and code
          *     `unsupported_type`; the photo must be saved as JPEG or PNG first. A photo larger than
          *     8,388,608 bytes is refused with `413` before it is read. The reading runs inside
-         *     the request. `422` with code `no_cards` means the photo shows no business card, and `422`
-         *     with `not_readable` means the configured model cannot read photos or the reply could not
-         *     be used. `501` means the installation has no model configured. `503` means the model did
-         *     not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
+         *     the request. `422` with code `no_cards` means the photo shows no business card.
+         *     `422` with `not_readable` means the model's reply could not be used.
+         *     `422` with `format_not_carried` means the model reads JPEG, but not this photo's format.
+         *     Save the photo as JPEG and upload that. `422` with `model_reads_no_photos` means the
+         *     configured model reads no JPEG photos. Ask an administrator to configure a model that
+         *     reads images. `501` means the installation has no model configured. `503` means the
+         *     model did not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
          *     `provider_*` code when the AI provider is blocked, and `assistant_unavailable` otherwise.
          */
         post: operations["importCardPhoto"];
@@ -52332,6 +52335,8 @@ export interface components {
             readonly next_task_due_has_time?: boolean;
             /** @description The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader. */
             readonly next_task_due_intent?: components["schemas"]["IntentTime"];
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
             /** @description The highest-impact factor in the retained current score explanation, for a compact queue reason. */
             readonly score_reason?: string | null;
             /** @description The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from. */
@@ -53234,14 +53239,15 @@ export interface components {
          */
         LeadScoreFactor: {
             /**
-             * @description The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+             * @description The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+             *     `manager_title`, `high_intent_source`,
              *     `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
              *     `meeting_booked`), or a human-provided one (`manual:<factor>`).
              */
             factor: string;
             /** @description Contribution after decay. May be negative (low_intent_source). */
             points: number;
-            /** @description The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay. */
+            /** @description Original points for a historical time-weighted activity. Current readiness uses the strongest milestone once, regardless of age. */
             base_points?: number | null;
             /** @description The activities behind a behavioral factor, re-read through the CALLER's scope (ADR-0105 §3). */
             source_activity_ids?: string[];
@@ -53288,13 +53294,13 @@ export interface components {
             page?: components["schemas"]["PageInfo"];
         };
         /**
-         * @description The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+         * @description The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
          * @enum {string}
          */
-        LeadManualSignalFactor: "web_traffic" | "employees" | "budget_hint";
+        LeadManualSignalFactor: "web_traffic" | "employees" | "budget_hint" | "buyer_evidence";
         LeadSignalBand: {
             id: string;
-            /** @description What the band adds to the score. May be negative. */
+            /** @description Base points before readiness limits. May be negative. */
             points: number;
             /** @description Inclusive lower bound, null when the band has no numeric range. */
             min: number | null;
@@ -68637,6 +68643,12 @@ export interface components {
             /** @description Year of the last recorded activity in the reader’s time zone. */
             activity_year?: number;
             score: number;
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
+            /** @description The leading factor from the same score history as the lead list. */
+            readonly score_reason?: string;
+            /** @description The visible reason for a manually assigned score. */
+            readonly score_override_reason?: string;
             shared_email_precision?: components["schemas"]["OccurredPrecision"];
             /**
              * Format: date-time
@@ -68701,6 +68713,12 @@ export interface components {
             arrived_at: string;
             /** @description The lead score. The screen reads the band from it. */
             score: number;
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
+            /** @description The leading factor from the same score history as the lead list. */
+            readonly score_reason?: string;
+            /** @description The visible reason for a manually assigned score. */
+            readonly score_override_reason?: string;
             source: {
                 /** @description The channel the lead arrived by. */
                 channel: string;

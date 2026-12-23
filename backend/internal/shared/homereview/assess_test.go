@@ -4,6 +4,7 @@
 package homereview
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -669,13 +670,16 @@ func TestReviewWithoutCompleteSourceProofCannotSurviveAMessageScrub(t *testing.T
 	// Older publications can have a source list even with an untracked profile.
 	prior.ActivitySources = map[string]bool{}
 	prior.UsedTools, prior.Reads = true, r.Reads
-	in.Prior, in.Facts = &prior, in.Facts[1:]
+	in.Prior = &prior
+	in = in.VerifyLeadReads(t.Context(), now, func(context.Context, time.Time, Input) func([]ReadProof) bool {
+		return func(reads []ReadProof) bool { return len(reads) == 1 && reads[0] == r.Reads[0] }
+	})
 	reused, err := Prepare(in, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := reused.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
-	if err != nil || len(got.Decisions) != 1 || got.ActivitySources != nil {
+	got, err := reused.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date."}]}`))
+	if err != nil || len(got.Decisions) != 2 || got.ActivitySources != nil {
 		t.Fatalf("reused advice lost its unproven source, got %v, %v", got, err)
 	}
 }

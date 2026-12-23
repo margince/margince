@@ -21,12 +21,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/contact360"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/modules/comms"
-	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -35,54 +32,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
-
-// roomFixedNow pins the clock so a decayed strength score cannot flake between
-// seeding and reading.
-var roomFixedNow = time.Date(2026, 8, 4, 12, 0, 0, 0, time.UTC)
-
-// roomAgo and roomAhead place a fixture's timestamp against the SAME clock the
-// services under test are given.
-func roomAgo(d time.Duration) time.Time { return roomFixedNow.Add(-d) }
-
-// roomTomorrow is a day after the frozen now: comfortably inside the 72-hour
-// horizon the meeting-prep rung applies, and stated as a value because every
-// fixture that wants a booked meeting wants the same one.
-var roomTomorrow = roomFixedNow.Add(24 * time.Hour)
-
-// roomPerms grants every section with team scope, so row-scope clauses remain exercised.
-var roomPerms = principal.Permissions{
-	RoleKeys: []string{"rep"},
-	Objects: map[string]principal.ObjectGrant{
-		"contact":               {Create: true, Read: true, Update: true},
-		"company":               {Read: true},
-		"relationship":          {Read: true},
-		"activity":              {Create: true, Read: true, Update: true},
-		"deal":                  {Read: true},
-		"project":               {Read: true},
-		"privacy_request":       {Read: true},
-		"installation_settings": {Read: true},
-	},
-	RowScope: principal.RowScopeTeam,
-}
-
-// withoutGrant is perms minus one object's grant, as a DEEP copy: a plain
-// struct copy shares the Objects map, and deleting from it would strip the
-// grant from every test that reads roomPerms after this one.
-func withoutGrant(perms principal.Permissions, object string) principal.Permissions {
-	objects := make(map[string]principal.ObjectGrant, len(perms.Objects))
-	for name, grant := range perms.Objects {
-		if name != object {
-			objects[name] = grant
-		}
-	}
-	perms.Objects = objects
-	return perms
-}
-
-func contactRoomService(e *Env) *contact360.Service {
-	return contact360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, consent.NewStore(e.DB()),
-		comms.NewStore(e.DB(), time.Now, activities.NewStore(e.DB())), ai.NewFeedbackStore(e.DB()), func() time.Time { return roomFixedNow })
-}
 
 // A contact outside the caller's row scope must be a NOT FOUND, never an empty
 // page. An empty page confirms the record exists and only its contents are
@@ -93,9 +42,9 @@ func TestContact360RefusesAContactOutsideTheCallersRowScope(t *testing.T) {
 	e := Setup(t)
 	theirs := e.SeedContact(t, "Their Contact", &e.Rep3)
 	e.MakeCapturePrivate(t, "contact", theirs, e.Rep3)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 
-	_, err := contactRoomService(e).Assemble(rep, ids.From[ids.ContactKind](theirs))
+	_, err := viewfixture.Contact(&e.Env).Assemble(rep, ids.From[ids.ContactKind](theirs))
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("Assemble on a capture-private contact → %v, want ErrNotFound", err)
 	}
@@ -111,7 +60,7 @@ func TestContact360NamesTheSectionsACallerMayNotRead(t *testing.T) {
 
 	// Every grant except activity: the timeline, next steps, last touch and
 	// since-last-visit all hang off it.
-	perms := roomPerms
+	perms := viewfixture.TeamGrants
 	perms.Objects = map[string]principal.ObjectGrant{
 		"contact":      {Read: true},
 		"company":      {Read: true},
@@ -119,7 +68,7 @@ func TestContact360NamesTheSectionsACallerMayNotRead(t *testing.T) {
 	}
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
 
-	page, err := contactRoomService(e).Assemble(rep, ids.From[ids.ContactKind](mine))
+	page, err := viewfixture.Contact(&e.Env).Assemble(rep, ids.From[ids.ContactKind](mine))
 	if err != nil {
 		t.Fatalf("Assemble: %v", err)
 	}
@@ -153,8 +102,8 @@ func TestCorrectionLedgerSurvivesRederivation(t *testing.T) {
 		VALUES ('contact', $1, '`+mine.String()+`', 'title', 'Business Development Manager',
 		        'Anna Weber, Business Development Manager', 'site_read:https://example.test/team', 'site_read', 'agent:enrich')`)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	svc := contactRoomService(e)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	svc := viewfixture.Contact(&e.Env)
 	contactID := ids.From[ids.ContactKind](mine)
 
 	before, err := svc.ProfileFields(rep, contactID)
@@ -213,8 +162,8 @@ func TestACorrectionDoesNotOutliveTheValueItCorrected(t *testing.T) {
 		VALUES ('contact', $1, '`+mine.String()+`', 'title', 'Business Development Manager',
 		        'Anna Weber, Business Development Manager', 'site_read:https://example.test/team', 'site_read', 'agent:enrich')`)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	svc := contactRoomService(e)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	svc := viewfixture.Contact(&e.Env)
 	contactID := ids.From[ids.ContactKind](mine)
 
 	before, err := svc.ProfileFields(rep, contactID)
@@ -296,8 +245,8 @@ func TestACorrectionIsAboutTheValueTheReaderHadInFrontOfThem(t *testing.T) {
 		VALUES ('contact', $1, '`+mine.String()+`', 'title', 'Business Development Manager',
 		        'Anna Weber, Business Development Manager', 'site_read:https://example.test/team', 'site_read', 'agent:enrich')`)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	svc := contactRoomService(e)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	svc := viewfixture.Contact(&e.Env)
 	contactID := ids.From[ids.ContactKind](mine)
 
 	rendered, err := svc.ProfileFields(rep, contactID)
@@ -386,8 +335,8 @@ func TestAStaleCorrectionDoesNotOverwriteTheVerdictAboutTheValueThatStands(t *te
 		VALUES ('contact', $1, '`+mine.String()+`', 'title', 'Business Development Manager',
 		        'Anna Weber, Business Development Manager', 'site_read:https://example.test/team', 'site_read', 'agent:enrich')`)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	svc := contactRoomService(e)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	svc := viewfixture.Contact(&e.Env)
 	contactID := ids.From[ids.ContactKind](mine)
 	store := ai.NewFeedbackStore(e.DB())
 
@@ -448,7 +397,7 @@ func TestCorrectionLedgerRefusesAWriteWithoutTheSubjectsUpdateGrant(t *testing.T
 	e := Setup(t)
 	mine := e.SeedContact(t, "Anna Weber", &e.Rep1)
 
-	readOnly := roomPerms
+	readOnly := viewfixture.TeamGrants
 	readOnly.Objects = map[string]principal.ObjectGrant{"contact": {Read: true}}
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, readOnly)
 
@@ -468,7 +417,7 @@ func TestCorrectionLedgerRefusesASubjectOutsideRowScope(t *testing.T) {
 	e := Setup(t)
 	theirs := e.SeedContact(t, "Their Contact", &e.Rep3)
 	e.MakeCapturePrivate(t, "contact", theirs, e.Rep3)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 
 	err := ai.NewFeedbackStore(e.DB()).Record(rep, ai.RecordInput{
 		SubjectType: "contact", SubjectID: theirs, ClaimKind: ai.ClaimProfileField,
@@ -485,7 +434,7 @@ func TestCorrectionLedgerKeepsOneVerdictPerClaim(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	mine := e.SeedContact(t, "Anna Weber", &e.Rep1)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 	store := ai.NewFeedbackStore(e.DB())
 
 	first := "Head of Sales"
@@ -544,7 +493,7 @@ func TestErasureReachesTheEnrichmentSidecarAndTheLedger(t *testing.T) {
 		VALUES ('contact', $1, '`+mine.String()+`', 'title', 'Head of Procurement',
 		        'Anna Weber — Head of Procurement at ScaleCommerce', 'site_read:https://example.test/team', 'site_read', 'agent:enrich')`)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 	if err := ai.NewFeedbackStore(e.DB()).Record(rep, ai.RecordInput{
 		SubjectType: "contact", SubjectID: mine, ClaimKind: ai.ClaimProfileField,
 		ClaimPath: "profile_field:title", Verdict: ai.VerdictSuppressed,
@@ -598,8 +547,8 @@ func TestContact360AssemblesEverySectionFromRealRows(t *testing.T) {
 		        false, 'manual', 'human:x')`)
 	LinkActivity(t, owner, task, "contact", mine)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	page, err := contactRoomService(e).Assemble(rep, ids.From[ids.ContactKind](mine))
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	page, err := viewfixture.Contact(&e.Env).Assemble(rep, ids.From[ids.ContactKind](mine))
 	if err != nil {
 		t.Fatalf("Assemble: %v", err)
 	}
@@ -659,11 +608,11 @@ func TestADismissalHoldsUntilTheEvidenceMoves(t *testing.T) {
 	// We wrote and they never answered: the gone-quiet rung.
 	outbound := SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, body, occurred_at, direction, source, captured_by)
 		VALUES ($1, 'email', 'Following up', 'body', $2,
-		        'outbound', 'manual', 'human:x')`, roomAgo(20*24*time.Hour))
+		        'outbound', 'manual', 'human:x')`, viewfixture.Ago(20*24*time.Hour))
 	LinkActivity(t, owner, outbound, "contact", mine)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	svc := contactRoomService(e)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	svc := viewfixture.Contact(&e.Env)
 	contactID := ids.From[ids.ContactKind](mine)
 
 	page, err := svc.Assemble(rep, contactID)
@@ -694,7 +643,7 @@ func TestADismissalHoldsUntilTheEvidenceMoves(t *testing.T) {
 	// so the page must speak again rather than stay quiet about the new fact.
 	inbound := SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, body, occurred_at, direction, source, captured_by)
 		VALUES ($1, 'email', 'Re: Following up', 'body', $2,
-		        'inbound', 'manual', 'human:x')`, roomAgo(time.Hour))
+		        'inbound', 'manual', 'human:x')`, viewfixture.Ago(time.Hour))
 	LinkActivity(t, owner, inbound, "contact", mine)
 	LinkActivitySender(t, owner, inbound, mine)
 
@@ -714,7 +663,7 @@ func contactChanges(ctx context.Context, t *testing.T, e *Env, contactID ids.Con
 	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		touches, zone, err := contactTouches(ctx, tx, contactID)
 		if err == nil {
-			out, err = e.Contacts.ContactRelationshipChangesTx(ctx, tx, contactID, roomFixedNow, nil, touches[contactID], zone)
+			out, err = e.Contacts.ContactRelationshipChangesTx(ctx, tx, contactID, viewfixture.FixedNow, nil, touches[contactID], zone)
 		}
 		return err
 	})
@@ -739,7 +688,7 @@ func TestRelationshipChangesAreDerivedFromTheTimeline(t *testing.T) {
 		LinkActivitySender(t, owner, id, mine)
 	}
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 	changes, err := contactChanges(rep, t, e, ids.From[ids.ContactKind](mine))
 	if err != nil {
 		t.Fatalf("ContactRelationshipChangesTx: %v", err)
@@ -764,7 +713,7 @@ func TestRelationshipChangesSayNothingAboutAContactWithNoHistory(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	mine := e.SeedContact(t, "Anna Weber", &e.Rep1)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 
 	changes, err := contactChanges(rep, t, e, ids.From[ids.ContactKind](mine))
 	if err != nil {
@@ -782,7 +731,7 @@ func TestRelationshipChangesRefuseAContactOutsideRowScope(t *testing.T) {
 	e := Setup(t)
 	theirs := e.SeedContact(t, "Their Contact", &e.Rep3)
 	e.MakeCapturePrivate(t, "contact", theirs, e.Rep3)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 
 	if _, err := contactChanges(rep, t, e, ids.From[ids.ContactKind](theirs)); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("changes for a capture-private contact → %v, want ErrNotFound", err)
@@ -890,8 +839,8 @@ func TestTheContact360TimelineNamesTheTransportThatCarriedAMessage(t *testing.T)
 		        'inbound', 'manual', 'human:x')`)
 	LinkActivity(t, owner, message, "contact", mine)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	page, err := contactRoomService(e).Assemble(rep, ids.From[ids.ContactKind](mine))
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	page, err := viewfixture.Contact(&e.Env).Assemble(rep, ids.From[ids.ContactKind](mine))
 	if err != nil {
 		t.Fatalf("Assemble: %v", err)
 	}
@@ -932,8 +881,8 @@ func TestTheContact360TimelineCarriesTheVersionAWriteNeeds(t *testing.T) {
 		VALUES ($1, 'message', 'telegram', 'they wrote', '2026-08-01T09:00:00Z', 'inbound', 'manual', 'human:x')`)
 	LinkActivity(t, owner, message, "contact", mine)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	page, err := contactRoomService(e).Assemble(rep, ids.From[ids.ContactKind](mine))
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	page, err := viewfixture.Contact(&e.Env).Assemble(rep, ids.From[ids.ContactKind](mine))
 	if err != nil {
 		t.Fatalf("Assemble: %v", err)
 	}
@@ -966,8 +915,8 @@ func TestTheContact360TimelineSaysAMeetingCameFromATranscript(t *testing.T) {
 		        'transcript', 'manual', 'human:x')`)
 	LinkActivity(t, owner, meeting, "contact", mine)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	page, err := contactRoomService(e).Assemble(rep, ids.From[ids.ContactKind](mine))
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	page, err := viewfixture.Contact(&e.Env).Assemble(rep, ids.From[ids.ContactKind](mine))
 	if err != nil {
 		t.Fatalf("Assemble: %v", err)
 	}

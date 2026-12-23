@@ -14,7 +14,9 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
+import { holdExits } from "../../design-system/presence-testing";
 import { RecordDetails } from "../../design-system/recorddetails";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import { view } from "../../testing/contactpage.testkit";
@@ -129,6 +131,8 @@ type MountOptions = Readonly<{
   tags?: () => Response;
   /** Holds each tag write until it settles. */
   saving?: Promise<void>;
+  /** The answer to a tag put on the employer. */
+  taggingEmployer?: Promise<Response>;
 }>;
 
 function mountColumn({
@@ -138,6 +142,7 @@ function mountColumn({
   seat = "full",
   tags,
   saving,
+  taggingEmployer,
 }: MountOptions = {}) {
   let carried = held;
   const reads = { count: 0, next: 0 };
@@ -163,6 +168,8 @@ function mountColumn({
       jsonResponse({ id: "c-1", name: EMPLOYER.company_name, writable: true }),
     "POST /tags/t-1/apply": async (body) => {
       applied.push(body);
+      const { entity_type } = body as { entity_type: string };
+      if (entity_type === "company" && taggingEmployer) return taggingEmployer;
       await saving;
       carried = [HELD];
       return new Response(null, { status: 204 });
@@ -175,9 +182,12 @@ function mountColumn({
   const client = storyQueryClient();
   const page = (shown: MountOptions["contact"]) => (
     <StoryProviders client={client}>
-      <Column
-        contact={{ ...view.contact, employer: EMPLOYER, tags: [], ...shown }}
-      />
+      <ToastProvider>
+        <Column
+          contact={{ ...view.contact, employer: EMPLOYER, tags: [], ...shown }}
+        />
+        <ToastRegion />
+      </ToastProvider>
     </StoryProviders>
   );
   const { rerender } = render(page(contact));
@@ -412,5 +422,108 @@ describe("the tags in the contact's More details dialog", () => {
     await act(async () => {});
     expect(screen.queryByRole("button", { name: editMore })).toBeNull();
     expect(reads.count).toBe(0);
+  });
+});
+
+describe("the company offer in the tags drawer, accepted and not yet answered", () => {
+  const LOCKED = "This record is locked.";
+  const refusal = () =>
+    jsonResponse({ title: "Forbidden", detail: LOCKED }, 403);
+
+  async function acceptOffer(user: User) {
+    let answer: (response: Response) => void = () => {};
+    const taggingEmployer = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    const { applied, show } = mountColumn({ taggingEmployer });
+    const drawer = await openTagsDrawer(user);
+    await addChampion(user, drawer);
+    await user.click(
+      await within(drawer).findByRole("button", {
+        name: translate("en", "tags.offerCompanyAccept", {
+          company: EMPLOYER.company_name,
+        }),
+      }),
+    );
+    await waitFor(() =>
+      expect(applied).toContainEqual({
+        entity_type: "company",
+        entity_id: EMPLOYER.company_id,
+      }),
+    );
+    return { drawer, answer, show };
+  }
+
+  const close = (user: User, drawer: HTMLElement) =>
+    user.click(
+      within(drawer).getByRole("button", { name: en["common.close"] }),
+    );
+
+  it("says in a toast why it was refused once the drawer has closed", async () => {
+    const user = userEvent.setup();
+    const { drawer, answer } = await acceptOffer(user);
+    await close(user, drawer);
+    await waitFor(() => expect(tagsDrawer()).toBeNull());
+
+    answer(refusal());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(LOCKED);
+  });
+
+  it("says so in a toast while the drawer is still sliding out", async () => {
+    const user = userEvent.setup();
+    const { drawer, answer } = await acceptOffer(user);
+    const exits = holdExits();
+    try {
+      await close(user, drawer);
+      expect(drawer).toBeInTheDocument();
+
+      answer(refusal());
+
+      expect(await screen.findByRole("status")).toHaveTextContent(LOCKED);
+    } finally {
+      exits.mockRestore();
+    }
+  });
+
+  it("shows a refusal in the open drawer, and in no toast", async () => {
+    const user = userEvent.setup();
+    const { drawer, answer } = await acceptOffer(user);
+
+    answer(refusal());
+
+    expect(await within(drawer).findByRole("alert")).toHaveTextContent(LOCKED);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("confirms the company was tagged after the drawer has closed", async () => {
+    const user = userEvent.setup();
+    const { drawer, answer } = await acceptOffer(user);
+    await close(user, drawer);
+    await waitFor(() => expect(tagsDrawer()).toBeNull());
+
+    answer(new Response(null, { status: 204 }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      translate("en", "tags.offerCompanyDone", {
+        tag: HELD.name,
+        company: EMPLOYER.company_name,
+      }),
+    );
+  });
+
+  it("names the company it tagged when the contact's company changes first", async () => {
+    const user = userEvent.setup();
+    const { answer, show } = await acceptOffer(user);
+    show({ employer: { company_id: "c-2", company_name: "Nordwind GmbH" } });
+
+    answer(new Response(null, { status: 204 }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      translate("en", "tags.offerCompanyDone", {
+        tag: HELD.name,
+        company: EMPLOYER.company_name,
+      }),
+    );
   });
 });
