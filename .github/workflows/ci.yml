@@ -1938,7 +1938,7 @@ jobs:
         env:
           CI_VERDICT_NEEDS: ${{ toJSON(needs) }}
           CI_VERDICT_EVENT: ${{ github.event_name }}
-          CI_VERDICT_PROVEN: ${{ needs.changes.outputs.integration_proven == 'true' && 'integration-build integration' || '' }}
+          CI_VERDICT_PROVEN: ${{ needs.changes.outputs.integration_proven == 'true' && 'integration-build integration integration-early' || '' }}
           CI_VERDICT_UNCHOSEN: ${{ needs.changes.outputs.integration_early == 'true' && 'integration=integration-early' || 'integration-early=integration' }}
           CI_VERDICT_DRAFT: ${{ github.event.pull_request.draft }}
           CI_VERDICT_DRAFT_NOW: ${{ steps.draft.outputs.draft }}

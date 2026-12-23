@@ -28,6 +28,7 @@ const (
 	scopeJob           = "changes"
 	scopeStep          = "filter"
 	backendPaths       = "backend/**"
+	provenEnv          = "CI_VERDICT_PROVEN"
 )
 
 type scopedWorkflow struct {
@@ -36,8 +37,9 @@ type scopedWorkflow struct {
 		If    string   `yaml:"if"`
 		Uses  string   `yaml:"uses"`
 		Steps []struct {
-			ID   string         `yaml:"id"`
-			With map[string]any `yaml:"with"`
+			ID   string            `yaml:"id"`
+			With map[string]any    `yaml:"with"`
+			Env  map[string]string `yaml:"env"`
 		} `yaml:"steps"`
 	} `yaml:"jobs"`
 }
@@ -56,8 +58,13 @@ func TestEveryBackendPullRequestRunsTheIntegrationLane(t *testing.T) {
 	if !ok {
 		t.Fatalf("%s declares no %q job, so nothing requires the integration lane", aggregateWorkflow, aggregateJob)
 	}
-	if _, ok := wf.Jobs[integrationJob]; !ok {
-		t.Fatalf("%s declares no %q job, so no PR runs the integration lane", aggregateWorkflow, integrationJob)
+	if job, ok := wf.Jobs[integrationJob]; !ok || job.Uses != integrationLane {
+		t.Fatalf("%s job %q must call %s, so every PR runs the integration lane",
+			aggregateWorkflow, integrationJob, integrationLane)
+	}
+	proven := ""
+	for _, step := range agg.Steps {
+		proven += step.Env[provenEnv]
 	}
 	// One call site of the lane waits for the gates and one does not. A red lane
 	// from either still blocks the merge.
@@ -69,6 +76,10 @@ func TestEveryBackendPullRequestRunsTheIntegrationLane(t *testing.T) {
 		if !slices.Contains(agg.Needs, name) {
 			t.Errorf("the required %q check no longer needs %q, so a red integration lane merges",
 				aggregateJob, name)
+		}
+		if !slices.Contains(strings.Fields(strings.ReplaceAll(proven, "'", " ")), name) {
+			t.Errorf("%s leaves out %q, so a merge-queue run that proved the lane fails on its skip",
+				provenEnv, name)
 		}
 		if !strings.Contains(normalizeCondition(job.If), trigger) {
 			t.Errorf("job %q no longer runs on `%s`, so this gate cannot say which changes reach it",

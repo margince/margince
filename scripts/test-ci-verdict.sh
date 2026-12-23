@@ -87,6 +87,10 @@ UNCHOSEN="$probe_job=integration-early" case_is "queue rejects a skip whose othe
 UNCHOSEN="$probe_job=integration-early" case_is "queue rejects both call sites skipped" merge_group "$both_skipped" 1 "integration-early"
 UNCHOSEN="$probe_job=integration-early" case_is "pr rejects the chosen call site's failure" pull_request "$early_red" 1 "integration-early"
 UNCHOSEN="deterministic-gates=integration-early" case_is "queue rejects an unchosen skip named for another job" merge_group "$early_ran" 1 "$probe_job"
+# A proof skips both call sites, so it covers both.
+proven_all='{"deterministic-gates":{"result":"success"},"integration-build":{"result":"skipped"},"integration":{"result":"skipped"},"integration-early":{"result":"skipped"}}'
+PROVEN="integration-build integration integration-early" UNCHOSEN="integration-early=integration" case_is "queue admits a proof over both call sites" merge_group "$proven_all" 0
+PROVEN="integration-build integration" UNCHOSEN="integration-early=integration" case_is "queue rejects a proof that leaves a call site out" merge_group "$proven_all" 1 "integration-early"
 
 case_is "queue rejects a failure" merge_group "$one_fail" 1 "$probe_job"
 case_is "pr rejects a failure" pull_request "$one_fail" 1 "$probe_job"
