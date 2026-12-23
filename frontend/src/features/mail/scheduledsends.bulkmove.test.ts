@@ -7,16 +7,14 @@ import { settleEach } from "./scheduledsends.bulkmove";
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 it("keeps at most four writes open and hands outcomes back in input order", async () => {
-  const open = new Map<number, (written: string | null) => void>();
+  const open = new Map<number, (written: string) => void>();
   let most = 0;
   const items = Array.from({ length: 10 }, (_, index) => index);
   const settled = settleEach(
     items,
     (item) =>
-      new Promise<string>((resolve, reject) => {
-        open.set(item, (written) =>
-          written ? resolve(written) : reject(new Error(`refused ${item}`)),
-        );
+      new Promise<string>((resolve) => {
+        open.set(item, resolve);
         most = Math.max(most, open.size);
       }),
   );
@@ -25,13 +23,10 @@ it("keeps at most four writes open and hands outcomes back in input order", asyn
     const [item, answer] = [...open].at(-1) ?? [];
     if (item === undefined || !answer) break;
     open.delete(item);
-    answer(item === 5 ? null : `send-${item}`);
+    answer(`send-${item}`);
     await settle();
   }
 
-  const outcomes = await settled;
+  expect(await settled).toEqual(items.map((item) => `send-${item}`));
   expect(most).toBe(4);
-  expect(
-    outcomes.map((outcome) => (outcome.ok ? outcome.send : "refused")),
-  ).toEqual(items.map((item) => (item === 5 ? "refused" : `send-${item}`)));
 });

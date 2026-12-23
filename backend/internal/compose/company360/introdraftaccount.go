@@ -176,7 +176,7 @@ func accountIntroFloor(facts accountIntroFacts) introDraft {
 	return introDraft{
 		subject: draftfloor.Fill(accountIntroWording.Subject.In(lang), account),
 		body: strings.Join([]string{
-			draftfloor.Fill(wording.greeting, greeting), "", ask, "", wording.sign,
+			wording.greet(greeting), "", ask, "", wording.sign,
 		}, "\n"),
 	}
 }

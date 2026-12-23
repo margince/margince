@@ -12,7 +12,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 |---|--:|--:|--:|--:|--:|
 | [activities](activities.md) | 34 | 457 | 34 | 49 | 26 |
 | [agents](agents.md) | 3 | 29 | 0 | 5 | 1 |
-| [ai](ai.md) | 12 | 190 | 0 | 2 | 0 |
+| [ai](ai.md) | 13 | 195 | 0 | 3 | 1 |
 | [aiactivity](aiactivity.md) | 1 | 24 | 0 | 2 | 0 |
 | [approvals](approvals.md) | 3 | 51 | 6 | 8 | 2 |
 | [assignments](assignments.md) | 2 | 27 | 0 | 5 | 3 |
@@ -23,7 +23,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [collections](collections.md) | 13 | 101 | 1 | 9 | 6 |
 | [commissions](commissions.md) | 1 | 18 | 0 | 2 | 2 |
 | [comms](comms.md) | 1 | 54 | 5 | 7 | 1 |
-| [compose](compose.md) | 48 | 420 | 12 | 33 | 29 |
+| [compose](compose.md) | 48 | 421 | 12 | 33 | 29 |
 | [consent](consent.md) | 23 | 314 | 2 | 44 | 20 |
 | [contacts](contacts.md) | 50 | 717 | 80 | 37 | 14 |
 | [continuity](continuity.md) | 1 | 7 | 0 | 0 | 0 |
@@ -33,7 +33,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [deals](deals.md) | 26 | 391 | 28 | 18 | 2 |
 | [finance](finance.md) | 5 | 74 | 0 | 3 | 0 |
 | [forecasting](forecasting.md) | 4 | 87 | 1 | 2 | 0 |
-| [identity](identity.md) | 21 | 212 | 160 | 7 | 5 |
+| [identity](identity.md) | 21 | 212 | 162 | 7 | 5 |
 | [initiatives](initiatives.md) | 5 | 39 | 0 | 2 | 1 |
 | [integrations](integrations.md) | 5 | 59 | 3 | 3 | 0 |
 | [introductions](introductions.md) | 1 | 31 | 0 | 6 | 1 |
@@ -47,7 +47,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [reporting](reporting.md) | 14 | 120 | 0 | 12 | 0 |
 | [search](search.md) | 4 | 43 | 0 | 4 | 2 |
 | [signals](signals.md) | 2 | 43 | 2 | 9 | 4 |
-| [webforms](webforms.md) | 2 | 28 | 0 | 4 | 0 |
+| [webforms](webforms.md) | 2 | 29 | 0 | 5 | 0 |
 | [webhooks](webhooks.md) | 2 | 32 | 0 | 1 | 1 |
 | [weeklyplan](weeklyplan.md) | 2 | 32 | 0 | 7 | 1 |
 
@@ -63,6 +63,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 
 ### ai
 
+- `ai_task_instruction.ai_task_instruction_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE`
 - `voice_build.voice_build_requester_fkey`: `FOREIGN KEY (requested_by) REFERENCES app_user(id) ON DELETE SET NULL (requested_by)`
 - `voice_profile.voice_profile_owner_fkey`: `FOREIGN KEY (owner_id) REFERENCES app_user(id) ON DELETE RESTRICT`
 
@@ -191,6 +192,7 @@ No outbound foreign keys.
 
 ### webforms
 
+- `web_form.web_form_claim_team_id_fkey`: `FOREIGN KEY (claim_team_id) REFERENCES team(id) ON DELETE RESTRICT`
 - `web_form.web_form_handling_automation_id_fkey`: `FOREIGN KEY (handling_automation_id) REFERENCES automation(id) ON DELETE RESTRICT`
 - `web_form.web_form_lead_origin_fkey`: `FOREIGN KEY (lead_origin) REFERENCES lead_origin(key) ON UPDATE RESTRICT ON DELETE SET NULL`
 - `web_form.web_form_owner_id_fkey`: `FOREIGN KEY (owner_id) REFERENCES app_user(id) ON DELETE SET NULL`

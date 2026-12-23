@@ -17,6 +17,7 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -66,6 +67,8 @@ func TestNoExtensionWritesToTheEventStream(t *testing.T) {
 	}
 }
 
+var scriptAppend = regexp.MustCompile(`(?i)\bredis\s*[.]\s*p?call\s*[(]\s*['"]xadd['"]`)
+
 // streamWrites answers the lines that send XADD. That is a call of a method
 // named XAdd on any receiver, or the command named as a string, as Do and
 // NewCmd take it.
@@ -79,7 +82,7 @@ func streamWrites(file *ast.File) []int {
 			}
 		case *ast.BasicLit:
 			if word, err := strconv.Unquote(node.Value); node.Kind == token.STRING && err == nil &&
-				strings.EqualFold(word, "xadd") {
+				(strings.EqualFold(word, "xadd") || scriptAppend.MatchString(word)) {
 				lines = append(lines, gatekit.SourceFileSet().Position(node.Pos()).Line)
 			}
 		}
@@ -92,6 +95,8 @@ func streamWrites(file *ast.File) []int {
 func TestTheStreamWritePredicateSeesEverySpellingOfXADD(t *testing.T) {
 	t.Parallel()
 	for name, body := range map[string]string{
+		"script":           `rdb.Eval(ctx, "redis.pcall('XADD', key, '*', field, value)", keys)`,
+		"script call":      `rdb.Eval(ctx, "redis.call ( 'xadd', key, '*', field, value)", keys)`,
 		"client method":    `rdb.XAdd(ctx, &redis.XAddArgs{Stream: "s"})`,
 		"pipeline method":  `pipe := rdb.Pipeline(); pipe.XAdd(ctx, args)`,
 		"generic command":  `rdb.Do(ctx, "XADD", "s", "*", "v", "{}")`,

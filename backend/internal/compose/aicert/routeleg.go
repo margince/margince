@@ -25,12 +25,15 @@ import (
 // The decisions go first and the review model answers what they leave open.
 const KindRoute = "route"
 
-// RouteStats is what the chain did across a set of runs. A SETTLED run ended
-// on the decisions alone and a REVIEWED one reached the review model. An
-// UNDECIDED run got no usable decision, so the mail stayed open.
+// RouteStats is what the chain did across a set of runs. A LOCAL run ended on
+// the worker's own rule before any model. A SETTLED one ended on the decisions
+// alone, and a REVIEWED one reached the review model. An UNDECIDED run got no usable
+// decision, so the mail stayed open.
 type RouteStats struct {
 	ReviewProvider string `json:"review_provider"`
 	ReviewModel    string `json:"review_model"`
+	Local          int    `json:"local,omitempty"`
+	LocalWrong     int    `json:"local_wrong,omitempty"`
 	Settled        int    `json:"settled"`
 	SettledWrong   int    `json:"settled_wrong"`
 	Reviewed       int    `json:"reviewed"`
@@ -187,6 +190,11 @@ func foldRouteRuns(sc Scenario, runs []aitasks.RouteRun, calls [][]ai.Call) (Rou
 		stats.MeanDecisionCalls += float64(run.DecisionCalls)
 		stats.MeanReviewCalls += float64(run.ReviewCalls)
 		switch {
+		case run.Local:
+			stats.Local++
+			if !passed {
+				stats.LocalWrong++
+			}
 		case run.Undecided:
 			stats.Undecided++
 		case run.Reviewed:
@@ -221,6 +229,8 @@ func withinCaps(caps Caps, calls []ai.Call) bool {
 // addRouteStats folds one scenario's counts into a site's; the means and the
 // rate are computed once, over the whole site, by finishRouteStats.
 func addRouteStats(total *RouteStats, s RouteStats) {
+	total.Local += s.Local
+	total.LocalWrong += s.LocalWrong
 	total.Settled += s.Settled
 	total.SettledWrong += s.SettledWrong
 	total.Reviewed += s.Reviewed

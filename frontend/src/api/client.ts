@@ -4,6 +4,7 @@ import { effectiveDisplayLocale } from "../i18n/locale";
 import {
   ConnectivityError,
   connectivityNow,
+  RequestTimeoutError,
   reportReached,
   reportUnreached,
 } from "../lib/connectivity";
@@ -81,24 +82,6 @@ export const REQUEST_TIMEOUT_MS = 360_000;
 // remove. modelWaitOf (below) is what routes a request to the right one of
 // the two.
 export const MODEL_ROUTE_TIMEOUT_MS = 1_860_000;
-
-/**
- * A request that opened and never answered.
- *
- * Its own type because a stall and a refusal are different facts and the code
- * above has to be able to tell them apart: a refusal arrives as a ProblemError
- * carrying what the server said, and this one carries the fact that the server
- * said nothing at all. It is deliberately NOT retried (app/queryclient.ts
- * retries only what the server reported as its own fault) — the surface whose
- * read failed offers the reader a retry, which is a contact deciding to wait
- * again rather than this client deciding for them.
- */
-export class RequestTimeoutError extends Error {
-  constructor(method: string, url: string, timeoutMs: number) {
-    super(`${method} ${url} did not answer within ${timeoutMs} ms`);
-    this.name = "RequestTimeoutError";
-  }
-}
 
 // A request the caller abandoned says nothing about the connection. One the
 // deadline ended does, unless a model was still working on it.

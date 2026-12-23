@@ -245,7 +245,7 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 		if err != nil {
 			return err
 		}
-		waiting, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, own, nil, horizon,
+		waiting, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, own, activitySet{}, horizon,
 			`a.owed_verdict IS NULL AND `+owedVerdictDecline.offeredSQL("a.", fmt.Sprintf("$%d", arg(ruleset)))+
 				` AND `+judgeableAudienceSQL("a", private)+` AND `+provenance.MailBodyCompleteSQL("a")+
 				` AND NOT `+auth.ActivityRestrictedSQL("a.id")+

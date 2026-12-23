@@ -83,12 +83,13 @@ jobs:
           push: "true"
           token: ${{ github.token }}
 
-  # The untagged compile every non-integration Go job reads, once on the runner
-  # and once in the CI image: the two put the checkout and the module cache at
-  # different paths, so neither can read the other's entry. The image leg runs
-  # only when the image can be pulled. Both legs wait on `ci-image`, which is a
-  # lookup unless no run has pushed main's image yet; a failed build still
-  # leaves the runner leg to run.
+  # The untagged compile the CI image's Go jobs read. A runner leg replaces
+  # the image leg only when the image cannot be pulled, since the gating jobs
+  # then fall back to the runner: the two put the checkout and the module cache
+  # at different paths, so neither reads the other's entry. The jobs that stay
+  # on the runner gate no pull request and compile from cold, since a
+  # second entry of 1.9 GB evicted the integration build cache. The leg waits on `ci-image`, a lookup unless no
+  # run has pushed main's image yet.
   plain:
     name: warm plain (${{ matrix.where }})
     timeout-minutes: 60
@@ -96,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        where: ${{ fromJSON(needs.ci-image.outputs.pinned-image == '' && '["runner"]' || '["runner", "image"]') }}
+        where: ${{ fromJSON(needs.ci-image.outputs.pinned-image == '' && '["runner"]' || '["image"]') }}
     container: ${{ matrix.where == 'image' && needs.ci-image.outputs.pinned-image || '' }}
     # The default branch and develop only, dispatch included. A cache entry is
     # scoped to the branch that wrote it, so a run dispatched from a feature
@@ -219,8 +220,10 @@ jobs:
       # and those artifacts are exactly as reusable as a green run's. This
       # workflow is not a verdict, so a failure here must still leave the cache
       # better than it found it — unless the census found a replay it cannot trust.
+      # Main only: develop's pull requests read main's entry, and a second
+      # gigabyte-sized copy evicts the integration build cache.
       - name: Refresh the shared build cache
-        if: ${{ !cancelled() && steps.census.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.census.outcome == 'success' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/go-build

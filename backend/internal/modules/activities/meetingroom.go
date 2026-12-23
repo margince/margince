@@ -235,6 +235,20 @@ func (s *Store) MeetingRoom(ctx context.Context, meetingID ids.UUID) (room Meeti
 // MeetingRooms answers the room of each meeting this reader may read, in one
 // statement. A meeting they may not read is absent from the answer.
 func (s *Store) MeetingRooms(ctx context.Context, meetingIDs []ids.UUID) (map[ids.UUID]MeetingRoom, error) {
+	var batch pgx.Batch
+	result, err := QueueMeetingRooms(ctx, &batch, meetingIDs)
+	if err != nil || batch.Len() == 0 {
+		return result, err
+	}
+	err = s.tx(ctx, func(tx pgx.Tx) error { return tx.SendBatch(ctx, &batch).Close() })
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading meeting details: %w", err)
+	}
+	return result, nil
+}
+
+// QueueMeetingRooms fills its result when the caller closes the batch.
+func QueueMeetingRooms(ctx context.Context, batch *pgx.Batch, meetingIDs []ids.UUID) (map[ids.UUID]MeetingRoom, error) {
 	if err := auth.Require(ctx, linkEntityActivity, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -253,12 +267,8 @@ func (s *Store) MeetingRooms(ctx context.Context, meetingIDs []ids.UUID) (map[id
 	if err != nil {
 		return nil, err
 	}
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT a.id, %s FROM activity a
-			WHERE a.id = ANY($%d) AND %s AND %s`, columns, meetings, activityLive, orUnbounded(scope)), args...)
-		if err != nil {
-			return err
-		}
+	batch.Queue(fmt.Sprintf(`SELECT a.id, %s FROM activity a
+			WHERE a.id = ANY($%d) AND %s AND %s`, columns, meetings, activityLive, orUnbounded(scope)), args...).Query(func(rows pgx.Rows) error {
 		defer rows.Close()
 		for rows.Next() {
 			var id ids.UUID
@@ -275,9 +285,6 @@ func (s *Store) MeetingRooms(ctx context.Context, meetingIDs []ids.UUID) (map[id
 		}
 		return rows.Err()
 	})
-	if err != nil {
-		return nil, fmt.Errorf("activities: reading the meetings' rooms: %w", err)
-	}
 	return rooms, nil
 }
 
@@ -290,9 +297,14 @@ func (s *Store) WorklistMeetingRooms(ctx context.Context, meetingIDs []ids.UUID)
 	}
 	out := make(map[ids.UUID]crmcontracts.WorklistMeetingRoom, len(rooms))
 	for id, room := range rooms {
-		out[id] = crmcontracts.WorklistMeetingRoom{
-			Participants: room.Attendees, OtherParticipants: room.OtherParticipants(), ParticipantsMore: room.MoreCount(),
-		}
+		out[id] = room.Worklist()
 	}
 	return out, nil
+}
+
+// Worklist carries the same attendee limit as the meeting card.
+func (room MeetingRoom) Worklist() crmcontracts.WorklistMeetingRoom {
+	return crmcontracts.WorklistMeetingRoom{
+		Participants: room.Attendees, OtherParticipants: room.OtherParticipants(), ParticipantsMore: room.MoreCount(),
+	}
 }

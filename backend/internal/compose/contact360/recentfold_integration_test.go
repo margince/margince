@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -36,7 +37,7 @@ func TestTheRecentSectionWidensWhenItsBoundCutsTheOldestSecond(t *testing.T) {
 	if err := testdb.EnsureSchema(ctx, owner); err != nil {
 		t.Fatal(err)
 	}
-	tx, err := owner.Begin(ctx)
+	tx, err := owner.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,13 +75,26 @@ func TestTheRecentSectionWidensWhenItsBoundCutsTheOldestSecond(t *testing.T) {
 		}},
 	})
 	s := &Service{now: func() time.Time { return clocktest.Now(t) }}
-	_, _, incomplete, err := s.readActivitiesAt(reader, tx, contact, AssembleOptions{}, "", byRecency, mails)
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	where, err := s.ungatedActivityCandidates(reader, tx, contact, AssembleOptions{}, "", byRecency, arg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	window, err := inlineWindow(reader, where, arg, byRecency, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	window.fold.Rows = mails
+	_, _, incomplete, err := s.projectSection(reader, tx, contact, AssembleOptions{}, byRecency, window, args)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !incomplete {
 		t.Error("a bound that reads one copy of every mail of one second was taken for the whole history")
 	}
+	reader, release := snapshotreads.OpenAt(reader, tx, pgx.RepeatableRead)
+	defer release()
 	rows, hasMore, err := s.readActivities(reader, tx, contact, AssembleOptions{}, "", byRecency)
 	if err != nil {
 		t.Fatal(err)

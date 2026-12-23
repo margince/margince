@@ -81,6 +81,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.colleague_work": "Aufgaben für Test-Leads entfernen",
   "systemJob.deal_requests":
     "Erinnerungen beim Schließen oder Wiederöffnen eines Deals aktualisieren",
+  "systemJob.website_lead_claimed":
+    "Meldung zu einem übernommenen Website-Lead beim restlichen Team zurückziehen",
   "systemJob.website_lead_owner":
     "Website-Lead-Verantwortliche benachrichtigen",
   "history.field.close_date_provisional": "Vorläufiges Abschlussdatum",
@@ -3119,6 +3121,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.provider_claims_received": "Erhaltene Anbieterangaben",
   "history.field.reachability": "Erreichbar",
   "history.field.readiness": "Bereit für den Termin",
+  "history.field.capture_label": "Aufmerksamkeitslabel",
   "history.field.reply_verdict": "Ergebnis der Antwort",
   "history.field.reply_verdict_by": "Ergebnis der Antwort von",
   "history.field.research_claims_accepted": "Übernommene Rechercheangaben",
@@ -19960,6 +19963,37 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.chatConfirm": "Mit Code bestätigen",
   "account.chatRemove": "Entfernen",
   "account.chatRemoved": "Konto entfernt",
+  "aiInstructions.title": "Deine Anweisungen für die Mail-Entscheidung",
+  "aiInstructions.help":
+    "Ergänze die Standardentscheidung um eigene Worte. Diese gelten nur für dein Postfach. Diese ändern nie das Antwortformat, eine Sicherheitsregel oder wer eine Mail lesen darf.",
+  "aiInstructions.textLabel": "Deine Anweisungen",
+  "aiInstructions.textHint":
+    "Bis zu 600 Zeichen. Die Mailarten unten gelten auch bei leerem Text.",
+  "aiInstructions.businessLegend": "Diese Mailarten als geschäftlich werten",
+  "aiInstructions.notBusinessLegend":
+    "Diese Mailarten als nicht geschäftlich werten",
+  "aiInstructions.configuration": "Verwendete Konfiguration: {configuration}",
+  "aiInstructions.changed": "Zuletzt geändert {when}",
+  "aiInstructions.neverChanged": "Noch nicht geändert",
+  "aiInstructions.save": "Speichern",
+  "aiInstructions.clear": "Meine Anweisungen löschen",
+  "aiInstructions.saved": "Anweisungen gespeichert",
+  "aiInstructions.cleared": "Anweisungen gelöscht",
+  "aiInstructions.failed": "Deine Anweisungen konnten nicht gespeichert werden",
+  "aiInstructions.kind.business": "Geschäftlich",
+  "aiInstructions.kind.schedule": "Termin",
+  "aiInstructions.kind.delivered": "Lieferung oder Versand",
+  "aiInstructions.kind.assignment": "Aufgabe",
+  "aiInstructions.kind.legal": "Recht",
+  "aiInstructions.kind.finance": "Finanzen",
+  "aiInstructions.kind.personnel": "Personal",
+  "aiInstructions.kind.personal": "Privat",
+  "aiInstructions.kind.security": "Sicherheit",
+  "aiInstructions.kind.notification": "Benachrichtigung",
+  "aiInstructions.kind.marketing": "Marketing",
+  "aiInstructions.kind.cold": "Kaltakquise",
+  "aiInstructions.kind.social": "Soziales",
+  "aiInstructions.kind.other": "Sonstiges",
   "account.chatFailed": "Das hat nicht geklappt. Versuche es noch einmal.",
   "account.pictureWrongType":
     "Bild nicht hochgeladen. Nimm eine PNG-, JPEG- oder WebP-Datei.",
@@ -20975,7 +21009,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Den Verantwortlichen über jede neue Anfrage informieren",
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
-    "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung.",
+    "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung, oder zu einem, den dein Team übernehmen kann.",
   "notifications.class.customer_chat.label": "Dir zugewiesene Kundenchats",
   "notifications.class.customer_chat.help":
     "Ein Plan für Unterhaltungen hat dir einen WhatsApp-, Zalo- oder Telegram-Chat zum Beantworten gegeben.",
@@ -21152,6 +21186,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Formular wird gerade bearbeitet. Versuche es erneut.",
   "webForms.field.ownerHint":
     "Jeder neue Lead aus diesem Formular geht an dieses Teammitglied. Ohne Zuweisung kann ihn jedes Teammitglied übernehmen.",
+  "webForms.field.claimTeam": "{team}, wer zuerst übernimmt",
+  "webForms.field.claimTeamKept": "Gespeichertes Team (nicht in der Liste)",
+  "webForms.field.claimTeamHint":
+    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads übernehmen dürfen. Wer ihn zuerst übernimmt, ist verantwortlich.",
+  "webForms.row.claimTeam": "wer zuerst übernimmt",
   "webForms.field.ownerNone": "Nicht zugewiesen",
   "webForms.field.ownerGone":
     "{name} (ausgeschieden, neue Leads kommen ohne Zuweisung an)",
@@ -23401,6 +23440,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.skew":
     "Die Nachricht wurde bereits gesendet, gelöscht oder verschoben. Lade die Liste neu.",
   "sched.writeFailed": "Änderung nicht gespeichert",
+  "sched.writeUnconfirmed": "Änderung nicht bestätigt",
+  "sched.writeUnconfirmedHow":
+    "Suche die Nachricht in der Liste und prüfe ihre Zeit, bevor du es erneut versuchst.",
   "sched.reload": "Neu laden",
   "sched.view": "Ansicht",
   "sched.view.upcoming": "Anstehend",
@@ -23429,6 +23471,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.week.last": "Letzte Woche",
   "sched.week.of": "Woche vom {date}",
   "sched.moved": "Nachricht auf {when} verschoben",
+  "sched.moveNotMoved": "Nachricht nicht verschoben. Bitte versuche es erneut.",
+  "sched.moveNotConfirmed":
+    "Neue Zeit nicht bestätigt. Prüfe die hier angezeigte Zeit, bevor du es erneut versuchst.",
   "sched.undo": "Rückgängig",
   "sched.moveFor": "Neu planen: {subject}",
   "sched.bulkMoveFor_one": "{count} Nachricht neu planen",
@@ -23439,6 +23484,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.bulkMoved_other": "{count} Nachrichten auf {when} verschoben",
   "sched.bulkNotMoved_one": "{count} Nachricht nicht verschoben",
   "sched.bulkNotMoved_other": "{count} Nachrichten nicht verschoben",
+  "sched.bulkNotConfirmed_one": "{count} Nachricht nicht bestätigt",
+  "sched.bulkNotConfirmed_other": "{count} Nachrichten nicht bestätigt",
   "sched.bulkMovedBack_one": "{count} Nachricht zurückverschoben",
   "sched.bulkMovedBack_other": "{count} Nachrichten zurückverschoben",
   "sched.bulkNotMovedBack_one": "{count} Nachricht nicht zurückverschoben",
@@ -26380,6 +26427,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.focus.driver.meetingInDays_one": "Termin in {count} Tag",
   "deal.focus.driver.meetingInDays_other": "Termin in {count} Tagen",
   "deal.focus.driver.nextStepOpen": "Nächster Schritt vereinbart",
+  "lead.claim.title": "Für diesen Lead ist noch niemand verantwortlich",
+  "lead.claim.action": "Lead übernehmen",
+  "lead.claim.taken": "Ein Teammitglied hat diesen Lead zuerst übernommen",
+  "lead.claim.refused": "Der Lead wurde nicht übernommen",
+  "contact.claim.title": "Für diesen Kontakt ist noch niemand verantwortlich",
+  "contact.claim.action": "Kontakt übernehmen",
+  "contact.claim.taken":
+    "Ein Teammitglied hat diesen Kontakt zuerst übernommen",
+  "contact.claim.refused": "Der Kontakt wurde nicht übernommen",
+  "record.claim.sub": "Übernimm ihn, um zu antworten und daran zu arbeiten.",
+  "record.claim.takenBy": "{name} ist jetzt dafür verantwortlich.",
   "lead.focus.noTouch": "Noch kein Erstkontakt",
   "lead.focus.addedToday": "Heute hinzugefügt",
   "lead.focus.addedDaysAgo_one": "Vor {count} Tag hinzugefügt",

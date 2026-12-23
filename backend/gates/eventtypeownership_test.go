@@ -278,6 +278,8 @@ func modulesEmitting(sites []emitSite) []string {
 // module announces a fact that IS the first module's fact. None is a second
 // meaning for one name, which is what the rule protects.
 var sharedEventTypes = gatekit.Waive(map[string]string{
+	"user.updated <- internal/modules/ai":                     "a member's own task instructions are part of their account; the change announces the member the same way every other self-service account change does",
+	"user.updated <- internal/modules/identity":               "identity owns the member; the AI module announces a change to the member's own task instructions with the same event",
 	"contact.updated <- internal/modules/contacts":            "the module owns ordinary updates; storekit emits the same typed update for a trigger-normalized source in the committing transaction",
 	"contact.updated <- internal/platform/database/storekit":  "the module owns ordinary updates; storekit emits the same typed update for a trigger-normalized source in the committing transaction",
 	"company.updated <- internal/modules/contacts":            "the module owns ordinary updates; storekit emits the same typed update for a trigger-normalized source in the committing transaction",

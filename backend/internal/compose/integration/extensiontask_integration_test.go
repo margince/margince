@@ -37,8 +37,8 @@ func registerReportTasks(t *testing.T) {
 	t.Cleanup(ai.ResetExtensionTasks)
 }
 
+//testdb:serial cleanup clears the process-wide task names that the other report test needs.
 func TestAiUsageGroupsByExtensionTask(t *testing.T) {
-	t.Parallel()
 	registerReportTasks(t)
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
@@ -76,8 +76,8 @@ func TestAiUsageGroupsByExtensionTask(t *testing.T) {
 	}
 }
 
+//testdb:serial cleanup clears the process-wide task names that the other report test needs.
 func TestErasureFindsAnExtensionCallBySubject(t *testing.T) {
-	t.Parallel()
 	registerReportTasks(t)
 	e := Setup(t)
 	contactID := seedSubject(t, e)

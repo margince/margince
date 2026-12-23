@@ -3,11 +3,13 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, within } from "storybook/test";
+import { Panel } from "../../design-system/panel";
 import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders, stubWithSession } from "../../testing/story-utils";
 import { useWorklistPicks, WorklistSelect } from "./worklist.bulkdone";
 import { row } from "./worklist.fixtures";
-import { ViewPanel } from "./worklist.queue";
+import { QueueRows, ViewPanel } from "./worklist.queue";
+import "./worklist.embedded.css";
 
 const rows = {
   positions: new Map(),
@@ -124,5 +126,44 @@ export const DecisionsWithSelectNarrow: Story = {
 };
 export const DecisionsWithSelectNarrowDark: Story = {
   ...DecisionsWithSelectNarrow,
+  globals: { theme: "dark" },
+};
+
+// A drawer card in selection mode: its checkbox, and the email the task came
+// from, both stand above the card's own way into the details.
+export const CardWithBoxAndEmail: Story = {
+  args: {
+    items: [
+      row({
+        title: "Send the price list",
+        actions: ["complete"],
+        email_summary: {
+          activity_id: "01a05500-0000-7000-8000-0000000000e1",
+          subject: "Price list for the pumps",
+          preview: "Could you let me know by Friday?",
+          occurred_at: "2026-09-01T07:42:00Z",
+          occurred_precision: "instant",
+          direction: "inbound",
+          attachment_count: 0,
+          move: "needs_reply",
+          display_status: "workspace",
+          version: 2,
+        },
+      }),
+    ],
+    rows: { ...rows, picks: { ...rows.picks, offered: true } },
+  },
+  render: ({ items, rows }) => (
+    <div className="wrap worklist worklist-embedded">
+      <div className="worklist-day">
+        <Panel title={englishCopy["worklist.queue"]}>
+          <QueueRows items={items} {...rows} />
+        </Panel>
+      </div>
+    </div>
+  ),
+};
+export const CardWithBoxAndEmailDark: Story = {
+  ...CardWithBoxAndEmail,
   globals: { theme: "dark" },
 };

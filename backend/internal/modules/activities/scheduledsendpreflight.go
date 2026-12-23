@@ -69,7 +69,8 @@ func (s *Store) preflightPrepared(ctx context.Context, origin SendOrigin, stager
 	if !ok {
 		return errNoSchedulePreflight
 	}
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	// Safe to run again: this transaction always rolls back.
+	err := s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		if err := s.fileTypedRecipientsTx(ctx, tx, origin, prepared.in.Recipients); err != nil {
 			return err
 		}

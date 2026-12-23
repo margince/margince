@@ -232,8 +232,8 @@ func TestMeetingNotesKeepTheirTextWithoutAssigningItToTheReader(t *testing.T) {
 			}
 			snap := MailSnapshot{Evidence: e}
 			got := snap.LocalAssessment(at)
-			if (got.Work == mailAutomation) != tc.notice || e.ProviderNotice != tc.notice || got.Suggestions != (MailSuggestions{}) {
-				t.Fatalf("got %+v", got)
+			if e.MeetingNotes() != tc.notice || got.Work == mailWork || got.Work == mailAutomation || got.Suggestions != (MailSuggestions{}) {
+				t.Fatalf("notes %t, got %+v", e.MeetingNotes(), got)
 			}
 			if tc.notice && e.Authored != s.Body {
 				t.Fatal("lost meeting evidence")
@@ -246,22 +246,17 @@ func TestMeetingNotesKeepTheirTextWithoutAssigningItToTheReader(t *testing.T) {
 	}
 }
 
-func TestVerifiedMeetingSummaryIsWorkWithoutAPersonalAssignment(t *testing.T) {
-	const body = "Minutes\nQuick Notes\nThe client approved the revised delivery plan and asked the team to confirm the release date.\nSuggested next steps\nPlease send the plan."
-	for _, tc := range []struct {
-		body  string
-		event mailServiceEvent
-		work  bool
-	}{
-		{body, serviceMeetingNotes, true},
-		{"Minutes\nQuick Notes\nThe family discussed the next visit and the time for a medical appointment next month.\nSuggested next steps\nCall the doctor.", serviceMeetingNotes, false},
-		{body, "", false},
-		{"Minutes\nQuick Notes\nOpen the file.\nSuggested next steps\nSend the plan.", serviceMeetingNotes, false},
+func TestTheWordingOfMeetingNotesSettlesNothingLocally(t *testing.T) {
+	for _, summary := range []string{
+		"The client approved the revised delivery plan and asked the team to confirm the release date.",
+		"The family planned a summer party with the sales team and chose the music for the evening.",
+		"Khách hàng đồng ý gia hạn hợp đồng và đề nghị giảm giá cho năm tới.",
 	} {
-		e := MailEvidence{ProviderNotice: true, serviceEvent: tc.event, Authored: tc.body, BodyState: mailComplete}
+		body := "Minutes\nQuick Notes\n" + summary + "\nSuggested next steps\nPlease send the plan."
+		e := MailEvidence{serviceEvent: serviceMeetingNotes, Authored: body, BodyState: mailComplete}
 		got := (MailSnapshot{Evidence: e}).LocalAssessment(time.Time{})
-		if (got.Work == mailWork) != tc.work || got.Suggestions != (MailSuggestions{}) {
-			t.Errorf("%+v: %+v", tc, got)
+		if got.Work == mailWork || got.Work == mailAutomation || got.Suggestions != (MailSuggestions{}) {
+			t.Errorf("%s: %+v", summary, got)
 		}
 	}
 }

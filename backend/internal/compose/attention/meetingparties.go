@@ -10,7 +10,6 @@ package attention
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -26,34 +25,8 @@ type ContactEmployers interface {
 	CurrentEmployers(ctx context.Context, contactIDs []ids.UUID) (map[ids.UUID]crmcontracts.ContactEmployer, error)
 }
 
-// MeetingOrganizers answers which colleague organized each of a set of
-// meetings, under the caller's own grants. A meeting with no organizing
-// colleague is absent from the answer.
-type MeetingOrganizers interface {
-	MeetingOrganizers(ctx context.Context, meetingIDs []ids.UUID) (map[ids.UUID]ids.UUID, error)
-}
-
-// nameTheOrganizers makes a meeting row's host the colleague who organized
-// the meeting, where one did. The calendar a meeting came off can be an
-// invited colleague's, which synced first. The row's owner is the stored host.
-// On a synced meeting that is the organizer once their calendar holds it too.
-func (s *Service) nameTheOrganizers(ctx context.Context, rows []crmcontracts.WorklistItem) error {
-	if s.organizers == nil {
-		return nil
-	}
-	var meetings []ids.UUID
-	for _, row := range rows {
-		if isMeetingRow(row) && row.Subject != nil {
-			meetings = append(meetings, ids.UUID(row.Subject.Id))
-		}
-	}
-	if len(meetings) == 0 {
-		return nil
-	}
-	organizers, err := s.organizers.MeetingOrganizers(ctx, meetings)
-	if err != nil {
-		return fmt.Errorf("attention: naming who organized the meetings: %w", err)
-	}
+// The calendar that synced first can belong to an invited colleague.
+func applyOrganizers(rows []crmcontracts.WorklistItem, organizers map[ids.UUID]ids.UUID) {
 	for i := range rows {
 		if !isMeetingRow(rows[i]) || rows[i].Subject == nil {
 			continue
@@ -64,34 +37,9 @@ func (s *Service) nameTheOrganizers(ctx context.Context, rows []crmcontracts.Wor
 			}
 		}
 	}
-	return nil
 }
 
-// MeetingRooms answers who is in each of a set of meetings, under the caller's
-// own grants. A meeting the caller may not read is absent from the answer.
-type MeetingRooms interface {
-	WorklistMeetingRooms(ctx context.Context, meetingIDs []ids.UUID) (map[ids.UUID]crmcontracts.WorklistMeetingRoom, error)
-}
-
-// nameTheRooms puts who is in the room on every row about a meeting still
-// ahead. The row then says who it is with, not only what the calendar called it.
-func (s *Service) nameTheRooms(ctx context.Context, rows []crmcontracts.WorklistItem) error {
-	if s.rooms == nil {
-		return nil
-	}
-	var meetings []ids.UUID
-	for _, row := range rows {
-		if row.Source == sourceMeeting && row.Subject != nil {
-			meetings = append(meetings, ids.UUID(row.Subject.Id))
-		}
-	}
-	if len(meetings) == 0 {
-		return nil
-	}
-	rooms, err := s.rooms.WorklistMeetingRooms(ctx, meetings)
-	if err != nil {
-		return fmt.Errorf("attention: naming who is in the meetings: %w", err)
-	}
+func applyRooms(rows []crmcontracts.WorklistItem, rooms map[ids.UUID]crmcontracts.WorklistMeetingRoom) {
 	for i := range rows {
 		if rows[i].Source != sourceMeeting || rows[i].Subject == nil {
 			continue
@@ -100,7 +48,6 @@ func (s *Service) nameTheRooms(ctx context.Context, rows []crmcontracts.Worklist
 			rows[i].Room = &room
 		}
 	}
-	return nil
 }
 
 // hostOnTheWire is the seat a meeting row's meeting came off, with its name

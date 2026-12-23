@@ -36,7 +36,20 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
+
+func (a *assembly) readNextMeeting() error {
+	if err := auth.Require(a.ctx, "activity", principal.ActionRead); err != nil {
+		return err
+	}
+	meeting, err := nextMeetingSection(a.ctx, a.tx, a.companyID, a.now, a.opts)
+	if err != nil {
+		return err
+	}
+	a.out.NextMeeting = meeting
+	return nil
+}
 
 // nextMeetingSection reads the soonest meeting on the account that has not
 // started yet, together with the attendees this caller may read.
@@ -60,7 +73,7 @@ func nextMeetingSection(
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
 	nowPos := arg(now)
-	activityScope, err := auth.ActivityContentClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityContentClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return nil, err
 	}

@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { type RefObject, useRef } from "react";
 import { Button, Checkbox } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable } from "../../design-system/datatable";
+import { useFocusHandoff } from "../../design-system/focushandoff";
 import { IconAction } from "../../design-system/iconaction";
 import {
   PageSelectBox,
   SelectAllControls,
+  useClearOnEscape,
   useRowSelection,
   useSelectAll,
 } from "../../design-system/listselection";
@@ -48,8 +51,6 @@ export function HeldThreadTable({
   onOpenMail: (activityId: string) => void;
 }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const picked = useRowSelection({
     rows,
     keyOf: rowKey,
@@ -72,36 +73,26 @@ export function HeldThreadTable({
     onLoadMore,
     failed,
   });
+  const ticked = picked.selected.size > 0;
+  const bar = useRef<HTMLDivElement>(null);
+  useClearOnEscape(bar, all.clear, '[role="dialog"]');
   const decideSelected = (share: boolean) => {
     void decide.run(picked.selectedRows, share);
-    picked.clear();
+    all.clear();
   };
   return (
     <>
-      <SelectionBar>
+      {/* The bar stays with nothing ticked, and Escape then belongs to the drawer. */}
+      <SelectionBar barRef={ticked ? bar : undefined}>
         <PageSelectBox all={all} />
-        {picked.selected.size > 0 && (
-          <>
-            <span>
-              {plural("bulk.selected", picked.selected.size, {
-                count: formatNumber(picked.selected.size, locale),
-              })}
-            </span>
-            <Button
-              disabled={stale || decide.running === false}
-              pending={decide.running === true}
-              onClick={() => decideSelected(true)}
-            >
-              {t("heldThreads.share")}
-            </Button>
-            <Button
-              disabled={stale || decide.running === true}
-              pending={decide.running === false}
-              onClick={() => decideSelected(false)}
-            >
-              {t("heldThreads.keep")}
-            </Button>
-          </>
+        {ticked && (
+          <TickedVerbs
+            count={picked.selected.size}
+            running={decide.running}
+            stale={stale}
+            onDecide={decideSelected}
+            bar={bar}
+          />
         )}
         <SelectAllControls all={all} />
       </SelectionBar>
@@ -159,6 +150,53 @@ export function HeldThreadTable({
         ]}
       />
     </>
+  );
+}
+
+// The count and the two answers for every ticked thread. They leave with the
+// last tick, and a focused one hands focus to the page box.
+function TickedVerbs({
+  count,
+  running,
+  stale,
+  onDecide,
+  bar,
+}: Readonly<{
+  count: number;
+  running: HeldDecide["running"];
+  stale: boolean;
+  onDecide: (share: boolean) => void;
+  bar: RefObject<HTMLElement | null>;
+}>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const verbs = useRef<HTMLSpanElement>(null);
+  useFocusHandoff(verbs, () => bar.current?.querySelector("input") ?? null, {
+    preventScroll: true,
+  });
+  return (
+    <span className="held-threads-ticked" ref={verbs}>
+      <span>
+        {plural("bulk.selected", count, {
+          count: formatNumber(count, locale),
+        })}
+      </span>
+      <Button
+        disabled={stale || running === false}
+        pending={running === true}
+        onClick={() => onDecide(true)}
+      >
+        {t("heldThreads.share")}
+      </Button>
+      <Button
+        disabled={stale || running === true}
+        pending={running === false}
+        onClick={() => onDecide(false)}
+      >
+        {t("heldThreads.keep")}
+      </Button>
+    </span>
   );
 }
 

@@ -89,11 +89,6 @@
   align-items: flex-start;
   gap: var(--space-1);
 }
-/* While another field saves, the value loses its edit button (editablevalue.css).
-   Its room stays, or the handles wrap anew. */
-.fieldgrid-value > span:has(> .fieldgrid-handle) {
-  padding-inline-end: calc(1lh + 4 * var(--space-1));
-}
 /* A handle and the kind of handle it is: the address or number first, its
    kind after it as a caption. */
 .fieldgrid-handle {

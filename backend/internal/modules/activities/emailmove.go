@@ -46,12 +46,16 @@ func EmailStatesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf
 	// Every mail on the rows' threads and each row's reminder share one
 	// content gate. The later mail the move walks is tested against it, and so
 	// is the reminder our reply names.
-	readable, err := auth.ContentReadableActivitiesSQL(ctx, answerNeedSQL(emailStateCandidates)+`
-	 UNION SELECT reminder_row.id FROM `+emailStateCandidates+` c
-	   JOIN activity reminder_row ON reminder_row.source_system = '`+EmailRequestTaskSource+`'
+	candidates := `WITH ` + emailStateCandidates + ` AS MATERIALIZED (
+  SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
+   WHERE a.id = ANY(` + fmt.Sprintf("$%d", wanted) + `) AND a.restricted_at IS NULL)`
+	need := answerNeedSQL(emailStateCandidates) + `
+	 UNION SELECT reminder_row.id FROM ` + emailStateCandidates + ` c
+	   JOIN activity reminder_row ON reminder_row.source_system = '` + EmailRequestTaskSource + `'
 	    AND reminder_row.source_activity_id = c.id
- UNION SELECT stopped.sent_by_hand_activity_id FROM `+emailStateCandidates+` c
- JOIN comms_outbound stopped ON stopped.activity_id=c.id WHERE stopped.sent_by_hand_activity_id IS NOT NULL`, arg)
+ UNION SELECT stopped.sent_by_hand_activity_id FROM ` + emailStateCandidates + ` c
+ JOIN comms_outbound stopped ON stopped.activity_id=c.id WHERE stopped.sent_by_hand_activity_id IS NOT NULL`
+	readable, err := auth.ContentReadableInSnapshot(ctx, tx, candidates, need, args, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -62,9 +66,7 @@ func EmailStatesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf
 	}
 	handReadable := InGatedSetSQL(emailStateReadable, "hand_sent")
 	retry := mailresend.HandSent(ctx, "delivery", "a", arg).EligibleSQL()
-	rows, err := tx.Query(ctx, `WITH `+emailStateCandidates+` AS MATERIALIZED (
-  SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
-   WHERE a.id = ANY(`+fmt.Sprintf("$%d", wanted)+`) AND a.restricted_at IS NULL),
+	rows, err := tx.Query(ctx, candidates+`,
 `+emailStateReadable+` AS MATERIALIZED (`+readable+`)
 SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
  delivery.sent_at, delivery.bounced_at, delivery.bounce_reason, coalesce(delivery.attachments, '[]'::jsonb),
@@ -193,7 +195,13 @@ func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, co
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	wanted, who := arg(mailIDs), fmt.Sprintf("$%d::uuid", arg(contact.UUID))
-	laterContent, err := auth.ActivityContentClause(ctx, "later", arg)
+	need := `SELECT guest.activity_id FROM activity_participant guest
+ JOIN activity later ON later.id=guest.activity_id
+ WHERE guest.contact_id=$1 AND guest.role='attendee' AND guest.response='accepted'
+ AND later.kind='meeting' AND later.archived_at IS NULL
+ AND later.occurred_at >= (SELECT min(mail.occurred_at) FROM activity mail WHERE mail.id=ANY($2)) -- occurred_at raw: same-time meetings may sort after mail by id
+ `
+	laterContent, err := auth.ActivityContentAmong(ctx, tx, "later", need, []any{contact.UUID, mailIDs}, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -226,14 +234,15 @@ func MailMovesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf t
 	wanted := arg(activityIDs)
 	// The mails and every mail on their threads share one content gate, which
 	// the later mail the move walks tests membership in.
-	readable, err := MailThreadReadableSQL(ctx, mailMoveCandidates, arg)
+	candidates := `WITH ` + mailMoveCandidates + ` AS MATERIALIZED (
+  SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
+   WHERE a.id = ANY(` + fmt.Sprintf("$%d", wanted) + `) AND a.kind = 'email' AND a.restricted_at IS NULL)`
+	readable, err := auth.ContentReadableInSnapshot(ctx, tx, candidates, answerNeedSQL(mailMoveCandidates), args, arg)
 	if err != nil {
 		return nil, err
 	}
 	in := moveInputsGatedBy(ctx, arg, asOf, InGatedSetSQL(mailMoveReadable, "later"))
-	rows, err := tx.Query(ctx, `WITH `+mailMoveCandidates+` AS MATERIALIZED (
-  SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
-   WHERE a.id = ANY(`+fmt.Sprintf("$%d", wanted)+`) AND a.kind = 'email' AND a.restricted_at IS NULL),
+	rows, err := tx.Query(ctx, candidates+`,
 `+mailMoveReadable+` AS MATERIALIZED (`+readable+`)
 SELECT a.id, `+moveSQL(in, mailKinds)+` FROM activity a
  WHERE a.id IN (SELECT id FROM `+mailMoveCandidates+`) AND `+InGatedSetSQL(mailMoveReadable, "a"), args...)
