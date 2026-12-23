@@ -13,7 +13,7 @@ import {
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
-import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import { dealRow, homeDeals, leadRow } from "../../testing/home.fixtures";
 import {
   dailyFront,
   dealSaid,
@@ -432,6 +432,18 @@ it("sets a mail step in Margince's voice and a bare record name in the reader's"
   expect(
     entryHeadline({ kind: "deal", key: "deal:b", deal: plain }, t, "en"),
   ).toEqual({ text: plain.name, voice: false });
+});
+
+it("asks for a lead by the name after a title, or the whole name of a title alone", () => {
+  const headlineOf = (name: string) =>
+    entryHeadline(
+      { kind: "lead", key: "lead:a", lead: leadRow("a", { name }) },
+      t,
+      "en",
+    ).text;
+  expect(headlineOf("Dr. Anne Weiss")).toBe("Reply to Anne");
+  expect(headlineOf("Prof. Dr.")).toBe("Reply to Prof. Dr.");
+  expect(headlineOf("anne@example.test")).toBe("Reply to anne@example.test");
 });
 
 it("keeps the buyer's quoted words out of Margince's voice", () => {

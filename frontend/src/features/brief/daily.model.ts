@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { formatNumber } from "../../format/format";
+import { firstWordOfName } from "../../format/nametitle";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
 import { actionText, dealSentence } from "../../lib/homedealrow";
@@ -295,7 +296,7 @@ export function dealGroups(deals: readonly HomeDealRow[]) {
 export type Said = Readonly<{ text: string; voice: boolean }>;
 
 const firstWord = (name: string) =>
-  looksLikeEmail(name) ? name : (name.trim().split(/\s+/)[0] ?? name);
+  looksLikeEmail(name) ? name : firstWordOfName(name) || name;
 
 /**
  * What an entry asks, as a headline. A call or a mail is the rule's own
