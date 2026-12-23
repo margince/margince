@@ -82,4 +82,10 @@ A failed read leaves out the whole gauge. Check the API log before treating a ga
 The hidden count measures access to the full text. Home can still show earlier priorities after
 checking their sources. In the API debug log, compare `retained` with `total` on `Home review checked`.
 A zero count means no earlier action passed the check. A quiet day can also have no actions.
+
+Compare the mode and item count in `Home plan assembled` with the browser marks
+`margince:home:ai-priority`, `margince:home:working-plan` and `margince:home:quiet-plan`.
+Each mark records the first time that view rendered. The worker alone
+cannot tell you what the reader saw.
+
 `Home review withheld` with `missing_proof` means Home could not check individual priorities.

@@ -18,6 +18,8 @@ import (
 // run was generated. It also holds the advice the last accepted morning email
 // named for each deal.
 type HomeBrief struct {
+	// Check for retained priorities in this trip even when the delegate expired.
+	HasOrder bool
 	// GeneratedAt is when the newest run was generated, nil when there is none.
 	// Home marks a deal as new when its newest event is later than this.
 	GeneratedAt *time.Time
@@ -44,14 +46,14 @@ func (out *HomeBrief) Queue(batch *pgx.Batch, userID ids.UUID, now time.Time) {
 	batch.Queue(`
 		SELECT (SELECT generated_at FROM brief_run WHERE user_id = $1
 		         ORDER BY generated_at DESC, id DESC LIMIT 1),
-		       m.mail_submitted_at, m.mail_decisions
+		       m.mail_submitted_at, m.mail_decisions, EXISTS(SELECT FROM home_priority_order WHERE user_id=$1)
 		FROM (SELECT 1) one
 		LEFT JOIN LATERAL (
 		    SELECT mail_submitted_at, coalesce(mail_decisions, '{}'::jsonb) AS mail_decisions
 		      FROM brief_run
 		     WHERE user_id = $1 AND mail_submitted_at IS NOT NULL AND mail_submitted_at < $2
 		     ORDER BY mail_submitted_at DESC LIMIT 1) m ON true`, userID, now.UTC()).QueryRow(func(row pgx.Row) error {
-		err := row.Scan(&out.GeneratedAt, &sentAt, &raw)
+		err := row.Scan(&out.GeneratedAt, &sentAt, &raw, &out.HasOrder)
 		if err != nil {
 			return err
 		}

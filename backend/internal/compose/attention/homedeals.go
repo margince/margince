@@ -12,6 +12,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -24,9 +25,10 @@ import (
 // HomeDealsRead is what the deal source answers: the finished rows in the
 // order Home lists them, the header values, and the optional parts that failed.
 type HomeDealsRead struct {
-	Review   *crmcontracts.HomeReview
-	Progress *[]crmcontracts.HomeMilestone
-	Rows     []crmcontracts.HomeDealRow
+	NoPublication bool
+	Review        *crmcontracts.HomeReview
+	Progress      *[]crmcontracts.HomeMilestone
+	Rows          []crmcontracts.HomeDealRow
 	// Currency is the base currency TotalMinor is stated in.
 	Currency string
 	// TotalMinor sums the amounts the reader may see, each in the base currency.
@@ -70,7 +72,9 @@ func (h Handlers) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	if versioned {
+	// A failed priority read marks the deal section partial. A role can
+	// permanently lack another list without making the plan unreadable.
+	if versioned && out.Sections.Deals.State == crmcontracts.HomeSectionStateStateLoaded {
 		httperr.WriteJSONVersioned(w, version, out)
 		return
 	}
@@ -120,6 +124,9 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	if dealsErr != nil {
 		slog.WarnContext(ctx, "the Home deal rows failed", "error", dealsErr)
 	}
+	if dealsErr != nil || slices.Contains(dealsRead.Failed, "review") {
+		dealsRead.Review = s.independentReview(ctx)
+	}
 	owned := map[ids.UUID]bool{}
 	represented := map[string]bool{}
 	var shownContacts []ids.UUID
@@ -145,7 +152,9 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		addHiddenLeadCounts(&leads, page)
 	}
 	day, dayErr := s.readHomeDay(ctx)
-	s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc)
+	if s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc) && !slices.Contains(dealsRead.Failed, "review") {
+		dealsRead.Failed = append(dealsRead.Failed, "review")
+	}
 	carryReviewMoves(dealsRead.Rows, day.Queue)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned, represented)
 	ReviewedRanks(dealsRead.Review).orderWork(other)
@@ -182,6 +191,8 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		OtherWork: sectionOf(len(other), dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc)),
 		Meetings:  sectionOf(len(meetings), dayErr, nil, false),
 	}
+	out.Plan = s.homePlan(ctx, &out, leadRows, dealsRead.NoPublication && dealsErr == nil && !slices.Contains(dealsRead.Failed, "review"))
+	slog.DebugContext(ctx, "Home plan assembled", "mode", out.Plan.Mode, "items", len(out.Plan.Items))
 	return out, nil
 }
 

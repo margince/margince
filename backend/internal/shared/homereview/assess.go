@@ -159,6 +159,11 @@ func (in Input) CanPublish(result Result) bool {
 	if !result.replayable() || result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
 		return false
 	}
+	// A missing source cannot prove a quiet day or displace a prior plan.
+	if (in.Partial || result.Partial) && (len(result.Decisions) == 0 ||
+		in.hasOpenPriority(result.At.Location()) && !slices.ContainsFunc(result.Decisions, Decision.priority)) {
+		return false
+	}
 	if len(result.Decisions) == 0 {
 		return len(in.Facts) == 0 && len(result.Unassessed) == 0
 	}
@@ -177,12 +182,6 @@ func (in Input) leftOut(result Result) []string {
 	return slices.DeleteFunc(slices.Clone(result.Unassessed), func(id string) bool {
 		return slices.ContainsFunc(in.Facts, func(f Fact) bool { return f.ID == id && f.asksNothing() })
 	})
-}
-
-// asksNothing is a mail the reader owes nothing: our own sent mail, or one the
-// classifier judged to ask for nothing. An unjudged mail may still ask.
-func (f Fact) asksNothing() bool {
-	return !f.Obligation && (f.Kind == sentKind || f.AsksNothing)
 }
 
 // LeftOut names the work this review's result gives no decision for.
@@ -362,11 +361,7 @@ func (r *Review) dueReached(f Fact) bool {
 }
 
 func (r *Review) checkPause(d Decision, f Fact) error {
-	due := f.Due
-	if at, err := time.Parse(time.RFC3339, due); err == nil {
-		due = at.In(r.now.Location()).Format(time.DateOnly)
-	}
-	if f.Obligation && due != "" && due < f.WaitingUntil {
+	if f.dueDuringPause(r.now.Location()) {
 		if d.Action == actNow || d.Action == checkFirst {
 			return nil
 		}
