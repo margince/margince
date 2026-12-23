@@ -25,6 +25,10 @@ A bulk change has two steps, a preview and then the change. This needs read and 
 
 A page holds at most 50 threads. Every change is audited.
 
+## See hidden mail on a timeline
+
+The filter row above a record's timeline has a **Show hidden mail** switch. Turn it on to list the hidden threads you may restore next to the rest. Hidden mail you may not restore stays out. The switch is off each time you open a record.
+
 ## What a sender or domain hide leaves alone
 
 A thread a colleague filed under a record, or whose sender a colleague marked as business, is not hidden by a sender or domain scope. The preview marks it as protected and the change skips it. A hide that names the thread by id covers it, because you chose that thread yourself.
@@ -40,4 +44,4 @@ A rule leaves a thread alone when a colleague filed it under a record or marked 
 
 ## Not yet built
 
-The rules and the bulk hide have no screen yet; they are API calls. The mail lists have no "Show hidden mail" switch yet.
+The rules and the bulk hide have no screen yet; they are API calls.

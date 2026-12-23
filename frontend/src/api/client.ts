@@ -9,6 +9,7 @@ import {
   reportUnreached,
 } from "../lib/connectivity";
 import { EmptySuccessError } from "../lib/problem";
+import { problemWithoutBody } from "../lib/problembody";
 import { asksForRecentSignIn, reauthenticate } from "../lib/reauthentication";
 import { beginModelCall, endModelCall } from "./model-inflight";
 import { withRequestReference } from "./requestreference";
@@ -168,7 +169,11 @@ async function fetchWithDeadline(
   }
   reportAnswer(response, request);
   refuseForeignReadAnswer(response, request);
-  const answer = withGatewayProblem(response, request);
+  // Only a failure waits for its body, so no success arrives any later for it.
+  const answer =
+    response.status < 400
+      ? response
+      : await withProblemBody(withGatewayProblem(response, request));
   return answer.status === 403 && again !== null
     ? sendOnceProved(answer, again)
     : withRequestReference(answer);
@@ -374,6 +379,31 @@ function withGatewayProblem(response: Response, request: Request): Response {
       headers: { "Content-Type": "application/problem+json" },
     },
   );
+}
+
+// openapi-fetch reads a failure with an empty body as no error at all, so a
+// caller that checks only `error` takes it for a success. Such a failure gets a
+// body with no title and no code: the server said neither.
+async function withProblemBody(response: Response): Promise<Response> {
+  if (!(await isEmpty(response))) return response;
+  const headers = new Headers(response.headers);
+  // A length of "0" would have openapi-fetch skip the new body as well.
+  headers.delete("Content-Length");
+  headers.set("Content-Type", "application/problem+json");
+  return new Response(JSON.stringify(problemWithoutBody(response.status)), {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+async function isEmpty(response: Response): Promise<boolean> {
+  try {
+    return (await response.clone().text()) === "";
+  } catch {
+    // Cut short, so not empty. openapi-fetch reads it again and reports that.
+    return false;
+  }
 }
 
 // Whether THIS request holds a model call open, and on which terms: by method

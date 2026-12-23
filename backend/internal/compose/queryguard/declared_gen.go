@@ -110,7 +110,7 @@ var Declared = map[string][]string{
 	"DELETE /v1/webhook-subscriptions/{id}":                                    {},
 	"DELETE /v1/worklist/pins":                                                 {"row_id", "source"},
 	"GET /v1/acquisition-sources":                                              {},
-	"GET /v1/activities":                                                       {"assignee_id", "call_outcome", "channel_provider", "chat_provider", "collapse_copies", "cursor", "entity_id", "entity_type", "include_archived", "kind", "limit", "my_meetings", "occurred_after", "occurred_before", "project_id", "q", "reminder_due", "sort", "source_activity_id", "thread_key", "waiting_reply", "website_form_id"},
+	"GET /v1/activities":                                                       {"assignee_id", "call_outcome", "channel_provider", "chat_provider", "collapse_copies", "cursor", "entity_id", "entity_type", "include_archived", "include_hidden", "kind", "limit", "my_meetings", "occurred_after", "occurred_before", "project_id", "q", "reminder_due", "sort", "source_activity_id", "thread_key", "waiting_reply", "website_form_id"},
 	"GET /v1/activities/deal-filing":                                           {"record_id", "record_type"},
 	"GET /v1/activities/follow-up-settings":                                    {},
 	"GET /v1/activities/latest-inbound":                                        {"entity_id", "entity_type"},

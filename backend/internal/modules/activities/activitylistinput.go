@@ -165,6 +165,9 @@ type ListActivitiesInput struct {
 	// CollapseSeatCopies shows one row per email that several colleagues'
 	// mailboxes each hold a copy of (seatcopies.go), before the page is cut.
 	CollapseSeatCopies bool
+	// IncludeHidden adds the hidden mail threads the caller may restore to the
+	// list (hiddenMailArm). Other hidden mail stays out.
+	IncludeHidden bool
 	// FactsOnly reads the rows as facts for a reader that draws none of them.
 	// Each row keeps its mail facts and summary. Its links, creators, write
 	// affordances, commitment admissions, offered email and custom values are

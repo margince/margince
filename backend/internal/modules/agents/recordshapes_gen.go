@@ -1755,6 +1755,7 @@ var listRecordFilters = map[string][]listFilter{
 		{Name: "entity_id", Type: "string"},
 		{Name: "entity_type", Type: "string", Enum: []string{"contact", "company", "deal", "lead", "project"}},
 		{Name: "include_archived", Type: "boolean"},
+		{Name: "include_hidden", Type: "boolean"},
 		{Name: "kind", Type: "string", Enum: []string{"email", "call", "meeting", "note", "task", "message"}},
 		{Name: "my_meetings", Type: "boolean"},
 		{Name: "occurred_after", Type: "string"},

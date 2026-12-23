@@ -127,7 +127,10 @@ func listActivitiesFilter(ctx context.Context, in ListActivitiesInput) (
 		}
 		scope = activityMember("a", set, arg)
 	} else if !impliedByWaiting && !in.gatedApart {
-		if scope, err = gate(ctx, "a", arg); err != nil {
+		if scope, err = gate(ctx, "a", arg); err == nil {
+			scope, err = orHiddenMail(ctx, in, scope, arg)
+		}
+		if err != nil {
 			return nil, "", nil, nil, err
 		}
 	}
