@@ -5,13 +5,8 @@ package draftfloor
 
 // Handling a contact's name inside a drafted message.
 //
-// Three small rules that every drafting site needs and that are each easy to
-// get wrong in a way nothing catches: a name is one line, a first name is the
-// first word, and "does this text name somebody" is a WORD match rather than a
-// substring. They live here rather than beside one drafter because a second
-// copy is a second chance for one of them to be subtly wrong — the word-match
-// in particular is fifteen lines of boundary arithmetic that reads as trivial
-// and is not.
+// Every drafting site needs these rules, and a second copy could be subtly
+// wrong. The word match is the trap: its boundary arithmetic only looks trivial.
 
 import (
 	"strings"
@@ -69,21 +64,15 @@ func isBidiControl(r rune) bool {
 	return (r >= '\u202a' && r <= '\u202e') || (r >= '\u2066' && r <= '\u2069')
 }
 
-// FirstName is what a greeting uses: the first word of a full name.
-//
-// A name with no space is its own first name, which is right for mononyms and
-// for a record holding only a handle.
+// FirstName is the first name of a full name without its titles, empty when
+// none is left. A mononym or a handle is its own first name.
 func FirstName(full string) string {
-	fields := strings.Fields(OneLine(full))
-	if len(fields) == 0 {
-		return ""
-	}
-	return fields[0]
+	_, first, _ := SplitName(full)
+	return first
 }
 
 // GreetingName is the name a greeting to a colleague uses. It is the greeting
-// name they chose, else GivenName of their display name. "Dr. Sofia Meier"
-// still reads wrong.
+// name they chose, else GivenName of their display name.
 // The screen applies the same rule in frontend/src/format/greetingname.ts.
 func GreetingName(greeting, display string) string {
 	if chosen := NameLine(greeting); chosen != "" && !strings.Contains(chosen, "@") {

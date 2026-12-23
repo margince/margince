@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { en as englishCopy } from "../i18n/en";
-import { ConnectivityError } from "./connectivity";
+import { ConnectivityError, RequestTimeoutError } from "./connectivity";
 import {
   EmptySuccessError,
   isConsentNotGranted,
@@ -287,7 +287,7 @@ describe("unwrap", () => {
     expect(unwrap({ data: { id: "c1" }, response })).toEqual({ id: "c1" });
   });
 
-  it("throws the same problem throwProblem does", () => {
+  it("throws the problem with the status the response came with", () => {
     const problem = { code: "not_found", detail: "contact c1 not found" };
     const thrown = (run: () => unknown): unknown => {
       try {
@@ -298,7 +298,7 @@ describe("unwrap", () => {
       return undefined;
     };
     const fromUnwrap = thrown(() => unwrap({ error: problem, response }));
-    const fromThrowProblem = thrown(() => throwProblem(problem));
+    const fromThrowProblem = new ProblemError(problem, undefined, 200);
     expect(fromUnwrap).toBeInstanceOf(ProblemError);
     expect(fromUnwrap).toEqual(fromThrowProblem);
     expect(fromUnwrap instanceof ProblemError && fromUnwrap.problem).toBe(
@@ -575,9 +575,7 @@ describe("a success that carried no body", () => {
     // answer. Called an empty success it would read to the reader as a
     // broken server rather than the verdict it is.
     for (const status of [400, 404, 409, 500, 503]) {
-      expect(() => unwrap({ response: { status } })).not.toThrow(
-        EmptySuccessError,
-      );
+      expect(() => unwrap({ response: { status } })).toThrow(ProblemError);
     }
   });
 });
@@ -912,6 +910,51 @@ describe("writeMayHaveLanded", () => {
     expect(writeMayHaveLanded(new ProblemError({ status: 504 }))).toBe(true);
     expect(writeMayHaveLanded(new EmptySuccessError(201))).toBe(true);
     expect(writeMayHaveLanded(cut(false))).toBe(true);
+  });
+
+  it("counts a write that got no usable answer as maybe saved", () => {
+    expect(writeMayHaveLanded(new RequestTimeoutError("PATCH", "/x", 1))).toBe(
+      true,
+    );
+    // What `fetch` rejects with while no surface watches the connection.
+    expect(writeMayHaveLanded(new TypeError("Failed to fetch"))).toBe(true);
+    // An answer cut short, or a page of a proxy's in its place.
+    expect(writeMayHaveLanded(new SyntaxError("Unexpected end"))).toBe(true);
+  });
+
+  const thrownBy = (error: unknown, status: number): unknown => {
+    try {
+      unwrap({ error, response: { status } });
+    } catch (thrown) {
+      return thrown;
+    }
+    return null;
+  };
+
+  it.each([
+    ["a page", "<html></html>"],
+    ["JSON that names no status", { message: "Endpoint request timed out" }],
+    ["nothing", undefined],
+  ])(
+    "reads a proxy answering with %s by the status it came with",
+    (_, body) => {
+      expect(writeMayHaveLanded(thrownBy(body, 504))).toBe(true);
+      expect(writeMayHaveLanded(thrownBy(body, 413))).toBe(false);
+    },
+  );
+
+  it("lets the status in the body win over the response's own", () => {
+    expect(writeMayHaveLanded(thrownBy({ status: 409 }, 502))).toBe(false);
+  });
+
+  it("counts contention as maybe saved, since a write can commit in steps", () => {
+    const contention = { status: 503, code: "write_contention" };
+    expect(writeMayHaveLanded(new ProblemError(contention))).toBe(true);
+  });
+
+  it("counts nothing when nothing failed", () => {
+    expect(writeMayHaveLanded(null)).toBe(false);
+    expect(writeMayHaveLanded(undefined)).toBe(false);
   });
 
   it("counts a refusal and a write never sent as not saved", () => {

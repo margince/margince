@@ -77,7 +77,7 @@ export function QueueView({
       movePending={movingIds.includes(send.id)}
       moveWaiting={rowMoving || picks.bulk.pending}
       arrived={send.id === writes.arrivedId}
-      error={send.id === failedMove?.id ? failedMove.error : null}
+      error={send.id === failedMove?.id ? failedMove.line : null}
       onMove={writes.moveWithUndo}
       onEdit={onEdit}
       onDelete={onDelete}
