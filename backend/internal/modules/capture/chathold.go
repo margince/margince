@@ -57,25 +57,30 @@ func holdChatMessageTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool,
 	if err != nil {
 		return false, fmt.Errorf("capture: reading the seats that imported a chat message: %w", err)
 	}
+	var held bool
 	for _, seat := range seats {
-		if err := holdBurstForSeatTx(ctx, tx, id, seat); err != nil {
+		ok, err := holdBurstForSeatTx(ctx, tx, id, seat)
+		if err != nil {
 			return false, err
 		}
+		held = held || ok
 	}
 	if len(seats) == 0 {
 		return false, nil
 	}
-	return true, narrowHeldChatTx(ctx, tx, id)
+	return held, narrowHeldChatTx(ctx, tx, id)
 }
 
-func holdBurstForSeatTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, seat ids.UUID) error {
+// holdBurstForSeatTx reports whether the seat's ledger now holds the message.
+// It is false when no burst takes the message, as for a restricted activity.
+func holdBurstForSeatTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, seat ids.UUID) (bool, error) {
 	burst, err := assignChatBurstTx(ctx, tx, id, seat)
 	if err != nil || burst.IsZero() {
-		return err
+		return false, err
 	}
 	key := threadverdict.BurstKey(burst.String())
 	if err := LockThreadHoldTx(ctx, tx, key); err != nil {
-		return err
+		return false, err
 	}
 	// An answered question stays: a hold is only ever added, never replaced.
 	if _, err := tx.Exec(ctx, `
@@ -86,15 +91,15 @@ func holdBurstForSeatTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, seat 
 		       resolved_at = now(), next_attempt_at = NULL, claimed_by = NULL, claimed_until = NULL, updated_at = now()
 		 WHERE capture_thread_verdict.status = $6`,
 		key, seat, id, VerdictHeld, extensionHoldReason, VerdictPending); err != nil {
-		return fmt.Errorf("capture: recording an extension's hold on a chat burst: %w", err)
+		return false, fmt.Errorf("capture: recording an extension's hold on a chat burst: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE capture_import SET verdict_status = $3
 		 WHERE activity_id = $1 AND user_id = $2 AND verdict_status IS DISTINCT FROM $4`,
 		id, seat, VerdictHeld, VerdictHeldByOwner); err != nil {
-		return fmt.Errorf("capture: recording an extension's hold on a chat message: %w", err)
+		return false, fmt.Errorf("capture: recording an extension's hold on a chat message: %w", err)
 	}
-	return nil
+	return true, nil
 }
 
 // narrowHeldChatTx closes the message to its participants, with the audit row

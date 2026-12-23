@@ -12,6 +12,7 @@ import (
 	"context"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -130,6 +131,9 @@ func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord,
 	return text
 }
 
+// chatFilingWrite bounds the trace write that settles a chat hook answer.
+const chatFilingWrite = 5 * time.Second
+
 // hookCounterparty names the chat counterparty hook in a recorded change.
 const hookCounterparty = "counterparty"
 
@@ -185,6 +189,9 @@ func (s *Sink) recordChatFiling(ctx context.Context, activity ids.UUID, changes 
 	if filing == nil || s.db == nil {
 		return
 	}
+	// The write comes after the ensure, so it must outlive a caller context the ensure spent.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), chatFilingWrite)
+	defer cancel()
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE capture_trace SET filing = $2 WHERE activity_id = $1`, activity, filing)
 		return err

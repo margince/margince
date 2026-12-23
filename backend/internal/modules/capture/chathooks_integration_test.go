@@ -216,3 +216,42 @@ func TestAChatHookHoldOnAMessageNoSeatImportedReportsNotHeld(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A restriction that landed after capture leaves the import rows but no burst
+// takes the message, so the hold must not report success.
+func TestAChatHookHoldOnARestrictedMessageReportsNotHeld(t *testing.T) {
+	t.Parallel()
+	ctx, pool := meetingTenureEnv(t)
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		seat, chat := ids.NewV7(), ids.NewV7()
+		if _, err := tx.Exec(ctx, `INSERT INTO app_user (id, email, display_name, status)
+			VALUES ($1, $2, 'Seat', 'active')`, seat, seat.String()+"@seat.example"); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, thread_key, channel_provider)
+			VALUES ($1, 'message', 's', 'hello', 'inbound', 'telegram', $2, 'telegram:'||$2, 'connector:telegram', 'telegram:scope:room', 'telegram')`,
+			chat, "restricted-"+chat.String()); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, chat, seat); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE activity
+			   SET restricted_at = now(), archived_at = now(),
+			       restricted_reason = 'litigation hold',
+			       restricted_until = now() + interval '1 year',
+			       retention_class = 'commercial_correspondence', retention_class_at = now()
+			 WHERE id = $1`, chat); err != nil {
+			return err
+		}
+		held, err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat})
+		if err != nil || held {
+			t.Errorf("held = %v, err = %v, want not held", held, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
