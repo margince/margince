@@ -206,6 +206,7 @@ var retired = gatekit.Waive(map[string]string{
 	"backend/internal/compose/metriccopy/metriccopy.go":                     "German human-role wording names the responsible colleague or buying role, not the contact record type",
 	"backend/internal/compose/metriccopy/labels.go":                         "German human-role wording names the responsible colleague or buying role, not the contact record type",
 	"frontend/src/components/messenger":                                     "People names provider participants and internal colleagues in a private conversation, never the CRM Contact type",
+	"backend/internal/modules/contacts/leadtitle.go":                        "chairperson is a job title a lead can hold, never a contact record",
 	"backend/internal/modules/chatlinks":                                    "people and person name provider conversation participants and internal member rosters, never the CRM contact record type",
 	"backend/internal/compose/messengeraccounts/roster.go":                  "RecordPerson is an internal assignee or owner resolved to a provider participant, never a CRM contact",
 	"backend/internal/compose/messengeraccounts/roster_integration_test.go": "fixture directory participants and internal assignees exercise the provider roster, never the CRM contact type",
