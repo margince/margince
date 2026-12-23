@@ -11680,6 +11680,8 @@
      "Matched company",
     "merge_profile_field/text/capability":
      "Capability",
+    "merge_profile_field/text/capture_label":
+     "Attention label",
     "merge_profile_field/text/capture_question":
      "Capture question",
     "merge_profile_field/text/captured_by":
@@ -12382,6 +12384,8 @@
      "Matched company",
     "merge_profile_field/lifecycle/capability":
      "Capability",
+    "merge_profile_field/lifecycle/capture_label":
+     "Attention label",
     "merge_profile_field/lifecycle/capture_question":
      "Capture question",
     "merge_profile_field/lifecycle/captured_by":
@@ -37442,6 +37446,8 @@
      "Zugeordnetes Unternehmen",
     "merge_profile_field/text/capability":
      "Fähigkeit",
+    "merge_profile_field/text/capture_label":
+     "Aufmerksamkeitslabel",
     "merge_profile_field/text/capture_question":
      "Erfassungsfrage",
     "merge_profile_field/text/captured_by":
@@ -38148,6 +38154,8 @@
      "Zugeordnetes Unternehmen",
     "merge_profile_field/lifecycle/capability":
      "Fähigkeit",
+    "merge_profile_field/lifecycle/capture_label":
+     "Aufmerksamkeitslabel",
     "merge_profile_field/lifecycle/capture_question":
      "Erfassungsfrage",
     "merge_profile_field/lifecycle/captured_by":
@@ -63206,6 +63214,8 @@
      "Công ty khớp",
     "merge_profile_field/text/capability":
      "Năng lực",
+    "merge_profile_field/text/capture_label":
+     "Nhãn chú ý",
     "merge_profile_field/text/capture_question":
      "Câu hỏi thu thập",
     "merge_profile_field/text/captured_by":
@@ -63910,6 +63920,8 @@
      "Công ty khớp",
     "merge_profile_field/lifecycle/capability":
      "Năng lực",
+    "merge_profile_field/lifecycle/capture_label":
+     "Nhãn chú ý",
     "merge_profile_field/lifecycle/capture_question":
      "Câu hỏi thu thập",
     "merge_profile_field/lifecycle/captured_by":
