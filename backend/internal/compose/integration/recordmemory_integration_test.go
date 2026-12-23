@@ -15,6 +15,7 @@ import (
 )
 
 func TestRecordPagesBoundRetainedPostgresMemory(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	contact := createdRecord(t, e, "/v1/contacts", AnyMap{"linkedin_url": apptest.ContactProfile(), "source": "manual", "full_name": "Sam Buyer"})

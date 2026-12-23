@@ -26,16 +26,18 @@ func waitingAccess(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) (acti
 	if err != nil {
 		return activitySet{}, err
 	}
+	// Include every set-aside thread. The waiting walk decides which replies wake it.
+	aside := readerSetAsideSQL(fmt.Sprintf("$%d", arg(readerOrNobody(ctx))), "FALSE")
 	query := fmt.Sprintf(`WITH messages AS NOT MATERIALIZED (
  SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
- WHERE a.archived_at IS NULL AND a.direction='inbound' AND a.kind IN ('email','message') AND %s)
+ WHERE %s AND %s)
  SELECT request_task.id FROM messages a JOIN activity request_task
  ON request_task.source_activity_id=a.id AND request_task.source_system='%s'
  UNION ALL
- SELECT back.id FROM messages a JOIN activity_reader_state mine ON mine.activity_id=a.id
+ SELECT back.id FROM messages a
  JOIN activity back ON %s
- WHERE mine.reader_id=$%d AND mine.state='%s' AND mine.reopen_on='reply' AND back.direction='inbound'`,
-		reach, EmailRequestTaskSource, correspondence.ThreadSQL("back", "a"), arg(readerOrNobody(ctx)), stateSnoozed)
+ WHERE %s AND %s`,
+		waitingInboundSQL, reach, EmailRequestTaskSource, correspondence.ThreadSQL("back", "a"), incomingReplySQL, aside)
 	candidates, err := auth.BoundedActivityIDs(ctx, tx, query, args)
 	if err != nil || candidates == nil {
 		return activitySet{}, err
