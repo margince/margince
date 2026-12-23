@@ -134,15 +134,19 @@ export class ProblemError extends Error {
   readonly problem: unknown;
   /** The response's own status, for a body that states none, as a proxy's does. */
   readonly httpStatus: number | undefined;
+  /** The surface's own words, for a body that has none. */
+  readonly sentence: string | undefined;
   constructor(
     problem: unknown,
     t?: (key: MessageKey) => string,
     httpStatus?: number,
+    sentence?: string,
   ) {
-    super(problemMessage(problem, t));
+    super(sentence ?? problemMessage(problem, t));
     this.name = "ProblemError";
     this.problem = problem;
     this.httpStatus = httpStatus;
+    this.sentence = sentence;
   }
 }
 
@@ -153,22 +157,34 @@ export function throwProblem(
   throw new ProblemError(problem, t);
 }
 
-// throwProblem for a surface with a sentence of its own. A body that says
-// nothing, as a proxy's does, takes `title`; one with words or a code keeps them.
+// Whether a body says why, in words or a code, as every problem of the server's
+// does. A proxy's own answer says neither.
+function saysWhy(problem: unknown): boolean {
+  if (!isRecord(problem)) return false;
+  const why =
+    problemCode(problem) ??
+    readableField(problem.title) ??
+    readableField(problem.detail);
+  return why !== null;
+}
+
+/** Whether the server itself answered this failure, and not a proxy before it. */
+export function answeredByServer(error: unknown): boolean {
+  return error instanceof ProblemError && saysWhy(error.problem);
+}
+
+// throwProblem for a surface with a sentence of its own, already in the reader's
+// language. It stands in for a body that does not say why.
 export function throwProblemOr(
   problem: unknown,
-  title: string,
+  sentence: string,
   httpStatus: number,
 ): never {
-  const body = isRecord(problem) ? problem : {};
-  const speaks =
-    (problemCode(body) ??
-      readableField(body.title) ??
-      readableField(body.detail)) !== null;
   throw new ProblemError(
-    speaks ? body : { ...body, title },
+    problem,
     undefined,
     httpStatus,
+    saysWhy(problem) ? undefined : sentence,
   );
 }
 
@@ -291,7 +307,8 @@ export function problemMessageOf(
     error instanceof ProblemError
       ? problemDetail(error.problem, t, { labels })
       : null;
-  const message = detail ?? fallback ?? t("common.errorNoCause");
+  const sentence = error instanceof ProblemError ? error.sentence : undefined;
+  const message = detail ?? sentence ?? fallback ?? t("common.errorNoCause");
   const reference = problemReferenceOf(error, t);
   return reference ? `${message} ${reference}` : message;
 }
@@ -480,10 +497,14 @@ export function problemStatus(err: unknown): number {
 }
 
 /**
- * Whether the server refused a request for good: a 4xx other than a timeout or
- * a rate limit. A network failure, a 5xx, 408 or 429 may pass when sent again.
+ * Whether a request was refused for good: the server's own 4xx, other than a
+ * timeout or a rate limit. A network failure, a 5xx, 408 or 429 may pass when
+ * sent again. So may a proxy's refusal, except a 413: the same body is too large
+ * again.
  */
 export function refusedForGood(error: unknown): boolean {
   const status = problemStatus(error);
+  if (status === 413) return true;
+  if (!answeredByServer(error)) return false;
   return status >= 400 && status < 500 && status !== 408 && status !== 429;
 }

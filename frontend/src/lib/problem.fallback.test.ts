@@ -2,8 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
+import { type Locale, translate } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import { sendStillUnknown } from "./mailsending";
-import { ProblemError, problemStatus, throwProblemOr } from "./problem";
+import {
+  ProblemError,
+  problemMessageOf,
+  problemStatus,
+  throwProblemOr,
+} from "./problem";
 
 function thrownFor(problem: unknown, httpStatus: number): unknown {
   try {
@@ -38,3 +45,19 @@ it("stops asking after a send a proxy keeps answering with a page", () => {
   expect(sendStillUnknown(1, answered)).toBe(true);
   expect(sendStillUnknown(5, answered)).toBe(false);
 });
+
+it.each(["en", "de", "vi"] as const)(
+  "shows the surface's sentence to a reader in %s",
+  (locale: Locale) => {
+    const t = Object.assign((key: MessageKey) => translate(locale, key), {
+      locale,
+    });
+    const sentence = t("lawfulBasis.askFailed");
+    try {
+      throwProblemOr("<html></html>", sentence, 502);
+    } catch (error) {
+      expect(problemMessageOf(error, t)).toBe(sentence);
+    }
+    expect.assertions(1);
+  },
+);

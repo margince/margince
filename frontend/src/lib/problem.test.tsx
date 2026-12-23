@@ -591,16 +591,18 @@ describe("a success that carried no body", () => {
   });
 
   it.each([
-    { status: 404, refused: true },
-    { status: 503, refused: false },
+    // A proxy's refusal may pass when sent again; a body too large does not.
+    { status: 404, forGood: false, mayHaveLanded: false },
+    { status: 413, forGood: true, mayHaveLanded: false },
+    { status: 503, forGood: false, mayHaveLanded: true },
   ])(
-    "names the status of an empty $status, and judges it as one with a body",
-    ({ status, refused }) => {
+    "names the status of an empty $status, and judges it by that",
+    ({ status, forGood, mayHaveLanded }) => {
       const thrown = thrownBy(undefined, status);
       expect(thrown).toBeInstanceOf(ProblemError);
       expect(problemStatus(thrown)).toBe(status);
-      expect(refusedForGood(thrown)).toBe(refused);
-      expect(writeMayHaveLanded(thrown)).toBe(!refused);
+      expect(refusedForGood(thrown)).toBe(forGood);
+      expect(writeMayHaveLanded(thrown)).toBe(mayHaveLanded);
     },
   );
 });
