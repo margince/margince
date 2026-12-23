@@ -246,7 +246,10 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 			return err
 		}
 		waiting, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, own, nil, horizon,
-			`a.owed_verdict IS NULL AND `+owedVerdictDecline.offeredSQL("a.", fmt.Sprintf("$%d", arg(ruleset)))+
+			// The floor bounds the walk before the cap, so a large mailbox is
+			// read newest first and the rest waits for a later hour.
+			fmt.Sprintf("a.occurred_at >= $%d AND ", arg(owedBacklogFloor(asOf)))+
+				`a.owed_verdict IS NULL AND `+owedVerdictDecline.offeredSQL("a.", fmt.Sprintf("$%d", arg(ruleset)))+
 				` AND `+judgeableAudienceSQL("a", private)+` AND `+provenance.MailBodyCompleteSQL("a")+
 				` AND NOT `+auth.ActivityRestrictedSQL("a.id")+
 				` AND `+priorContextComplete(private),
