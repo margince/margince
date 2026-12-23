@@ -66,6 +66,9 @@ var nameParticles = map[string]bool{
 	"av": true, "bin": true, "bint": true, "al": true,
 }
 
+// IsSurnameParticle reports whether a word opens a surname ("van" in "van Dijk").
+func IsSurnameParticle(word string) bool { return nameParticles[strings.ToLower(word)] }
+
 // ParseContactName reads the best name available from a header display name and
 // an address, in that order of authority: what the sender calls themselves
 // beats what their mailbox is called.
@@ -231,7 +234,7 @@ func splitFirstLast(tokens []string) (string, string, bool) {
 	}
 	// A leading particle means the string is a surname alone ("van Dijk"), and
 	// a surname alone has no first name to report.
-	if nameParticles[strings.ToLower(tokens[0])] {
+	if IsSurnameParticle(tokens[0]) {
 		return "", "", false
 	}
 	// A name that mixes Latin with a look-alike script is a homoglyph attempt,
@@ -245,7 +248,7 @@ func splitFirstLast(tokens []string) (string, string, bool) {
 	// second given name, or — in a family-name-first convention written without
 	// a comma — the given name itself, and NOTHING in the string says which.
 	// Two plausible readings mean the honest answer is that we do not know.
-	if len(tokens) == namematch.MaxNameTokens && !nameParticles[strings.ToLower(tokens[1])] {
+	if len(tokens) == namematch.MaxNameTokens && !IsSurnameParticle(tokens[1]) {
 		return "", "", false
 	}
 	first := tokens[0]
