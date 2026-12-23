@@ -136,6 +136,9 @@ func (s *Service) UpdateTeam(ctx context.Context, actor Identity, id ids.UUID, i
 				if err := refuseArchivingAReaderTeam(mailboxes); err != nil {
 					return err
 				}
+				if err := s.refuseArchivingAClaimTeamTx(ctx, tx, id); err != nil {
+					return err
+				}
 			}
 			err := tx.QueryRow(ctx, `UPDATE team SET `+set+` WHERE id = $1 RETURNING archived_at`, id).Scan(&out.ArchivedAt)
 			if err != nil {

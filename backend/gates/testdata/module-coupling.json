@@ -106,6 +106,7 @@
     "graph_interaction_edge.graph_interaction_edge_workspace_id_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE"
   },
   "webforms": {
+    "web_form.web_form_claim_team_id_fkey": "FOREIGN KEY (claim_team_id) REFERENCES team(id) ON DELETE RESTRICT",
     "web_form.web_form_handling_automation_id_fkey": "FOREIGN KEY (handling_automation_id) REFERENCES automation(id) ON DELETE RESTRICT",
     "web_form.web_form_lead_origin_fkey": "FOREIGN KEY (lead_origin) REFERENCES lead_origin(key) ON UPDATE RESTRICT ON DELETE SET NULL",
     "web_form.web_form_owner_id_fkey": "FOREIGN KEY (owner_id) REFERENCES app_user(id) ON DELETE SET NULL",

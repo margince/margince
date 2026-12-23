@@ -486,26 +486,49 @@ export const TwoNumbersPhoneVietnamese: Story = {
   parameters: { layout: "fullscreen", locale: "vi" },
 };
 
-// The edit button goes while another field saves; the handles must not move.
-export const BoughtValuesWhileSavingPhone: Story = {
-  args: { contact: boughtFixture, profiles: boughtProfiles },
-  parameters: { layout: "fullscreen" },
-  globals: { viewport: { value: "phone" } },
-  tags: ["uat-phone"],
+// A value in every row that wraps, so a row that loses its button's room shows.
+const everyRowFilled: components["schemas"]["Contact"] = {
+  ...boughtFixture,
+  phones: twoNumbers.phones,
+  address: {
+    street: "Brandenburgische Straße 118",
+    city: "Berlin",
+    country: "DE",
+  },
+};
+let answerSave: (() => void) | undefined;
+
+function rowHeights(canvasElement: HTMLElement) {
+  return [
+    ...canvasElement.querySelectorAll<HTMLElement>(".fieldgrid-value"),
+  ].map((row) => ({
+    row: row.previousElementSibling?.textContent,
+    height: row.getBoundingClientRect().height,
+  }));
+}
+
+// The edit buttons go while another field saves; no row may move.
+export const BoughtValuesWhileSaving: Story = {
+  args: { contact: everyRowFilled, profiles: boughtProfiles },
   beforeEach: () =>
     installFetchStub({
       ...routes,
-      "PATCH /contacts/c1": () => new Promise<Response>(() => undefined),
+      "PATCH /contacts/c1": () =>
+        new Promise<Response>((resolve) => {
+          answerSave = () => resolve(jsonResponse(everyRowFilled));
+        }),
     }),
   play: async ({ canvasElement }) => {
-    // browser: layout, the emails keep their rows while the job title saves
+    // browser: layout, every row keeps its height while the job title saves and after
     const user = userEvent.setup();
     const canvas = within(canvasElement);
-    const editEmails = await canvas.findByRole("button", {
-      name: translate("en", "field.editEmails"),
+    const emails = { name: translate("en", "field.editEmails") };
+    const editEmails = await canvas.findByRole("button", emails);
+    await canvas.findAllByRole("link", {
+      name: translate("en", "callAction.openChat", { app: "WhatsApp" }),
     });
-    const row = editEmails.closest(".fieldgrid-value");
-    const heightAtRest = row?.getBoundingClientRect().height;
+    const atRest = rowHeights(canvasElement);
+    await expect(atRest.length).toBeGreaterThan(0);
     await user.click(
       canvas.getByRole("button", {
         name: new RegExp(
@@ -516,8 +539,17 @@ export const BoughtValuesWhileSavingPhone: Story = {
     await user.type(await screen.findByRole("textbox"), "{End} East{Enter}");
     await waitFor(() => expect(editEmails).not.toBeInTheDocument());
     await expectHandlesStacked(canvasElement);
-    await expect(row?.getBoundingClientRect().height).toBe(heightAtRest);
+    await expect(rowHeights(canvasElement)).toEqual(atRest);
+    answerSave?.();
+    await canvas.findByRole("button", emails);
+    await expect(rowHeights(canvasElement)).toEqual(atRest);
   },
+};
+export const BoughtValuesWhileSavingPhone: Story = {
+  ...BoughtValuesWhileSaving,
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };
 
 function LeftColumn({
