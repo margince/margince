@@ -237,7 +237,7 @@ func callsInOrder(t *testing.T, file, fn string) []string {
 	return calls
 }
 
-func TestOnlyApprovalsAndBookingsLeaveTheProductByDefault(t *testing.T) {
+func TestOnlyApprovalsBookingsAndWebsiteLeadsLeaveTheProductByDefault(t *testing.T) {
 	t.Parallel()
 	if got := DefaultDelivery(ClassApprovalPending); got != DeliveryEmail {
 		t.Fatalf("an unchosen approval defaults to %q — the one notice that blocks a colleague has to leave the screen", got)
@@ -245,8 +245,11 @@ func TestOnlyApprovalsAndBookingsLeaveTheProductByDefault(t *testing.T) {
 	if got := DefaultDelivery(ClassMeetingBooking); got != DeliveryEmail {
 		t.Fatalf("an unchosen booking defaults to %q, want mail: a guest put a meeting in the reader's diary", got)
 	}
+	if got := DefaultDelivery(ClassWebsiteLead); got != DeliveryEmail {
+		t.Fatalf("an unchosen website lead defaults to %q, want mail: a customer is waiting for a first reply", got)
+	}
 	for _, class := range noticeClasses {
-		if class == ClassApprovalPending || class == ClassMeetingBooking {
+		if class == ClassApprovalPending || class == ClassMeetingBooking || class == ClassWebsiteLead {
 			continue
 		}
 		if got := DefaultDelivery(class); got != DeliveryInApp {
