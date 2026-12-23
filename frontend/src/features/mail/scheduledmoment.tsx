@@ -148,11 +148,14 @@ export function MomentPicker({
   now,
   zone,
   onPick,
+  waiting = false,
   children,
 }: Readonly<{
   now: Date;
   zone: string;
   onPick: (local: string) => void;
+  /** A write is running, so every preset refuses a press; `children` do not. */
+  waiting?: boolean;
   children?: ReactNode;
 }>) {
   const t = useT();
@@ -167,6 +170,7 @@ export function MomentPicker({
         <Button
           key={preset.key}
           className="momentpicker-preset"
+          waiting={waiting}
           onClick={() =>
             onPick(localDateTimeValue(preset.at.toISOString(), zone))
           }

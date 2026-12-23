@@ -78,17 +78,27 @@ export const PickAMoment: Story = {
   ),
 };
 
-/** The presets under the zone they are read in, then the caller's own way on. */
-export const Presets: Story = {
-  render: () => (
+function Picker({ waiting }: Readonly<{ waiting?: boolean }>) {
+  return (
     <StoryProviders>
       <div style={{ maxInlineSize: "22rem" }}>
-        <MomentPicker now={NOW} zone="Asia/Ho_Chi_Minh" onPick={() => {}}>
+        <MomentPicker
+          now={NOW}
+          zone="Asia/Ho_Chi_Minh"
+          onPick={() => {}}
+          waiting={waiting}
+        >
           <div className="momentpicker-custom">
             <DayAndTime />
           </div>
         </MomentPicker>
       </div>
     </StoryProviders>
-  ),
-};
+  );
+}
+
+/** The presets under the zone they are read in, then the caller's own way on. */
+export const Presets: Story = { render: () => <Picker /> };
+
+/** While a write runs, the presets fade and refuse a press; the fields do not. */
+export const PresetsWaiting: Story = { render: () => <Picker waiting /> };

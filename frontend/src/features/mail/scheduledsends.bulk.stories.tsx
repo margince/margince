@@ -253,8 +253,8 @@ export const KeyWalk: Story = {
   },
 };
 
-/** Writes that stay out until the play lets them go. */
-function heldWrites() {
+/** Writes that stay out until the play lets them go, once `free` have answered. */
+function heldWrites(free = 0) {
   let release = () => {};
   let answer = noWait();
   return {
@@ -262,7 +262,11 @@ function heldWrites() {
       answer = new Promise((resolve) => {
         release = resolve;
       });
-      stubQueue(() => answer);
+      let answered = 0;
+      stubQueue(() => {
+        answered += 1;
+        return answered > free ? answer : noWait();
+      });
       return <Screen />;
     },
     release: () => release(),
@@ -310,6 +314,53 @@ export const BulkSaving: Story = {
     // state: the write runs only after a save in the picker, which no arg makes
     await tick(canvasElement, 3);
     await pressSave(canvasElement, bulkName(3));
+  },
+};
+
+/** Three messages move together, and the toast offers their Undo. */
+async function moveThree(canvasElement: HTMLElement) {
+  await tick(canvasElement, 3);
+  await pressSave(canvasElement, bulkName(3));
+  return within(document.body).findByRole("button", {
+    name: en["sched.undo"],
+  });
+}
+
+export const BulkUndoing: Story = {
+  render: heldWrites(3).render,
+  play: async ({ canvasElement }) => {
+    // state: the Undo runs only after a bulk move, which no arg makes
+    const undo = await moveThree(canvasElement);
+    await userEvent.click(
+      within(canvasElement).getByRole("checkbox", { name: boxName(ROWS[6]) }),
+    );
+    await userEvent.click(undo);
+  },
+};
+
+const undoWrites = heldWrites(3);
+
+export const PresetHeldDuringUndo: Story = {
+  render: undoWrites.render,
+  play: async ({ canvasElement }) => {
+    // browser: portal-focus, an open picker's preset has focus through an Undo pressed by key
+    const undo = await moveThree(canvasElement);
+    const trigger = within(canvasElement).getByRole("button", {
+      name: rowName(6),
+    });
+    await waitFor(() => expect(trigger).not.toHaveAttribute("aria-disabled"));
+    await userEvent.click(trigger);
+    const preset = await tomorrow();
+    await waitFor(() => expect(preset).toHaveFocus());
+    undo.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(preset).toHaveAttribute("aria-disabled", "true"),
+    );
+    await waitFor(() => expect(preset).toHaveFocus());
+    undoWrites.release();
+    await waitFor(() => expect(preset).not.toHaveAttribute("aria-disabled"));
+    await expect(preset).toHaveFocus();
   },
 };
 
