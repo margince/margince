@@ -2,14 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
-  useIsMutating,
   useMutation,
+  useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
 import { undoAction, useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { logUnexpectedError } from "../../lib/problem";
+import { writtenId } from "../../lib/writtenid";
 import type { ScheduleFields } from "./composeschedule";
 import { messageZone, readerMoment } from "./scheduledmoment";
 import { type ScheduledSend, undoable } from "./scheduledqueue";
@@ -72,6 +73,14 @@ type Batch = Readonly<
 >;
 
 const BULK_MOVE = ["scheduled-sends", "bulk-move"] as const;
+
+/** The messages a cached bulk Undo writes, or null when it is a bulk move. */
+function undoneIds(variables: unknown): readonly string[] | null {
+  if (typeof variables !== "object" || variables === null) return null;
+  if (!("kind" in variables) || variables.kind !== "undo") return null;
+  if (!("moves" in variables) || !Array.isArray(variables.moves)) return [];
+  return variables.moves.map(writtenId).filter((id) => id !== undefined);
+}
 
 const countOf = (outcomes: readonly MoveOutcome[], kind: MoveOutcome["kind"]) =>
   outcomes.filter((outcome) => outcome.kind === kind).length;
@@ -182,7 +191,13 @@ export function useBulkMove(
       else saidBack(done.moved, outcomes);
     },
   });
-  const pending = useIsMutating({ mutationKey: BULK_MOVE }) > 0;
+  const runs = useMutationState({
+    filters: { mutationKey: BULK_MOVE, status: "pending" },
+    select: ({ mutationId, state }) => ({
+      id: mutationId,
+      undoing: undoneIds(state.variables),
+    }),
+  });
 
   const undo = (moved: readonly Moved[]) => {
     const now = Date.now();
@@ -216,5 +231,14 @@ export function useBulkMove(
     });
   };
 
-  return { move, pending };
+  return {
+    move,
+    /** A bulk move or a bulk Undo is running. */
+    running: runs.length > 0,
+    /** A bulk move is running, whether or not an Undo is too. */
+    moving: runs.some(({ undoing }) => undoing === null),
+    /** One entry per bulk run, so each can be followed to its own end. */
+    runIds: runs.map(({ id }) => id),
+    undoingIds: runs.flatMap(({ undoing }) => undoing ?? []),
+  };
 }

@@ -5,7 +5,6 @@ package activities
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -14,7 +13,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -81,9 +79,7 @@ func labelReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *id
 	if err != nil {
 		return nil, err
 	}
-	exactArg, scopeIDs := arg(exact), arg(scope.IDs)
-	from, to := fmt.Sprintf("$%d::timestamptz", arg(scope.From)), fmt.Sprintf("$%d::timestamptz", arg(scope.To))
-	window := fmt.Sprintf("AND (%s IS NULL OR %s) AND (%s IS NULL OR %s)", from, occurredday.FromSQL("a", from), to, occurredday.BeforeSQL("a", to))
+	exactArg := arg(exact)
 	query := storekit.SQLf(`SELECT a.id, a.kind, coalesce(a.channel_provider,''), coalesce(a.subject,''), coalesce(left(a.body,$%d),''), a.version,
  coalesce(a.direction='inbound',false), a.capture_label,
  encode(sha256(convert_to(to_jsonb(a)::text,'UTF8')),'hex'),
@@ -99,10 +95,9 @@ func labelReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *id
  WHERE a.kind='email' AND a.capture_label IS NOT NULL AND a.capture_labeled_at IS NOT NULL
  AND a.archived_at IS NULL AND (%s) AND %s AND NOT %s
  AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)
- AND (coalesce(cardinality($%d::uuid[]),0)=0 OR a.id=ANY($%d::uuid[]))
  %s
  ORDER BY a.id LIMIT $%d`, arg(storedBodyReadRunes), ReviewedLabelEvidence, gate, judgeableAudienceSQL("a", private), auth.ActivityRestrictedSQL("a.id"),
-		arg(after), exactArg, exactArg, scopeIDs, scopeIDs, window, arg(min(max(limit, 1), 25)))
+		arg(after), exactArg, exactArg, scope.SQL(arg), arg(min(max(limit, 1), 25)))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
