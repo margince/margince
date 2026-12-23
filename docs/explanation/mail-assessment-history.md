@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/compose/homerepairreply.go backend/internal/modules/activities/owedreview.go backend/internal/modules/activities/replyreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
+<!-- describes: backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/compose/homerepairreply.go backend/internal/modules/activities/owedreview.go backend/internal/modules/activities/replyreview.go backend/internal/compose/homerepairlabel.go backend/internal/modules/activities/labelreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
 # Should a new mail classifier change old decisions?
 
 Leave existing decisions alone. A reviewed proposal for a narrow class of machine mistakes could
@@ -82,8 +82,8 @@ holds the rest: a human edit, a thread another reader holds and any untraceable 
 protected and show a reason. Preview reads and model calls need `data_task:read`; activation
 needs `data_task:update`, the access the existing repair already requires. A rewrite is audited
 with the run, the old verdict and the new one. The count of the reviewed page is the estimate
-before confirming. Deal verdicts, the attention label, a reader or mailbox filter and a cost
-figure are not part of this slice.
+before confirming. Deal verdicts, a reader or mailbox filter and a cost figure are not part of
+this slice.
 
 ## Re-run the reply verdict on chosen mail
 
@@ -92,8 +92,7 @@ judged on inbound mail. It re-asks that classifier about the stored text only, a
 answer that differs from the stored one is offered as a rewrite. It must name chosen mail
 with `activity_ids`, `occurred_from` or `occurred_to`, so it is never a walk over every judged
 message. One lower bound alone is allowed and can select a long range; page it with `after`, 25
-messages at a time. The attention
-label is not re-run, because it keeps no author record to protect.
+messages at a time.
 
 A verdict is rewritten only while its history and audit show a machine as the last author. Any
 human correction or an earlier reviewed rewrite, and a mail with an incomplete body, stays
@@ -101,6 +100,25 @@ protected and shows a reason. Archived mail and mail the reader may not read, th
 read or a restriction covers is left out before the preview and does not appear on the page. A rewrite adds a history row and an audit entry naming the run, and a
 rewritten verdict is itself protected from a second rewrite. Access and activation are as for the
 owed verdict.
+
+## Re-run the attention label on chosen mail
+
+`source` set to `label` re-asks the capture classifier for the attention label of chosen mail,
+with the same narrowing, paging, review token and access as the reply verdict. The result is
+shown as `before_label` and `after_label`.
+
+The label keeps no author record, and nobody can edit it. So every stored label stays protected
+unless the record proves a machine wrote it and nothing has touched it since. Two things prove
+it: a label written together with a reply verdict in one step, shown by a machine history row
+and a machine audit entry at the label's own time, and a label an earlier reviewed rewrite
+wrote. Any other label, such as one on an outbound mail or on an inbound mail without a reply
+verdict, shows a reason and is not rewritten. A cut-off date is not used, because age proves
+nothing about who wrote a label.
+
+A rewrite records an audit entry that holds the old label, the new one and the run. That entry
+is what lets the next review prove the label it wrote. The classifier's own label write stays
+unaudited, so ordinary labelling is unchanged. A rewrite also emits the activity update event
+its audit entry pairs with.
 
 ## Synthetic checks and stop conditions
 

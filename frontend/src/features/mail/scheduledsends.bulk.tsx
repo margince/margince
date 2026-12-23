@@ -240,8 +240,8 @@ export function QueueBulkBar({
           ticked={picked.selectedRows}
           now={now}
           readerZone={readerZone}
-          pending={bulk.pending}
-          waiting={rowMoving}
+          pending={bulk.moving}
+          waiting={rowMoving || bulk.running}
           onMove={bulk.move}
         />
         <SelectAllControls all={all} />
