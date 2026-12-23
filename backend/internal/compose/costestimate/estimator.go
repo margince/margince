@@ -271,7 +271,11 @@ func (e *Estimator) priceObserved(ctx context.Context, task ai.Task, slices []ai
 // the ladder head bound[0] when a rate resolves. Mirror of priceObserved for
 // the no-history side; the caller has already marked the estimate heuristic.
 func (e *Estimator) priceFloor(ctx context.Context, task ai.Task, units int64, today time.Time) (costMicro, inputTokens int64, priced bool, err error) {
-	floor := workShapeFloor(task)
+	return e.priceFloorOf(ctx, task, workShapeFloor(task), units, today)
+}
+
+// priceFloorOf prices units of a per-unit floor at the task's ladder head.
+func (e *Estimator) priceFloorOf(ctx context.Context, task ai.Task, floor ai.Usage, units int64, today time.Time) (costMicro, inputTokens int64, priced bool, err error) {
 	inputTokens = int64(floor.TokensIn) * units // tokens surfaced even when unpriced
 	bound := e.ladder.BoundLadder(task)
 	if len(bound) == 0 {

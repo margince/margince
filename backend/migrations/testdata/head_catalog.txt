@@ -133,8 +133,9 @@ public.activity.has_calendar_part boolean NOT NULL gen=- def=false
 public.activity.hidden_at timestamp with time zone gen=- def=-
 public.activity.hidden_by uuid gen=- def=-
 public.activity.home_day_version_activity CREATE TRIGGER home_day_version_activity AFTER INSERT OR DELETE OR UPDATE ON public.activity FOR EACH ROW EXECUTE FUNCTION home_day_version_activity()
-public.activity.home_day_version_fence_activity_reach CREATE TRIGGER home_day_version_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((((old.audience IS DISTINCT FROM new.audience) AND (NOT ((old.kind = ANY (ARRAY['email'::text, 'note'::text])) AND (new.kind = old.kind) AND (old.audience = ANY (ARRAY['workspace'::text, 'participants'::text])) AND (new.audience = ANY (ARRAY['workspace'::text, 'participants'::text]))))) OR ((old.internal_mail_authorization IS NULL) AND (new.internal_mail_authorization IS NOT NULL)) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.hidden_at IS NULL) AND (new.hidden_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL) AND (((new.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text) OR (NOT ((old.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text)) OR (new.body IS NOT NULL) OR (new.raw IS NOT NULL))) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION home_day_version_everyone()
+public.activity.home_day_version_fence_activity_reach CREATE TRIGGER home_day_version_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((((old.audience IS DISTINCT FROM new.audience) AND (NOT ((old.kind = ANY (ARRAY['email'::text, 'note'::text])) AND (new.kind = old.kind) AND (old.audience = ANY (ARRAY['workspace'::text, 'participants'::text])) AND (new.audience = ANY (ARRAY['workspace'::text, 'participants'::text]))))) OR ((old.internal_mail_authorization IS NULL) AND (new.internal_mail_authorization IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION home_day_version_everyone()
 public.activity.home_read_fence_activity_reach CREATE TRIGGER home_read_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN (((old.audience IS DISTINCT FROM new.audience) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.hidden_at IS NULL) AND (new.hidden_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION advance_home_read_fence()
+public.activity.home_review_activity_loss CREATE TRIGGER home_review_activity_loss AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.hidden_at IS NULL) AND (new.hidden_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL) AND (((new.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text) OR (NOT ((old.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text)) OR (new.body IS NOT NULL) OR (new.raw IS NOT NULL))))) EXECUTE FUNCTION home_review_activity_reach()
 public.activity.home_review_mail_audience CREATE TRIGGER home_review_mail_audience AFTER UPDATE ON public.activity FOR EACH ROW WHEN (((old.kind = ANY (ARRAY['email'::text, 'note'::text])) AND (new.kind = old.kind) AND (old.audience = 'workspace'::text) AND (new.audience = 'participants'::text))) EXECUTE FUNCTION queue_home_review_mail()
 public.activity.host_user_id uuid gen=- def=-
 public.activity.id uuid NOT NULL gen=- def=uuidv7()
@@ -370,8 +371,8 @@ public.activity_link.deal_id uuid gen=- def=-
 public.activity_link.deal_relevance text gen=- def=-
 public.activity_link.entity_type text NOT NULL gen=- def=-
 public.activity_link.home_day_version_fence_first_link CREATE TRIGGER home_day_version_fence_first_link AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added_links FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_on_first_link()
-public.activity_link.home_day_version_fence_link_change CREATE TRIGGER home_day_version_fence_link_change AFTER UPDATE ON public.activity_link FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION home_day_version_everyone()
-public.activity_link.home_day_version_fence_link_removed CREATE TRIGGER home_day_version_fence_link_removed AFTER DELETE ON public.activity_link REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.activity_link.home_day_version_fence_link_change CREATE TRIGGER home_day_version_fence_link_change AFTER UPDATE ON public.activity_link FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION queue_home_review_relation_loss()
+public.activity_link.home_day_version_fence_link_removed CREATE TRIGGER home_day_version_fence_link_removed AFTER DELETE ON public.activity_link REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION queue_home_review_membership_loss()
 public.activity_link.home_day_version_link CREATE TRIGGER home_day_version_link AFTER INSERT OR DELETE OR UPDATE ON public.activity_link FOR EACH ROW EXECUTE FUNCTION home_day_version_link()
 public.activity_link.home_read_fence_first_link CREATE TRIGGER home_read_fence_first_link AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added_links FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence_on_first_link()
 public.activity_link.home_read_fence_link_change CREATE TRIGGER home_read_fence_link_change AFTER UPDATE ON public.activity_link FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION advance_home_read_fence()
@@ -629,8 +630,8 @@ public.activity_participant.domain_evidence_at timestamp with time zone gen=- de
 public.activity_participant.domain_evidence_parent_version bigint gen=- def=-
 public.activity_participant.domain_evidence_precision text gen=- def=-
 public.activity_participant.domain_evidence_visible boolean gen=- def=-
-public.activity_participant.home_day_version_fence_participant CREATE TRIGGER home_day_version_fence_participant AFTER UPDATE ON public.activity_participant FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION home_day_version_everyone()
-public.activity_participant.home_day_version_fence_participant_removed CREATE TRIGGER home_day_version_fence_participant_removed AFTER DELETE ON public.activity_participant FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_everyone()
+public.activity_participant.home_day_version_fence_participant CREATE TRIGGER home_day_version_fence_participant AFTER UPDATE ON public.activity_participant FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION queue_home_review_relation_loss()
+public.activity_participant.home_day_version_fence_participant_removed CREATE TRIGGER home_day_version_fence_participant_removed AFTER DELETE ON public.activity_participant FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION queue_home_review_relation_loss()
 public.activity_participant.home_day_version_recipient CREATE TRIGGER home_day_version_recipient AFTER INSERT ON public.activity_participant FOR EACH ROW WHEN ((new.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_dismissal()
 public.activity_participant.home_read_fence_participant CREATE TRIGGER home_read_fence_participant AFTER UPDATE ON public.activity_participant FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION advance_home_read_fence()
 public.activity_participant.home_read_fence_participant_removed CREATE TRIGGER home_read_fence_participant_removed AFTER DELETE ON public.activity_participant FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION advance_home_read_fence()
@@ -7567,15 +7568,12 @@ BEGIN
 END 
 public.home_day_version_on_first_link() secdef=false cfg=- acl=- 
 BEGIN
-    IF EXISTS (
-        SELECT 1
-          FROM (SELECT DISTINCT activity_id FROM added_links) n
+    PERFORM queue_home_review_sources(ARRAY(
+        SELECT n.activity_id
+          FROM (SELECT activity_id, count(*) AS added FROM added_links GROUP BY activity_id) n
           JOIN activity a ON a.id = n.activity_id AND a.created_at < now()
-         WHERE (SELECT count(*) FROM activity_link l WHERE l.activity_id = n.activity_id)
-             = (SELECT count(*) FROM added_links al WHERE al.activity_id = n.activity_id)
-    ) THEN
-        PERFORM bump_home_access_version();
-    END IF;
+         WHERE n.added = (SELECT count(*) FROM activity_link l WHERE l.activity_id = n.activity_id)
+    ));
     RETURN NULL;
 END 
 public.home_day_version_owners_of_contact(contact uuid) secdef=false cfg=- acl=- 
@@ -7672,6 +7670,15 @@ public.home_review.result jsonb NOT NULL gen=- def=-
 public.home_review.reviewed_at timestamp with time zone NOT NULL gen=- def=-
 public.home_review.revision uuid NOT NULL gen=- def=-
 public.home_review.user_id uuid NOT NULL gen=- def=-
+public.home_review_activity_reach() secdef=false cfg=- acl=- 
+BEGIN
+    IF OLD.kind IN ('email','note') AND NEW.kind = OLD.kind AND NEW.id = OLD.id THEN
+        INSERT INTO home_review_pending_mail(message_id) VALUES (OLD.id) ON CONFLICT DO NOTHING;
+    ELSE
+        PERFORM bump_home_access_version();
+    END IF;
+    RETURN NULL;
+END
 public.home_review_depends_on(review jsonb, sources text[]) secdef=false cfg=- acl=- 
     SELECT jsonb_typeof(review->'activity_sources') IS DISTINCT FROM 'object'
         OR (review->'lead_sources' IS DISTINCT FROM 'true'::jsonb AND
@@ -10433,18 +10440,32 @@ BEGIN
 END
 public.queue_home_review_membership_loss() secdef=false cfg=- acl=- 
 BEGIN
-    -- Only the old membership can lose access. Missing rows and other kinds
-    -- have no mail or note source guarantee.
+    PERFORM queue_home_review_sources(ARRAY(SELECT DISTINCT activity_id FROM changed_rows));
+    RETURN NULL;
+END
+public.queue_home_review_relation_loss() secdef=false cfg=- acl=- 
+BEGIN
+    IF TG_OP = 'UPDATE' AND OLD.activity_id IS DISTINCT FROM NEW.activity_id THEN
+        PERFORM queue_home_review_sources(ARRAY[OLD.activity_id, NEW.activity_id]);
+    ELSE
+        PERFORM queue_home_review_sources(ARRAY[OLD.activity_id]);
+    END IF;
+    RETURN NULL;
+END
+public.queue_home_review_sources(sources uuid[]) secdef=false cfg=- acl=- 
+BEGIN
+    IF cardinality(sources) = 0 THEN
+        RETURN;
+    END IF;
     IF EXISTS (
-        SELECT FROM changed_rows c LEFT JOIN activity a ON a.id = c.activity_id
+        SELECT FROM unnest(sources) AS s(id) LEFT JOIN activity a USING (id)
         WHERE a.id IS NULL OR a.kind NOT IN ('email','note')
     ) THEN
         PERFORM bump_home_access_version();
     ELSE
         INSERT INTO home_review_pending_mail(message_id)
-        SELECT DISTINCT activity_id FROM changed_rows ON CONFLICT DO NOTHING;
+        SELECT DISTINCT id FROM unnest(sources) AS s(id) ON CONFLICT DO NOTHING;
     END IF;
-    RETURN NULL;
 END
 public.raw_capture acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.raw_capture.ask_attempts smallint NOT NULL gen=- def=0

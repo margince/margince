@@ -57,8 +57,8 @@ from a push to `main` or `develop` once that branch's newest run is three hours 
 for `main-health.yml` on `main`. Why `ci.yml` saves neither lint cache: [The lint caches are saved on
 `main` and `develop`](../explanation/ci-pipeline.md#the-lint-caches-are-saved-on-main-and-develop).
 
-Its `ci-image` job builds the [CI image](../explanation/ci-image.md), and `plain` warms the caches of the runner and,
-if the image can be pulled, of the image. `frontend` runs only in the image, where `fe-quality` reads; with no image to pull, it writes nothing. `lint-cache.yml` lints in the image, or else on the runner.
+Its `ci-image` job builds the [CI image](../explanation/ci-image.md), and `plain` warms the caches of the image, or of the
+runner when the image cannot be pulled. `frontend` runs only in the image, where `fe-quality` reads; with no image to pull, it writes nothing. `lint-cache.yml` lints in the image, or else on the runner.
 
 ## `merge-attest.yml`
 
@@ -252,7 +252,7 @@ Notes on the jobs:
 - The backend gate on `main` runs in `main-health.yml`, not as a daily job here. It runs the same `make check-backend` on every health check, so a daily copy would only repeat it.
 - No rule a scan can apply finds the next test that needs the clock. "A fixed date in a file that never pins the clock" matches 129 files, and nearly all of them do no harm. So the gate is a second run.
 - Many backend test files read the wall clock, and `backend/gates/testdata/wallclockfixtures.txt` holds the count. Many more compare against the `now()` of Postgres, so the change must reach both clocks. Moving the clock of the runner is the only change that does, and `scripts/clock-drift-host.sh` says why.
-- Downloads, the migrated test template and the integration compile finish before the clock moves. `scripts/clock-drift-host.sh` then keeps Go from removing that compile as old. Each suite slice is its own job: the unit passes and the integration shards, listed by `scripts/backend-clock-drift.sh slices`. A job moves the clock once, runs its slice for at most 10 minutes, and puts the clock back, on failure too. A runner whose clock is moved stops renewing its job lock, and GitHub drops it about 15 minutes after the move. So the integration suite runs as 32 slices, and each job stops at 45 minutes, setup included.
+- Downloads, the migrated test template and the integration compile finish before the clock moves. `scripts/clock-drift-host.sh` then keeps Go from removing that compile as old. Each suite slice is its own job: the unit passes and the integration shards, listed by `scripts/backend-clock-drift.sh slices`. A job moves the clock once, runs its slice for at most 10 minutes, and puts the clock back, on failure too. A runner whose clock is moved stops renewing its job lock, and GitHub drops it about 15 minutes after the move. So the integration suite runs as the slices that [`INTEGRATION_SLICES`](../../scripts/backend-clock-drift.sh) declares, and each job stops at 45 minutes, setup included.
 - Each slice keeps a verdict file, and the job `backend clock drift (main, +200 days)` reads them all (`scripts/backend-clock-drift.sh verdict`). Only a suite that failed at the moved clock files the calendar issue. A slice with no verdict files "the backend clock-drift lane could not complete". A `calendar` verdict from another slice wins over that, so a missing slice does not hide it. On a laptop, `BACKEND_CLOCK_SKEW=database:200 make backend-clock-drift` runs the lane with the weaker database applier. `backend/internal/shared/clockskew` says what each applier reaches.
 
 The two weekly speed jobs record what they measure, and neither writes to `main`:

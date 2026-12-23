@@ -41,10 +41,25 @@ type OwedReviewScope struct {
 	IDs  []ids.UUID
 	From *time.Time
 	To   *time.Time
+	// ReaderID keeps mail that colleague's own mailbox imported.
+	ReaderID *ids.UUID
 }
 
 // Narrowed says whether the scope selects less than every candidate.
-func (s OwedReviewScope) Narrowed() bool { return len(s.IDs) > 0 || s.From != nil || s.To != nil }
+func (s OwedReviewScope) Narrowed() bool {
+	return len(s.IDs) > 0 || s.From != nil || s.To != nil || s.ReaderID != nil
+}
+
+// SQL renders the narrowing as predicates on the mail aliased a.
+func (s OwedReviewScope) SQL(arg func(any) int) string {
+	scopeIDs := arg(s.IDs)
+	from, to := fmt.Sprintf("$%d::timestamptz", arg(s.From)), fmt.Sprintf("$%d::timestamptz", arg(s.To))
+	reader := arg(s.ReaderID)
+	return fmt.Sprintf(`AND (coalesce(cardinality($%d::uuid[]),0)=0 OR a.id=ANY($%d::uuid[]))
+ AND (%s IS NULL OR %s) AND (%s IS NULL OR %s)
+ AND ($%d::uuid IS NULL OR EXISTS(SELECT 1 FROM capture_import seat WHERE seat.activity_id=a.id AND seat.user_id=$%d))`,
+		scopeIDs, scopeIDs, from, occurredday.FromSQL("a", from), to, occurredday.BeforeSQL("a", to), reader, reader)
+}
 
 // OwedReviewPageTx keeps classification review inside the reader's content scope.
 func OwedReviewPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, scope OwedReviewScope, limit, bodyLimit, priorBodyLimit int) ([]OwedReviewCandidate, error) {
@@ -80,9 +95,6 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
 	body, prior := arg(storedBodyReadRunes), arg(priorBodyLimit)
 	columns := storekit.SQLf(candidateColumns, body, 0, 0, prior)
 	exactArg := arg(exact)
-	scopeIDs := arg(scope.IDs)
-	from, to := fmt.Sprintf("$%d::timestamptz", arg(scope.From)), fmt.Sprintf("$%d::timestamptz", arg(scope.To))
-	window := fmt.Sprintf("AND (%s IS NULL OR %s) AND (%s IS NULL OR %s)", from, occurredday.FromSQL("a", from), to, occurredday.BeforeSQL("a", to))
 	query := storekit.SQLf(`SELECT %s, prior.id, a.version,a.owed_verdict,coalesce(a.owed_verdict_ruleset,''),a.owed_verdict_at,
  encode(sha256(convert_to(jsonb_build_object('source',to_jsonb(a),'participants',jsonb_agg(to_jsonb(p) ORDER BY p.id),
  'prior',(SELECT to_jsonb(full_prior) FROM activity full_prior WHERE full_prior.id=prior.id))::text,'UTF8')),'hex'),
@@ -98,14 +110,9 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
  LEFT JOIN LATERAL (SELECT prior.id, prior.subject, left(prior.body, $%d) AS body, prior.occurred_at
    FROM activity prior WHERE prior.id = owed_thread.prior_id) prior ON true
  LEFT JOIN activity_participant p ON p.activity_id=a.id
- WHERE a.direction='inbound' AND a.kind IN ('email','message') AND a.owed_verdict IS NOT NULL
- AND a.owed_verdict_at IS NOT NULL AND a.archived_at IS NULL
- AND owed_thread.source_readable AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)
- AND (coalesce(cardinality($%d::uuid[]),0)=0 OR a.id=ANY($%d::uuid[]))
+ WHERE `+owedReviewWhere+` AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)
  %s
- AND NOT EXISTS(SELECT 1 FROM activity_sales_state dismissed WHERE dismissed.thread_key=a.thread_key
- AND dismissed.kind=a.kind AND dismissed.channel_provider=coalesce(a.channel_provider,''))
- GROUP BY %s, owed_thread.context_readable ORDER BY a.id LIMIT $%d`, columns, owedThreadSQL(gate, private), prior, arg(after), exactArg, exactArg, scopeIDs, scopeIDs, window, candidateGroupBy, arg(min(max(limit, 1), 25)))
+ GROUP BY %s, owed_thread.context_readable ORDER BY a.id LIMIT $%d`, columns, owedThreadSQL(gate, private), prior, arg(after), exactArg, exactArg, scope.SQL(arg), candidateGroupBy, arg(min(max(limit, 1), 25)))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -117,6 +124,37 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
 		item.Candidate = candidate
 		return item, err
 	})
+}
+
+// owedReviewWhere keeps a review to judged, live, readable and undismissed mail.
+const owedReviewWhere = `a.direction='inbound' AND a.kind IN ('email','message') AND a.owed_verdict IS NOT NULL
+ AND a.owed_verdict_at IS NOT NULL AND a.archived_at IS NULL AND owed_thread.source_readable
+ AND NOT EXISTS(SELECT 1 FROM activity_sales_state dismissed WHERE dismissed.thread_key=a.thread_key
+ AND dismissed.kind=a.kind AND dismissed.channel_provider=coalesce(a.channel_provider,''))`
+
+// OwedReviewCountTx counts the mail a review of scope may read, under the same
+// content gate as the page. It is an upper bound: it does not test whether a
+// colleague changed the verdict or the context is complete.
+func OwedReviewCountTx(ctx context.Context, tx pgx.Tx, scope OwedReviewScope) (int64, error) {
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return 0, err
+	}
+	args := []any{}
+	arg := func(value any) int { args = append(args, value); return len(args) }
+	gate, err := auth.ActivityContentClause(ctx, owedThreadRow, arg)
+	if err != nil {
+		return 0, err
+	}
+	private, err := privateMailRequests(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	narrowing := scope.SQL(arg)
+	query := storekit.SQLf(`SELECT count(*) FROM activity a CROSS JOIN LATERAL (%s) owed_thread
+ WHERE `+owedReviewWhere+` %s`, owedThreadSQL(gate, private), narrowing)
+	var n int64
+	err = tx.QueryRow(ctx, query, args...).Scan(&n)
+	return n, err
 }
 
 // owedThreadRow aliases the source and our earlier mail on its conversation

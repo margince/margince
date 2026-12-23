@@ -50,8 +50,13 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 	scope, err := previewReviewScope(in)
 	// The reply and label repairs re-judge only chosen mail, never every judged message.
 	scoped := reviewsClassification(source)
-	if err != nil || (!scoped && scope.Narrowed()) || (source != repairSourceVerdict && scoped && !scope.Narrowed()) {
+	estimateOnly := in.EstimateOnly != nil && *in.EstimateOnly
+	if err != nil || (!scoped && scope.Narrowed()) || (source != repairSourceVerdict && scoped && !scope.Narrowed()) || (estimateOnly && source != repairSourceVerdict) {
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)
+		return
+	}
+	if estimateOnly {
+		h.writeVerdictEstimate(ctx, w, r, scope)
 		return
 	}
 	var review datatask.ReviewRequest
@@ -84,6 +89,9 @@ const maxPreviewActivityIDs = 25
 // empty one, which selects nothing and is refused rather than widened.
 func previewReviewScope(in crmcontracts.PreviewHomeRepairJSONBody) (activities.OwedReviewScope, error) {
 	scope := activities.OwedReviewScope{From: in.OccurredFrom, To: in.OccurredTo}
+	if in.ReaderId != nil {
+		scope.ReaderID = new(ids.UUID(*in.ReaderId))
+	}
 	if in.ActivityIds == nil {
 		return scope, nil
 	}
