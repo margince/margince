@@ -10,9 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 )
 
 // A notice shows a shortened message, and the visitor's post always lands.
@@ -73,9 +72,13 @@ func TestHandingOutALeadWaitsForRolesBeforeItLocksARow(t *testing.T) {
 			if _, err := change.Exec(t.Context(), `SELECT pg_advisory_xact_lock(hashtext('margince:authz')::bigint)`); err != nil {
 				t.Fatal(err)
 			}
-			answered := make(chan int, 1)
-			go func() { answered <- handOut(t, f.mia, lead, version, rita) }()
-			waitUntilBlockedBy(t, change)
+			var status int
+			answered := make(chan struct{})
+			go func() {
+				defer close(answered)
+				status = handOut(t, f.mia, lead, version, rita)
+			}()
+			testdb.AwaitQueuedBehind(t, change, int32(change.Conn().PgConn().PID()), 1, answered, "the assignment")
 			for table, row := range map[string]string{"lead": lead, "app_user": rita} {
 				if _, err := change.Exec(t.Context(), `SELECT id FROM `+table+` WHERE id = $1 FOR UPDATE NOWAIT`, row); err != nil {
 					t.Fatalf("the waiting assignment holds the %s: %v", table, err)
@@ -84,7 +87,7 @@ func TestHandingOutALeadWaitsForRolesBeforeItLocksARow(t *testing.T) {
 			if err := change.Rollback(t.Context()); err != nil {
 				t.Fatal(err)
 			}
-			if status := <-answered; status != http.StatusOK {
+			if <-answered; status != http.StatusOK {
 				t.Fatalf("the assignment ends with %d", status)
 			}
 			if _, _, owner := f.lead(t, "vera@visitor.example"); owner == nil || *owner != rita {
@@ -92,21 +95,4 @@ func TestHandingOutALeadWaitsForRolesBeforeItLocksARow(t *testing.T) {
 			}
 		})
 	}
-}
-
-// waitUntilBlockedBy returns once another backend waits for a lock on roles that
-// this very transaction holds. Tests beside it have waiters of their own.
-func waitUntilBlockedBy(t *testing.T, holder pgx.Tx) {
-	t.Helper()
-	for range 10_000 {
-		var waiting bool
-		if err := holder.QueryRow(t.Context(), `SELECT EXISTS (SELECT 1 FROM pg_locks
-			WHERE locktype = 'advisory' AND NOT granted AND pg_backend_pid() = ANY (pg_blocking_pids(pid)))`).Scan(&waiting); err != nil {
-			t.Fatal(err)
-		}
-		if waiting {
-			return
-		}
-	}
-	t.Fatal("the assignment never waited for the lock on roles")
 }
