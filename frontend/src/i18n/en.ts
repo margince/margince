@@ -74,7 +74,7 @@ export const en = {
   "systemJob.colleague_work": "Clearing test lead tasks",
   "systemJob.deal_requests": "Updating reminders when a deal closes or reopens",
   "systemJob.website_lead_claimed":
-    "Closing a claimed website lead for the rest of the team",
+    "Taking the notice of a claimed website lead back from the rest of the team",
   "systemJob.website_lead_owner": "Telling the website lead owner",
   "history.field.close_date_provisional": "Provisional close date",
   "history.field.commercial_mode": "Commercial model",
@@ -20848,7 +20848,7 @@ export const en = {
   "webForms.field.claimTeam": "{team}, first to claim",
   "webForms.field.claimTeamKept": "Saved team (not listed)",
   "webForms.field.claimTeamHint":
-    "Everyone on this team is told about each new lead. The first to claim it owns it.",
+    "Everyone on this team who may claim leads is told about each new one. The first to claim it owns it.",
   "webForms.row.claimTeam": "first to claim",
   "webForms.field.ownerNone": "Unassigned",
   "webForms.field.ownerGone": "{name} (left, so new leads arrive unassigned)",

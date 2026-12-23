@@ -14,7 +14,7 @@
   "history.field.served_industry": "Bediente Branchen",
   "systemJob.colleague_work": "Aufgaben für Test-Leads entfernen",
   "systemJob.deal_requests": "Erinnerungen beim Schließen oder Wiederöffnen eines Deals aktualisieren",
-  "systemJob.website_lead_claimed": "Übernommenen Website-Lead beim restlichen Team zurückziehen",
+  "systemJob.website_lead_claimed": "Meldung zu einem übernommenen Website-Lead beim restlichen Team zurückziehen",
   "systemJob.website_lead_owner": "Website-Lead-Verantwortliche benachrichtigen",
   "history.field.close_date_provisional": "Vorläufiges Abschlussdatum",
   "history.field.commercial_mode": "Geschäftsmodell",

@@ -79311,7 +79311,7 @@ type UpdateVoiceProfileRequest struct {
 type UpdateWebFormRequest struct {
 	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
 
-	// ClaimTeamId The team that claims this form's new leads. Refused beside an owner_id; send owner_id null in the same request to move from one to the other.
+	// ClaimTeamId The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
 	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
 	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 	ConsentRequired      *bool               `json:"consent_required,omitempty"`
@@ -80040,9 +80040,10 @@ type WebForm struct {
 	AllowedOrigins []string   `json:"allowed_origins"`
 	ArchivedAt     *time.Time `json:"archived_at,omitempty"`
 
-	// ClaimTeamId The team that claims this form's new leads. Each one arrives unassigned, every active member is
-	// told through their notification preference, and the first to claim it owns it. Null when an
-	// owner or nobody is named. A handling plan decides instead of it.
+	// ClaimTeamId The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+	// may claim it is told through their notification preference, and the first to claim it owns it.
+	// Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+	// is named. A handling plan decides instead of it.
 	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
 	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 
@@ -80144,9 +80145,10 @@ type WebFormCreated struct {
 	AllowedOrigins []string   `json:"allowed_origins"`
 	ArchivedAt     *time.Time `json:"archived_at,omitempty"`
 
-	// ClaimTeamId The team that claims this form's new leads. Each one arrives unassigned, every active member is
-	// told through their notification preference, and the first to claim it owns it. Null when an
-	// owner or nobody is named. A handling plan decides instead of it.
+	// ClaimTeamId The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+	// may claim it is told through their notification preference, and the first to claim it owns it.
+	// Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+	// is named. A handling plan decides instead of it.
 	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
 	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 

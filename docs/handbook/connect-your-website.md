@@ -74,7 +74,7 @@ Also called: assign website leads, lead owner, route form leads, handle question
 ### Can the whole sales team claim new website leads?
 Yes. Edit the form and pick your team under **Owner of new leads**, such as **Sales, first to claim**. Your teams are listed there above the colleagues.
 
-A new lead then arrives with no owner. Every active member of the team who may own leads gets a notice under **New website leads**. Each one chooses how it reaches them, such as **In the app** or **Email**. The first to press **Claim lead** on the lead owns it. A contact with no owner has the same button, **Claim contact**. Margince then takes the notice back from the others, and their page names the new owner.
+A new lead then arrives with no owner. Every active member of the team who may edit leads gets a notice under **New website leads**. Each one chooses how it reaches them, such as **In the app** or **Email**. The first to press **Claim lead** on the lead owns it. A contact with no owner has the same button, **Claim contact**. Margince then takes the notice back from the others, and their page names the new owner.
 
 When the lead or contact already has an owner, that owner keeps it, and only the owner gets the notice. A lead nobody claims stays under **Unassigned** on **Leads**, and the notices stay until someone claims or closes it. Lead routing leaves these leads to the team.
 

@@ -26,11 +26,14 @@ func websiteAnnouncer(db *database.DB) *webformlead.Announcer {
 	return webformlead.NewAnnouncer(db, webforms.NewStore(db, slog.Default()).WithClaimRule(mayClaimLeadsTx), seat, stageNoticeMailTx)
 }
 
-// mayClaimLeadsTx asks a colleague's own role what the claim itself will ask.
+// mayClaimLeadsTx asks a colleague's own role what the claim itself will ask,
+// and whether they may read the post that the notice is about.
 func mayClaimLeadsTx(ctx context.Context, tx pgx.Tx, user ids.UUID) (bool, error) {
 	member, live, err := memberPrincipalTx(ctx, tx, user)
 	if err != nil || !live {
 		return false, err
 	}
-	return auth.Require(principal.WithActor(ctx, member), "lead", principal.ActionUpdate) == nil, nil
+	seat := principal.WithActor(ctx, member)
+	return auth.Require(seat, "lead", principal.ActionUpdate) == nil &&
+		auth.Require(seat, "activity", principal.ActionRead) == nil, nil
 }

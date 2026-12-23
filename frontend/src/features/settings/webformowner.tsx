@@ -51,7 +51,8 @@ function OwnerField({
   const t = useT();
   const { options, roster } = useRecordOwnerOptions();
   const teams = useRoster("team", true);
-  const partial = useRosterPartial("user", true);
+  const usersPartial = useRosterPartial("user", true);
+  const teamsPartial = useRosterPartial("team", true);
   const departed = useDepartedName(ownerId || null);
   const unlisted =
     ownerId !== "" && !options.some((option) => option.value === ownerId);
@@ -91,7 +92,7 @@ function OwnerField({
       </Field>
       <RosterFailedLine kind="team" roster={teams} />
       <RosterFailedLine kind="user" roster={roster} />
-      <RosterPartialNote partial={partial} />
+      <RosterPartialNote partial={usersPartial || teamsPartial} />
     </div>
   );
 }

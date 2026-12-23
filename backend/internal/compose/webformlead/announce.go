@@ -71,19 +71,16 @@ func (a *Announcer) Tell(ctx context.Context, formID, source ids.UUID, target no
 		if err != nil {
 			return err
 		}
-		for _, claimant := range claimants {
-			if err := a.notify(bound, post, claimant); err != nil {
-				return err
-			}
-		}
-		return nil
+		return a.offer(bound, post, claimants)
 	})
 }
 
-// AwaitsTeam says a form leaves its new leads for a team to claim, so lead
-// routing hands none of them to anybody. A team that has lost everyone who
-// could claim leaves its leads to the routing again.
-func (a *Announcer) AwaitsTeam(ctx context.Context, formID ids.UUID) (bool, error) {
+// LeaveToTeam says a form leaves a new lead for its team to claim, so lead
+// routing hands it to nobody. The team is told here too, because the form may
+// have got its team after the post landed. A member already told hears nothing
+// new. A team that has lost everyone who could claim leaves its leads to the
+// routing again.
+func (a *Announcer) LeaveToTeam(ctx context.Context, formID, source ids.UUID, target notices.Target) (bool, error) {
 	form, err := a.forms.GetForm(ctx, formID)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return false, nil
@@ -92,8 +89,30 @@ func (a *Announcer) AwaitsTeam(ctx context.Context, formID ids.UUID) (bool, erro
 	if err != nil || team == nil {
 		return false, err
 	}
-	claimants, err := a.forms.Claimants(ctx, *team)
-	return len(claimants) > 0, err
+	var left bool
+	err = database.WithWriteTx(ctx, a.db.Pool(), func(bound context.Context) error {
+		claimants, err := a.forms.Claimants(bound, *team)
+		if err != nil || len(claimants) == 0 {
+			return err
+		}
+		left = true
+		owner, err := recordOwner(bound, a.db, target)
+		if err != nil || owner != nil {
+			return err
+		}
+		return a.offer(bound, websitePost{form: form.Name, source: source, target: target}, claimants)
+	})
+	return left, err
+}
+
+// offer tells each of the team's claimants about a record nobody owns.
+func (a *Announcer) offer(ctx context.Context, post websitePost, claimants []ids.UUID) error {
+	for _, claimant := range claimants {
+		if err := a.notify(ctx, post, claimant); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // websitePost is one accepted post and the record it landed on.

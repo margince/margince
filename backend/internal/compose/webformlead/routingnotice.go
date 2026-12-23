@@ -48,12 +48,13 @@ func (w websiteLeadRouting) Apply(ctx context.Context, ev workflow.Event, eff wo
 		if err != nil {
 			return err
 		}
-		if post != nil {
-			awaits, err := w.announce.AwaitsTeam(lookup, post.form)
+		target := notices.Target{Type: leadType, ID: ev.Entity.ID}
+		if post != nil && !post.planned {
+			left, err := w.announce.LeaveToTeam(lookup, post.form, post.note, target)
 			if err != nil {
 				return err
 			}
-			if awaits {
+			if left {
 				declined = workflow.Declined("the website form leaves this lead for its team to claim")
 				return nil
 			}
@@ -66,7 +67,7 @@ func (w websiteLeadRouting) Apply(ctx context.Context, ev workflow.Event, eff wo
 		if err != nil || post == nil || post.planned {
 			return err
 		}
-		err = w.announce.Tell(lookup, post.form, post.note, notices.Target{Type: leadType, ID: ev.Entity.ID})
+		err = w.announce.Tell(lookup, post.form, post.note, target)
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return nil
 		}

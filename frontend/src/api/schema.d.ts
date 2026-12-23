@@ -31107,9 +31107,10 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Each one arrives unassigned, every active member is
-             *     told through their notification preference, and the first to claim it owns it. Null when an
-             *     owner or nobody is named. A handling plan decides instead of it.
+             * @description The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+             *     may claim it is told through their notification preference, and the first to claim it owns it.
+             *     Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+             *     is named. A handling plan decides instead of it.
              */
             claim_team_id?: string | null;
             /**
@@ -31235,7 +31236,7 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Refused beside an owner_id; send owner_id null in the same request to move from one to the other.
+             * @description The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
              */
             claim_team_id?: string | null;
             /**

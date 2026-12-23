@@ -107,6 +107,17 @@ func (f claimFixture) told(t *testing.T) []string {
 	return names
 }
 
+// nameTeam sets who claims the form's leads and answers the form's new version.
+func (f claimFixture) nameTeam(t *testing.T, team any) int64 {
+	t.Helper()
+	var saved crmcontracts.WebForm
+	headers := map[string]string{"If-Match": strconv.FormatInt(f.form.Version, 10)}
+	if status := f.admin.Call(t, "PATCH", "/v1/web-forms/"+f.form.ID, integration.AnyMap{"claim_team_id": team}, headers, &saved); status != http.StatusOK {
+		t.Fatalf("name the claiming team: %d", status)
+	}
+	return int64(saved.Version)
+}
+
 // deliver hands the engine the newest event of a kind about one record.
 func (f claimFixture) deliver(t *testing.T, kind, record string) {
 	t.Helper()
@@ -177,6 +188,25 @@ func TestLeadRoutingLeavesATeamsLeadForTheTeam(t *testing.T) {
 	f.deliver(t, "lead.created", lead)
 	if _, _, owner := f.lead(t, "routed@visitor.example"); owner != nil {
 		t.Fatalf("routing gave the team's lead to %s", *owner)
+	}
+}
+
+// A form can get its team between a post and the routing run. Then nobody was
+// told as the post landed.
+func TestATeamNamedAfterThePostIsStillToldOfTheLead(t *testing.T) {
+	t.Parallel()
+	f := setupClaimTeam(t)
+	enableWebsiteLeadRouting(t, f.admin, apptest.SessionUserID(t, f.admin))
+	f.form.Version = f.nameTeam(t, nil)
+	f.post(t, "early@visitor.example", "Hello")
+	if told := f.told(t); len(told) != 0 {
+		t.Fatalf("a form with no team told %v", told)
+	}
+	f.nameTeam(t, f.team)
+	lead, _, _ := f.lead(t, "early@visitor.example")
+	f.deliver(t, "lead.created", lead)
+	if told := f.told(t); !slices.Equal(told, []string{"Mia", "Tom"}) {
+		t.Fatalf("told %v, want the whole team", told)
 	}
 }
 

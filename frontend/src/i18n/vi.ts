@@ -82,7 +82,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.colleague_work": "Dọn việc của lead thử nghiệm",
   "systemJob.deal_requests": "Cập nhật lời nhắc khi đóng hoặc mở lại deal",
   "systemJob.website_lead_claimed":
-    "Gỡ thông báo lead đã được nhận cho cả nhóm",
+    "Gỡ thông báo lead đã được nhận khỏi các thành viên còn lại",
   "systemJob.website_lead_owner": "Thông báo phụ trách lead từ trang web",
   "history.field.close_date_provisional": "Ngày chốt dự kiến tạm thời",
   "history.field.commercial_mode": "Mô hình thương mại",
@@ -20570,7 +20570,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webForms.field.claimTeam": "{team}, ai nhận trước",
   "webForms.field.claimTeamKept": "Nhóm đã lưu (không có trong danh sách)",
   "webForms.field.claimTeamHint":
-    "Mọi thành viên trong nhóm này đều được báo về mỗi lead mới. Ai nhận trước sẽ phụ trách lead đó.",
+    "Mọi thành viên được phép nhận lead trong nhóm này đều được báo về mỗi lead mới. Ai nhận trước sẽ phụ trách lead đó.",
   "webForms.row.claimTeam": "ai nhận trước",
   "webForms.field.ownerNone": "Chưa giao",
   "webForms.field.ownerGone": "{name} (đã nghỉ, lead mới sẽ chưa được giao)",

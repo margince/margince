@@ -82,7 +82,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.deal_requests":
     "Erinnerungen beim Schließen oder Wiederöffnen eines Deals aktualisieren",
   "systemJob.website_lead_claimed":
-    "Übernommenen Website-Lead beim restlichen Team zurückziehen",
+    "Meldung zu einem übernommenen Website-Lead beim restlichen Team zurückziehen",
   "systemJob.website_lead_owner":
     "Website-Lead-Verantwortliche benachrichtigen",
   "history.field.close_date_provisional": "Vorläufiges Abschlussdatum",
@@ -21157,7 +21157,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webForms.field.claimTeam": "{team}, wer zuerst übernimmt",
   "webForms.field.claimTeamKept": "Gespeichertes Team (nicht in der Liste)",
   "webForms.field.claimTeamHint":
-    "Jeder neue Lead wird allen in diesem Team gemeldet. Wer ihn zuerst übernimmt, ist verantwortlich.",
+    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads übernehmen dürfen. Wer ihn zuerst übernimmt, ist verantwortlich.",
   "webForms.row.claimTeam": "wer zuerst übernimmt",
   "webForms.field.ownerNone": "Nicht zugewiesen",
   "webForms.field.ownerGone":
