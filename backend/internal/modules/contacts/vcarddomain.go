@@ -114,7 +114,7 @@ func (s *Store) RepairCardDomainsTx(ctx context.Context, tx pgx.Tx, after ids.UU
 	if err := auth.Require(ctx, companyEntity, principal.ActionRead); err != nil {
 		return EmployerRepairPage{}, err
 	}
-	rows, err := tx.Query(ctx, `SELECT o.id FROM company o WHERE o.id>@after AND `+missingCardDomain+` ORDER BY o.id LIMIT @batchLimit`, pgx.NamedArgs{cardSourceArg: vcardSource, afterCursorArg: after, "batchLimit": limit})
+	rows, err := tx.Query(ctx, `SELECT o.id FROM company o WHERE o.id>@after AND `+missingCardDomain+` ORDER BY o.id LIMIT @cardPageSize`, pgx.NamedArgs{cardSourceArg: vcardSource, afterCursorArg: after, "cardPageSize": limit})
 	if err != nil {
 		return EmployerRepairPage{}, err
 	}
