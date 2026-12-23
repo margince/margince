@@ -10,7 +10,7 @@ var decisionCertified = map[DecisionCertKey]DecisionCert{
 	// records/mail_assessment/decision_action_check_gemini_decision_gemini-decision-2_cloud_frontier.json
 	{Task: "mail_assessment", Site: "action_check", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "p3404ab0c6f975e644374b1a2e8613347", CorpusVersion: "v1"},
 	// records/mail_assessment/decision_classification_gemini_decision_gemini-decision-2_cloud_frontier.json
-	{Task: "mail_assessment", Site: "classification", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "pb6966d67953f43c0fe71a5f1e20fb0e0", CorpusVersion: "v1"},
+	{Task: "mail_assessment", Site: "classification", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "p78a3fb9cb655b2f0824756e71c58fcc2", CorpusVersion: "v1"},
 	// records/mail_assessment/decision_context_check_gemini_decision_gemini-decision-2_cloud_frontier.json
 	{Task: "mail_assessment", Site: "context_check", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "p9880dd87752e1d14ce14f03691ed8833", CorpusVersion: "v1"},
 	// records/mail_assessment/decision_privacy_gemini_decision_gemini-decision-2_cloud_frontier.json

@@ -138,7 +138,7 @@ func TestTheMailFixtureStatesTheReadersRoleAndTheSender(t *testing.T) {
 	if e := evidence(`{"subject":"Review","body":"Could we move it?","role":"multiple"}`); e.Role.Role != mailRoleMultiple || e.Delivery.List {
 		t.Errorf("several recipients: %+v", e)
 	}
-	if e := evidence(`{"subject":"Notes: \"Weekly sync\" Jun 17, 2026","sender":"machine","from":"gemini-notes@google.com","body":"Notes"}`); !e.ProviderNotice {
+	if e := evidence(`{"subject":"Notes: \"Weekly sync\" Jun 17, 2026","sender":"machine","from":"gemini-notes@google.com","body":"Notes"}`); !e.MeetingNotes() {
 		t.Error("meeting notes from the notes service are not a provider notice")
 	}
 	if e := evidence(`{"subject":"Price list","body":"Please send it.","images":true}`); e.DocumentState != "unread" {
