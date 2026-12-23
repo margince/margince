@@ -554,7 +554,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeRepair.reason.dealNoEvidence":
     "Der Deal hat keine E-Mail zur Beurteilung.",
   "homeRepair.reason.dealOwnerOnly":
-    "Die Prüfung zeigt eine Änderung von Betrag oder Phase und überlässt sie der verantwortlichen Person.",
+    "Die Prüfung zeigt eine Änderung von Betrag oder Phase und überlässt die Entscheidung dem Deal-Verantwortlichen.",
   "homeRepair.reason.classificationNotAttempted":
     "Es liegt keine abgeschlossene Prüfung vor. Prüfe erneut, sobald die Einordnung verfügbar ist.",
   "homeRepair.reclassify": "Nachricht neu einordnen",
