@@ -932,11 +932,30 @@
   text-align: start;
   cursor: pointer;
 }
-.daily-lead-card {
+.daily-lead-card:not(:last-child) {
+  padding-block-end: 0;
+}
+/* The card's one target reaches the shell's edge, under the verbs of the foot. */
+.daily-lead-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   transition: background-color var(--dur-state) var(--ease-out);
 }
+.daily-lead-card:focus-visible {
+  outline: none;
+}
+.daily-lead-card:focus-visible::before {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
 .daily .daily-lead-shell {
+  position: relative;
+  isolation: isolate;
   display: flex;
+  flex-direction: column;
   flex: 1;
   padding: 0;
   transition: border-color var(--dur-state) var(--ease-out);
@@ -945,7 +964,7 @@
   .daily .daily-lead-shell:hover {
     border-color: var(--accent);
   }
-  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
+  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"])::before {
     background: var(--groundHover);
   }
   .daily-lead-card:hover:not(:disabled, [aria-disabled="true"])
@@ -986,8 +1005,31 @@
   flex: 1;
 }
 .daily-lead-foot {
-  margin-block-start: var(--space-3);
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding: var(--space-2) var(--space-4);
   color: var(--textSecondary);
+  pointer-events: none;
+}
+.daily-lead-foot :is(a, button) {
+  pointer-events: auto;
+}
+.daily-lead-review {
+  flex-basis: 100%;
+  min-block-size: 24px;
+}
+.daily-lead-verbs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 24px;
+  margin-inline-start: auto;
+}
+.daily-lead-verbs .btn.btn-link {
+  min-block-size: 24px;
+  min-inline-size: 24px;
+  color: var(--textSecondary);
+  font: var(--fontDailyMeta);
 }
 
 /* ---- Other work ---- */
@@ -1344,7 +1386,7 @@
 @media (prefers-reduced-motion: reduce) {
   .daily-deal,
   .daily .daily-lead-shell,
-  .daily-lead-card {
+  .daily-lead-card::before {
     transition: none;
   }
 }

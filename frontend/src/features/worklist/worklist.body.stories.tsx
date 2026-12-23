@@ -81,6 +81,10 @@ const meta: Meta<typeof WorklistBody> = {
 };
 export default meta;
 type Story = StoryObj<typeof WorklistBody>;
+const PHONE = {
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
 export const EmptyPageWithContinuation: Story = {
   args: { cursor: "page-2", loadingMore: true },
 };
@@ -167,6 +171,27 @@ export const TodayWithUpcoming: Story = {
 export const TodayWithUpcomingDark: Story = {
   ...TodayWithUpcoming,
   globals: { theme: "dark" },
+};
+
+// The personal review took part in the order, so the heading is violet and
+// says AI. Without the server's word for it, as above, the heading is plain.
+export const TodayOrderedByReview: Story = {
+  args: {
+    ...TodayWithUpcoming.args,
+    day: { ...day, ...TodayWithUpcoming.args?.day, ordered_by_review: true },
+  },
+};
+export const TodayOrderedByReviewDark: Story = {
+  ...TodayOrderedByReview,
+  globals: { theme: "dark" },
+};
+export const TodayOrderedByReviewPhone: Story = {
+  ...TodayOrderedByReview,
+  ...PHONE,
+};
+export const TodayWithUpcomingPhone: Story = {
+  ...TodayWithUpcoming,
+  ...PHONE,
 };
 
 export const EmptyPageGermanDark: Story = {

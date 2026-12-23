@@ -172,6 +172,50 @@ export const DealsSection: Story = {
 /** The Meetings section: its title over the day's meetings. */
 export const MeetingsSection: Story = { beforeEach: onPage("meetings") };
 
+/** A reader who may close a lead has Spam in each card's foot; a card whose review asks for it offers the deal check. */
+export const LeadsSectionWithVerbs: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      leads: {
+        rows: [
+          leadRow("lead-1", { name: "Jonas Petersen" }),
+          leadRow("lead-2", {
+            name: "Mira Vogel",
+            lead_intent: "buyer",
+            suggest_deal: true,
+            assessment_status: "review",
+            assessment_reason: "The buyer asked for a quote on twelve vans.",
+          }),
+        ],
+      },
+    },
+  },
+  beforeEach: ({ args }) => {
+    installFetchStub({
+      "GET /me": meRoute({
+        lead: ["read", "update", "delete"],
+        deal: ["read", "create"],
+      }),
+      "GET /home/deals": () => jsonResponse(args.day),
+      "GET /activities": () =>
+        jsonResponse({ data: [], page: { has_more: false } }),
+      "GET /lead-disqualify-reasons": () =>
+        jsonResponse({
+          data: [
+            {
+              id: "spam",
+              active: true,
+              label_key: "leadReasons.builtin.duplicate_or_spam",
+              label: "Duplicate or spam",
+            },
+          ],
+        }),
+    });
+    return onPage("leads")();
+  },
+};
+
 /** An empty section page keeps its title over the band that says so. */
 export const LeadsSectionEmpty: Story = {
   args: { day: { ...dailyDay, leads: { rows: [], dormant_count: 0 } } },

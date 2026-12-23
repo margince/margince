@@ -85,7 +85,7 @@ export function LeadFocus({
           otherwise={
             <>
               <LeadAction row={lead} className="home-main" />
-              <LeadSpam id={lead.id} />
+              <LeadSpam id={lead.id} name={lead.name} />
               {calls && <HomeNumber phone={lead.channels.phone} />}
             </>
           }

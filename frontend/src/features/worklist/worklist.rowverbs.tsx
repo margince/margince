@@ -486,6 +486,6 @@ const VERB_LABEL: Record<
 
 function spamFor(item: WorklistItem) {
   return item.source === "lead_response" && item.subject?.type === "lead" ? (
-    <LeadSpam id={item.subject.id} />
+    <LeadSpam id={item.subject.id} name={item.title} />
   ) : null;
 }

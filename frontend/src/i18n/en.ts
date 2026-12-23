@@ -6934,6 +6934,7 @@ export const en = {
   "lead.qualify.confirmWithDeal": "Qualify and open deal",
   "lead.qualify.done": "{name} is now a contact:",
   "lead.spam": "Spam",
+  "lead.spamNamed": "Mark {name} as spam",
   "lead.spamDone": "Lead marked as spam.",
   "lead.disqualify.title": "Disqualify {name}?",
   "lead.disqualify.reason": "Reason",

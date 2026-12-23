@@ -6855,6 +6855,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.qualify.confirmWithDeal": "Xác nhận và mở deal",
   "lead.qualify.done": "{name} đã trở thành liên hệ:",
   "lead.spam": "Thư rác",
+  "lead.spamNamed": "Đánh dấu {name} là thư rác",
   "lead.spamDone": "Đã đánh dấu lead là thư rác.",
   "lead.disqualify.title": "Loại {name}?",
   "lead.disqualify.reason": "Lý do",

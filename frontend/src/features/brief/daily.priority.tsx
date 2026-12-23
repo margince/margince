@@ -6,7 +6,7 @@ import { useId } from "react";
 import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
-import { Badge, Button, Card, PendingBody } from "../../design-system/atoms";
+import { Button, Card, PendingBody } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
@@ -192,13 +192,8 @@ function LeadStory({
               </span>
             )}
             <Kicker rec={rec} />
-            <Badge
-              job="category"
-              tone="ai"
-              detail={t("daily.priority.suggestedByAi")}
-            >
-              {t("aiBadge.ai")}
-            </Badge>
+            {/* The title's bubble shows this; a heading reads out its words alone. */}
+            <span className="sr-only">{t("daily.priority.suggestedByAi")}</span>
           </div>
           {amount?.kind === "amount" && (
             <span className="daily-lead-amount t-num">{amount.text}</span>

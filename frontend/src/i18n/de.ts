@@ -7053,6 +7053,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.qualify.confirmWithDeal": "Qualifizieren und Deal erstellen",
   "lead.qualify.done": "{name} ist jetzt ein Kontakt:",
   "lead.spam": "Spam",
+  "lead.spamNamed": "{name} als Spam markieren",
   "lead.spamDone": "Lead als Spam markiert.",
   "lead.disqualify.title": "{name} disqualifizieren?",
   "lead.disqualify.reason": "Grund",

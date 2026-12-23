@@ -43,24 +43,22 @@ it("names the panel of the Decisions view by the view", () => {
 });
 
 it.each([
-  ["mine", "", true],
-  ["mine", "colleague", false],
-  ["team", "", false],
-  ["unassigned", "", false],
-  ["all", "", false],
-] as const)(
-  "says AI only over the reader's own day (scope %s, owner %j)",
-  (scope, owner, ai) => {
+  [true, true],
+  [false, false],
+  [undefined, false],
+])(
+  "says AI only where the review took part in the order (%s)",
+  (ordered_by_review, ai) => {
     stub(day());
     const { container } = renderWithQueryClient(
       <TodayPanel
-        day={{ ...day(), scope }}
+        day={day({ ordered_by_review })}
         items={[]}
         hasMore={false}
         select={null}
         rows={{
           positions: new Map(),
-          owner,
+          owner: "",
           selectedId: "",
           onSelect: vi.fn(),
           onOpenEmail: vi.fn(),

@@ -52,12 +52,12 @@ const thread: RecordTimeline = {
   refetch: () => undefined,
 };
 
-function Pane() {
-  const writer = useLeadPatch(lead, lead.id, () => undefined);
+function Pane({ lead: shown = lead }: Readonly<{ lead?: Lead }>) {
+  const writer = useLeadPatch(shown, shown.id, () => undefined);
   return (
     <LeadOverviewPane
-      lead={lead}
-      id={lead.id}
+      lead={shown}
+      id={shown.id}
       writer={writer}
       promotion={{ outcome: "unknown", pending: false, failed: false }}
       terminalReasonId="lead-terminal"
@@ -90,5 +90,47 @@ export const Default: Story = {
         name: new RegExp(en["lead.focus.noTouch"]),
       }),
     ).toBeVisible();
+  },
+};
+
+const reason = "The buyer asked for a quote on twelve vans.";
+
+/** The review's reason stands in the Focus card alone; the inquiry card keeps the message. */
+export const ReviewedInquiry: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ lead: ["read", "update"], activity: ["read"] }),
+      "GET /lead-disqualify-reasons": () => jsonResponse({ data: [] }),
+      "GET /activities/m1": () =>
+        jsonResponse({
+          id: "m1",
+          kind: "email",
+          direction: "inbound",
+          subject: "Quote for twelve vans",
+          body: "Could you send us a quote?",
+          occurred_at: "2026-06-05T08:00:00Z",
+        }),
+    });
+    return (
+      <StoryProviders>
+        <Pane
+          lead={{
+            ...lead,
+            status: "engaged",
+            lead_intent: "buyer",
+            assessment_status: "review",
+            assessment_reason: reason,
+            last_inbound_id: "m1",
+            last_inbound_at: "2026-06-05T08:00:00Z",
+          }}
+        />
+      </StoryProviders>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // state: the reason is said once on the pane
+    await expect(
+      await within(canvasElement).findAllByText(reason, { exact: false }),
+    ).toHaveLength(1);
   },
 };

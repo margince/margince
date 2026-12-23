@@ -76,6 +76,7 @@ it("keeps later source failures and limits visible across the frozen walk", () =
     ],
     reach: [{ source: "task", considered: 2, shown: 1, more_available: false }],
     queue: [row({ id: "one" })],
+    ordered_by_review: true,
   });
   const later = day({
     sources_unavailable: [
@@ -96,6 +97,7 @@ it("keeps later source failures and limits visible across the frozen walk", () =
     more_available: true,
   });
   expect(combined?.reach?.[0]?.more_available).toBe(true);
+  expect(combined?.ordered_by_review).toBe(true);
   expect(combined?.queue.map((item) => item.id)).toEqual(["one", "two"]);
 });
 

@@ -46,6 +46,19 @@ export type LeadFocusStatus = Readonly<{
   note?: string;
 }>;
 
+const isEnded = (lead: Lead) =>
+  Boolean(lead.merged_into_id) ||
+  lead.status === "promoted" ||
+  lead.status === "disqualified";
+
+/** Whether the status line carries the AI review's reason, so no card under it repeats it. */
+export function focusShowsReview(lead: Lead, t: ReadingContext["t"]): boolean {
+  return (
+    !isEnded(lead) &&
+    Boolean(lead.assessment_reason?.trim() && leadAssessment(lead, t))
+  );
+}
+
 /**
  * The status line of a lead. It never repeats the status the header chip
  * shows, and never states the rule behind a status as if it happened. An open
@@ -58,11 +71,7 @@ export function leadFocusStatus(
   reasons: readonly LeadDisqualifyReason[] | undefined,
 ): LeadFocusStatus {
   const { t, locale, zone, record } = ctx;
-  if (
-    lead.merged_into_id ||
-    lead.status === "promoted" ||
-    lead.status === "disqualified"
-  ) {
+  if (isEnded(lead)) {
     const ended = leadStanding(lead, t, locale, zone, record, reasons);
     return {
       status: {
@@ -78,9 +87,8 @@ export function leadFocusStatus(
   if (assessment) {
     // The reason is set from the AI review alone; the words without it are the
     // catalog's.
-    const writtenBy = lead.assessment_reason?.trim()
-      ? "model"
-      : "deterministic";
+    const reviewed = focusShowsReview(lead, t);
+    const writtenBy = reviewed ? "model" : "deterministic";
     if (
       allowsReplyClock(lead) &&
       !lead.first_response_at &&
@@ -90,9 +98,7 @@ export function leadFocusStatus(
       return {
         status: {
           ...assessment,
-          driver: lead.assessment_reason?.trim()
-            ? assessment.driver
-            : wait.words,
+          driver: reviewed ? assessment.driver : wait.words,
           tone: wait.tone,
           writtenBy,
         },

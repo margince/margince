@@ -54,20 +54,43 @@ func orderReviewedLeads(rows []crmcontracts.HomeLeadRow, review *crmcontracts.Ho
 	}
 }
 
-func (s *Service) rankReviewedWork(ctx context.Context, scope string, rows []ranked) {
+// rankReviewedWork gives each row its rank in the reader's personal review, and
+// answers the page's `ordered_by_review`. A later page answers nothing, because
+// it follows the order its first page froze.
+func (s *Service) rankReviewedWork(ctx context.Context, scope string, cursor worklistCursor, rows []ranked) *bool {
 	src, ok := s.homeDeals.(personalReviewSource)
 	if !ok || scope != scopeMine || s.taskOwner != ids.Nil || s.homeAllRows || len(rows) == 0 {
-		return
+		return nil
 	}
 	review, err := src.PersonalReview(ctx)
 	if err != nil {
 		slog.WarnContext(ctx, "Worklist could not read personal priorities", "error", err)
-		return
+		return nil
 	}
 	ranks := ReviewedRanks(&review)
 	for i, row := range rows {
 		rows[i].reviewRank = ranks.work(row.item)
 	}
+	if cursor != (worklistCursor{}) || !reviewDecides(rows) {
+		return nil
+	}
+	return new(true)
+}
+
+// reviewDecides says whether a review rank still counts once the leads are back
+// in their own order. A lead's rank then only places it against other work, so
+// it counts in a band that holds some.
+func reviewDecides(rows []ranked) bool {
+	leads := reorderedLeads(rows)
+	otherWork := map[string]bool{}
+	for i, row := range rows {
+		if !slices.Contains(leads, i) {
+			otherWork[bandOfRow(row)] = true
+		}
+	}
+	return slices.ContainsFunc(rows, func(row ranked) bool {
+		return row.reviewRank > 0 && otherWork[bandOfRow(row)]
+	})
 }
 
 type reviewRanks map[string]int

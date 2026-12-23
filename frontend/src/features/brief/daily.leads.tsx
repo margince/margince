@@ -52,7 +52,7 @@ const LEADS_ON_FRONT = 3;
 
 /**
  * One lead as a card: the whole card opens it in the Worklist's Leads view,
- * where every lead is listed. A notice (an automatic reply, a bounce) shows
+ * where every lead is listed. The verbs in its foot act without opening it. A notice (an automatic reply, a bounce) shows
  * what it is instead of a reply score that no reply earned.
  */
 function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
@@ -103,19 +103,25 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
             phrasing
             wide
           />
-          <span className="daily-lead-foot">
-            <span>{leadSourceText(row, t)}</span>
-            <span className="daily-arrow-link">
+          <span className="sr-only">{t("daily.priority.enquiry")}</span>
+        </button>
+        <div className="daily-lead-foot">
+          {row.suggest_deal && (
+            <LeadDealReview
+              lead={row}
+              className="link-button daily-lead-review"
+            />
+          )}
+          <span>{leadSourceText(row, t)}</span>
+          <span className="daily-lead-verbs">
+            <LeadSpam id={row.id} name={row.name} variant="link" />
+            <span className="daily-arrow-link" aria-hidden="true">
               {t("daily.priority.enquiry")}
-              <ArrowRight aria-hidden="true" />
+              <ArrowRight />
             </span>
           </span>
-        </button>
+        </div>
       </Card>
-      <LeadSpam id={row.id} />
-      {row.suggest_deal && (
-        <LeadDealReview lead={row} className="link-button" />
-      )}
     </li>
   );
 }

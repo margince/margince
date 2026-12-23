@@ -193,9 +193,9 @@ export function TodayPanel({
   select: ReactNode;
 }>) {
   const t = useT();
-  // The nightly review orders the reader's own day inside each band. Every
-  // other scope, and a colleague's day, is ordered by fixed rules alone.
-  const reviewed = day.scope === "mine" && rows.owner === "";
+  // The server says when the model's review took part in the order. A server
+  // that does not say it gets the plain heading.
+  const reviewed = day.ordered_by_review === true;
   return (
     <Panel
       className="worklist-today"

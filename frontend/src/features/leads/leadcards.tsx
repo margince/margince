@@ -50,9 +50,12 @@ export function firstMessage(timeline: RecordTimeline): Activity | undefined {
 export function LeadEnquiryCard({
   lead,
   thread,
+  reviewShown = false,
   onOpenEmail,
 }: Readonly<{
   lead: Lead;
+  /** The Focus card beside this one already carries the review's reason. */
+  reviewShown?: boolean;
   thread: RecordTimeline;
   onOpenEmail: (activityId: string) => void;
 }>) {
@@ -75,7 +78,7 @@ export function LeadEnquiryCard({
           ) : undefined
         }
       >
-        {lead.assessment_reason && (
+        {!reviewShown && lead.assessment_reason && (
           <Voice kind="insight">{lead.assessment_reason}</Voice>
         )}
         <LeadInquiry key={latest} id={latest} expanded />
