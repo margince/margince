@@ -515,7 +515,12 @@ function DrawerWithTicks({ children }: Readonly<{ children?: ReactNode }>) {
   const bar = useRef<HTMLDivElement>(null);
   useClearOnEscape(bar, () => setTicked(false), '[role="dialog"]');
   return (
-    <Modal open={open} onClose={() => setOpen(false)} labelledBy="drawer-title">
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      labelledBy="drawer-title"
+      intent="drawer-reading"
+    >
       <h2 id="drawer-title">Drawer</h2>
       {ticked && <SelectionBar barRef={bar}>2 chosen</SelectionBar>}
       {children}
@@ -528,7 +533,12 @@ describe("Escape with ticks in a drawer", () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(
-      <Modal open onClose={onClose} labelledBy="table-title">
+      <Modal
+        open
+        onClose={onClose}
+        labelledBy="table-title"
+        intent="drawer-reading"
+      >
         <h2 id="table-title">Drawer</h2>
         <PagedList total={3} perRead={3} />
       </Modal>,

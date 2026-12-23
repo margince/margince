@@ -354,7 +354,7 @@ export function useClearOnEscape(
   const latest = useEffectEvent(clear);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const region = bar.current?.closest(within);
+      const region = bar.current?.closest<HTMLElement>(within);
       if (
         event.key !== "Escape" ||
         event.defaultPrevented ||
