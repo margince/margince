@@ -90,6 +90,35 @@ type dealOutcome struct {
 	Decisions []dealverdict.Decision
 }
 
+// planDealDecisions sorts the model's corrections into what the run writes and
+// what it only shows. protected reports a write held back by human-owned state.
+func planDealDecisions(f dealReviewFacts, decisions []dealverdict.Decision) (reviewedDealPlan, bool) {
+	plan := reviewedDealPlan{Seen: f.Seen}
+	protected := false
+	for _, d := range decisions {
+		if d.Change == nil || d.Outcome != dealverdict.OutcomeApply {
+			continue
+		}
+		switch {
+		case d.Change.Correction == deals.VerdictCloseDateCorrection || d.Change.Correction == deals.VerdictProbabilityCorrection:
+			if f.protects(d.Change.Correction) {
+				protected = true
+				continue
+			}
+			plan.Changes = append(plan.Changes, planChangeOf(*d.Change))
+		default:
+			plan.Proposed = append(plan.Proposed, proposalOf(*d.Change, f.Seen))
+		}
+	}
+	return plan, protected
+}
+
+// protects reports whether a person or an unknown writer owns the field a correction would change.
+func (f dealReviewFacts) protects(correction string) bool {
+	return (correction == deals.VerdictCloseDateCorrection && f.CloseDateHuman) ||
+		(correction == deals.VerdictProbabilityCorrection && f.ProbabilityHuman)
+}
+
 func homeRepairDealRef(id ids.UUID, f dealReviewFacts, o dealOutcome) homeRepairTaskRef {
 	item := homeRepairTaskRef{Source: repairSourceDeal, ID: id, Version: f.Version, Snapshot: f.Snapshot, Action: repairHumanReview, Reason: o.Reason}
 	switch o.Reason {
@@ -100,24 +129,7 @@ func homeRepairDealRef(id ids.UUID, f dealReviewFacts, o dealOutcome) homeRepair
 	default:
 		return item
 	}
-	plan := reviewedDealPlan{Seen: f.Seen}
-	protected := false
-	for _, d := range o.Decisions {
-		if d.Change == nil || d.Outcome != dealverdict.OutcomeApply {
-			continue
-		}
-		switch d.Change.Correction {
-		case deals.VerdictCloseDateCorrection, deals.VerdictProbabilityCorrection:
-			if (d.Change.Correction == deals.VerdictCloseDateCorrection && f.CloseDateHuman) ||
-				(d.Change.Correction == deals.VerdictProbabilityCorrection && f.ProbabilityHuman) {
-				protected = true
-				continue
-			}
-			plan.Changes = append(plan.Changes, planChangeOf(*d.Change))
-		default:
-			plan.Proposed = append(plan.Proposed, proposalOf(*d.Change, f.Seen))
-		}
-	}
+	plan, protected := planDealDecisions(f, o.Decisions)
 	switch {
 	case len(plan.Changes) > 0:
 		item.Action, item.Reason = repairCorrectDeal, reasonDealCorrections
@@ -257,22 +269,30 @@ func (p dealVerdictPass) previewDeal(
 		return ref(dealOutcome{Reason: reasonNotAttempted}), false, nil
 	}
 	about := ai.WithSubject(ctx, ids.From[ids.DealKind](id).Ref(), "")
-	resp, err := ai.Ask(about, p.brain, dealverdict.Request(read.in, night.lang), dealverdict.Validator(read.in))
-	if sweepPaused(err) {
-		return ref(dealOutcome{Reason: reasonNotAttempted}), true, nil
+	resp, askErr := ai.Ask(about, p.brain, dealverdict.Request(read.in, night.lang), dealverdict.Validator(read.in))
+	if reason, stop, hard := dealAskReason(ctx, askErr); reason != "" || hard != nil {
+		return ref(dealOutcome{Reason: reason}), stop, hard
 	}
-	if err != nil && !declinedByTheModels(err) && !modelFault(ctx, err) {
-		return homeRepairTaskRef{}, false, err
-	}
-	if err != nil {
-		return ref(dealOutcome{Reason: reasonClassificationDeclined}), false, nil
-	}
-	payload, err := dealverdict.Parse(resp.Text, read.in)
-	if err != nil {
+	payload, parseErr := dealverdict.Parse(resp.Text, read.in)
+	if parseErr != nil {
 		return ref(dealOutcome{Reason: reasonClassificationUncertain}), false, nil
 	}
 	decisions, err := p.decide(ctx, read, payload, night.at)
 	return ref(dealOutcome{Decisions: decisions}), false, err
+}
+
+// dealAskReason turns a failed model call into the deal's own reason, or hard
+// when the failure is not the models' to own and must reach the caller.
+func dealAskReason(ctx context.Context, err error) (reason string, stop bool, hard error) {
+	switch {
+	case err == nil:
+		return "", false, nil
+	case sweepPaused(err):
+		return reasonNotAttempted, true, nil
+	case declinedByTheModels(err) || modelFault(ctx, err):
+		return reasonClassificationDeclined, false, nil
+	}
+	return "", false, err
 }
 
 // reviewedDealIDsTx lists the open deals of the person that their own
@@ -331,6 +351,24 @@ func readDealReviewFactsTx(ctx context.Context, tx pgx.Tx, id ids.UUID, read dea
 	return facts, nil
 }
 
+// checkOwnedOpenDealTx returns the deal's checksum once it is the person's, open, unheld and unchanged since the review.
+func checkOwnedOpenDealTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef, person ids.UUID) (string, error) {
+	var owner *ids.UUID
+	var status, checksum string
+	var hold bool
+	err := tx.QueryRow(ctx, `SELECT d.owner_id, d.status, d.legal_hold, `+dealVerdictChecksumSQL()+` FROM deal d WHERE d.id = $1 AND d.archived_at IS NULL`, expected.ID).
+		Scan(&owner, &status, &hold, &checksum)
+	switch {
+	case err != nil:
+		return "", apperrors.ErrNotFound
+	case owner == nil || *owner != person:
+		return "", apperrors.ErrPermissionDenied
+	case deals.DealStatus(status) != deals.DealOpen || hold || checksum != expected.Snapshot:
+		return "", apperrors.ErrConflict
+	}
+	return checksum, nil
+}
+
 func validateHomeRepairDealTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef) error {
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
 		return err
@@ -339,20 +377,9 @@ func validateHomeRepairDealTx(ctx context.Context, tx pgx.Tx, expected homeRepai
 	if err != nil {
 		return err
 	}
-	var owner *ids.UUID
-	var status string
-	var hold bool
-	var checksum string
-	err = tx.QueryRow(ctx, `SELECT d.owner_id, d.status, d.legal_hold, `+dealVerdictChecksumSQL()+` FROM deal d WHERE d.id = $1 AND d.archived_at IS NULL`, expected.ID).
-		Scan(&owner, &status, &hold, &checksum)
+	checksum, err := checkOwnedOpenDealTx(ctx, tx, expected, person)
 	if err != nil {
-		return apperrors.ErrNotFound
-	}
-	if owner == nil || *owner != person {
-		return apperrors.ErrPermissionDenied
-	}
-	if deals.DealStatus(status) != deals.DealOpen || hold || checksum != expected.Snapshot {
-		return apperrors.ErrConflict
+		return err
 	}
 	var plan reviewedDealPlan
 	if expected.Plan != "" {
@@ -368,8 +395,7 @@ func validateHomeRepairDealTx(ctx context.Context, tx pgx.Tx, expected homeRepai
 		return apperrors.ErrConflict
 	}
 	for _, change := range plan.Changes {
-		if (change.Correction == deals.VerdictCloseDateCorrection && facts.CloseDateHuman) ||
-			(change.Correction == deals.VerdictProbabilityCorrection && facts.ProbabilityHuman) {
+		if facts.protects(change.Correction) {
 			return apperrors.ErrConflict
 		}
 	}

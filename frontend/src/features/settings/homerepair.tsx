@@ -271,6 +271,7 @@ export function HomeRepairControls({
     verdict: mayReclassify,
     reply: mayReclassify,
     settlement: mayReclassify,
+    deal: mayReclassify,
   }[source];
   const changeCount = review
     ? [
@@ -419,7 +420,12 @@ function verdictLabel(verdict: string) {
 function permissionLabel(source: string, normalizing = false): MessageKey {
   if (source === "task" && normalizing)
     return "homeRepair.taskCorrectionPermission";
-  if (source === "verdict" || source === "reply" || source === "settlement")
+  if (
+    source === "verdict" ||
+    source === "reply" ||
+    source === "settlement" ||
+    source === "deal"
+  )
     return "homeRepair.classificationPermission";
   if (source === "task") return "homeRepair.taskPermission";
   return "homeRepair.suggestionPermission";

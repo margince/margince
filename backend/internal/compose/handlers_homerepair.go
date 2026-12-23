@@ -61,11 +61,12 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 		if classifier == nil {
 			classifier = NewOwedClassifier(h.pool, nil, h.now, slog.Default())
 		}
-		if source == repairSourceDeal {
+		switch source {
+		case repairSourceDeal:
 			review, err = h.previewDeals(ctx, after, scope, in.Limit)
-		} else if source == repairSourceReply {
+		case repairSourceReply:
 			review, err = previewHomeRepairReplies(ctx, h.pool, h.replyBrain, after, scope, in.Limit, h.now(), h.now)
-		} else {
+		default:
 			review, err = classifier.previewHomeRepairVerdicts(ctx, after, scope, in.Limit, h.now())
 		}
 	} else {
