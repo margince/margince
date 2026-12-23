@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { MENU_EDGE_GAP } from "../src/design-system/anchored";
 import { de } from "../src/i18n/de";
 import { worklist } from "./mockapi/work";
@@ -228,9 +228,9 @@ test("a row menu taller than the window scrolls instead of squeezing", async ({
   expect(shape).toMatchObject({ scrolls: true, inside: true });
 });
 
-// The card's title button reaches over the whole card, so the box must stand
-// above that reach while the rest of the card still opens the details.
-test("a mouse press on a row's checkbox ticks the row", async ({ page }) => {
+// The card's title button reaches over the whole card, so its other controls
+// must stand above that reach.
+async function openTaskCard(page: Page) {
   test.skip(Boolean(process.env.BASE_URL), "reads the mocked queue");
   await mockApi(page);
   await page.route("**/v1/worklist*", (route) =>
@@ -239,7 +239,12 @@ test("a mouse press on a row's checkbox ticks the row", async ({ page }) => {
         ...worklist,
         queue: worklist.queue.map((row) =>
           row.source === "task"
-            ? { ...row, actions: ["complete"], version: 1 }
+            ? {
+                ...row,
+                actions: ["complete"],
+                version: 1,
+                email_summary: WAITING_ROW.email_summary,
+              }
             : row,
         ),
       },
@@ -248,15 +253,25 @@ test("a mouse press on a row's checkbox ticks the row", async ({ page }) => {
   await page.goto("/#/home?queue=1&queue_scope=mine", {
     waitUntil: "networkidle",
   });
-  const drawer = page.getByRole("dialog", { name: de["brief.queue.title"] });
+  return page.getByRole("dialog", { name: de["brief.queue.title"] });
+}
+
+async function pressCentre(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  if (box === null) throw new Error("the control is not drawn");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+test("a press on a row's checkbox ticks it, and elsewhere on the card opens the details", async ({
+  page,
+}) => {
+  const drawer = await openTaskCard(page);
   await drawer
     .getByRole("button", { name: de["worklist.bulk.select"], exact: true })
     .click();
   const box = drawer.getByRole("checkbox");
-  await box.scrollIntoViewIfNeeded();
-  const at = await box.boundingBox();
-  if (at === null) throw new Error("the checkbox is not drawn");
-  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await pressCentre(page, box);
   await expect(box).toBeChecked();
   await expect(page.getByRole("dialog")).toHaveCount(1);
 
@@ -266,5 +281,20 @@ test("a mouse press on a row's checkbox ticks the row", async ({ page }) => {
   const edge = await card.boundingBox();
   if (edge === null) throw new Error("the card is not drawn");
   await page.mouse.click(edge.x + edge.width / 2, edge.y + 4);
+  await expect(page.getByRole("dialog")).toHaveCount(2);
+});
+
+test("a press on a task's email line opens the email", async ({ page }) => {
+  const drawer = await openTaskCard(page);
+  const { activity_id } = WAITING_ROW.email_summary;
+  const read = page.waitForRequest(
+    `**/v1/activities/${activity_id}/email-presentation*`,
+    { timeout: 5_000 },
+  );
+  await pressCentre(
+    page,
+    drawer.getByRole("button", { name: /Price list for the pumps/ }),
+  );
+  await read;
   await expect(page.getByRole("dialog")).toHaveCount(2);
 });

@@ -208,7 +208,7 @@ export function QueueBulkBar({
   const shown = picked.selected.size > 0;
   useClearOnEscape(
     bar,
-    picked.clear,
+    all.clear,
     ".scheduledsends-page",
     '[aria-expanded="true"]',
   );
@@ -220,7 +220,7 @@ export function QueueBulkBar({
         <IconAction
           action="dismiss"
           label={t("bulk.clearSelection")}
-          onClick={picked.clear}
+          onClick={all.clear}
         />
         <SelectionCount count={picked.selected.size} />
         <BulkReschedule

@@ -521,6 +521,23 @@ describe("Escape with ticks in a drawer", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("ends a Select all still reading pages, so no tick comes back", async () => {
+    const user = userEvent.setup();
+    const inFlight: (() => void)[] = [];
+    render(<PagedList total={6} perRead={2} inFlight={inFlight} />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    await user.click(screen.getByRole("button", { name: selectAll }));
+    await waitFor(() => expect(inFlight).toHaveLength(1));
+
+    await user.keyboard("{Escape}");
+    act(() => inFlight[0]?.());
+    expect(
+      await screen.findByRole("checkbox", { name: "Select Row 04" }),
+    ).not.toBeChecked();
+    expect(inFlight).toHaveLength(1);
+    expect(screen.queryByText(/chosen/)).not.toBeInTheDocument();
+  });
+
   it("clears with focus on the drawer's own box", async () => {
     const user = userEvent.setup();
     render(<DrawerWithTicks />);

@@ -294,12 +294,13 @@ export function WorklistBulkBar({
 }
 
 // Selection mode removes the button that was pressed to close it, so focus
-// returns to Select once the mode ends.
+// returns to Select once the mode ends, and the list stays where it was.
 function useFocusBackToSelect(selecting: boolean) {
   const trigger = useRef<HTMLButtonElement>(null);
   const wasSelecting = useRef(selecting);
   useEffect(() => {
-    if (wasSelecting.current && !selecting) trigger.current?.focus();
+    if (wasSelecting.current && !selecting)
+      trigger.current?.focus({ preventScroll: true });
     wasSelecting.current = selecting;
   }, [selecting]);
   return trigger;

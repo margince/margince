@@ -366,6 +366,23 @@ describe("sorting many held threads", () => {
     expect(heldDrawer()).not.toBeInTheDocument();
   });
 
+  it("leaves focus alone when a row's own answer takes the last tick with it", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    const box = await screen.findByRole("checkbox", {
+      name: `Select ${JUDGED.subject}`,
+    });
+    await user.click(box);
+    const row = box.closest("tr") as HTMLElement;
+    await user.click(
+      within(row).getByRole("button", { name: en["heldThreads.share"] }),
+    );
+    await waitFor(() => expect(box).not.toBeInTheDocument());
+    expect(screen.queryByText("1 selected")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: en["bulk.selectPage"] }),
+    ).not.toHaveFocus();
+  });
+
   it("keeps the ticks while Escape closes an open filter or calendar", async () => {
     const user = await renderCard([JUDGED]);
     const box = await screen.findByRole("checkbox", {

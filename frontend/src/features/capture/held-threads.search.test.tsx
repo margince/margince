@@ -230,6 +230,45 @@ it("keeps the rows already read when the next page fails", async () => {
   expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
 });
 
+it("ends a Select all still reading pages when Escape clears the ticks", async () => {
+  let land: (response: Response) => void = () => undefined;
+  const next = new Promise<Response>((resolve) => {
+    land = resolve;
+  });
+  const asked = serveHeld((query) =>
+    query.get("cursor")
+      ? next
+      : jsonResponse(
+          heldThreadList([thread("t-lena", "Lena's contract", "mail-one")], {
+            page: { next_cursor: "page-two", has_more: true },
+          }),
+        ),
+  );
+  const user = await openDrawer();
+  const first = await screen.findByRole("checkbox", {
+    name: "Select Lena's contract",
+  });
+  await user.click(first);
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["bulk.selectAll"] }),
+  );
+  await waitFor(() =>
+    expect(asked.some((query) => query.get("cursor"))).toBe(true),
+  );
+
+  await user.keyboard("{Escape}");
+  expect(first).not.toBeChecked();
+  land(
+    jsonResponse(
+      heldThreadList([thread("t-omar", "Omar's payroll", "mail-two")]),
+    ),
+  );
+  expect(
+    await screen.findByRole("checkbox", { name: "Select Omar's payroll" }),
+  ).not.toBeChecked();
+  expect(first).not.toBeChecked();
+});
+
 it("retries a contact's list whose first read failed", async () => {
   let fail = true;
   serveHeld((query) =>

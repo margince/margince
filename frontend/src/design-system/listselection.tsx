@@ -186,7 +186,11 @@ export function useSelectAll<Row>({
       askedAt.current = -1;
       setWalkFrom(rows.length);
     },
-    clear: () => selection?.onChange(held, false),
+    /** Ends the walk too, so a page that lands later ticks nothing. */
+    clear: () => {
+      setWalkFrom(null);
+      selection?.onChange(held, false);
+    },
     limit,
   };
 }
@@ -316,8 +320,9 @@ export function ListBulkBar<Row>({
   );
 }
 
-/** Escape clears, before it closes a drawer, while focus is in `within` or
- * nowhere. An open control, its panel or a dialog over `within` goes first. */
+/** Escape clears while focus is in `within` or nowhere, and a drawer around it
+ * stays open. An `openControl` match, a panel opened from `within`, or a dialog
+ * over it goes first. */
 export function useClearOnEscape(
   bar: RefObject<HTMLElement | null>,
   clear: () => void,
