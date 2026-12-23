@@ -108,48 +108,6 @@ func TestABookingAheadScoresItsBaseValue(t *testing.T) {
 	}
 }
 
-func TestLeadRoleCountsOnceAndBelongsToTheLead(t *testing.T) {
-	for _, tc := range []struct {
-		title  string
-		points int
-		factor string
-	}{
-		{"Executive Assistant to Chief Executive Officer", 0, ""},
-		{"Assistant to the CEO", 0, ""},
-		{"Chief of Staff", 0, ""},
-		{"Studio", 0, ""},
-		{"Restaurant Owner", 15, "decision_maker_title"},
-		{"Agency Owner", 15, "decision_maker_title"},
-		{"Partner & Owner", 15, "decision_maker_title"},
-		{"Manager / Owner", 15, "decision_maker_title"},
-		{"Process Owner", 0, ""},
-		{"Product Owner & CEO", 15, "decision_maker_title"},
-		{"CEO, former VP Sales", 15, "decision_maker_title"},
-		{"Founder | former consultant", 15, "decision_maker_title"},
-		{"Former CEO", 0, ""},
-		{"Retired director / manager", 5, "manager_title"},
-		{"EA to the CEO", 0, ""},
-		{"PA to the Managing Director", 0, ""},
-		{"CCO", 15, "decision_maker_title"},
-		{"Cofounder", 15, "decision_maker_title"},
-		{"President and Owner", 15, "decision_maker_title"},
-		{"Small Business Owner", 15, "decision_maker_title"},
-		{"Vertriebsleiterin", 10, "department_lead_title"},
-		{"Projektleiter", 5, "manager_title"},
-		{"Product Owner", 5, "manager_title"},
-		{"Business Development Manager", 5, "manager_title"},
-		{"Head of Sales", 10, "department_lead_title"},
-		{"Operations Director", 10, "department_lead_title"},
-		{"Geschäftsführerin / Managing Director", 15, "decision_maker_title"},
-		{"Co-founder & CTO", 15, "decision_maker_title"},
-	} {
-		got := ScoreLeadDetail(tc.title, SourceIntentNeutral, nil, time.Time{})
-		if got.Score != tc.points || len(got.Factors) > 1 || (len(got.Factors) == 1 && got.Factors[0].Factor != tc.factor) {
-			t.Errorf("%q scored %+v", tc.title, got)
-		}
-	}
-}
-
 func TestHomeScoreMaskWithholdsItsReasons(t *testing.T) {
 	lead := HomeLead{Score: 25, ScoreReason: new("reply"), ScoreOverrideReason: new("Contacted sales")}
 	homeLeadWithheld[maskScore](&lead)

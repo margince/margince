@@ -257,9 +257,9 @@ To delete or move a scheduled message in Margince, press the clock beside the be
 2. To change the words or the recipients, open **⋯** and press **Edit** to open your message in the composer. Press **Send now** to send the edited copy at once, or **Reschedule** to send it at the chosen time. The original is deleted in the same step, so the two never both go out. If the original already went out, nothing is sent. If **Edit** is refused, the dialog says why. A marketing message has no **Edit**: delete it and write it again.
 3. To remove it, open **⋯**, press **Delete**, then **Delete message** in "Delete scheduled message?". The dialog names the message and says "This message won’t be sent."
 4. To move several messages at once, tick their boxes on **Upcoming** or **Needs you**, then press **Reschedule** above the list. Pick one time, and every ticked message moves to it. A toast offers **Undo** for the messages that moved. Messages that could not move stay ticked, and the toast counts them. **Undo** does not restore an old time already past, and a held message stays released. On a keyboard, **J** and **K** move between rows, **X** ticks a row and **Enter** opens its **Reschedule**.
+5. If the connection fails during a move, Margince reads the list again. When the list shows the new time, the move counts as done. If it shows the old time, the page says "Message not moved." When Margince still cannot tell, the page calls it not confirmed. In a move of several messages, that message also stays ticked. Load the page again and check its time before you move it again.
 
-The **Scheduled messages** page lists the messages you set for later. A **Private** badge means only you see the page.
-It has no sidebar row. The toast after you set a send time links there, and so does the command palette (⌘K or Ctrl+K).
+The **Scheduled messages** page lists the messages you set for later. A **Private** badge means only you see the page. It has no sidebar row. The toast after you set a send time links there, and so does the command palette (⌘K or Ctrl+K).
 
 With none scheduled, press **Open contacts** to start a message. Without a connected mailbox, the button reads **Connect a mailbox**.
 

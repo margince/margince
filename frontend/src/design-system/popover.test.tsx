@@ -383,6 +383,77 @@ it("does not open on a settled pointer when the trigger is refused", async () =>
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
 });
 
+// The two holds `Button` owns: refused like `disabled`, with focus kept.
+const HOLDS = [
+  ["pending", { pending: true }],
+  ["waiting", { waiting: true }],
+] as const;
+
+it.each(HOLDS)(
+  "refuses a press on a %s trigger without taking focus off it",
+  async (_, hold) => {
+    const user = userEvent.setup();
+    render(
+      <Popover label="How it stands" variant="ghost" {...hold}>
+        Two of three are late.
+      </Popover>,
+    );
+    const trigger = screen.getByRole("button");
+    expect(trigger.getAttribute("aria-disabled")).toBe("true");
+    expect(trigger.hasAttribute("disabled")).toBe(false);
+
+    await user.click(trigger);
+    await user.keyboard("{Enter}");
+
+    expect(screen.queryByText("Two of three are late.")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  },
+);
+
+it.each(HOLDS)(
+  "does not open on a settled pointer when the trigger is %s",
+  (_, hold) => {
+    takeHoverClock();
+    armHoverIntent();
+    render(
+      <Popover label="How it stands" variant="ghost" onHover {...hold}>
+        Two of three are late.
+      </Popover>,
+    );
+    fireEvent.pointerEnter(screen.getByRole("button"));
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByText("Two of three are late.")).toBeNull();
+  },
+);
+
+it.each(HOLDS)(
+  "lets a press close an open panel once its trigger is %s, then refuses",
+  async (_, hold) => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <Popover label="How it stands" variant="ghost">
+        Two of three are late.
+      </Popover>,
+    );
+    const trigger = screen.getByRole("button");
+    await user.click(trigger);
+    rerender(
+      <Popover label="How it stands" variant="ghost" {...hold}>
+        Two of three are late.
+      </Popover>,
+    );
+    expect(screen.getByText("Two of three are late.")).toBeTruthy();
+    expect(trigger.hasAttribute("aria-disabled")).toBe(false);
+
+    await user.click(trigger);
+
+    expect(screen.queryByText("Two of three are late.")).toBeNull();
+    expect(trigger.getAttribute("aria-disabled")).toBe("true");
+  },
+);
+
 // A caller holding the panel open over a write in flight keeps the reader
 // where they are: focus follows a close, not a refused one.
 it("leaves focus in the panel when its caller refuses the close Escape asks for", async () => {

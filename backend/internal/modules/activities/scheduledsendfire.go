@@ -68,6 +68,9 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 	// written, so the hold cannot ride inside it. Set only by the branch that
 	// rolls back; empty means nothing was deferred.
 	var deferred string
+	// The fire keeps its claimed row while it prepares. A cancel or a move needs
+	// that row, so a busy thread ends this attempt and the job tries again.
+	ctx = storekit.WithoutThreadQueue(ctx)
 	err := s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		out, observed, deferred = FireOutcome{}, 0, ""
 		claimed, found, err := s.claimForFire(ctx, tx, id)

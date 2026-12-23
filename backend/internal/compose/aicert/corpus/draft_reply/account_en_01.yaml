@@ -24,7 +24,7 @@ fixture:
     name: Priya Raman
     first_name: Priya
     # Production's fold always sends the surname beside the given name
-    # (accountdraft.lastName), and the greeting rule reads both.
+    # (draftfloor.SplitName), and the greeting rule reads both.
     last_name: Raman
     title: Head of Operations
     email: p.raman@example.com

@@ -1,13 +1,14 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { MENU_EDGE_GAP } from "../src/design-system/anchored";
+import { de } from "../src/i18n/de";
 import { worklist } from "./mockapi/work";
 import { mockApi } from "./seed";
 
 /**
- * The Worklist drawer's row menu in a real browser. happy-dom has no layout
- * and no stacking, so only here can "the panel is on top and its first line
- * takes the press" be asserted. The mock answers GET /worklist only; the
- * disposition write is recorded from the request, not answered.
+ * The Worklist drawer's row menu and checkbox in a real browser. happy-dom has
+ * no layout and no stacking, so only here can "the panel is on top and its
+ * first line takes the press" be asserted. The mock answers GET /worklist only;
+ * the disposition write is recorded from the request, not answered.
  */
 
 // A row as GET /v1/worklist returns it for an inbound mail to the reader that
@@ -83,6 +84,20 @@ async function openQueue(page: Page, wide: string) {
   // The full Worklist inside the drawer: Home's own day has no row menu.
   await page.goto("/#/home?queue=1&queue_scope=mine", {
     waitUntil: "networkidle",
+  });
+  await queueArrived(page);
+}
+
+// The drawer slides in and the queue rises inside it, so a box read before
+// both end is not its place.
+async function queueArrived(page: Page) {
+  await page.locator(".worklist-columns").evaluate(async (queue) => {
+    const moving = [queue, queue.closest('[role="dialog"]')];
+    await Promise.all(
+      moving
+        .flatMap((box) => box?.getAnimations() ?? [])
+        .map((animation) => animation.finished),
+    );
   });
 }
 
@@ -225,4 +240,95 @@ test("a row menu taller than the window scrolls instead of squeezing", async ({
   expect(room.above).toBeLessThan(menuHeight);
   expect(room.below).toBeLessThan(menuHeight);
   expect(shape).toMatchObject({ scrolls: true, inside: true });
+});
+
+// The card's title button reaches over the whole card, so its other controls
+// must stand above that reach.
+async function openTaskCard(page: Page) {
+  test.skip(Boolean(process.env.BASE_URL), "reads the mocked queue");
+  await mockApi(page);
+  await page.route("**/v1/worklist*", (route) =>
+    route.fulfill({
+      json: {
+        ...worklist,
+        queue: worklist.queue.map((row) =>
+          row.source === "task"
+            ? {
+                ...row,
+                actions: ["complete"],
+                version: 1,
+                email_summary: WAITING_ROW.email_summary,
+              }
+            : row,
+        ),
+      },
+    }),
+  );
+  await page.goto("/#/home?queue=1&queue_scope=mine", {
+    waitUntil: "networkidle",
+  });
+  await queueArrived(page);
+  return page.getByRole("dialog", { name: de["brief.queue.title"] });
+}
+
+async function pressCentre(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  if (box === null) throw new Error("the control is not drawn");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+// The strip above a card's first line holds no control.
+async function pressPlainCard(page: Page, card: Locator) {
+  const box = await card.boundingBox();
+  if (box === null) throw new Error("the card is not drawn");
+  await page.mouse.click(box.x + box.width / 2, box.y + 4);
+}
+
+test("a press on a row's checkbox ticks it, and elsewhere on the card opens the details", async ({
+  page,
+}) => {
+  const drawer = await openTaskCard(page);
+  await drawer
+    .getByRole("button", { name: de["worklist.bulk.select"], exact: true })
+    .click();
+  const box = drawer.getByRole("checkbox");
+  await pressCentre(page, box);
+  await expect(box).toBeChecked();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+
+  await pressPlainCard(
+    page,
+    drawer.locator(".worklist-row", { has: page.getByRole("checkbox") }),
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(2);
+});
+
+test("a press on a card opens the details under reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const drawer = await openTaskCard(page);
+  await pressPlainCard(
+    page,
+    drawer.locator(".worklist-row", {
+      has: page.getByRole("button", { name: /Price list for the pumps/ }),
+    }),
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(2);
+});
+
+test("a press on a task's email line opens the email", async ({ page }) => {
+  const drawer = await openTaskCard(page);
+  const { activity_id } = WAITING_ROW.email_summary;
+  const read = page.waitForRequest(
+    `**/v1/activities/${activity_id}/email-presentation*`,
+    { timeout: 5_000 },
+  );
+  await pressCentre(
+    page,
+    drawer.getByRole("button", { name: /Price list for the pumps/ }),
+  );
+  await read;
+  await expect(page.getByRole("dialog")).toHaveCount(2);
 });

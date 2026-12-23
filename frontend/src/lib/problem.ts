@@ -1,7 +1,11 @@
 import type { Locale } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { effectiveDisplayLocale, isLocale } from "../i18n/locale";
-import { ConnectivityError, writeFailureKey } from "./connectivity";
+import {
+  ConnectivityError,
+  RequestTimeoutError,
+  writeFailureKey,
+} from "./connectivity";
 import {
   type FieldLabels,
   faultSentence,
@@ -128,10 +132,17 @@ export function problemMessage(
 // read details.existing_id for the dedupe "view existing" link.
 export class ProblemError extends Error {
   readonly problem: unknown;
-  constructor(problem: unknown, t?: (key: MessageKey) => string) {
+  /** The response's own status, for a body that states none, as a proxy's does. */
+  readonly httpStatus: number | undefined;
+  constructor(
+    problem: unknown,
+    t?: (key: MessageKey) => string,
+    httpStatus?: number,
+  ) {
     super(problemMessage(problem, t));
     this.name = "ProblemError";
     this.problem = problem;
+    this.httpStatus = httpStatus;
   }
 }
 
@@ -172,7 +183,8 @@ export class EmptySuccessError extends Error {
 // absent body is the documented one rather than a broken one.
 const bodilessStatuses = new Set([202, 204, 205, 304]);
 
-// unwrap answers an API call's data, or throws its problem as throwProblem does.
+// unwrap answers an API call's data, or throws its problem with the response's
+// status. A failure with no body, as some proxies answer one, throws too.
 //
 // A success with no data throws too, but only when a real response says a body
 // was due. A result assembled by hand carries no response, and those keep the
@@ -184,8 +196,11 @@ export function unwrap(
   result: { data?: unknown; error?: unknown; response?: { status: number } },
   t?: (key: MessageKey) => string,
 ): unknown {
-  if (result.error) throwProblem(result.error, t);
   const status = result.response?.status;
+  if (result.error) throw new ProblemError(result.error, t, status);
+  if (result.data === undefined && status !== undefined && status >= 400) {
+    throw new ProblemError(null, t, status);
+  }
   if (
     result.data === undefined &&
     status !== undefined &&
@@ -198,12 +213,24 @@ export function unwrap(
   return result.data;
 }
 
+// `fetch` rejects a dropped connection with a TypeError, and an answer cut
+// short or replaced by a page fails to parse with a SyntaxError.
+const NO_ANSWER_ERRORS = [
+  EmptySuccessError,
+  RequestTimeoutError,
+  TypeError,
+  SyntaxError,
+] as const;
+
 // writeMayHaveLanded tells a failed write that may still have been saved from
 // one that was refused. The server may have failed after its commit, a proxy
 // may have stopped waiting, or the connection may have dropped in flight.
 export function writeMayHaveLanded(error: unknown): boolean {
   if (error instanceof ConnectivityError) return !error.unsent;
-  return error instanceof EmptySuccessError || problemStatus(error) >= 500;
+  if (error instanceof ProblemError) {
+    return (problemStatus(error) || (error.httpStatus ?? 0)) >= 500;
+  }
+  return NO_ANSWER_ERRORS.some((kind) => error instanceof kind);
 }
 
 // The same discriminator, read off a query/mutation failure rather than a raw
@@ -262,15 +289,12 @@ export function problemReferenceOf(
   return reference ? `${t("common.errorReference")}: ${reference}` : null;
 }
 
-// Its counterpart: the one place a failure the reader is not shown reaches the
-// console. A ProblemError is already on screen, and an outage on its banner.
+// Its counterpart: writes a failure the reader is not shown to the console. A
+// ProblemError is the server's own answer, and an outage is on its banner.
 //
-// Wired once, as the client's mutation-cache sink (app/queryclient.ts). Never
-// per mutation, a render-time call, or an effect watching `isError`. The cache
-// observes every mutation, so no screen has to remember this or can lose it.
-// React-query runs a mutation to completion apart from the component that
-// started it. So the sink fires once per failure, even after the reader leaves
-// mid-flight and the component that would host an effect has unmounted.
+// The client's mutation-cache sink (app/queryclient.ts) calls it once for every
+// mutation that rejects, even after the reader left. So a screen calls it only
+// from a mutation that resolves on failure.
 export function logUnexpectedError(error: unknown): void {
   if (!(error instanceof ProblemError || error instanceof ConnectivityError)) {
     console.error(error);

@@ -42,6 +42,7 @@ var syntheticAuditFields = setOf(
 	"bounce",
 	"calendar_method",
 	"capability",
+	"capture_label",
 	"capture_question",
 	"captured_by",
 	"cert_status",

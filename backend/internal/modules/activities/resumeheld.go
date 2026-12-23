@@ -97,7 +97,7 @@ func (s *Store) ResumeHeldSend(
 	origin, in := prepared.origin, prepared.in
 
 	var sent crmcontracts.Activity
-	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
+	err = s.txQueuedForThread(ctx, origin.anchor, func(tx pgx.Tx) error {
 		sent = crmcontracts.Activity{}
 		// CLAIMED AGAIN, INSIDE THE TRANSACTION THAT WRITES. The read above was
 		// unlocked, so the row may have been cancelled or resumed by somebody

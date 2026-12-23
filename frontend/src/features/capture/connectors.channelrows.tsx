@@ -20,6 +20,7 @@ import { useT } from "../../i18n";
 import { accessRefused, problemMessageOf, unwrap } from "../../lib/problem";
 import { useRecordFocus } from "../../lib/recordfocus";
 import { useMe } from "../../lib/session";
+import { writtenId } from "../../lib/writtenid";
 
 // The rows a channel card shows before it has an account. They are the
 // ProviderRow a connected account takes, so the two read as one thing.
@@ -130,18 +131,6 @@ export function ChannelWithheldPanel({
 // Every card's capture and retry writes share one key, so a row can tell that
 // its own write is out while another row's is too.
 export const CONNECTION_WRITE_KEY = ["channel-connection-write"] as const;
-
-function writtenId(variables: unknown): string | undefined {
-  if (typeof variables === "string") return variables;
-  if (
-    typeof variables === "object" &&
-    variables !== null &&
-    "id" in variables &&
-    typeof variables.id === "string"
-  )
-    return variables.id;
-  return undefined;
-}
 
 /** Whether a capture or retry write on this connection is out now. */
 export function useConnectionWriting(id: string): boolean {

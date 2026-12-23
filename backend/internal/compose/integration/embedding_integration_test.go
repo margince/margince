@@ -133,7 +133,11 @@ func TestSimilarityRankingAndRowScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	identity, _ := embedder.EmbedIdentity()
-	hits, err := e.Store.SimilarEntities(e.Admin(), queryVec.Vectors[0], identity, 10)
+	metered, meter := database.WithStatementMeter(e.Admin())
+	hits, err := e.Store.SimilarEntities(metered, queryVec.Vectors[0], identity, 10)
+	if meter.Cost().Admissions != 1 {
+		t.Errorf("vector ranking should take one read slot, got %+v", meter.Cost())
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

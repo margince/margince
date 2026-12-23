@@ -91,6 +91,6 @@ export function useHandBack(): (
 }
 
 // A click made by Enter or Space counts no presses.
-export function pointerPressed(event: MouseEvent): boolean {
+export function pointerPressed(event: Pick<MouseEvent, "detail">): boolean {
   return event.detail > 0;
 }

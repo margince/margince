@@ -157,6 +157,8 @@ public.ai_model_rate.lane document
 public.ai_model_rate.model_id document
 public.ai_model_rate.provider document
 public.ai_model_rate.source document
+public.ai_task_instruction.instruction note
+public.ai_task_instruction.task label
 public.ai_task_run.actor_scope document
 public.ai_task_run.ai_task document
 public.ai_task_run.degrade_reason note

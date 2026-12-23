@@ -240,6 +240,24 @@ export const TickedRows: Story = {
   },
 };
 
+// Escape takes the ticks away and leaves the drawer open on its list.
+export const TicksClearedByEscape: Story = {
+  render: story(MIXED),
+  play: async ({ canvasElement }) => {
+    // browser: keys, Escape clears the ticks before it closes the drawer
+    const drawer = await openHeld(canvasElement);
+    const box = await within(drawer).findByRole("checkbox", {
+      name: "Select Angebot Q4 — Rückfragen",
+    });
+    await userEvent.click(box);
+    await within(drawer).findByText("1 selected");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(box).not.toBeChecked());
+    await expect(drawer).toBeVisible();
+    await expect(drawer.closest("[inert]")).toBeNull();
+  },
+};
+
 // One thread at a time: the mail, what comes next, and the three answers.
 export const ReviewOneByOne: Story = {
   render: story(MIXED),
