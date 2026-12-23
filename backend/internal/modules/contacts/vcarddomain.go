@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -132,8 +133,15 @@ func (s *Store) repairCardDomain(ctx context.Context, tx pgx.Tx, id ids.CompanyI
 	if err := lockCompanyNameWrites(ctx, tx); err != nil {
 		return false, err
 	}
+	// A domain insert can commit while the row lock waits. Check its absence in a fresh snapshot.
+	if _, err := storekit.LockRow(ctx, tx, companyEntity, id.UUID, storekit.LiveOnly); err != nil {
+		if errors.Is(err, apperrors.ErrNotFound) {
+			return false, nil
+		}
+		return false, err
+	}
 	var name string
-	err := tx.QueryRow(ctx, `SELECT o.display_name FROM company o WHERE o.id=@company AND `+missingCardDomain+` FOR UPDATE`, pgx.NamedArgs{"company": id, "card": vcardSource}).Scan(&name)
+	err := tx.QueryRow(ctx, `SELECT o.display_name FROM company o WHERE o.id=@company AND `+missingCardDomain, pgx.NamedArgs{"company": id, "card": vcardSource}).Scan(&name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
