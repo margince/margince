@@ -21,41 +21,42 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+const cardSourceArg = "card"
+
 // Older imports may predate the folded domain column. Read the addresses themselves.
-func cardEmployerAddress(ctx context.Context, tx pgx.Tx, contact ids.ContactID) (string, error) {
+func cardEmployerAddress(ctx context.Context, tx pgx.Tx, contact ids.ContactID, name string) (string, string, error) {
 	rows, err := tx.Query(ctx, `SELECT email FROM contact_email
- WHERE contact_id=@contact AND archived_at IS NULL AND source=@card AND email_type IN (@other,@work)
- LIMIT @cap`, pgx.NamedArgs{"contact": contact, "card": vcardSource, "other": channelKindOther, "work": emailTypeWork, "cap": maxContactEmails + 1})
+ WHERE contact_id=@contact AND archived_at IS NULL AND source=@card AND email_type IN (@otherKind,@workKind)
+ LIMIT @addressLimit`, pgx.NamedArgs{contactEntity: contact, cardSourceArg: vcardSource, "otherKind": channelKindOther, "workKind": emailTypeWork, "addressLimit": maxContactEmails + 1})
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	emails, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil || len(emails) == 0 || len(emails) > maxContactEmails {
-		return "", err
+		return "", "", err
 	}
 	host := owndomain.OfAddress(emails[0])
 	for _, email := range emails[1:] {
 		if owndomain.OfAddress(email) != host {
-			return "", nil
+			return "", "", nil
 		}
 	}
-	return emails[0], nil
+	domain, ok := freemail.Hostname(host)
+	if !ok || domain != host {
+		return "", "", nil
+	}
+	label := strings.ReplaceAll(freemail.RegistrableLabel(domain), "-", "")
+	if label == "" || genericBrandWords[label] || !slices.Contains(compactNames(name), label) {
+		return "", "", nil
+	}
+	return emails[0], domain, nil
 }
 
 // An unclassified address can identify the named employer without becoming a work address.
 func (s *Store) cardEmployerDomains(ctx context.Context, tx pgx.Tx, contact ids.ContactID, name string, existing *ids.CompanyID) ([]CompanyDomainInput, error) {
-	email, err := cardEmployerAddress(ctx, tx, contact)
+	email, domain, err := cardEmployerAddress(ctx, tx, contact, name)
 	if err != nil || email == "" {
 		return nil, err
-	}
-	host := owndomain.OfAddress(email)
-	domain, ok := freemail.Hostname(host)
-	if !ok || domain != host {
-		return nil, nil
-	}
-	label := strings.ReplaceAll(freemail.RegistrableLabel(domain), "-", "")
-	if label == "" || genericBrandWords[label] || !slices.Contains(compactNames(name), label) {
-		return nil, nil
 	}
 	if err := lockCompanyNameWrites(ctx, tx); err != nil {
 		return nil, err
@@ -95,12 +96,13 @@ const missingCardDomain = `o.source_system=@card AND o.archived_at IS NULL AND o
 // CountMissingCardDomains stops at the first candidate beyond the estimate.
 func CountMissingCardDomains(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
-}, maximum int64) (int64, error) {
+}, maximum int64,
+) (int64, error) {
 	if err := auth.Require(ctx, companyEntity, principal.ActionRead); err != nil {
 		return 0, err
 	}
 	var count int64
-	err := q.QueryRow(ctx, `SELECT count(*) FROM (SELECT 1 FROM company o WHERE `+missingCardDomain+` LIMIT @cap) candidates`, pgx.NamedArgs{"card": vcardSource, "cap": maximum + 1}).Scan(&count)
+	err := q.QueryRow(ctx, `SELECT count(*) FROM (SELECT 1 FROM company o WHERE `+missingCardDomain+` LIMIT @estimateLimit) candidates`, pgx.NamedArgs{cardSourceArg: vcardSource, "estimateLimit": maximum + 1}).Scan(&count)
 	return count, err
 }
 
@@ -112,7 +114,7 @@ func (s *Store) RepairCardDomainsTx(ctx context.Context, tx pgx.Tx, after ids.UU
 	if err := auth.Require(ctx, companyEntity, principal.ActionRead); err != nil {
 		return EmployerRepairPage{}, err
 	}
-	rows, err := tx.Query(ctx, `SELECT o.id FROM company o WHERE o.id>@after AND `+missingCardDomain+` ORDER BY o.id LIMIT @page`, pgx.NamedArgs{"card": vcardSource, "after": after, "page": limit})
+	rows, err := tx.Query(ctx, `SELECT o.id FROM company o WHERE o.id>@after AND `+missingCardDomain+` ORDER BY o.id LIMIT @batchLimit`, pgx.NamedArgs{cardSourceArg: vcardSource, afterCursorArg: after, "batchLimit": limit})
 	if err != nil {
 		return EmployerRepairPage{}, err
 	}
@@ -145,7 +147,7 @@ func (s *Store) repairCardDomain(ctx context.Context, tx pgx.Tx, id ids.CompanyI
 		return false, err
 	}
 	var name string
-	err := tx.QueryRow(ctx, `SELECT o.display_name FROM company o WHERE o.id=@company AND `+missingCardDomain, pgx.NamedArgs{"company": id, "card": vcardSource}).Scan(&name)
+	err := tx.QueryRow(ctx, `SELECT o.display_name FROM company o WHERE o.id=@company AND `+missingCardDomain, pgx.NamedArgs{companyEntity: id, cardSourceArg: vcardSource}).Scan(&name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -159,7 +161,7 @@ func (s *Store) repairCardDomain(ctx context.Context, tx pgx.Tx, id ids.CompanyI
 	rows, err := tx.Query(ctx, `SELECT c.id FROM relationship r JOIN contact c ON c.id=r.contact_id
  WHERE r.company_id=@company AND  `+employment.LiveCurrentPrimarySQL("r")+`
  AND r.source=@card AND c.source_system=@card AND c.archived_at IS NULL AND c.merged_into_id IS NULL
- AND c.visibility='workspace' LIMIT 2`, pgx.NamedArgs{"company": id, "card": vcardSource})
+ AND c.visibility='workspace' LIMIT 2`, pgx.NamedArgs{companyEntity: id, cardSourceArg: vcardSource})
 	if err != nil {
 		return false, err
 	}
