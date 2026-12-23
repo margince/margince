@@ -198,6 +198,10 @@ func (e Envelope) Greeting(firstName, lastName string) string {
 		}
 		firstName = e.titles + " " + firstName
 	}
+	if e.Formal() && lastName == "" && e.titles != "" && NameLine(firstName) != "" {
+		// A name that could not be split keeps its titles before the whole of it.
+		firstName, lastName = e.titles, firstName
+	}
 	return OpeningLine(e.Lang(), e.Band(), e.Formal(), firstName, lastName)
 }
 
