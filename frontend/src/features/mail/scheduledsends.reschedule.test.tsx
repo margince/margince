@@ -104,7 +104,7 @@ it("keeps a move in flight across a tab switch and confirms it on return", async
   await user.click(screen.getByRole("button", { name: /^Upcoming/ }));
   expect(
     await screen.findByRole("button", { name: /Reschedule: / }),
-  ).toBeDisabled();
+  ).toHaveAttribute("aria-busy", "true");
   answer(
     new Response(JSON.stringify({ ...WAITING, version: 4 }), {
       headers: { "Content-Type": "application/json" },
@@ -156,6 +156,60 @@ it("confirms a move still running when an Undo of an earlier move lands", async 
 
   expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
   expect(screen.getByText(/^Message moved to /)).toBeTruthy();
+});
+
+const reschedule = (subject: string) =>
+  screen.getByRole("button", { name: `Reschedule: ${subject}` });
+
+function expectSaving(trigger: HTMLElement) {
+  expect(trigger).toHaveAttribute("aria-busy", "true");
+  expect(trigger).toHaveAttribute("aria-disabled", "true");
+  expect(trigger).not.toHaveAttribute("disabled");
+}
+
+function expectWaiting(trigger: HTMLElement) {
+  expect(trigger).not.toHaveAttribute("aria-busy");
+  expect(trigger).toHaveAttribute("aria-disabled", "true");
+  expect(trigger).not.toHaveAttribute("disabled");
+}
+
+it("marks the moving message's Reschedule as saving and holds every other one, through its Undo too", async () => {
+  const user = userEvent.setup();
+  const second = {
+    ...WAITING,
+    id: "019f7e65-fbf7-7114-b114-40af4af63ae9",
+    subject: "Second quote",
+  };
+  const answers: Array<() => void> = [];
+  mountQueue([WAITING, second], undefined, [], {
+    [`PATCH /scheduled-sends/${WAITING.id}`]: () =>
+      new Promise<Response>((resolve) => {
+        answers.push(() =>
+          resolve(Response.json({ ...WAITING, version: 3 + answers.length })),
+        );
+      }),
+  });
+  await user.click(
+    await screen.findByRole("checkbox", { name: /Second quote/ }),
+  );
+  const bulk = screen.getByRole("button", { name: "Reschedule 1 message" });
+  await moveTomorrow(user, WAITING.subject);
+  await waitFor(() => expectSaving(reschedule(WAITING.subject)));
+  expectWaiting(reschedule(second.subject));
+  expectWaiting(bulk);
+
+  act(() => answers[0]?.());
+  await user.click(await screen.findByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(answers).toHaveLength(2));
+  await waitFor(() => expectSaving(reschedule(WAITING.subject)));
+  expectWaiting(reschedule(second.subject));
+
+  act(() => answers[1]?.());
+  await waitFor(() =>
+    expect(reschedule(second.subject)).not.toHaveAttribute("aria-disabled"),
+  );
+  expect(reschedule(WAITING.subject)).not.toHaveAttribute("aria-disabled");
+  expect(bulk).not.toHaveAttribute("aria-disabled");
 });
 
 it("offers no Undo for a held message, since the move released it", async () => {
