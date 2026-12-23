@@ -2,13 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useState } from "react";
-import { undoAction, useToast } from "../../design-system/toast";
+import {
+  type ToastOptions,
+  undoAction,
+  useToast,
+} from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import {
   type ThreadAudienceBatchOutcome,
   useThreadAudiences,
 } from "../../lib/audienceservice";
+import { refusedForGood } from "../../lib/problem";
 import type { HeldThread } from "./held-threads";
 
 /** What the held list and its review hand a decision to. */
@@ -26,6 +31,10 @@ export type HeldDecide = Readonly<{
 }>;
 
 type Target = Readonly<{ thread_key: string; on_behalf_of?: string }>;
+
+// Holds the region until the reader answers it, so no newer undo replaces it
+// and it replaces none.
+const REFUSAL: ToastOptions = { tone: "danger", sticky: true };
 
 /**
  * One way to share or keep held threads, for one row or a page of them. A
@@ -61,14 +70,12 @@ export function useHeldDecision(): HeldDecide {
       setPending((now) => ({ ...now, [side]: now[side] - 1 }));
       setRefused(caught);
       // A refused keep from Undo leaves threads shared and off the list, so
-      // the reader gets the same press again.
+      // the reader gets the same press again, unless it can never succeed.
       if (!share) {
-        toast.show(t("heldThreads.notSaved"), {
-          action: undoAction(
-            t("common.retry"),
-            () => void send(threads, false),
-          ),
-        });
+        toast.show(
+          t("heldThreads.notSaved"),
+          refusedForGood(caught) ? REFUSAL : retryKeep(threads),
+        );
       }
       return new Set<string>();
     }
@@ -76,18 +83,20 @@ export function useHeldDecision(): HeldDecide {
     setRefused(null);
     const keys = new Set(outcome.decided.map((thread) => thread.thread_key));
     setDecided((before) => new Set([...before, ...keys]));
-    toast.show(report(outcome, share), {
-      action: followUp(threads, outcome, share),
-    });
+    toast.show(report(outcome, share), followUp(threads, outcome, share));
     return keys;
   };
+  const retryKeep = (threads: readonly Target[]): ToastOptions => ({
+    ...REFUSAL,
+    action: undoAction(t("common.retry"), () => void send(threads, false)),
+  });
   // A share offers Undo for the threads it opened. A keep that stopped part
   // way offers Retry: an undo's unfinished threads stay shared and off the list.
   const followUp = (
     threads: readonly Target[],
     outcome: ThreadAudienceBatchOutcome,
     share: boolean,
-  ) => {
+  ): ToastOptions => {
     const pick = (keep: (key: string) => boolean) =>
       threads.filter((target) => keep(target.thread_key));
     if (share) {
@@ -97,13 +106,16 @@ export function useHeldDecision(): HeldDecide {
         ),
       );
       return opened.length > 0
-        ? undoAction(t("common.undo"), () => void send(opened, false))
-        : undefined;
+        ? {
+            action: undoAction(
+              t("common.undo"),
+              () => void send(opened, false),
+            ),
+          }
+        : {};
     }
     const unfinished = pick((key) => outcome.unfinished.includes(key));
-    return unfinished.length > 0
-      ? undoAction(t("common.retry"), () => void send(unfinished, false))
-      : undefined;
+    return unfinished.length > 0 ? retryKeep(unfinished) : {};
   };
   const run = async (rows: readonly HeldThread[], share: boolean) => {
     if (rows.length === 0) {

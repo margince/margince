@@ -19,6 +19,17 @@ afterEach(() => {
 });
 const at = "2026-06-05T03:38:00Z";
 
+it("omits a lead arrival when the date cannot be read", () => {
+  const { container } = render(
+    <LocaleProvider initial="en">
+      <ViewerZoneProvider zone={FIXTURE_TIMEZONE}>
+        <LeadArrival lead={{ arrived_at: "unknown" }} />
+      </ViewerZoneProvider>
+    </LocaleProvider>,
+  );
+  expect(container.querySelector("time")).toBeNull();
+});
+
 it("shows the latest inquiry on the viewer's clock and adds no hour to date-only records", () => {
   render(
     <LocaleProvider initial="en">

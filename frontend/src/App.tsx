@@ -25,11 +25,11 @@ import { isEmbedded, SignInScreen, unservedEmbedAddress } from "./app/embedded";
 import { useFeatureLanding } from "./app/featurelanding";
 import { useHomePrefetch } from "./app/homeprefetch";
 import { ONBOARDING_ENTRY, passesOnboardingGate } from "./app/onboarding-gate";
+import { useOverlaysEndWithSession } from "./app/overlaysession";
 import { useCommandPalette } from "./app/palettehotkey";
 import { RaillessFrame } from "./app/railless";
 import { Shell, useRoute } from "./app/shell";
 import { SourceHost } from "./app/sourcehost";
-import { useToastsEndWithSession } from "./app/toastsession";
 import { UnavailableOrClaimable } from "./app/unavailableorclaimable";
 import { CallLogHost } from "./components/calllog.host";
 import { UnsavedExits } from "./components/unsaved";
@@ -260,7 +260,7 @@ function AuthedApp({
   // signed in" and carries no notice.
   const hadSession = useRef(false);
   const [notice, setNotice] = useState<AuthNotice>(null);
-  useToastsEndWithSession(me);
+  useOverlaysEndWithSession(me);
   // The signed-in user's own language, handed up to the provider that sits
   // above this component. It cannot ask for `/me` itself, and this is the first
   // place the answer exists — so a choice made on another browser reaches the
