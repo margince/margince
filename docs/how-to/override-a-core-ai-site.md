@@ -60,7 +60,7 @@ That step checks each entry. It stops with the unit, the entry and the rule it f
 - The unit's `manifest.generated.json` lists each entry under `ai_task_overrides`: task, site, mode,
   reason and an override content hash. The hash covers the mode, the unit's text and the schema patch, not the
   final text sent to the model.
-- Each call to a changed site logs the unit, the override content hash and the reason.
+- Each call to a changed site logs the unit, the override content hash and the reason. The call log row keeps them too, and the call detail shows them as `site_override`, so a bad answer traces to the text in force.
 - If the router cannot apply an entry, the call uses the core prompt and logs a warning.
 
 Why the router applies it: [AI runtime](../explanation/ai-runtime.md).

@@ -53340,6 +53340,14 @@ components:
         prompt_version: { type: string }
         provider_params: { type: object, additionalProperties: true, description: 'The provider parameters this configuration pinned.' }
 
+    AiCallSiteOverride:
+      type: object
+      description: 'The unit override of a site that was in force when the call was made. It lets a bad answer trace to the text that was sent.'
+      required: [unit, hash, reason]
+      properties:
+        unit: { type: string, description: 'The unit that declared the override.' }
+        hash: { type: string, description: 'The content hash of the mode, system text and answer schema patch that were in force.' }
+        reason: { type: string, description: 'Why the unit changes the site, as it declared.' }
     AiCallAttempt:
       type: object
       description: One attempt (terminal or not) within a logical call.
@@ -53383,6 +53391,9 @@ components:
                 The hash alone tells a reader that two calls shared a
                 configuration, and nothing about what it was, which is the
                 question a diagnostics reader is actually asking.
+            site_override:
+              allOf: [{ $ref: '#/components/schemas/AiCallSiteOverride' }]
+              description: 'Present only when a unit override changed the site this call went to.'
             context_scopes: { type: array, items: { type: string }, description: 'Company-context scopes injected into the request.' }
             context_fingerprint: { type: string }
             attempts:

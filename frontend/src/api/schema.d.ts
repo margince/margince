@@ -36804,6 +36804,15 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description The unit override of a site that was in force when the call was made. It lets a bad answer trace to the text that was sent. */
+        AiCallSiteOverride: {
+            /** @description The unit that declared the override. */
+            unit: string;
+            /** @description The content hash of the mode, system text and answer schema patch that were in force. */
+            hash: string;
+            /** @description Why the unit changes the site, as it declared. */
+            reason: string;
+        };
         /** @description One attempt (terminal or not) within a logical call. */
         AiCallAttempt: {
             attempt: number;
@@ -36864,6 +36873,8 @@ export interface components {
              *     question a diagnostics reader is actually asking.
              */
             config?: components["schemas"]["AiCallConfig"];
+            /** @description Present only when a unit override changed the site this call went to. */
+            site_override?: components["schemas"]["AiCallSiteOverride"];
             /** @description Company-context scopes injected into the request. */
             context_scopes: string[];
             context_fingerprint: string;

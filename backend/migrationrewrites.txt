@@ -460,3 +460,5 @@
 1798002100_ai_task_person_instruction.up.sql | * | creates a new table with its two text_bound triggers; it changes no existing row
 1798017645_home_review_message_changes.up.sql | * | Changes the Home triggers and functions for message sources. No stored row changes on upgrade.
 1798017645_home_review_message_changes.down.sql | * | Restores the Home triggers and functions without changing any stored row.
+1798102800_an_ai_call_names_the_site_override_in_force.up.sql | * | adds three defaulted columns and replaces the two text-bound triggers on ai_call, which act on later writes only; no existing row is changed
+1798102800_an_ai_call_names_the_site_override_in_force.down.sql | * | restores the two text-bound triggers on ai_call as they stood before and drops the columns; no existing row is changed
