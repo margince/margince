@@ -7,12 +7,15 @@ package activities
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -49,5 +52,20 @@ func TestAPreviewThatMetAnotherWriterOfTheThreadIsAskedAgain(t *testing.T) {
 	}
 	if gate.asked < 2 {
 		t.Fatalf("the gate was asked %d times, want the preview to be run again", gate.asked)
+	}
+}
+
+func TestAPreviewOfAReplyToAMissingMessageNeverReachesTheGate(t *testing.T) {
+	t.Parallel()
+	e := setupSend(t)
+	gate := &contendedPreviewer{env: e}
+
+	_, err := e.store(stubUnsubscribeLinker{}).PreviewSendExecution(
+		e.as(principal.RowScopeAll), FromActivity(ids.New[ids.ActivityKind]()), soloSendInput("transactional"), gate)
+	if !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("previewing a reply to a missing message → %v, want not found", err)
+	}
+	if gate.asked != 0 {
+		t.Fatalf("the gate was asked %d times about a message nobody can answer", gate.asked)
 	}
 }

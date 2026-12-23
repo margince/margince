@@ -99,6 +99,11 @@ func (s *Store) prepareChannelReply(
 func (s *Store) stageChannelReplyTx(
 	ctx context.Context, tx pgx.Tx, message outboundChannelMessage, stager ChannelDeliveryStager,
 ) (crmcontracts.Activity, error) {
+	// Queues before any thread row, as SendPreparedTx does: staging holds the
+	// thread's lock to the commit and never waits for it.
+	if err := storekit.WaitActivityThreadTx(ctx, tx, message.anchorID.UUID); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	// The staged delivery names the anchor's conversation and its contact, so
 	// this transaction reads records and carries the row-scope gate itself.
 	if err := auth.EnsureActivityContentVisible(ctx, tx, message.anchorID.UUID); err != nil {
