@@ -280,8 +280,11 @@ func contactPairStillFiled(ctx context.Context, tx pgx.Tx, consumerMail *freemai
 	}
 	if !filed {
 		// A pair filed on its names may since have gained a number worth keeping it for.
-		_, held, err := sharedContactPhone(ctx, tx, consumerMail, pair.left, pair.right)
-		return held, score, err
+		number, held, err := sharedContactPhone(ctx, tx, consumerMail, pair.left, pair.right)
+		if err != nil || !held {
+			return false, score, err
+		}
+		return true, identityConflictConfidence, keepSharedPhoneEvidence(ctx, tx, pair, number)
 	}
 	return filed, score, nil
 }

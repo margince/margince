@@ -384,16 +384,45 @@ func recordNearMatch(ctx context.Context, tx pgx.Tx, entityType string, createdI
 
 // recordLineNameCollision runs the name-collision lane for a pair whose only
 // shared numbers are company lines. The exact phone tier routed past that
-// lane, and two colleagues of one name still deserve a look.
+// lane, and colleagues of one name still deserve a look, so it runs against
+// every holder of those numbers and not only the routed one.
 func (m ContactResolution) recordLineNameCollision(ctx context.Context, tx pgx.Tx, createdID ids.ContactID, source, by string) (bool, error) {
-	var created, incumbent string
-	if err := tx.QueryRow(ctx, `SELECT (SELECT full_name FROM contact WHERE id = $1), (SELECT full_name FROM contact WHERE id = $2)`,
-		createdID, m.ContactID).Scan(&created, &incumbent); err != nil {
-		return false, fmt.Errorf("reading the names of two contacts on a company line: %w", err)
+	numbers, err := sharedContactPhones(ctx, tx, createdID.UUID, m.ContactID.UUID)
+	if err != nil {
+		return false, err
 	}
-	evidence, collide := lineNameEvidence(created, incumbent)
-	if !collide {
-		return false, nil
+	var holders []phoneHolder
+	for _, number := range numbers {
+		more, err := phoneHolders(ctx, tx, number)
+		if err != nil {
+			return false, err
+		}
+		holders = append(holders, more...)
 	}
-	return recordDedupeCandidate(ctx, tx, entityContact, createdID.UUID, m.ContactID.UUID, 0, evidence, source, by)
+	others := lineHolderIDs(holders, createdID.UUID)
+	rows, err := tx.Query(ctx, `SELECT id, full_name FROM contact WHERE id = ANY($1::uuid[]) OR id = $2`,
+		idStrings(others), createdID)
+	if err != nil {
+		return false, fmt.Errorf("reading the names of the contacts on a company line: %w", err)
+	}
+	names, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (nameOf, error) {
+		var n nameOf
+		return n, row.Scan(&n.id, &n.name)
+	})
+	if err != nil {
+		return false, fmt.Errorf("reading the names of the contacts on a company line: %w", err)
+	}
+	var filed bool
+	for _, other := range others {
+		evidence, collide := lineNameEvidence(nameFor(names, createdID.UUID), nameFor(names, other))
+		if !collide {
+			continue
+		}
+		one, err := recordDedupeCandidate(ctx, tx, entityContact, createdID.UUID, other, 0, evidence, source, by)
+		if err != nil {
+			return filed, err
+		}
+		filed = filed || one
+	}
+	return filed, nil
 }

@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -113,10 +114,11 @@ type phoneHolder struct {
 	email string
 }
 
-// phoneHolders reads the live addresses of every contact holding phone.
+// phoneHolders reads the live addresses of every contact holding phone. A
+// holder with no address still comes back, with an empty one.
 func phoneHolders(ctx context.Context, tx pgx.Tx, phone string) ([]phoneHolder, error) {
-	rows, err := tx.Query(ctx, `SELECT p.contact_id, e.email FROM contact_phone p
-		JOIN contact_email e ON e.contact_id = p.contact_id AND e.archived_at IS NULL
+	rows, err := tx.Query(ctx, `SELECT p.contact_id, coalesce(e.email, '') FROM contact_phone p
+		LEFT JOIN contact_email e ON e.contact_id = p.contact_id AND e.archived_at IS NULL
 		WHERE p.phone = @number AND p.archived_at IS NULL`, pgx.StrictNamedArgs{"number": phone})
 	if err != nil {
 		return nil, fmt.Errorf("contacts: reading who holds the shared number: %w", err)
@@ -169,22 +171,59 @@ func sharedPhoneEvidence(number string) []map[string]any {
 	}}
 }
 
-// keepSharedPhoneEvidence points a kept pair's evidence at the number that
-// keeps it. A pair whose first number became a company line would otherwise
-// show a number that no longer supports it. Nothing changes when it is the same.
+// keepSharedPhoneEvidence points a kept pair's evidence and score at the number
+// that keeps it. Without it a pair would show a number that no longer supports
+// it, or the name that first filed it. Nothing changes when it is the same.
 func keepSharedPhoneEvidence(ctx context.Context, tx pgx.Tx, pair openPair, number string) error {
 	encoded, err := json.Marshal(sharedPhoneEvidence(number))
 	if err != nil {
 		return fmt.Errorf("contacts: encoding the shared number's evidence: %w", err)
 	}
-	tag, err := tx.Exec(ctx, `UPDATE dedupe_candidate SET evidence = @evidence::jsonb, version = version + 1
-		WHERE id = @id AND evidence IS DISTINCT FROM @evidence::jsonb`,
-		pgx.StrictNamedArgs{"evidence": encoded, "id": pair.id})
+	tag, err := tx.Exec(ctx, `UPDATE dedupe_candidate SET evidence = @evidence::jsonb, confidence = @score, version = version + 1
+		WHERE id = @id AND (evidence IS DISTINCT FROM @evidence::jsonb OR confidence <> @score)`,
+		pgx.StrictNamedArgs{"evidence": encoded, evidenceScoreKey: identityConflictConfidence, "id": pair.id})
 	if err != nil || tag.RowsAffected() == 0 {
 		return err
 	}
 	_, err = storekit.Audit(ctx, tx, "update", auditEntityDedupe, pair.id,
 		map[string]any{auditKeyConfidence: pair.confidence},
-		map[string]any{auditKeyReason: "shared_phone_changed", "evidence": sharedPhoneEvidence(number)})
+		map[string]any{auditKeyConfidence: identityConflictConfidence, auditKeyReason: "shared_phone_changed", "evidence": sharedPhoneEvidence(number)})
 	return err
+}
+
+// lineHolderIDs are the distinct contacts among the holders other than the one
+// excluded, in order of first appearance.
+func lineHolderIDs(holders []phoneHolder, exclude ids.UUID) []ids.UUID {
+	var out []ids.UUID
+	for _, h := range holders {
+		if h.id != exclude && !slices.Contains(out, h.id) {
+			out = append(out, h.id)
+		}
+	}
+	return out
+}
+
+// nameOf is a contact's id beside its name.
+type nameOf struct {
+	id   ids.UUID
+	name string
+}
+
+// nameFor is the name held for the contact, or empty.
+func nameFor(names []nameOf, id ids.UUID) string {
+	for _, n := range names {
+		if n.id == id {
+			return n.name
+		}
+	}
+	return ""
+}
+
+// idStrings spells ids for a uuid array parameter.
+func idStrings(list []ids.UUID) []string {
+	out := make([]string, 0, len(list))
+	for _, id := range list {
+		out = append(out, id.String())
+	}
+	return out
 }

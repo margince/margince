@@ -179,3 +179,22 @@ func TestARoleLabelOnEitherSideIsNoLineName(t *testing.T) {
 		t.Error("a role label on the right side must count")
 	}
 }
+
+func TestLineHolderIDsAreDistinctAndExcludeTheCreated(t *testing.T) {
+	a, b, c := ids.New[ids.ContactKind]().UUID, ids.New[ids.ContactKind]().UUID, ids.New[ids.ContactKind]().UUID
+	holders := []phoneHolder{{id: a}, {id: b, email: "b@acme.test"}, {id: b, email: "b2@acme.test"}, {id: c}}
+	got := lineHolderIDs(holders, a)
+	if len(got) != 2 || got[0] != b || got[1] != c {
+		t.Errorf("lineHolderIDs = %v, want [%s %s]", got, b, c)
+	}
+	if nameFor([]nameOf{{id: b, name: "Bea"}}, b) != "Bea" || nameFor(nil, b) != "" {
+		t.Error("nameFor must answer the held name or empty")
+	}
+	if s := idStrings([]ids.UUID{a}); len(s) != 1 || s[0] != a.String() {
+		t.Errorf("idStrings = %v", s)
+	}
+	holdsOnlyAPhone := []phoneHolder{{id: a}, {id: b}, {id: c, email: "c@acme.test"}}
+	if !heldBy(holdsOnlyAPhone, a) {
+		t.Error("a holder with no address is still a holder")
+	}
+}
