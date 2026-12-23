@@ -4466,6 +4466,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "timeline.filters.to": "Đến",
   "timeline.filters.pickFrom": "Chọn ngày bắt đầu",
   "timeline.filters.pickTo": "Chọn ngày kết thúc",
+  "timeline.filters.showHidden": "Hiện email đã ẩn",
   "timeline.filters.searchOmitsLimited":
     "Kết quả tìm kiếm bỏ qua các chuỗi thư có nội dung bạn không thể mở.",
   "tab.contacts": "Liên hệ",

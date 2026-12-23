@@ -195,3 +195,26 @@ describe("TimelineFilterBar search", () => {
     expect(field().value).toBe("fleet renewal");
   });
 });
+
+describe("TimelineFilterBar hidden mail switch", () => {
+  const label = englishCopy["timeline.filters.showHidden"];
+
+  it("turns the hidden mail filter on and off", () => {
+    const { onChange } = mount();
+    fireEvent.click(screen.getByRole("switch", { name: label }));
+    expect(onChange).toHaveBeenLastCalledWith({ include_hidden: true });
+  });
+
+  it("drops the filter when switched off", () => {
+    const { onChange } = mount({ include_hidden: true });
+    const box = screen.getByRole("switch", { name: label });
+    expect(box.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenLastCalledWith({ include_hidden: undefined });
+  });
+
+  it("stands only where mail can show", () => {
+    mount({ kind: "call" });
+    expect(screen.queryByRole("switch", { name: label })).toBeNull();
+  });
+});
