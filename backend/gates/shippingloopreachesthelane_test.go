@@ -62,9 +62,9 @@ func TestEveryBackendPullRequestRunsTheIntegrationLane(t *testing.T) {
 		t.Fatalf("%s job %q must call %s, so every PR runs the integration lane",
 			aggregateWorkflow, integrationJob, integrationLane)
 	}
-	proven := ""
+	var proven []string
 	for _, step := range agg.Steps {
-		proven += step.Env[provenEnv]
+		proven = append(proven, strings.Fields(strings.ReplaceAll(step.Env[provenEnv], "'", " "))...)
 	}
 	// One call site of the lane waits for the gates and one does not. A red lane
 	// from either still blocks the merge.
@@ -77,7 +77,7 @@ func TestEveryBackendPullRequestRunsTheIntegrationLane(t *testing.T) {
 			t.Errorf("the required %q check no longer needs %q, so a red integration lane merges",
 				aggregateJob, name)
 		}
-		if !slices.Contains(strings.Fields(strings.ReplaceAll(proven, "'", " ")), name) {
+		if !slices.Contains(proven, name) {
 			t.Errorf("%s leaves out %q, so a merge-queue run that proved the lane fails on its skip",
 				provenEnv, name)
 		}
