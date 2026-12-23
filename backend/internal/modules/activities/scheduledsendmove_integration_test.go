@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -59,7 +59,7 @@ func TestAMoveAnswersItsOwnVersionWhenAnotherScreenMovesTheMessageNext(t *testin
 		}
 		return true, nil
 	}
-	pool, err := pgxpool.NewWithConfig(context.Background(), config)
+	pool, err := testdb.OwnPoolFromConfig(context.Background(), config)
 	if err != nil {
 		t.Fatal(err)
 	}
