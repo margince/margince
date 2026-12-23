@@ -1,0 +1,20 @@
+name: privacy_list_reply_tool_question
+task: mail_assessment
+site: privacy
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Re: Payroll software recommendations?"
+  role: list
+  body: |-
+    Has anyone here used a payroll tool they would recommend for a 40-person company? We are comparing three options for next year.
+
+    Thanks,
+    Marco
+expect:
+  outcome: accepted
+  answer: "no"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.
