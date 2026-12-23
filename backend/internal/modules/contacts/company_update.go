@@ -55,7 +55,8 @@ type UpdateCompanyInput struct {
 	// Domains, when non-nil, is the desired live domain set (replace-set:
 	// add missing, archive removed, flip is_primary). nil leaves domains
 	// untouched; an empty slice clears them.
-	Domains *[]CompanyDomainInput
+	Domains      *[]CompanyDomainInput
+	domainSource string
 	// Status, when non-nil, moves where the account stands with us
 	// (ADR-0079/A124). nil leaves it untouched.
 	Status *string
@@ -417,7 +418,7 @@ func reconcileCompanyReplaceSets(ctx context.Context, tx pgx.Tx, id ids.CompanyI
 	in UpdateCompanyInput, before, after map[string]any,
 ) error {
 	if in.Domains != nil {
-		domainsBefore, err := reconcileCompanyDomains(ctx, tx, id, by, *in.Domains)
+		domainsBefore, err := reconcileCompanyDomains(ctx, tx, id, by, in.domainSource, *in.Domains)
 		if err != nil {
 			return err
 		}

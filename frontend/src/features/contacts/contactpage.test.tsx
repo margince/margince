@@ -27,6 +27,7 @@ import {
   type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
+import "../../testing/composewindow.preload";
 import { ContactPageV2 } from "./contactpage";
 
 afterEach(() => {

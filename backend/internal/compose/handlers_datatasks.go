@@ -30,6 +30,8 @@ type dataTaskHandlers struct {
 	// dealBrain is the deal verdict lane; configuration names the instructions it judges under.
 	dealBrain     completer
 	configuration aiConfigurationReader
+	// owedEstimator prices a classification review before it runs; nil leaves the count alone.
+	owedEstimator owedVerdictEstimator
 	pool          *pgxpool.Pool
 	clock         func() time.Time
 	// lossDealPage is the most deals one loss-mapping run changes; zero is

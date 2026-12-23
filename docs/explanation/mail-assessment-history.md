@@ -81,8 +81,17 @@ Nothing runs until the admin activates the page the preview returned. The same r
 holds the rest: a human edit, a thread another reader holds and any untraceable state stay
 protected and show a reason. Preview reads and model calls need `data_task:read`; activation
 needs `data_task:update`, the access the existing repair already requires. A rewrite is audited
-with the run, the old verdict and the new one. The count of the reviewed page is the estimate
-before confirming. A reader or mailbox filter and a cost figure are not part of this slice.
+with the run, the old verdict and the new one.
+
+A `reader_id` narrows the preview to mail that colleague's own mailbox imported, alone or with
+the other bounds. Mail held by several mailboxes matches each of them.
+
+Setting `estimate_only` to true on the verdict preview asks no model and issues no preview
+token. It answers with an `estimate`: the most mail the scope would read, and the price of the
+model calls. The price comes from the last seven days of served calls, or from the work shape
+when there are none, as the history import prices its window. It is advice, never a gate. It is
+absent when no rate applies, and the count then stands alone. Mail a colleague edited, or whose
+context is withheld, is counted and then protected, so the figure is an upper bound.
 
 ## Re-run the reply verdict on chosen mail
 

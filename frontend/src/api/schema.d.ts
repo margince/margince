@@ -58814,6 +58814,7 @@ export interface components {
             counts: components["schemas"]["HomeRepairCounts"];
             /** @description Reader-bound classification review token; expires after fifteen minutes and is consumed on activation. */
             preview_token?: string;
+            estimate?: components["schemas"]["HomeRepairEstimate"];
             digest: string;
             rule_version: string;
             /** @description The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review. */
@@ -58831,6 +58832,22 @@ export interface components {
             value: string;
             /** @description True when activation writes it; false when the review only shows it. */
             applies: boolean;
+        };
+        /** @description What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task. */
+        HomeRepairEstimate: {
+            /** @description The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model. */
+            activities: number;
+            /** @description The estimator's input-anchored token figure for the model calls; absent on estimator fault. */
+            estimated_ai_tokens?: number;
+            /** @description USD minor units, priced like the history import estimate; absent when no rate applies. */
+            estimated_cost_minor?: number;
+            /**
+             * @description observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor.
+             * @enum {string}
+             */
+            estimate_quality?: "observed" | "heuristic";
+            /** @description ISO-4217; "USD" in v1. */
+            currency?: string;
         };
         HomeRepairTask: {
             /** Format: uuid */
@@ -72960,6 +72977,16 @@ export interface operations {
                      * @description Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds.
                      */
                     occurred_to?: string;
+                    /**
+                     * Format: uuid
+                     * @description Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`.
+                     */
+                    reader_id?: string;
+                    /**
+                     * @description Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`.
+                     * @default false
+                     */
+                    estimate_only?: boolean;
                 };
             };
         };

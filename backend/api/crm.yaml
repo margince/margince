@@ -938,6 +938,8 @@ paths:
                   x-names-record: false
                 occurred_from: {type: string, format: date-time, description: "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`."}
                 occurred_to: {type: string, format: date-time, description: "Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds."}
+                reader_id: {type: string, format: uuid, x-names-record: false, description: "Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`."}
+                estimate_only: {type: boolean, default: false, description: "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`."}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -81612,6 +81614,7 @@ components:
           items: {$ref: '#/components/schemas/HomeRepairTask'}
         counts: {$ref: '#/components/schemas/HomeRepairCounts'}
         preview_token: {type: string, minLength: 43, maxLength: 43, description: Reader-bound classification review token; expires after fifteen minutes and is consumed on activation.}
+        estimate: {$ref: '#/components/schemas/HomeRepairEstimate'}
         digest: {type: string, minLength: 64, maxLength: 64}
         rule_version: {type: string}
         configuration:
@@ -81632,6 +81635,17 @@ components:
         correction: {type: string, enum: [deal_close_date, deal_probability, deal_amount, stage_move], x-extensible-enum: true}
         value: {type: string}
         applies: {type: boolean, description: True when activation writes it; false when the review only shows it.}
+    HomeRepairEstimate:
+      type: object
+      additionalProperties: false
+      required: [activities]
+      description: What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.
+      properties:
+        activities: {type: integer, minimum: 0, description: 'The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model.'}
+        estimated_ai_tokens: {type: integer, description: 'The estimator''s input-anchored token figure for the model calls; absent on estimator fault.'}
+        estimated_cost_minor: {type: integer, description: 'USD minor units, priced like the history import estimate; absent when no rate applies.'}
+        estimate_quality: {type: string, enum: [observed, heuristic], x-extensible-enum: true, description: 'observed = priced from your company''s ai_call history; heuristic = cold-start work-shape floor.'}
+        currency: {type: string, description: 'ISO-4217; "USD" in v1.'}
     HomeRepairTask:
       type: object
       additionalProperties: false
