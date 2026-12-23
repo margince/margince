@@ -11,6 +11,7 @@ import {
   problemStatus,
   throwProblemOr,
 } from "./problem";
+import { problemWithoutBody } from "./problembody";
 
 function thrownFor(problem: unknown, httpStatus: number): unknown {
   try {
@@ -42,7 +43,7 @@ it("keeps a code with no words, so a surface can still act on it", () => {
 it.each([403, 404, 413])(
   "never asks again after a send a proxy refused with an empty %s",
   (status) => {
-    const refused = thrownFor({ type: "about:blank" }, status);
+    const refused = thrownFor(problemWithoutBody(status), status);
 
     expect(sendStillUnknown(0, refused)).toBe(false);
   },
@@ -52,11 +53,19 @@ it("asks again after a send nothing answered", () => {
   expect(sendStillUnknown(9, new TypeError("Failed to fetch"))).toBe(true);
 });
 
-it("stops asking after a send a proxy keeps answering with a page", () => {
-  const answered = thrownFor("<html></html>", 502);
+it("stops asking after five tries of a send answered with an empty 502", () => {
+  const answered = thrownFor(problemWithoutBody(502), 502);
 
-  expect(sendStillUnknown(1, answered)).toBe(true);
+  expect(sendStillUnknown(4, answered)).toBe(true);
   expect(sendStillUnknown(5, answered)).toBe(false);
+});
+
+// The first request may still run behind it, so the draft stays locked.
+it.each([
+  ["page", "<html></html>"],
+  ["own JSON", { message: "Endpoint request timed out" }],
+])("keeps asking after a send a gateway answers with its %s", (_, body) => {
+  expect(sendStillUnknown(9, thrownFor(body, 504))).toBe(true);
 });
 
 it.each(["en", "de", "vi"] as const)(

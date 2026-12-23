@@ -131,6 +131,14 @@ export function statusWithoutBody(status: number): number | undefined {
   return status >= 500 ? status : undefined;
 }
 
+/** Whether a failed answer came with no body: `problemWithoutBody` built it. */
+export function hadNoBody(problem: unknown): boolean {
+  if (problem === null) return true;
+  return (
+    isRecord(problem) && problem.type === "about:blank" && !saysWhy(problem)
+  );
+}
+
 /** The problem body for a failed answer that came with none. */
 export function problemWithoutBody(status: number): Record<string, unknown> {
   return { type: "about:blank", status: statusWithoutBody(status) };
