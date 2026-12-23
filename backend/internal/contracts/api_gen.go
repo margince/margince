@@ -62309,6 +62309,9 @@ type LawfulBasisConfirmationSubjectEntityType string
 type Lead struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
+	// ArrivedAt Derived, not stored: when the lead first wrote in, and never before created_at. A lead that has not written in, or that a colleague wrote to first, reads as its creation. The first-response clock and the time to the first response count from it.
+	ArrivedAt *time.Time `json:"arrived_at,omitempty"`
+
 	// AssessmentReason The current reader’s review of this lead, when available.
 	AssessmentReason *string `json:"assessment_reason,omitempty"`
 
@@ -104853,6 +104856,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "archived_at")
 	}
 
+	if raw, found := object["arrived_at"]; found {
+		err = json.Unmarshal(raw, &a.ArrivedAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'arrived_at': %w", err)
+		}
+		delete(object, "arrived_at")
+	}
+
 	if raw, found := object["assessment_reason"]; found {
 		err = json.Unmarshal(raw, &a.AssessmentReason)
 		if err != nil {
@@ -105476,6 +105487,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["archived_at"], err = json.Marshal(a.ArchivedAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'archived_at': %w", err)
+		}
+	}
+
+	if a.ArrivedAt != nil {
+		object["arrived_at"], err = json.Marshal(a.ArrivedAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'arrived_at': %w", err)
 		}
 	}
 

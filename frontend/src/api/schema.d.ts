@@ -52389,6 +52389,11 @@ export interface components {
             readonly routed_at?: string | null;
             /**
              * Format: date-time
+             * @description Derived, not stored: when the lead first wrote in, and never before created_at. A lead that has not written in, or that a colleague wrote to first, reads as its creation. The first-response clock and the time to the first response count from it.
+             */
+            readonly arrived_at?: string;
+            /**
+             * Format: date-time
              * @description First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.
              */
             readonly first_response_at?: string | null;

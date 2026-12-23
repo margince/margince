@@ -142,13 +142,9 @@ func (w leadSLAEscalation) Apply(ctx context.Context, ev workflow.Event, eff wor
 // hands out goes to the team and the backup, whose Worklists show the lead
 // itself. Every other lead goes to one colleague, with a task.
 func (w leadSLAEscalation) escalate(ctx context.Context, late webformlead.Overdue, breach crmcontracts.PublicEventLeadSlaBreached, task activities.LogActivityInput, owner *ids.UUID) error {
-	named := owner
-	if named == nil && breach.EscalationTarget != nil {
-		named = new(ids.UUID(*breach.EscalationTarget))
-	}
 	var answers *ids.UUID
 	if err := w.db.Tx(ctx, func(tx pgx.Tx) (err error) {
-		answers, err = deliverableSeat(ctx, tx, named)
+		answers, err = deliverableSeat(ctx, tx, owner)
 		return err
 	}); err != nil {
 		return err
@@ -187,13 +183,13 @@ func (w leadSLAEscalation) escalate(ctx context.Context, late webformlead.Overdu
 	return nil
 }
 
-// deliverableSeat is the one colleague who answers for the lead: the named one
-// while active, else the backup, else nobody. The scan asked the same when it
-// ran, and the seat may have changed since.
-func deliverableSeat(ctx context.Context, tx pgx.Tx, named *ids.UUID) (*ids.UUID, error) {
-	if named != nil {
-		if answers, err := contacts.SeatAnswersBreach(ctx, tx, *named); err != nil || answers {
-			return named, err
+// deliverableSeat is the one colleague who answers for the lead: its owner while
+// active, else the backup, else nobody. The scan asked the same when it ran, and
+// the lead may have changed hands since.
+func deliverableSeat(ctx context.Context, tx pgx.Tx, owner *ids.UUID) (*ids.UUID, error) {
+	if owner != nil {
+		if answers, err := contacts.SeatAnswersBreach(ctx, tx, *owner); err != nil || answers {
+			return owner, err
 		}
 	}
 	intake, configured, err := contacts.IntakeSeat(ctx, tx)

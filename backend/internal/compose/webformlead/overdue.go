@@ -42,8 +42,15 @@ type Overdue struct {
 
 func (o Overdue) target() notices.Target { return notices.Target{Type: leadType, ID: o.Lead} }
 
-// Owner is who has the lead now. False means the lead is closed.
+// Owner is who has the lead now. False means the lead is closed. It takes the
+// lock under which a change of owner words the reminders, so one of the two
+// always sees what the other did.
 func (a *Announcer) Owner(ctx context.Context, late Overdue) (owner *ids.UUID, open bool, err error) {
+	if err := a.db.Tx(ctx, func(tx pgx.Tx) error {
+		return storekit.LockWriteIdentity(ctx, tx, notices.KindWebsiteLead, late.Lead.String())
+	}); err != nil {
+		return nil, false, err
+	}
 	owner, err = recordOwner(ctx, a.db, late.target())
 	if recordGone(err) {
 		return nil, false, nil
@@ -118,6 +125,11 @@ func (a *Announcer) remind(ctx context.Context, late Overdue, recipient ids.UUID
 		if err != nil || !fresh {
 			return err
 		}
+		// A target switched on over old leads finds them all at once. Each gets
+		// its line, and nobody gets a mail for each.
+		if old, err := contacts.BreachFoundLate(ctx, tx, ids.From[ids.LeadKind](late.Lead), late.Deadline); err != nil || old {
+			return err
+		}
 		return a.mail(ctx, tx, notice, line.Recipient, notices.ClassLeadSLA)
 	})
 	return err == nil, err
@@ -125,7 +137,7 @@ func (a *Announcer) remind(ctx context.Context, late Overdue, recipient ids.UUID
 
 // settleReminders words each reminder of a lead for the owner it has now.
 // Everybody else reads who that is. With no owner the team's offer stands again,
-// so the reminders are taken back.
+// so the reminders are taken back. An answered lead leaves them read.
 func (a *Announcer) settleReminders(ctx context.Context, target notices.Target, owner *ids.UUID) (int64, error) {
 	if target.Type != leadType {
 		return 0, nil
@@ -137,30 +149,22 @@ func (a *Announcer) settleReminders(ctx context.Context, target notices.Target, 
 		if err != nil || len(lines) == 0 {
 			return err
 		}
-		if owner == nil {
-			for _, line := range lines {
-				taken, err := store.RetractCopy(ctx, tx, line.ID)
-				if err != nil {
-					return err
-				}
-				changed += taken
-			}
-			return nil
+		given, err := a.lastHandOver(ctx, target, owner)
+		if err != nil {
+			return err
 		}
 		lead, err := contacts.NewStore(a.db).GetLead(ctx, ids.From[ids.LeadKind](target.ID), storekit.LiveOnly)
 		if err != nil {
 			return err
 		}
-		holder, err := a.named(ctx, tx, *owner)
-		if err != nil {
-			return err
+		if lead.FirstResponseAt != nil {
+			read, err := store.ReadLeadReminders(ctx, tx, target)
+			if changed += read; err != nil {
+				return err
+			}
 		}
 		for _, line := range lines {
-			settle := a.settleOthers
-			if line.Recipient == *owner {
-				settle = a.settleOwners
-			}
-			settled, err := settle(ctx, tx, line, target, lead, holder)
+			settled, err := a.settleReminder(ctx, tx, line, target, owner, given)
 			if err != nil {
 				return err
 			}
@@ -173,20 +177,44 @@ func (a *Announcer) settleReminders(ctx context.Context, target notices.Target, 
 	return changed, err
 }
 
-// settleOthers says on a colleague's reminder that holder has the lead now.
-func (a *Announcer) settleOthers(ctx context.Context, tx pgx.Tx, line notices.WebsiteLeadLine, target notices.Target, lead crmcontracts.Lead, holder string) (bool, error) {
-	headline := systemtext.Sentence(notices.WebsiteLeadTakenWords, label(holder), label(nameWithCompany(lead)))
+// settleReminder is settleReminders for one line.
+func (a *Announcer) settleReminder(ctx context.Context, tx pgx.Tx, line notices.WebsiteLeadLine, target notices.Target, owner *ids.UUID, given handOver) (bool, error) {
+	store := notices.NewStore(a.db)
+	switch {
+	case owner == nil && given.at.After(line.Told), owner != nil && line.Recipient != *owner && line.Named == "":
+		taken, err := store.RetractCopy(ctx, tx, line.ID)
+		return taken > 0, err
+	case owner == nil:
+		return false, nil
+	case line.Recipient == *owner:
+		return a.settleOwners(ctx, tx, line, target, given)
+	}
+	holder, err := a.named(ctx, tx, *owner)
+	if err != nil {
+		return false, err
+	}
+	// The line names the lead as it did before, because its reader may have lost
+	// sight of the lead since.
+	headline := systemtext.Sentence(notices.WebsiteLeadTakenWords, label(holder), label(line.Named))
 	words, err := reminder(ctx, tx, target, ids.From[ids.UserKind](line.Recipient), line.Key, headline, nil)
 	if err != nil {
 		return false, err
 	}
-	return notices.NewStore(a.db).SettleTx(ctx, tx, words)
+	return store.SettleTx(ctx, tx, words)
 }
 
-// settleOwners leaves the owner's own reminder saying only what is still true.
-func (a *Announcer) settleOwners(ctx context.Context, tx pgx.Tx, line notices.WebsiteLeadLine, target notices.Target, lead crmcontracts.Lead, _ string) (bool, error) {
+// settleOwners leaves the owner's own reminder saying only what is still true to
+// them. An owner who took the lead after it has answered it.
+func (a *Announcer) settleOwners(ctx context.Context, tx pgx.Tx, line notices.WebsiteLeadLine, target notices.Target, given handOver) (bool, error) {
 	seat, live, err := a.seat(ctx, line.Recipient)
 	if err != nil || !live {
+		return false, err
+	}
+	lead, err := contacts.NewStore(a.db).GetLead(seat, ids.From[ids.LeadKind](target.ID), storekit.LiveOnly)
+	if hiddenFromSeat(err) {
+		return false, nil
+	}
+	if err != nil {
 		return false, err
 	}
 	var body *systemtext.Component
@@ -198,9 +226,10 @@ func (a *Announcer) settleOwners(ctx context.Context, tx pgx.Tx, line notices.We
 		return false, err
 	}
 	store := notices.NewStore(a.db)
-	answered, err := store.AnswerTx(ctx, tx, words)
-	if err != nil || answered {
-		return answered, err
+	if given.by == line.Recipient && given.at.After(line.Told) {
+		if answered, err := store.AnswerTx(ctx, tx, words); err != nil || answered {
+			return answered, err
+		}
 	}
 	return false, store.RewordLiveTx(ctx, tx, words)
 }
@@ -229,11 +258,6 @@ func waitingHeadline(lead crmcontracts.Lead) *systemtext.Component {
 		}
 	}
 	return systemtext.Sentence("notice.NoticeSLASubject")
-}
-
-// nameWithCompany names a lead as its website lines do.
-func nameWithCompany(lead crmcontracts.Lead) string {
-	return visitor(&crmcontracts.WebFormSubmission{FullName: lead.FullName, Company: lead.CompanyName, Email: leadEmail(lead)})
 }
 
 func leadEmail(lead crmcontracts.Lead) string {
@@ -267,7 +291,11 @@ func OverdueMail(ctx context.Context, db *database.DB, attempt notices.EmailAtte
 		return body, false, ""
 	}
 	body.Paragraph(mailcopy.Snippet(attempt.Notice.InLanguage(textlang.Lang(words.Language)).Body, noticeMessageCharacters))
-	arrived := words.Moment(local(lead.CreatedAt))
+	came := lead.CreatedAt
+	if lead.ArrivedAt != nil {
+		came = *lead.ArrivedAt
+	}
+	arrived := words.Moment(local(came))
 	writeFacts(&body, []labelledValue{
 		{words.WebsiteLeadName, lead.FullName},
 		{words.WebsiteLeadCompany, lead.CompanyName},

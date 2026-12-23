@@ -23,12 +23,24 @@ func (h Hours) StartedBy(now time.Time, d time.Duration) (time.Time, error) {
 	return h.walk(now, d, -1)
 }
 
+// tick is the finest step a stored start has.
+const tick = time.Microsecond
+
+// working says at lies in a working day, its end included and its start not.
+func (h Hours) working(at time.Time) bool {
+	at = at.Add(-time.Nanosecond).In(h.Location())
+	return h.WorksOn(at) && !at.Before(dayStart(at, h.StartMinute)) && at.Before(dayStart(at, h.EndMinute))
+}
+
 // walk uses up d working day by working day, forwards or backwards from at.
 func (h Hours) walk(at time.Time, d time.Duration, step int) (time.Time, error) {
 	if !h.Valid() || d < 0 {
 		return time.Time{}, ErrNoWorkingDay
 	}
 	day := at.In(h.Location())
+	// Outside working time, a span that ended with the last working day is over,
+	// so the start that ends it there counts too.
+	over := step < 0 && !h.working(at)
 	for range h.daysFor(d) {
 		if h.WorksOn(day) {
 			from, to := dayStart(day, h.StartMinute), dayStart(day, h.EndMinute)
@@ -42,7 +54,9 @@ func (h Hours) walk(at time.Time, d time.Duration, step int) (time.Time, error) 
 			switch {
 			case step > 0 && left > 0 && d <= left:
 				return from.Add(d).In(h.Location()), nil
-			case step < 0 && d < left:
+			case over && left > 0 && d <= left:
+				return to.Add(tick - d).In(h.Location()), nil
+			case step < 0 && !over && d < left:
 				return to.Add(-d).In(h.Location()), nil
 			}
 			d -= max(left, 0)

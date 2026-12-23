@@ -202,6 +202,21 @@ func SeatAnswersBreach(ctx context.Context, tx pgx.Tx, seat ids.UUID) (bool, err
 	return err == nil, err
 }
 
+// lateDiscovery is how long past its deadline a lead may be when the scan finds
+// it and its reminder is still news.
+const lateDiscovery = 24 * time.Hour
+
+// BreachFoundLate says the scan found a lead long after its deadline, as when a
+// target is switched on over old leads.
+func BreachFoundLate(ctx context.Context, tx pgx.Tx, lead ids.LeadID, deadline time.Time) (bool, error) {
+	var late bool
+	err := tx.QueryRow(ctx, `SELECT COALESCE(sla_breached_at > $2, false) FROM lead WHERE id = $1`, lead, deadline.Add(lateDiscovery)).Scan(&late)
+	if err != nil {
+		return false, fmt.Errorf("read when a lead was found late: %w", err)
+	}
+	return late, nil
+}
+
 func (b SLABreach) ownerAnswers(ctx context.Context, tx pgx.Tx) (bool, error) {
 	if b.OwnerID == nil {
 		return false, nil

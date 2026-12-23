@@ -119,3 +119,63 @@ func TestTheClockStartsWhenTheLeadWritesIn(t *testing.T) {
 	e.seedLeadTouch(t, lead, "email", "inbound", "human:x", "manual", wrote)
 	e.requireLeadStands(t, lead, wrote.Add(time.Hour), crmcontracts.LeadSlaStateLeadSlaStateWithinTarget, wrote.Add(DefaultFirstResponseTarget))
 }
+
+// We wrote first and they answered weeks later. Nothing was owed before that, so
+// the reply time counts from the record.
+func TestALeadWeWroteToFirstArrivedWithItsRecord(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	made := clocktest.Now(t).UTC().Truncate(time.Second).AddDate(0, -1, 0)
+	lead := e.seedLeadCreatedAt(t, "outreach@example.test", made)
+	e.mustExec(t, `UPDATE activity SET occurred_at = $2 WHERE id IN (SELECT activity_id FROM activity_link WHERE lead_id = $1)`, lead, made.AddDate(0, 0, 21))
+	if set, err := e.store.RecordLeadFirstResponse(e.ctx, lead, made.Add(5*time.Hour)); err != nil || !set {
+		t.Fatalf("record our mail: %v (%v)", set, err)
+	}
+	row, err := e.store.GetLead(e.ctx, lead, storekit.LiveOnly)
+	if err != nil || row.ArrivedAt == nil || !row.ArrivedAt.Equal(made) {
+		t.Fatalf("the lead arrived at %v (%v), want %s", row.ArrivedAt, err, made)
+	}
+}
+
+// The owner has left, so their hours judge nobody's reply any more.
+func TestBusinessHoursLeaveOutAColleagueWhoHasLeft(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	e.countBusinessHours(t)
+	backup := e.seedColleague(t, "backup@example.test")
+	e.nameIntakeSeat(t, backup)
+	e.worksFrom(t, e.user, "Asia/Ho_Chi_Minh", 6, 22)
+	e.worksFrom(t, backup, "Europe/Berlin", 8, 16)
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lead := e.seedLeadCreatedAt(t, "left-behind@example.test", time.Date(2026, 1, 9, 6, 0, 0, 0, berlin))
+	e.mustExec(t, `UPDATE app_user SET status = 'suspended' WHERE id = $1`, e.user)
+	due := time.Date(2026, 1, 9, 12, 0, 0, 0, berlin)
+	e.requireLeadStands(t, lead, due.Add(-time.Minute), crmcontracts.LeadSlaStateLeadSlaStateAtRisk, due)
+	e.requireLeadStands(t, lead, due.Add(time.Minute), crmcontracts.LeadSlaStateLeadSlaStateBreached, due)
+}
+
+// Both leads are late and only one was reminded of. Its reminders move to the
+// survivor, which therefore reminds nobody again.
+func TestAMergedLeadIsNotRemindedOfTwice(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	e.enableFirstResponseSLA(t)
+	now := clocktest.Now(t).UTC().Truncate(time.Second)
+	reminded := e.seedLeadCreatedAt(t, "reminded@example.test", now.AddDate(0, 0, -2))
+	if late, err := e.store.ScanLeadSLA(e.ctx, now.AddDate(0, 0, -1)); err != nil || len(late) != 1 {
+		t.Fatalf("%d leads late (%v), want one", len(late), err)
+	}
+	survivor := e.seedLeadCreatedAt(t, "survivor@example.test", now.Add(-time.Hour))
+	if _, err := e.store.MergeLead(e.ctx, reminded, survivor); err != nil {
+		t.Fatal(err)
+	}
+	if late, err := e.store.ScanLeadSLA(e.ctx, now.AddDate(0, 0, 1)); err != nil || len(late) != 0 {
+		t.Fatalf("the survivor reminds %d more times (%v)", len(late), err)
+	}
+	if e.breachStampOf(t, survivor) == nil {
+		t.Error("the survivor does not read as late")
+	}
+}

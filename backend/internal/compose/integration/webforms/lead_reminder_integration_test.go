@@ -19,6 +19,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/notices"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -74,10 +75,18 @@ func (f reminderFixture) arrivedAt(t *testing.T, email string, when time.Time) s
 // how many leads it found late.
 func (f reminderFixture) scan(t *testing.T, now time.Time) int {
 	t.Helper()
+	return f.scanBefore(t, now, func() {})
+}
+
+// scanBefore is scan with something that happens between the check and the
+// delivery.
+func (f reminderFixture) scanBefore(t *testing.T, now time.Time, meanwhile func()) int {
+	t.Helper()
 	late, err := contacts.NewStore(f.admin.DB()).ScanLeadSLA(principal.SystemActing(t.Context(), "system:test-scan"), now)
 	if err != nil {
 		t.Fatal(err)
 	}
+	meanwhile()
 	for _, lead := range late {
 		event := f.event(t, "lead.sla_breached", lead.LeadID.String())
 		f.handle(t, event)
@@ -112,6 +121,30 @@ func reminderOf(t *testing.T, seat *apptest.AppEnv) crmcontracts.NotificationIte
 		t.Fatalf("%d reminders in the bell, want one: %+v", len(lines), lines)
 	}
 	return lines[0]
+}
+
+// called logs a call to the lead's visitor, their first reply.
+func (f reminderFixture) called(t *testing.T, lead string, when time.Time) {
+	t.Helper()
+	if status := f.admin.Call(t, "POST", "/v1/activities", integration.AnyMap{
+		"kind": "call", "subject": "Called Vera", "direction": "outbound", "occurred_at": when, "source": "manual",
+		"links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead}},
+	}, map[string]string{"Idempotency-Key": ids.NewV7().String()}, nil); status != http.StatusCreated {
+		t.Fatalf("log the call: %d", status)
+	}
+}
+
+// answer stamps the first reply as the subscriber of a logged call does.
+func (f reminderFixture) answer(t *testing.T, lead string) {
+	t.Helper()
+	id, err := ids.Parse(lead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if set, err := contacts.NewStore(f.admin.DB()).RecordLeadFirstResponse(principal.SystemActing(t.Context(), "system:test-reply"),
+		ids.From[ids.LeadKind](id), clocktest.Now(t)); err != nil || !set {
+		t.Fatalf("stamp the first reply: %v (%v)", set, err)
+	}
 }
 
 func (f reminderFixture) tasksOn(t *testing.T, lead string) int {
@@ -190,7 +223,49 @@ func TestALeadSomebodyHasRemindsOnlyThem(t *testing.T) {
 	if late := f.scan(t, arrived.AddDate(0, 0, 4)); late != 1 {
 		t.Fatalf("%d leads late, want one", late)
 	}
-	f.wantReminders(t, "Rita unread: Vera Visitor is waiting for a first reply | The first reply was due on 2026-01-12.")
+	reminded := "Vera Visitor is waiting for a first reply | The first reply was due on 2026-01-12."
+	f.wantReminders(t, "Rita unread: "+reminded)
+	if tasks := f.tasksOn(t, lead); tasks != 1 {
+		t.Errorf("%d tasks for the owner, want one", tasks)
+	}
+	// The event of the hand-over arrives after the reminder. Mia gave Rita the
+	// lead, so Rita has answered nothing.
+	f.deliver(t, "lead.updated", lead)
+	f.wantReminders(t, "Rita unread: "+reminded)
+
+	f.answer(t, lead)
+	f.deliver(t, "lead.updated", lead)
+	f.wantReminders(t, "Rita read: "+reminded)
+}
+
+// The lead goes back to nobody between the check and the reminder. The former
+// owner is nobody's backup, and the event of the hand-back takes nothing away.
+func TestALeadGivenBackBeforeItsReminderRemindsTheTeam(t *testing.T) {
+	t.Parallel()
+	f := setupReminder(t)
+	arrived := fridayAfternoon(t)
+	lead := f.arrivedAt(t, "returned@visitor.example", arrived)
+	give := func(owner string) {
+		_, version, _ := f.lead(t, "returned@visitor.example")
+		if status := assign(t, f.admin, lead, version, owner); status != http.StatusOK {
+			t.Fatalf("give the lead to %q: %d", owner, status)
+		}
+	}
+	give(f.ritaID)
+	mailed := f.mails(t)
+	if late := f.scanBefore(t, arrived.AddDate(0, 0, 4), func() { give(nobody) }); late != 1 {
+		t.Fatalf("%d leads late, want one", late)
+	}
+	want := []string{
+		"Mia unread: Vera Visitor is waiting for a first reply | The first reply was due on 2026-01-12. Nobody has this lead yet.",
+		"Tom unread: Vera Visitor is waiting for a first reply | The first reply was due on 2026-01-12. Nobody has this lead yet, and you are the backup.",
+	}
+	f.wantReminders(t, want...)
+	f.deliver(t, "lead.updated", lead)
+	f.wantReminders(t, want...)
+	if got := f.mails(t) - mailed; got != 0 {
+		t.Errorf("%d mails about a lead found long after its deadline", got)
+	}
 }
 
 // A backup who takes the lead has nobody to hand it to, and one given back is
@@ -240,12 +315,7 @@ func TestAnAnsweredLeadRemindsNobody(t *testing.T) {
 	f := setupReminder(t)
 	arrived := fridayAfternoon(t)
 	lead := f.arrivedAt(t, "answered@visitor.example", arrived)
-	if status := f.admin.Call(t, "POST", "/v1/activities", integration.AnyMap{
-		"kind": "call", "subject": "Called Vera", "direction": "outbound", "occurred_at": arrived.Add(20 * time.Minute), "source": "manual",
-		"links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead}},
-	}, map[string]string{"Idempotency-Key": ids.NewV7().String()}, nil); status != http.StatusCreated {
-		t.Fatalf("log the call: %d", status)
-	}
+	f.called(t, lead, arrived.Add(20*time.Minute))
 	if late := f.scan(t, arrived.AddDate(0, 0, 4)); late != 0 {
 		t.Fatalf("an answered lead reminded %d times", late)
 	}

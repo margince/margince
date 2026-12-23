@@ -336,6 +336,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	if !hasInbound {
 		policy.enabled = false
 	}
+	l.ArrivedAt = &clock.arrived
 	l.SlaDeadlineAt, l.SlaState = leadSLAFields(now, policy, clock, l.FirstResponseAt, l.ArchivedAt)
 	l.Author = sourceAuthorOf(authorID, authorSeatName, authorName, l.SourceSystem)
 	l.ImportedFrom = provenance.ImportedFrom(l.SourceSystem)

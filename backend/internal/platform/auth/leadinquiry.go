@@ -5,6 +5,7 @@ package auth
 
 import (
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -42,9 +43,11 @@ func inquirySQL(alias string) string {
 }
 
 // LeadArrivedAtSQL is when a lead first wrote in, and never before its record
-// was made. A lead that has not written in reads as its creation.
+// was made. A lead that has not written in reads as its creation, and so does
+// one we wrote to before it did.
 func LeadArrivedAtSQL(alias string) string {
-	return "GREATEST(" + alias + ".created_at, (SELECT min(request.occurred_at)" + liveMessages(alias, inquirySQL(alias)+" AND "+ActivityAvailableClause("request")) + "))"
+	return "GREATEST(" + alias + ".created_at, (SELECT min(request.occurred_at)" + liveMessages(alias, inquirySQL(alias)+" AND "+ActivityAvailableClause("request")) +
+		" AND (" + alias + ".first_response_at IS NULL OR " + occurredday.BegunSQL("request", alias+".first_response_at") + ")))"
 }
 
 // UnplannedWebsiteInquiryClause keeps a completed submission closed while

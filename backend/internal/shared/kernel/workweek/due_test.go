@@ -51,22 +51,47 @@ func TestDueAtCountsOnlyWorkingTime(t *testing.T) {
 // every lead, whatever the hour.
 func TestStartedByAgreesWithDueAt(t *testing.T) {
 	t.Parallel()
-	hours := DefaultHours(at(t, "Europe/Berlin", "2027-03-26 00:00").Location())
-	first := at(t, "Europe/Berlin", "2027-03-25 00:07")
-	for hour := range 24 * 9 {
-		now := first.Add(time.Duration(hour)*time.Hour + 3*time.Minute)
-		cutoff, err := hours.StartedBy(now, 4*time.Hour)
-		if err != nil {
-			t.Fatal(err)
+	berlin := at(t, "Europe/Berlin", "2027-03-26 00:00").Location()
+	late := Hours{StartMinute: 16 * 60, EndMinute: 24 * 60, Days: []int{1, 2, 3, 4, 5}, Loc: berlin}
+	always := Hours{StartMinute: 0, EndMinute: 24 * 60, Days: []int{1, 2, 3, 4, 5, 6, 7}, Loc: berlin}
+	for name, hours := range map[string]Hours{"a day": DefaultHours(berlin), "until midnight": late, "around the clock": always} {
+		for _, wait := range []time.Duration{4 * time.Hour, 6 * time.Hour, 8 * time.Hour, 24 * time.Hour} {
+			t.Run(name+" "+wait.String(), func(t *testing.T) {
+				t.Parallel()
+				agreesOnEveryHour(t, hours, wait)
+			})
 		}
-		for began := range 24 * 9 {
-			start := first.Add(time.Duration(began) * time.Hour)
-			due, err := hours.DueAt(start, 4*time.Hour)
+	}
+}
+
+// agreesOnEveryHour asks both walks on the hour, where days begin and end, and
+// beside it.
+func agreesOnEveryHour(t *testing.T, hours Hours, wait time.Duration) {
+	t.Helper()
+	first := at(t, "Europe/Berlin", "2027-03-25 00:00")
+	asked := []time.Duration{0, time.Microsecond, 7 * time.Minute, time.Hour - time.Microsecond}
+	due := map[time.Time]time.Time{}
+	for began := range 24 * 9 {
+		for _, off := range asked {
+			start := first.Add(time.Duration(began)*time.Hour + off)
+			ends, err := hours.DueAt(start, wait)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if due.Before(now) != start.Before(cutoff) {
-				t.Fatalf("started %v, now %v: due %v but the cutoff is %v", start, now, due, cutoff)
+			due[start] = ends
+		}
+	}
+	for hour := range 24 * 9 {
+		for _, off := range asked {
+			now := first.Add(time.Duration(hour)*time.Hour + off)
+			cutoff, err := hours.StartedBy(now, wait)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for start, ends := range due {
+				if ends.Before(now) != start.Before(cutoff) {
+					t.Fatalf("started %v, now %v: due %v but the cutoff is %v", start, now, ends, cutoff)
+				}
 			}
 		}
 	}

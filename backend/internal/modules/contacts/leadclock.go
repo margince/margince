@@ -134,8 +134,9 @@ func loadLeadSLAPolicy(ctx context.Context, tx pgx.Tx, cfg *config.Config) (lead
 	return policy, err
 }
 
-// loadLeadWorkingHours reads the hours of every colleague, so one lead list
-// needs one read. A lead with nobody behind it goes by the backup's hours.
+// loadLeadWorkingHours reads the hours of every colleague who can be handed a
+// lead, so one lead list needs one read. A lead with nobody behind it, or only
+// colleagues who have left, goes by the backup's hours.
 func loadLeadWorkingHours(ctx context.Context, tx pgx.Tx, backup string) (*leadWorkingHours, error) {
 	var installation string
 	if err := tx.QueryRow(ctx, "SELECT "+occurredday.InstallationZoneSQL).Scan(&installation); err != nil {
@@ -148,7 +149,7 @@ func loadLeadWorkingHours(ctx context.Context, tx pgx.Tx, backup string) (*leadW
 	out := &leadWorkingHours{of: map[ids.UUID]workweek.Hours{}, standard: workweek.DefaultHours(fallback)}
 	rows, err := tx.Query(ctx, `
 		SELECT id, COALESCE(timezone, ''), COALESCE(work_start_minute, 0)::int, COALESCE(work_end_minute, 0)::int, COALESCE(work_days, '{}')::int[]
-		  FROM app_user WHERE NOT is_agent`)
+		  FROM app_user u WHERE `+auth.AssigneeEligibleSQL("u"))
 	if err != nil {
 		return nil, fmt.Errorf("load working hours for the lead clock: %w", err)
 	}

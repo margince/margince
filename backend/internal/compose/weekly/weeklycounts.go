@@ -140,9 +140,10 @@ const leadArrivedInWeekSQL = `COALESCE(l.routed_at, l.created_at) >= $%[1]d
 
 // Both the weekly counts and the funnel scorecard use the arrival cohort and
 // the same closing instant. A missing breach stamp does not prove an SLA target.
+// A lead already late when its owner got it is not that owner's breach.
 const (
 	responseRecordedInWeekSQL = `l.first_response_at < $%[2]d AND ` + NonImportedLeadSQL
-	breachRecordedInWeekSQL   = `l.sla_breached_at < $%[2]d AND ` + NonImportedLeadSQL
+	breachRecordedInWeekSQL   = `l.sla_breached_at < $%[2]d AND l.sla_breached_at >= COALESCE(l.routed_at, l.created_at) AND ` + NonImportedLeadSQL
 )
 
 // countWeekLeads counts how the week's inbound leads were answered.

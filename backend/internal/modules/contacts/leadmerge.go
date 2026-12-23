@@ -5,6 +5,7 @@ package contacts
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"time"
@@ -105,6 +106,9 @@ func (s *Store) mergeLeadTx(ctx context.Context, tx pgx.Tx, sourceID, targetID i
 	}
 	p := buildLeadSurvivorshipPatch(tgt, src)
 	if err := carryWorkedFromContact(ctx, tx, p, sourceID, targetID); err != nil {
+		return crmcontracts.Lead{}, err
+	}
+	if err := carryBreachMark(ctx, tx, p, sourceID, targetID); err != nil {
 		return crmcontracts.Lead{}, err
 	}
 	if err := carryLeadCompanyLink(ctx, tx, p, tgt, src, company); err != nil {
@@ -296,6 +300,24 @@ func carryWorkedFromContact(ctx context.Context, tx pgx.Tx, p *storekit.Patch, s
 		return err
 	}
 	p.Set("from_contact_id", nil, source.UUID)
+	return nil
+}
+
+// carryBreachMark keeps the mark that a merged-away lead was reminded of, since
+// its messages and reminders move along and one lead is reminded of once.
+func carryBreachMark(ctx context.Context, tx pgx.Tx, p *storekit.Patch, sourceID, targetID ids.LeadID) error {
+	var marked time.Time
+	err := tx.QueryRow(ctx, `
+		SELECT GREATEST(source.sla_breached_at, target.created_at) FROM lead source, lead target
+		 WHERE source.id = $1 AND target.id = $2 AND source.sla_breached_at IS NOT NULL AND target.sla_breached_at IS NULL`,
+		sourceID, targetID).Scan(&marked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read the merged-away lead's breach mark: %w", err)
+	}
+	p.Set(slaBreachedColumn, nil, marked)
 	return nil
 }
 
