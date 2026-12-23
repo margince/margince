@@ -170,7 +170,10 @@ export function useSelectAll<Row>({
       shown: selection !== undefined && onPage.length > 0,
       checked: pageOn,
       mixed: !pageOn && onPage.some(isSelected),
-      toggle: () => selection?.onChange(onPage, !pageOn),
+      toggle: () => {
+        if (pageOn) setWalkFrom(null);
+        selection?.onChange(onPage, !pageOn);
+      },
     },
     complete,
     atLimit,
@@ -189,10 +192,11 @@ export function useSelectAll<Row>({
       askedAt.current = -1;
       setWalkFrom(rows.length);
     },
-    /** Ends the walk too, so a page that lands later ticks nothing. */
+    /** Ends the walk too, so a page that lands later ticks nothing. A page
+     * read at an offset is in view without being in `rows`. */
     clear: () => {
       setWalkFrom(null);
-      selection?.onChange(held, false);
+      selection?.onChange([...held, ...onPage], false);
     },
     limit,
   };

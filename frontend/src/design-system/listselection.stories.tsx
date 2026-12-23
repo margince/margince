@@ -2,8 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
-import { type SelectAll, SelectAllControls } from "./listselection";
+import { en as englishCopy } from "../i18n/en";
+import {
+  type SelectAll,
+  SelectAllControls,
+  useRowSelection,
+} from "./listselection";
+import { ListTable } from "./listtable";
 import { PickVerb, SelectionBar, SelectionCount } from "./selectionbar";
 
 // A list's bulk bar: the count, the owner verb, and at its end Select all and
@@ -14,12 +21,16 @@ const meta: Meta<typeof SelectAllControls> = {
   component: SelectAllControls,
   parameters: { layout: "padded" },
   decorators: [
-    (Story) => (
+    (Story, { parameters }) => (
       <LocaleProvider initial="en">
-        <SelectionBar>
-          <SelectionCount count={1} />
+        {parameters.ownBar ? (
           <Story />
-        </SelectionBar>
+        ) : (
+          <SelectionBar>
+            <SelectionCount count={1} />
+            <Story />
+          </SelectionBar>
+        )}
       </LocaleProvider>
     ),
   ],
@@ -90,3 +101,59 @@ export const OwnerNotPicked: Story = { render: () => <OwnerVerb owner="" /> };
 
 // An owner picked: the verb is the bar's one fill.
 export const OwnerPicked: Story = { render: () => <OwnerVerb owner="u-1" /> };
+
+const PEOPLE = ["Lena Fischer", "Mia Berg", "Omar Haddad"].map((name) => ({
+  id: name,
+  name,
+}));
+type Person = (typeof PEOPLE)[number];
+
+function PeopleTable() {
+  const picked = useRowSelection({ rows: PEOPLE, keyOf: (row) => row.id });
+  return (
+    <ListTable<Person>
+      rows={PEOPLE}
+      columns={[
+        { key: "name", header: "Name", cell: (row) => row.name, fixed: true },
+      ]}
+      rowKey={(row) => row.id}
+      unit="contacts"
+      selection={{
+        selected: picked.selected,
+        onChange: picked.onChange,
+        label: (row) => `Select ${row.name}`,
+        bar: <SelectionCount count={picked.selected.size} />,
+      }}
+    />
+  );
+}
+
+// Every row ticked by keyboard: Select all has left, and the bar it stood in
+// takes the focus with the house ring.
+export const AllSelectedByKeyboard: Story = {
+  args: { all: resting },
+  parameters: { ownBar: true },
+  render: () => <PeopleTable />,
+  play: async ({ canvasElement }) => {
+    // browser: keys, Enter on Select all leaves the ring on the bar
+    const canvas = within(canvasElement);
+    canvas.getByRole("checkbox", { name: "Select Lena Fischer" }).focus();
+    await userEvent.keyboard(" ");
+    const all = await canvas.findByRole("button", {
+      name: englishCopy["bulk.selectAll"],
+    });
+    all.focus();
+    await userEvent.keyboard("{Enter}");
+    const count = await canvas.findByText(
+      englishCopy["bulk.selected_other"].replace("{count}", "3"),
+    );
+    const bar = count.closest(".lt-bulkbar");
+    await expect(bar).toHaveFocus();
+    await expect(bar).toHaveStyle({ outlineStyle: "solid" });
+  },
+};
+
+export const AllSelectedByKeyboardDark: Story = {
+  ...AllSelectedByKeyboard,
+  globals: { theme: "dark" },
+};

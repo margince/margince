@@ -482,6 +482,22 @@ const ownerPick = (value: string) => ({
   onChange: () => undefined,
 });
 
+it("ends a Select all still reading pages when the page box is unticked", async () => {
+  const user = userEvent.setup();
+  const inFlight: (() => void)[] = [];
+  render(<PagedList total={6} perRead={2} inFlight={inFlight} />);
+  const pageBox = screen.getByRole("checkbox", { name: selectPage });
+  await user.click(pageBox);
+  await user.click(screen.getByRole("button", { name: selectAll }));
+  await waitFor(() => expect(inFlight).toHaveLength(1));
+
+  await user.click(pageBox);
+  act(() => inFlight[0]?.());
+  await screen.findByRole("checkbox", { name: "Select Row 04" });
+  expect(inFlight).toHaveLength(1);
+  expect(screen.queryAllByRole("checkbox", { checked: true })).toEqual([]);
+});
+
 describe("a verb its picker arms", () => {
   it("is outlined and refused until a value is picked", () => {
     render(
