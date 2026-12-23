@@ -170,6 +170,7 @@ export function MomentPanel({
       <MomentPicker
         now={now}
         zone={zone}
+        waiting={pending || waiting}
         onPick={(local) => onChoose(scheduleFields(local, undefined, zone))}
       >
         <div className="momentpicker-custom">

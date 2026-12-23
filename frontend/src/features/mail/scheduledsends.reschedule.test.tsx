@@ -9,14 +9,21 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
+  mountMoving,
   mountQueue,
   mountRefusing,
   picker,
   readerZone,
   WAITING,
+  waiting,
 } from "../../testing/scheduledsends.testkit";
+import { useMomentChoice } from "./scheduledmoment";
 import type { ScheduledSend } from "./scheduledqueue";
-import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
+import {
+  MomentPanel,
+  type Move,
+  RescheduleMenu,
+} from "./scheduledsends.reschedule";
 
 // Only the clock's date is faked: the fixtures sit on 1 September, and "today",
 // "tomorrow" and the presets are read against now. Timers stay real so the
@@ -210,6 +217,66 @@ it("marks the moving message's Reschedule as saving and holds every other one, t
   );
   expect(reschedule(WAITING.subject)).not.toHaveAttribute("aria-disabled");
   expect(bulk).not.toHaveAttribute("aria-disabled");
+});
+
+it("refuses the presets of an open picker while the Undo of another message runs", async () => {
+  const user = userEvent.setup();
+  const { answers, calls } = mountMoving([waiting(1), waiting(2)]);
+  const writes = () => calls.filter((call) => call.method === "PATCH");
+  await moveTomorrow(user, "Quote 1");
+  await waitFor(() => expect(answers).toHaveLength(1));
+  act(() => answers[0]?.());
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  await waitFor(() =>
+    expect(reschedule("Quote 2")).not.toHaveAttribute("aria-disabled"),
+  );
+  await user.click(reschedule("Quote 2"));
+  const preset = picker("Quote 2").getByRole("button", {
+    name: new RegExp(en["compose.scheduleTomorrow"]),
+  });
+  act(() => undo.focus());
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(answers).toHaveLength(2));
+
+  await user.click(preset);
+  expect(writes()).toHaveLength(2);
+  expectWaiting(preset);
+  expect(preset).toHaveFocus();
+
+  act(() => answers[1]?.());
+  await waitFor(() => expect(preset).not.toHaveAttribute("aria-disabled"));
+  await user.click(preset);
+  await waitFor(() => expect(writes()).toHaveLength(3));
+  expect(writes()[2]?.path).toContain(waiting(2).id);
+}, 40_000);
+
+it("refuses the presets of a panel whose own save is running", async () => {
+  const user = userEvent.setup();
+  const onChoose = vi.fn();
+  function SavingPanel() {
+    const now = new Date();
+    return (
+      <MomentPanel
+        now={now}
+        zone={readerZone}
+        choice={useMomentChoice(readerZone, now)}
+        pending
+        waiting={false}
+        onChoose={onChoose}
+      />
+    );
+  }
+  render(
+    <LocaleProvider initial="en">
+      <SavingPanel />
+    </LocaleProvider>,
+  );
+  const preset = screen.getByRole("button", {
+    name: new RegExp(en["compose.scheduleTomorrow"]),
+  });
+  await user.click(preset);
+  expect(onChoose).not.toHaveBeenCalled();
+  expectWaiting(preset);
 });
 
 it("offers no Undo for a held message, since the move released it", async () => {
