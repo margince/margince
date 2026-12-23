@@ -61,7 +61,11 @@ export type PreviewFile = Readonly<{
   mediaType: string;
 }>;
 
-type FilePreview = Readonly<{ open: (file: PreviewFile) => void }>;
+type FilePreview = Readonly<{
+  open: (file: PreviewFile) => void;
+  /** Puts away whatever is open, for the sign-in boundary when a session ends. */
+  close: () => void;
+}>;
 
 const FilePreviewContext = createContext<FilePreview | null>(null);
 
@@ -92,7 +96,7 @@ export function FilePreviewProvider({
   const [file, setFile] = useState<PreviewFile | null>(null);
   const open = useCallback((opened: PreviewFile) => setFile(opened), []);
   const close = useCallback(() => setFile(null), []);
-  const controls = useMemo<FilePreview>(() => ({ open }), [open]);
+  const controls = useMemo<FilePreview>(() => ({ open, close }), [open, close]);
   return (
     <FilePreviewContext.Provider value={controls}>
       {children}
