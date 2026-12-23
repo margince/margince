@@ -11,8 +11,8 @@ import (
 )
 
 // storeReceiver matches the store and service receivers by suffix. A module
-// whose store is called MirrorStore or RunStore is a store too, and a match on
-// the bare names would leave it outside this gate unseen.
+// whose store is called MirrorStore or RunStore has a store too. A match on the
+// bare names would leave it outside this gate unseen.
 func storeReceiver(name string) bool {
 	return strings.HasSuffix(name, "Store") || strings.HasSuffix(name, "Service")
 }
