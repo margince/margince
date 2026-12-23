@@ -6,6 +6,7 @@
 package capture
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -166,8 +167,8 @@ func TestAChatHookHoldClosesTheMessageAndLeavesItRecoverable(t *testing.T) {
 		if _, err := tx.Exec(ctx, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, chat, seat); err != nil {
 			return err
 		}
-		if err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat}); err != nil {
-			return err
+		if held, err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat}); err != nil || !held {
+			return errors.Join(err, errors.New("a message a seat imported must report held"))
 		}
 		var audience, status, why string
 		if err := tx.QueryRow(ctx, `SELECT audience, coalesce(audience_reason, '') FROM activity WHERE id = $1`, chat).Scan(&audience, &why); err != nil {
@@ -186,7 +187,31 @@ func TestAChatHookHoldClosesTheMessageAndLeavesItRecoverable(t *testing.T) {
 			t.Errorf("burst status = %q, want held", status)
 		}
 		// A second hold changes nothing and still holds.
-		return holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat})
+		_, err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A message no seat imported has no ledger to hold it in, so the hold reports
+// that it did not take effect and the audience stays open.
+func TestAChatHookHoldOnAMessageNoSeatImportedReportsNotHeld(t *testing.T) {
+	t.Parallel()
+	ctx, pool := meetingTenureEnv(t)
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		chat := ids.NewV7()
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, thread_key, channel_provider)
+			VALUES ($1, 'message', 's', 'hello', 'inbound', 'telegram', $2, 'telegram:'||$2, 'connector:telegram', 'telegram:scope:room', 'telegram')`,
+			chat, "nohold-"+chat.String()); err != nil {
+			return err
+		}
+		held, err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat})
+		if err != nil || held {
+			t.Errorf("held = %v, err = %v, want not held", held, err)
+		}
+		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}

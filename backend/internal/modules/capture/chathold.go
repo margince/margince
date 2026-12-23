@@ -31,36 +31,41 @@ const audienceReasonVerdict = "verdict"
 
 // holdChatMessage holds the stored message after a hook asked. A fault is
 // logged and never fails the capture: the message is then filed as core would
-// have, and the log names it.
-func (s *Sink) holdChatMessage(ctx context.Context, activity ids.UUID) {
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error { return holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: activity}) })
+// have, and the log names it. It reports whether a seat's ledger held it.
+func (s *Sink) holdChatMessage(ctx context.Context, activity ids.UUID) (held bool) {
+	err := s.db.Tx(ctx, func(tx pgx.Tx) (err error) {
+		held, err = holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: activity})
+		return err
+	})
 	if err != nil {
 		slog.Warn("capture: an extension asked to hold a chat message and the hold failed", "activity", activity, "err", err)
+		return false
 	}
+	return held
 }
 
 // holdChatMessageTx holds the message for every seat that imported it. It
 // places the message in a burst, as the classifier would, so one decision opens
 // it again. A message no seat imported has no ledger to hold it in, and keeps
-// its audience.
-func holdChatMessageTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
+// its audience; the result is false then.
+func holdChatMessageTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool, error) {
 	rows, err := tx.Query(ctx, `SELECT user_id FROM capture_import WHERE activity_id = $1 AND user_id IS NOT NULL`, id)
 	if err != nil {
-		return fmt.Errorf("capture: reading the seats that imported a chat message: %w", err)
+		return false, fmt.Errorf("capture: reading the seats that imported a chat message: %w", err)
 	}
 	seats, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 	if err != nil {
-		return fmt.Errorf("capture: reading the seats that imported a chat message: %w", err)
+		return false, fmt.Errorf("capture: reading the seats that imported a chat message: %w", err)
 	}
 	for _, seat := range seats {
 		if err := holdBurstForSeatTx(ctx, tx, id, seat); err != nil {
-			return err
+			return false, err
 		}
 	}
 	if len(seats) == 0 {
-		return nil
+		return false, nil
 	}
-	return narrowHeldChatTx(ctx, tx, id)
+	return true, narrowHeldChatTx(ctx, tx, id)
 }
 
 func holdBurstForSeatTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, seat ids.UUID) error {
