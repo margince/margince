@@ -15,8 +15,8 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import {
+  mountMoving,
   mountQueue,
-  type Send,
   waiting,
 } from "../../testing/scheduledsends.testkit";
 
@@ -32,40 +32,6 @@ afterEach(() => {
   vi.useRealTimers();
   focusManager.setFocused(undefined);
 });
-
-const LATER = "2026-09-04T07:00:00Z";
-
-/** A queue whose next read holds what each answered write left behind. */
-function mountMoving(start: readonly Send[]) {
-  let rows = [...start];
-  const answers: Array<() => void> = [];
-  const routes = Object.fromEntries(
-    start.map((send) => [
-      `PATCH /scheduled-sends/${send.id}`,
-      () =>
-        new Promise<Response>((resolve) => {
-          const there = rows.some(
-            (row) => row.id === send.id && row.scheduled_at === LATER,
-          );
-          answers.push(() => {
-            const moved: Send = {
-              ...send,
-              status: "scheduled",
-              scheduled_at: there ? send.scheduled_at : LATER,
-              version: send.version + answers.length,
-            };
-            rows = rows.map((row) => (row.id === send.id ? moved : row));
-            resolve(Response.json(moved));
-          });
-        }),
-    ]),
-  );
-  const { setOpen } = mountQueue([...start], undefined, [], {
-    ...routes,
-    "GET /scheduled-sends": () => Response.json(rows),
-  });
-  return { answers, setOpen };
-}
 
 const triggerOf = (subject: string) =>
   screen.getByRole("button", { name: `Reschedule: ${subject}` });

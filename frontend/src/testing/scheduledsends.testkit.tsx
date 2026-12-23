@@ -158,6 +158,40 @@ export function mountQueue(
   return { calls, setOpen };
 }
 
+const LATER = "2026-09-04T07:00:00Z";
+
+/** A queue whose next read holds what each answered write left behind. */
+export function mountMoving(start: readonly Send[]) {
+  let rows = [...start];
+  const answers: Array<() => void> = [];
+  const routes = Object.fromEntries(
+    start.map((send) => [
+      `PATCH /scheduled-sends/${send.id}`,
+      () =>
+        new Promise<Response>((resolve) => {
+          const there = rows.some(
+            (row) => row.id === send.id && row.scheduled_at === LATER,
+          );
+          answers.push(() => {
+            const moved: Send = {
+              ...send,
+              status: "scheduled",
+              scheduled_at: there ? send.scheduled_at : LATER,
+              version: send.version + answers.length,
+            };
+            rows = rows.map((row) => (row.id === send.id ? moved : row));
+            resolve(Response.json(moved));
+          });
+        }),
+    ]),
+  );
+  const { calls, setOpen } = mountQueue([...start], undefined, [], {
+    ...routes,
+    "GET /scheduled-sends": () => Response.json(rows),
+  });
+  return { answers, calls, setOpen };
+}
+
 /** A 409 whose problem body carries the skew code, on the write named. */
 export function mountRefusing(rows: Send[], refuse: "PATCH" | "POST") {
   vi.stubGlobal(

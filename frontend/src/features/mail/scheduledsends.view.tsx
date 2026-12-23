@@ -65,7 +65,7 @@ export function QueueView({
   );
   const { failedMove, movingIds } = writes;
   const rowMoving = movingIds.length > 0;
-  useFocusAfterMove(movingIds, picks.bulk.pending);
+  useFocusAfterMove(movingIds, picks.bulk.running);
   const row = (send: ScheduledSend) => (
     <SendRow
       key={send.id}
@@ -74,8 +74,10 @@ export function QueueView({
       now={now}
       tab={view}
       isNext={send.id === next?.id}
-      movePending={movingIds.includes(send.id)}
-      moveWaiting={rowMoving || picks.bulk.pending}
+      movePending={
+        movingIds.includes(send.id) || picks.bulk.undoingIds.includes(send.id)
+      }
+      moveWaiting={rowMoving || picks.bulk.running}
       arrived={send.id === writes.arrivedId}
       error={send.id === failedMove?.id ? failedMove.error : null}
       onMove={writes.moveWithUndo}

@@ -14,10 +14,13 @@ import {
 } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { formatNumber } from "../../format/format";
+import { translatePlural } from "../../i18n";
 import { en } from "../../i18n/en";
 import { useShortcutDispatcher } from "../../lib/shortcuts";
 import {
   type Call,
+  mountMoving,
   mountQueue,
   readerZone,
   type Send,
@@ -70,12 +73,11 @@ async function tickAll(user: UserEvent, first: string) {
 }
 
 async function moveTomorrow(user: UserEvent, count: number) {
-  await user.click(
-    screen.getByRole("button", { name: `Reschedule ${count} messages` }),
-  );
-  const panel = within(
-    screen.getByRole("dialog", { name: `Reschedule ${count} messages` }),
-  );
+  const name = translatePlural("en", "sched.bulkMoveFor", count, {
+    count: formatNumber(count, "en"),
+  });
+  await user.click(screen.getByRole("button", { name }));
+  const panel = within(screen.getByRole("dialog", { name }));
   await user.click(
     panel.getByRole("button", {
       name: new RegExp(en["compose.scheduleTomorrow"]),
@@ -256,6 +258,179 @@ it("reports a move still running when an Undo of an earlier move lands", async (
   expect(await screen.findByText(/^2 messages moved to /)).toBeTruthy();
   expect(screen.queryByText(/selected$/)).toBeNull();
 });
+
+type Face = "live" | "saving" | "waiting";
+
+function faceOf(trigger: HTMLElement): Face {
+  expect(trigger).not.toHaveAttribute("disabled");
+  if (trigger.getAttribute("aria-disabled") !== "true") return "live";
+  return trigger.getAttribute("aria-busy") === "true" ? "saving" : "waiting";
+}
+
+/** How each row's Reschedule stands, by subject. */
+const rowFaces = () =>
+  Object.fromEntries(
+    screen
+      .getAllByRole("button", { name: /^Reschedule: / })
+      .map((trigger) => [
+        trigger.textContent?.replace(/^.*: /, ""),
+        faceOf(trigger),
+      ]),
+  );
+
+const bulkTrigger = () =>
+  screen.getByRole("button", { name: /^Reschedule \d+ messages?$/ });
+
+/** The messages named have moved together, and the toast offers their Undo. */
+async function movedTogether(
+  user: UserEvent,
+  sends: readonly Send[],
+  subjects: readonly string[],
+) {
+  const page = mountMoving(sends);
+  await screen.findByText(subjects[0] ?? "");
+  for (const subject of subjects) await user.click(box(subject));
+  await moveTomorrow(user, subjects.length);
+  await waitFor(() => expect(page.answers).toHaveLength(subjects.length));
+  act(() => {
+    for (const answer of page.answers) answer();
+  });
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  await waitFor(() =>
+    expect(Object.values(rowFaces())).not.toContain("waiting"),
+  );
+  return { ...page, undo };
+}
+
+it("marks the messages a bulk Undo moves back, and holds every other Reschedule", async () => {
+  const user = userEvent.setup();
+  const overdue = waiting(2, { scheduled_at: "2026-08-31T09:00:00Z" });
+  const { answers, undo } = await movedTogether(
+    user,
+    [waiting(1), overdue, waiting(3), waiting(4)],
+    ["Quote 1", "Quote 2", "Quote 3"],
+  );
+  await user.click(undo);
+  await waitFor(() => expect(answers).toHaveLength(5));
+  const undoing = {
+    "Quote 1": "saving",
+    "Quote 2": "waiting",
+    "Quote 3": "saving",
+    "Quote 4": "waiting",
+  };
+  expect(rowFaces()).toEqual(undoing);
+  expect(screen.queryByText(/selected$/)).toBeNull();
+
+  await user.click(box("Quote 4"));
+  expect(faceOf(bulkTrigger())).toBe("waiting");
+  expect(rowFaces()).toEqual(undoing);
+
+  act(() => {
+    for (const answer of answers.slice(3)) answer();
+  });
+  await screen.findByText(/^2 messages moved back/);
+  await waitFor(() => expect(faceOf(bulkTrigger())).toBe("live"));
+  expect(new Set(Object.values(rowFaces()))).toEqual(new Set(["live"]));
+}, 40_000);
+
+it("marks a bulk Undo's messages again when the reader comes back to them", async () => {
+  const user = userEvent.setup();
+  const { answers, undo, setOpen } = await movedTogether(
+    user,
+    [waiting(1), waiting(2), waiting(3, { status: "held" })],
+    ["Quote 1"],
+  );
+  await user.click(undo);
+  await waitFor(() => expect(answers).toHaveLength(2));
+  await user.click(screen.getByRole("button", { name: /^Needs you/ }));
+  expect(rowFaces()).toEqual({ "Quote 3": "waiting" });
+
+  setOpen(false);
+  setOpen(true);
+  await screen.findByText("Quote 1");
+  expect(rowFaces()).toEqual({ "Quote 1": "saving", "Quote 2": "waiting" });
+}, 40_000);
+
+it("refuses the bulk picker's presets while a bulk Undo runs", async () => {
+  const user = userEvent.setup();
+  const { answers, calls, undo } = await movedTogether(
+    user,
+    [waiting(1), waiting(2)],
+    ["Quote 1"],
+  );
+  await user.click(box("Quote 2"));
+  await user.click(bulkTrigger());
+  const preset = within(
+    screen.getByRole("dialog", { name: "Reschedule 1 message" }),
+  ).getByRole("button", { name: new RegExp(en["compose.scheduleTomorrow"]) });
+  await user.click(undo);
+  await waitFor(() => expect(answers).toHaveLength(2));
+
+  await user.click(preset);
+  expect(patches(calls)).toHaveLength(2);
+  expect(faceOf(preset)).toBe("waiting");
+
+  act(() => answers[1]?.());
+  await waitFor(() => expect(faceOf(preset)).toBe("live"));
+  await user.click(preset);
+  await waitFor(() => expect(patches(calls)).toHaveLength(3));
+  expect(patches(calls)[2]?.path).toContain(waiting(2).id);
+}, 40_000);
+
+it("marks both a bulk move on its bar and a bulk Undo on its rows while they overlap", async () => {
+  const user = userEvent.setup();
+  const { answers, undo } = await movedTogether(
+    user,
+    [waiting(1), waiting(2), waiting(3)],
+    ["Quote 1"],
+  );
+  await user.click(box("Quote 2"));
+  await moveTomorrow(user, 1);
+  await waitFor(() => expect(answers).toHaveLength(2));
+  const moving = {
+    "Quote 1": "waiting",
+    "Quote 2": "waiting",
+    "Quote 3": "waiting",
+  };
+  expect(rowFaces()).toEqual(moving);
+  expect(faceOf(bulkTrigger())).toBe("saving");
+
+  await user.click(undo);
+  await waitFor(() => expect(answers).toHaveLength(3));
+  expect(rowFaces()).toEqual({ ...moving, "Quote 1": "saving" });
+  expect(faceOf(bulkTrigger())).toBe("saving");
+
+  act(() => answers[2]?.());
+  await screen.findByText("1 message moved back");
+  await waitFor(() => expect(rowFaces()).toEqual(moving));
+  expect(faceOf(bulkTrigger())).toBe("saving");
+}, 40_000);
+
+it("keeps a message marked until its own move and the bulk Undo over it both end", async () => {
+  const user = userEvent.setup();
+  const { answers, undo } = await movedTogether(
+    user,
+    [waiting(1), waiting(2)],
+    ["Quote 1"],
+  );
+  await user.click(screen.getByRole("button", { name: "Reschedule: Quote 1" }));
+  await user.click(
+    screen.getByRole("button", {
+      name: new RegExp(en["compose.scheduleTomorrow"]),
+    }),
+  );
+  await user.click(undo);
+  await waitFor(() => expect(answers).toHaveLength(3));
+
+  act(() => answers[1]?.());
+  await screen.findByText(/^Message moved to /);
+  expect(rowFaces()).toEqual({ "Quote 1": "saving", "Quote 2": "waiting" });
+
+  act(() => answers[2]?.());
+  await waitFor(() =>
+    expect(rowFaces()).toEqual({ "Quote 1": "live", "Quote 2": "live" }),
+  );
+}, 40_000);
 
 it("says a bulk move only once the list read again holds the new times", async () => {
   const user = userEvent.setup();
