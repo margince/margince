@@ -102,17 +102,17 @@ export const OwnerNotPicked: Story = { render: () => <OwnerVerb owner="" /> };
 // An owner picked: the verb is the bar's one fill.
 export const OwnerPicked: Story = { render: () => <OwnerVerb owner="u-1" /> };
 
-const PEOPLE = ["Lena Fischer", "Mia Berg", "Omar Haddad"].map((name) => ({
+const CONTACTS = ["Lena Fischer", "Mia Berg", "Omar Haddad"].map((name) => ({
   id: name,
   name,
 }));
-type Person = (typeof PEOPLE)[number];
+type Contact = (typeof CONTACTS)[number];
 
-function PeopleTable() {
-  const picked = useRowSelection({ rows: PEOPLE, keyOf: (row) => row.id });
+function ContactsTable() {
+  const picked = useRowSelection({ rows: CONTACTS, keyOf: (row) => row.id });
   return (
-    <ListTable<Person>
-      rows={PEOPLE}
+    <ListTable<Contact>
+      rows={CONTACTS}
       columns={[
         { key: "name", header: "Name", cell: (row) => row.name, fixed: true },
       ]}
@@ -133,7 +133,7 @@ function PeopleTable() {
 export const AllSelectedByKeyboard: Story = {
   args: { all: resting },
   parameters: { ownBar: true },
-  render: () => <PeopleTable />,
+  render: () => <ContactsTable />,
   play: async ({ canvasElement }) => {
     // browser: keys, Enter on Select all leaves the ring on the bar
     const canvas = within(canvasElement);
