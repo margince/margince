@@ -89,6 +89,33 @@ func (m *memo) usableOn(tx pgx.Tx) bool {
 	return !m.closed && m.root != nil && tx != nil && m.root.Conn() == tx.Conn()
 }
 
+// OpenChecked resolves a joined transaction's isolation before Active guides a query.
+func OpenChecked(ctx context.Context, tx pgx.Tx) (context.Context, func(), error) {
+	opened, release := Open(ctx, tx)
+	m, ok := opened.Value(memoKey{}).(*memo)
+	if !ok {
+		release()
+		return ctx, nil, fmt.Errorf("snapshotreads: missing read memo")
+	}
+	if err := m.checkIsolation(ctx, tx); err != nil {
+		release()
+		return ctx, nil, err
+	}
+	return opened, release, nil
+}
+
+func (m *memo) checkIsolation(ctx context.Context, tx pgx.Tx) error {
+	if m.checked {
+		return nil
+	}
+	var isolation string
+	if err := tx.QueryRow(ctx, `SELECT current_setting('transaction_isolation')`).Scan(&isolation); err != nil {
+		return fmt.Errorf("snapshotreads: reading the transaction isolation: %w", err)
+	}
+	m.decide(pgx.TxIsoLevel(isolation))
+	return nil
+}
+
 // Read answers the remembered value for key, or runs read and remembers its
 // value when it succeeds. Without a usable memo, Read just runs read.
 func Read[K comparable, V any](ctx context.Context, tx pgx.Tx, key K, read func() (V, error)) (V, error) {
@@ -96,13 +123,9 @@ func Read[K comparable, V any](ctx context.Context, tx pgx.Tx, key K, read func(
 	if !ok || ctx.Err() != nil || !m.usableOn(tx) {
 		return read()
 	}
-	if !m.checked {
-		var isolation string
-		if err := tx.QueryRow(ctx, `SELECT current_setting('transaction_isolation')`).Scan(&isolation); err != nil {
-			var zero V
-			return zero, fmt.Errorf("snapshotreads: reading the transaction isolation: %w", err)
-		}
-		m.decide(pgx.TxIsoLevel(isolation))
+	if err := m.checkIsolation(ctx, tx); err != nil {
+		var zero V
+		return zero, err
 	}
 	if !m.snapshot {
 		return read()

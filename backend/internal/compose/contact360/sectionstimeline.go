@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -230,12 +231,56 @@ func sectionPage(ctx context.Context, rows []crmcontracts.Activity, hasMore bool
 // a row off /activities answers, because it is read by the same list and
 // folded by the same scan.
 func (s *Service) readActivities(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, extra string, order sectionOrder) ([]crmcontracts.Activity, bool, error) {
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	where, err := s.ungatedActivityCandidates(ctx, tx, contactID, opts, extra, order, arg)
+	if err != nil {
+		return nil, false, err
+	}
+	draft := draftRead(opts, order)
+	if snapshotreads.Active(ctx, tx) {
+		var visible visibleWindow
+		// Keep a short second pass for sparse visibility. For a longer tail
+		// Postgres can fold the rest without bringing every id into memory.
+		offset := 0
+		for _, limit := range []int{initialWindow, initialWindow * 4} {
+			batch, more, err := candidateWindow(ctx, tx, where, args, order, limit, offset)
+			if err != nil {
+				return nil, false, err
+			}
+			if len(batch) == 0 && more {
+				break
+			}
+			complete, err := visible.add(ctx, tx, batch, draft, where, args)
+			if err != nil {
+				return nil, false, err
+			}
+			if !complete {
+				break
+			}
+			offset += len(batch)
+			if more && len(visible.shown) <= sectionCap {
+				continue
+			}
+			var params []any
+			window := visible.projection(more, func(v any) int { params = append(params, v); return len(params) })
+			out, hasMore, incomplete, err := s.projectSection(ctx, tx, contactID, opts, order, window, params)
+			if err != nil || !incomplete {
+				return out, hasMore, err
+			}
+		}
+	}
+	window, err := inlineWindow(ctx, where, arg, order, draft)
+	if err != nil {
+		return nil, false, err
+	}
 	bounds := []int{0}
 	if order == byRecency {
 		bounds = connector.FoldBounds(sectionCap + 1)
 	}
-	for _, foldRows := range bounds {
-		out, hasMore, incomplete, err := s.readActivitiesAt(ctx, tx, contactID, opts, extra, order, foldRows)
+	for _, bound := range bounds {
+		window.fold.Rows = bound
+		out, hasMore, incomplete, err := s.projectSection(ctx, tx, contactID, opts, order, window, args)
 		if err != nil || !incomplete {
 			return out, hasMore, err
 		}
@@ -243,30 +288,12 @@ func (s *Service) readActivities(ctx context.Context, tx pgx.Tx, contactID ids.C
 	return nil, false, errors.New("a collapsed section read never ran unbounded")
 }
 
-// readActivitiesAt is readActivities with the recent fold bounded to foldRows
-// candidates, or unbounded at zero. Its third result says the bound left the
-// page short.
-func (s *Service) readActivitiesAt(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, extra string, order sectionOrder, foldRows int) ([]crmcontracts.Activity, bool, bool, error) {
-	forDraft := draftRead(opts, order)
-	var args []any
+func (s *Service) projectSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, order sectionOrder, window sectionWindow, args []any) ([]crmcontracts.Activity, bool, bool, error) {
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	candidates, err := s.activityCandidates(ctx, tx, contactID, opts, extra, order, arg)
-	if err != nil {
-		return nil, false, false, err
-	}
-	// A draft's rows passed the content gate, which holds the audience arm, so
-	// each is readable. Projecting the arm again would plan a second copy.
-	contentArm := "TRUE"
-	if !forDraft {
-		if contentArm, err = auth.ActivityAudienceArm(ctx, "a", arg); err != nil {
-			return nil, false, false, err
-		}
-	}
-	// The recent timeline shows one row per email, as the company timeline does.
-	from, trailing, collapse, gatedOnce := "activity a", "", order == byRecency, ""
+	candidates, contentArm := window.where, window.content
+	from, trailing, collapse := "activity a", "", order == byRecency
 	if collapse {
-		gatedOnce, candidates = foldedCandidates(candidates)
-		from = activities.SeatCopyFrom(ctx, candidates, contentArm, connector.FoldBound{Rows: foldRows}, arg)
+		from = activities.SeatCopyFrom(ctx, candidates, contentArm, window.fold, arg)
 		contentArm, trailing, candidates = activities.SeatCopyReadable, activities.SeatCopyColumns, "TRUE"
 	}
 	if !collapse {
@@ -279,9 +306,9 @@ func (s *Service) readActivitiesAt(ctx context.Context, tx pgx.Tx, contactID ids
 	if err != nil {
 		return nil, false, false, err
 	}
-	query := gatedOnce + fmt.Sprintf(`SELECT %s%s FROM %s WHERE %s ORDER BY %s LIMIT %d`,
+	query := window.prefix + fmt.Sprintf(`SELECT %s%s FROM %s WHERE %s ORDER BY %s LIMIT %d`,
 		columns, trailing, from, candidates, order, sectionCap+1)
-	out, hasMore, incomplete, err := readSection(ctx, tx, sectionQuery{query, args, collapse, foldRows > 0}, opts.activityColumns, s.now())
+	out, hasMore, incomplete, err := readSection(ctx, tx, sectionQuery{query, args, collapse, window.more, window.fold.Rows > 0}, opts.activityColumns, s.now())
 	if err != nil || incomplete {
 		return nil, false, incomplete, err
 	}
@@ -298,11 +325,8 @@ func draftRead(opts AssembleOptions, order sectionOrder) bool {
 	return opts.WrittenByHumanOnly && order == byRecency
 }
 
-// activityCandidates is the predicate a section's rows are read under, before
-// its cap: the contact's reach, the gate, the project scope and extra. The
-// next-steps section and a claim's task_open both read it. So one page judges
-// a task open and visible in one way.
-func (s *Service) activityCandidates(
+// Both the section and the claim's task check must gate these rows before exposing them.
+func (s *Service) ungatedActivityCandidates(
 	ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, extra string, order sectionOrder, arg func(any) int,
 ) (string, error) {
 	contactPos := arg(contactID)
@@ -316,22 +340,10 @@ func (s *Service) activityCandidates(
 		}
 		extra += " AND " + activities.CurrentTaskClause("a", s.now(), identities, arg)
 	}
-	// DISCOVER-gated, like the activities list. A limited conversation on this
-	// contact is still a row (date, direction, kind) with its content withheld,
-	// so the reader can tell it from silence.
-	gate := activityDiscoverScope
 	if draftRead(opts, order) {
-		// A draft reads content, so a row withheld from this reader must leave
-		// before the cap rather than occupy a slot the draft then discards.
-		gate = activityScope
 		extra += " AND " + relstrength.HappenedByNowSQL("a", bind(arg(s.now().UTC())))
 	}
-	scope, err := gate(ctx, arg)
-	if err != nil {
-		return "", err
-	}
-	return fmt.Sprintf(`a.archived_at IS NULL AND %s AND (%s)%s %s`,
-		fmt.Sprintf(contactReachesActivity, bind(contactPos)), scope, projectScope(opts, arg), extra), nil
+	return fmt.Sprintf("a.archived_at IS NULL AND %s%s %s", fmt.Sprintf(contactReachesActivity, bind(contactPos)), projectScope(opts, arg), extra), nil
 }
 
 // networkSection answers "who here knows them", warmest first — the
@@ -415,18 +427,12 @@ func (s *Service) sinceLastVisitSection(ctx context.Context, tx pgx.Tx, contactI
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	contactPos, sincePos := arg(contactID), arg(since)
-	scope, err := activityScope(ctx, arg)
+	query := fmt.Sprintf(`SELECT a.id FROM activity a
+ WHERE a.archived_at IS NULL AND a.created_at > $%d AND %s%s`,
+		sincePos, fmt.Sprintf(contactReachesActivity, bind(contactPos)), projectScope(opts, arg))
+	view.NewActivities, err = auth.CountReadableActivities(ctx, tx, query, args)
 	if err != nil {
 		return err
-	}
-	query := fmt.Sprintf(`
-		SELECT count(*)
-		FROM activity a
-		WHERE a.archived_at IS NULL AND a.created_at > $%d AND %s AND (%s)%s`,
-		sincePos, fmt.Sprintf(contactReachesActivity, bind(contactPos)), scope, projectScope(opts, arg))
-	if err := tx.QueryRow(ctx, query, args...).
-		Scan(&view.NewActivities); err != nil {
-		return fmt.Errorf("count new activities: %w", err)
 	}
 	out.SinceLastVisit = &view
 	return nil
@@ -482,14 +488,4 @@ func (s *Service) baselineFor(ctx context.Context, tx pgx.Tx, contactID ids.Cont
 		return time.Time{}, false, err
 	}
 	return at, true, nil
-}
-
-// foldedCandidates gates the contact's activities once, in a CTE, and folds a
-// meeting's invitation mail onto it as History does. The fold tests membership
-// in that set, so the statement carries the content gate once. It folds only
-// behind a meeting every reader may open, so no readable mail hides behind one.
-func foldedCandidates(candidates string) (with, folded string) {
-	gated := "a.id IN (SELECT id FROM contact_candidates)"
-	return `WITH contact_candidates AS MATERIALIZED (SELECT a.id FROM activity a WHERE ` + candidates + `) `,
-		gated + " AND " + activities.InvitationFoldSQL(gated, auth.WorkspaceAudienceSQL("a")+" AND a.restricted_at IS NULL")
 }

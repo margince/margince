@@ -11,6 +11,8 @@ package contact360
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -21,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -75,15 +78,11 @@ func dated(at *time.Time, precision string) *occurredday.Moment {
 	return &occurredday.Moment{At: *at, DateOnly: occurredday.IsDay(precision)}
 }
 
-// lastTouchSection reads the two directions separately, because which side
-// wrote last is what a reader acts on. It is LastTouchFor over a set of one,
-// so an unscoped page and a Worklist row naming the contact give one answer.
-func (s *Service) lastTouchSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, out *crmcontracts.Contact360) error {
-	touched, err := LastTouchFor(ctx, tx, []ids.ContactID{contactID}, opts)
+func lastTouchSection(read func() (LastTouch, error), out *crmcontracts.Contact360) error {
+	touch, err := read()
 	if err != nil {
 		return err
 	}
-	touch := touched[contactID]
 	basis := crmcontracts.Contact360LastTouchBasisReadableByCaller
 	out.LastTouchBasis = &basis
 	out.LastInboundAt = touch.InboundAt
@@ -147,6 +146,12 @@ func LastTouchFor(ctx context.Context, tx pgx.Tx, contactIDs []ids.ContactID, op
 	if len(contactIDs) == 0 {
 		return out, nil
 	}
+	if len(contactIDs) == 1 && snapshotreads.Active(ctx, tx) {
+		complete, err := recentTouch(ctx, tx, contactIDs[0], opts, out)
+		if complete || err != nil {
+			return out, err
+		}
+	}
 	unresolved, err := lastTouchesWithin(ctx, tx, contactIDs, opts, lastTouchWindow, out)
 	if err != nil || len(unresolved) == 0 {
 		return out, err
@@ -155,6 +160,35 @@ func LastTouchFor(ctx context.Context, tx pgx.Tx, contactIDs []ids.ContactID, op
 	// ones exist: those contacts are judged on their whole history.
 	_, err = lastTouchesWithin(ctx, tx, unresolved, opts, 0, out)
 	return out, err
+}
+
+// The newest complete seconds often settle every direction. For a missing
+// direction the per-direction walk below can still find an older exchange.
+func recentTouch(ctx context.Context, tx pgx.Tx, contact ids.ContactID, opts AssembleOptions, out map[ids.ContactID]LastTouch) (bool, error) {
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	where := "a.archived_at IS NULL AND " + fmt.Sprintf(contactReachesActivity, bind(arg(contact))) + projectScope(opts, arg)
+	batch, more, err := candidateWindow(ctx, tx, where, args, byRecency, initialWindow, 0)
+	if err != nil {
+		return false, err
+	}
+	candidates := make([]ids.UUID, 0, len(batch))
+	for _, row := range batch {
+		candidates = append(candidates, row.id)
+	}
+	readable, err := auth.ActivityContentSubset(ctx, tx, candidates, true)
+	if err != nil {
+		return false, err
+	}
+	query, values, err := touchQuery(ctx, []ids.ContactID{contact}, opts, 0, slices.AppendSeq([]ids.UUID{}, maps.Keys(readable)))
+	if err != nil {
+		return false, err
+	}
+	if _, err := scanLastTouches(ctx, tx, query, values, out); err != nil {
+		return false, err
+	}
+	t, ok := out[contact]
+	return !more || !ok || (t.InboundAt != nil && t.OutboundAt != nil && t.LiveInboundAt != nil && t.ContactAt != nil && t.PrecedingContactAt != nil), nil
 }
 
 // lastTouchWindow is how many of a contact's newest rows per direction the
@@ -184,6 +218,10 @@ func lastTouchesWithin(ctx context.Context, tx pgx.Tx, contactIDs []ids.ContactI
 
 // lastTouchStatement is lastTouchesWithin's statement and its arguments.
 func lastTouchStatement(ctx context.Context, contactIDs []ids.ContactID, opts AssembleOptions, window int) (string, []any, error) {
+	return touchQuery(ctx, contactIDs, opts, window, nil)
+}
+
+func touchQuery(ctx context.Context, contactIDs []ids.ContactID, opts AssembleOptions, window int, permitted []ids.UUID) (string, []any, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return "", nil, err
 	}
@@ -200,10 +238,15 @@ func lastTouchStatement(ctx context.Context, contactIDs []ids.ContactID, opts As
 	if visible == "" {
 		visible = scopeAll
 	}
-	// One copy of the content gate for all directions, over the kept rows only.
-	readable, err := auth.ContentReadableActivitiesSQL(ctx, "SELECT kept.id FROM kept", arg)
-	if err != nil {
-		return "", nil, err
+	reach := fmt.Sprintf(contactReach, wantedPos)
+	readable := "SELECT id FROM kept"
+	if permitted == nil {
+		readable, err = auth.ContentReadableActivitiesSQL(ctx, "SELECT kept.id FROM kept", arg)
+		if err != nil {
+			return "", nil, err
+		}
+	} else {
+		reach = fmt.Sprintf("SELECT contact_id, activity_id FROM unnest($%d::uuid[]) AS contacts(contact_id) CROSS JOIN unnest($%d::uuid[]) AS activities(activity_id)", wantedPos, arg(permitted))
 	}
 	asOf := "now()"
 	if !opts.AsOf.IsZero() {
@@ -222,7 +265,7 @@ func lastTouchStatement(ctx context.Context, contactIDs []ids.ContactID, opts As
 	if window > 0 {
 		limit = fmt.Sprintf("$%d::int", arg(window))
 	}
-	return fmt.Sprintf(lastTouchSQL, fmt.Sprintf(contactReach, wantedPos), judged, limit, readable,
+	return fmt.Sprintf(lastTouchSQL, reach, judged, limit, readable,
 		wantedPos, visible, newestTheirs, newestOurs, newestRow), args, nil
 }
 

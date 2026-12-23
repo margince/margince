@@ -16,7 +16,7 @@ import {
   transcriptReadLatestKey,
 } from "../lib/activitykeys";
 import { labelFor } from "../lib/labelfor";
-import { throwProblem, unwrap } from "../lib/problem";
+import { problemCodeOf, throwProblem, unwrap } from "../lib/problem";
 import { navigate } from "../lib/router";
 import { worklistKey } from "../lib/workkeys";
 import { Badge, Button, Card, EmptyState, Skeleton } from "./atoms";
@@ -148,6 +148,9 @@ function TranscriptReadProposals({ ids }: Readonly<{ ids: string[] }>) {
     })),
   });
 
+  const timedOut = decisions.filter(
+    (one) => problemCodeOf(one.error) === "request_timed_out",
+  );
   const settled = decisions.filter((one) => !one.isPending);
   const known = settled.filter((one) => !one.isError).map((one) => one.data);
   const unreadable = settled.length - known.length;
@@ -209,6 +212,15 @@ function TranscriptReadProposals({ ids }: Readonly<{ ids: string[] }>) {
             })}
           </span>
         )}
+        {timedOut.length > 0 && (
+          <Button
+            onClick={() => {
+              for (const one of timedOut) void one.refetch();
+            }}
+          >
+            {t("common.retry")}
+          </Button>
+        )}
         {/* The worklist is where a pending suggestion is decided. Once none is,
             it is still where the decided ones are listed, so the button keeps
             leading somewhere real rather than disappearing. */}
@@ -240,6 +252,7 @@ function TranscriptReadPanel({
   activityId,
   readId,
 }: Readonly<{ activityId: string; readId: string }>) {
+  const t = useT();
   const reportQuery = useQuery({
     queryKey: ["transcript-read", activityId, readId],
     queryFn: async () => {
@@ -259,7 +272,16 @@ function TranscriptReadPanel({
     return <Skeleton width="60%" />;
   }
   if (reportQuery.isError) {
-    return <ErrorLine error={reportQuery.error} />;
+    return (
+      <ErrorLine
+        error={reportQuery.error}
+        actions={
+          <Button onClick={() => void reportQuery.refetch()}>
+            {t("common.retry")}
+          </Button>
+        }
+      />
+    );
   }
 
   const report = reportQuery.data;
@@ -412,7 +434,14 @@ export function TranscriptReadCard({
       {/* A 204 is "never read" and resolves to null; anything else means we do
           not KNOW whether this transcript has been read. Saying so beats an
           empty card, which reads as a confident "not yet". */}
-      <ErrorLine error={latest.error} />
+      <ErrorLine
+        error={latest.error}
+        actions={
+          <Button onClick={() => void latest.refetch()}>
+            {t("common.retry")}
+          </Button>
+        }
+      />
       {aiGate.notice}
       <ModelWorkError error={start.error} />
       {shownReadId && (

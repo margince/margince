@@ -34,6 +34,15 @@ func (in ListActivitiesInput) canFoldCalendarMail() bool {
 			slices.Contains(in.Kinds, string(crmcontracts.ActivityKindMeeting)))
 }
 
+// InvitationMeetingsSQL finds possible fold targets for one mail window.
+// InvitationFoldSQL still checks the occurrence and audience of each match.
+func InvitationMeetingsSQL(where string, mailPos int) string {
+	return fmt.Sprintf(`SELECT a.id FROM activity a JOIN activity_identity ai ON ai.activity_id=a.id
+ WHERE a.kind='meeting' AND ai.identity_kind='%s' AND (%s)
+ AND %s IN (SELECT calendar_uid FROM activity WHERE id=ANY($%d))`,
+		IdentityKindMeeting, where, meetingUIDOfKeySQL("ai.identity_key"), mailPos)
+}
+
 // InvitationFoldSQL leaves out the calendar mail whose meeting is itself one
 // of the candidates. The inner query names the meeting `a`, so the candidates'
 // and content's own terms judge it. Mail that names an occurrence folds onto

@@ -21,11 +21,16 @@ import (
 // reader's own activity grant and audience. Both need the context and a
 // placeholder. The projection is named: a bare `src.id` subselect reaches the
 // caller as `id`. The list's `ORDER BY "id"` is then ambiguous.
-func contactColumns(ctx context.Context, arg func(any) int) (string, error) {
-	source, err := createdFromSQL(ctx, arg)
+func contactColumns(ctx context.Context, tx pgx.Tx, id ids.ContactID, arg func(any) int) (string, error) {
+	if !auth.ReadGranted(ctx, "activity") {
+		return contactListColumns(ctx, arg)
+	}
+	need := "SELECT created_from_activity_id FROM contact WHERE id=$1 AND created_from_activity_id IS NOT NULL"
+	scope, err := auth.ActivityContentAmong(ctx, tx, "src", need, []any{id}, arg)
 	if err != nil {
 		return "", err
 	}
+	source := sourceProjection(scope)
 	return contactColumnsWith(ctx, arg, source)
 }
 
@@ -63,9 +68,13 @@ func createdFromSQL(ctx context.Context, arg func(any) int) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return sourceProjection(audience), nil
+}
+
+func sourceProjection(audience string) string {
 	return `(SELECT src.id FROM activity src
 	  WHERE src.id = contact.created_from_activity_id
-	    AND src.archived_at IS NULL AND ` + audience + `)`, nil
+	    AND src.archived_at IS NULL AND ` + audience + `)`
 }
 
 // The shared clock remains safe for every reader. A held business message can

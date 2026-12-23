@@ -57,6 +57,7 @@ import { ContactSubtitle } from "./contactsubtitle";
 import { ContactLatestInbound } from "./contacttabs";
 import "./contact360.css";
 import { RecordGone } from "../../components/recordgone";
+import { Button } from "../../design-system/atoms";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
 import { isGone } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -214,7 +215,15 @@ export function ContactPageV2({
     return <ContactOpening id={id} {...openingIdentity(record, view)} />;
   }
   if (reads === "notOpened" || !view.data) {
-    return <ContactNotOpened gone={readsGone(record, view)} />;
+    return (
+      <ContactNotOpened
+        gone={readsGone(record, view)}
+        onRetry={() => {
+          if (record.isError) void record.refetch();
+          if (view.isError) void view.refetch();
+        }}
+      />
+    );
   }
 
   const contact = view.data.contact;
@@ -462,11 +471,21 @@ function readsGone(
 
 // A read no retry can answer says the contact is not there; any other failure
 // keeps the page's own sentence.
-function ContactNotOpened({ gone }: Readonly<{ gone: boolean }>) {
+function ContactNotOpened({
+  gone,
+  onRetry,
+}: Readonly<{ gone: boolean; onRetry: () => void }>) {
   const t = useT();
   return (
     <div className="wrap">
-      {gone ? <RecordGone kind="contact" /> : t("contact.page.notOpened")}
+      {gone ? (
+        <RecordGone kind="contact" />
+      ) : (
+        <>
+          <p role="alert">{t("contact.page.notOpened")}</p>
+          <Button onClick={onRetry}>{t("common.retry")}</Button>
+        </>
+      )}
     </div>
   );
 }
