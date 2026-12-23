@@ -152,7 +152,9 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		addHiddenLeadCounts(&leads, page)
 	}
 	day, dayErr := s.readHomeDay(ctx)
-	s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc)
+	if s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc) && !slices.Contains(dealsRead.Failed, "review") {
+		dealsRead.Failed = append(dealsRead.Failed, "review")
+	}
 	carryReviewMoves(dealsRead.Rows, day.Queue)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned, represented)
 	ReviewedRanks(dealsRead.Review).orderWork(other)

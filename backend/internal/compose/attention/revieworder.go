@@ -113,9 +113,9 @@ const ReviewFollowUpLimit = 12
 
 // A reviewed offer can live on a contact alone. Check it is still unanswered
 // before adding it to the same queue as deal work.
-func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Worklist, review *crmcontracts.HomeReview, at time.Time, loc *time.Location) {
+func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Worklist, review *crmcontracts.HomeReview, at time.Time, loc *time.Location) bool {
 	if s.awaiting == nil || review == nil {
-		return
+		return false
 	}
 	wanted := map[string]bool{}
 	for key := range ReviewedRanks(review) {
@@ -135,9 +135,9 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 		}
 	}
 	if !pending && len(wanted) == 0 {
-		return
+		return false
 	}
-	rows, _, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
+	rows, cut, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
 	if missing != nil {
 		day.SourcesUnavailable = append(day.SourcesUnavailable, *missing)
 	}
@@ -166,9 +166,15 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 			day.SourcesUnavailable = append(day.SourcesUnavailable, *issue)
 		}
 	}
+	// A short scan cannot prove the buyer replied. Leave the decision
+	// for the independent plan check and retry on the next Home read.
+	if len(wanted) > 0 && (cut || missing != nil && missing.Reason == crmcontracts.WorklistSourceUnavailableReasonFailed) {
+		return true
+	}
 	if len(wanted) > 0 {
 		dropDecisions(review, "sent:", wanted)
 	}
+	return false
 }
 
 // Point the review at the row with both Reply and Done. A task already

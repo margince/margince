@@ -13,6 +13,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -158,5 +159,58 @@ func TestDatedTasksKeepTheirNamesOnDealCards(t *testing.T) {
 	plan := (&Service{}).homePlan(t.Context(), home, nil, false)
 	if len(plan.Items) != 2 || plan.Items[0].Why != "Check delivery — Review this." || plan.Items[1].Why != "Confirm terms — Review this." {
 		t.Fatalf("ambiguous tasks: %+v", plan)
+	}
+}
+
+func TestIncompleteOfferScanLeavesPrioritiesForIndependentVerification(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	for _, source := range []Awaiting{brokenFollowUps{}, truncatedFollowUps{}} {
+		for _, withDeal := range []bool{true, false} {
+			mail := ids.NewV7()
+			revision := ids.NewV7().String()
+			sent := "sent:" + mail.String()
+			review := crmcontracts.HomeReview{AsOf: &at, Revision: &revision, First: &sent, Coverage: crmcontracts.HomeReviewCoveragePending,
+				Decisions: []crmcontracts.HomeDecision{{Obligation: sent, Action: crmcontracts.HomeDecisionActionCheck, Why: "Check the offer."}}}
+			home := &crmcontracts.HomeDeals{Review: &review, AsOf: at}
+			if withDeal {
+				id := openapi_types.UUID(ids.NewV7())
+				home.Deals = []crmcontracts.HomeDealRow{{Id: id, Name: "Delivery"}}
+				review.Decisions = append(review.Decisions, crmcontracts.HomeDecision{Obligation: "deal:" + id.String(), Action: crmcontracts.HomeDecisionActionCheck, Why: "Confirm dates."})
+			}
+			svc := &Service{homeDeals: savedPrioritySource{order: review}, awaiting: source}
+			home.Sections.Deals = sectionOf(len(home.Deals), nil, nil, false)
+			if !svc.addReviewedOffers(t.Context(), &crmcontracts.Worklist{}, &review, at, time.UTC) || review.First == nil || *review.First != sent {
+				t.Fatal("incomplete scan retired a priority")
+			}
+			unverified := svc.homePlan(t.Context(), home, nil, false)
+			if home.Sections.Deals.State != crmcontracts.HomeSectionStateStatePartial || len(unverified.Items) != len(review.Decisions)-1 {
+				t.Fatalf("cached or unverified choice: %+v", unverified)
+			}
+			svc.awaiting = &countingAwaiting{rows: []AwaitedReply{{ActivityID: mail, EmailSummary: &crmcontracts.EmailSummary{}}}}
+			recovered := svc.homePlan(t.Context(), home, nil, false)
+			if len(recovered.Items) != len(review.Decisions) || recovered.Items[0].Obligation != sent {
+				t.Fatalf("lost offer: %+v", recovered)
+			}
+		}
+	}
+}
+
+type withheldFollowUps struct{ Awaiting }
+
+func (withheldFollowUps) ReviewFollowUps(context.Context, time.Time) ([]AwaitedReply, bool, error) {
+	return nil, false, apperrors.ErrPermissionDenied
+}
+
+func TestDeniedOfferScanDropsTheDecisionAndItsWords(t *testing.T) {
+	t.Parallel()
+	svc := &Service{awaiting: withheldFollowUps{}}
+	key := "sent:" + ids.NewV7().String()
+	review := crmcontracts.HomeReview{First: &key, Coverage: crmcontracts.HomeReviewCoveragePending, Decisions: []crmcontracts.HomeDecision{
+		{Obligation: key, Action: crmcontracts.HomeDecisionActionCheck, Why: "Private offer."},
+	}}
+	retry := svc.addReviewedOffers(t.Context(), &crmcontracts.Worklist{}, &review, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), time.UTC)
+	if retry || review.First != nil || len(review.Decisions) > 0 {
+		t.Fatalf("retained denied offer: %+v", review)
 	}
 }
