@@ -85,6 +85,20 @@ async function openQueue(page: Page, wide: string) {
   await page.goto("/#/home?queue=1&queue_scope=mine", {
     waitUntil: "networkidle",
   });
+  await queueArrived(page);
+}
+
+// The drawer slides in and the queue rises inside it, so a box read before
+// both end is not its place.
+async function queueArrived(page: Page) {
+  await page.locator(".worklist-columns").evaluate(async (queue) => {
+    const moving = [queue, queue.closest('[role="dialog"]')];
+    await Promise.all(
+      moving
+        .flatMap((box) => box?.getAnimations() ?? [])
+        .map((animation) => animation.finished),
+    );
+  });
 }
 
 for (const { name, wide } of WIDTHS) {
@@ -253,6 +267,7 @@ async function openTaskCard(page: Page) {
   await page.goto("/#/home?queue=1&queue_scope=mine", {
     waitUntil: "networkidle",
   });
+  await queueArrived(page);
   return page.getByRole("dialog", { name: de["brief.queue.title"] });
 }
 
@@ -261,6 +276,13 @@ async function pressCentre(page: Page, target: Locator) {
   const box = await target.boundingBox();
   if (box === null) throw new Error("the control is not drawn");
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+// The strip above a card's first line holds no control.
+async function pressPlainCard(page: Page, card: Locator) {
+  const box = await card.boundingBox();
+  if (box === null) throw new Error("the card is not drawn");
+  await page.mouse.click(box.x + box.width / 2, box.y + 4);
 }
 
 test("a press on a row's checkbox ticks it, and elsewhere on the card opens the details", async ({
@@ -275,12 +297,24 @@ test("a press on a row's checkbox ticks it, and elsewhere on the card opens the 
   await expect(box).toBeChecked();
   await expect(page.getByRole("dialog")).toHaveCount(1);
 
-  const card = drawer.locator(".worklist-row", {
-    has: page.getByRole("checkbox"),
-  });
-  const edge = await card.boundingBox();
-  if (edge === null) throw new Error("the card is not drawn");
-  await page.mouse.click(edge.x + edge.width / 2, edge.y + 4);
+  await pressPlainCard(
+    page,
+    drawer.locator(".worklist-row", { has: page.getByRole("checkbox") }),
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(2);
+});
+
+test("a press on a card opens the details under reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const drawer = await openTaskCard(page);
+  await pressPlainCard(
+    page,
+    drawer.locator(".worklist-row", {
+      has: page.getByRole("button", { name: /Price list for the pumps/ }),
+    }),
+  );
   await expect(page.getByRole("dialog")).toHaveCount(2);
 });
 
