@@ -7,10 +7,14 @@ package ai
 var decisionCertified = map[DecisionCertKey]DecisionCert{
 	// records/capture_confidentiality_verdict/decision_thread_gemini_decision_gemini-decision-1_cloud_frontier.json
 	{Task: "capture_confidentiality_verdict", Site: "thread", Provider: "gemini_decision", Model: "gemini-decision-1"}: {PromptVersion: "pf7da57b4a7315366fe502ff398b3035e", CorpusVersion: "v1"},
+	// records/mail_assessment/decision_action_check_gemini_decision_gemini-decision-2_cloud_frontier.json
+	{Task: "mail_assessment", Site: "action_check", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "p3404ab0c6f975e644374b1a2e8613347", CorpusVersion: "v1"},
 	// records/mail_assessment/decision_classification_gemini_decision_gemini-decision-2_cloud_frontier.json
-	{Task: "mail_assessment", Site: "classification", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "pc30f752401108f1783da0fca9f11a15c", CorpusVersion: "v1"},
+	{Task: "mail_assessment", Site: "classification", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "p78a3fb9cb655b2f0824756e71c58fcc2", CorpusVersion: "v1"},
+	// records/mail_assessment/decision_context_check_gemini_decision_gemini-decision-2_cloud_frontier.json
+	{Task: "mail_assessment", Site: "context_check", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "p9880dd87752e1d14ce14f03691ed8833", CorpusVersion: "v1"},
 	// records/mail_assessment/decision_privacy_gemini_decision_gemini-decision-2_cloud_frontier.json
-	{Task: "mail_assessment", Site: "privacy", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "p035a122df4503c384d5095a1768d3fa0", CorpusVersion: "v1"},
+	{Task: "mail_assessment", Site: "privacy", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "p285c69494c43e8982799c4e50d96f60f", CorpusVersion: "v1"},
 	// records/site_triage/decision_triage_gemini_decision_gemini-decision-1_cloud_frontier.json
 	{Task: "site_triage", Site: "triage", Provider: "gemini_decision", Model: "gemini-decision-1"}: {PromptVersion: "pcb8f06d8051b9da26e24b30ce2407cc7", CorpusVersion: "v1"},
 	// records/site_triage/decision_triage_jev_compatible_typesafe_jev-1.13_cloud_frontier.json

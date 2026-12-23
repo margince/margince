@@ -27,7 +27,7 @@ import (
 
 // routeGradingRule versions how a route run is graded. The stored answer is
 // compared with the fixture's, and the site check covers the code that reads it.
-const routeGradingRule = "route-stored-answer-v1"
+const routeGradingRule = "route-stored-answer-v2"
 
 // errStampEnd ends a stamping pass once the chain has asked the review model.
 var errStampEnd = errors.New("aicert: route stamp reached the review model")
