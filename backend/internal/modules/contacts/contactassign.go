@@ -64,7 +64,7 @@ func holdForHandOut(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (
 	if err != nil || !unowned {
 		return false, err
 	}
-	return true, auth.HoldAssigneeRoles(ctx, tx)
+	return true, auth.LockAssigneeRoles(ctx, tx)
 }
 
 // ownershipOnlyContactUpdate answers whether a patch changes the owner and

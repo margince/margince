@@ -773,6 +773,7 @@ var authNotDecisions = map[string]string{
 	"VisibleSubset":            "OMITS the rows the caller may not see rather than refusing, and answers an empty map for a caller holding no read at all. Its callers use the set to withhold a reference, which is a projection decision made above it",
 	"WritableSubset":           "the write half of the same shape: an empty map for a caller with no update verb, and omission rather than refusal for the rest",
 	"LockSubjectLive":          "takes a row lock and refuses a table outside the closed set or a row already archived. It never reads the principal: the authority probe is a separate call the caller makes first, and its own comment says so",
+	"LockAssigneeRoles":        "takes the lock on roles so that a later EnsureAssigneeWorks reads what holds. It asks nothing of the caller and refuses nobody",
 	"AttachRefusal":            "formats an existing denial as attach_authority. It checks no grant and passes a successful result through",
 	"RefuseRow":                "relays a refusal the store already decided on a rule the record holds, and records it; it reads no grant and decides nothing",
 	"ProjectCompanyPredicates": "answers a caller without relationship.read with EdgesRead false rather than an error, so its callers withhold the company section. It refuses nobody; the ErrPermissionDenied it reads is EdgeReadScope's, turned into that omission",

@@ -273,10 +273,10 @@ func EnsureAssignable(ctx context.Context, tx pgx.Tx, table string, id, dest ids
 	return EnsureAssignee(ctx, tx, dest)
 }
 
-// HoldAssigneeRoles keeps every colleague's role as it is until commit. Whoever
+// LockAssigneeRoles keeps every colleague's role as it is until commit. Whoever
 // hands out a record that nobody owns takes it before the record's own lock, as
 // a change of a member does. EnsureAssigneeWorks then reads what holds.
-func HoldAssigneeRoles(ctx context.Context, tx pgx.Tx) error {
+func LockAssigneeRoles(ctx context.Context, tx pgx.Tx) error {
 	load := memberPrincipals.Load()
 	if load == nil {
 		return nil
