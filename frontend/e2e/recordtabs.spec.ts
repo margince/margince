@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { RECORDS } from "./records";
 import { mockApi } from "./seed";
 import { itemsOf } from "./waits";
@@ -37,6 +37,14 @@ async function openRecord(page: Page, route: string) {
   ).toBeVisible();
 }
 
+async function boxOf(locator: Locator, name: string) {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error(`${name} has no box`);
+  }
+  return box;
+}
+
 test.describe("the record tab strip", () => {
   for (const record of RECORDS) {
     for (const width of RAILED_WIDTHS) {
@@ -46,46 +54,37 @@ test.describe("the record tab strip", () => {
         await page.setViewportSize({ width, height: 900 });
         await openRecord(page, record.route);
 
-        const aside = await page.locator(".record-aside").boundingBox();
-        const tabs = await itemsOf(page.locator(".recordtabs-tab"));
-        expect(tabs.length).toBeGreaterThan(0);
-        if (!aside) {
-          throw new Error("the details pane is visible but has no box");
-        }
+        const card = await boxOf(
+          page.locator(".record-split-details"),
+          "the details card",
+        );
+        const strip = await boxOf(page.locator(".recordtabs"), "the strip");
+        expect(
+          strip.y < card.y + card.height && strip.y + strip.height > card.y,
+          "the details card does not stand beside the strip, so nothing here is measured",
+        ).toBe(true);
 
-        for (const tab of tabs) {
-          const box = await tab.boundingBox();
-          const label = (await tab.textContent())?.trim();
-          if (!box) {
-            throw new Error(`tab "${label}" has no box`);
-          }
-          // Only a box on the same row can cover a tab.
-          const sameRow =
-            box.y < aside.y + aside.height && box.y + box.height > aside.y;
-          if (sameRow) {
-            expect(
-              box.x + box.width,
-              `tab "${label}" ends right of the context column's left edge, so the column covers it`,
-            ).toBeLessThanOrEqual(aside.x);
-          }
+        // The strip as well as its tabs: a breakout pads its tabs back into
+        // place, so the strip alone runs under the card.
+        const cardEnd = card.x + card.width;
+        expect(
+          strip.x,
+          "the strip starts left of the details card's right edge, so it runs under the card",
+        ).toBeGreaterThanOrEqual(cardEnd);
+        for (const tab of await itemsOf(page.locator(".recordtabs-tab"))) {
+          const name = `tab "${(await tab.textContent())?.trim()}"`;
+          expect(
+            (await boxOf(tab, name)).x,
+            `${name} starts left of the details card's right edge, so it runs under the card`,
+          ).toBeGreaterThanOrEqual(cardEnd);
         }
       });
     }
   }
 
-  // The strip belongs to its column, on EVERY record that carries one.
-  //
-  // Measured against the column rather than against its own children, which is
-  // what makes it fail when a breakout returns: a strip and its tabs move
-  // TOGETHER under the broken rule, so any assertion comparing the two passes
-  // in both states.
-  //
-  // Every record here can fail it: the breakout lives in `@container work`.
-  // `mainClasses` opens that container for the screens RECORD_VIEW_SCREENS
-  // names, the set `src/app/recordcensus.test.ts` holds `./records` against.
-  // So every record swept here has a container to size itself from. A
-  // record left out of the sweep is a record nobody notices is not being
-  // measured.
+  // The column is the sheet. `main.main` also holds the details card and the
+  // page's gutters, so a strip can leave the sheet and still be inside it. The
+  // strip's own tabs are no measure either: a breakout pads them back into place.
   //
   // Two widths, so a breakout whose error grows with the window shows at one.
   for (const record of RECORDS) {
@@ -96,22 +95,20 @@ test.describe("the record tab strip", () => {
         await page.setViewportSize({ width, height: 900 });
         await openRecord(page, record.route);
 
-        const strip = await page.locator(".recordtabs").boundingBox();
-        const column = await page.locator("main.main").boundingBox();
-        if (!strip || !column) {
-          throw new Error(
-            "the strip and its column are visible but one has no box",
-          );
-        }
+        const strip = await boxOf(page.locator(".recordtabs"), "the strip");
+        const column = await boxOf(
+          page.locator(".record-split-sheet"),
+          "the sheet",
+        );
         // One pixel of tolerance: the boxes are laid out in fractional CSS pixels.
         expect(
-          strip.x,
-          "the strip starts left of its column",
-        ).toBeGreaterThanOrEqual(column.x - 1);
+          Math.abs(strip.x - column.x),
+          "the strip does not start on its column's left edge",
+        ).toBeLessThanOrEqual(1);
         expect(
-          strip.x + strip.width,
-          "the strip runs past its column's right edge, which is where it reached under the context",
-        ).toBeLessThanOrEqual(column.x + column.width + 1);
+          Math.abs(strip.x + strip.width - (column.x + column.width)),
+          "the strip does not end on its column's right edge",
+        ).toBeLessThanOrEqual(1);
       });
     }
   }
