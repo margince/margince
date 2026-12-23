@@ -26,7 +26,7 @@ func MatchesGreetingChoices(opening string, envelope draftfloor.Envelope, to Gro
 	if opening == envelope.Greeting(to.FirstName, to.LastName) {
 		return true
 	}
-	greeting, ok := salutation.Opening(opening)
+	greeting, ok := openingPastTitles(opening, to)
 	if !ok || !greeting.Closed {
 		return false
 	}
@@ -74,7 +74,7 @@ func matchesSavedSalutation(opening string, envelope draftfloor.Envelope, to Gro
 // OpeningWithSavedChoices carries only the sender's own academic titles into a changed formal greeting.
 func OpeningWithSavedChoices(opening string, envelope draftfloor.Envelope, to Grounds) string {
 	envelope.LearnedGreeting = ""
-	greeting, ok := salutation.Opening(opening)
+	greeting, ok := openingPastTitles(opening, to)
 	if !ok || !greeting.Closed || len(greeting.Names) == 0 || len(to.CoRecipients) > 0 || misaddressed(greeting, to) || foreign(greeting, envelope.Lang()) {
 		return ""
 	}

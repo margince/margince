@@ -217,11 +217,12 @@ func FromView(
 	if err != nil {
 		return Input{}, err
 	}
+	titles, _, _ := splitName(contact.FullName)
 	in := Input{
 		Intent:     strings.TrimSpace(req.Intent),
 		Subject:    strings.TrimSpace(req.Subject),
 		RewriteOf:  strings.TrimSpace(req.RewriteOf),
-		Envelope:   req.Envelope,
+		Envelope:   req.Envelope.WithTitles(titles),
 		CompanyID:  view.Company.Id.String(),
 		Company:    view.Company.DisplayName,
 		Recipient:  recipientOf(contact),
@@ -297,11 +298,12 @@ func projectFact(project crmcontracts.Company360Project, view crmcontracts.Compa
 const isoDate = "2006-01-02"
 
 func recipientOf(contact crmcontracts.Company360Contact) RecipientIn {
+	_, first, last := splitName(contact.FullName)
 	out := RecipientIn{
 		ID:        contact.ContactId.String(),
 		Name:      contact.FullName,
-		FirstName: firstName(contact.FullName),
-		LastName:  lastName(contact.FullName),
+		FirstName: first,
+		LastName:  last,
 	}
 	if contact.Title != nil {
 		out.Title = *contact.Title

@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -189,7 +190,6 @@ func noteLang(lang textlang.Lang) textlang.Lang {
 // message that reads like office chat about them.
 type noteWording struct {
 	subject   string
-	greeting  string
 	intro     string
 	viaKnown  string
 	viaUntold string
@@ -201,7 +201,6 @@ type noteWording struct {
 var noteTable = map[textlang.Lang]noteWording{
 	textlang.English: {
 		subject:   "Introducing %s",
-		greeting:  "Hi %s,",
 		intro:     "I wanted to put you in touch with %s.",
 		viaKnown:  "We have been in touch (%s, last around %s), so I thought the introduction was worth making.",
 		viaUntold: "I thought the introduction was worth making.",
@@ -211,7 +210,6 @@ var noteTable = map[textlang.Lang]noteWording{
 	},
 	textlang.German: {
 		subject:   "Ich stelle Ihnen %s vor",
-		greeting:  "Hallo %s,",
 		intro:     "ich wollte Sie mit %s bekannt machen.",
 		viaKnown:  "Wir stehen in Kontakt (%s, zuletzt etwa %s), deshalb hielt ich die Vorstellung für sinnvoll.",
 		viaUntold: "Ich hielt die Vorstellung für sinnvoll.",
@@ -221,7 +219,6 @@ var noteTable = map[textlang.Lang]noteWording{
 	},
 	textlang.Vietnamese: {
 		subject:   "Xin giới thiệu %s",
-		greeting:  "Chào %s,",
 		intro:     "mình muốn giới thiệu %s với bạn.",
 		viaKnown:  "Chúng ta vẫn liên hệ (%s, lần gần nhất khoảng %s), nên mình nghĩ nên giới thiệu.",
 		viaUntold: "Mình nghĩ nên giới thiệu hai bên.",
@@ -249,12 +246,13 @@ func noteFloor(facts noteFacts) introNote {
 	facts.band = draftfloor.OneLine(facts.band)
 	facts.value = draftfloor.OneLine(facts.value)
 
-	wording, ok := noteTable[noteLang(facts.lang)]
+	lang := noteLang(facts.lang)
+	wording, ok := noteTable[lang]
 	if !ok {
 		wording = noteTable[draftfloor.DefaultLang]
 	}
 	lines := []string{
-		draftfloor.Fill(wording.greeting, draftfloor.FirstName(facts.contact)),
+		draftfloor.Greeting(lang, convstate.BandFresh, draftfloor.FirstName(facts.contact)),
 		"",
 		draftfloor.Fill(wording.intro, facts.requester),
 		"",

@@ -3,24 +3,24 @@
 
 package accountdraft
 
-import "strings"
+import (
+	"strings"
 
-// firstName is what the greeting uses: everything before the first space, or
-// the whole name when it has none. A one-word name is a name, not a mistake.
-func firstName(full string) string {
-	if cut, _, found := strings.Cut(strings.TrimSpace(full), " "); found && cut != "" {
-		return cut
-	}
-	return strings.TrimSpace(full)
-}
+	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
+)
 
-// lastName is what follows the first space, so "Dr. Anne Weiss" yields "Anne
-// Weiss": the 360 contact carries only a full name. contactdraft.surname reads
-// a Contact's own last_name instead. The prompt greets formally only when a
-// surname was given, which covers the names this gets wrong.
-func lastName(full string) string {
-	if _, rest, found := strings.Cut(strings.TrimSpace(full), " "); found {
-		return strings.TrimSpace(rest)
+// splitName parts a full name for a greeting, because the 360 contact carries
+// nothing else. One word after a title is the surname ("Dr. Weiss"); one word
+// alone is the first name.
+func splitName(full string) (titles, first, last string) {
+	leading, words := draftfloor.SplitTitles(strings.Fields(full))
+	titles = strings.Join(leading, " ")
+	switch {
+	case len(words) == 0:
+		return titles, "", ""
+	case len(words) == 1 && titles != "":
+		return titles, "", words[0]
+	default:
+		return titles, words[0], strings.Join(words[1:], " ")
 	}
-	return ""
 }

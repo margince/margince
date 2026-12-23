@@ -371,6 +371,8 @@ func TestTheNoteTemplateSurvivesItsOwnParse(t *testing.T) {
 	for name, facts := range map[string]noteFacts{
 		"a warm route":        warmNote(),
 		"nothing recorded":    {contact: "Philipp Königs", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
+		"a titled contact":    {contact: "Dr. Anne Weiss", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
+		"a title and no name": {contact: "Dr.", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
 		"through a middleman": {contact: "Philipp Königs", colleague: "Sofia Meier", requester: "Lena Fischer", through: "Marek Janetzke", lang: textlang.English},
 	} {
 		floor := noteFloor(facts)
@@ -380,6 +382,40 @@ func TestTheNoteTemplateSurvivesItsOwnParse(t *testing.T) {
 		}
 		if _, err := parseIntroNote(string(raw), facts); err != nil {
 			t.Errorf("%s: the template is refused by its own parse: %v", name, err)
+		}
+	}
+}
+
+func TestTheNoteGreetsATitledContactByNameNotByTitle(t *testing.T) {
+	t.Parallel()
+	facts := warmNote()
+	facts.contact = "Dr. Anne Weiss"
+	if body := noteFloor(facts).body; !strings.HasPrefix(body, "Hi Anne,") {
+		t.Errorf("the note did not greet the name after the title:\n%s", body)
+	}
+	const reply = `{"subject":"Introducing Lena Fischer","body":"Hi %s,\n\nmeet Lena Fischer."}`
+	if _, err := parseIntroNote(strings.Replace(reply, "%s", "Anne", 1), facts); err != nil {
+		t.Errorf("a reply greeting the name was refused: %v", err)
+	}
+	if _, err := parseIntroNote(strings.Replace(reply, "%s", "Dr.", 1), facts); err == nil {
+		t.Error("a reply greeting only the title was accepted")
+	}
+}
+
+func TestTheNoteGreetsWithoutANameWhenNoneIsLeft(t *testing.T) {
+	t.Parallel()
+	for lang, want := range map[textlang.Lang]string{
+		textlang.English:    "Hello,",
+		textlang.German:     "Guten Tag,",
+		textlang.Vietnamese: "Xin chào,",
+		textlang.Unknown:    "Hello,",
+	} {
+		for _, contact := range []string{"Dr.", "Prof. Dr.", ""} {
+			facts := warmNote()
+			facts.contact, facts.lang = contact, lang
+			if greeting, _, _ := strings.Cut(noteFloor(facts).body, "\n"); greeting != want {
+				t.Errorf("%q: the note to %q opens %q, want %q", lang, contact, greeting, want)
+			}
 		}
 	}
 }

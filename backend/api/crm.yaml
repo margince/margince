@@ -42318,10 +42318,11 @@ paths:
         Always the CALLER's own, never anybody else's: there is no id to pass.
 
         A greeting opens with one name, and the display name does not always say
-        which ("Dr. Sofia Meier"). This is the word a colleague's greeting uses
+        which ("Maria Sofia Meier"). This is the word a colleague's greeting uses
         instead. Empty or null clears it, and the greeting falls back to the
-        given name of the display name: the last word after a Vietnamese family
-        name ("Nguyễn Thị Lan" is greeted as "Lan"), else the first word.
+        given name of the display name, titles skipped: the last word after a
+        Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), else the
+        first word.
 
         The first sign-in through a login provider fills it from the provider's
         given name, but only while it is empty, so a value saved here is never
@@ -77476,7 +77477,7 @@ components:
           description: >
             The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said.
             Read through one rule on both sides: this when set, else the given name of
-            `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
+            `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
         timezone:
           type: string
           description: >
