@@ -65,7 +65,7 @@ export function QueueView({
   );
   const { failedMove, movingIds } = writes;
   const rowMoving = movingIds.length > 0;
-  useFocusAfterMove(movingIds, picks.bulk.running);
+  useFocusAfterMove(movingIds, picks.bulk.runIds);
   const row = (send: ScheduledSend) => (
     <SendRow
       key={send.id}

@@ -251,6 +251,57 @@ it("follows a message whose move ends while a bulk Undo still runs", async () =>
   expect(triggerOf("Quote 2")).toHaveFocus();
 }, 40_000);
 
+/** Bulk Undos of Quote 1 and of Quote 2 both run, and the reader is on Quote 1. */
+async function overlapBulkUndos(user: UserEvent) {
+  const { answers } = mountMoving([waiting(1), waiting(2), waiting(3)]);
+  await user.click(await screen.findByRole("checkbox", { name: /Quote 1/ }));
+  await saveByKey(user, "Reschedule 1 message");
+  act(() => answers[0]?.());
+  await screen.findByRole("button", { name: "Undo" });
+  await settled();
+  await user.click(screen.getByRole("checkbox", { name: /Quote 2/ }));
+  await saveByKey(user, "Reschedule 1 message");
+  await user.click(undo());
+  await waitFor(() => expect(answers).toHaveLength(3));
+  act(() => answers[1]?.());
+  await user.click(await screen.findByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(answers).toHaveLength(4));
+  act(() => rowOf("Quote 1")?.focus());
+  return answers;
+}
+
+const firstUndoEnds = () =>
+  waitFor(() => expect(triggerOf("Quote 1")).not.toHaveAttribute("aria-busy"));
+
+it("puts focus back as the first of two bulk Undos ends, while the other runs", async () => {
+  const user = userEvent.setup();
+  const answers = await overlapBulkUndos(user);
+  const before = rowOf("Quote 1");
+  act(() => answers[2]?.());
+  await firstUndoEnds();
+  expect(before?.isConnected).toBe(false);
+  expect(rowOf("Quote 1")).toHaveFocus();
+  expect(triggerOf("Quote 2")).toHaveAttribute("aria-busy", "true");
+
+  act(() => answers[3]?.());
+  await settled();
+  expect(rowOf("Quote 1")).toHaveFocus();
+}, 40_000);
+
+it("takes no focus for either of two bulk Undos once the reader pressed the empty page", async () => {
+  const user = userEvent.setup();
+  const answers = await overlapBulkUndos(user);
+  act(() => rowOf("Quote 1")?.blur());
+  fireEvent.pointerDown(document.body);
+
+  act(() => answers[2]?.());
+  await firstUndoEnds();
+  expect(document.body).toHaveFocus();
+  act(() => answers[3]?.());
+  await settled();
+  expect(document.body).toHaveFocus();
+}, 40_000);
+
 it("goes to the selected tab when a bulk move took its last message", async () => {
   const user = userEvent.setup();
   const { answers } = mountMoving([waiting(1, { status: "held" })]);

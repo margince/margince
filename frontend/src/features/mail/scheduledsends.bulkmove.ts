@@ -193,7 +193,10 @@ export function useBulkMove(
   });
   const runs = useMutationState({
     filters: { mutationKey: BULK_MOVE, status: "pending" },
-    select: ({ state }) => undoneIds(state.variables),
+    select: ({ mutationId, state }) => ({
+      id: mutationId,
+      undoing: undoneIds(state.variables),
+    }),
   });
 
   const undo = (moved: readonly Moved[]) => {
@@ -233,7 +236,9 @@ export function useBulkMove(
     /** A bulk move or a bulk Undo is running. */
     running: runs.length > 0,
     /** A bulk move is running, whether or not an Undo is too. */
-    moving: runs.includes(null),
-    undoingIds: runs.flatMap((ids) => ids ?? []),
+    moving: runs.some(({ undoing }) => undoing === null),
+    /** One entry per bulk run, so each can be followed to its own end. */
+    runIds: runs.map(({ id }) => id),
+    undoingIds: runs.flatMap(({ undoing }) => undoing ?? []),
   };
 }

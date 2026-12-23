@@ -19,7 +19,7 @@ function renderPicker(waiting?: boolean) {
   render(
     <LocaleProvider initial="en">
       <MomentPicker
-        now={new Date("2026-08-31T10:00:00Z")}
+        now={new Date(2026, 7, 31, 10)}
         zone={browserZone()}
         onPick={onPick}
         waiting={waiting}

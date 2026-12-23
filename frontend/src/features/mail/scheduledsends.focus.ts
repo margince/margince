@@ -55,22 +55,24 @@ export function useLastActByPointer(): RefObject<boolean> {
   return byPointer;
 }
 
-// A message's id, or null for a bulk move, which names no one message.
-type Run = string | null;
+// A message's id, or the mutation's own number for a bulk run.
+type Run = string | number;
 
 const isIn = (id: Run, target: EventTarget | null) =>
-  id !== null && target instanceof Node && rowOf(id)?.contains(target) === true;
+  typeof id === "string" &&
+  target instanceof Node &&
+  rowOf(id)?.contains(target) === true;
 
 function land(run: Run, options: FocusOptions): void {
   if (!focusDropped()) return;
-  const trigger = run === null ? null : rescheduleTriggerOf(run);
+  const trigger = typeof run === "string" ? rescheduleTriggerOf(run) : null;
   (trigger ?? queueStop())?.focus(options);
 }
 
 /** Puts dropped focus back as each move ends: under another day, a row is a new node. */
 export function useFocusAfterMove(
   movingIds: readonly (string | undefined)[],
-  bulkRunning: boolean,
+  bulkRunIds: readonly number[],
 ): void {
   // A move already running at mount began on an earlier visit: not followed.
   const seen = useRef<readonly Run[] | null>(null);
@@ -78,8 +80,10 @@ export function useFocusAfterMove(
   const byPointer = useLastActByPointer();
 
   useEffect(() => {
-    const running: Run[] = movingIds.filter((id) => id !== undefined);
-    if (bulkRunning) running.push(null);
+    const running: Run[] = [
+      ...movingIds.filter((id) => id !== undefined),
+      ...bulkRunIds,
+    ];
     const before = seen.current ?? running;
     seen.current = running;
     for (const run of running.filter((each) => !before.includes(each))) {
@@ -90,7 +94,7 @@ export function useFocusAfterMove(
       followed.current.delete(run);
       if (options) land(run, options);
     }
-  }, [movingIds, bulkRunning, byPointer]);
+  }, [movingIds, bulkRunIds, byPointer]);
 
   useEffect(() => {
     // Not every browser focuses what a pointer presses, so a press elsewhere
