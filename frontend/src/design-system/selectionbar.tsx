@@ -29,8 +29,9 @@ export function SelectionBar({
        anonymous landmark in the list costs a reader a stop that tells them
        nothing. */
     <div
-      className={inToolbar ? "lt-bulkbar lt-bulkbar-row" : "lt-bulkbar"}
+      className={`lt-bulkbar arrival-focus${inToolbar ? " lt-bulkbar-row" : ""}`}
       ref={barRef}
+      tabIndex={-1}
       aria-live="polite"
     >
       {children}

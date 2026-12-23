@@ -457,3 +457,4 @@
 1797945432_validate_lead_buyer_evidence.down.sql | * | The guard reads lead_manual_signal to refuse a downgrade with buyer evidence. It rewrites no rows.
 1798001942_home_lead_batches.up.sql | * | Adds a nullable transaction id without a default and installs triggers. No existing rows are rewritten.
 1798001942_home_lead_batches.down.sql | * | Restores the row trigger and drops a nullable column without rewriting any rows.
+1798002100_ai_task_person_instruction.up.sql | * | creates a new table with its two text_bound triggers; it changes no existing row

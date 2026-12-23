@@ -65966,6 +65966,24 @@ type MyAgentGrants struct {
 	Data []MyAgentGrant `json:"data"`
 }
 
+// MyAiTaskInstruction defines model for MyAiTaskInstruction.
+type MyAiTaskInstruction struct {
+	// Configuration The configuration the task runs under for this member. `core` with nothing added,
+	// otherwise a fingerprint that changes with any change of text or kinds. A reviewed
+	// re-run names it and folds it into its review version.
+	Configuration      string   `json:"configuration"`
+	CountAsBusiness    []string `json:"count_as_business"`
+	CountAsNotBusiness []string `json:"count_as_not_business"`
+	Instruction        string   `json:"instruction"`
+
+	// Layers The layers that apply, core first. A decision can show them as the reason it went this way.
+	Layers []string `json:"layers"`
+	Task   string   `json:"task"`
+
+	// UpdatedAt When the member last changed it.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+}
+
 // MySession One session open under the caller's account, as its owner sees it. The opaque token never appears; `id` is the session's own handle, which `DELETE /me/sessions/{sessionId}` takes. No IP address: the device is the coarser view this list deliberately offers in its place.
 type MySession struct {
 	// Current Whether this is the session making the request.
@@ -73304,6 +73322,18 @@ type SaveLinkedInAccountRequest struct {
 	ReachVisibleToTeam *bool `json:"reach_visible_to_team,omitempty"`
 }
 
+// SaveMyAiTaskInstructionRequest defines model for SaveMyAiTaskInstructionRequest.
+type SaveMyAiTaskInstructionRequest struct {
+	// CountAsBusiness Kinds of mail this member counts as business. Omitted means none.
+	CountAsBusiness *[]string `json:"count_as_business,omitempty"`
+
+	// CountAsNotBusiness Kinds of mail this member counts as not business. A kind is on one side only.
+	CountAsNotBusiness *[]string `json:"count_as_not_business,omitempty"`
+
+	// Instruction Short free text, at most 600 characters. Empty clears it.
+	Instruction string `json:"instruction"`
+}
+
 // SaveMyDisplayNameRequest defines model for SaveMyDisplayNameRequest.
 type SaveMyDisplayNameRequest struct {
 	// DisplayName The name colleagues see. Surrounding whitespace is trimmed and a name
@@ -79445,7 +79475,7 @@ type User struct {
 	// EmailEditable Whether this unused member's sign-in email can still be corrected. Present only on the administration view.
 	EmailEditable *bool `json:"email_editable,omitempty"`
 
-	// GreetingName The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
+	// GreetingName The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
 	GreetingName *string            `json:"greeting_name,omitempty"`
 	Id           openapi_types.UUID `json:"id"`
 
@@ -95113,6 +95143,9 @@ type SaveMailDraftJSONRequestBody = MailDraftInput
 
 // SetMyAgentGrantJSONRequestBody defines body for SetMyAgentGrant for application/json ContentType.
 type SetMyAgentGrantJSONRequestBody = SetMyAgentGrantRequest
+
+// SaveMyAiTaskInstructionJSONRequestBody defines body for SaveMyAiTaskInstruction for application/json ContentType.
+type SaveMyAiTaskInstructionJSONRequestBody = SaveMyAiTaskInstructionRequest
 
 // UpdateApprovalPreferenceJSONRequestBody defines body for UpdateApprovalPreference for application/json ContentType.
 type UpdateApprovalPreferenceJSONRequestBody = ApprovalPreference
@@ -112816,6 +112849,12 @@ type ServerInterface interface {
 	// What the AI is doing for THIS contact, right now and lately.
 	// (GET /me/ai-activity)
 	GetMyAiActivity(w http.ResponseWriter, r *http.Request, params GetMyAiActivityParams)
+	// Your own decision instructions for a task.
+	// (GET /me/ai-task-instructions/{task})
+	GetMyAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string)
+	// Write or clear your own decision instructions for a task.
+	// (PUT /me/ai-task-instructions/{task})
+	SaveMyAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string)
 	// Read the caller's personal approval queue preferences.
 	// (GET /me/approval-preferences)
 	ListApprovalPreferences(w http.ResponseWriter, r *http.Request)
@@ -119140,6 +119179,18 @@ func (_ Unimplemented) SetMyAgentGrant(w http.ResponseWriter, r *http.Request, s
 // What the AI is doing for THIS contact, right now and lately.
 // (GET /me/ai-activity)
 func (_ Unimplemented) GetMyAiActivity(w http.ResponseWriter, r *http.Request, params GetMyAiActivityParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Your own decision instructions for a task.
+// (GET /me/ai-task-instructions/{task})
+func (_ Unimplemented) GetMyAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Write or clear your own decision instructions for a task.
+// (PUT /me/ai-task-instructions/{task})
+func (_ Unimplemented) SaveMyAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -158899,6 +158950,70 @@ func (siw *ServerInterfaceWrapper) GetMyAiActivity(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetMyAiTaskInstruction operation middleware
+func (siw *ServerInterfaceWrapper) GetMyAiTaskInstruction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task" -------------
+	var task string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task", chi.URLParam(r, "task"), &task, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMyAiTaskInstruction(w, r, task)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveMyAiTaskInstruction operation middleware
+func (siw *ServerInterfaceWrapper) SaveMyAiTaskInstruction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task" -------------
+	var task string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task", chi.URLParam(r, "task"), &task, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveMyAiTaskInstruction(w, r, task)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListApprovalPreferences operation middleware
 func (siw *ServerInterfaceWrapper) ListApprovalPreferences(w http.ResponseWriter, r *http.Request) {
 
@@ -179466,6 +179581,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/me/ai-activity", wrapper.GetMyAiActivity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/ai-task-instructions/{task}", wrapper.GetMyAiTaskInstruction)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/me/ai-task-instructions/{task}", wrapper.SaveMyAiTaskInstruction)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/me/approval-preferences", wrapper.ListApprovalPreferences)

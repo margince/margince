@@ -28168,6 +28168,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/ai-task-instructions/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Your own decision instructions for a task.
+         * @description Always the CALLER's own, never anybody else's: no id names another member, and no
+         *     seat, admin included, reads a colleague's instructions through this API.
+         *
+         *     A member who has saved none gets empty text and no kinds, which is not an error.
+         *     `configuration` names what the task runs under for this member now. It is `core`
+         *     when nothing is added, and otherwise changes with every change of text or kinds.
+         */
+        get: operations["getMyAiTaskInstruction"];
+        /**
+         * Write or clear your own decision instructions for a task.
+         * @description Applies to the caller's own mailbox only. It never changes how a colleague's copy of
+         *     the same mail is judged and never widens what anyone may read. The core rules, the
+         *     answer format and the safety rules stay fixed: the text is read as data about this
+         *     reader's preferences.
+         *
+         *     Empty text and no kinds clear the instructions. Each change is recorded with who
+         *     and when. A save that changes nothing writes nothing.
+         */
+        put: operations["saveMyAiTaskInstruction"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/notification-preferences": {
         parameters: {
             query?: never;
@@ -28496,10 +28534,11 @@ export interface paths {
          * @description Always the CALLER's own, never anybody else's: there is no id to pass.
          *
          *     A greeting opens with one name, and the display name does not always say
-         *     which ("Dr. Sofia Meier"). This is the word a colleague's greeting uses
+         *     which ("Maria Sofia Meier"). This is the word a colleague's greeting uses
          *     instead. Empty or null clears it, and the greeting falls back to the
-         *     given name of the display name: the last word after a Vietnamese family
-         *     name ("Nguyễn Thị Lan" is greeted as "Lan"), else the first word.
+         *     given name of the display name, titles skipped: the last word after a
+         *     Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), else the
+         *     first word.
          *
          *     The first sign-in through a login provider fills it from the provider's
          *     given name, but only while it is empty, so a value saved here is never
@@ -45072,6 +45111,33 @@ export interface components {
             /** Format: int64 */
             expected_version: number;
         };
+        SaveMyAiTaskInstructionRequest: {
+            /** @description Short free text, at most 600 characters. Empty clears it. */
+            instruction: string;
+            /** @description Kinds of mail this member counts as business. Omitted means none. */
+            count_as_business?: string[];
+            /** @description Kinds of mail this member counts as not business. A kind is on one side only. */
+            count_as_not_business?: string[];
+        };
+        MyAiTaskInstruction: {
+            task: string;
+            instruction: string;
+            count_as_business: string[];
+            count_as_not_business: string[];
+            /**
+             * @description The configuration the task runs under for this member. `core` with nothing added,
+             *     otherwise a fingerprint that changes with any change of text or kinds. A reviewed
+             *     re-run names it and folds it into its review version.
+             */
+            configuration: string;
+            /** @description The layers that apply, core first. A decision can show them as the reason it went this way. */
+            layers: string[];
+            /**
+             * Format: date-time
+             * @description When the member last changed it.
+             */
+            updated_at?: string | null;
+        };
         EmailSignature: {
             /**
              * @description Plain-text fallback after personal HTML and the company template.
@@ -56333,7 +56399,7 @@ export interface components {
             display_name: string;
             /** @description Where the client fetches this seat's profile picture, absent when the seat has none and the client draws initials. The URL changes whenever the picture does. */
             avatar_url?: string;
-            /** @description The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster. */
+            /** @description The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster. */
             greeting_name?: string | null;
             /** @description The IANA zone this user's own times are shown in. Absent when no zone is stored; UTC is a zone somebody can pick, so absent is not UTC. */
             timezone?: string;
@@ -116319,6 +116385,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BriefDelivery"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getMyAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's instructions and the configuration they make. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    saveMyAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMyAiTaskInstructionRequest"];
+            };
+        };
+        responses: {
+            /** @description The instructions as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
                 };
             };
             401: components["responses"]["Unauthorized"];

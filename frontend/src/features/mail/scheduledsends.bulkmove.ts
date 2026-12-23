@@ -9,40 +9,39 @@ import {
 import { undoAction, useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { logUnexpectedError } from "../../lib/problem";
 import type { ScheduleFields } from "./composeschedule";
 import { messageZone, readerMoment } from "./scheduledmoment";
 import { type ScheduledSend, undoable } from "./scheduledqueue";
+import {
+  type MoveOutcome,
+  outcomeOf,
+  rereadQueue,
+  sendMove,
+} from "./scheduledsends.moves";
 import type { Move } from "./scheduledsends.reschedule";
-import { patchMove } from "./scheduledsends.writes";
 
 // No batch endpoint: one write per message, a few at a time, so a long
 // selection neither queues behind one request nor floods the server.
 const IN_FLIGHT = 4;
 
-type Outcome<Written = ScheduledSend> = Readonly<
-  { ok: true; send: Written } | { ok: false; error: unknown }
->;
-
 /** Runs `write` over every item, at most `IN_FLIGHT` at once, keeping their order. */
-export async function settleEach<Item, Written>(
+export async function settleEach<Item, Settled>(
   items: readonly Item[],
-  write: (item: Item) => Promise<Written>,
-): Promise<Outcome<Written>[]> {
-  const outcomes: Outcome<Written>[] = [];
+  write: (item: Item) => Promise<Settled>,
+): Promise<Settled[]> {
+  const settled: Settled[] = [];
   const waiting = [...items.entries()];
   const worker = async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
       const [index, item] = next;
-      outcomes[index] = await write(item).then(
-        (send): Outcome<Written> => ({ ok: true, send }),
-        (error: unknown): Outcome<Written> => ({ ok: false, error }),
-      );
+      settled[index] = await write(item);
     }
   };
   await Promise.all(
     Array.from({ length: Math.min(IN_FLIGHT, items.length) }, worker),
   );
-  return outcomes;
+  return settled;
 }
 
 /**
@@ -74,7 +73,10 @@ type Batch = Readonly<
 
 const BULK_MOVE = ["scheduled-sends", "bulk-move"] as const;
 
-/** The way back: the old moment, against the version the move returned. */
+const countOf = (outcomes: readonly MoveOutcome[], kind: MoveOutcome["kind"]) =>
+  outcomes.filter((outcome) => outcome.kind === kind).length;
+
+/** The way back: the old moment, against the version the move wrote. */
 function moveBack({ before, after }: Moved): Move {
   return {
     id: before.id,
@@ -87,7 +89,7 @@ function moveBack({ before, after }: Moved): Move {
 
 /**
  * Several messages to one moment, said in one toast with one Undo. `onMoved`
- * hears the messages that moved; the refused ones stay for another try.
+ * hears the messages that moved; the others stay for another try.
  */
 export function useBulkMove(
   readerZone: string,
@@ -102,8 +104,16 @@ export function useBulkMove(
   const joined = (parts: readonly (string | null)[]) =>
     parts.filter((part) => part !== null).join(" · ");
 
-  const saidBack = (moved: readonly Moved[], returned: number) => {
-    const stuck = moved.length - returned;
+  const unconfirmedPart = (n: number) =>
+    n > 0 ? plural("sched.bulkNotConfirmed", n, counted(n)) : null;
+
+  const saidBack = (
+    moved: readonly Moved[],
+    outcomes: readonly MoveOutcome[],
+  ) => {
+    const returned = countOf(outcomes, "moved");
+    const unconfirmed = countOf(outcomes, "unconfirmed");
+    const stuck = moved.length - returned - unconfirmed;
     toast.show(
       joined([
         returned > 0
@@ -112,18 +122,25 @@ export function useBulkMove(
         stuck > 0
           ? plural("sched.bulkNotMovedBack", stuck, counted(stuck))
           : null,
+        unconfirmedPart(unconfirmed),
       ]),
       { tone: returned > 0 ? "success" : "warning" },
     );
   };
 
-  const saidMoved = (sends: readonly ScheduledSend[], outcomes: Outcome[]) => {
+  const saidMoved = (
+    sends: readonly ScheduledSend[],
+    outcomes: readonly MoveOutcome[],
+  ) => {
     const moved: Moved[] = [];
     outcomes.forEach((outcome, index) => {
       const before = sends[index];
-      if (outcome.ok && before) moved.push({ before, after: outcome.send });
+      if (outcome.kind === "moved" && before) {
+        moved.push({ before, after: outcome.send });
+      }
     });
-    const refused = sends.length - moved.length;
+    const unconfirmed = countOf(outcomes, "unconfirmed");
+    const stuck = sends.length - moved.length - unconfirmed;
     onMoved(moved.map(({ before }) => before));
     const [first] = moved;
     toast.show(
@@ -134,9 +151,8 @@ export function useBulkMove(
               when: readerMoment(first.after, readerZone, locale, t),
             })
           : null,
-        refused > 0
-          ? plural("sched.bulkNotMoved", refused, counted(refused))
-          : null,
+        stuck > 0 ? plural("sched.bulkNotMoved", stuck, counted(stuck)) : null,
+        unconfirmedPart(unconfirmed),
       ]),
       {
         tone: first ? "success" : "warning",
@@ -149,17 +165,22 @@ export function useBulkMove(
 
   const batch = useMutation({
     mutationKey: BULK_MOVE,
-    mutationFn: ({ moves, fallbackZone }: Batch) =>
-      settleEach(moves, (move) => patchMove(move, fallbackZone, t)),
-    // The list is read again first, so a toast never names a move over old times.
-    onSuccess: async (outcomes, done) => {
-      await queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
-      if (done.kind === "move") saidMoved(done.sends, outcomes);
-      else
-        saidBack(done.moved, outcomes.filter((outcome) => outcome.ok).length);
+    mutationFn: async ({ moves, fallbackZone }: Batch) => {
+      const answers = await settleEach(moves, (move) =>
+        sendMove(move, fallbackZone, t),
+      );
+      // This mutation resolves, so the app's own handler never sees these.
+      for (const answer of answers) {
+        if (answer.kind === "refused") logUnexpectedError(answer.error);
+      }
+      // The list is read again first, so a toast never names a move over old times.
+      const list = await rereadQueue(queryClient);
+      return answers.map((answer) => outcomeOf(answer, list));
     },
-    onError: () =>
-      queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] }),
+    onSuccess: (outcomes, done) => {
+      if (done.kind === "move") saidMoved(done.sends, outcomes);
+      else saidBack(done.moved, outcomes);
+    },
   });
   const pending = useIsMutating({ mutationKey: BULK_MOVE }) > 0;
 
@@ -167,7 +188,7 @@ export function useBulkMove(
     const now = Date.now();
     const back = moved.filter(({ before }) => undoable(before, now));
     if (back.length === 0) {
-      saidBack(moved, 0);
+      saidBack(moved, []);
       return;
     }
     batch.mutate({
