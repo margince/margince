@@ -185,7 +185,7 @@ func (s *Store) createContactInTx(ctx context.Context, tx pgx.Tx, in CreateConta
 	}
 	in.OwnerID = owner
 
-	match, converting, err := admitAndDedupeContactCreate(ctx, tx, in)
+	match, converting, err := s.admitAndDedupeContactCreate(ctx, tx, in)
 	if err != nil {
 		return crmcontracts.Contact{}, err
 	}

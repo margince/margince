@@ -20,7 +20,7 @@ const employerTwinSource = "employment_edge_recheck"
 //
 // A company merge calls it for every contact whose edge it moves.
 func fileEmployerTwins(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, by string) error {
-	return recheckContactForDuplicates(ctx, tx, contactID, employerTwinSource, by)
+	return recheckContactForDuplicates(ctx, tx, contactID, employerTwinSource, by, nil)
 }
 
 // promoteThenFileEmployerTwins promotes the contact's surviving employment and
