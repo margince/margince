@@ -84,10 +84,10 @@ decision. Edits, forwards and partial bodies do not qualify.
    later unread workspace mail in the thread or a reader correction takes precedence.
    A matching subject in another thread cannot prove completion. A suggestion creates
    no task and grants no access. An intact, authenticated Gemini notes message to one proven
-   reader normally counts as a notice when its subject names a meeting. The
-   [mail selection rules](../../backend/internal/modules/activities/mailselection.go)
-   count a structured summary with business evidence as work. The generated next steps
-   cannot assign a task. The text stays available for meeting and privacy review. A reader's correction still wins.
+   reader counts as meeting notes when its subject names a meeting. The model then reads the
+   notes in their own language and judges whether the meeting was work. Without a model the
+   notes stay unresolved. The generated next steps cannot assign a task. The text stays
+   available for meeting and privacy review. A reader's correction still wins.
    Quoted history cannot create a promise. A direct request from a human sender needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
    cannot produce a reminder. A forward needs a separate note above the original header.
@@ -208,13 +208,21 @@ A blocked reviewer or a reduced budget stops the worker before the first paid ca
 If Gemini omits the model name on a decision, the [router](../../backend/internal/modules/ai/maildispatch.go)
 uses the configured model and still rejects a different name.
 
+For work and privacy, wording can choose which question the model gets. It never gives the answer. A pattern knows
+a few phrases in a few languages, and “Payroll software recommendations?” matches the same
+word as a payslip. A cue for sensitive wording therefore protects the message until the model
+answers, and the worker asks the privacy question if no earlier answer reported private
+content. An explicit confidentiality mark in the subject keeps its protection. A disputed
+direction does too. A notice that looks like work goes to review, and an undecided review
+leaves it unresolved.
+
 The [selection rules](../../backend/internal/compose/maileval/route.go)
 check work, sensitivity and possible obligations separately. The worker can ask for a
 specific passage before requesting a full review. A missing answer or missing usage cannot support a decision. A disputed direction cannot support an assignment.
 A proposed meeting time change can need a response from each recipient.
 A reviewer can flag that choice for attention. The group question alone cannot
 establish a personal assignment. A request inside a shared file notice needs its
-own evidence. A sensitive payroll reply can still be work on a mailing list.
+own evidence. A payroll reply on a mailing list goes to the model like any other reply.
 An invitation to a project can change access without creating an obligation. The reviewer
 checks for a separate request. It also checks whether a sender who postponed work has
 committed to doing it later.
@@ -233,7 +241,7 @@ A missing binding, budget deferral or processing restriction before the first ca
 returns that slot. Once a call may have gone out, another claim on the same revision
 cannot pay for it again. A failed pass can therefore leave mail without a prediction.
 A new evidence revision can be assessed again. A payload that fails the safety check
-stays unresolved. File names contribute topic cues locally and stay out of prompts.
+stays unresolved. If only the privacy question fails that check, the message counts as private. File names contribute topic cues locally and stay out of prompts.
 
 The [queue](../../backend/internal/modules/capture/mailqueue.go) reads up to 64 imports from each end
 of the due index and picks up to 32. The oldest eligible import goes first. Within that page
@@ -242,7 +250,7 @@ the label is part of the evidence digest. A local decision and its checkpoint
 commit together. Rescheduling the import rolls both back. Only a model review
 takes a five-minute lease. The worker releases its connection before inference.
 It pauses when pool use reaches four fifths.
-Temporary failures wait five minutes to a day. Archived and restricted mail waits for
+Temporary failures wait five minutes to a day. Archived, restricted and hidden mail waits for
 restoration. Incomplete bodies and unseparated forwards wait for a message edit. Other missing evidence keeps a timed retry. A refusal before dispatch
 returns the reservation even if a thread refresh has replaced the lease.
 Deleting an import
@@ -334,7 +342,7 @@ From `backend/`, run `go run ./internal/compose/mailevalcmd rank < votes.json`.
 The [ranking input](../../backend/internal/compose/maileval/rank.go) holds category votes
 and flags. Keep message text, keys and reference labels out of it. Omit any stage
 that did not answer. Use `abstain` for an unanswered question in a recorded vote.
-A missing reader check rules out model votes. Local signals can still protect the message.
+A missing reader check rules out model votes. Local cues still protect the message.
 
 An action candidate means the owner may owe work. Check the clause and the actor
 against the original message and later events before counting a verified assignment.
@@ -377,7 +385,8 @@ The `check` vote carries a `Check` record. Use the lower score from the personal
 business sensitivity questions for `Check.Protection`. Either kind of sensitivity warrants
 a positive protection vote. Context alone must abstain on action. A topic vote can raise
 protection on a disputed work classification. A privacy vote answers only sensitivity.
-Neither vote assigns work.
+Neither vote assigns work. With `SelectiveReview`, supply a privacy vote for a message with a cue for sensitive
+wording that no other vote called private.
 
 For a possible action, include the action score in `Check.Action`. A passage selection
 question supplies `Check.Absent` only when the answer says no passage exists.

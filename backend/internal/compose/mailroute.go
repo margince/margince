@@ -220,7 +220,7 @@ func decideMailWork(s activities.MailSnapshot, v mailVote, now time.Time) mailRe
 		if work != ownerWorkLabel {
 			return uncertainMail(mailIncomplete)
 		}
-		if len(v.Acts) == 0 || !s.Evidence.CanVerifyAct() {
+		if !s.Evidence.MeetingNotes() && (len(v.Acts) == 0 || !s.Evidence.CanVerifyAct()) {
 			d.Suggestions.Unresolved = 1
 			return mailResult{Assessment: d, Stop: mailAccepted}
 		}

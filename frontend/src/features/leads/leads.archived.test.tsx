@@ -104,7 +104,6 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     // "Disqualified: <reason>" with no way back. An operator then re-keys the
     // lead, losing its history and its score with it.
     const closureReversals = new Set(["Reopen"]);
-    const contextColumn = document.querySelector(".page-zones-aside-column");
     for (const button of screen.getAllByRole("button")) {
       // The accessible name, not the text: an icon-only button has no text,
       // and a verb tile's text is its short word. A set keyed on text would
@@ -117,7 +116,6 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
       if (
         viewControls.has(name) ||
         closureReversals.has(name) ||
-        contextColumn?.contains(button) ||
         button.closest(".recordtabs-strip") ||
         button.classList.contains("r360-rests-toggle") ||
         // The timeline's zoom picks how far back the line looks, and a marker
