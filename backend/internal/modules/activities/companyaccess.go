@@ -17,31 +17,33 @@ import (
 type companyCandidates struct{ company ids.UUID }
 
 type activitySet struct {
+	bounded         bool
 	shown, readable []ids.UUID
 }
 
 // Only the raw reach is shared across readers. ActivityAccessOf keys its
 // decisions by the caller's grants. Large accounts keep the gate in SQL.
-func companyActivityAccess(ctx context.Context, tx pgx.Tx, company ids.UUID) (*activitySet, error) {
+func companyActivityAccess(ctx context.Context, tx pgx.Tx, company ids.UUID) (activitySet, error) {
 	if !snapshotreads.Active(ctx, tx) {
-		return nil, nil
+		return activitySet{}, nil
 	}
 	candidates, err := snapshotreads.Read(ctx, tx, companyCandidates{company}, func() ([]ids.UUID, error) {
-		query := "SELECT a.id FROM activity a WHERE a.archived_at IS NULL AND " + auth.ActivityReadableClause("a") + " AND " + CompanyLinkedActivityExists(1)
-		return auth.BoundedActivityIDs(ctx, tx, query, []any{company})
+		args := []any{company}
+		query := "SELECT a.id FROM activity a WHERE a.archived_at IS NULL AND " + auth.ActivityReadableClause("a") + " AND " + CompanyLinkedActivityExists(len(args))
+		return auth.BoundedActivityIDs(ctx, tx, query, args)
 	})
 	if err != nil || candidates == nil {
-		return nil, err
+		return activitySet{}, err
 	}
 	return admittedSet(ctx, tx, candidates)
 }
 
-func admittedSet(ctx context.Context, tx pgx.Tx, candidates []ids.UUID) (*activitySet, error) {
+func admittedSet(ctx context.Context, tx pgx.Tx, candidates []ids.UUID) (activitySet, error) {
 	access, err := auth.ActivityAccessOf(ctx, tx, candidates)
 	if err != nil {
-		return nil, err
+		return activitySet{}, err
 	}
-	out := new(activitySet)
+	out := activitySet{bounded: true}
 	for _, id := range candidates {
 		if access[id].Discover {
 			out.shown = append(out.shown, id)
@@ -63,7 +65,7 @@ func CompanyActivityContentClause(ctx context.Context, tx pgx.Tx, company ids.Co
 	if err != nil {
 		return "", err
 	}
-	if access == nil {
+	if !access.bounded {
 		return auth.ActivityContentClause(ctx, "a", arg)
 	}
 	return activityMember("a", access.readable, arg), nil
@@ -75,7 +77,7 @@ func CompanyActivityDiscoverClause(ctx context.Context, tx pgx.Tx, company ids.C
 	if err != nil {
 		return "", err
 	}
-	if access == nil {
+	if !access.bounded {
 		return auth.ActivityDiscoverClause(ctx, "a", arg)
 	}
 	return activityMember("a", access.shown, arg), nil

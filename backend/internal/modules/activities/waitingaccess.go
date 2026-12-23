@@ -16,15 +16,15 @@ import (
 
 // A reminder can stand for a message and a later reply can lift its snooze.
 // Neither needs to be filed on the record itself.
-func waitingAccess(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) (*activitySet, error) {
+func waitingAccess(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) (activitySet, error) {
 	if !recordWaitingRead(in) || !snapshotreads.Active(ctx, tx) {
-		return nil, nil
+		return activitySet{}, nil
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	reach, err := waitingReplyEntityClause(*in.EntityType, *in.EntityID, arg)
 	if err != nil {
-		return nil, err
+		return activitySet{}, err
 	}
 	query := fmt.Sprintf(`WITH messages AS NOT MATERIALIZED (
  SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
@@ -38,13 +38,13 @@ func waitingAccess(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) (*act
 		reach, EmailRequestTaskSource, correspondence.ThreadSQL("back", "a"), arg(readerOrNobody(ctx)), stateSnoozed)
 	candidates, err := auth.BoundedActivityIDs(ctx, tx, query, args)
 	if err != nil || candidates == nil {
-		return nil, err
+		return activitySet{}, err
 	}
 	return admittedSet(ctx, tx, candidates)
 }
 
-func (s *activitySet) waitingGates(ctx context.Context, arg func(any) int) (string, string, error) {
-	if s != nil {
+func (s activitySet) waitingGates(ctx context.Context, arg func(any) int) (string, string, error) {
+	if s.bounded {
 		return activityMember("back", s.readable, arg), activityMember("request_task", s.shown, arg), nil
 	}
 	back, err := auth.ActivityContentClause(ctx, "back", arg)

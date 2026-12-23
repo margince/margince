@@ -169,8 +169,10 @@ func companyClaimReach(companyArg string) string {
 		  JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL
 		  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
 		 WHERE EXISTS (
- SELECT 1 FROM relationship r WHERE r.contact_id=pr.id AND r.kind='employment'
- AND r.company_id=` + companyArg + ` AND ` + employment.IsCurrentSQL("r.ended_at") + ` AND r.archived_at IS NULL)`
+		         SELECT 1 FROM relationship r
+		          WHERE r.contact_id = pr.id AND r.kind = 'employment'
+		            AND r.company_id = ` + companyArg + `
+		            AND ` + employment.IsCurrentSQL("r.ended_at") + ` AND r.archived_at IS NULL)`
 }
 
 func companyClaimSources(ctx context.Context, tx pgx.Tx, company ids.UUID) ([]ids.UUID, error) {
