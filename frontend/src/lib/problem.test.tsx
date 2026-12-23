@@ -594,19 +594,18 @@ describe("a success that carried no body", () => {
 
   it.each([
     // A proxy's 403 or 404 says nothing about the record or the reader's rights.
-    { status: 403, read: 0, forGood: false, mayHaveLanded: false },
-    { status: 404, read: 0, forGood: false, mayHaveLanded: false },
-    { status: 413, read: 413, forGood: true, mayHaveLanded: false },
-    { status: 503, read: 503, forGood: false, mayHaveLanded: true },
+    { status: 403, read: 0, mayHaveLanded: false },
+    { status: 404, read: 0, mayHaveLanded: false },
+    { status: 503, read: 503, mayHaveLanded: true },
   ])(
     "carries the status of an empty $status, and acts on it as $read",
-    ({ status, read, forGood, mayHaveLanded }) => {
+    ({ status, read, mayHaveLanded }) => {
       const thrown = thrownBy(undefined, status);
       expect(thrown).toBeInstanceOf(ProblemError);
       expect(thrown).toHaveProperty("httpStatus", status);
       expect(problemStatus(thrown)).toBe(read);
       expect(isGone(thrown) || accessRefused(thrown)).toBe(false);
-      expect(refusedForGood(thrown)).toBe(forGood);
+      expect(refusedForGood(thrown)).toBe(false);
       expect(writeMayHaveLanded(thrown)).toBe(mayHaveLanded);
     },
   );

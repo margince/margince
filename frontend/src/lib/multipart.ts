@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { throwProblem } from "./problem";
-import { problemWithoutBody } from "./problembody";
 
 // postMultipart sends a file upload and answers the parsed body, or throws the
 // server's problem. The generated client serializes JSON only, so a file part
@@ -32,15 +31,15 @@ export async function postMultipart(
   });
   const payload: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
-    throwProblem(payload ?? problemWithoutBody(response.status));
+    throwProblem(payload);
   }
   return payload;
 }
 
 // postMultipartProgress is postMultipart for one large file, with the bytes
 // sent reported as a fraction. fetch cannot report an upload, so this one case
-// goes through XMLHttpRequest. A body that does not parse is a problem
-// too, so a proxy's refusal is told apart from a dropped connection.
+// goes through XMLHttpRequest. A body that does not parse still carries the
+// status, so a proxy's refusal is told apart from a dropped connection.
 export function postMultipartProgress(
   path: string,
   file: File,
@@ -69,7 +68,7 @@ export function postMultipartProgress(
         return;
       }
       try {
-        throwProblem(payload ?? problemWithoutBody(request.status));
+        throwProblem(payload ?? { status: request.status });
       } catch (error) {
         reject(error);
       }

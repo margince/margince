@@ -6,7 +6,7 @@
 // elsewhere on the screen can then say how it stands.
 
 import { useMutationState } from "@tanstack/react-query";
-import { problemCodeOf, problemStatus } from "./problem";
+import { ProblemError, problemCodeOf, problemStatus } from "./problem";
 
 const MAIL_SEND = "email";
 
@@ -22,8 +22,9 @@ const ANSWERED_TRIES = 5;
  */
 export function sendStillUnknown(failures: number, error: unknown): boolean {
   if (problemCodeOf(error) === "idempotency_key_in_progress") return true;
-  const status = problemStatus(error);
-  return status === 0 || (status >= 500 && failures < ANSWERED_TRIES);
+  // A refusal is an answer whoever sent it, a proxy with no body included.
+  if (!(error instanceof ProblemError)) return true;
+  return problemStatus(error) >= 500 && failures < ANSWERED_TRIES;
 }
 
 export const sendCheckDelay = (failures: number) =>

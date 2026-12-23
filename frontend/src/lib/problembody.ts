@@ -123,18 +123,15 @@ export function saysWhy(problem: unknown): boolean {
 }
 
 /**
- * Whether a status says something when a proxy sends it: the request may have
- * run (5xx), or its body is too large (413). A proxy's 403 or 404 says nothing
- * about the reader's rights or the record, so no screen may act on one.
+ * What the status of a failure with no body still says. After a 5xx the request
+ * may have run. A 4xx came from a proxy, since the server words its own, and
+ * says nothing about the reader's rights or the record.
  */
-export function meansSomethingFromProxy(status: number): boolean {
-  return status >= 500 || status === 413;
+export function statusWithoutBody(status: number): number | undefined {
+  return status >= 500 ? status : undefined;
 }
 
 /** The problem body for a failed answer that came with none. */
 export function problemWithoutBody(status: number): Record<string, unknown> {
-  return {
-    type: "about:blank",
-    ...(meansSomethingFromProxy(status) ? { status } : null),
-  };
+  return { type: "about:blank", status: statusWithoutBody(status) };
 }

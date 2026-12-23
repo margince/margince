@@ -14,13 +14,13 @@ import {
 import {
   type FieldProblem,
   isRecord,
-  meansSomethingFromProxy,
   problemCode,
   problemDetails,
   problemFieldErrors,
   problemRequestId,
   readableField,
   saysWhy,
+  statusWithoutBody,
 } from "./problembody";
 import {
   archivedRecordCopy,
@@ -472,13 +472,12 @@ export function accessRefused(err: unknown): boolean {
 }
 
 // The HTTP status of a thrown problem, or 0 when the server gave none. The
-// response's own status stands in only where a proxy's answer means something.
+// response's own status stands in only for a 5xx (`statusWithoutBody`).
 export function problemStatus(err: unknown): number {
   if (!(err instanceof ProblemError)) return 0;
   const stated = isRecord(err.problem) ? err.problem.status : undefined;
   if (typeof stated === "number") return stated;
-  const { httpStatus = 0 } = err;
-  return meansSomethingFromProxy(httpStatus) ? httpStatus : 0;
+  return statusWithoutBody(err.httpStatus ?? 0) ?? 0;
 }
 
 /**

@@ -39,6 +39,19 @@ it("keeps a code with no words, so a surface can still act on it", () => {
   });
 });
 
+it.each([403, 404, 413])(
+  "never asks again after a send a proxy refused with an empty %s",
+  (status) => {
+    const refused = thrownFor({ type: "about:blank" }, status);
+
+    expect(sendStillUnknown(0, refused)).toBe(false);
+  },
+);
+
+it("asks again after a send nothing answered", () => {
+  expect(sendStillUnknown(9, new TypeError("Failed to fetch"))).toBe(true);
+});
+
 it("stops asking after a send a proxy keeps answering with a page", () => {
   const answered = thrownFor("<html></html>", 502);
 
