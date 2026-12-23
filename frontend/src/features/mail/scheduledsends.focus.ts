@@ -70,7 +70,7 @@ function land(run: Run, options: FocusOptions): void {
 /** Puts dropped focus back as each move ends: under another day, a row is a new node. */
 export function useFocusAfterMove(
   movingIds: readonly (string | undefined)[],
-  bulkMoving: boolean,
+  bulkRunning: boolean,
 ): void {
   // A move already running at mount began on an earlier visit: not followed.
   const seen = useRef<readonly Run[] | null>(null);
@@ -79,7 +79,7 @@ export function useFocusAfterMove(
 
   useEffect(() => {
     const running: Run[] = movingIds.filter((id) => id !== undefined);
-    if (bulkMoving) running.push(null);
+    if (bulkRunning) running.push(null);
     const before = seen.current ?? running;
     seen.current = running;
     for (const run of running.filter((each) => !before.includes(each))) {
@@ -90,7 +90,7 @@ export function useFocusAfterMove(
       followed.current.delete(run);
       if (options) land(run, options);
     }
-  }, [movingIds, bulkMoving, byPointer]);
+  }, [movingIds, bulkRunning, byPointer]);
 
   useEffect(() => {
     // Not every browser focuses what a pointer presses, so a press elsewhere

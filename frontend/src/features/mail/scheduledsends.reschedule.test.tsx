@@ -17,8 +17,13 @@ import {
   WAITING,
   waiting,
 } from "../../testing/scheduledsends.testkit";
+import { useMomentChoice } from "./scheduledmoment";
 import type { ScheduledSend } from "./scheduledqueue";
-import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
+import {
+  MomentPanel,
+  type Move,
+  RescheduleMenu,
+} from "./scheduledsends.reschedule";
 
 // Only the clock's date is faked: the fixtures sit on 1 September, and "today",
 // "tomorrow" and the presets are read against now. Timers stay real so the
@@ -244,6 +249,35 @@ it("refuses the presets of an open picker while the Undo of another message runs
   await waitFor(() => expect(writes()).toHaveLength(3));
   expect(writes()[2]?.path).toContain(waiting(2).id);
 }, 40_000);
+
+it("refuses the presets of a panel whose own save is running", async () => {
+  const user = userEvent.setup();
+  const onChoose = vi.fn();
+  function SavingPanel() {
+    const now = new Date();
+    return (
+      <MomentPanel
+        now={now}
+        zone={readerZone}
+        choice={useMomentChoice(readerZone, now)}
+        pending
+        waiting={false}
+        onChoose={onChoose}
+      />
+    );
+  }
+  render(
+    <LocaleProvider initial="en">
+      <SavingPanel />
+    </LocaleProvider>,
+  );
+  const preset = screen.getByRole("button", {
+    name: new RegExp(en["compose.scheduleTomorrow"]),
+  });
+  await user.click(preset);
+  expect(onChoose).not.toHaveBeenCalled();
+  expectWaiting(preset);
+});
 
 it("offers no Undo for a held message, since the move released it", async () => {
   const user = userEvent.setup();

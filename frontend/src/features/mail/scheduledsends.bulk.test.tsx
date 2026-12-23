@@ -406,6 +406,41 @@ it("marks both a bulk move on its bar and a bulk Undo on its rows while they ove
   expect(faceOf(bulkTrigger())).toBe("saving");
 }, 40_000);
 
+it("marks the messages of two bulk Undos until each one's own Undo ends", async () => {
+  const user = userEvent.setup();
+  const { answers, undo } = await movedTogether(
+    user,
+    [waiting(1), waiting(2), waiting(3)],
+    ["Quote 1"],
+  );
+  await user.click(box("Quote 2"));
+  await moveTomorrow(user, 1);
+  await user.click(undo);
+  await waitFor(() => expect(answers).toHaveLength(3));
+  act(() => answers[1]?.());
+  await user.click(await screen.findByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(answers).toHaveLength(4));
+  expect(rowFaces()).toEqual({
+    "Quote 1": "saving",
+    "Quote 2": "saving",
+    "Quote 3": "waiting",
+  });
+
+  act(() => answers[2]?.());
+  await waitFor(() =>
+    expect(rowFaces()).toEqual({
+      "Quote 1": "waiting",
+      "Quote 2": "saving",
+      "Quote 3": "waiting",
+    }),
+  );
+
+  act(() => answers[3]?.());
+  await waitFor(() =>
+    expect(new Set(Object.values(rowFaces()))).toEqual(new Set(["live"])),
+  );
+}, 40_000);
+
 it("keeps a message marked until its own move and the bulk Undo over it both end", async () => {
   const user = userEvent.setup();
   const { answers, undo } = await movedTogether(
