@@ -298,7 +298,11 @@ func TestTheSinkHoldsAChatMessageAndSettlesItsFilingPastACancelledContext(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = tx.Rollback(context.Background()) }()
+	defer func() {
+		if err := tx.Rollback(context.Background()); err != nil {
+			t.Logf("rolling back the probe: %v", err)
+		}
+	}()
 	if _, err := holdChatMessageTx(spent, tx, ids.ActivityID{UUID: chat}); err == nil {
 		t.Error("reading the seats on a spent context must fail")
 	}
