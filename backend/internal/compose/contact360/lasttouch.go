@@ -110,31 +110,9 @@ func wireActivityID(id *ids.UUID) *openapi_types.UUID {
 	return &wire
 }
 
-// LastTouchFor answers the two moments for every contact in the set the caller
-// may read, in ONE statement: a queue page naming thirty contacts costs one
-// read rather than thirty.
-//
-// A contact the caller may not read, or one that is archived, is absent from
-// the answer — the same refusal the record read makes, one row at a time. The
-// caller who cannot read activity at all is refused outright, which is what
-// the page reports as a withheld section and a queue row as no moments.
-//
-// THE TWO DIRECTIONS ASK DIFFERENT QUESTIONS, and only one of them is about
-// reachability. "You wrote to them" is satisfied by the message reaching them,
-// which is what an outbound message linked to this contact means. "THEY wrote"
-// is a claim about authorship, and a thread is linked to everybody it concerns
-// — so reading it off reachability told a reader "they wrote last" about a
-// message somebody else sent into a conversation this contact is on.
-//
-// Only a row a human wrote moves either clock (relstrength.WrittenByHumanSQL):
-// a calendar invitation, a sending system's notice or the product's own mail
-// is nobody writing.
-//
-// It counts the messages whose content the caller may open. These dates drive
-// one reader's follow-up advice, so a reply that reader can open counts and
-// one they cannot open does not. A row they may only discover moves no date.
-// Shared numbers (strength, the colleague graph) use auth.AudienceWorkspaceOnly
-// instead, because every colleague must read the same number.
+// LastTouchFor counts human messages the caller can open for each visible contact.
+// A thread link can show who received a message. Only authorship shows who replied.
+// These dates guide one reader, unlike the shared strength and colleague graph.
 func LastTouchFor(ctx context.Context, tx pgx.Tx, contactIDs []ids.ContactID, opts AssembleOptions) (map[ids.ContactID]LastTouch, error) {
 	if err := requireRead(ctx, "activity"); err != nil {
 		return nil, err

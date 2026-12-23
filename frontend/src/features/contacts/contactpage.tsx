@@ -58,6 +58,7 @@ import { ContactLatestInbound } from "./contacttabs";
 import "./contact360.css";
 import { RecordGone } from "../../components/recordgone";
 import { Button } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
 import { isGone } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -481,10 +482,11 @@ function ContactNotOpened({
       {gone ? (
         <RecordGone kind="contact" />
       ) : (
-        <>
-          <p role="alert">{t("contact.page.notOpened")}</p>
-          <Button onClick={onRetry}>{t("common.retry")}</Button>
-        </>
+        <ErrorLine
+          actions={<Button onClick={onRetry}>{t("common.retry")}</Button>}
+        >
+          {t("contact.page.notOpened")}
+        </ErrorLine>
       )}
     </div>
   );

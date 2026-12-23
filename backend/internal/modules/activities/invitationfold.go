@@ -38,7 +38,7 @@ func (in ListActivitiesInput) canFoldCalendarMail() bool {
 // InvitationFoldSQL still checks the occurrence and audience of each match.
 func InvitationMeetingsSQL(where string, mailPos int) string {
 	return fmt.Sprintf(`SELECT a.id FROM activity a JOIN activity_identity ai ON ai.activity_id=a.id
- WHERE a.kind='meeting' AND ai.identity_kind='%s' AND (%s)
+ WHERE a.kind='meeting' AND a.restricted_at IS NULL AND ai.identity_kind='%s' AND (%s)
  AND %s IN (SELECT calendar_uid FROM activity WHERE id=ANY($%d))`,
 		IdentityKindMeeting, where, meetingUIDOfKeySQL("ai.identity_key"), mailPos)
 }

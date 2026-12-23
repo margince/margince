@@ -211,10 +211,7 @@ func (s *Service) assembleAdmitted(ctx context.Context, contactID ids.ContactID,
 			}
 			out.Contact = contact
 			out.CreatedBy = contact.CreatedBy
-			// The scope is a read of the project, gated before any section
-			// filters on it — and as the whole read's refusal, not a section's:
-			// a page narrowed to a project the caller may not see has no honest
-			// sections at all.
+			// Every section depends on the project filter, so a refusal applies to the whole page.
 			if opts.ProjectID != nil {
 				if err := activities.RequireProjectScope(ctx, tx, *opts.ProjectID); err != nil {
 					return err

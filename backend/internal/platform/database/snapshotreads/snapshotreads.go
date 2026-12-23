@@ -30,6 +30,7 @@ package snapshotreads
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -95,7 +96,7 @@ func OpenChecked(ctx context.Context, tx pgx.Tx) (context.Context, func(), error
 	m, ok := opened.Value(memoKey{}).(*memo)
 	if !ok {
 		release()
-		return ctx, nil, fmt.Errorf("snapshotreads: missing read memo")
+		return ctx, nil, errors.New("snapshotreads: missing read memo")
 	}
 	if err := m.checkIsolation(ctx, tx); err != nil {
 		release()
