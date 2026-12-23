@@ -82954,6 +82954,8 @@ export interface operations {
                 reminder_due?: boolean;
                 /** @description Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. */
                 collapse_copies?: boolean;
+                /** @description Also list mail threads hidden as not relevant, when the caller may restore them: the one who hid the thread, the owner of the mailbox it came through, or an operator who may change data tasks. Other hidden mail stays out. Only a signed-in human is served this. */
+                include_hidden?: boolean;
             };
             header?: never;
             path?: never;

@@ -4525,6 +4525,7 @@ export const en = {
   "timeline.filters.to": "To",
   "timeline.filters.pickFrom": "Choose the start date",
   "timeline.filters.pickTo": "Choose the end date",
+  "timeline.filters.showHidden": "Show hidden mail",
   "timeline.filters.searchOmitsLimited":
     "Search excludes threads whose content you cannot open.",
   "tab.contacts": "Contacts",

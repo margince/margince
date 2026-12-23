@@ -4616,6 +4616,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "timeline.filters.to": "Bis",
   "timeline.filters.pickFrom": "Startdatum wählen",
   "timeline.filters.pickTo": "Enddatum wählen",
+  "timeline.filters.showHidden": "Ausgeblendete E-Mails zeigen",
   "timeline.filters.searchOmitsLimited":
     "Die Suche schließt Threads aus, deren Inhalt du nicht öffnen kannst.",
   "tab.contacts": "Kontakte",
