@@ -70,7 +70,7 @@ function page(view: unknown) {
   };
 }
 
-/** Every section present, the details pane open beside the work. */
+/** Every section present, the details beside the work. */
 export const Page: Story = {
   render: page(
     project360({

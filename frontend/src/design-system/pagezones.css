@@ -41,12 +41,8 @@
   grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
   grid-template-areas: "rail main";
 }
-/* The details column is one pane at a fixed 360px: the attribute rows inside
-   it are a glyph, a label and a value, and a column that widened with the page
-   put the value a hand's width from its label. Fixed, but not 300 — at 300 the
-   value track came out under 70px once the label rung and the glyph column
-   were paid for, and "Freight forwarding" broke across three lines. The work
-   column takes the rest. */
+/* The aside is one fixed track: a column that widened with the page would put
+   a value a hand's width from its label. The work column takes the rest. */
 .page-zones-aside {
   grid-template-columns: minmax(0, 1fr) var(--asideW);
   grid-template-areas: "main aside";
@@ -67,11 +63,7 @@
 }
 /* Armed one frame after mount (pagezones.tsx), which is what keeps a page that
    LOADS with its pane open — or with it folded — from animating into the state
-   it opened in. Nothing else in this file moves.
-
-   `--dur-move` says why it is 200ms: the details toggle is a repeated,
-   short-distance desktop interaction, the same profile the sidebar collapse
-   times at the same duration. */
+   it opened in. Nothing else in this file moves. */
 .page-zones[data-motion="armed"] {
   transition: --asideW var(--dur-move) var(--ease-out);
 }
