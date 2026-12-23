@@ -114,7 +114,7 @@ export function NoticeRow({
     justRead && "notifrow-justread",
   ].filter(Boolean);
   return (
-    <li className={classes.join(" ")}>
+    <li className={classes.join(" ")} data-family={family}>
       {unread && <span className="notifrow-dot" aria-hidden="true" />}
       <NoticeMark notice={notice} family={family} failed={failed} />
       <div className="notifrow-main">

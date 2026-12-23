@@ -291,6 +291,10 @@
 .notifrow-body {
   color: var(--textSecondary);
 }
+/* A website lead lists each field on a line of its own, and its message last. */
+.notifrow[data-family="websiteLead"] .notifrow-body {
+  --clamp-lines: 7;
+}
 .notifrow-meta {
   display: flex;
   flex-wrap: wrap;
