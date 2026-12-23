@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useEffect, useRef } from "react";
 import { Button, Checkbox } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable } from "../../design-system/datatable";
@@ -8,6 +9,7 @@ import { IconAction } from "../../design-system/iconaction";
 import {
   PageSelectBox,
   SelectAllControls,
+  useClearOnEscape,
   useRowSelection,
   useSelectAll,
 } from "../../design-system/listselection";
@@ -72,15 +74,26 @@ export function HeldThreadTable({
     onLoadMore,
     failed,
   });
+  const ticked = picked.selected.size > 0;
+  const bar = useRef<HTMLDivElement>(null);
+  useClearOnEscape(bar, picked.clear, '[role="dialog"]');
+  useEffect(() => {
+    if (!ticked) return;
+    const pageBox = bar.current?.querySelector("input");
+    return () => {
+      if (document.activeElement === document.body) pageBox?.focus();
+    };
+  }, [ticked]);
   const decideSelected = (share: boolean) => {
     void decide.run(picked.selectedRows, share);
     picked.clear();
   };
   return (
     <>
-      <SelectionBar>
+      {/* The bar stays with nothing ticked, and Escape then belongs to the drawer. */}
+      <SelectionBar barRef={ticked ? bar : undefined}>
         <PageSelectBox all={all} />
-        {picked.selected.size > 0 && (
+        {ticked && (
           <>
             <span>
               {plural("bulk.selected", picked.selected.size, {

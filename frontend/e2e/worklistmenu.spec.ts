@@ -1,13 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
 import { MENU_EDGE_GAP } from "../src/design-system/anchored";
+import { de } from "../src/i18n/de";
 import { worklist } from "./mockapi/work";
 import { mockApi } from "./seed";
 
 /**
- * The Worklist drawer's row menu in a real browser. happy-dom has no layout
- * and no stacking, so only here can "the panel is on top and its first line
- * takes the press" be asserted. The mock answers GET /worklist only; the
- * disposition write is recorded from the request, not answered.
+ * The Worklist drawer's row menu and checkbox in a real browser. happy-dom has
+ * no layout and no stacking, so only here can "the panel is on top and its
+ * first line takes the press" be asserted. The mock answers GET /worklist only;
+ * the disposition write is recorded from the request, not answered.
  */
 
 // A row as GET /v1/worklist returns it for an inbound mail to the reader that
@@ -225,4 +226,45 @@ test("a row menu taller than the window scrolls instead of squeezing", async ({
   expect(room.above).toBeLessThan(menuHeight);
   expect(room.below).toBeLessThan(menuHeight);
   expect(shape).toMatchObject({ scrolls: true, inside: true });
+});
+
+// The card's title button reaches over the whole card, so the box must stand
+// above that reach while the rest of the card still opens the details.
+test("a mouse press on a row's checkbox ticks the row", async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), "reads the mocked queue");
+  await mockApi(page);
+  await page.route("**/v1/worklist*", (route) =>
+    route.fulfill({
+      json: {
+        ...worklist,
+        queue: worklist.queue.map((row) =>
+          row.source === "task"
+            ? { ...row, actions: ["complete"], version: 1 }
+            : row,
+        ),
+      },
+    }),
+  );
+  await page.goto("/#/home?queue=1&queue_scope=mine", {
+    waitUntil: "networkidle",
+  });
+  const drawer = page.getByRole("dialog", { name: de["brief.queue.title"] });
+  await drawer
+    .getByRole("button", { name: de["worklist.bulk.select"], exact: true })
+    .click();
+  const box = drawer.getByRole("checkbox");
+  await box.scrollIntoViewIfNeeded();
+  const at = await box.boundingBox();
+  if (at === null) throw new Error("the checkbox is not drawn");
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await expect(box).toBeChecked();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+
+  const card = drawer.locator(".worklist-row", {
+    has: page.getByRole("checkbox"),
+  });
+  const edge = await card.boundingBox();
+  if (edge === null) throw new Error("the card is not drawn");
+  await page.mouse.click(edge.x + edge.width / 2, edge.y + 4);
+  await expect(page.getByRole("dialog")).toHaveCount(2);
 });

@@ -12,7 +12,7 @@ import {
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Button, Checkbox } from "./atoms";
-import { coveredByDialog } from "./dialogfocus";
+import { coveredByDialog, panelsOpenedFrom } from "./dialogfocus";
 import { IconAction } from "./iconaction";
 import type { ListSelection } from "./listcolumn";
 import { SelectionBar } from "./selectionbar";
@@ -316,13 +316,13 @@ export function ListBulkBar<Row>({
   );
 }
 
-/** Escape clears while focus is inside the `within` region or nowhere, unless an
- * `openControl` match or a dialog over it takes the key first. */
+/** Escape clears, before it closes a drawer, while focus is in `within` or
+ * nowhere. An open control, its panel or a dialog over `within` goes first. */
 export function useClearOnEscape(
   bar: RefObject<HTMLElement | null>,
   clear: () => void,
   within: string,
-  openControl: string,
+  openControl?: string,
 ) {
   const latest = useEffectEvent(clear);
   useEffect(() => {
@@ -333,11 +333,13 @@ export function useClearOnEscape(
         event.defaultPrevented ||
         !region ||
         !focusIsIn(region) ||
-        region.querySelector(openControl) ||
+        (openControl !== undefined && region.querySelector(openControl)) ||
+        panelsOpenedFrom(region).length > 0 ||
         coveredByDialog(region)
       ) {
         return;
       }
+      event.preventDefault();
       latest();
     };
     document.addEventListener("keydown", onKey);

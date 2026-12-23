@@ -19,7 +19,9 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Modal } from "../../design-system/atoms";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -97,6 +99,29 @@ function selectBox(title: string) {
   return screen.queryByRole("checkbox", {
     name: en["bulk.selectRow"].replace("{name}", title),
   });
+}
+
+function tickBox(title: string) {
+  const box = selectBox(title);
+  if (!(box instanceof HTMLInputElement)) throw new Error(`no box: ${title}`);
+  return box;
+}
+
+const drawer = () => screen.queryByRole("dialog", { name: "Queue" });
+
+function WorklistDrawer() {
+  const [open, setOpen] = useState(true);
+  return (
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      labelledBy="queue-title"
+      intent="drawer-reading"
+    >
+      <h2 id="queue-title">Queue</h2>
+      <WorklistScreen embedded />
+    </Modal>
+  );
 }
 
 describe("ticking Worklist rows in selection mode", () => {
@@ -404,6 +429,77 @@ describe("leaving selection mode", () => {
       screen.getByRole("button", { name: en["worklist.bulk.select"] }),
     );
   });
+
+  it("does on Escape what Cancel does, and the next Escape closes the drawer", async () => {
+    stub(theDay());
+    renderUnderAToastRegion(<WorklistDrawer />);
+    const user = await startSelecting();
+    await user.click(tickBox("Send the retrofit quote"));
+
+    await user.keyboard("{Escape}");
+    expect(selectBox("Send the retrofit quote")).toBeNull();
+    expect(drawer()).not.toBeNull();
+    const select = screen.getByRole("button", {
+      name: en["worklist.bulk.select"],
+    });
+    expect(document.activeElement).toBe(select);
+
+    await user.click(select);
+    expect(tickBox("Send the retrofit quote").checked).toBe(false);
+    await user.keyboard("{Escape}");
+    expect(selectBox("Send the retrofit quote")).toBeNull();
+    expect(drawer()).not.toBeNull();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(drawer()).toBeNull());
+  });
+
+  it("keeps the ticks while Escape closes a row's menu", async () => {
+    stub(theDay());
+    renderUnderAToastRegion(<WorklistDrawer />);
+    const user = await startSelecting();
+    await user.click(tickBox("Send the retrofit quote"));
+    const [menu] = screen.getAllByRole("button", { name: /^More actions/ });
+    await user.click(menu);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+
+    await user.keyboard("{Escape}");
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    expect(tickBox("Send the retrofit quote").checked).toBe(true);
+    expect(drawer()).not.toBeNull();
+  });
+
+  it("keeps the ticks while Escape closes the change's dialog", async () => {
+    stub(theDay());
+    const passthrough = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input instanceof Request ? input.url : input).endsWith(
+        "/bulk/preview",
+      )
+        ? new Promise<Response>(() => undefined)
+        : passthrough(input, init),
+    );
+    renderUnderAToastRegion(<WorklistDrawer />);
+    const user = await startSelecting();
+    await user.click(tickBox("Send the retrofit quote"));
+    await user.click(
+      screen.getByRole("button", {
+        name: en["worklist.bulk.complete_one"].replace("{count}", "1"),
+      }),
+    );
+    const title = en["bulk.titleComplete"].replace(
+      "{unit}",
+      en["unit.worklistItems"],
+    );
+    await screen.findByRole("dialog", { name: title });
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: title })).toBeNull(),
+    );
+    expect(tickBox("Send the retrofit quote").checked).toBe(true);
+    expect(drawer()).not.toBeNull();
+  });
 });
 
 describe("a queue that mixes rows that can be ticked with rows that cannot", () => {
@@ -519,7 +615,9 @@ describe("the two verbs for ticked rows", () => {
 // The toast region is mounted here for the reason worklist.taskdone.test.tsx
 // gives: the app mounts the one region in main.tsx, which a screen test does
 // not render.
-function renderUnderAToastRegion() {
+function renderUnderAToastRegion(
+  screenUnderTest: ReactNode = <WorklistScreen />,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -527,7 +625,7 @@ function renderUnderAToastRegion() {
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <WorklistScreen />
+          {screenUnderTest}
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>

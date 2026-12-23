@@ -155,7 +155,12 @@
   .worklist-list
   > li
   > .worklist-row
-  :is(a, .worklist-row-acts, .worklist-may-be-done) {
+  :is(
+    a,
+    .worklist-row-lead > label,
+    .worklist-row-acts,
+    .worklist-may-be-done
+  ) {
   position: relative;
   z-index: 1;
 }

@@ -2,14 +2,17 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../i18n/en";
 import { viewMenuName } from "../testing/listview.names";
-import { useRowSelection } from "./listselection";
+import { Modal } from "./atoms";
+import { Disclosure } from "./disclosure";
+import { useClearOnEscape, useRowSelection } from "./listselection";
 import { ListTable } from "./listtable";
 import { columns, type Row, render, testRows } from "./listtable.testkit";
-import { PickVerb, SelectionCount } from "./selectionbar";
+import { Popover } from "./popover";
+import { PickVerb, SelectionBar, SelectionCount } from "./selectionbar";
 
 afterEach(cleanup);
 
@@ -482,5 +485,81 @@ describe("the selection's count", () => {
     expect(
       screen.getByText(en["bulk.selected_other"].replace("{count}", "1,200")),
     ).toHaveClass("lt-bulkcount");
+  });
+});
+
+function DrawerWithTicks({ children }: Readonly<{ children?: ReactNode }>) {
+  const [open, setOpen] = useState(true);
+  const [ticked, setTicked] = useState(true);
+  const bar = useRef<HTMLDivElement>(null);
+  useClearOnEscape(bar, () => setTicked(false), '[role="dialog"]');
+  return (
+    <Modal open={open} onClose={() => setOpen(false)} labelledBy="drawer-title">
+      <h2 id="drawer-title">Drawer</h2>
+      {ticked && <SelectionBar barRef={bar}>2 chosen</SelectionBar>}
+      {children}
+    </Modal>
+  );
+}
+
+describe("Escape with ticks in a drawer", () => {
+  it("clears a table's ticks first and closes the drawer next", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Modal open onClose={onClose} labelledBy="table-title">
+        <h2 id="table-title">Drawer</h2>
+        <PagedList total={3} perRead={3} />
+      </Modal>,
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(/chosen/)).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("clears with focus on the drawer's own box", async () => {
+    const user = userEvent.setup();
+    render(<DrawerWithTicks />);
+    act(() => screen.getByRole("dialog").focus());
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("2 chosen")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("leaves the key to a panel opened in the drawer", async () => {
+    const user = userEvent.setup();
+    render(
+      <DrawerWithTicks>
+        <Popover label="Why">Because</Popover>
+      </DrawerWithTicks>,
+    );
+    await user.click(screen.getByRole("button", { name: "Why" }));
+    expect(screen.getByText("Because")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("Because")).not.toBeInTheDocument();
+    expect(screen.getByText("2 chosen")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("clears beside a section that stays open", async () => {
+    const user = userEvent.setup();
+    render(
+      <DrawerWithTicks>
+        <Disclosure summary="More" open>
+          Details
+        </Disclosure>
+      </DrawerWithTicks>,
+    );
+    expect(document.querySelector("summary")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("2 chosen")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });
