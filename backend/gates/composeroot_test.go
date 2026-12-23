@@ -557,8 +557,8 @@ const (
 	// Raised by 123 for the narrowed classification review cases. Raised by 13 for the signature phone link test.
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
 	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 31 for repair visibility, queue and citation tests. Raised by 14 for the route test of a failed decision call. Raised by 13 to verify a review request survives a second question.
-	// Raised by the estimate cases and by 331 for the reviewed deal re-run cases, with and without a database.
-	composeRootTestLines = 375_998
+	// Raised by the estimate cases and by 348 for the reviewed deal re-run cases, with and without a database.
+	composeRootTestLines = 376_015
 )
 
 // A read under these floors stopped early or read the wrong place, and would

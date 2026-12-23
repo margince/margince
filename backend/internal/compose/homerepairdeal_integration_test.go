@@ -104,6 +104,23 @@ func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndOnlyShowsTheAmount
 	}
 }
 
+// writesNothing reports that no planned correction would be written; money and stage are only shown.
+func writesNothing(tasks []homeRepairTaskRef) bool {
+	for _, task := range tasks {
+		if task.Action == repairCorrectDeal {
+			return false
+		}
+		if shown := dealCorrectionsWire(task); shown != nil {
+			for _, c := range *shown {
+				if c.Applies {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}
+
 func TestAReviewedDealRerunKeepsWhatAMemberSetOrCleared(t *testing.T) {
 	t.Parallel()
 	r := setupDealReview(t)
@@ -113,7 +130,7 @@ func TestAReviewedDealRerunKeepsWhatAMemberSetOrCleared(t *testing.T) {
 		t.Fatal(err)
 	}
 	review, tasks := r.preview(t, r.Rep1)
-	if len(tasks) != 1 || tasks[0].Reason != reasonDealProtected || tasks[0].Plan != "" {
+	if len(tasks) != 1 || !writesNothing(tasks) {
 		t.Fatalf("a member's values were not protected: %+v", tasks)
 	}
 	if err := r.activate(t, review); err != nil {
@@ -126,7 +143,7 @@ func TestAReviewedDealRerunKeepsWhatAMemberSetOrCleared(t *testing.T) {
 	if _, err := r.Deals.UpdateDeal(r.Admin(), id, deals.UpdateDealInput{Clear: []string{"expected_close_date", "win_probability"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, tasks := r.preview(t, r.Rep1); len(tasks) != 1 || tasks[0].Reason != reasonDealProtected {
+	if _, tasks := r.preview(t, r.Rep1); len(tasks) != 1 || !writesNothing(tasks) {
 		t.Fatalf("a member's clear was not protected: %+v", tasks)
 	}
 }
