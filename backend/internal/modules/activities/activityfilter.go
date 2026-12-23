@@ -33,14 +33,25 @@ import (
 // appendEntityLinkClauses narrows the read to one record's activities, when
 // the input names one.
 func appendEntityLinkClauses(in ListActivitiesInput, arg func(any) int, where []string) ([]string, error) {
-	if in.EntityType == nil || in.EntityID == nil {
-		return where, nil
+	if in.EntityType != nil && in.EntityID != nil {
+		entityWhere, err := entityLinkFilter(in, arg)
+		if err != nil {
+			return nil, err
+		}
+		where = append(where, entityWhere...)
 	}
-	entityWhere, err := entityLinkFilter(in, arg)
-	if err != nil {
-		return nil, err
+	if in.LinkedToDeals != nil {
+		where = append(where, sprintf(
+			"EXISTS (SELECT 1 FROM activity_link on_deal WHERE on_deal.activity_id = a.id AND on_deal.deal_id = ANY ($%d::uuid[]))",
+			arg(in.LinkedToDeals)))
 	}
-	return append(where, entityWhere...), nil
+	if in.WithinProjectID != nil {
+		where = append(where, ActivityWithinProject(arg(*in.WithinProjectID)))
+	}
+	if in.ConversationAsOf != nil {
+		where = append(where, relstrength.HappenedByNowSQL("a", fmt.Sprintf("$%d", arg(*in.ConversationAsOf))))
+	}
+	return where, nil
 }
 
 func entityLinkFilter(in ListActivitiesInput, arg func(any) int) (where []string, err error) {
@@ -143,17 +154,6 @@ func listActivitiesFilter(ctx context.Context, in ListActivitiesInput) (
 	}
 	if where, err = appendEntityLinkClauses(in, arg, where); err != nil {
 		return nil, "", nil, nil, err
-	}
-	if in.LinkedToDeals != nil {
-		where = append(where, sprintf(
-			"EXISTS (SELECT 1 FROM activity_link on_deal WHERE on_deal.activity_id = a.id AND on_deal.deal_id = ANY ($%d::uuid[]))",
-			arg(in.LinkedToDeals)))
-	}
-	if in.WithinProjectID != nil {
-		where = append(where, ActivityWithinProject(arg(*in.WithinProjectID)))
-	}
-	if in.ConversationAsOf != nil {
-		where = append(where, relstrength.HappenedByNowSQL("a", fmt.Sprintf("$%d", arg(*in.ConversationAsOf))))
 	}
 	if where, err = appendWaitingReplyClause(ctx, in, arg, where); err != nil {
 		return nil, "", nil, nil, err

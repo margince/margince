@@ -456,21 +456,6 @@ func (a *assembly) readNextSteps() error {
 	return nil
 }
 
-// readNextMeeting gates on the same grant the timeline does: a meeting IS an
-// activity, and a caller who may not read the account's activities may not learn
-// one is booked by another route.
-func (a *assembly) readNextMeeting() error {
-	if err := auth.Require(a.ctx, "activity", principal.ActionRead); err != nil {
-		return err
-	}
-	meeting, err := nextMeetingSection(a.ctx, a.tx, a.companyID, a.now, a.opts)
-	if err != nil {
-		return err
-	}
-	a.out.NextMeeting = meeting
-	return nil
-}
-
 // readPendingApprovals asks the approvals service, never its SQL: the
 // decidability rule (authority + target visibility) is that module's, and
 // a record page that re-derived it would become the workspace-wide side
