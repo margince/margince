@@ -927,16 +927,18 @@ paths:
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
-                source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement], default: task}
+                source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, settlement], default: task}
                 activity_ids:
                   type: array
                   minItems: 1
                   maxItems: 25
-                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
+                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply` and `label`.
                   items: {type: string, format: uuid}
                   x-names-record: false
-                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.}
-                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.}
+                occurred_from: {type: string, format: date-time, description: "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply` and `label`."}
+                occurred_to: {type: string, format: date-time, description: "Review only mail that occurred before this time. Only for sources `verdict`, `reply` and `label`. Sources `reply` and `label` need one of the three bounds."}
+                reader_id: {type: string, format: uuid, x-names-record: false, description: "Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`."}
+                estimate_only: {type: boolean, default: false, description: "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`."}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -41900,6 +41902,66 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /me/ai-task-instructions/{task}:
+    parameters:
+      - name: task
+        in: path
+        required: true
+        description: The AI task the instructions are for. Only `mail_assessment` takes them.
+        schema: { type: string, maxLength: 80 }
+    get:
+      tags: [AI]
+      operationId: getMyAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge its user's mail
+      summary: Your own decision instructions for a task.
+      description: |
+        Always the CALLER's own, never anybody else's: no id names another member, and no
+        seat, admin included, reads a colleague's instructions through this API.
+
+        A member who has saved none gets empty text and no kinds, which is not an error.
+        `configuration` names what the task runs under for this member now. It is `core`
+        when nothing is added, and otherwise changes with every change of text or kinds.
+      responses:
+        '200':
+          description: The caller's instructions and the configuration they make.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    put:
+      tags: [AI]
+      operationId: saveMyAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge its user's mail
+      summary: Write or clear your own decision instructions for a task.
+      description: |
+        Applies to the caller's own mailbox only. It never changes how a colleague's copy of
+        the same mail is judged and never widens what anyone may read. The core rules, the
+        answer format and the safety rules stay fixed: the text is read as data about this
+        reader's preferences.
+
+        Empty text and no kinds clear the instructions. Each change is recorded with who
+        and when. A save that changes nothing writes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveMyAiTaskInstructionRequest' }
+      responses:
+        '200':
+          description: The instructions as stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /me/notification-preferences:
     get:
       tags: [Identity]
@@ -42318,10 +42380,11 @@ paths:
         Always the CALLER's own, never anybody else's: there is no id to pass.
 
         A greeting opens with one name, and the display name does not always say
-        which ("Dr. Sofia Meier"). This is the word a colleague's greeting uses
+        which ("Maria Sofia Meier"). This is the word a colleague's greeting uses
         instead. Empty or null clears it, and the greeting falls back to the
-        given name of the display name: the last word after a Vietnamese family
-        name ("Nguyễn Thị Lan" is greeted as "Lan"), else the first word.
+        given name of the display name, titles skipped: the last word after a
+        Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), else the
+        first word.
 
         The first sign-in through a login provider fills it from the provider's
         given name, but only while it is empty, so a value saved here is never
@@ -63975,6 +64038,43 @@ components:
           properties:
             expected_version: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 }
 
+    SaveMyAiTaskInstructionRequest:
+      type: object
+      additionalProperties: false
+      required: [instruction]
+      properties:
+        instruction: { type: string, maxLength: 600, description: "Short free text, at most 600 characters. Empty clears it." }
+        count_as_business:
+          type: array
+          maxItems: 14
+          items: { type: string, maxLength: 40 }
+          description: Kinds of mail this member counts as business. Omitted means none.
+        count_as_not_business:
+          type: array
+          maxItems: 14
+          items: { type: string, maxLength: 40 }
+          description: Kinds of mail this member counts as not business. A kind is on one side only.
+    MyAiTaskInstruction:
+      type: object
+      additionalProperties: false
+      required: [task, instruction, count_as_business, count_as_not_business, configuration, layers]
+      properties:
+        task: { type: string, maxLength: 80 }
+        instruction: { type: string, maxLength: 600 }
+        count_as_business: { type: array, items: { type: string, maxLength: 40 } }
+        count_as_not_business: { type: array, items: { type: string, maxLength: 40 } }
+        configuration:
+          type: string
+          maxLength: 64
+          description: |
+            The configuration the task runs under for this member. `core` with nothing added,
+            otherwise a fingerprint that changes with any change of text or kinds. A reviewed
+            re-run names it and folds it into its review version.
+        layers:
+          type: array
+          items: { type: string, maxLength: 20 }
+          description: The layers that apply, core first. A decision can show them as the reason it went this way.
+        updated_at: { type: [string, 'null'], format: date-time, description: When the member last changed it. }
     EmailSignature:
       type: object
       required: [body, html, title, phone, template_active]
@@ -77486,7 +77586,7 @@ components:
           description: >
             The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said.
             Read through one rule on both sides: this when set, else the given name of
-            `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
+            `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
         timezone:
           type: string
           description: >
@@ -81513,21 +81613,35 @@ components:
           items: {$ref: '#/components/schemas/HomeRepairTask'}
         counts: {$ref: '#/components/schemas/HomeRepairCounts'}
         preview_token: {type: string, minLength: 43, maxLength: 43, description: Reader-bound classification review token; expires after fifteen minutes and is consumed on activation.}
+        estimate: {$ref: '#/components/schemas/HomeRepairEstimate'}
         digest: {type: string, minLength: 64, maxLength: 64}
         rule_version: {type: string}
         limit: {type: integer, minimum: 0, maximum: 1000}
         as_of: {type: string, format: date-time}
+    HomeRepairEstimate:
+      type: object
+      additionalProperties: false
+      required: [activities]
+      description: What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.
+      properties:
+        activities: {type: integer, minimum: 0, description: 'The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model.'}
+        estimated_ai_tokens: {type: integer, description: 'The estimator''s input-anchored token figure for the model calls; absent on estimator fault.'}
+        estimated_cost_minor: {type: integer, description: 'USD minor units, priced like the history import estimate; absent when no rate applies.'}
+        estimate_quality: {type: string, enum: [observed, heuristic], x-extensible-enum: true, description: 'observed = priced from your company''s ai_call history; heuristic = cold-start work-shape floor.'}
+        currency: {type: string, description: 'ISO-4217; "USD" in v1.'}
     HomeRepairTask:
       type: object
       additionalProperties: false
       required: [id, version, action, reason]
       properties:
         id: {type: string, format: uuid, x-names-record: archiveActivity }
-        source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement], x-extensible-enum: true}
+        source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, settlement], x-extensible-enum: true}
         before_verdict: {type: string, enum: [asks_us, informs_us], x-extensible-enum: true}
         before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
         after_verdict: {type: string, enum: [asks_us, informs_us], x-extensible-enum: true}
         after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
+        before_label: {type: string, description: The attention label stored before review. Set only for source `label`.}
+        after_label: {type: string, description: The attention label the review would store. Set only for source `label`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
         version: {type: integer, format: int64}
         action:

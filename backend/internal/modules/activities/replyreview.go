@@ -5,7 +5,6 @@ package activities
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -14,7 +13,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -61,9 +59,7 @@ func replyReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *id
 		return nil, err
 	}
 	reviewed := arg(ReviewedReplyClassifier)
-	exactArg, scopeIDs := arg(exact), arg(scope.IDs)
-	from, to := fmt.Sprintf("$%d::timestamptz", arg(scope.From)), fmt.Sprintf("$%d::timestamptz", arg(scope.To))
-	window := fmt.Sprintf("AND (%s IS NULL OR %s) AND (%s IS NULL OR %s)", from, occurredday.FromSQL("a", from), to, occurredday.BeforeSQL("a", to))
+	exactArg := arg(exact)
 	query := storekit.SQLf(`SELECT a.id, a.kind, coalesce(a.channel_provider,''), coalesce(a.subject,''), coalesce(left(a.body,$%d),''), a.version,
  a.reply_verdict, encode(sha256(convert_to(jsonb_build_object('source',to_jsonb(a),
  'history',(SELECT coalesce(jsonb_agg(to_jsonb(h) ORDER BY h.id),'[]') FROM activity_reply_verdict_history h WHERE h.activity_id=a.id))::text,'UTF8')),'hex'),
@@ -83,10 +79,9 @@ func replyReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *id
  WHERE a.direction='inbound' AND a.kind='email' AND a.reply_verdict IS NOT NULL AND a.reply_verdict_at IS NOT NULL
  AND a.archived_at IS NULL AND a.hidden_at IS NULL AND (%s) AND %s AND NOT %s
  AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)
- AND (coalesce(cardinality($%d::uuid[]),0)=0 OR a.id=ANY($%d::uuid[]))
  %s
  ORDER BY a.id LIMIT $%d`, arg(storedBodyReadRunes), reviewed, reviewed, gate, auth.WorkspaceAudienceSQL("a"), auth.ActivityRestrictedSQL("a.id"),
-		arg(after), exactArg, exactArg, scopeIDs, scopeIDs, window, arg(min(max(limit, 1), 25)))
+		arg(after), exactArg, exactArg, scope.SQL(arg), arg(min(max(limit, 1), 25)))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -124,7 +119,7 @@ func ApplyReviewedReplyVerdictTx(ctx context.Context, tx pgx.Tx, expected ReplyR
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", id,
 		map[string]any{replyVerdictField: current.Verdict},
 		map[string]any{replyVerdictField: verdict, "reply_verdict_by": ReviewedReplyClassifier},
-		map[string]any{"reviewed_classification": true, "repair_reason": reason, "repair_run": runID})
+		map[string]any{"reviewed_classification": true, repairReasonField: reason, repairRunField: runID})
 	if err != nil {
 		return false, err
 	}

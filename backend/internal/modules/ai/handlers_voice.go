@@ -66,6 +66,8 @@ type Handlers struct {
 	// routing is the stored routing settings the call flow grades a switched
 	// model against. Nil on a role that composed none, where no step is graded.
 	routing func(context.Context) (RoutingConfig, error)
+	// instructions is each member's own decision instructions for a task.
+	instructions *InstructionStore
 }
 
 // NewHandlers wires the module's stores onto one pool; budget is the
@@ -78,6 +80,7 @@ func NewHandlers(db *database.DB, budget BudgetPolicy) Handlers {
 		voice: NewVoiceStore(db), meter: NewMeter(db), budget: budget,
 		calls: NewCallReadStore(db), rates: NewRateStore(db),
 		feedback:      NewFeedbackStore(db),
+		instructions:  NewInstructionStore(db),
 		providers:     sharedProviderHealth,
 		publicProfile: func() PublicProfile { return NewPublicProfile("unconfigured", RoutingConfig{}) },
 	}

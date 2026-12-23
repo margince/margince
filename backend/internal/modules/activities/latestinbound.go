@@ -15,6 +15,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -50,6 +51,11 @@ func (s *Store) readLatestInbound(ctx context.Context, entityType string, entity
 	since := now.Add(-JustInDays * 24 * time.Hour)
 	var out crmcontracts.LatestInboundList
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		ctx, release, err := snapshotreads.OpenChecked(ctx, tx)
+		if err != nil {
+			return err
+		}
+		defer release()
 		// An unknown record is a 404, which the timeline's own gate serves as an empty list.
 		if err := auth.EnsureVisibleExisting(ctx, tx, entityType, entityID); err != nil {
 			return err

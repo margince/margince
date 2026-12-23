@@ -226,15 +226,17 @@ paths:
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
-                source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement], default: task}
+                source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, settlement], default: task}
                 activity_ids:
                   type: array
                   minItems: 1
                   maxItems: 25
-                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
+                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply` and `label`.
                   items: {type: string, format: uuid}
-                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.}
-                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.}
+                occurred_from: {type: string, format: date-time, description: "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply` and `label`."}
+                occurred_to: {type: string, format: date-time, description: "Review only mail that occurred before this time. Only for sources `verdict`, `reply` and `label`. Sources `reply` and `label` need one of the three bounds."}
+                reader_id: {type: string, format: uuid, description: "Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`."}
+                estimate_only: {type: boolean, default: false, description: "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`."}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -50453,7 +50455,7 @@ components:
           type: [string, 'null']
           maxLength: 120
           description: >-
-            The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
+            The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
         timezone:
           type: string
           description: >-
@@ -53177,21 +53179,35 @@ components:
           items: {$ref: '#/components/schemas/HomeRepairTask'}
         counts: {$ref: '#/components/schemas/HomeRepairCounts'}
         preview_token: {type: string, minLength: 43, maxLength: 43, description: Reader-bound classification review token; expires after fifteen minutes and is consumed on activation.}
+        estimate: {$ref: '#/components/schemas/HomeRepairEstimate'}
         digest: {type: string, minLength: 64, maxLength: 64}
         rule_version: {type: string}
         limit: {type: integer, minimum: 0, maximum: 1000}
         as_of: {type: string, format: date-time}
+    HomeRepairEstimate:
+      type: object
+      additionalProperties: false
+      required: [activities]
+      description: What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.
+      properties:
+        activities: {type: integer, minimum: 0, description: 'The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model.'}
+        estimated_ai_tokens: {type: integer, description: 'The estimator''s input-anchored token figure for the model calls; absent on estimator fault.'}
+        estimated_cost_minor: {type: integer, description: 'USD minor units, priced like the history import estimate; absent when no rate applies.'}
+        estimate_quality: {type: string, enum: [observed, heuristic]}
+        currency: {type: string, description: 'ISO-4217; "USD" in v1.'}
     HomeRepairTask:
       type: object
       additionalProperties: false
       required: [id, version, action, reason]
       properties:
         id: {type: string, format: uuid}
-        source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement]}
+        source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, settlement]}
         before_verdict: {type: string, enum: [asks_us, informs_us]}
         before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
         after_verdict: {type: string, enum: [asks_us, informs_us]}
         after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
+        before_label: {type: string, description: The attention label stored before review. Set only for source `label`.}
+        after_label: {type: string, description: The attention label the review would store. Set only for source `label`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
         version: {type: integer, format: int64}
         action:

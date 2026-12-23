@@ -18,6 +18,7 @@ import {
   useQueueKeys,
 } from "./scheduledsends.bulk";
 import { TimelineDays } from "./scheduledsends.days";
+import { useFocusAfterMove } from "./scheduledsends.focus";
 import { SendRow } from "./scheduledsends.row";
 import type { useQueueWrites } from "./scheduledsends.writes";
 import { type Day, groupingOf } from "./scheduledtimeline";
@@ -52,7 +53,7 @@ export function QueueView({
   picks: QueueSelection;
   writes: Pick<
     QueueWrites,
-    "movePending" | "moveWithUndo" | "failedMove" | "arrivedId"
+    "movingIds" | "moveWithUndo" | "failedMove" | "arrivedId"
   >;
   onEdit: (send: ScheduledSend) => void;
   onDelete: (send: ScheduledSend) => void;
@@ -62,7 +63,9 @@ export function QueueView({
     days.flatMap((day) => day.sends),
     picks,
   );
-  const { failedMove } = writes;
+  const { failedMove, movingIds } = writes;
+  const rowMoving = movingIds.length > 0;
+  useFocusAfterMove(movingIds, picks.bulk.runIds);
   const row = (send: ScheduledSend) => (
     <SendRow
       key={send.id}
@@ -71,10 +74,13 @@ export function QueueView({
       now={now}
       tab={view}
       isNext={send.id === next?.id}
-      movePending={writes.movePending || picks.bulk.pending}
+      movePending={
+        movingIds.includes(send.id) || picks.bulk.undoingIds.includes(send.id)
+      }
+      moveWaiting={rowMoving || picks.bulk.running}
       arrived={send.id === writes.arrivedId}
-      error={send.id === failedMove?.id ? failedMove.error : null}
-      onMove={(input) => writes.moveWithUndo(input, send)}
+      error={send.id === failedMove?.id ? failedMove.line : null}
+      onMove={writes.moveWithUndo}
       onEdit={onEdit}
       onDelete={onDelete}
       pick={pickFor(send, picks)}
@@ -92,7 +98,12 @@ export function QueueView({
       }
       aria-label={t(`sched.view.${view}`)}
     >
-      <QueueBulkBar selection={picks} now={now} readerZone={readerZone} />
+      <QueueBulkBar
+        selection={picks}
+        now={now}
+        readerZone={readerZone}
+        rowMoving={rowMoving}
+      />
       {days.length === 0 ? (
         <EmptyState glyph={empty.glyph}>{t(empty.words)}</EmptyState>
       ) : (

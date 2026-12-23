@@ -4,6 +4,7 @@
 package attention
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -479,7 +480,7 @@ func TestMeetingEvidenceOutranksTitleOnlyBeforeReview(t *testing.T) {
 	day := leadDay()
 	owner := ids.NewV7()
 	contact := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Owner", Score: 15, ScoreReason: new("decision_maker_title"), AssessmentStatus: "review"}
-	booked := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Guest", Score: 29, HasEngagement: true, ScoreReason: new("decision_maker_title"), AssessmentStatus: "review"}
+	booked := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Guest", Score: 29, HasEngagement: true, LastMeetingAt: new(leadNow.AddDate(0, 0, -5)), ScoreReason: new("decision_maker_title"), AssessmentStatus: "review"}
 	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
 		{Obligation: "lead:" + contact.ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementColleague), Why: "A colleague met them."},
 	}}
@@ -493,8 +494,39 @@ func TestMeetingEvidenceOutranksTitleOnlyBeforeReview(t *testing.T) {
 	}
 }
 
+func TestOldEngagementRanksBelowAReviewedReason(t *testing.T) {
+	owner := ids.NewV7()
+	old, recent := new(leadNow.AddDate(-2, 0, 0)), new(leadNow.AddDate(0, 0, -20))
+	quiet := func(name string, score int) contacts.HomeLead {
+		return contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: name, Score: score, HasEngagement: true, AssessmentStatus: "review"}
+	}
+	reviewed := quiet("Reviewed", 15)
+	reviewed.HasEngagement, reviewed.ScoreReason = false, new("decision_maker_title")
+	day := leadDay()
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "lead:" + reviewed.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadEngagement: new(crmcontracts.LeadEngagementNetworking), Why: "Met at a trade fair."},
+	}}
+	oldReply, oldMeeting := quiet("Old reply", 40), quiet("Old meeting", 55)
+	oldReply.LastInboundAt, oldMeeting.LastMeetingAt = old, old
+	// Our own later mail and a note say nothing about the buyer.
+	oldReply.LastOutboundAt, oldReply.LastActivityAt = recent, recent
+	recentMeeting := quiet("Recent meeting", 50)
+	recentMeeting.LastMeetingAt = recent
+
+	order := LeadOrder([]contacts.HomeLead{oldReply, oldMeeting, reviewed, recentMeeting}, day.asOf, day.review)
+	if want := []ids.UUID{recentMeeting.ID, reviewed.ID, oldMeeting.ID, oldReply.ID}; !slices.Equal(order, want) {
+		t.Fatalf("order = %v, want %v", order, want)
+	}
+	title := reviewed
+	title.Score = 70
+	first := ReviewLeadOrder([]contacts.HomeLead{oldMeeting, title, recentMeeting}, day.asOf)
+	if first[0].ID != recentMeeting.ID || first[1].ID != title.ID || first[2].ID != oldMeeting.ID {
+		t.Fatalf("review reads %s, %s, %s", first[0].Name, first[1].Name, first[2].Name)
+	}
+}
+
 func TestVerifiedBuyerCanLeadTheQueueBeforePersonalReview(t *testing.T) {
-	buyer := homeLeadEntry{lead: contacts.HomeLead{Score: 95, HasEngagement: true, ScoreReason: new("manual:buyer_evidence:purchase")}}
+	buyer := quietEntry(contacts.HomeLead{Score: 95, HasEngagement: true, BuyerConfirmed: true, ScoreReason: new("manual:buyer_evidence:purchase")}, crmcontracts.HomeDecision{}, leadNow)
 	if quietPriority(buyer) != 0 {
 		t.Fatal("verified evidence was waiting for personal review")
 	}

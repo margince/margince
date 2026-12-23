@@ -2,6 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useId, useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Modal } from "../../design-system/atoms";
+import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
+import { Heading } from "../../design-system/heading";
+import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import {
   useWorklistPicks,
@@ -46,4 +52,52 @@ export const SelectAndCancel: Story = {
       <Bar />
     </StoryProviders>
   ),
+};
+
+function BarInDrawer() {
+  const titleId = useId();
+  const [open, setOpen] = useState(true);
+  return (
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      labelledBy={titleId}
+      intent="drawer-reading"
+    >
+      <DrawerHead>
+        <Heading size="large" id={titleId} className="t-h2 modal-title">
+          {englishCopy["brief.queue.title"]}
+        </Heading>
+      </DrawerHead>
+      <DrawerBody>
+        <Bar />
+      </DrawerBody>
+    </Modal>
+  );
+}
+
+// Escape ends selection mode as Cancel does. The drawer stays, on Select.
+export const EscapeInADrawer: Story = {
+  render: () => (
+    <StoryProviders>
+      <BarInDrawer />
+    </StoryProviders>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: keys, Escape ends selection mode before it closes the drawer
+    const drawer = within(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+        name: englishCopy["brief.queue.title"],
+      }),
+    );
+    const select = { name: englishCopy["worklist.bulk.select"] };
+    await userEvent.click(await drawer.findByRole("button", select));
+    await drawer.findByRole("button", {
+      name: englishCopy["worklist.bulk.cancel"],
+    });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(drawer.getByRole("button", select)).toHaveFocus(),
+    );
+  },
 };

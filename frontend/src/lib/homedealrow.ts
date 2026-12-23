@@ -9,6 +9,7 @@ import {
   formatTimeOfDay,
 } from "../format/format";
 import { relativeTimeFormat } from "../format/formatters";
+import { firstWordOfName } from "../format/nametitle";
 import { formatRelativeTime } from "../format/relativetime";
 import type { Locale, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -68,7 +69,7 @@ function labelName(label?: string | null) {
 }
 
 const firstName = (name: string | undefined) =>
-  labelName(name)?.split(" ")[0] ?? "";
+  labelName(firstWordOfName(labelName(name) ?? "")) ?? "";
 
 function sourceName(row: HomeDealRow) {
   const party = row.source.party;

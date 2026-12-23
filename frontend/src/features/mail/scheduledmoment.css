@@ -13,6 +13,11 @@
   min-inline-size: 0;
 }
 
+/* A caption sets its own ink, so the fade of a waiting button does not reach it. */
+.btn.momentpicker-preset[aria-disabled="true"] > .t-caption {
+  color: inherit;
+}
+
 .momentpicker-custom {
   display: flex;
   flex-direction: column;

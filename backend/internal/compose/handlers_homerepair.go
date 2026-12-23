@@ -34,7 +34,7 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	timeout := adminadmit.ReadTimeout
-	if in.Source != nil && (string(*in.Source) == repairSourceVerdict || string(*in.Source) == repairSourceReply) {
+	if in.Source != nil && reviewsClassification(string(*in.Source)) {
 		timeout = 2 * time.Minute
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)
@@ -48,23 +48,20 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 		source = string(*in.Source)
 	}
 	scope, err := previewReviewScope(in)
-	// The reply repair re-judges only chosen mail, never every judged message.
-	scoped := source == repairSourceVerdict || source == repairSourceReply
-	if err != nil || (!scoped && scope.Narrowed()) || (source == repairSourceReply && !scope.Narrowed()) {
+	// The reply and label repairs re-judge only chosen mail, never every judged message.
+	scoped := reviewsClassification(source)
+	estimateOnly := in.EstimateOnly != nil && *in.EstimateOnly
+	if err != nil || (!scoped && scope.Narrowed()) || (source != repairSourceVerdict && scoped && !scope.Narrowed()) || (estimateOnly && source != repairSourceVerdict) {
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)
+		return
+	}
+	if estimateOnly {
+		h.writeVerdictEstimate(ctx, w, r, scope)
 		return
 	}
 	var review datatask.ReviewRequest
 	if scoped {
-		classifier := h.classifier
-		if classifier == nil {
-			classifier = NewOwedClassifier(h.pool, nil, h.now, slog.Default())
-		}
-		if source == repairSourceReply {
-			review, err = previewHomeRepairReplies(ctx, h.pool, h.replyBrain, after, scope, in.Limit, h.now(), h.now)
-		} else {
-			review, err = classifier.previewHomeRepairVerdicts(ctx, after, scope, in.Limit, h.now())
-		}
+		review, err = h.previewClassification(ctx, source, after, scope, in.Limit)
 	} else {
 		err = InstallationDB(h.pool).Tx(ctx, func(tx pgx.Tx) error {
 			var err error
@@ -92,6 +89,9 @@ const maxPreviewActivityIDs = 25
 // empty one, which selects nothing and is refused rather than widened.
 func previewReviewScope(in crmcontracts.PreviewHomeRepairJSONBody) (activities.OwedReviewScope, error) {
 	scope := activities.OwedReviewScope{From: in.OccurredFrom, To: in.OccurredTo}
+	if in.ReaderId != nil {
+		scope.ReaderID = new(ids.UUID(*in.ReaderId))
+	}
 	if in.ActivityIds == nil {
 		return scope, nil
 	}
@@ -137,6 +137,25 @@ func (h dataTaskHandlers) ActivateHomeRepair(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// reviewsClassification says whether a source re-asks a classifier about mail.
+func reviewsClassification(source string) bool {
+	return source == repairSourceVerdict || source == repairSourceReply || source == repairSourceLabel
+}
+
+func (h dataTaskHandlers) previewClassification(ctx context.Context, source string, after ids.UUID, scope activities.OwedReviewScope, limit int) (datatask.ReviewRequest, error) {
+	switch source {
+	case repairSourceReply:
+		return previewHomeRepairReplies(ctx, h.pool, h.replyBrain, after, scope, limit, h.now(), h.now)
+	case repairSourceLabel:
+		return previewHomeRepairLabels(ctx, h.pool, h.replyBrain, after, scope, limit, h.now(), h.now)
+	}
+	classifier := h.classifier
+	if classifier == nil {
+		classifier = NewOwedClassifier(h.pool, nil, h.now, slog.Default())
+	}
+	return classifier.previewHomeRepairVerdicts(ctx, after, scope, limit, h.now())
 }
 
 func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepairReview, error) {
@@ -217,12 +236,16 @@ func homeRepairReviewInput(in crmcontracts.HomeRepairReview) (datatask.ReviewReq
 // because the owed verdict's enum is a different vocabulary.
 func setReviewedVerdicts(item *crmcontracts.HomeRepairTask, task homeRepairTaskRef) {
 	before, after := &item.BeforeVerdict, &item.AfterVerdict
-	if task.Source == repairSourceReply {
+	if task.Source == repairSourceReply || task.Source == repairSourceLabel {
+		beforeText, afterText := &item.BeforeReply, &item.AfterReply
+		if task.Source == repairSourceLabel {
+			beforeText, afterText = &item.BeforeLabel, &item.AfterLabel
+		}
 		if task.BeforeVerdict != "" {
-			item.BeforeReply = &task.BeforeVerdict
+			*beforeText = &task.BeforeVerdict
 		}
 		if task.AfterVerdict != "" {
-			item.AfterReply = &task.AfterVerdict
+			*afterText = &task.AfterVerdict
 		}
 		return
 	}
@@ -235,11 +258,15 @@ func setReviewedVerdicts(item *crmcontracts.HomeRepairTask, task homeRepairTaskR
 }
 
 func reviewedVerdicts(task crmcontracts.HomeRepairTask) (before, after string) {
-	if task.BeforeReply != nil {
-		before = *task.BeforeReply
+	for _, text := range []*string{task.BeforeReply, task.BeforeLabel} {
+		if text != nil {
+			before = *text
+		}
 	}
-	if task.AfterReply != nil {
-		after = *task.AfterReply
+	for _, text := range []*string{task.AfterReply, task.AfterLabel} {
+		if text != nil {
+			after = *text
+		}
 	}
 	if task.BeforeVerdict != nil {
 		before = string(*task.BeforeVerdict)
