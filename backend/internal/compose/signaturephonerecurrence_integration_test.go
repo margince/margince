@@ -177,7 +177,7 @@ func TestRepairClosesUnsupportedPhonePairsWithoutRefilingThem(t *testing.T) {
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	var subjects []ids.UUID
 	for _, candidate := range []struct{ name, email string }{
-		{"Ola Berg", "ola@recurrence.example"}, {"Kim Lund", "kim@recurrence.example"}, {"Zoe Quinn", "zoe@recurrence.example"},
+		{"Ola Berg", "ola@recurrence.example"}, {"Kim Lund", "kim@recurrence-b.example"}, {"Zoe Quinn", "zoe@recurrence-c.example"},
 	} {
 		contact := seedEnrichContact(t, e, candidate.email, candidate.name+"\n"+germany)
 		if _, err := e.Contacts.UpdateContact(e.Admin(), ids.From[ids.ContactKind](contact), contacts.UpdateContactInput{FullName: &candidate.name}); err != nil {

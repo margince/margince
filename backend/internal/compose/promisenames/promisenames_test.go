@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package promisenames
 
 import "testing"
 
@@ -15,12 +15,35 @@ func TestAColleagueIsNamedByTheirWrittenName(t *testing.T) {
 		"Demo on the 5th with Rob.":            false,
 		"Mail Robin's notes to Ines on Friday": true,
 	} {
-		if got := namesColleague(sentenceWords(sentence), "Robin Weber", ""); got != want {
+		if got := NamesColleague(SentenceWords(sentence), "Robin Weber", ""); got != want {
 			t.Errorf("%q names Robin Weber: %v, want %v", sentence, got, want)
 		}
 	}
-	if !namesColleague(sentenceWords("Danke, Lena macht das."), "Magdalena Huber", "Lena") {
+	if !NamesColleague(SentenceWords("Danke, Lena macht das."), "Magdalena Huber", "Lena") {
 		t.Error("the chosen greeting name is not read as the colleague's")
+	}
+}
+
+func TestATitleIsNoPartOfAColleaguesName(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		display, sentence string
+		want              bool
+	}{
+		{"Dr. Sofia Meier", "Demo on the 5th with Sofia.", true},
+		{"Dr. Sofia Meier", "Sofia Meier sends it by Friday.", true},
+		{"Dr. Sofia Meier", "Dr. Sofia Meier sends it by Friday.", true},
+		{"Dr. Sofia Meier", "Demo on the 5th with Dr. Weiss.", false},
+		{"Dr Sofia Meier", "Demo on the 5th with Dr. Weiss.", false},
+		{"Prof. Dr. Jan Weber", "Demo on the 5th with Jan.", true},
+		{"Mag Olsen", "Demo on the 5th with Mag.", true},
+		{"Dr. Winter", "Dr. Winter sends it by Friday.", true},
+		{"Dr. Winter", "Demo im Winter.", false},
+		{"Dr.", "Demo on the 5th with Dr. Weiss.", false},
+	} {
+		if got := NamesColleague(SentenceWords(tc.sentence), tc.display, ""); got != tc.want {
+			t.Errorf("%q names %q: %v, want %v", tc.sentence, tc.display, got, tc.want)
+		}
 	}
 }
 
@@ -38,7 +61,7 @@ func TestAWriterSpeakingOfThemselvesIsTheSubject(t *testing.T) {
 		"Robin schickt mir die Unterlagen.": false,
 		"Our team sends it by Friday.":      false,
 	} {
-		if got := writerIsTheSubject(sentence); got != want {
+		if got := WriterIsTheSubject(sentence); got != want {
 			t.Errorf("%q has the writer as the subject: %v, want %v", sentence, got, want)
 		}
 	}
