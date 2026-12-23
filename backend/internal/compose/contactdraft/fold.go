@@ -17,7 +17,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactcontext"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
@@ -28,11 +27,12 @@ import (
 
 // FromView folds the caller's 360 into the draft's input.
 func FromView(view crmcontracts.Contact360, req Request) Input {
+	titles, _, _ := recipientNames(view.Contact)
 	in := Input{
 		Intent:          strings.TrimSpace(req.Intent),
 		Subject:         strings.TrimSpace(req.Subject),
 		RewriteOf:       strings.TrimSpace(req.RewriteOf),
-		Envelope:        req.Envelope,
+		Envelope:        req.Envelope.WithTitles(titles),
 		Recipient:       recipientOf(view),
 		SectionsOmitted: omittedNames(view.SectionsOmitted),
 	}
@@ -77,12 +77,13 @@ func languageEvidence(view crmcontracts.Contact360, now time.Time, zone *time.Lo
 
 func recipientOf(view crmcontracts.Contact360) RecipientIn {
 	contact := view.Contact
+	_, first, last := recipientNames(contact)
 	out := RecipientIn{
 		ID:           contact.Id.String(),
 		Kind:         datasource.EntityContact,
 		Name:         contact.FullName,
-		FirstName:    greetingName(contact),
-		LastName:     surname(contact),
+		FirstName:    first,
+		LastName:     last,
 		Employer:     currentEmployer(view),
 		LastInbound:  contactcontext.StampOf(view.LastInboundAt, view.LastInboundPrecision),
 		LastOutbound: contactcontext.StampOf(view.LastOutboundAt, view.LastOutboundPrecision),
@@ -98,40 +99,6 @@ func recipientOf(view crmcontracts.Contact360) RecipientIn {
 		out.Email = string(*contact.PrimaryEmail)
 	}
 	return out
-}
-
-// A one-word name is a name, not a mistake.
-// greetingName is what a familiar greeting calls this contact.
-//
-// The stored first name wins, exactly as surname prefers the stored last name.
-// Splitting the full name on its first space is the FALLBACK, and it was the
-// only rule here until a contact called "Pg Philipp" was greeted "Hi Pg": the
-// record already knew the first name was Philipp, in the column this function
-// did not read.
-//
-// The split still has to stay for the records that carry a full name and
-// nothing else, which is most of what capture writes.
-func greetingName(contact crmcontracts.Contact) string {
-	if contact.FirstName != nil && strings.TrimSpace(*contact.FirstName) != "" {
-		return strings.TrimSpace(*contact.FirstName)
-	}
-	if first, _, ok := contacts.SplitStoredName(contact.FullName); ok {
-		return first
-	}
-	return strings.Join(strings.Fields(contact.FullName), " ")
-}
-
-// surname is what a formal greeting takes: the record's own last name, or what
-// follows the given name in the display name. A one-word name has no surname,
-// and empty is the answer that keeps the greeting familiar rather than
-// producing a formal one addressed to a first name.
-// The recorded column wins over the split, which cannot get every display name right.
-func surname(contact crmcontracts.Contact) string {
-	if contact.LastName != nil && strings.TrimSpace(*contact.LastName) != "" {
-		return strings.TrimSpace(*contact.LastName)
-	}
-	_, last, _ := contacts.SplitStoredName(contact.FullName)
-	return last
 }
 
 // currentEmployer names where this contact works now. The 360 sorts the
