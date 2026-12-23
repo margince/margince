@@ -697,7 +697,7 @@ worse answer than a stale one — but it means the quality gate's reading for
 ${MAIN_SUSPECTS:-_no suspect range was computed for this run._}
 
 Reproduce locally with the leg the run above names — \`make fe-quality\`,
-\`make fe-unit FE_COVERAGE=1\` or \`make fe-bundle\`. Not \`make check-fe\`: it
+\`make fe-unit FE_COVERAGE=1 CHECK_FULL=1\` or \`make fe-bundle\`. Not \`make check-fe\`: it
 runs neither the Storybook build nor the coverage report, so it can pass over a
 red \`fe-bundle\` or a broken lcov and send you looking for a failure that is
 not there."\
