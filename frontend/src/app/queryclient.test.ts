@@ -76,6 +76,7 @@ describe("the query retry policy", () => {
     // so a retry here is three requests and three console errors for one
     // settled answer, read first by an operator looking for a real fault.
     for (const [status, code] of [
+      [503, "request_timed_out"],
       [501, "not_implemented"],
       [505, undefined],
     ] as const) {
