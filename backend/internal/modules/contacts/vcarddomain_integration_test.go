@@ -20,11 +20,11 @@ func TestCardDomainRepairWaitsForAnEarlierClaim(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.as()
 	card := VCardEntry{FullName: "Taylor Brook", Company: "Cobalt Ridge", Emails: []VCardChannel{{Value: "t@cobaltridge.test", Kind: channelKindOther}}}
-	person, err := e.store.CreateContact(ctx, contactFromVCard(card))
-	if err != nil || person.Employer == nil {
+	contact, err := e.store.CreateContact(ctx, contactFromVCard(card))
+	if err != nil || contact.Employer == nil {
 		t.Fatalf("creating card contact: %v", err)
 	}
-	id := ids.From[ids.CompanyKind](ids.UUID(person.Employer.CompanyId))
+	id := ids.From[ids.CompanyKind](ids.UUID(contact.Employer.CompanyId))
 	pool := e.store.db.Pool()
 	if _, err := pool.Exec(ctx, `DELETE FROM company_domain WHERE company_id=@id`, pgx.NamedArgs{"id": id}); err != nil {
 		t.Fatal(err)

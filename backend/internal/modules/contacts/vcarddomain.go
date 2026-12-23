@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -108,6 +109,9 @@ func (s *Store) RepairCardDomainsTx(ctx context.Context, tx pgx.Tx, after ids.UU
 	if err := auth.RequireSystem(ctx); err != nil {
 		return EmployerRepairPage{}, err
 	}
+	if err := auth.Require(ctx, companyEntity, principal.ActionRead); err != nil {
+		return EmployerRepairPage{}, err
+	}
 	rows, err := tx.Query(ctx, `SELECT o.id FROM company o WHERE o.id>@after AND `+missingCardDomain+` ORDER BY o.id LIMIT @page`, pgx.NamedArgs{"card": vcardSource, "after": after, "page": limit})
 	if err != nil {
 		return EmployerRepairPage{}, err
@@ -153,7 +157,7 @@ func (s *Store) repairCardDomain(ctx context.Context, tx pgx.Tx, id ids.CompanyI
 		return false, err
 	}
 	rows, err := tx.Query(ctx, `SELECT c.id FROM relationship r JOIN contact c ON c.id=r.contact_id
- WHERE r.company_id=@company AND r.kind='employment' AND r.archived_at IS NULL AND r.ended_at IS NULL
+ WHERE r.company_id=@company AND  `+employment.LiveCurrentPrimarySQL("r")+`
  AND r.source=@card AND c.source_system=@card AND c.archived_at IS NULL AND c.merged_into_id IS NULL
  AND c.visibility='workspace' LIMIT 2`, pgx.NamedArgs{"company": id, "card": vcardSource})
 	if err != nil {

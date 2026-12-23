@@ -3,7 +3,7 @@
 
 //go:build integration
 
-package compose
+package employmentrepair_test
 
 import (
 	"context"
@@ -13,14 +13,15 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/employmentrepair"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func importDomainCard(t *testing.T, e *integration.Env, name, addresses string) ids.UUID {
+func importDomainCard(t *testing.T, e *contactenv.Env, name, addresses string) ids.UUID {
 	t.Helper()
 	cards, err := contacts.ParseVCards(strings.NewReader("BEGIN:VCARD\nVERSION:3.0\nFN:Robin " + name + "\nORG:" + name + "\n" + addresses + "\nEND:VCARD\n"))
 	if err != nil {
@@ -39,7 +40,7 @@ func importDomainCard(t *testing.T, e *integration.Env, name, addresses string) 
 
 func TestCardDomainMatchesTheEmployerWithoutChangingTheEmailKind(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	company := importDomainCard(t, e, "Cobalt Vale", "EMAIL;TYPE=INTERNET:r@cobaltvale.test")
 	if e.WsCount(t, `SELECT count(*) FROM company_domain WHERE company_id=$1 AND is_primary AND domain='cobaltvale.test' AND source='vcard_import'`, company) != 1 {
 		t.Fatal("no primary domain for site research")
@@ -51,7 +52,7 @@ func TestCardDomainMatchesTheEmployerWithoutChangingTheEmailKind(t *testing.T) {
 
 func TestCardDomainSkipsUncertainEvidence(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	for _, tc := range []struct{ name, addresses string }{
 		{"Cedar Works", "EMAIL;TYPE=HOME:r@cedarworks.test"},
 		{"Gmail", "EMAIL;TYPE=INTERNET:robin@gmail.com"},
@@ -67,20 +68,20 @@ func TestCardDomainSkipsUncertainEvidence(t *testing.T) {
 
 func TestCardDomainRepairPagesAndReplays(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	removed := importDomainCard(t, e, "Indigo Ridge", "EMAIL;TYPE=INTERNET:r@indigoridge.test")
 	e.WsExec(t, `UPDATE company_domain SET archived_at=now() WHERE company_id=$1`, removed)
 	importDomainCard(t, e, "Birch Field", "EMAIL;TYPE=INTERNET:r@unrelated.test")
 	id := importDomainCard(t, e, "Quartz Park", "EMAIL;TYPE=INTERNET:r@quartzpark.test")
 	e.WsExec(t, `DELETE FROM company_domain WHERE company_id=$1`, id)
-	task := cardDomainsDataTask(e.Pool)
+	task := employmentrepair.CardDomains(e.Contacts)
 	task.Steps[0].Limit = 1
 	ctx := datatask.Acting(e.Admin(), task.ID)
 	count, more, err := task.Steps[0].Estimate(ctx, e.Pool, 1)
 	if err != nil || count != 1 || !more {
 		t.Fatalf("estimate %d, %t: %v", count, more, err)
 	}
-	runMachineAddressTask(ctx, t, e, task)
+	e.RunDataTask(ctx, t, task)
 	if e.WsCount(t, `SELECT count(*) FROM company_domain WHERE company_id=$1 AND is_primary AND domain='quartzpark.test' AND source='vcard_import'`, id) != 1 {
 		t.Fatal("missing repaired domain")
 	}
@@ -105,10 +106,10 @@ func TestCardDomainRepairPagesAndReplays(t *testing.T) {
 
 func TestCardDomainRepairRollsBack(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	id := importDomainCard(t, e, "Granite Lake", "EMAIL;TYPE=INTERNET:r@granitelake.test")
 	e.WsExec(t, `DELETE FROM company_domain WHERE company_id=$1`, id)
-	task := cardDomainsDataTask(e.Pool)
+	task := employmentrepair.CardDomains(e.Contacts)
 	batch := task.Steps[0].Batch
 	task.Steps[0].Batch = func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
 		out, err := batch(ctx, tx, in)
@@ -117,7 +118,7 @@ func TestCardDomainRepairRollsBack(t *testing.T) {
 		}
 		return out, errors.New("interrupt before commit")
 	}
-	runMachineAddressTask(datatask.Acting(e.Admin(), task.ID), t, e, task)
+	e.RunDataTask(datatask.Acting(e.Admin(), task.ID), t, task)
 	if e.WsCount(t, `SELECT count(*) FROM company_domain WHERE company_id=$1`, id) != 0 {
 		t.Fatal("domain escaped rollback")
 	}
@@ -125,7 +126,7 @@ func TestCardDomainRepairRollsBack(t *testing.T) {
 
 func TestCardDomainRespectsBlockedDomainsAndExistingOwners(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	if _, err := e.Contacts.SetDomainAdmission(e.Admin(), "sandstone.test", contacts.DomainSuppressed, "Keep this vendor out of automatic matching."); err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +146,7 @@ func TestCardDomainRespectsBlockedDomainsAndExistingOwners(t *testing.T) {
 
 func TestCardDomainCannotDisplaceANamedEmployer(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	named, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{DisplayName: "Orchid Lane", Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
