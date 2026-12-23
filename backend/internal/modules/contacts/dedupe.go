@@ -215,7 +215,8 @@ func fuzzyContact(ctx context.Context, tx pgx.Tx, c ContactCandidate) (ContactRe
 		switch {
 		case match.Confidence >= dedupeReviewThreshold:
 			match.Decision = DecisionFuzzyReview
-		case c.QueueNameCollisions && contactNamesCollide(c.FullName, row.fullName):
+		case c.QueueNameCollisions && contactNamesCollide(c.FullName, row.fullName) &&
+			!nameCollisionIsNoise(c.FullName, mailDomainsOf(c.Emails), row.mailDomains):
 			// The name-collision lane: two contacts written the same way are
 			// worth a human's glance even when nothing else agrees. A perfect
 			// name scores 0.55 of a 0.72 bar, and a create carries no employer,

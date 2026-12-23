@@ -294,6 +294,10 @@ func (m ContactResolution) recordSharedPhone(ctx context.Context, tx pgx.Tx, cre
 	if !found {
 		return false, fmt.Errorf("reading the phone number both records hold: %w", pgx.ErrNoRows)
 	}
+	companyLine, err := isCompanyLine(ctx, tx, shared, createdID.UUID, m.ContactID.UUID)
+	if err != nil || companyLine {
+		return false, err
+	}
 	// "collide" at its limit: the fuzzy tier uses it for two values that
 	// resemble each other, and an exact key hit is the same statement with
 	// the two sides equal. The confidence is the exact-key ceiling
