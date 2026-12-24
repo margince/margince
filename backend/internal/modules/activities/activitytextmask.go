@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/credentialmask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -17,13 +17,13 @@ import (
 
 // maskMailPatch masks the credentials in an edit to a mail's subject and body,
 // so an edit cannot put one back on a row capture masked.
-func maskMailPatch(current crmcontracts.Activity, in *UpdateActivityInput) {
+func maskMailPatch(current commonapi.Activity, in *UpdateActivityInput) {
 	maskTextOfKind(current.Kind, &in.Subject, &in.Body)
 }
 
 // maskTextOfKind masks the credentials in the texts a row of kind stores, unless
 // the kind keeps its text as typed. Create and edit both pass here.
-func maskTextOfKind(kind crmcontracts.ActivityKind, texts ...**string) {
+func maskTextOfKind(kind commonapi.ActivityKind, texts ...**string) {
 	if keepsTypedText(kind) {
 		return
 	}
@@ -39,14 +39,14 @@ func maskTextOfKind(kind crmcontracts.ActivityKind, texts ...**string) {
 // member typed them. A mail and a channel message are stored masked, as capture
 // stores them. A note, a task and the other kinds keep the text, because the
 // member chose to store it there. Only their audit images are masked.
-func keepsTypedText(kind crmcontracts.ActivityKind) bool {
-	return kind != crmcontracts.ActivityKindEmail && kind != crmcontracts.ActivityKindMessage
+func keepsTypedText(kind commonapi.ActivityKind) bool {
+	return kind != commonapi.ActivityKindEmail && kind != commonapi.ActivityKindMessage
 }
 
 // KeepsTypedTextTx reports whether the live activity stores the text its
 // member typed, so a masked value from its history is not what it held.
 func KeepsTypedTextTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (bool, error) {
-	var kind crmcontracts.ActivityKind
+	var kind commonapi.ActivityKind
 	err := tx.QueryRow(ctx, `SELECT kind FROM activity WHERE id = $1 AND archived_at IS NULL`, id).Scan(&kind)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, apperrors.ErrNotFound

@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -160,7 +160,7 @@ func (s *OwnerIdentityStore) setAddressRefusal(ctx context.Context, raw string, 
 			return err
 		}
 		return storekit.EmitEvent(ctx, tx, auditID, workspace,
-			crmcontracts.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{unroutedRefusalKey}})
+			eventsapi.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{unroutedRefusalKey}})
 	})
 }
 

@@ -14,7 +14,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -26,7 +27,7 @@ func scoreOf(intent SourceIntent) int {
 	return ScoreLeadDetail("", intent, nil, time.Time{}).Score
 }
 
-func newLead(t *testing.T, e *promoteConsentEnv, in CreateLeadInput) crmcontracts.Lead {
+func newLead(t *testing.T, e *promoteConsentEnv, in CreateLeadInput) commonapi.Lead {
 	t.Helper()
 	if in.Source == "" {
 		in.Source = "manual"
@@ -48,7 +49,7 @@ func TestLeadOriginCatalogRefusesWhatTheContractPromises(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	if created.Key != "trade_show" || created.Intent != crmcontracts.LeadSourceIntentLeadSourceIntentHigh || *created.System {
+	if created.Key != "trade_show" || created.Intent != leadsapi.LeadSourceIntentLeadSourceIntentHigh || *created.System {
 		t.Fatalf("created = %+v, want key trade_show, intent high, not system", created)
 	}
 	if _, err := e.store.CreateLeadOrigin(e.ctx, CreateLeadOriginInput{Label: "Trade Show"}); !errors.Is(err, apperrors.ErrConflict) {
@@ -67,7 +68,7 @@ func TestLeadOriginCatalogRefusesWhatTheContractPromises(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var referral crmcontracts.LeadOrigin
+	var referral leadsapi.LeadOrigin
 	for _, o := range list.Data {
 		if o.Key == "referral" {
 			referral = o
@@ -142,7 +143,7 @@ func TestAnOriginMustBeAnActiveCatalogKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var origin crmcontracts.LeadOrigin
+	var origin leadsapi.LeadOrigin
 	for _, o := range list.Data {
 		if o.Key == partner {
 			origin = o

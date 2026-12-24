@@ -15,7 +15,7 @@ import (
 	"context"
 	"log/slog"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -83,13 +83,13 @@ func (h Handlers) undoabilityFor(ctx context.Context, entityType string, entityI
 // undoabilityToWire renders one answer. An entry nobody judged is undoable=false
 // with no reason — the honest shape for "not evaluated", and the one the
 // surface already renders as a plain disabled entry.
-func undoabilityToWire(answer UndoabilityAnswer, judged bool) *crmcontracts.Undoability {
+func undoabilityToWire(answer UndoabilityAnswer, judged bool) *complianceapi.Undoability {
 	if !judged {
-		return &crmcontracts.Undoability{Undoable: false}
+		return &complianceapi.Undoability{Undoable: false}
 	}
-	out := &crmcontracts.Undoability{Undoable: answer.Undoable}
+	out := &complianceapi.Undoability{Undoable: answer.Undoable}
 	if answer.Reason != "" {
-		reason := crmcontracts.UndoabilityReason(answer.Reason)
+		reason := complianceapi.UndoabilityReason(answer.Reason)
 		out.Reason = &reason
 	}
 	if answer.Detail != "" {

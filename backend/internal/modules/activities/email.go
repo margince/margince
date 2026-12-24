@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -66,7 +66,7 @@ var errNoDeliveryStager = errors.New("activities: send path has no delivery mach
 // SendEmailInput is one consented outbound send anchored to an
 // existing activity (the thread being replied to).
 type SendEmailInput struct {
-	FollowUpGuard *crmcontracts.FollowUpGuard
+	FollowUpGuard *commonapi.FollowUpGuard
 	// FromConnection is the sender's own mailbox they chose to send from; zero
 	// leaves the choice to the store (SendAuthority.SendableMailbox).
 	FromConnection ids.UUID

@@ -7,11 +7,11 @@ import (
 	"slices"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-func reportingMetricMetadata(spec metricSpec, language textlang.Lang) crmcontracts.ReportingMetricDefinition {
+func reportingMetricMetadata(spec metricSpec, language textlang.Lang) commonapi.ReportingMetricDefinition {
 	out := spec.definition
 	filters := []string{reportingScope, "period", "target_basis"}
 	switch out.Id {
@@ -54,7 +54,7 @@ func reportingMetricMetadata(spec metricSpec, language textlang.Lang) crmcontrac
 
 // reportingRequiredFields names the columns a metric reads, which a field mask
 // on any of them withholds.
-func reportingRequiredFields(metric crmcontracts.ReportingMetricID) []string {
+func reportingRequiredFields(metric commonapi.ReportingMetricID) []string {
 	switch metric {
 	case reportingMeetingsHeld, reportingMeetingsBookedForColleagues:
 		return reportingMeetingFields()

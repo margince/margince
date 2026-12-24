@@ -33,7 +33,7 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/baselanguage"
@@ -46,7 +46,7 @@ import (
 type Imports interface {
 	// ProfileSource stores CSV text and reads back what its columns contain,
 	// with a proposed mapping. The agent-shaped half of uploadImportSource.
-	ProfileSource(ctx context.Context, object, csv string) (crmcontracts.ImportSourceProfile, error)
+	ProfileSource(ctx context.Context, object, csv string) (importapi.ImportSourceProfile, error)
 	// DiscardSource removes a stored source no run will ever reference.
 	//
 	// The tool path stores the file BEFORE it can know whether the call will
@@ -58,19 +58,19 @@ type Imports interface {
 	DiscardSource(ctx context.Context, ref string) error
 	// StageRun validates a mapping against the estate and parks the run for a
 	// human. Writes no domain rows.
-	StageRun(ctx context.Context, req crmcontracts.CreateImportRunRequest) (crmcontracts.ImportRun, error)
+	StageRun(ctx context.Context, req importapi.CreateImportRunRequest) (importapi.ImportRun, error)
 	// ReadRun answers one run's lifecycle state.
-	ReadRun(ctx context.Context, id ids.UUID) (crmcontracts.ImportRun, error)
+	ReadRun(ctx context.Context, id ids.UUID) (importapi.ImportRun, error)
 	// ReadReport answers the run and what it will do, or did. The report is
 	// nil until validation has produced one.
-	ReadReport(ctx context.Context, id ids.UUID) (crmcontracts.ImportRun, *crmcontracts.ImportRunReport, error)
+	ReadReport(ctx context.Context, id ids.UUID) (importapi.ImportRun, *importapi.ImportRunReport, error)
 	// Commit approves a validated run and starts the write.
-	Commit(ctx context.Context, id ids.UUID) (crmcontracts.ImportRun, error)
+	Commit(ctx context.Context, id ids.UUID) (importapi.ImportRun, error)
 	// DescribeFormat answers the import format in the installation's language.
-	DescribeFormat(ctx context.Context, lang string) (crmcontracts.ImportFormat, error)
+	DescribeFormat(ctx context.Context, lang string) (importapi.ImportFormat, error)
 	// ProfileFiles stores several CSV files as one bundle and profiles each,
 	// as an uploaded ZIP is.
-	ProfileFiles(ctx context.Context, files []ImportFile) (crmcontracts.ImportSourceProfile, error)
+	ProfileFiles(ctx context.Context, files []ImportFile) (importapi.ImportSourceProfile, error)
 }
 
 // ImportFile is one CSV of a several-file import and the type its rows are.
@@ -139,14 +139,14 @@ const importConnectorCSV = "csv"
 // The two duplicate policies, spelled here so the tool schema and the contract
 // enum cannot drift apart.
 const (
-	importOnDuplicateCreate = string(crmcontracts.ImportOnDuplicateCreate)
-	importOnDuplicateSkip   = string(crmcontracts.ImportOnDuplicateSkip)
+	importOnDuplicateCreate = string(importapi.ImportOnDuplicateCreate)
+	importOnDuplicateSkip   = string(importapi.ImportOnDuplicateSkip)
 )
 
 // The two broken-link policies, spelled here for the same reason.
 const (
-	importOnBrokenLinkSkipRow  = string(crmcontracts.ImportOnBrokenLinkSkipRow)
-	importOnBrokenLinkDropLink = string(crmcontracts.ImportOnBrokenLinkDropLink)
+	importOnBrokenLinkSkipRow  = string(importapi.ImportOnBrokenLinkSkipRow)
+	importOnBrokenLinkDropLink = string(importapi.ImportOnBrokenLinkDropLink)
 )
 
 // refuseUnimportableObject holds `object` to the vocabulary, naming the whole
@@ -278,7 +278,7 @@ const awaitingApproval = "awaiting_approval"
 // awaiting_approval only by producing a report, and only an approved run was
 // ever committed, so the dry run stays mandatory. The refusal names the state:
 // "already running" and "already finished" are what a caller must tell apart.
-func refuseUncommittableRun(run crmcontracts.ImportRun) error {
+func refuseUncommittableRun(run importapi.ImportRun) error {
 	status := string(run.Status)
 	if status == awaitingApproval || (status == failedCommit && run.ApprovedAt != nil) {
 		return nil
@@ -310,7 +310,7 @@ func importRunArg(in json.RawMessage) (ids.UUID, error) {
 
 // importObjectName is the object a single-CSV run or profile names, and empty
 // for a ZIP, which names one per part.
-func importObjectName(object *crmcontracts.ImportObject) string {
+func importObjectName(object *importapi.ImportObject) string {
 	if object == nil {
 		return ""
 	}
@@ -318,7 +318,7 @@ func importObjectName(object *crmcontracts.ImportObject) string {
 }
 
 // importRunResult reshapes one run for the wire.
-func importRunResult(run crmcontracts.ImportRun) ImportRunResult {
+func importRunResult(run importapi.ImportRun) ImportRunResult {
 	out := ImportRunResult{
 		RunID:      run.Id.String(),
 		Object:     importObjectName(run.Object),

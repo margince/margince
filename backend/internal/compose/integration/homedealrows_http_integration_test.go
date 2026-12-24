@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -33,7 +33,7 @@ func TestTheBoardRowsRequestTakesAHundredDealsAndRefusesMore(t *testing.T) {
 		asked, want int
 	}{{1, http.StatusOK}, {100, http.StatusOK}, {101, http.StatusUnprocessableEntity}} {
 		t.Run(fmt.Sprintf("%d ids", c.asked), func(t *testing.T) {
-			var out crmcontracts.HomeDealRows
+			var out briefapi.HomeDealRows
 			if status := e.Call(t, "GET", askFor(c.asked), nil, nil, &out); status != c.want {
 				t.Fatalf("%d ids answered %d, want %d", c.asked, status, c.want)
 			}

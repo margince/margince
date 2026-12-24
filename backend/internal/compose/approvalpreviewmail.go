@@ -9,7 +9,8 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,9 +22,9 @@ const (
 	previewSendCompanyEmail = "send_company_email"
 )
 
-func (r approvalPreviewReader) mailPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) mailPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
-	message, err := commercialRequest[crmcontracts.SendCompanyEmailRequest](approval)
+	message, err := commercialRequest[activitiesapi.SendCompanyEmailRequest](approval)
 	if previewUnavailable(err) {
 		return out, nil
 	}
@@ -69,11 +70,11 @@ func (r approvalPreviewReader) mailPreview(ctx context.Context, approval crmcont
 
 // mailPreviewOrigin is where the held message would be sent from, and the
 // records that origin files it under.
-func (r approvalPreviewReader) mailPreviewOrigin(ctx context.Context, approval crmcontracts.Approval, message crmcontracts.SendCompanyEmailRequest) (activities.SendOrigin, []activities.ActivityLinkInput, error) {
+func (r approvalPreviewReader) mailPreviewOrigin(ctx context.Context, approval commonapi.Approval, message activitiesapi.SendCompanyEmailRequest) (activities.SendOrigin, []activities.ActivityLinkInput, error) {
 	return mailApprovalOrigin(ctx, r.activities, approval, message)
 }
 
-func mailApprovalOrigin(ctx context.Context, store *activities.Store, approval crmcontracts.Approval, message crmcontracts.SendCompanyEmailRequest) (activities.SendOrigin, []activities.ActivityLinkInput, error) {
+func mailApprovalOrigin(ctx context.Context, store *activities.Store, approval commonapi.Approval, message activitiesapi.SendCompanyEmailRequest) (activities.SendOrigin, []activities.ActivityLinkInput, error) {
 	var origin activities.SendOrigin
 	if approval.Kind == previewSendEmail {
 		if approval.TargetEntityType == nil || *approval.TargetEntityType != string(recordTypeActivity) || approval.TargetEntityId == nil {
@@ -91,8 +92,8 @@ func mailApprovalOrigin(ctx context.Context, store *activities.Store, approval c
 	return origin, links, err
 }
 
-func mailPreviewDetails(input activities.SendEmailInput, to []string) []crmcontracts.ApprovalPreviewDetail {
-	details := []crmcontracts.ApprovalPreviewDetail{
+func mailPreviewDetails(input activities.SendEmailInput, to []string) []commonapi.ApprovalPreviewDetail {
+	details := []commonapi.ApprovalPreviewDetail{
 		previewDetail("to", strings.Join(to, "\n")),
 		previewDetail("cc", strings.Join(input.Cc, "\n")),
 		previewDetail("bcc", strings.Join(input.Bcc, "\n")),
@@ -104,7 +105,7 @@ func mailPreviewDetails(input activities.SendEmailInput, to []string) []crmcontr
 
 // appendMailFooter previews the footer under the category the send will use,
 // which the consent engine may widen to marketing for one recipient.
-func (r approvalPreviewReader) appendMailFooter(ctx context.Context, origin activities.SendOrigin, links []activities.ActivityLinkInput, in activities.SendEmailInput, sign activities.SignOff, out *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) appendMailFooter(ctx context.Context, origin activities.SendOrigin, links []activities.ActivityLinkInput, in activities.SendEmailInput, sign activities.SignOff, out *commonapi.ApprovalPreview) error {
 	footer, err := r.activities.PreviewMailFooter(ctx, origin, links, in, sign, consentGateOn(r.db))
 	if err != nil {
 		return err
@@ -123,7 +124,7 @@ func (r approvalPreviewReader) appendMailFooter(ctx context.Context, origin acti
 	return nil
 }
 
-func appendMailSchedule(message crmcontracts.SendCompanyEmailRequest, out *crmcontracts.ApprovalPreview) error {
+func appendMailSchedule(message activitiesapi.SendCompanyEmailRequest, out *commonapi.ApprovalPreview) error {
 	schedule, err := activities.ParseSendSchedule(message.ScheduledAt, message.ScheduledTz, message.ScheduledIntent)
 	if err != nil {
 		return err

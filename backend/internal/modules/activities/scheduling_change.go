@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -23,35 +23,25 @@ import (
 )
 
 // ChangeInvitation requires host authority and a current invitation version.
-func (s *Store) ChangeInvitation(ctx context.Context, id ids.UUID, in crmcontracts.MeetingInvitationChange) (crmcontracts.MeetingInvitation, error) {
+func (s *Store) ChangeInvitation(ctx context.Context, id ids.UUID, in commonapi.MeetingInvitationChange) (commonapi.MeetingInvitation, error) {
 	host, err := schedulingHost(ctx)
 	if err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	return s.applyInvitationChange(ctx, host, id, in)
 }
 
-func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id ids.UUID, in crmcontracts.MeetingInvitationChange) (crmcontracts.MeetingInvitation, error) {
+func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id ids.UUID, in commonapi.MeetingInvitationChange) (commonapi.MeetingInvitation, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
-	var buffer int
-	if in.Action == crmcontracts.MeetingInvitationChangeActionReschedule {
-		if in.Start == nil || in.End == nil {
-			return crmcontracts.MeetingInvitation{}, errBookingEndNotAfterStart
-		}
-		if err := admitBookedStart(in.StartIntent, in.Start, in.End); err != nil {
-			return crmcontracts.MeetingInvitation{}, err
-		}
-		var err error
-		buffer, err = s.validateInvitationMove(ctx, host, id, *in.Start, *in.End)
-		if err != nil {
-			return crmcontracts.MeetingInvitation{}, err
-		}
+	buffer, err := s.rescheduleBuffer(ctx, host, id, in)
+	if err != nil {
+		return commonapi.MeetingInvitation{}, err
 	}
 
 	var result invitationRow
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if err := lockInvitationHolders(ctx, tx, host, id); err != nil {
 			return err
 		}
@@ -95,6 +85,21 @@ func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id i
 		return err
 	})
 	return invitationView(result), err
+}
+
+// rescheduleBuffer checks a reschedule's new times before any lock is taken,
+// and answers the buffer the move keeps. Other changes keep no buffer.
+func (s *Store) rescheduleBuffer(ctx context.Context, host ids.UserID, id ids.UUID, in commonapi.MeetingInvitationChange) (int, error) {
+	if in.Action != commonapi.MeetingInvitationChangeActionReschedule {
+		return 0, nil
+	}
+	if in.Start == nil || in.End == nil {
+		return 0, errBookingEndNotAfterStart
+	}
+	if err := admitBookedStart(in.StartIntent, in.Start, in.End); err != nil {
+		return 0, err
+	}
+	return s.validateInvitationMove(ctx, host, id, *in.Start, *in.End)
 }
 
 // DeliverInvitations uses a fenced lease. A timeout retains the reservation and stable
@@ -227,7 +232,7 @@ func (s *Store) settleInvitation(ctx context.Context, tx pgx.Tx, row invitationR
 		return err
 	}
 	at := s.now()
-	status := new(string(crmcontracts.ActivityMeetingStatusBooked))
+	status := new(string(commonapi.ActivityMeetingStatusBooked))
 	stored := meetingStatusString(current.MeetingStatus)
 	// A reschedule that moves the start leaves its outcome with the old slot.
 	if isMeetingOutcome(&stored) && (!rescheduled || SameStoredStart(row.Appointment.Start, current.OccurredAt)) {
@@ -294,7 +299,7 @@ func invitationHeldMeetings(ctx context.Context, tx pgx.Tx, activityIDs []ids.UU
 
 // calendarManaged reports whether a live invitation holds the meeting, so its
 // slot and wording change only through the calendar.
-func calendarManaged(meeting crmcontracts.Activity) bool {
+func calendarManaged(meeting commonapi.Activity) bool {
 	return meeting.InvitationStatus != nil && invitationHoldsMeeting(string(*meeting.InvitationStatus))
 }
 
@@ -312,9 +317,9 @@ func invitationHoldsMeeting(status string) bool {
 	return !slices.Contains(releasedInvitationStatuses, status)
 }
 
-func transitionInvitation(ctx context.Context, tx pgx.Tx, row *invitationRow, in crmcontracts.MeetingInvitationChange, buffer int) error {
+func transitionInvitation(ctx context.Context, tx pgx.Tx, row *invitationRow, in commonapi.MeetingInvitationChange, buffer int) error {
 	switch in.Action {
-	case crmcontracts.MeetingInvitationChangeActionReschedule:
+	case commonapi.MeetingInvitationChangeActionReschedule:
 		if row.Status != invitationConfirmed {
 			return apperrors.ErrConflict
 		}

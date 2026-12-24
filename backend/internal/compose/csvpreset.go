@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -25,7 +25,7 @@ import (
 
 // presetLinksFrom reads a request's preset links into the run's own shape. The
 // wire's enum holds one type today; a zero id names no record.
-func presetLinksFrom(sent *[]crmcontracts.ImportPresetLink) ([]migration.PresetLink, error) {
+func presetLinksFrom(sent *[]importapi.ImportPresetLink) ([]migration.PresetLink, error) {
 	if sent == nil {
 		return nil, nil
 	}
@@ -41,18 +41,18 @@ func presetLinksFrom(sent *[]crmcontracts.ImportPresetLink) ([]migration.PresetL
 }
 
 // presetLinksOnWire spells the run's preset links as the contract's.
-func presetLinksOnWire(links []migration.PresetLink) *[]crmcontracts.ImportPresetLink {
+func presetLinksOnWire(links []migration.PresetLink) *[]importapi.ImportPresetLink {
 	if len(links) == 0 {
 		return nil
 	}
-	out := make([]crmcontracts.ImportPresetLink, 0, len(links))
+	out := make([]importapi.ImportPresetLink, 0, len(links))
 	for _, link := range links {
 		id, err := ids.Parse(link.ID)
 		if err != nil {
 			continue
 		}
-		out = append(out, crmcontracts.ImportPresetLink{
-			Type: crmcontracts.ImportPresetLinkType(link.Type), Id: openapi_types.UUID(id),
+		out = append(out, importapi.ImportPresetLink{
+			Type: importapi.ImportPresetLinkType(link.Type), Id: openapi_types.UUID(id),
 		})
 	}
 	return &out

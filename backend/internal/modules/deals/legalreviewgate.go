@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -218,7 +218,7 @@ func notFoundOr(err error, what string) error {
 // refuseAMoveTheGatesDoNotAdmit asks the two gates on a stage move: the
 // progression gate, and legal's.
 func refuseAMoveTheGatesDoNotAdmit(
-	ctx context.Context, tx pgx.Tx, id ids.DealID, current crmcontracts.Deal, to ids.StageID,
+	ctx context.Context, tx pgx.Tx, id ids.DealID, current commonapi.Deal, to ids.StageID,
 ) error {
 	if err := refuseAMoveTheGateDidNotAdmit(ctx, tx, current, to); err != nil {
 		return err

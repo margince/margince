@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -34,8 +34,8 @@ func TestMarkAssertableNeedsTheForecastGrants(t *testing.T) {
 			actor.SeatType = tc.seat
 			actor.Permissions.Objects = tc.grant
 			ctx := principal.WithActor(context.Background(), actor)
-			scope := crmcontracts.AnalyticsScope{
-				Kind: crmcontracts.AnalyticsScopeKindOwner, Id: ptrUUID(actor.UserID),
+			scope := commonapi.AnalyticsScope{
+				Kind: commonapi.AnalyticsScopeKindOwner, Id: ptrUUID(actor.UserID),
 			}
 			markAssertable(ctx, actor, &scope)
 			if scope.Assertable == nil || scope.Measurable == nil || *scope.Assertable != tc.want || !*scope.Measurable {
@@ -48,8 +48,8 @@ func TestMarkAssertableNeedsTheForecastGrants(t *testing.T) {
 func TestMarkAssertableFollowsTheWriteRoutesRule(t *testing.T) {
 	self := actorWithScope(principal.RowScopeOwn)
 	mine, foreign := self.UserID, ids.NewV7()
-	scope := func(kind crmcontracts.AnalyticsScopeKind, id *ids.UUID) crmcontracts.AnalyticsScope {
-		out := crmcontracts.AnalyticsScope{Kind: kind}
+	scope := func(kind commonapi.AnalyticsScopeKind, id *ids.UUID) commonapi.AnalyticsScope {
+		out := commonapi.AnalyticsScope{Kind: kind}
 		if id != nil {
 			out.Id = ptrUUID(*id)
 		}
@@ -58,17 +58,17 @@ func TestMarkAssertableFollowsTheWriteRoutesRule(t *testing.T) {
 	cases := []struct {
 		name  string
 		actor principal.Principal
-		scope crmcontracts.AnalyticsScope
+		scope commonapi.AnalyticsScope
 		want  bool
 	}{
-		{"all-scope seat, workspace", actorWithScope(principal.RowScopeAll), scope(crmcontracts.AnalyticsScopeKindWorkspace, nil), true},
-		{"all-scope seat, any team", actorWithScope(principal.RowScopeAll), scope(crmcontracts.AnalyticsScopeKindTeam, &foreign), true},
-		{"team seat, workspace", actorWithScope(principal.RowScopeTeam, mine), scope(crmcontracts.AnalyticsScopeKindWorkspace, nil), false},
-		{"team seat, own team", actorWithScope(principal.RowScopeTeam, mine), scope(crmcontracts.AnalyticsScopeKindTeam, &mine), true},
-		{"team seat, unrelated team", actorWithScope(principal.RowScopeTeam, mine), scope(crmcontracts.AnalyticsScopeKindTeam, &foreign), false},
-		{"team seat, managed teams", actorWithScope(principal.RowScopeTeam, mine), scope(crmcontracts.AnalyticsScopeKindManagedTeams, nil), false},
-		{"own seat, a team", actorWithScope(principal.RowScopeOwn), scope(crmcontracts.AnalyticsScopeKindTeam, &mine), false},
-		{"own seat, themselves", self, scope(crmcontracts.AnalyticsScopeKindOwner, &mine), true},
+		{"all-scope seat, workspace", actorWithScope(principal.RowScopeAll), scope(commonapi.AnalyticsScopeKindWorkspace, nil), true},
+		{"all-scope seat, any team", actorWithScope(principal.RowScopeAll), scope(commonapi.AnalyticsScopeKindTeam, &foreign), true},
+		{"team seat, workspace", actorWithScope(principal.RowScopeTeam, mine), scope(commonapi.AnalyticsScopeKindWorkspace, nil), false},
+		{"team seat, own team", actorWithScope(principal.RowScopeTeam, mine), scope(commonapi.AnalyticsScopeKindTeam, &mine), true},
+		{"team seat, unrelated team", actorWithScope(principal.RowScopeTeam, mine), scope(commonapi.AnalyticsScopeKindTeam, &foreign), false},
+		{"team seat, managed teams", actorWithScope(principal.RowScopeTeam, mine), scope(commonapi.AnalyticsScopeKindManagedTeams, nil), false},
+		{"own seat, a team", actorWithScope(principal.RowScopeOwn), scope(commonapi.AnalyticsScopeKindTeam, &mine), false},
+		{"own seat, themselves", self, scope(commonapi.AnalyticsScopeKindOwner, &mine), true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -76,7 +76,7 @@ func TestMarkAssertableFollowsTheWriteRoutesRule(t *testing.T) {
 			tc.actor.Permissions.Objects = forecastGrant(principal.ObjectGrant{Read: true, Create: true})
 			ctx := principal.WithActor(context.Background(), tc.actor)
 			markAssertable(ctx, tc.actor, &tc.scope)
-			if measurable := tc.want || tc.scope.Kind == crmcontracts.AnalyticsScopeKindManagedTeams; tc.scope.Assertable == nil || tc.scope.Measurable == nil || *tc.scope.Assertable != tc.want || *tc.scope.Measurable != measurable {
+			if measurable := tc.want || tc.scope.Kind == commonapi.AnalyticsScopeKindManagedTeams; tc.scope.Assertable == nil || tc.scope.Measurable == nil || *tc.scope.Assertable != tc.want || *tc.scope.Measurable != measurable {
 				t.Fatalf("assertable, measurable = %v, %v; want %v, %v", tc.scope.Assertable, tc.scope.Measurable, tc.want, measurable)
 			}
 		})

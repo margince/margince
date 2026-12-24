@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -28,8 +29,8 @@ type editionReceipt struct {
 }
 
 type frozenRun struct {
-	Execution       crmcontracts.ReportingExecution
-	Interval        crmcontracts.ReportingWindow
+	Execution       reportsapi.ReportingExecution
+	Interval        commonapi.ReportingWindow
 	ScheduleID      *ids.UUID
 	ScheduleVersion *int64
 }
@@ -79,7 +80,7 @@ func (s *Service) executeClaim(ctx context.Context, claim executionClaim) error 
 		if err != nil {
 			return err
 		}
-		edition := crmcontracts.ReportingEdition{Id: openapi_types.UUID(ids.NewV7()), ReportId: report.Id, ReportRevision: run.Execution.ReportRevision, Name: report.Name, CapturedAt: evaluation.Result.Context.EvaluatedAt, IntendedDueAt: run.Execution.IntendedDueAt, Evaluation: evaluation.Result}
+		edition := reportsapi.ReportingEdition{Id: openapi_types.UUID(ids.NewV7()), ReportId: report.Id, ReportRevision: run.Execution.ReportRevision, Name: report.Name, CapturedAt: evaluation.Result.Context.EvaluatedAt, IntendedDueAt: run.Execution.IntendedDueAt, Evaluation: evaluation.Result}
 		if err := s.writeEdition(human, tx, claim, report, edition, evaluation.Facts); err != nil {
 			return err
 		}
@@ -90,12 +91,12 @@ func (s *Service) executeClaim(ctx context.Context, claim executionClaim) error 
 	})
 }
 
-func (s *Service) publicationGuard(ctx context.Context, tx pgx.Tx, claim executionClaim) (frozenRun, crmcontracts.ReportingReport, error) {
+func (s *Service) publicationGuard(ctx context.Context, tx pgx.Tx, claim executionClaim) (frozenRun, reportsapi.ReportingReport, error) {
 	var run frozenRun
 	var b bindings
 	execution, err := s.execution(ctx, tx, claim.ID)
 	if err != nil {
-		return run, crmcontracts.ReportingReport{}, err
+		return run, reportsapi.ReportingReport{}, err
 	}
 	run.Execution = execution
 	report, err := s.report(ctx, tx, ids.UUID(execution.ReportId), true)
@@ -132,7 +133,7 @@ func (s *Service) publicationGuard(ctx context.Context, tx pgx.Tx, claim executi
 	return run, report, nil
 }
 
-func (s *Service) writeEdition(ctx context.Context, tx pgx.Tx, claim executionClaim, report crmcontracts.ReportingReport, edition crmcontracts.ReportingEdition, facts []Fact) error {
+func (s *Service) writeEdition(ctx context.Context, tx pgx.Tx, claim executionClaim, report reportsapi.ReportingReport, edition reportsapi.ReportingEdition, facts []Fact) error {
 	raw, err := encode(edition)
 	if err != nil {
 		return err
@@ -149,7 +150,7 @@ func (s *Service) writeEdition(ctx context.Context, tx pgx.Tx, claim executionCl
 	return recordChange(ctx, tx, "report_edition", ids.UUID(edition.Id), "create", nil, editionReceipt{edition.Id, edition.ReportId, edition.ReportRevision})
 }
 
-func (s *Service) completeClaim(ctx context.Context, tx pgx.Tx, claim executionClaim, edition crmcontracts.ReportingEdition) error {
+func (s *Service) completeClaim(ctx context.Context, tx pgx.Tx, claim executionClaim, edition reportsapi.ReportingEdition) error {
 	before, err := executionState(ctx, tx, claim.ID)
 	if err != nil {
 		return err
@@ -225,9 +226,9 @@ func (s *Service) failClaim(ctx context.Context, claim executionClaim, cause err
 // requireEveryMetricCalculated refuses to publish an edition with a metric the
 // database failed to calculate. The run retries instead: an edition is kept,
 // and a passing failure captured in it would outlast the failure.
-func requireEveryMetricCalculated(evaluation crmcontracts.ReportingEvaluation) error {
+func requireEveryMetricCalculated(evaluation commonapi.ReportingEvaluation) error {
 	for _, metric := range evaluation.Metrics {
-		if metric.Coverage.Status == crmcontracts.ReportingStatusFailed {
+		if metric.Coverage.Status == commonapi.ReportingStatusFailed {
 			return fmt.Errorf("reporting: metric %s could not be calculated, so no edition is published", metric.Id)
 		}
 	}

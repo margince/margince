@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -260,7 +260,7 @@ func recordRevived(ctx context.Context, tx pgx.Tx, suggestion, deal ids.UUID) er
 	if err != nil {
 		return fmt.Errorf("deals: auditing the reopen on the suggestion: %w", err)
 	}
-	if err := storekit.EmitPipelinePayload(ctx, tx, auditID, crmcontracts.InternalEventDealSuggestionAccepted{}); err != nil {
+	if err := storekit.EmitPipelinePayload(ctx, tx, auditID, eventsapi.InternalEventDealSuggestionAccepted{}); err != nil {
 		return fmt.Errorf("deals: emitting the reopen on the suggestion: %w", err)
 	}
 	return nil

@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	partnersapi "github.com/margince/margince/backend/internal/contracts/partners"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -45,7 +46,7 @@ func stageAdminGrants() map[string]principal.ObjectGrant {
 	}
 }
 
-func stageByKey(ctx context.Context, t *testing.T, e *dedupeEnv, key string) crmcontracts.PartnerStage {
+func stageByKey(ctx context.Context, t *testing.T, e *dedupeEnv, key string) partnersapi.PartnerStage {
 	t.Helper()
 	list, err := e.store.ListPartnerStages(ctx)
 	if err != nil {
@@ -57,10 +58,10 @@ func stageByKey(ctx context.Context, t *testing.T, e *dedupeEnv, key string) crm
 		}
 	}
 	t.Fatalf("no stage %q in the list", key)
-	return crmcontracts.PartnerStage{}
+	return partnersapi.PartnerStage{}
 }
 
-func newPartnerCompany(ctx context.Context, t *testing.T, e *dedupeEnv, name string, in UpsertPartnerInput) (ids.CompanyID, crmcontracts.Partner) {
+func newPartnerCompany(ctx context.Context, t *testing.T, e *dedupeEnv, name string, in UpsertPartnerInput) (ids.CompanyID, commonapi.Partner) {
 	t.Helper()
 	company, err := e.store.CreateCompany(ctx, CreateCompanyInput{DisplayName: name, Source: "manual"})
 	if err != nil {
@@ -96,7 +97,7 @@ func TestThePartnerStageListRefusesWhatTheContractPromises(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := asStageAdmin(e, stageAdminGrants())
 
-	created, err := e.store.CreatePartnerStage(ctx, CreatePartnerStageInput{Label: "Scouting", Meaning: crmcontracts.PartnerStageMeaningCandidate})
+	created, err := e.store.CreatePartnerStage(ctx, CreatePartnerStageInput{Label: "Scouting", Meaning: commonapi.PartnerStageMeaningCandidate})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -128,7 +129,7 @@ func TestThePartnerStageListRefusesWhatTheContractPromises(t *testing.T) {
 	if err := e.store.DeletePartnerStage(ctx, ids.UUID(created.Id)); !errors.Is(err, apperrors.ErrConflict) {
 		t.Errorf("deleting a stage an archived partner carries: err = %v, want ErrConflict", err)
 	}
-	signed := crmcontracts.PartnerStageMeaningSigned
+	signed := commonapi.PartnerStageMeaningSigned
 	if _, err := e.store.UpdatePartnerStage(ctx, ids.UUID(created.Id), UpdatePartnerStageInput{Meaning: &signed}); !errors.Is(err, apperrors.ErrConflict) {
 		t.Errorf("changing the meaning of a stage in use: err = %v, want ErrConflict", err)
 	}
@@ -162,7 +163,7 @@ func TestTheLastCandidateStageCannotBeTakenAway(t *testing.T) {
 	if _, err := e.store.UpdatePartnerStage(ctx, ids.UUID(research.Id), UpdatePartnerStageInput{Active: &retired}); !errors.Is(err, apperrors.ErrConflict) {
 		t.Errorf("retiring the last candidate stage: err = %v, want ErrConflict", err)
 	}
-	ended := crmcontracts.PartnerStageMeaningEnded
+	ended := commonapi.PartnerStageMeaningEnded
 	if _, err := e.store.UpdatePartnerStage(ctx, ids.UUID(research.Id), UpdatePartnerStageInput{Meaning: &ended}); !errors.Is(err, apperrors.ErrConflict) {
 		t.Errorf("re-meaning the last candidate stage: err = %v, want ErrConflict", err)
 	}
@@ -182,7 +183,7 @@ func TestAPartnerMovesOnALadderTheAdministratorReshaped(t *testing.T) {
 	}
 
 	companyID, partner := newPartnerCompany(ctx, t, e, "Ladder AG", UpsertPartnerInput{PartnerKinds: &[]string{"consulting"}})
-	if *partner.RelationshipStage != "long_list" || *partner.StageMeaning != crmcontracts.PartnerStageMeaningCandidate {
+	if *partner.RelationshipStage != "long_list" || *partner.StageMeaning != commonapi.PartnerStageMeaningCandidate {
 		t.Fatalf("a new programme starts on %s (%v), want the first active candidate stage long_list",
 			*partner.RelationshipStage, partner.StageMeaning)
 	}
@@ -195,7 +196,7 @@ func TestAPartnerMovesOnALadderTheAdministratorReshaped(t *testing.T) {
 		t.Errorf("a move to an unknown stage: err = %v, want unknown_partner_stage", err)
 	}
 	moved, err := e.store.UpsertPartner(ctx, UpsertPartnerInput{CompanyID: companyID, PartnerRole: "consulting", RelationshipStage: new("contract_signed")})
-	if err != nil || *moved.StageMeaning != crmcontracts.PartnerStageMeaningSigned {
+	if err != nil || *moved.StageMeaning != commonapi.PartnerStageMeaningSigned {
 		t.Fatalf("a move to contract_signed: %+v, %v", moved.StageMeaning, err)
 	}
 
@@ -233,7 +234,7 @@ func TestAPartnerStandsOnAnActiveStageOnlyOnceActivated(t *testing.T) {
 
 	acceptReferredLead(ctx, t, e, companyID, "Referred Lead")
 	moved, err := e.store.UpsertPartner(ctx, UpsertPartnerInput{CompanyID: companyID, PartnerRole: "hosting", RelationshipStage: new("live")})
-	if err != nil || *moved.StageMeaning != crmcontracts.PartnerStageMeaningActive || moved.ActivatedAt == nil {
+	if err != nil || *moved.StageMeaning != commonapi.PartnerStageMeaningActive || moved.ActivatedAt == nil {
 		t.Errorf("an activated partner moving to live: %+v, %v; want the active stage and the stamp", moved.StageMeaning, err)
 	}
 }
@@ -277,7 +278,7 @@ func TestAPartnerHoldsSeveralKinds(t *testing.T) {
 	ctx := asStageAdmin(e, stageAdminGrants())
 	companyID, partner := newPartnerCompany(ctx, t, e, "Many Kinds GmbH",
 		UpsertPartnerInput{PartnerKinds: &[]string{"referral", "hosting", "referral"}})
-	if !slices.Equal(*partner.PartnerKinds, []crmcontracts.PartnerKind{"hosting", "referral"}) ||
+	if !slices.Equal(*partner.PartnerKinds, []commonapi.PartnerKind{"hosting", "referral"}) ||
 		partner.PartnerRole == nil || *partner.PartnerRole != "hosting" {
 		t.Errorf("kinds %v, role %v; want [hosting referral] read as role hosting", partner.PartnerKinds, partner.PartnerRole)
 	}
@@ -335,7 +336,7 @@ func TestThePartnerStageListHoldsEachLabelOnce(t *testing.T) {
 		name: "partner stage", keyed: true,
 		create: func(key, label string) (ids.UUID, error) {
 			made, err := e.store.CreatePartnerStage(ctx, CreatePartnerStageInput{
-				Key: key, Label: label, Meaning: crmcontracts.PartnerStageMeaningCandidate,
+				Key: key, Label: label, Meaning: commonapi.PartnerStageMeaningCandidate,
 			})
 			return ids.UUID(made.Id), err
 		},

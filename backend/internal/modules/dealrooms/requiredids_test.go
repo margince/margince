@@ -23,7 +23,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -73,7 +73,7 @@ func completeBody(t *testing.T, shape reflect.Type, omit string) map[string]any 
 }
 
 func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
-	shape := reflect.TypeFor[crmcontracts.CreateDealRoomRequest]()
+	shape := reflect.TypeFor[dealsapi.CreateDealRoomRequest]()
 	fields := requiredIDFields(shape)
 	if len(fields) == 0 {
 		t.Fatal("CreateDealRoomRequest declares no required id — the probe is asserting nothing")
@@ -84,7 +84,7 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 			if err != nil {
 				t.Fatalf("marshal probe body: %v", err)
 			}
-			var req crmcontracts.CreateDealRoomRequest
+			var req dealsapi.CreateDealRoomRequest
 			if err := json.Unmarshal(raw, &req); err != nil {
 				t.Fatalf("probe body does not decode: %v", err)
 			}
@@ -95,7 +95,7 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 }
 
 func TestAnAddedDocumentNamesItsOmittedAttachment(t *testing.T) {
-	shape := reflect.TypeFor[crmcontracts.AddDealRoomDocumentRequest]()
+	shape := reflect.TypeFor[dealsapi.AddDealRoomDocumentRequest]()
 	fields := requiredIDFields(shape)
 	if len(fields) == 0 {
 		t.Fatal("AddDealRoomDocumentRequest declares no required id — the probe is asserting nothing")
@@ -108,7 +108,7 @@ func TestAnAddedDocumentNamesItsOmittedAttachment(t *testing.T) {
 			if err != nil {
 				t.Fatalf("marshal probe body: %v", err)
 			}
-			var req crmcontracts.AddDealRoomDocumentRequest
+			var req dealsapi.AddDealRoomDocumentRequest
 			if err := json.Unmarshal(raw, &req); err != nil {
 				t.Fatalf("probe body does not decode: %v", err)
 			}

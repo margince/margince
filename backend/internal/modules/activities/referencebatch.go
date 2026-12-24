@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -38,8 +38,8 @@ import (
 // score.
 func ReferencesByID(
 	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID,
-) (map[ids.UUID]crmcontracts.ActivityReference, error) {
-	none := map[ids.UUID]crmcontracts.ActivityReference{}
+) (map[ids.UUID]commonapi.ActivityReference, error) {
+	none := map[ids.UUID]commonapi.ActivityReference{}
 	if len(activityIDs) == 0 {
 		return none, nil
 	}
@@ -91,18 +91,18 @@ func ReferencesByID(
 	}
 	defer rows.Close()
 
-	out := make(map[ids.UUID]crmcontracts.ActivityReference, len(activityIDs))
+	out := make(map[ids.UUID]commonapi.ActivityReference, len(activityIDs))
 	for rows.Next() {
 		var id ids.UUID
 		var readable bool
-		var ref crmcontracts.ActivityReference
+		var ref commonapi.ActivityReference
 		if err := rows.Scan(&id, &ref.Kind, &ref.OccurredAt, &ref.OccurredPrecision, &readable, &ref.Subject); err != nil {
 			return nil, fmt.Errorf("activities: scanning an activity reference: %w", err)
 		}
 		ref.ActivityId = openapi_types.UUID(id)
-		ref.ContentState = crmcontracts.ActivityReferenceContentStateWithheld
+		ref.ContentState = commonapi.ActivityReferenceContentStateWithheld
 		if readable {
-			ref.ContentState = crmcontracts.ActivityReferenceContentStateAvailable
+			ref.ContentState = commonapi.ActivityReferenceContentStateAvailable
 		}
 		out[id] = ref
 	}
@@ -132,11 +132,11 @@ func ReferencesByID(
 // the statement on ids that can only come back absent — the same filtering the
 // waiting lane does before its own call.
 func attachEmailSummaries(
-	ctx context.Context, tx pgx.Tx, refs map[ids.UUID]crmcontracts.ActivityReference, asOf time.Time,
+	ctx context.Context, tx pgx.Tx, refs map[ids.UUID]commonapi.ActivityReference, asOf time.Time,
 ) error {
 	var emails []ids.UUID
 	for id, ref := range refs {
-		if ref.Kind == crmcontracts.ActivityReferenceKindEmail {
+		if ref.Kind == commonapi.ActivityReferenceKindEmail {
 			emails = append(emails, id)
 		}
 	}

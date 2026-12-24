@@ -45,7 +45,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -63,7 +63,7 @@ type siteProfileFixture struct {
 // alone: a fixture carrying them would describe a crawl rather than a prompt.
 type siteProfilePage struct {
 	URL  string                        `json:"url"`
-	Kind crmcontracts.SiteReadPageKind `json:"kind"`
+	Kind companiesapi.SiteReadPageKind `json:"kind"`
 	Text string                        `json:"text"`
 }
 

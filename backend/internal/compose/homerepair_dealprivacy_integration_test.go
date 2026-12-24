@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -56,7 +57,7 @@ func runSuggestionRepairAuthorityChange(t *testing.T, change string) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("preview: %d %s", response.Code, response.Body.String())
 	}
-	var wire crmcontracts.HomeRepairReview
+	var wire identityapi.HomeRepairReview
 	if err := json.Unmarshal(response.Body.Bytes(), &wire); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +72,7 @@ func runSuggestionRepairAuthorityChange(t *testing.T, change string) {
 	if err := engine.Seed(system); err != nil {
 		t.Fatal(err)
 	}
-	activation, err := json.Marshal(crmcontracts.ActivateHomeRepairJSONBody{Version: 1, Review: wire})
+	activation, err := json.Marshal(identityapi.ActivateHomeRepairJSONBody{Version: 1, Review: wire})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +84,7 @@ func runSuggestionRepairAuthorityChange(t *testing.T, change string) {
 	detail := deals.NewHandlers(e.DB(), deals.Installation{})
 	response = httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/v1/deal-suggestions/"+suggestion.ID.String(), nil).WithContext(reader)
-	detail.GetDealSuggestion(response, request, crmcontracts.Id(suggestion.ID))
+	detail.GetDealSuggestion(response, request, commonapi.Id(suggestion.ID))
 	if response.Code != http.StatusOK {
 		t.Fatalf("inspect: %d %s", response.Code, response.Body.String())
 	}
@@ -94,7 +95,7 @@ func runSuggestionRepairAuthorityChange(t *testing.T, change string) {
 			t.Fatal(err)
 		}
 		response = httptest.NewRecorder()
-		detail.GetDealSuggestion(response, request, crmcontracts.Id(suggestion.ID))
+		detail.GetDealSuggestion(response, request, commonapi.Id(suggestion.ID))
 		if response.Code != http.StatusNotFound {
 			t.Fatalf("hidden source detail: %d %s", response.Code, response.Body.String())
 		}

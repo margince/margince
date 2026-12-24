@@ -9,7 +9,9 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
+	viewsapi "github.com/margince/margince/backend/internal/contracts/views"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -20,7 +22,7 @@ import (
 // pathID asserts a contract path id as entity K's id — the widening
 // point between the wire and the typed store surface (the route already
 // names the entity, so the assertion lives here, not in the store).
-func pathID[K ids.EntityKind](id crmcontracts.Id) ids.ID[K] {
+func pathID[K ids.EntityKind](id commonapi.Id) ids.ID[K] {
 	return ids.From[K](ids.UUID(id))
 }
 
@@ -43,7 +45,8 @@ func NewHandlers(store *Store) Handlers {
 	return Handlers{store: store}
 }
 
-func (h Handlers) ListTags(w http.ResponseWriter, r *http.Request, params crmcontracts.ListTagsParams) {
+// ListTags implements GET /tags.
+func (h Handlers) ListTags(w http.ResponseWriter, r *http.Request, params tagsapi.ListTagsParams) {
 	archived := storekit.LiveOnly
 	if params.IncludeArchived != nil && *params.IncludeArchived {
 		archived = storekit.IncludeArchived
@@ -61,7 +64,7 @@ func (h Handlers) ListTags(w http.ResponseWriter, r *http.Request, params crmcon
 		writeErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.Tag, 0, len(tags))
+	data := make([]commonapi.Tag, 0, len(tags))
 	for _, t := range tags {
 		tag := wireTag(t)
 		if reach != nil {
@@ -70,11 +73,12 @@ func (h Handlers) ListTags(w http.ResponseWriter, r *http.Request, params crmcon
 		}
 		data = append(data, tag)
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.TagListResponse{Data: data, Page: crmcontracts.PageInfo{HasMore: truncated}})
+	httperr.WriteJSON(w, http.StatusOK, tagsapi.TagListResponse{Data: data, Page: commonapi.PageInfo{HasMore: truncated}})
 }
 
+// CreateTag implements POST /tags.
 func (h Handlers) CreateTag(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateTagRequest
+	var req tagsapi.CreateTagRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -93,7 +97,8 @@ func (h Handlers) CreateTag(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusCreated, wireTag(tag))
 }
 
-func (h Handlers) ArchiveTag(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// ArchiveTag implements DELETE /tags/{id}.
+func (h Handlers) ArchiveTag(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	tag, err := h.store.ArchiveTag(r.Context(), pathID[ids.TagKind](id))
 	if err != nil {
 		writeErr(w, r, err)
@@ -102,8 +107,9 @@ func (h Handlers) ArchiveTag(w http.ResponseWriter, r *http.Request, id crmcontr
 	httperr.WriteJSON(w, http.StatusOK, wireTag(tag))
 }
 
-func (h Handlers) ApplyTag(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.ApplyTagRequest
+// ApplyTag implements POST /tags/{id}/apply.
+func (h Handlers) ApplyTag(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req tagsapi.ApplyTagRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -128,8 +134,8 @@ func (h Handlers) ApplyTag(w http.ResponseWriter, r *http.Request, id crmcontrac
 // Same posture as ApplyTag above: the polymorphic target stays untyped and the
 // store gates it, and the entity_type vocabulary is the store's refusal to
 // make, after its own auth gate.
-func (h Handlers) RemoveTag(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.ApplyTagRequest
+func (h Handlers) RemoveTag(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req tagsapi.ApplyTagRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -142,12 +148,12 @@ func (h Handlers) RemoveTag(w http.ResponseWriter, r *http.Request, id crmcontra
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RemovalUndo{AuditId: openapi_types.UUID(removal)})
+	httperr.WriteJSON(w, http.StatusOK, commonapi.RemovalUndo{AuditId: openapi_types.UUID(removal)})
 }
 
 // RestoreTagApplication puts back a tagging the caller's own removal took off.
-func (h Handlers) RestoreTagApplication(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.RemovalUndo
+func (h Handlers) RestoreTagApplication(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req commonapi.RemovalUndo
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -166,7 +172,7 @@ func (h Handlers) RestoreTagApplication(w http.ResponseWriter, r *http.Request, 
 // declares, or one the caller may not read, answers 404 as the contract says.
 // Any other name no engine serves, such as a typo, earns a 422 naming the
 // parameter, because a bare 404 would not say what to do.
-func (h Handlers) GetFilterVocabulary(w http.ResponseWriter, r *http.Request, params crmcontracts.GetFilterVocabularyParams) {
+func (h Handlers) GetFilterVocabulary(w http.ResponseWriter, r *http.Request, params viewsapi.GetFilterVocabularyParams) {
 	resource := string(params.Resource)
 	fields, ok, err := h.store.FilterVocabulary(r.Context(), resource)
 	if err != nil {
@@ -182,17 +188,18 @@ func (h Handlers) GetFilterVocabulary(w http.ResponseWriter, r *http.Request, pa
 			"no record type or extension kind has this name; the contract lists the core types, and an extension kind is spelled ext:<unit>:<kind>"))
 		return
 	}
-	data := make([]crmcontracts.FilterVocabularyField, 0, len(fields))
+	data := make([]viewsapi.FilterVocabularyField, 0, len(fields))
 	for _, f := range fields {
 		data = append(data, wireVocabularyField(f))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.FilterVocabulary{
+	httperr.WriteJSON(w, http.StatusOK, viewsapi.FilterVocabulary{
 		Resource: resource,
 		Fields:   data,
 	})
 }
 
-func (h Handlers) ListSavedViews(w http.ResponseWriter, r *http.Request, params crmcontracts.ListSavedViewsParams) {
+// ListSavedViews implements GET /views.
+func (h Handlers) ListSavedViews(w http.ResponseWriter, r *http.Request, params viewsapi.ListSavedViewsParams) {
 	var resource *string
 	if params.Resource != nil {
 		v := string(*params.Resource)
@@ -207,15 +214,16 @@ func (h Handlers) ListSavedViews(w http.ResponseWriter, r *http.Request, params 
 		writeErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.SavedView, 0, len(views))
+	data := make([]viewsapi.SavedView, 0, len(views))
 	for _, v := range views {
 		data = append(data, wireSavedView(v))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.SavedViewListResponse{Data: data, Page: crmcontracts.PageInfo{HasMore: truncated}})
+	httperr.WriteJSON(w, http.StatusOK, viewsapi.SavedViewListResponse{Data: data, Page: commonapi.PageInfo{HasMore: truncated}})
 }
 
+// CreateSavedView implements POST /views.
 func (h Handlers) CreateSavedView(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateSavedViewRequest
+	var req viewsapi.CreateSavedViewRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -231,7 +239,8 @@ func (h Handlers) CreateSavedView(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusCreated, wireSavedView(view))
 }
 
-func (h Handlers) GetSavedView(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// GetSavedView implements GET /views/{id}.
+func (h Handlers) GetSavedView(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	view, err := h.store.GetSavedView(r.Context(), pathID[ids.SavedViewKind](id))
 	if err != nil {
 		writeErr(w, r, err)
@@ -240,12 +249,13 @@ func (h Handlers) GetSavedView(w http.ResponseWriter, r *http.Request, id crmcon
 	httperr.WriteJSON(w, http.StatusOK, wireSavedView(view))
 }
 
-func (h Handlers) UpdateSavedView(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateSavedViewParams) {
+// UpdateSavedView implements PATCH /views/{id}.
+func (h Handlers) UpdateSavedView(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ viewsapi.UpdateSavedViewParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateSavedViewRequest
+	var req viewsapi.UpdateSavedViewRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -266,7 +276,8 @@ func (h Handlers) UpdateSavedView(w http.ResponseWriter, r *http.Request, id crm
 	httperr.WriteJSON(w, http.StatusOK, wireSavedView(view))
 }
 
-func (h Handlers) ArchiveSavedView(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// ArchiveSavedView implements DELETE /views/{id}.
+func (h Handlers) ArchiveSavedView(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	view, err := h.store.ArchiveSavedView(r.Context(), pathID[ids.SavedViewKind](id))
 	if err != nil {
 		writeErr(w, r, err)

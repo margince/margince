@@ -15,7 +15,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -156,12 +157,12 @@ func TestEachSuggestionTailReachesEverySuggestionItsCountNames(t *testing.T) {
 		served map[string]int
 		open   int
 	}{
-		"deal": {walk(t, 50, func(s crmcontracts.DealSuggestion) string { return s.Id.String() },
-			func(after string, limit int) ([]attention.Positioned[crmcontracts.DealSuggestion], bool, error) {
+		"deal": {walk(t, 50, func(s dealsapi.DealSuggestion) string { return s.Id.String() },
+			func(after string, limit int) ([]attention.Positioned[dealsapi.DealSuggestion], bool, error) {
 				return dealLane.SuggestionsAfter(ctx, nil, after, limit)
 			}), dealOpen},
-		"tag": {walk(t, 50, func(s crmcontracts.TagSuggestion) string { return s.Id.String() },
-			func(after string, limit int) ([]attention.Positioned[crmcontracts.TagSuggestion], bool, error) {
+		"tag": {walk(t, 50, func(s tagsapi.TagSuggestion) string { return s.Id.String() },
+			func(after string, limit int) ([]attention.Positioned[tagsapi.TagSuggestion], bool, error) {
 				return tagLane.TagSuggestionsAfter(ctx, after, limit)
 			}), tagOpen},
 	} {

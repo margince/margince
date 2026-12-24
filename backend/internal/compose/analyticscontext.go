@@ -27,7 +27,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/scopesubjects"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -59,8 +59,8 @@ func (h analyticsContextHandlers) GetAnalyticsContext(w http.ResponseWriter, r *
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h analyticsContextHandlers) read(ctx context.Context) (crmcontracts.AnalyticsContext, error) {
-	var out crmcontracts.AnalyticsContext
+func (h analyticsContextHandlers) read(ctx context.Context) (commonapi.AnalyticsContext, error) {
+	var out commonapi.AnalyticsContext
 	err := h.db.Tx(ctx, func(tx pgx.Tx) error {
 		// This route discloses which teams a caller may measure, which is not
 		// a thing to hand somebody who may read neither forecasts nor deals.
@@ -96,16 +96,16 @@ func requireForecastOrDealRead(ctx context.Context) error {
 
 // analyticsContextFor assembles the caller's frame, minus the installation's
 // zone and currency which the caller reads from the report frame.
-func analyticsContextFor(ctx context.Context, tx pgx.Tx, now time.Time) (crmcontracts.AnalyticsContext, error) {
+func analyticsContextFor(ctx context.Context, tx pgx.Tx, now time.Time) (commonapi.AnalyticsContext, error) {
 	p, ok := principal.Actor(ctx)
 	if !ok {
-		return crmcontracts.AnalyticsContext{}, errors.New("compose: no actor bound to context")
+		return commonapi.AnalyticsContext{}, errors.New("compose: no actor bound to context")
 	}
 
 	def, defClause, err := AnalyticsPopulationClause(
 		ctx, tx, RequestedScope{}, "", func(any) int { return 0 }, unownedIsPartOfDefault)
 	if err != nil {
-		return crmcontracts.AnalyticsContext{}, err
+		return commonapi.AnalyticsContext{}, err
 	}
 	// The clause is discarded here on purpose: this route reports the decision,
 	// it does not measure anything. Asking through the same door as the readers
@@ -114,7 +114,7 @@ func analyticsContextFor(ctx context.Context, tx pgx.Tx, now time.Time) (crmcont
 
 	allowed, err := allowedScopesFor(ctx, tx, p)
 	if err != nil {
-		return crmcontracts.AnalyticsContext{}, err
+		return commonapi.AnalyticsContext{}, err
 	}
 
 	// Submitting a forecast is a create on the forecast object. Asked here so
@@ -129,10 +129,10 @@ func analyticsContextFor(ctx context.Context, tx pgx.Tx, now time.Time) (crmcont
 		markAssertable(ctx, p, &allowed[i])
 	}
 
-	return crmcontracts.AnalyticsContext{
+	return commonapi.AnalyticsContext{
 		DefaultScope:  defaultScope,
 		AllowedScopes: allowed,
-		Capabilities: crmcontracts.AnalyticsCapabilities{
+		Capabilities: commonapi.AnalyticsCapabilities{
 			// A caller whose default population is their own records has no
 			// manager forecast to look at: the manager forecast is an
 			// assertion about a team or the workspace.
@@ -149,7 +149,7 @@ func analyticsContextFor(ctx context.Context, tx pgx.Tx, now time.Time) (crmcont
 // default is unchanged.
 func allowedScopesFor(
 	ctx context.Context, tx pgx.Tx, p principal.Principal,
-) ([]crmcontracts.AnalyticsScope, error) {
+) ([]commonapi.AnalyticsScope, error) {
 	lens := p.Permissions.RowScope
 	if auth.Unbounded(p) {
 		lens = principal.RowScopeAll
@@ -160,17 +160,17 @@ func allowedScopesFor(
 		return nil, err
 	}
 	self := ids.UUID(p.UserID)
-	mine := crmcontracts.AnalyticsScope{Kind: crmcontracts.AnalyticsScopeKindOwner, Label: me}
+	mine := commonapi.AnalyticsScope{Kind: commonapi.AnalyticsScopeKindOwner, Label: me}
 	mine.Id = ptrUUID(self)
 
-	out := []crmcontracts.AnalyticsScope{}
+	out := []commonapi.AnalyticsScope{}
 	if lens == principal.RowScopeTeam && len(p.TeamIDs) > 0 {
-		out = append(out, crmcontracts.AnalyticsScope{
-			Kind: crmcontracts.AnalyticsScopeKindManagedTeams, Label: managedTeamsLabel,
+		out = append(out, commonapi.AnalyticsScope{
+			Kind: commonapi.AnalyticsScopeKindManagedTeams, Label: managedTeamsLabel,
 		})
 	}
-	out = append(out, crmcontracts.AnalyticsScope{
-		Kind: crmcontracts.AnalyticsScopeKindWorkspace, Label: workspaceLabel,
+	out = append(out, commonapi.AnalyticsScope{
+		Kind: commonapi.AnalyticsScopeKindWorkspace, Label: workspaceLabel,
 	})
 	teams, err := liveTeamsOf(ctx, tx, nil)
 	if err != nil {
@@ -184,7 +184,7 @@ func allowedScopesFor(
 // Archived teams are absent rather than listed and refused later: an archived
 // team is not a population, and offering one would produce a control whose
 // every use is an error.
-func liveTeamsOf(ctx context.Context, tx pgx.Tx, only []ids.UUID) ([]crmcontracts.AnalyticsScope, error) {
+func liveTeamsOf(ctx context.Context, tx pgx.Tx, only []ids.UUID) ([]commonapi.AnalyticsScope, error) {
 	sql := `SELECT id, name FROM team WHERE archived_at IS NULL`
 	args := []any{}
 	if only != nil {
@@ -199,14 +199,14 @@ func liveTeamsOf(ctx context.Context, tx pgx.Tx, only []ids.UUID) ([]crmcontract
 	}
 	defer rows.Close()
 
-	var out []crmcontracts.AnalyticsScope
+	var out []commonapi.AnalyticsScope
 	for rows.Next() {
 		var id ids.UUID
 		var name string
 		if err := rows.Scan(&id, &name); err != nil {
 			return nil, err
 		}
-		scope := crmcontracts.AnalyticsScope{Kind: crmcontracts.AnalyticsScopeKindTeam, Label: name}
+		scope := commonapi.AnalyticsScope{Kind: commonapi.AnalyticsScopeKindTeam, Label: name}
 		scope.Id = ptrUUID(ids.UUID(id))
 		out = append(out, scope)
 	}
@@ -216,9 +216,9 @@ func liveTeamsOf(ctx context.Context, tx pgx.Tx, only []ids.UUID) ([]crmcontract
 	return out, nil
 }
 
-func scopeToWire(s ResolvedScope) crmcontracts.AnalyticsScope {
-	out := crmcontracts.AnalyticsScope{
-		Kind:  crmcontracts.AnalyticsScopeKind(s.Kind),
+func scopeToWire(s ResolvedScope) commonapi.AnalyticsScope {
+	out := commonapi.AnalyticsScope{
+		Kind:  commonapi.AnalyticsScopeKind(s.Kind),
 		Label: s.Label,
 	}
 	if s.ID != nil {
@@ -231,7 +231,7 @@ func scopeToWire(s ResolvedScope) crmcontracts.AnalyticsScope {
 // whether a forecast call or a share may name it. A write asks what the write
 // routes ask: a seat that may write, the forecast read and create grants, then
 // the lens rule ResolveAssertionScope applies. No write accepts managed_teams.
-func markAssertable(ctx context.Context, p principal.Principal, scope *crmcontracts.AnalyticsScope) {
+func markAssertable(ctx context.Context, p principal.Principal, scope *commonapi.AnalyticsScope) {
 	var id *ids.UUID
 	if scope.Id != nil {
 		named := ids.UUID(*scope.Id)
@@ -243,7 +243,7 @@ func markAssertable(ctx context.Context, p principal.Principal, scope *crmcontra
 	assertable := measurable && p.SeatType.CanMutate() &&
 		auth.Allows(ctx, objectForecast, principal.ActionRead) &&
 		auth.Allows(ctx, objectForecast, principal.ActionCreate) &&
-		scope.Kind != crmcontracts.AnalyticsScopeKindManagedTeams
+		scope.Kind != commonapi.AnalyticsScopeKindManagedTeams
 	scope.Measurable, scope.Assertable = &measurable, &assertable
 }
 

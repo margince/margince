@@ -11,7 +11,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -147,7 +148,7 @@ func (w followUpAutoResolve) Match(_ context.Context, ev workflow.Event) (bool, 
 		return true, nil
 	}
 	if w.trigger == activityUpdatedTrigger {
-		var updated crmcontracts.PublicEventActivityUpdated
+		var updated eventsapi.PublicEventActivityUpdated
 		if err := json.Unmarshal(ev.Payload, &updated); err != nil {
 			return false, fmt.Errorf("activities: decoding sent proof: %w", err)
 		}
@@ -157,11 +158,11 @@ func (w followUpAutoResolve) Match(_ context.Context, ev workflow.Event) (bool, 
 	if err != nil {
 		return false, err
 	}
-	return captured.Kind != string(crmcontracts.ActivityKindTask), nil
+	return captured.Kind != string(commonapi.ActivityKindTask), nil
 }
 
-func decodeCaptured(payload []byte) (crmcontracts.PublicEventActivityCaptured, error) {
-	var captured crmcontracts.PublicEventActivityCaptured
+func decodeCaptured(payload []byte) (eventsapi.PublicEventActivityCaptured, error) {
+	var captured eventsapi.PublicEventActivityCaptured
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &captured); err != nil {
 			return captured, fmt.Errorf("activities: decoding the captured activity kind: %w", err)
@@ -288,7 +289,7 @@ type promotedLead struct {
 // decodeLeadPromoted reads a lead.promoted payload — the only place, once
 // carryLeadActivities has run, that still says where its tasks went.
 func decodeLeadPromoted(payload json.RawMessage) (promotedLead, error) {
-	var body crmcontracts.PublicEventLeadPromoted
+	var body eventsapi.PublicEventLeadPromoted
 	if err := json.Unmarshal(payload, &body); err != nil {
 		return promotedLead{}, fmt.Errorf("activities: decoding lead.promoted's payload: %w", err)
 	}

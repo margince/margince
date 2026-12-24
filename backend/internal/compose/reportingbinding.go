@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -86,12 +87,12 @@ func bindingOf(question analyticsquery.Query) (reporting.Binding, error) {
 	}
 	out := reporting.Binding{
 		Query:    raw,
-		Question: crmcontracts.ReportingCardQuestion{Entity: wire.Entity, GroupBy: wire.GroupBy, Measures: wire.Measures, Limit: wire.Limit},
+		Question: commonapi.ReportingCardQuestion{Entity: wire.Entity, GroupBy: wire.GroupBy, Measures: wire.Measures, Limit: wire.Limit},
 		Filtered: len(question.Filters) > 0,
 	}
 	for _, f := range question.Filters {
 		if f.Basis != nil {
-			out.Basis = &crmcontracts.ReportingPeriodBasis{Timezone: f.Basis.Timezone, FiscalYearStartMonth: f.Basis.FiscalStartMonth}
+			out.Basis = &reportsapi.ReportingPeriodBasis{Timezone: f.Basis.Timezone, FiscalYearStartMonth: f.Basis.FiscalStartMonth}
 			break
 		}
 	}
@@ -106,7 +107,7 @@ func calendarBasisOf(frame reportFrame) analyticsquery.CalendarBasis {
 // resolveCard is the question a card asks this reader inside its report.
 // restricted is true when the reader may not see a value a bound question
 // filters on; nothing may then be asked or shown for them.
-func resolveCard(ctx context.Context, tx pgx.Tx, card reporting.QuestionCard, scope crmcontracts.ReportingScope) (query analyticsquery.Query, restricted bool, err error) {
+func resolveCard(ctx context.Context, tx pgx.Tx, card reporting.QuestionCard, scope commonapi.ReportingScope) (query analyticsquery.Query, restricted bool, err error) {
 	if card.Question.Binding == nil {
 		return questionQuery(card.Question, scope), false, nil
 	}

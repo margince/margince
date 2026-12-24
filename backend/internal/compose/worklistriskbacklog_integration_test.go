@@ -16,7 +16,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -211,7 +213,7 @@ func TestABacklogPastEveryScanCapIsWalkedToItsEnd(t *testing.T) {
 			assertTailOrder(t, served, frozen)
 			tailed := 0
 			for _, row := range served {
-				if row.source == crmcontracts.WorklistItemSourceDealAtRisk && !frozen[row.id] {
+				if row.source == briefapi.WorklistItemSourceDealAtRisk && !frozen[row.id] {
 					tailed++
 				}
 			}
@@ -231,9 +233,9 @@ func TestABacklogPastEveryScanCapIsWalkedToItsEnd(t *testing.T) {
 // carries the step its status card names, as a ranked row of it would.
 func (b *riskBacklog) assertTailAdvised(ctx context.Context, t *testing.T, served []servedRow, frozen map[string]bool) {
 	t.Helper()
-	tail := map[ids.UUID]*crmcontracts.WorklistMove{}
+	tail := map[ids.UUID]*commonapi.WorklistMove{}
 	for _, row := range served {
-		if row.source == crmcontracts.WorklistItemSourceDealAtRisk && !frozen[row.id] {
+		if row.source == briefapi.WorklistItemSourceDealAtRisk && !frozen[row.id] {
 			tail[ids.MustParse(row.id)] = row.move
 		}
 	}
@@ -255,13 +257,13 @@ func (b *riskBacklog) assertTailAdvised(ctx context.Context, t *testing.T, serve
 
 // sameMove is whether a row carries the card's move. The wire spells a card's
 // draft_email that names a message draft_reply, and copies everything else.
-func sameMove(move *crmcontracts.WorklistMove, card crmcontracts.DealStatusCardMove) bool {
+func sameMove(move *commonapi.WorklistMove, card dealsapi.DealStatusCardMove) bool {
 	if move == nil {
 		return false
 	}
 	action := string(move.Action)
-	if move.Action == crmcontracts.WorklistMoveActionDraftReply && move.ActivityId != nil {
-		action = string(crmcontracts.WorklistMoveActionDraftEmail)
+	if move.Action == commonapi.WorklistMoveActionDraftReply && move.ActivityId != nil {
+		action = string(commonapi.WorklistMoveActionDraftEmail)
 	}
 	return action == card.Action && reflect.DeepEqual(move.Arguments, card.Arguments) &&
 		reflect.DeepEqual(move.Basis, card.Basis) && reflect.DeepEqual(move.MailCoverage, card.MailCoverage) &&
@@ -291,7 +293,7 @@ func (b *riskBacklog) assertDealsReached(t *testing.T, served []servedRow, want 
 			t.Fatalf("%s %s was served twice", row.source, row.id)
 		}
 		seen[string(row.source)+row.id] = true
-		if row.source != crmcontracts.WorklistItemSourceDealAtRisk {
+		if row.source != briefapi.WorklistItemSourceDealAtRisk {
 			continue
 		}
 		if b.never[row.id] {
@@ -301,7 +303,7 @@ func (b *riskBacklog) assertDealsReached(t *testing.T, served []servedRow, want 
 		}
 	}
 	for id := range want {
-		if !seen[string(crmcontracts.WorklistItemSourceDealAtRisk)+id] {
+		if !seen[string(briefapi.WorklistItemSourceDealAtRisk)+id] {
 			t.Errorf("at-risk deal %q was never reached", b.r.e.WsScalar(t, `SELECT name FROM deal WHERE id = $1`, ids.MustParse(id)))
 		}
 	}

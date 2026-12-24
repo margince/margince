@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
@@ -79,7 +79,7 @@ func stopIsLive(t *testing.T, l *confirmLaneEnv, stop ids.UUID) bool {
 }
 
 // liftNoticeOf reads the restriction's row on the stops panel, as the admin.
-func liftNoticeOf(t *testing.T, l *confirmLaneEnv, stop ids.UUID, offered bool) *crmcontracts.RestrictionLiftNotice {
+func liftNoticeOf(t *testing.T, l *confirmLaneEnv, stop ids.UUID, offered bool) *complianceapi.RestrictionLiftNotice {
 	t.Helper()
 	stops, err := l.store.ListStops(l.e.Admin(), ids.From[ids.ContactKind](l.contact))
 	if err != nil {
@@ -132,7 +132,7 @@ func TestARestrictionEndsOnceItsLiftNoticeIsSentAndHeldMailIsReadThen(t *testing
 	if !stopIsLive(t, l, stop) {
 		t.Fatal("the restriction ended before its notice went out")
 	}
-	if notice := liftNoticeOf(t, l, stop, false); notice == nil || notice.Status != crmcontracts.RestrictionLiftNoticeStatusQueued {
+	if notice := liftNoticeOf(t, l, stop, false); notice == nil || notice.Status != complianceapi.RestrictionLiftNoticeStatusQueued {
 		t.Fatalf("the stops panel shows the notice as %+v, want queued", notice)
 	}
 
@@ -251,7 +251,7 @@ func TestARestrictionStaysWhileItsLiftNoticeFailsAndSaysWhy(t *testing.T) {
 		t.Fatal(err)
 	}
 	notice := liftNoticeOf(t, l, stop, true)
-	if notice == nil || notice.Status != crmcontracts.RestrictionLiftNoticeStatusFailed {
+	if notice == nil || notice.Status != complianceapi.RestrictionLiftNoticeStatusFailed {
 		t.Fatalf("a notice given up on shows as %+v, want failed", notice)
 	}
 	if !stopIsLive(t, l, stop) {
@@ -300,7 +300,7 @@ func TestTheSweepEndsARestrictionWhoseSentNoticeTheReceiptCouldNotLift(t *testin
 	if !stopIsLive(t, l, stop) {
 		t.Fatal("the failing lift ended the restriction")
 	}
-	if notice := liftNoticeOf(t, l, stop, false); notice == nil || notice.Status != crmcontracts.RestrictionLiftNoticeStatusSent {
+	if notice := liftNoticeOf(t, l, stop, false); notice == nil || notice.Status != complianceapi.RestrictionLiftNoticeStatusSent {
 		t.Fatalf("the stops panel shows %+v, want the notice as sent", notice)
 	}
 

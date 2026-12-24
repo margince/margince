@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	linksapi "github.com/margince/margince/backend/internal/contracts/links"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -23,7 +23,7 @@ import (
 // List answers the links that start or end on one record, newest first. A link
 // is left out when the caller may not open its other end, or that end is
 // archived.
-func (s *Store) List(ctx context.Context, recordType string, recordID ids.UUID) ([]crmcontracts.RecordLink, error) {
+func (s *Store) List(ctx context.Context, recordType string, recordID ids.UUID) ([]linksapi.RecordLink, error) {
 	if !recordkinds.IsLinkEnd(recordType) {
 		return nil, &values.ParseError{
 			Field: "record_type", Code: "unknown_link_end",
@@ -33,7 +33,7 @@ func (s *Store) List(ctx context.Context, recordType string, recordID ids.UUID) 
 	if err := auth.Require(ctx, recordType, principal.ActionRead); err != nil {
 		return nil, err
 	}
-	out := []crmcontracts.RecordLink{}
+	out := []linksapi.RecordLink{}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisibleExisting(ctx, tx, recordType, recordID); err != nil {
 			return err
@@ -52,7 +52,7 @@ func (s *Store) List(ctx context.Context, recordType string, recordID ids.UUID) 
 		if err != nil {
 			return fmt.Errorf("recordlinks: reading links: %w", err)
 		}
-		links, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (crmcontracts.RecordLink, error) { return scanLink(r) })
+		links, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (linksapi.RecordLink, error) { return scanLink(r) })
 		if err != nil {
 			return fmt.Errorf("recordlinks: reading links: %w", err)
 		}
@@ -76,9 +76,9 @@ func (s *Store) List(ctx context.Context, recordType string, recordID ids.UUID) 
 
 // nameOtherEnd fills both names of a link read from one record, and reports
 // false when the other end is not the caller's to see.
-func nameOtherEnd(ctx context.Context, tx pgx.Tx, link crmcontracts.RecordLink,
+func nameOtherEnd(ctx context.Context, tx pgx.Tx, link linksapi.RecordLink,
 	recordType string, recordID ids.UUID, own string,
-) (crmcontracts.RecordLink, bool, error) {
+) (linksapi.RecordLink, bool, error) {
 	startsHere := string(link.FromType) == recordType && ids.UUID(link.FromId) == recordID
 	kind, id := string(link.ToType), ids.UUID(link.ToId)
 	if !startsHere {
@@ -103,7 +103,7 @@ func nameOtherEnd(ctx context.Context, tx pgx.Tx, link crmcontracts.RecordLink,
 // removable answers mayRemove as a yes or no, asked unrecorded because a "no"
 // is part of the read and not a refusal. A read-only seat gets no: the HTTP
 // clamp refuses its DELETE before Delete runs.
-func removable(ctx context.Context, tx pgx.Tx, link crmcontracts.RecordLink) (*bool, error) {
+func removable(ctx context.Context, tx pgx.Tx, link linksapi.RecordLink) (*bool, error) {
 	answer := false
 	if actor, ok := principal.Actor(ctx); !ok || actor.SeatType == principal.SeatRead {
 		return &answer, nil

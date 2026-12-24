@@ -30,7 +30,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -133,7 +134,7 @@ func (a *assembly) decorateWorkAttention(dealIDs []ids.UUID, projects []ids.Proj
 // live projects it already listed. A withheld section contributes nothing —
 // there are no rows to decorate, and asking about ids the caller could not
 // read would be the disclosure the section's own gate refused.
-func attentionTargets(out *crmcontracts.Company360) ([]ids.UUID, []ids.ProjectID) {
+func attentionTargets(out *companiesapi.Company360) ([]ids.UUID, []ids.ProjectID) {
 	var deals []ids.UUID
 	if out.Deals != nil {
 		for _, row := range out.Deals.Data {
@@ -146,7 +147,7 @@ func attentionTargets(out *crmcontracts.Company360) ([]ids.UUID, []ids.ProjectID
 			// A closed project is history, and "why does this need a contact"
 			// is not a question about history. It is also what the card shows,
 			// so decorating one would be a fact nothing renders.
-			if row.Phase == crmcontracts.Company360ProjectPhaseClosed {
+			if row.Phase == commonapi.Company360ProjectPhaseClosed {
 				continue
 			}
 			projects = append(projects, ids.From[ids.ProjectKind](ids.UUID(row.ProjectId)))
@@ -272,13 +273,13 @@ func overdueTasksBy(
 // the record had none. The zero value stands for "no task": a real one always
 // carries a subject-or-empty and a due date, and the map returns the zero for
 // a key it never saw.
-func taskAttention(task overdueTask) *crmcontracts.Company360WorkAttention {
+func taskAttention(task overdueTask) *commonapi.Company360WorkAttention {
 	if task.DueAt.IsZero() {
 		return nil
 	}
 	due := task.DueAt
-	return &crmcontracts.Company360WorkAttention{
-		Kind:  crmcontracts.Company360WorkAttentionKindWorkAttentionOverdueTask,
+	return &commonapi.Company360WorkAttention{
+		Kind:  commonapi.Company360WorkAttentionKindWorkAttentionOverdueTask,
 		Title: task.Subject,
 		Who:   namedOrNobody(task.Who),
 		DueAt: &due,
@@ -294,19 +295,19 @@ func taskAttention(task overdueTask) *crmcontracts.Company360WorkAttention {
 // same conversation as the citation every other grounded row on the page uses,
 // which is what lets one renderer decide whether it can be opened — and an
 // email among them then opens as the message rather than as a bare link.
-func commitmentAttention(commitment contacts.ProjectCommitment) *crmcontracts.Company360WorkAttention {
+func commitmentAttention(commitment contacts.ProjectCommitment) *commonapi.Company360WorkAttention {
 	if commitment.Body == "" {
 		return nil
 	}
 	source := openapi_types.UUID(commitment.ActivityID)
-	return &crmcontracts.Company360WorkAttention{
-		Kind:             crmcontracts.Company360WorkAttentionKindWorkAttentionCommitmentTheirs,
+	return &commonapi.Company360WorkAttention{
+		Kind:             commonapi.Company360WorkAttentionKindWorkAttentionCommitmentTheirs,
 		Title:            commitment.Body,
 		Who:              namedOrNobody(commitment.Who),
 		DueAt:            commitment.DueAt,
 		SourceActivityId: &source,
-		SourceEvidence: &crmcontracts.CompanyBriefEvidence{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+		SourceEvidence: &commonapi.CompanyBriefEvidence{
+			EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 			EntityId:   source,
 		},
 	}

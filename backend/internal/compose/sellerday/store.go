@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -299,7 +299,7 @@ func (s reviewStamp) recordPublication(ctx context.Context, tx pgx.Tx, result ho
 	if err != nil {
 		return err
 	}
-	return storekit.Emit(ctx, tx, audit, "reporting.changed", object, s.reader, crmcontracts.InternalEventReportingChanged{Object: object, Action: "published"})
+	return storekit.Emit(ctx, tx, audit, "reporting.changed", object, s.reader, eventsapi.InternalEventReportingChanged{Object: object, Action: "published"})
 }
 
 // ReviewCounts describes publication proofs for live grants. A scrape never

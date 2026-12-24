@@ -14,7 +14,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -91,7 +92,7 @@ func TestTheRecordAndBatchShareTheSameRecommendationBasis(t *testing.T) {
 			response := httptest.NewRecorder()
 			request := httptest.NewRequest(http.MethodGet, "/status", nil).WithContext(reader)
 			receipt := batch.Recommendation
-			dealstatus.NewHandlers(cards).GetDealStatus(response, request, crmcontracts.Id(deal.UUID), crmcontracts.GetDealStatusParams{FactsOnly: new(true), IfRule: &receipt.Rule, IfRecommendation: &receipt.BasisFingerprint})
+			dealstatus.NewHandlers(cards).GetDealStatus(response, request, commonapi.Id(deal.UUID), dealsapi.GetDealStatusParams{FactsOnly: new(true), IfRule: &receipt.Rule, IfRecommendation: &receipt.BasisFingerprint})
 			if response.Code != http.StatusOK {
 				t.Fatalf("the record endpoint refused its batch receipt: %d %s", response.Code, response.Body.String())
 			}

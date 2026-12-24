@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -123,7 +123,7 @@ func UnbindRoleMailboxSeatsTx(ctx context.Context, tx pgx.Tx, activityID, runID 
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, auditID, activityID, crmcontracts.PublicEventActivityUpdated{})
+	return true, storekit.EmitEvent(ctx, tx, auditID, activityID, eventsapi.PublicEventActivityUpdated{})
 }
 
 // dropRoleCreditTx takes the seats the role mailbox binding gave credit out of

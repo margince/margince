@@ -8,21 +8,22 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func stagedSendApproval(in approvals.StageInput) (crmcontracts.Approval, error) {
+func stagedSendApproval(in approvals.StageInput) (commonapi.Approval, error) {
 	var payload map[string]any
 	if err := json.Unmarshal(in.ProposedChange, &payload); err != nil {
-		return crmcontracts.Approval{}, fmt.Errorf("read staged send: %w", err)
+		return commonapi.Approval{}, fmt.Errorf("read staged send: %w", err)
 	}
-	return crmcontracts.Approval{
+	return commonapi.Approval{
 		Kind: in.Kind, ProposedChange: &payload,
-		TargetEntityType: new(in.TargetType), TargetEntityId: new(crmcontracts.Id(in.TargetID)),
+		TargetEntityType: new(in.TargetType), TargetEntityId: new(commonapi.Id(in.TargetID)),
 	}, nil
 }
 
@@ -32,7 +33,7 @@ func agentMailPrecheck(store *activities.Store, gate *consent.Gate) approvals.St
 		if err != nil {
 			return err
 		}
-		request, err := commercialRequest[crmcontracts.SendCompanyEmailRequest](approval)
+		request, err := commercialRequest[activitiesapi.SendCompanyEmailRequest](approval)
 		if err != nil {
 			return err
 		}

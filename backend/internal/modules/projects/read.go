@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -25,11 +26,11 @@ import (
 )
 
 // GetProject resolves one project under the caller's row scope.
-func (s *Store) GetProject(ctx context.Context, id ids.ProjectID, archived storekit.ArchivedFilter) (crmcontracts.Project, error) {
+func (s *Store) GetProject(ctx context.Context, id ids.ProjectID, archived storekit.ArchivedFilter) (projectsapi.Project, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionRead); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
-	var out crmcontracts.Project
+	var out projectsapi.Project
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -67,16 +68,16 @@ func (s *Store) ActiveProjectColumns(ctx context.Context) (CustomColumns, error)
 // GetProjectTx is GetProject inside a caller-opened transaction — the
 // composite record read, whose anchor must be read at the same instant as
 // every section under it. Same gate, same row scope, same field mask.
-func (s *Store) GetProjectTx(ctx context.Context, tx pgx.Tx, id ids.ProjectID, archived storekit.ArchivedFilter, active CustomColumns) (crmcontracts.Project, error) {
+func (s *Store) GetProjectTx(ctx context.Context, tx pgx.Tx, id ids.ProjectID, archived storekit.ArchivedFilter, active CustomColumns) (projectsapi.Project, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionRead); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	if err := auth.EnsureVisible(ctx, tx, projectObject, id.UUID); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	p, err := readProject(ctx, tx, id, archived, active.cols)
 	if err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	return s.maskProjectForCaller(ctx, tx, p)
 }
@@ -162,12 +163,12 @@ func orderByReadableCompany(ctx context.Context, arg func(any) int) (string, err
 }
 
 // ListProjects answers one page under the caller's row scope.
-func (s *Store) ListProjects(ctx context.Context, in ListProjectsInput) ([]crmcontracts.Project, storekit.Page, error) {
+func (s *Store) ListProjects(ctx context.Context, in ListProjectsInput) ([]projectsapi.Project, storekit.Page, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
 	var (
-		out  []crmcontracts.Project
+		out  []projectsapi.Project
 		page storekit.Page
 	)
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
@@ -191,8 +192,8 @@ func (s *Store) ListProjects(ctx context.Context, in ListProjectsInput) ([]crmco
 		pre.Count(terms)
 		where := append(pre.Where(), own...)
 		out, page, err = storekit.RunListPageTx(ctx, tx, pre, projectObject, projectColumns, active, where, scanProjectPage,
-			func(p crmcontracts.Project) (time.Time, ids.UUID) { return p.CreatedAt, ids.UUID(p.Id) },
-			func(tx pgx.Tx, page []crmcontracts.Project) error {
+			func(p projectsapi.Project) (time.Time, ids.UUID) { return p.CreatedAt, ids.UUID(p.Id) },
+			func(tx pgx.Tx, page []projectsapi.Project) error {
 				return maskProjects(ctx, tx, page, s.projectCustomers)
 			})
 		return err
@@ -202,8 +203,8 @@ func (s *Store) ListProjects(ctx context.Context, in ListProjectsInput) ([]crmco
 
 // scanProjectPage drains one list query's rows: each project plus, under a
 // non-default sort, the row's cursor key.
-func scanProjectPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.Project, []*string, error) {
-	var projects []crmcontracts.Project
+func scanProjectPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]projectsapi.Project, []*string, error) {
+	var projects []projectsapi.Project
 	var cursorKeys []*string
 	for rows.Next() {
 		var key *string
@@ -279,22 +280,22 @@ var projectColumns = `id, name, key, company_id, owner_id, phase, closed_reason,
 // readProject resolves one project row; active names the custom-field
 // columns to carry alongside the core ones — nil for internal decision
 // reads whose result never reaches the wire.
-func readProject(ctx context.Context, tx pgx.Tx, id ids.ProjectID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Project, error) {
+func readProject(ctx context.Context, tx pgx.Tx, id ids.ProjectID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (projectsapi.Project, error) {
 	q := `SELECT ` + projectColumns + storekit.SelectSuffix(active) + ` FROM project WHERE id = $1`
 	if archived == storekit.LiveOnly {
 		q += liveRowsClause
 	}
 	p, err := scanProject(tx.QueryRow(ctx, q, id), active)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Project{}, apperrors.ErrNotFound
+		return projectsapi.Project{}, apperrors.ErrNotFound
 	}
 	return p, err
 }
 
 // scanProject scans core + active custom columns; extra receives any
 // trailing expressions the caller's SELECT appended.
-func scanProject(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontracts.Project, error) {
-	var p crmcontracts.Project
+func scanProject(row pgx.Row, active []fieldcatalog.Column, extra ...any) (projectsapi.Project, error) {
+	var p projectsapi.Project
 	var id, companyID ids.UUID
 	var ownerID *ids.UUID
 	var phase string
@@ -323,7 +324,7 @@ func scanProject(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmco
 	anchor := openapi_types.UUID(companyID)
 	p.CompanyId = &anchor
 	p.OwnerId = uuidPtr(ownerID)
-	projectPhase := crmcontracts.ProjectPhase(phase)
+	projectPhase := projectsapi.ProjectPhase(phase)
 	p.Phase = &projectPhase
 	if startedAt != nil {
 		p.StartedAt = &openapi_types.Date{Time: *startedAt}
@@ -335,7 +336,7 @@ func scanProject(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmco
 		p.EndedAt = &openapi_types.Date{Time: *endedAt}
 	}
 	p.Version = &version
-	p.LastActivityPrecision = occurredday.ClockPrecision[crmcontracts.OccurredPrecision](p.LastActivityAt, lastActivityDay)
+	p.LastActivityPrecision = occurredday.ClockPrecision[commonapi.OccurredPrecision](p.LastActivityAt, lastActivityDay)
 	p.Author = sourceAuthorOf(authorID, authorSeatName, authorName, sourceSystem)
 	return p, nil
 }

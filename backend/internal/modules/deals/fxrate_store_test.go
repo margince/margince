@@ -152,7 +152,7 @@ func TestEveryUninjectedInstallationSeamRefuses(t *testing.T) {
 				if seam == nil {
 					t.Fatalf("%s is nil after orRefusing; an un-injected seam must refuse, not panic", field)
 				}
-				err = seam(context.Background(), nil, ids.DealID{}, "")
+				err = seam(context.Background(), nil, ids.DealID{})
 			case FollowOwner:
 				if seam == nil {
 					t.Fatalf("%s is nil after orRefusing; an un-injected seam must refuse, not panic", field)

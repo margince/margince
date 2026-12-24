@@ -4,12 +4,12 @@
 package chatlinks
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func messengerSendInput(in crmcontracts.MessengerSendRequest) (MessengerSend, error) {
+func messengerSendInput(in connectorsapi.MessengerSendRequest) (MessengerSend, error) {
 	if err := httperr.RequireBodyID("request_id", ids.UUID(in.RequestId)); err != nil {
 		return MessengerSend{}, err
 	}
@@ -23,7 +23,7 @@ func messengerSendInput(in crmcontracts.MessengerSendRequest) (MessengerSend, er
 	return MessengerSend{AcknowledgedRequestID: ack, RequestID: ids.UUID(in.RequestId), GrantVersion: in.GrantVersion, Conversation: in.ConversationId, Root: optionalString(in.RootId), Text: in.Text, AudienceKey: in.AudienceKey}, nil
 }
 
-func deliveryReviewInput(in crmcontracts.ReviewChannelDeliveryRequest) (DeliveryReviewInput, error) {
+func deliveryReviewInput(in connectorsapi.ReviewChannelDeliveryRequest) (DeliveryReviewInput, error) {
 	if err := httperr.RequireBodyID("link_id", ids.UUID(in.LinkId)); err != nil {
 		return DeliveryReviewInput{}, err
 	}
@@ -35,7 +35,7 @@ func deliveryReviewInput(in crmcontracts.ReviewChannelDeliveryRequest) (Delivery
 }
 
 // TeamInstallationID validates the selected installation before channel setup proceeds.
-func TeamInstallationID(in crmcontracts.ConnectTeamsChannelsJSONRequestBody) (ids.UUID, error) {
+func TeamInstallationID(in connectorsapi.ConnectTeamsChannelsJSONRequestBody) (ids.UUID, error) {
 	id := ids.UUID(in.InstallationId)
 	return id, httperr.RequireBodyID("installation_id", id)
 }

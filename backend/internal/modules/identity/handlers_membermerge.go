@@ -9,9 +9,10 @@ import (
 	"log/slog"
 	"net/http"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/mailer"
@@ -23,7 +24,7 @@ import (
 // RequestMemberMerge (POST /users/{id}/merge-requests) mails the holder of each
 // account in a merge that has not confirmed it yet, and answers the preview as
 // it stands.
-func (h Handlers) RequestMemberMerge(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RequestMemberMerge(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	w.Header().Set("Cache-Control", "no-store")
 	actor, ok := h.actingFor(w, r)
 	if !ok {
@@ -37,7 +38,7 @@ func (h Handlers) RequestMemberMerge(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	r = r.WithContext(ctx)
-	var req crmcontracts.MergeMembersRequest
+	var req identityapi.MergeMembersRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

@@ -11,7 +11,8 @@ package contacts
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -27,7 +28,7 @@ func (h Handlers) GetMyEmailSignature(w http.ResponseWriter, r *http.Request) {
 
 // SaveMyEmailSignature implements PUT /me/email-signature.
 func (h Handlers) SaveMyEmailSignature(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.SaveEmailSignatureRequest
+	var body contactsapi.SaveEmailSignatureRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -54,8 +55,8 @@ func (h Handlers) SaveMyEmailSignature(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusOK, emailSignatureWire(signature))
 }
 
-func emailSignatureWire(signature EmailSignature) crmcontracts.EmailSignature {
-	return crmcontracts.EmailSignature{
+func emailSignatureWire(signature EmailSignature) commonapi.EmailSignature {
+	return commonapi.EmailSignature{
 		Body:           signature.Body,
 		Html:           signature.HTML,
 		Title:          signature.Title,

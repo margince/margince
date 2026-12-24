@@ -15,7 +15,7 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -42,7 +42,7 @@ type approvalMailLine struct {
 // recipient. A fact they may not see is left out. The quote is the one the
 // preview built for them, so it passed the check the card's citation did.
 func (r approvalPreviewReader) commitmentMailFacts(
-	ctx context.Context, approval crmcontracts.Approval, words mailcopy.Copy, local func(time.Time) time.Time,
+	ctx context.Context, approval commonapi.Approval, words mailcopy.Copy, local func(time.Time) time.Time,
 ) (approvalMailFacts, error) {
 	facts := approvalMailFacts{Rich: true}
 	raw, err := json.Marshal(approval.ProposedChange)
@@ -128,7 +128,7 @@ func (r approvalPreviewReader) commitmentSourceLine(
 		return "", err
 	}
 	day := words.Date(local(activity.OccurredAt))
-	if activity.Kind != crmcontracts.ActivityKindEmail {
+	if activity.Kind != commonapi.ActivityKindEmail {
 		return words.MailTranscriptOf + " " + day, nil
 	}
 	if activity.Subject == nil || *activity.Subject == "" {
@@ -136,7 +136,7 @@ func (r approvalPreviewReader) commitmentSourceLine(
 	}
 	subject := *activity.Subject
 	if display := activity.SystemDisplay; display != nil && display.GeneratedParts != nil &&
-		slices.Contains(*display.GeneratedParts, crmcontracts.SystemDisplayGeneratedPartsSubject) {
+		slices.Contains(*display.GeneratedParts, commonapi.SystemDisplayGeneratedPartsSubject) {
 		subject = words.MailAISummary + ": " + subject
 	}
 	return subject + ", " + day, nil
@@ -149,7 +149,7 @@ func hiddenFromRecipient(err error) bool {
 // previewQuote is the promise sentence the preview cited for this recipient.
 // It is empty unless the preview is ready and cites the proposal's own source.
 // Reading the source again would be a second answer to whether they may see it.
-func previewQuote(preview *crmcontracts.ApprovalPreview, source ids.UUID) string {
+func previewQuote(preview *commonapi.ApprovalPreview, source ids.UUID) string {
 	if preview == nil || preview.State != previewReadyState || preview.Evidence == nil {
 		return ""
 	}

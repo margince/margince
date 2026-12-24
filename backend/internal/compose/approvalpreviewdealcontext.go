@@ -7,14 +7,14 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
-func (r approvalPreviewReader) dealDecisionContext(ctx context.Context, approval crmcontracts.Approval, current, changes map[string]json.RawMessage, out *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) dealDecisionContext(ctx context.Context, approval commonapi.Approval, current, changes map[string]json.RawMessage, out *commonapi.ApprovalPreview) error {
 	if !stagePreviewKind(approval.Kind) || approval.TargetEntityType == nil || *approval.TargetEntityType != string(recordTypeDeal) {
 		return nil
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{}
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, field := range []string{fieldCompanyID, bulkParamOwner, acceptFieldAmountMinor, previewFieldExpectedArrMinor, dealTargetCurrency} {
 		if _, changing := changes[field]; changing {
 			continue
@@ -28,7 +28,7 @@ func (r approvalPreviewReader) dealDecisionContext(ctx context.Context, approval
 			if field != bulkParamOwner {
 				continue
 			}
-			value = crmcontracts.ApprovalPreviewValue{Kind: "unavailable_name"}
+			value = commonapi.ApprovalPreviewValue{Kind: "unavailable_name"}
 		} else if err != nil {
 			return err
 		}
@@ -38,7 +38,7 @@ func (r approvalPreviewReader) dealDecisionContext(ctx context.Context, approval
 			}
 			return err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: field, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: field, Value: value})
 	}
 	if len(details) > 0 {
 		out.Version, out.Details = 2, &details

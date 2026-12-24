@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -35,16 +35,16 @@ func (s *Store) RefuseArchiveOffer(ctx context.Context, id ids.OfferID) error {
 }
 
 // ArchiveOffer keeps unversioned callers on the same archive writer.
-func (s *Store) ArchiveOffer(ctx context.Context, id ids.OfferID) (crmcontracts.Offer, error) {
+func (s *Store) ArchiveOffer(ctx context.Context, id ids.OfferID) (offersapi.Offer, error) {
 	return s.ArchiveOfferAt(ctx, id, nil)
 }
 
 // ArchiveOfferAt checks the reviewed version under the offer lock before retiring it.
-func (s *Store) ArchiveOfferAt(ctx context.Context, id ids.OfferID, ifVersion *int64) (crmcontracts.Offer, error) {
+func (s *Store) ArchiveOfferAt(ctx context.Context, id ids.OfferID, ifVersion *int64) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionDelete); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		// The deal lock every offer write takes first, so a retry that waited
 		// here reads the archive it waited for.
@@ -60,7 +60,7 @@ func (s *Store) ArchiveOfferAt(ctx context.Context, id ids.OfferID, ifVersion *i
 			}
 			return err
 		}
-		current, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
+		current, _, err := visibleOfferLocked(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -85,8 +85,8 @@ func (s *Store) ArchiveOfferAt(ctx context.Context, id ids.OfferID, ifVersion *i
 	return out, err
 }
 
-func refuseAcceptedOfferArchive(offer crmcontracts.Offer) error {
-	if offer.Status != crmcontracts.OfferStatusAccepted {
+func refuseAcceptedOfferArchive(offer offersapi.Offer) error {
+	if offer.Status != offersapi.OfferStatusAccepted {
 		return nil
 	}
 	return &httperr.DetailedError{Status: http.StatusConflict, Code: "offer_accepted", Detail: "an accepted offer prices its deal and cannot be archived; the deal's price has to change first"}

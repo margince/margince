@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -41,8 +42,8 @@ func (h Handlers) WithChangeRestorer(restorer ChangeRestorer) Handlers {
 // entityType arrives as a bare, generator-unvalidated string, so this handler
 // is its enforcement point exactly as GetRecordHistory is.
 func (h Handlers) RestoreRecordChange(w http.ResponseWriter, r *http.Request,
-	entityType string, id crmcontracts.Id, auditID openapi_types.UUID,
-	params crmcontracts.RestoreRecordChangeParams,
+	entityType string, id commonapi.Id, auditID openapi_types.UUID,
+	params complianceapi.RestoreRecordChangeParams,
 ) {
 	if !fieldHistoryEntityTypes[entityType] {
 		httperr.Write(w, r, httperr.Validation("entity_type", "invalid_entity_type",

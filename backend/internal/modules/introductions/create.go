@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -64,7 +64,7 @@ func (s *Store) createTx(ctx context.Context, tx pgx.Tx, id ids.UUID, actor prin
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, req.ContactID,
-		crmcontracts.PublicEventIntroRequestCreated{
+		eventsapi.PublicEventIntroRequestCreated{
 			IntroRequestId:   openapi_types.UUID(id),
 			ContactId:        openapi_types.UUID(req.ContactID),
 			RequesterUserId:  openapi_types.UUID(actor.UserID),

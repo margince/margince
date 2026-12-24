@@ -15,7 +15,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/reportsetup"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -39,22 +41,22 @@ const (
 
 // initiativeObjectives are the metrics an initiative may be measured by, the
 // same four the initiative drawer offers.
-var initiativeObjectives = []crmcontracts.ReportingMetricID{
+var initiativeObjectives = []commonapi.ReportingMetricID{
 	"qualified_opportunities_created", "qualified_pipeline_created", reportingBookingsWon, reportingOpenPipeline,
 }
 
 // setupPeriods are the periods a proposal may name: every reporting period
 // but a custom window, which the words cannot bound.
 var setupPeriods = []string{
-	string(crmcontracts.ReportSetupSelectionPeriodThisWeek), string(crmcontracts.ReportSetupSelectionPeriodLastWeek),
-	string(crmcontracts.ReportSetupSelectionPeriodThisMonth), string(crmcontracts.ReportSetupSelectionPeriodLastMonth),
-	string(crmcontracts.ReportSetupSelectionPeriodThisQuarter), string(crmcontracts.ReportSetupSelectionPeriodLastQuarter),
-	string(crmcontracts.ReportSetupSelectionPeriodLastYear),
+	string(reportsapi.ReportSetupSelectionPeriodThisWeek), string(reportsapi.ReportSetupSelectionPeriodLastWeek),
+	string(reportsapi.ReportSetupSelectionPeriodThisMonth), string(reportsapi.ReportSetupSelectionPeriodLastMonth),
+	string(reportsapi.ReportSetupSelectionPeriodThisQuarter), string(reportsapi.ReportSetupSelectionPeriodLastQuarter),
+	string(reportsapi.ReportSetupSelectionPeriodLastYear),
 }
 
 // productLister is the product catalog read under the reader's own grant.
 type productLister interface {
-	ListProducts(ctx context.Context, in deals.ListProductsInput) ([]crmcontracts.Product, storekit.Page, error)
+	ListProducts(ctx context.Context, in deals.ListProductsInput) ([]offersapi.Product, storekit.Page, error)
 }
 
 // reportSetups turns a description into a proposal for one of the two
@@ -80,26 +82,26 @@ func (s *reportSetups) withLane(lane completer) *reportSetups {
 // ProposeSetup answers one description for the reader. The drawer's own create
 // grant is asked first, so a reader who could not save the result never
 // spends a model call on it.
-func (s *reportSetups) ProposeSetup(ctx context.Context, req crmcontracts.ReportSetupRequest) (crmcontracts.ReportSetupProposal, error) {
+func (s *reportSetups) ProposeSetup(ctx context.Context, req reportsapi.ReportSetupRequest) (reportsapi.ReportSetupProposal, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.ReportSetupProposal{}, err
+		return reportsapi.ReportSetupProposal{}, err
 	}
 	if err := requireSetupCreate(ctx, req.Site); err != nil {
-		return crmcontracts.ReportSetupProposal{}, err
+		return reportsapi.ReportSetupProposal{}, err
 	}
 	description, err := httperr.RequireNonBlank("description", req.Description)
 	if err != nil {
-		return crmcontracts.ReportSetupProposal{}, err
+		return reportsapi.ReportSetupProposal{}, err
 	}
 	if s.lane == nil {
-		return crmcontracts.ReportSetupProposal{}, &httperr.DetailedError{
+		return reportsapi.ReportSetupProposal{}, &httperr.DetailedError{
 			Status: http.StatusConflict, Code: httperr.CodeAINotConfigured,
 			Detail: "a proposal from plain words needs an AI model — an administrator can bind one under Settings → AI; the setup can still be chosen by hand",
 		}
 	}
 	in, err := s.gather(ctx, string(req.Site), description)
 	if err != nil {
-		return crmcontracts.ReportSetupProposal{}, err
+		return reportsapi.ReportSetupProposal{}, err
 	}
 	laneCtx, cancel := context.WithTimeout(ctx, setupDeadline)
 	defer cancel()
@@ -108,19 +110,19 @@ func (s *reportSetups) ProposeSetup(ctx context.Context, req crmcontracts.Report
 		return err
 	})
 	if err != nil {
-		return crmcontracts.ReportSetupProposal{}, err
+		return reportsapi.ReportSetupProposal{}, err
 	}
 	proposal, err := reportsetup.Parse(res.Text, in)
 	if err != nil {
-		return crmcontracts.ReportSetupProposal{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
+		return reportsapi.ReportSetupProposal{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
 	}
 	return wireSetupProposal(req.Site, proposal, res.ServedModel)
 }
 
 // requireSetupCreate asks for the create grant on the record the drawer would make.
 // Each object is a literal, so the grant census reads both doors.
-func requireSetupCreate(ctx context.Context, site crmcontracts.ReportSetupRequestSite) error {
-	if site == crmcontracts.ReportSetupRequestSiteInitiativeSetup {
+func requireSetupCreate(ctx context.Context, site reportsapi.ReportSetupRequestSite) error {
+	if site == reportsapi.ReportSetupRequestSiteInitiativeSetup {
 		return auth.Require(ctx, "sales_initiative", principal.ActionCreate)
 	}
 	return auth.Require(ctx, "report_definition", principal.ActionCreate)
@@ -145,7 +147,7 @@ func (s *reportSetups) gather(ctx context.Context, site, description string) (re
 	return in, nil
 }
 
-func setupCatalog(catalog crmcontracts.ReportingCatalog, lang textlang.Lang) reportsetup.Catalog {
+func setupCatalog(catalog commonapi.ReportingCatalog, lang textlang.Lang) reportsetup.Catalog {
 	out := reportsetup.Catalog{Periods: setupPeriods, Countries: contacts.AssignedCountryCodes()}
 	var charts []string
 	for _, metric := range catalog.Metrics {
@@ -194,14 +196,14 @@ func (s *reportSetups) liveProducts(ctx context.Context) ([]reportsetup.Option, 
 }
 
 // wireSetupProposal is the proposal in the contract's shape.
-func wireSetupProposal(site crmcontracts.ReportSetupRequestSite, proposal reportsetup.Proposal, served string) (crmcontracts.ReportSetupProposal, error) {
-	out := crmcontracts.ReportSetupProposal{
-		Site:           crmcontracts.ReportSetupProposalSite(site),
-		GeneratedBy:    crmcontracts.WrittenByModel,
+func wireSetupProposal(site reportsapi.ReportSetupRequestSite, proposal reportsetup.Proposal, served string) (reportsapi.ReportSetupProposal, error) {
+	out := reportsapi.ReportSetupProposal{
+		Site:           reportsapi.ReportSetupProposalSite(site),
+		GeneratedBy:    commonapi.WrittenByModel,
 		Selection:      setupSelection(proposal),
-		Sources:        make([]crmcontracts.ReportSetupSource, 0, len(proposal.Sources)),
+		Sources:        make([]reportsapi.ReportSetupSource, 0, len(proposal.Sources)),
 		Clarifications: append([]string{}, proposal.Clarifications...),
-		Unsupported:    make([]crmcontracts.ReportSetupUnsupported, 0, len(proposal.Unsupported)),
+		Unsupported:    make([]reportsapi.ReportSetupUnsupported, 0, len(proposal.Unsupported)),
 	}
 	if proposal.Name != "" {
 		out.Name = &proposal.Name
@@ -217,7 +219,7 @@ func wireSetupProposal(site crmcontracts.ReportSetupRequestSite, proposal report
 		out.Objective = &objective
 	}
 	for _, source := range proposal.Sources {
-		item := crmcontracts.ReportSetupSource{Field: crmcontracts.ReportSetupSourceField(source.Field), Value: source.Value, Phrase: source.Phrase}
+		item := reportsapi.ReportSetupSource{Field: reportsapi.ReportSetupSourceField(source.Field), Value: source.Value, Phrase: source.Phrase}
 		if source.Label != "" {
 			label := source.Label
 			item.Label = &label
@@ -225,50 +227,50 @@ func wireSetupProposal(site crmcontracts.ReportSetupRequestSite, proposal report
 		out.Sources = append(out.Sources, item)
 	}
 	for _, dropped := range proposal.Unsupported {
-		out.Unsupported = append(out.Unsupported, crmcontracts.ReportSetupUnsupported{Phrase: dropped.Phrase, Code: crmcontracts.ReportSetupUnsupportedCode(dropped.Code), Reason: dropped.Reason})
+		out.Unsupported = append(out.Unsupported, reportsapi.ReportSetupUnsupported{Phrase: dropped.Phrase, Code: reportsapi.ReportSetupUnsupportedCode(dropped.Code), Reason: dropped.Reason})
 	}
 	return out, nil
 }
 
-func setupSelection(proposal reportsetup.Proposal) crmcontracts.ReportSetupSelection {
-	var selection crmcontracts.ReportSetupSelection
+func setupSelection(proposal reportsetup.Proposal) reportsapi.ReportSetupSelection {
+	var selection reportsapi.ReportSetupSelection
 	if proposal.Product != "" {
 		if id, err := ids.Parse(proposal.Product); err == nil {
-			product := crmcontracts.ReportingProductId(openapi_types.UUID(id))
+			product := commonapi.ReportingProductId(openapi_types.UUID(id))
 			selection.ProductId = &product
 		}
 	}
 	if proposal.Industry != "" {
-		industry := crmcontracts.ReportingIndustry(proposal.Industry)
+		industry := commonapi.ReportingIndustry(proposal.Industry)
 		selection.Industry = &industry
 	}
 	if proposal.Country != "" {
-		country := crmcontracts.ReportingCountry(proposal.Country)
+		country := commonapi.ReportingCountry(proposal.Country)
 		selection.Country = &country
 	}
 	if proposal.Period != "" {
-		period := crmcontracts.ReportSetupSelectionPeriod(proposal.Period)
+		period := reportsapi.ReportSetupSelectionPeriod(proposal.Period)
 		selection.Period = &period
 	}
 	if len(proposal.Metrics) > 0 {
-		metrics := make([]crmcontracts.ReportingMetricID, 0, len(proposal.Metrics))
+		metrics := make([]commonapi.ReportingMetricID, 0, len(proposal.Metrics))
 		for _, metric := range proposal.Metrics {
-			metrics = append(metrics, crmcontracts.ReportingMetricID(metric))
+			metrics = append(metrics, commonapi.ReportingMetricID(metric))
 		}
 		selection.Metrics = &metrics
 	}
 	if len(proposal.Blocks) > 0 {
-		blocks := make([]crmcontracts.ReportingBlockKind, 0, len(proposal.Blocks))
+		blocks := make([]commonapi.ReportingBlockKind, 0, len(proposal.Blocks))
 		for _, block := range proposal.Blocks {
-			blocks = append(blocks, crmcontracts.ReportingBlockKind(block))
+			blocks = append(blocks, commonapi.ReportingBlockKind(block))
 		}
 		selection.Blocks = &blocks
 	}
 	return selection
 }
 
-func setupObjective(objective reportsetup.Objective) (crmcontracts.ReportSetupObjective, error) {
-	out := crmcontracts.ReportSetupObjective{Metric: crmcontracts.ReportingMetricID(objective.Metric)}
+func setupObjective(objective reportsetup.Objective) (reportsapi.ReportSetupObjective, error) {
+	out := reportsapi.ReportSetupObjective{Metric: commonapi.ReportingMetricID(objective.Metric)}
 	if objective.TargetValue > 0 {
 		target := objective.TargetValue
 		out.TargetValue = &target

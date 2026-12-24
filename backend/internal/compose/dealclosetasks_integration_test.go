@@ -18,7 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealclosetasks"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -61,7 +61,7 @@ func newCloseTasksProbe(t *testing.T, name string) closeTasksProbe {
 //
 // It executes rather than staging. Confirm-first binds an agent, and this
 // caller is a human holding the grant, the authority the web dialog runs under.
-func (p closeTasksProbe) close(t *testing.T, settle string) crmcontracts.ProgressDealResult {
+func (p closeTasksProbe) close(t *testing.T, settle string) dealsapi.ProgressDealResult {
 	t.Helper()
 	ctx := p.e.As(p.e.Rep1, []ids.UUID{p.e.Team1}, integration.AdminPerms)
 	args := map[string]any{
@@ -84,7 +84,7 @@ func (p closeTasksProbe) close(t *testing.T, settle string) crmcontracts.Progres
 	if err := json.Unmarshal(raw, &env); err != nil {
 		t.Fatalf("the close's answer is not an envelope: %v", err)
 	}
-	var result crmcontracts.ProgressDealResult
+	var result dealsapi.ProgressDealResult
 	if err := json.Unmarshal(env.Data, &result); err != nil {
 		t.Fatalf("decoding the close's answer: %v", err)
 	}
@@ -139,14 +139,14 @@ func TestClosingADealThroughTheToolCompletesItsTasksWhenAsked(t *testing.T) {
 
 // The contract makes both lists optional. Absent and empty are one claim here,
 // so the tests read them the same way.
-func openTasksOf(r crmcontracts.ProgressDealResult) []crmcontracts.DealOpenTask {
+func openTasksOf(r dealsapi.ProgressDealResult) []dealsapi.DealOpenTask {
 	if r.OpenTasks == nil {
 		return nil
 	}
 	return *r.OpenTasks
 }
 
-func settledBy(r crmcontracts.ProgressDealResult) []openapi_types.UUID {
+func settledBy(r dealsapi.ProgressDealResult) []openapi_types.UUID {
 	if r.SettledTaskIds == nil {
 		return nil
 	}

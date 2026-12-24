@@ -31,7 +31,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -102,8 +103,8 @@ type noteFacts struct {
 }
 
 // DraftIntroNote implements POST /contacts/{id}/intro-note-draft.
-func (h Reads) DraftIntroNote(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.DraftIntroNoteJSONRequestBody
+func (h Reads) DraftIntroNote(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body contactsapi.DraftIntroNoteJSONRequestBody
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -144,7 +145,7 @@ func (h Reads) DraftIntroNote(w http.ResponseWriter, r *http.Request, id crmcont
 //
 // Held by: TestEveryRequiredBodyIDIsNamedWhenAbsent
 // (backend/internal/compose/network/intronoteids_test.go)
-func checkNoteIDs(body crmcontracts.DraftIntroNoteJSONRequestBody) error {
+func checkNoteIDs(body contactsapi.DraftIntroNoteJSONRequestBody) error {
 	if err := httperr.RequireBodyID("via_user_id", ids.UUID(body.ViaUserId)); err != nil {
 		return err
 	}
@@ -167,15 +168,15 @@ func checkNoteIDs(body crmcontracts.DraftIntroNoteJSONRequestBody) error {
 // not read, nor claim a colleague relationship no record holds — the refusal
 // comes from the same read the page draws itself from.
 func (h Reads) noteFactsFor(
-	ctx context.Context, contactID ids.ContactID, body crmcontracts.DraftIntroNoteJSONRequestBody,
+	ctx context.Context, contactID ids.ContactID, body contactsapi.DraftIntroNoteJSONRequestBody,
 ) (noteFacts, error) {
 	var facts noteFacts
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
-		graph := crmcontracts.ContactGraph{
+		graph := contactsapi.ContactGraph{
 			ContactId:     openapi_types.UUID(contactID.UUID),
-			Nodes:         []crmcontracts.ContactGraphNode{},
-			Edges:         []crmcontracts.ContactGraphEdge{},
-			GroupsOmitted: []crmcontracts.ContactGraphGroupsOmitted{},
+			Nodes:         []contactsapi.ContactGraphNode{},
+			Edges:         []contactsapi.ContactGraphEdge{},
+			GroupsOmitted: []contactsapi.ContactGraphGroupsOmitted{},
 		}
 		if err := h.buildContactGraph(ctx, tx, contactID, h.now(), &graph); err != nil {
 			return err
@@ -219,10 +220,10 @@ func (h Reads) noteFactsFor(
 // route be answered with a note written for a hand-off through somebody, which
 // describes a different favour than the one being asked for.
 func routeMatching(
-	graph *crmcontracts.ContactGraph, body crmcontracts.DraftIntroNoteJSONRequestBody,
-) (crmcontracts.ContactGraphRouteCandidate, bool) {
+	graph *contactsapi.ContactGraph, body contactsapi.DraftIntroNoteJSONRequestBody,
+) (contactsapi.ContactGraphRouteCandidate, bool) {
 	if graph.Routes == nil {
-		return crmcontracts.ContactGraphRouteCandidate{}, false
+		return contactsapi.ContactGraphRouteCandidate{}, false
 	}
 	for _, route := range *graph.Routes {
 		if ids.UUID(route.ViaUserId) != ids.UUID(body.ViaUserId) {
@@ -233,7 +234,7 @@ func routeMatching(
 		}
 		return route, true
 	}
-	return crmcontracts.ContactGraphRouteCandidate{}, false
+	return contactsapi.ContactGraphRouteCandidate{}, false
 }
 
 // sameIntermediary compares two optional contact ids, where absent means "a
@@ -252,10 +253,10 @@ func sameIntermediary(onRoute, asked *openapi_types.UUID) bool {
 // the map draws from — so the note describes the relationship the page shows
 // rather than a second reading of it.
 func factsFromRoute(
-	graph *crmcontracts.ContactGraph,
-	route crmcontracts.ContactGraphRouteCandidate,
+	graph *contactsapi.ContactGraph,
+	route contactsapi.ContactGraphRouteCandidate,
 	requester string,
-	body crmcontracts.DraftIntroNoteJSONRequestBody,
+	body contactsapi.DraftIntroNoteJSONRequestBody,
 ) noteFacts {
 	facts := noteFacts{
 		colleague: route.ViaDisplayName,
@@ -352,9 +353,9 @@ func contactCorrespondence(
 }
 
 // anchorLabel is the contact this graph is about.
-func anchorLabel(graph *crmcontracts.ContactGraph) string {
+func anchorLabel(graph *contactsapi.ContactGraph) string {
 	for i := range graph.Nodes {
-		if graph.Nodes[i].Group == crmcontracts.ContactGraphNodeGroupAnchor {
+		if graph.Nodes[i].Group == contactsapi.ContactGraphNodeGroupAnchor {
 			return graph.Nodes[i].Label
 		}
 	}

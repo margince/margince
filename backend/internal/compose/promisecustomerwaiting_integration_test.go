@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -113,11 +113,11 @@ func blockedCustomerWork(t *testing.T, e *integration.Env, summary string) bool 
 		t.Fatal(err)
 	}
 	for _, item := range page.Queue {
-		if item.Source != crmcontracts.WorklistItemSourceApproval || item.Title == nil || *item.Title != summary {
+		if item.Source != briefapi.WorklistItemSourceApproval || item.Title == nil || *item.Title != summary {
 			continue
 		}
 		for _, why := range item.Because {
-			if why.Kind == crmcontracts.WorklistReasonKindBlocksCustomerWork {
+			if why.Kind == briefapi.WorklistReasonKindBlocksCustomerWork {
 				return true
 			}
 		}

@@ -11,7 +11,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/companyscan"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -54,7 +54,7 @@ func TestAScanOpenedInGermanAndReadByTheWorkerIsCurrent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.State != crmcontracts.CompanyScanStateDone || (got.Stale != nil && *got.Stale) {
+	if got.State != companiesapi.CompanyScanStateDone || (got.Stale != nil && *got.Stale) {
 		t.Errorf("the German reader's scan is %q stale=%v, want a current read", got.State, got.Stale)
 	}
 }

@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -225,11 +225,11 @@ func (s *Store) Decide(
 			 WHERE id = $1 AND version = $6`,
 			id, string(answer), nullIfEmpty(reason), suggested, s.now(), version)
 	}, func(cur *Request) events.Payload {
-		return crmcontracts.PublicEventIntroRequestDecided{
+		return eventsapi.PublicEventIntroRequestDecided{
 			IntroRequestId:   openapi_types.UUID(id),
 			ContactId:        openapi_types.UUID(cur.ContactID),
 			IntroducerUserId: openapi_types.UUID(cur.IntroducerUser),
-			Decision:         crmcontracts.PublicEventIntroRequestDecidedDecision(answer),
+			Decision:         eventsapi.PublicEventIntroRequestDecidedDecision(answer),
 		}
 	})
 }
@@ -289,10 +289,10 @@ func (s *Store) Complete(ctx context.Context, id ids.UUID, activity *ids.UUID, v
 			 WHERE id = $1 AND version = $5`, column),
 			id, string(outcome), s.now(), activity, version)
 	}, func(cur *Request) events.Payload {
-		return crmcontracts.PublicEventIntroRequestCompleted{
+		return eventsapi.PublicEventIntroRequestCompleted{
 			IntroRequestId: openapi_types.UUID(id),
 			ContactId:      openapi_types.UUID(cur.ContactID),
-			Outcome:        crmcontracts.PublicEventIntroRequestCompletedOutcome(outcome),
+			Outcome:        eventsapi.PublicEventIntroRequestCompletedOutcome(outcome),
 		}
 	})
 }

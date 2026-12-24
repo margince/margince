@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -17,7 +17,7 @@ import (
 
 // CapturedLeadFoldPreview keeps capture effects visible before an existing lead absorbs them.
 type CapturedLeadFoldPreview struct {
-	Current crmcontracts.Lead
+	Current commonapi.Lead
 	Patch   UpdateLeadInput
 }
 

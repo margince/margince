@@ -22,7 +22,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,17 +42,17 @@ func patchMetadataAs(ctx context.Context, t *testing.T, h activities.Handlers, i
 	req := httptest.NewRequest(http.MethodPatch, "/attachments/x/metadata",
 		strings.NewReader(body)).WithContext(ctx)
 	req.Header.Set("Content-Type", "application/json")
-	h.UpdateAttachmentMetadata(rec, req, crmcontracts.Id(id))
+	h.UpdateAttachmentMetadata(rec, req, commonapi.Id(id))
 	return rec
 }
 
 // decodeAttachment reads the handler's body as the wire attachment.
-func decodeAttachment(t *testing.T, rec *httptest.ResponseRecorder) crmcontracts.Attachment {
+func decodeAttachment(t *testing.T, rec *httptest.ResponseRecorder) commonapi.Attachment {
 	t.Helper()
 	if rec.Code != http.StatusOK {
 		t.Fatalf("metadata status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.Attachment
+	var out commonapi.Attachment
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decode attachment: %v", err)
 	}
@@ -122,16 +123,16 @@ func TestCompanyDocumentsHandlerMapsItsFilters(t *testing.T) {
 	seedDocument(t, e, "company", company, "nda.pdf", "legal", false)
 	seedDocument(t, e, "company", company, "msa.pdf", "contract", true)
 
-	list := func(t *testing.T, params crmcontracts.ListCompanyDocumentsParams) crmcontracts.AttachmentListResponse {
+	list := func(t *testing.T, params attachmentsapi.ListCompanyDocumentsParams) attachmentsapi.AttachmentListResponse {
 		t.Helper()
 		ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, AccountRepPerms)
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/companies/x/documents", nil).WithContext(ctx)
-		h.ListCompanyDocuments(rec, req, crmcontracts.Id(company), params)
+		h.ListCompanyDocuments(rec, req, commonapi.Id(company), params)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("documents status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 		}
-		var out crmcontracts.AttachmentListResponse
+		var out attachmentsapi.AttachmentListResponse
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decode documents: %v", err)
 		}
@@ -139,20 +140,20 @@ func TestCompanyDocumentsHandlerMapsItsFilters(t *testing.T) {
 	}
 
 	// No filter means no filter: both documents.
-	if all := list(t, crmcontracts.ListCompanyDocumentsParams{}); len(all.Data) != 2 {
+	if all := list(t, attachmentsapi.ListCompanyDocumentsParams{}); len(all.Data) != 2 {
 		t.Fatalf("unfiltered list returned %d documents, want 2", len(all.Data))
 	}
 
 	// The category param reaches the query rather than being dropped.
-	legal := crmcontracts.ListCompanyDocumentsParamsCategory("legal")
-	only := list(t, crmcontracts.ListCompanyDocumentsParams{Category: &legal})
+	legal := attachmentsapi.ListCompanyDocumentsParamsCategory("legal")
+	only := list(t, attachmentsapi.ListCompanyDocumentsParams{Category: &legal})
 	if len(only.Data) != 1 || only.Data[0].Filename != "nda.pdf" {
 		t.Fatalf("category=legal returned %d documents, want only nda.pdf", len(only.Data))
 	}
 
 	// pinned_only likewise.
 	pinned := true
-	got := list(t, crmcontracts.ListCompanyDocumentsParams{PinnedOnly: &pinned})
+	got := list(t, attachmentsapi.ListCompanyDocumentsParams{PinnedOnly: &pinned})
 	if len(got.Data) != 1 || got.Data[0].Filename != "msa.pdf" {
 		t.Fatalf("pinned_only returned %d documents, want only msa.pdf", len(got.Data))
 	}
@@ -214,7 +215,7 @@ func TestAMessageFileTakesOnlyACategoryChange(t *testing.T) {
 	file := captureMailFile(t, e, ids.UUID(mail.Id), "Proposal.pdf", "application/pdf", []byte("%PDF-1.4 x"))
 
 	out := decodeAttachment(t, patchMetadataAs(ctx, t, h, file, `{"category":"offer"}`))
-	if out.Category == nil || *out.Category != crmcontracts.AttachmentCategoryOffer {
+	if out.Category == nil || *out.Category != commonapi.AttachmentCategoryOffer {
 		t.Fatalf("category = %v, want offer", out.Category)
 	}
 	for _, body := range []string{
@@ -224,7 +225,7 @@ func TestAMessageFileTakesOnlyACategoryChange(t *testing.T) {
 			t.Errorf("PATCH %s answered %d, want 422: %s", body, rec.Code, rec.Body.String())
 		}
 	}
-	if got := decodeAttachment(t, patchMetadataAs(ctx, t, h, file, `{}`)); got.Category == nil || *got.Category != crmcontracts.AttachmentCategoryOffer {
+	if got := decodeAttachment(t, patchMetadataAs(ctx, t, h, file, `{}`)); got.Category == nil || *got.Category != commonapi.AttachmentCategoryOffer {
 		t.Fatalf("a refused patch moved the category to %v", got.Category)
 	}
 }
@@ -250,7 +251,7 @@ func TestAFileUploadedToANoteKeepsEveryMetadataEdit(t *testing.T) {
 	if out.Title == nil || *out.Title != "Kick-off agenda" {
 		t.Errorf("title = %v, want the title just written", out.Title)
 	}
-	if out.DocState == nil || *out.DocState != crmcontracts.AttachmentDocStateFinal {
+	if out.DocState == nil || *out.DocState != commonapi.AttachmentDocStateFinal {
 		t.Errorf("doc_state = %v, want final", out.DocState)
 	}
 	if out.Pinned == nil || !*out.Pinned {

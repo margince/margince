@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -53,9 +53,9 @@ func TestAClosingMailOfOursEndsTheFollowUpOnEverySurface(t *testing.T) {
 		contact := o.customerContact(t, fmt.Sprintf("Pat Buyer %d", i), address)
 		message := o.weWrite(t, owedMail{to: address, subject: fmt.Sprintf("Case %d", i), body: c.body, at: sent})
 
-		want := crmcontracts.EmailSummaryMoveNone
+		want := commonapi.EmailSummaryMoveNone
 		if c.waiting {
-			want = crmcontracts.EmailSummaryMoveWaitingForThem
+			want = commonapi.EmailSummaryMoveWaitingForThem
 		}
 		if got := o.followedUp(t, message); got != c.waiting {
 			t.Errorf("%s: on the follow-up lane %v, want %v", c.name, got, c.waiting)
@@ -93,7 +93,7 @@ func TestAMailWithNoStoredClosingAnswerKeepsWaiting(t *testing.T) {
 	message := o.weWrite(t, owedMail{to: "pat@customer.example", subject: "Old", body: "Thanks, all done!", at: o.now.Add(-3 * 24 * time.Hour)})
 	o.e.WsExec(t, `UPDATE activity SET closes_thread = NULL WHERE id = $1`, message)
 
-	if !o.followedUp(t, message) || o.move(t, message) != crmcontracts.EmailSummaryMoveWaitingForThem {
+	if !o.followedUp(t, message) || o.move(t, message) != commonapi.EmailSummaryMoveWaitingForThem {
 		t.Fatal("a mail with no stored answer stopped waiting")
 	}
 }

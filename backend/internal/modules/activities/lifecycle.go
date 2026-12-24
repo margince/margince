@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -38,16 +39,16 @@ const evidenceReasonKey = "reason"
 // row-scope and row-write arms below apply to every caller.
 func updateActivityInTx(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, in UpdateActivityInput,
-) (crmcontracts.Activity, error) {
+) (commonapi.Activity, error) {
 	in.spellClearedBody()
 	in.spellClearedMeetingNotes()
 	current, held, attendees, err := in.admitWithAttendees(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if !held && in.FollowUpTask != nil {
 		if err := admitOutcomeFollowUp(ctx, current, in); err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	// A held row still reaches the UPDATE, whose trigger owes the 423.
@@ -59,15 +60,15 @@ func updateActivityInTx(
 	if textWrite {
 		originalSystemText, err = readSystemTextForMutation(ctx, tx, id)
 		if err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	readyBefore, err := meetingReadyForRecapTx(ctx, tx, current)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := applyPatchAndAttendees(ctx, tx, id, in, current, attendees); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// Read back BEFORE auditing: done_at is stamped by the statement above
 	// and a transcript body is renormalized on the way in, so the row is the
@@ -77,7 +78,7 @@ func updateActivityInTx(
 		err = withCustomValuesOf(ctx, tx, in.customColumns, &out)
 	}
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// A transition is a CHANGE. A PATCH resending the status a meeting
 	// already holds is somebody saving a form, and recording it would make
@@ -88,33 +89,33 @@ func updateActivityInTx(
 		Status:     in.transitionStatus(current, out),
 		Scheduled:  scheduledAs(out.OccurredAt, string(out.OccurredPrecision)),
 	}); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	before, after := storekit.ChangedColumns(customFieldImage(activityColumnImage(current), current, in.customColumns),
 		customFieldImage(activityColumnImage(out), out, in.customColumns))
 	if textWrite {
 		if err := auditSystemTextChange(ctx, tx, id, originalSystemText, before, after); err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	precisionBesideTime(before, after, current, out)
 	attendees.audit(before, after)
 	auditID, err := storekit.AuditWithTrail(ctx, tx, in.Trail, "activity", id.UUID, before, after)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	updated := crmcontracts.PublicEventActivityUpdated{ChangedFields: activityUpdatedChangedFields(in, current)}
+	updated := eventsapi.PublicEventActivityUpdated{ChangedFields: activityUpdatedChangedFields(in, current)}
 	updated.ChangedFields.ParticipantsChanged = attendees.changedMarker()
 	readyAfter, err := meetingReadyForRecapTx(ctx, tx, out)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if !readyBefore && readyAfter {
 		updated.ChangedFields.MeetingRecapBecameReady = new(true)
 	}
 	updated.Imported, updated.ImportRunId = storekit.ImportMark(ctx)
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, updated); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return out, in.afterAssigneeChange(ctx, tx, current, out)
 }
@@ -135,61 +136,61 @@ func (in UpdateActivityInput) clears(field string) bool { return slices.Contains
 // the request carried rather than the canonical form.
 func admitActivityPatch(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, in *UpdateActivityInput,
-) (crmcontracts.Activity, bool, error) {
+) (commonapi.Activity, bool, error) {
 	// The row lock makes the version compare and the coalesce update
 	// below one race-free unit: without it two concurrent edits both
 	// pass the compare and the loser silently overwrites the winner.
 	held, err := lockActivityForWrite(ctx, tx, id.UUID)
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	// Reading the row is not the licence to change it: customer identity
 	// is workspace-readable, so the write arm is what keeps a colleague's
 	// correspondence theirs.
 	if err := in.admitWriter(ctx, tx, id, held); err != nil {
-		return crmcontracts.Activity{}, held, err
+		return commonapi.Activity{}, held, err
 	}
 	// A held row must reach the UPDATE afterwards so its own CHECK trigger —
 	// not this read — is what refuses the write.
 	current, err := readActivityForWrite(ctx, tx, id, held, orWallClock(in.recordedAt))
 	if err != nil {
-		return crmcontracts.Activity{}, held, err
+		return commonapi.Activity{}, held, err
 	}
 	// held skips this: activity_refuse_restricted_mutation refuses every write
 	// to a held row regardless of version, so it owes 423, not a 409 inviting a
 	// retry the row can never accept.
 	if !held && in.IfVersion != nil && current.Version != nil && int64(*current.Version) != *in.IfVersion &&
 		!in.asksOnlyForTheDoneItHolds(current) {
-		return crmcontracts.Activity{}, held, apperrors.ErrVersionSkew
+		return commonapi.Activity{}, held, apperrors.ErrVersionSkew
 	}
 	if err := in.admitBusinessReplyPatch(ctx, tx, current, held); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if err := in.admitPickedTimes(string(current.Kind)); err != nil {
-		return crmcontracts.Activity{}, held, err
+		return commonapi.Activity{}, held, err
 	}
 	if err := renormalizeTranscriptPatch(current, in); err != nil {
-		return crmcontracts.Activity{}, held, err
+		return commonapi.Activity{}, held, err
 	}
 	maskMailPatch(current, in)
 	if !held {
 		if err := admitPatchPrecision(ctx, tx, current, in); err != nil {
-			return crmcontracts.Activity{}, held, err
+			return commonapi.Activity{}, held, err
 		}
 	}
-	if !held && in.Subject != nil && current.Kind == crmcontracts.ActivityKindTask {
+	if !held && in.Subject != nil && current.Kind == commonapi.ActivityKindTask {
 		subject, err := taskSubject(*in.Subject)
 		if err != nil {
-			return crmcontracts.Activity{}, held, err
+			return commonapi.Activity{}, held, err
 		}
 		in.Subject = &subject
 	}
 	if !held && (in.Subject != nil || in.Body != nil || in.MeetingNotes != nil) {
 		if err := in.alignMeetingNotes(current); err != nil {
-			return crmcontracts.Activity{}, held, err
+			return commonapi.Activity{}, held, err
 		}
 		if err := CheckEntryHasContent(string(current.Kind), firstSet(in.Subject, current.Subject), firstSet(in.Body, current.Body), in.patchedCallOutcome(current)); err != nil {
-			return crmcontracts.Activity{}, held, err
+			return commonapi.Activity{}, held, err
 		}
 	}
 	// The kind the ROW carries, not one the patch names — a patch cannot
@@ -202,27 +203,27 @@ func admitActivityPatch(
 	// row under retention hold owes 423 whatever else is wrong with the
 	// request, and answering 422 first would invite the caller to fix the
 	// field and try again against a row that will refuse them either way.
-	if !held && (in.MeetingStatus != nil || in.clears(auditFieldMeetingStatus)) && current.Kind != crmcontracts.ActivityKindMeeting {
-		return crmcontracts.Activity{}, held, &MeetingStatusKindError{Kind: string(current.Kind)}
+	if !held && (in.MeetingStatus != nil || in.clears(auditFieldMeetingStatus)) && current.Kind != commonapi.ActivityKindMeeting {
+		return commonapi.Activity{}, held, &MeetingStatusKindError{Kind: string(current.Kind)}
 	}
 	if !held {
 		if err := checkCallOutcomeKind(string(current.Kind), in.CallOutcome); err != nil {
-			return crmcontracts.Activity{}, held, err
+			return commonapi.Activity{}, held, err
 		}
 	}
 	if !held && !in.calendarSettlement && changesInvitation(*in) {
 		if err := admitInvitationOutcomePatch(ctx, tx, current, *in); err != nil {
-			return crmcontracts.Activity{}, held, err
+			return commonapi.Activity{}, held, err
 		}
 	}
 	if !held {
 		if err := refuseOutcomeBeforeStart(ctx, tx, current, *in); err != nil {
-			return crmcontracts.Activity{}, held, err
+			return commonapi.Activity{}, held, err
 		}
 	}
 	if !held {
 		if err := admitPatchedFields(ctx, tx, current, in); err != nil {
-			return crmcontracts.Activity{}, held, err
+			return commonapi.Activity{}, held, err
 		}
 	}
 	// Only a CHANGE of assignee is a routing decision. Re-sending the current
@@ -231,7 +232,7 @@ func admitActivityPatch(
 	unchanged := in.AssigneeID != nil && current.AssigneeId != nil && ids.UUID(*current.AssigneeId) == in.AssigneeID.UUID
 	if !unchanged {
 		if err := ensureAssigneeCanHoldWork(ctx, tx, in.AssigneeID); err != nil {
-			return crmcontracts.Activity{}, held, err
+			return commonapi.Activity{}, held, err
 		}
 	}
 	if !held {
@@ -289,11 +290,11 @@ func (s *Store) RefuseArchiveActivity(ctx context.Context, id ids.ActivityID) er
 // row answers ErrNotFound, which hides whether it exists.
 func (s *Store) ArchiveActivity(
 	ctx context.Context, id ids.ActivityID, ifVersion *int64, opts ...ArchiveOption,
-) (crmcontracts.Activity, error) {
+) (commonapi.Activity, error) {
 	if err := auth.RequireArchiveGrant(ctx, auth.ActivityArchive); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var out crmcontracts.Activity
+	var out commonapi.Activity
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = archiveActivityInTx(ctx, tx, id, ifVersion, collectArchiveOptions(opts), s.now())
@@ -317,33 +318,33 @@ func (s *Store) ArchiveActivityTx(ctx context.Context, tx pgx.Tx, id ids.Activit
 
 func archiveActivityInTx(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, ifVersion *int64, o archiveOptions, asOf time.Time,
-) (crmcontracts.Activity, error) {
+) (commonapi.Activity, error) {
 	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.IncludeArchived); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if done, err := activityArchivedAlready(ctx, tx, id.UUID); err != nil || done {
 		if err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 		return readActivityAt(ctx, tx, id, storekit.IncludeArchived, asOf)
 	}
 	held, err := lockActivityForWrite(ctx, tx, id.UUID)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := auth.EnsureActivityWritableIn(ctx, tx, id.UUID, !held); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if !o.unsentCopy {
 		if err := auth.EnsureArchivable(ctx, tx, auth.ActivityArchive, id.UUID); err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	if err := refuseIfTouched(ctx, tx, id, o); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := refuseActiveInvitationPatch(ctx, tx, id.UUID); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	p := storekit.NewPatch()
 	p.Set("archived_at", nil, asOf.UTC())
@@ -361,7 +362,7 @@ func archiveActivityInTx(
 		pin = nil
 	}
 	if err := p.ApplyGuardedIn(ctx, tx, "activity", id.UUID, pin, activityArchivedFilter(held)); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	var evidence map[string]any
 	if o.reason != "" {
@@ -369,17 +370,17 @@ func archiveActivityInTx(
 	}
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "archive", "activity", id.UUID, p.Before(), p.After(), evidence)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	archived := crmcontracts.PublicEventActivityArchived{}
+	archived := eventsapi.PublicEventActivityArchived{}
 	archived.Imported, archived.ImportRunId = storekit.ImportMark(ctx)
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, archived); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return readActivityAt(ctx, tx, id, storekit.IncludeArchived, asOf)
 }
 
-func applyActivityPatch(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in UpdateActivityInput, current crmcontracts.Activity) error {
+func applyActivityPatch(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in UpdateActivityInput, current commonapi.Activity) error {
 	// Every placeholder is derived from the argument slice rather than
 	// typed. Nothing checks that a hand-written $N still names the value a
 	// caller appends, and this statement's list has grown twice.
@@ -446,7 +447,7 @@ func applyActivityPatch(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in Up
 
 // admitPatchedFields checks what a patch of an unheld activity sets: its task
 // source, its task fields and type, its time and its duration.
-func admitPatchedFields(ctx context.Context, tx pgx.Tx, current crmcontracts.Activity, in *UpdateActivityInput) error {
+func admitPatchedFields(ctx context.Context, tx pgx.Tx, current commonapi.Activity, in *UpdateActivityInput) error {
 	if err := preparePatchedTaskSource(ctx, tx, current, *in); err != nil {
 		return err
 	}
@@ -468,7 +469,7 @@ func admitPatchedFields(ctx context.Context, tx pgx.Tx, current crmcontracts.Act
 	return validateActivityDuration(in.DurationSeconds)
 }
 
-func checkActivityPatchValues(current crmcontracts.Activity, in UpdateActivityInput) error {
+func checkActivityPatchValues(current commonapi.Activity, in UpdateActivityInput) error {
 	if err := checkCanceledBy(in); err != nil {
 		return err
 	}

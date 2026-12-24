@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -24,7 +24,7 @@ import (
 
 type leadOrderFunc func(context.Context, pgx.Tx, ids.UUID, time.Time) ([]ids.UUID, error)
 
-type leadReviewFunc func(context.Context, pgx.Tx, []crmcontracts.Lead) error
+type leadReviewFunc func(context.Context, pgx.Tx, []commonapi.Lead) error
 
 // WithLeadReview adds personal advice to visible leads within the read transaction.
 func (s *Store) WithLeadReview(read leadReviewFunc, order leadOrderFunc) *Store {
@@ -44,7 +44,7 @@ func (h Handlers) WithLeadReview(read leadReviewFunc, order leadOrderFunc) Handl
 	return h
 }
 
-func (s *Store) reviewPage(ctx context.Context, tx pgx.Tx, rows []crmcontracts.Lead) error {
+func (s *Store) reviewPage(ctx context.Context, tx pgx.Tx, rows []commonapi.Lead) error {
 	withholdLeadScoreFields(ctx, rows)
 	if s.leadReview == nil || len(rows) == 0 || !auth.ReadGranted(ctx, "activity") {
 		return nil
@@ -125,7 +125,7 @@ type leadAssessment struct {
 	inboundIDs                                 []ids.UUID
 	upcoming                                   *ids.UUID
 	sharedEmail                                *time.Time
-	sharedPrecision, inboundPrecision          *crmcontracts.OccurredPrecision
+	sharedPrecision, inboundPrecision          *commonapi.OccurredPrecision
 	met                                        *time.Time
 }
 
@@ -187,29 +187,29 @@ func inquiryOrder(ctx context.Context, arg func(any) int) (string, error) {
 	return "COALESCE((SELECT max(a.occurred_at)" + assessmentActivities + " AND (" + leadTouchMark(begun, "NULL") + ")='inbound'),lead.created_at)", nil
 }
 
-func (v leadAssessment) status(created, now time.Time) crmcontracts.LeadAssessmentStatus {
+func (v leadAssessment) status(created, now time.Time) commonapi.LeadAssessmentStatus {
 	if v.clean == nil {
 		return ""
 	}
 	if *v.clean && v.capture == nil {
 		if v.imported && created.Before(now.Add(-dormantAge)) {
-			return crmcontracts.LeadAssessmentStatusDormant
+			return commonapi.LeadAssessmentStatusDormant
 		}
-		return crmcontracts.LeadAssessmentStatusProspect
+		return commonapi.LeadAssessmentStatusProspect
 	}
 	// An out-of-office notice or failed delivery cannot answer a buyer.
 	if v.inbound != nil && (v.outbound == nil || !v.inbound.Before(*v.outbound)) {
-		return crmcontracts.LeadAssessmentStatusReview
+		return commonapi.LeadAssessmentStatusReview
 	}
 	var latest *time.Time
-	status := crmcontracts.LeadAssessmentStatusReview
+	status := commonapi.LeadAssessmentStatusReview
 	for _, event := range []struct {
 		at     *time.Time
-		status crmcontracts.LeadAssessmentStatus
+		status commonapi.LeadAssessmentStatus
 	}{
-		{v.outbound, crmcontracts.LeadAssessmentStatusWaiting},
-		{v.automatic, crmcontracts.LeadAssessmentStatusAutomaticReply},
-		{v.failed, crmcontracts.LeadAssessmentStatusDeliveryFailed},
+		{v.outbound, commonapi.LeadAssessmentStatusWaiting},
+		{v.automatic, commonapi.LeadAssessmentStatusAutomaticReply},
+		{v.failed, commonapi.LeadAssessmentStatusDeliveryFailed},
 	} {
 		if event.at != nil && (latest == nil || event.at.After(*latest)) {
 			latest, status = event.at, event.status
@@ -250,11 +250,11 @@ func LeadEvidenceChangedTx(ctx context.Context, tx pgx.Tx, keys []ids.UUID, sinc
 }
 
 // LeadNotice keeps a mechanical delivery result separate from buyer intent.
-func LeadNotice(status crmcontracts.LeadAssessmentStatus) bool {
-	return status == crmcontracts.LeadAssessmentStatusAutomaticReply || status == crmcontracts.LeadAssessmentStatusDeliveryFailed
+func LeadNotice(status commonapi.LeadAssessmentStatus) bool {
+	return status == commonapi.LeadAssessmentStatusAutomaticReply || status == commonapi.LeadAssessmentStatusDeliveryFailed
 }
 
-func withholdLeadScoreFields(ctx context.Context, rows []crmcontracts.Lead) {
+func withholdLeadScoreFields(ctx context.Context, rows []commonapi.Lead) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || len(actor.Permissions.FieldMasks) == 0 {
 		return

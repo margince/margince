@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -18,16 +18,16 @@ import (
 // SMTP settings, and with them the send scope.
 func TestASharedIMAPMailboxRefusesSendSettings(t *testing.T) {
 	probed := 0
-	h := Handlers{ProbeIMAP: func(context.Context, http.ResponseWriter, *http.Request, *crmcontracts.ImapCredentials) (connector.Auth, bool) {
+	h := Handlers{ProbeIMAP: func(context.Context, http.ResponseWriter, *http.Request, *connectorsapi.ImapCredentials) (connector.Auth, bool) {
 		probed++
 		return connector.Auth("{}"), true
 	}}
 	secret := "app"
-	req := crmcontracts.ConnectSharedMailboxRequest{
-		Provider: crmcontracts.ConnectSharedMailboxRequestProviderImap,
-		Imap: &crmcontracts.ImapCredentials{
+	req := connectorsapi.ConnectSharedMailboxRequest{
+		Provider: connectorsapi.ConnectSharedMailboxRequestProviderImap,
+		Imap: &connectorsapi.ImapCredentials{
 			Host: "imap.example.test", Username: "sales@example.test", Secret: &secret,
-			Smtp: &crmcontracts.ImapSmtpSettings{},
+			Smtp: &connectorsapi.ImapSmtpSettings{},
 		},
 	}
 	w := httptest.NewRecorder()

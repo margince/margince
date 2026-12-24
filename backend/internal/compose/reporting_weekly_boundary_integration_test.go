@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,13 +24,13 @@ func TestReportingPipelineCaptureCannotBecomeAWholeTeamOpeningOrShare(t *testing
 	t.Parallel()
 	f := reportingBusiness(t)
 	f.at = time.Date(2026, 9, 7, 12, 0, 0, 0, time.UTC)
-	scope := crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team1)}
+	scope := commonapi.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team1)}
 	worker := &forecastSnapshotSweepWorker{pool: f.env.Pool, now: func() time.Time { return f.at }, log: slog.New(slog.DiscardHandler)}
-	if err := worker.freezeContext(f.writer, crmcontracts.ReportingCaptureContext{Scope: scope}); err != nil {
+	if err := worker.freezeContext(f.writer, commonapi.ReportingCaptureContext{Scope: scope}); err != nil {
 		t.Fatal(err)
 	}
 	f.at = f.at.Add(time.Hour)
-	if err := worker.freezeContext(f.writer, crmcontracts.ReportingCaptureContext{Scope: scope, PipelineId: ptrUUID(f.env.pipeline)}); err != nil {
+	if err := worker.freezeContext(f.writer, commonapi.ReportingCaptureContext{Scope: scope, PipelineId: ptrUUID(f.env.pipeline)}); err != nil {
 		t.Fatal(err)
 	}
 	err := InstallationDB(f.env.Pool).Tx(f.human, func(tx pgx.Tx) error {

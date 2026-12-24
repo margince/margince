@@ -8,7 +8,8 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -18,9 +19,9 @@ func TestReportingMeetingFieldRestrictionsReachFrozenChartsAndEvidence(t *testin
 	f := reportingBusiness(t)
 	selection := f.selection()
 	selection.PipelineId = nil
-	selection.Metrics = []crmcontracts.ReportingMetricID{"meetings_held"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"sdr_outcomes"}
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Meeting review", Audience: "private", Selection: selection})
+	selection.Metrics = []commonapi.ReportingMetricID{"meetings_held"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"sdr_outcomes"}
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Meeting review", Audience: "private", Selection: selection})
 	if err != nil {
 		t.Fatal(err)
 	}

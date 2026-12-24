@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -24,26 +25,26 @@ var errBookingInviteeRequired = &SchedulingArgumentError{
 // bookingInvitation maps a booking onto the invitation engine's request. The
 // invitee is the first contact link, else the first lead link, else a contact
 // an attendee address resolves to.
-func (s *Store) bookingInvitation(ctx context.Context, in BookMeetingInput) (crmcontracts.MeetingInvitationRequest, invitationIntent, error) {
+func (s *Store) bookingInvitation(ctx context.Context, in BookMeetingInput) (activitiesapi.MeetingInvitationRequest, invitationIntent, error) {
 	subject := in.Subject
 	if subject == "" {
 		subject = s.DefaultMeetingSubject(ctx)
 	}
 	addresses, err := normalizedAttendees(in.AttendeeEmails)
 	if err != nil {
-		return crmcontracts.MeetingInvitationRequest{}, invitationIntent{}, err
+		return activitiesapi.MeetingInvitationRequest{}, invitationIntent{}, err
 	}
-	req := crmcontracts.MeetingInvitationRequest{Start: in.Start, End: in.End, Subject: subject, Description: subject}
-	links := make([]crmcontracts.MeetingRecordLink, 0, len(in.Links))
+	req := activitiesapi.MeetingInvitationRequest{Start: in.Start, End: in.End, Subject: subject, Description: subject}
+	links := make([]activitiesapi.MeetingRecordLink, 0, len(in.Links))
 	for _, link := range in.Links {
-		links = append(links, crmcontracts.MeetingRecordLink{EntityType: crmcontracts.MeetingRecordLinkEntityType(link.EntityType), EntityId: openapi_types.UUID(link.EntityID)})
+		links = append(links, activitiesapi.MeetingRecordLink{EntityType: activitiesapi.MeetingRecordLinkEntityType(link.EntityType), EntityId: openapi_types.UUID(link.EntityID)})
 	}
 	req.Links = &links
 	inviteeID, primary, lead, err := s.bookingInvitee(ctx, in, addresses)
 	if err != nil {
 		return req, invitationIntent{}, err
 	}
-	req.ContactId, req.AttendeeEmail = crmcontracts.Id(inviteeID), openapi_types.Email(primary)
+	req.ContactId, req.AttendeeEmail = commonapi.Id(inviteeID), openapi_types.Email(primary)
 	further := make([]openapi_types.Email, 0, len(addresses))
 	for _, address := range addresses {
 		if address != primary {

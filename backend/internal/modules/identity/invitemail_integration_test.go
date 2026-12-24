@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/mailer"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -48,7 +49,7 @@ func TestInviteAnswersWhileTheRelayIsStillSending(t *testing.T) {
 	ctx := withIdentity(e.wsCtx(e.admin), e.admin)
 	body := `{"email":"slow@acme.test","display_name":"Slow Relay","role":"rep"}`
 	rec := httptest.NewRecorder()
-	h.InviteUser(rec, httptest.NewRequest(http.MethodPost, "/v1/users", strings.NewReader(body)).WithContext(ctx), crmcontracts.InviteUserParams{})
+	h.InviteUser(rec, httptest.NewRequest(http.MethodPost, "/v1/users", strings.NewReader(body)).WithContext(ctx), identityapi.InviteUserParams{})
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("invite status = %d, want 201: %s", rec.Code, rec.Body)
 	}
@@ -78,11 +79,11 @@ func TestAnAgentSendsNoNewLinkToAnInvitedAdministrator(t *testing.T) {
 		t.Helper()
 		rec := httptest.NewRecorder()
 		body := `{"email":"` + email + `","display_name":"Invited","role":"` + role + `"}`
-		h.InviteUser(rec, httptest.NewRequest(http.MethodPost, "/v1/users", strings.NewReader(body)).WithContext(ctx), crmcontracts.InviteUserParams{})
+		h.InviteUser(rec, httptest.NewRequest(http.MethodPost, "/v1/users", strings.NewReader(body)).WithContext(ctx), identityapi.InviteUserParams{})
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("inviting %s → %d: %s", email, rec.Code, rec.Body)
 		}
-		var member crmcontracts.User
+		var member identityapi.User
 		if err := json.Unmarshal(rec.Body.Bytes(), &member); err != nil {
 			t.Fatal(err)
 		}
@@ -123,9 +124,9 @@ func mailingHandlers(e *revocationEnv, relay mailer.Mailer) (Handlers, chan stru
 }
 
 // decodeInvited reads the invitation mail's handoff off a member answer.
-func decodeInvited(t *testing.T, rec *httptest.ResponseRecorder) crmcontracts.InviteEmailHandoff {
+func decodeInvited(t *testing.T, rec *httptest.ResponseRecorder) identityapi.InviteEmailHandoff {
 	t.Helper()
-	var out crmcontracts.User
+	var out identityapi.User
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
@@ -136,14 +137,14 @@ func decodeInvited(t *testing.T, rec *httptest.ResponseRecorder) crmcontracts.In
 }
 
 // rosterRow reads one member off the management roster, as the admin.
-func rosterRow(t *testing.T, e *revocationEnv, h Handlers, email string) crmcontracts.User {
+func rosterRow(t *testing.T, e *revocationEnv, h Handlers, email string) identityapi.User {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/users?include_inactive=true", nil).
 		WithContext(withIdentity(e.wsCtx(e.admin), e.admin))
 	inactive, limit := true, 200
-	h.ListUsers(rec, req, crmcontracts.ListUsersParams{IncludeInactive: &inactive, Limit: &limit})
-	var page crmcontracts.UserListResponse
+	h.ListUsers(rec, req, identityapi.ListUsersParams{IncludeInactive: &inactive, Limit: &limit})
+	var page identityapi.UserListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
@@ -153,12 +154,12 @@ func rosterRow(t *testing.T, e *revocationEnv, h Handlers, email string) crmcont
 		}
 	}
 	t.Fatalf("%s is not on the roster", email)
-	return crmcontracts.User{}
+	return identityapi.User{}
 }
 
-func offersResend(user crmcontracts.User) bool {
+func offersResend(user identityapi.User) bool {
 	return user.AllowedActions != nil &&
-		slices.Contains(*user.AllowedActions, crmcontracts.UserAllowedActions(actionResendInvite))
+		slices.Contains(*user.AllowedActions, identityapi.UserAllowedActions(actionResendInvite))
 }
 
 func TestARefusedInviteMailShowsOnTheRosterUntilAResendGoesOut(t *testing.T) {
@@ -171,7 +172,7 @@ func TestARefusedInviteMailShowsOnTheRosterUntilAResendGoesOut(t *testing.T) {
 	ctx := withIdentity(e.wsCtx(e.admin), e.admin)
 	rec := httptest.NewRecorder()
 	body := `{"email":"` + email + `","display_name":"New Member","role":"rep"}`
-	refusing.InviteUser(rec, httptest.NewRequest(http.MethodPost, "/v1/users", strings.NewReader(body)).WithContext(ctx), crmcontracts.InviteUserParams{})
+	refusing.InviteUser(rec, httptest.NewRequest(http.MethodPost, "/v1/users", strings.NewReader(body)).WithContext(ctx), identityapi.InviteUserParams{})
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("invite status = %d, want 201: %s", rec.Code, rec.Body)
 	}
@@ -190,7 +191,7 @@ func TestARefusedInviteMailShowsOnTheRosterUntilAResendGoesOut(t *testing.T) {
 	working, sent := mailingHandlers(e, mail)
 	rec = httptest.NewRecorder()
 	working.ResendUserInvite(rec, httptest.NewRequest(http.MethodPost, "/v1/users/"+row.Id.String()+"/resend-invite", nil).
-		WithContext(ctx), row.Id, crmcontracts.ResendUserInviteParams{})
+		WithContext(ctx), row.Id, identityapi.ResendUserInviteParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("resend status = %d, want 200: %s", rec.Code, rec.Body)
 	}
@@ -218,7 +219,7 @@ func TestARefusedInviteMailShowsOnTheRosterUntilAResendGoesOut(t *testing.T) {
 	}
 }
 
-func mailState(user crmcontracts.User, want string) bool {
+func mailState(user identityapi.User, want string) bool {
 	return user.InviteEmailState != nil && string(*user.InviteEmailState) == want
 }
 
@@ -226,7 +227,7 @@ func TestAResendIsRefusedWhereNoInvitationIsWaiting(t *testing.T) {
 	t.Parallel()
 	e := setupRevocationEnv(t, "invite-resend-refused")
 	ctx := withIdentity(e.wsCtx(e.admin), e.admin)
-	member := crmcontracts.Id(e.member.UserID.UUID)
+	member := commonapi.Id(e.member.UserID.UUID)
 	for name, tc := range map[string]struct {
 		h    Handlers
 		code string
@@ -241,7 +242,7 @@ func TestAResendIsRefusedWhereNoInvitationIsWaiting(t *testing.T) {
 		},
 	} {
 		rec := httptest.NewRecorder()
-		tc.h.ResendUserInvite(rec, httptest.NewRequest(http.MethodPost, "/v1/users/x/resend-invite", nil).WithContext(ctx), member, crmcontracts.ResendUserInviteParams{})
+		tc.h.ResendUserInvite(rec, httptest.NewRequest(http.MethodPost, "/v1/users/x/resend-invite", nil).WithContext(ctx), member, identityapi.ResendUserInviteParams{})
 		if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), tc.code) {
 			t.Errorf("%s: resend answered %d %s, want 409 %s", name, rec.Code, rec.Body, tc.code)
 		}
@@ -249,16 +250,16 @@ func TestAResendIsRefusedWhereNoInvitationIsWaiting(t *testing.T) {
 }
 
 // inviteThrough invites email through h, as the admin, and answers its id.
-func inviteThrough(t *testing.T, e *revocationEnv, h Handlers, email string) crmcontracts.Id {
+func inviteThrough(t *testing.T, e *revocationEnv, h Handlers, email string) commonapi.Id {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	body := `{"email":"` + email + `","display_name":"New Member","role":"rep"}`
 	h.InviteUser(rec, httptest.NewRequest(http.MethodPost, "/v1/users", strings.NewReader(body)).
-		WithContext(withIdentity(e.wsCtx(e.admin), e.admin)), crmcontracts.InviteUserParams{})
+		WithContext(withIdentity(e.wsCtx(e.admin), e.admin)), identityapi.InviteUserParams{})
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("invite status = %d, want 201: %s", rec.Code, rec.Body)
 	}
-	var user crmcontracts.User
+	var user identityapi.User
 	if err := json.Unmarshal(rec.Body.Bytes(), &user); err != nil {
 		t.Fatal(err)
 	}
@@ -286,7 +287,7 @@ func TestEveryInvitedMemberCanBeSentANewInvitation(t *testing.T) {
 
 	ctx := withIdentity(e.wsCtx(e.admin), e.admin)
 	for state, member := range map[string]struct {
-		id    crmcontracts.Id
+		id    commonapi.Id
 		email string
 	}{
 		"sent":         {sentID, "sent@acme.test"},
@@ -301,7 +302,7 @@ func TestEveryInvitedMemberCanBeSentANewInvitation(t *testing.T) {
 			}
 			rec := httptest.NewRecorder()
 			resend.ResendUserInvite(rec, httptest.NewRequest(http.MethodPost, "/v1/users/x/resend-invite", nil).
-				WithContext(ctx), member.id, crmcontracts.ResendUserInviteParams{})
+				WithContext(ctx), member.id, identityapi.ResendUserInviteParams{})
 			if rec.Code != http.StatusOK {
 				t.Fatalf("a resend of a %s invitation answered %d %s, want 200", state, rec.Code, rec.Body)
 			}

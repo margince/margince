@@ -10,7 +10,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -57,11 +57,11 @@ func TestTheCertificationFixtureHoldsTheMoveTheCodeWrites(t *testing.T) {
 func corpusFacts(t *testing.T, doc corpusDeal) facts {
 	t.Helper()
 	f := facts{
-		deal: crmcontracts.Deal{Name: "fixture", Status: crmcontracts.DealStatus(doc.Fixture.Deal.Status)},
+		deal: commonapi.Deal{Name: "fixture", Status: commonapi.DealStatus(doc.Fixture.Deal.Status)},
 		now:  testNow, loc: time.UTC,
 	}
 	for _, event := range doc.Fixture.Timeline {
-		if event.Kind != string(crmcontracts.ActivityKindMeeting) || event.When != "scheduled" {
+		if event.Kind != string(commonapi.ActivityKindMeeting) || event.When != "scheduled" {
 			continue
 		}
 		day, err := time.Parse(time.DateOnly, event.At)

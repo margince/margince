@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
 	"github.com/margince/margince/backend/internal/shared/kernel/currencylock"
@@ -37,7 +37,7 @@ func TestTheLockFactsTravelExactlyWithTheirProse(t *testing.T) {
 		t.Errorf("reason = %v, want the prose of the facts sent beside it: %q", locked.BaseCurrencyLockedReason, lock.Prose())
 	}
 	got := locked.BaseCurrencyLock
-	if got == nil || got.Reason != crmcontracts.BaseCurrencyLockReasonRateSheet || got.Count != 3 ||
+	if got == nil || got.Reason != identityapi.BaseCurrencyLockReasonRateSheet || got.Count != 3 ||
 		got.BaseCurrency == nil || *got.BaseCurrency != "EUR" {
 		t.Errorf("lock = %+v, want rate_sheet, 3, EUR", got)
 	}

@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -189,7 +189,7 @@ func capturedByKindClause(kind *string, arg func(any) int) (string, bool, error)
 	if kind == nil {
 		return "", false, nil
 	}
-	if !crmcontracts.CapturedByKind(*kind).Valid() {
+	if !commonapi.CapturedByKind(*kind).Valid() {
 		return "", false, httperr.Validation("captured_by_kind", "invalid",
 			vocabularyOf(capturedByKinds))
 	}
@@ -202,10 +202,10 @@ func capturedByKindClause(kind *string, arg func(any) int) (string, bool, error)
 // the caller was reaching for. Spelled from the contract's constants so the two
 // answer out of the same place.
 var capturedByKinds = map[string]bool{
-	string(crmcontracts.CapturedByKindHuman):     true,
-	string(crmcontracts.CapturedByKindAgent):     true,
-	string(crmcontracts.CapturedByKindConnector): true,
-	string(crmcontracts.CapturedByKindSystem):    true,
+	string(commonapi.CapturedByKindHuman):     true,
+	string(commonapi.CapturedByKindAgent):     true,
+	string(commonapi.CapturedByKindConnector): true,
+	string(commonapi.CapturedByKindSystem):    true,
 }
 
 // agentPrefix matches the captured_by grammar's AI namespace. Shared by every

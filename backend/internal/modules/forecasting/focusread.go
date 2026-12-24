@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -116,8 +117,8 @@ func latestTeamFreezes(ctx context.Context, tx pgx.Tx, period Period, team *ids.
 }
 
 // GetForecastFocus answers the focus lists of the current quarter.
-func (h Handlers) GetForecastFocus(w http.ResponseWriter, r *http.Request, params crmcontracts.GetForecastFocusParams) {
-	var out crmcontracts.ForecastFocus
+func (h Handlers) GetForecastFocus(w http.ResponseWriter, r *http.Request, params reportsapi.GetForecastFocusParams) {
+	var out reportsapi.ForecastFocus
 	err := h.store.InTx(r.Context(), func(ctx context.Context, tx pgx.Tx) error {
 		period, _, err := h.period(ctx, tx, PeriodQuarter, h.now())
 		if err != nil {
@@ -205,7 +206,7 @@ func (h Handlers) readableGoals(ctx context.Context, tx pgx.Tx, focus FocusRead)
 	}
 	for i, list := range focus.Teams {
 		id := openapi_types.UUID(list.Team)
-		readable, err := h.goalReadable(ctx, tx, crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKind(ScopeTeam), Id: &id})
+		readable, err := h.goalReadable(ctx, tx, commonapi.ReportingScope{Kind: commonapi.ReportingScopeKind(ScopeTeam), Id: &id})
 		if err != nil {
 			return FocusRead{}, err
 		}
@@ -218,18 +219,18 @@ func (h Handlers) readableGoals(ctx context.Context, tx pgx.Tx, focus FocusRead)
 
 // focusToWire renders the lists as of asOf. Days to close are counted again on
 // the reader's day, since the freeze that ranked them may be a day old.
-func focusToWire(period Period, focus FocusRead, asOf time.Time) (crmcontracts.ForecastFocus, error) {
-	out := crmcontracts.ForecastFocus{
+func focusToWire(period Period, focus FocusRead, asOf time.Time) (reportsapi.ForecastFocus, error) {
+	out := reportsapi.ForecastFocus{
 		PeriodStart: openapi_types.Date{Time: period.StartDate},
 		PeriodEnd:   openapi_types.Date{Time: period.EndDate},
-		Teams:       make([]crmcontracts.ForecastFocusTeam, 0, len(focus.Teams)),
+		Teams:       make([]reportsapi.ForecastFocusTeam, 0, len(focus.Teams)),
 		Withheld:    focus.Withheld,
 	}
 	for _, list := range focus.Teams {
-		team := crmcontracts.ForecastFocusTeam{
+		team := reportsapi.ForecastFocusTeam{
 			TeamId: openapi_types.UUID(list.Team), SnapshotId: openapi_types.UUID(list.SnapshotID),
 			TakenAt: list.TakenAt, BaseCurrency: list.BaseCurrency,
-			Status: focusStatus(list.OnTarget), Deals: make([]crmcontracts.ForecastFocusDeal, 0, len(list.Deals)),
+			Status: focusStatus(list.OnTarget), Deals: make([]reportsapi.ForecastFocusDeal, 0, len(list.Deals)),
 			MaskedCount: list.Masked,
 		}
 		for _, deal := range list.Deals {
@@ -244,30 +245,30 @@ func focusToWire(period Period, focus FocusRead, asOf time.Time) (crmcontracts.F
 	return out, nil
 }
 
-func focusStatus(onTarget *bool) crmcontracts.ForecastFocusTeamStatus {
+func focusStatus(onTarget *bool) reportsapi.ForecastFocusTeamStatus {
 	switch {
 	case onTarget == nil:
-		return crmcontracts.ForecastFocusTeamStatusNoGoal
+		return reportsapi.ForecastFocusTeamStatusNoGoal
 	case *onTarget:
-		return crmcontracts.ForecastFocusTeamStatusOnTarget
+		return reportsapi.ForecastFocusTeamStatusOnTarget
 	default:
-		return crmcontracts.ForecastFocusTeamStatusBehind
+		return reportsapi.ForecastFocusTeamStatusBehind
 	}
 }
 
 // focusDealToWire renders one ranked row. The lens nulls a masked deal's base
 // amount, and the weighted amount goes with it.
-func focusDealToWire(c Contribution, asOf time.Time) (crmcontracts.ForecastFocusDeal, error) {
+func focusDealToWire(c Contribution, asOf time.Time) (reportsapi.ForecastFocusDeal, error) {
 	dealID, err := ids.Parse(c.DealID)
 	if err != nil {
-		return crmcontracts.ForecastFocusDeal{}, fmt.Errorf("forecasting: a focus row names a deal id it cannot parse: %w", err)
+		return reportsapi.ForecastFocusDeal{}, fmt.Errorf("forecasting: a focus row names a deal id it cannot parse: %w", err)
 	}
 	if c.Focus == nil {
-		return crmcontracts.ForecastFocusDeal{}, errors.New("forecasting: a focus row was read without its rank")
+		return reportsapi.ForecastFocusDeal{}, errors.New("forecasting: a focus row was read without its rank")
 	}
-	out := crmcontracts.ForecastFocusDeal{
+	out := reportsapi.ForecastFocusDeal{
 		Rank: c.Focus.Rank, DealId: openapi_types.UUID(dealID), DealName: c.Name, OwnerId: optionalWireID(c.Owner),
-		Reason: crmcontracts.ForecastFocusReason{
+		Reason: reportsapi.ForecastFocusReason{
 			ClosesInDays: closesInDays(asOf, c.EffectiveClose), CloseProvisional: c.Focus.Reason.CloseProvisional,
 			Signals: wireSignals(undatedSignals(c.Focus.Reason.Signals)),
 		},
@@ -287,7 +288,7 @@ func focusDealToWire(c Contribution, asOf time.Time) (crmcontracts.ForecastFocus
 func undatedSignals(in []Signal) []Signal {
 	out := make([]Signal, len(in))
 	for i, signal := range in {
-		if crmcontracts.ForecastRiskSignalCode(signal.Code) == crmcontracts.ForecastRiskSignalCodeNoNextStep {
+		if reportsapi.ForecastRiskSignalCode(signal.Code) == reportsapi.ForecastRiskSignalCodeNoNextStep {
 			signal.ClosesInDays = nil
 		}
 		out[i] = signal

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -110,7 +110,7 @@ func TestEmailRequestCreatesOneUndatedTaskThatReachesWhoMayReadItsMail(t *testin
 	if got.DueAt != nil || got.AssigneeId == nil || ids.UUID(*got.AssigneeId) != e.rep || got.SourceActivityId == nil || ids.UUID(*got.SourceActivityId) != source {
 		t.Fatalf("request lost responsibility or evidence, or invented a date: %+v", got)
 	}
-	if got.Audience == nil || *got.Audience != crmcontracts.ActivityAudienceWorkspace {
+	if got.Audience == nil || *got.Audience != commonapi.ActivityAudienceWorkspace {
 		t.Fatalf("request task from workspace mail reaches %v, want workspace", got.Audience)
 	}
 	done := true
@@ -131,7 +131,7 @@ func TestEmailRequestCreatesOneUndatedTaskThatReachesWhoMayReadItsMail(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if moves[source].Move != crmcontracts.EmailSummaryMoveNone {
+	if moves[source].Move != commonapi.EmailSummaryMoveNone {
 		t.Fatal("completed request still asks for a reply")
 	}
 	if err := e.owner.QueryRow(e.as(), `SELECT count(*) FROM activity WHERE source_system = 'email_request' AND source_activity_id = ANY($1)`,
@@ -184,7 +184,7 @@ func TestEmailRequestFromNarrowedMailIsPersonal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Audience == nil || *got.Audience != crmcontracts.ActivityAudienceSelected {
+	if got.Audience == nil || *got.Audience != commonapi.ActivityAudienceSelected {
 		t.Fatalf("request task from participants-only mail reaches %v, want selected", got.Audience)
 	}
 	var audience string
@@ -214,7 +214,7 @@ func TestAcceptingARequestKeepsTheChosenTaskType(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
 	source := seedEmailRequest(t, e, "Can we meet about the renewal", "commitment", OwedVerdictAsksUs)
-	meet := crmcontracts.TaskTypeMeet
+	meet := commonapi.TaskTypeMeet
 	taken, created, err := storeKnowing(e).LogActivity(e.asSeat(e.rep), LogActivityInput{Kind: "task", Source: "manual", RequestActivityID: &source, TaskType: &meet})
 	if err != nil {
 		t.Fatal(err)
@@ -227,8 +227,8 @@ func TestAcceptingARequestKeepsTheChosenTaskType(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reply.TaskType == nil || *reply.TaskType != crmcontracts.TaskTypeReply ||
-		reply.ReplyChannel == nil || *reply.ReplyChannel != crmcontracts.ActivityReplyChannelEmail {
+	if reply.TaskType == nil || *reply.TaskType != commonapi.TaskTypeReply ||
+		reply.ReplyChannel == nil || *reply.ReplyChannel != commonapi.ActivityReplyChannelEmail {
 		t.Fatalf("an untyped accepted request reads type %v by %v, want a reply by email", reply.TaskType, reply.ReplyChannel)
 	}
 }
@@ -252,10 +252,10 @@ func TestEmailMoveUsesTheConversationAndActionEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got[first].Move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if got[first].Move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatal("unrelated reply cleared the report request")
 	}
-	if got[answered].Move != crmcontracts.EmailSummaryMoveNeedsReply || got[info].Move != crmcontracts.EmailSummaryMoveNone {
+	if got[answered].Move != commonapi.EmailSummaryMoveNeedsReply || got[info].Move != commonapi.EmailSummaryMoveNone {
 		t.Fatal("a reply erased an unfulfilled request, or information claimed work")
 	}
 	// Both positive and negative obligations agree on the list and the detail.
@@ -292,7 +292,7 @@ func TestArchivingAnUnfinishedEmailTaskRestoresTheRequestWithoutRecapture(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	if moves[source].Move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if moves[source].Move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatal("archiving an unfinished reminder settled the request")
 	}
 	var count int

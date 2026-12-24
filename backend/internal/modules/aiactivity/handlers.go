@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -50,7 +50,7 @@ func NewHandlers(store Reader, now func() time.Time) Handlers {
 // empty feed is the real answer for an AI at rest, so handing one to an
 // unidentified caller would report "nothing is running" about a contact the
 // server never resolved.
-func (h Handlers) GetMyAiActivity(w http.ResponseWriter, r *http.Request, params crmcontracts.GetMyAiActivityParams) {
+func (h Handlers) GetMyAiActivity(w http.ResponseWriter, r *http.Request, params aiapi.GetMyAiActivityParams) {
 	// Refused HERE as well as in the store, and the duplication is deliberate:
 	// this one turns an unidentified caller into a 401 the client understands,
 	// where the store's refusal maps to a 403. The store's is the one that
@@ -67,7 +67,7 @@ func (h Handlers) GetMyAiActivity(w http.ResponseWriter, r *http.Request, params
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AiActivity{
+	httperr.WriteJSON(w, http.StatusOK, aiapi.AiActivity{
 		AsOf:    now,
 		Running: toWire(feed.Live),
 		Recent:  toWire(feed.Settled),
@@ -85,7 +85,7 @@ func (h Handlers) GetMyAiActivity(w http.ResponseWriter, r *http.Request, params
 // kind, or the kinds a client draws. The vocabulary is enforced before the
 // handler runs, from the contract's own enum, so an empty or unknown kind never
 // reaches here.
-func requestedKinds(params crmcontracts.GetMyAiActivityParams) []string {
+func requestedKinds(params aiapi.GetMyAiActivityParams) []string {
 	if params.Kinds == nil {
 		return nil
 	}
@@ -113,13 +113,13 @@ func startOfDay(now time.Time) time.Time {
 // the copy is keyed on, state because the projection's CHECK and the contract's
 // enum are held equal by a fitness test — so a translation layer here would be
 // a second place for them to disagree.
-func toWire(items []Item) []crmcontracts.AiActivityItem {
-	wire := make([]crmcontracts.AiActivityItem, 0, len(items))
+func toWire(items []Item) []aiapi.AiActivityItem {
+	wire := make([]aiapi.AiActivityItem, 0, len(items))
 	for _, item := range items {
-		wire = append(wire, crmcontracts.AiActivityItem{
+		wire = append(wire, aiapi.AiActivityItem{
 			Id:            openapi_types.UUID(item.ID),
-			Kind:          crmcontracts.AiActivityKind(item.Kind),
-			State:         crmcontracts.AiActivityItemState(item.State),
+			Kind:          aiapi.AiActivityKind(item.Kind),
+			State:         aiapi.AiActivityItemState(item.State),
 			StartedAt:     item.StartedAt,
 			FinishedAt:    item.FinishedAt,
 			Recovered:     item.Recovered,

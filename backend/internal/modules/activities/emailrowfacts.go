@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,7 +22,7 @@ import (
 // ONE entry point rather than a pass per fact, because they are one
 // obligation. Each is read once per page and refused on a withheld row. Who
 // wrote each row and whom it was with ride the same read of its parties.
-func WithEmailRowFacts(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, asOf time.Time) error {
+func WithEmailRowFacts(ctx context.Context, tx pgx.Tx, page []commonapi.Activity, asOf time.Time) error {
 	if err := stampChangeOverruled(ctx, tx, page); err != nil {
 		return err
 	}
@@ -69,7 +69,7 @@ func WithEmailRowFacts(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activ
 	return withCalendarChanges(ctx, tx, page)
 }
 
-func withCorrespondents(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func withCorrespondents(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	parties, err := pageParties(ctx, tx, page)
 	if err != nil {
 		return err
@@ -84,7 +84,7 @@ func withCorrespondents(ctx context.Context, tx pgx.Tx, page []crmcontracts.Acti
 // applyCounterparties names the far side on each readable email row. It uses
 // the message viewer's own rule, so a list and the viewer name one party. A
 // withheld row names nobody: who it was with is content.
-func applyCounterparties(page []crmcontracts.Activity, parties map[ids.UUID]emailParties) {
+func applyCounterparties(page []commonapi.Activity, parties map[ids.UUID]emailParties) {
 	for i := range page {
 		summary := page[i].EmailSummary
 		if summary == nil || !contentReadable(page[i]) {
@@ -96,7 +96,7 @@ func applyCounterparties(page []crmcontracts.Activity, parties map[ids.UUID]emai
 }
 
 // withEverySeatReach asks only about Team badges; other audiences cannot widen.
-func withEverySeatReach(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func withEverySeatReach(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	rows := teamBadgeRows(page)
 	wanted := make([]ids.UUID, len(rows))
 	for i, row := range rows {
@@ -108,7 +108,7 @@ func withEverySeatReach(ctx context.Context, tx pgx.Tx, page []crmcontracts.Acti
 	}
 	for _, row := range rows {
 		if reach[row.id] {
-			row.summary.DisplayStatus = crmcontracts.EmailAccessStatusWorkspace
+			row.summary.DisplayStatus = commonapi.EmailAccessStatusWorkspace
 		}
 	}
 	return nil
@@ -118,14 +118,14 @@ func withEverySeatReach(ctx context.Context, tx pgx.Tx, page []crmcontracts.Acti
 // the question and the widening cannot name two different rows.
 type teamBadgeRow struct {
 	id      ids.UUID
-	summary *crmcontracts.EmailSummary
+	summary *commonapi.EmailSummary
 }
 
-func teamBadgeRows(page []crmcontracts.Activity) []teamBadgeRow {
+func teamBadgeRows(page []commonapi.Activity) []teamBadgeRow {
 	var rows []teamBadgeRow
 	for i := range page {
 		summary := page[i].EmailSummary
-		if summary == nil || summary.DisplayStatus != crmcontracts.EmailAccessStatusTeam {
+		if summary == nil || summary.DisplayStatus != commonapi.EmailAccessStatusTeam {
 			continue
 		}
 		rows = append(rows, teamBadgeRow{id: ids.UUID(page[i].Id), summary: summary})
@@ -135,11 +135,11 @@ func teamBadgeRows(page []crmcontracts.Activity) []teamBadgeRow {
 
 // messageIDsOf is the chat messages on a page the reader may read. A withheld
 // one draws no move, as a withheld mail draws no badge.
-func messageIDsOf(page []crmcontracts.Activity) []ids.UUID {
+func messageIDsOf(page []commonapi.Activity) []ids.UUID {
 	var out []ids.UUID
 	for i := range page {
-		withheld := page[i].ContentState != nil && *page[i].ContentState == crmcontracts.ActivityContentStateWithheld
-		if page[i].Kind != crmcontracts.ActivityKindMessage || withheld {
+		withheld := page[i].ContentState != nil && *page[i].ContentState == commonapi.ActivityContentStateWithheld
+		if page[i].Kind != commonapi.ActivityKindMessage || withheld {
 			continue
 		}
 		out = append(out, ids.UUID(page[i].Id))
@@ -149,7 +149,7 @@ func messageIDsOf(page []crmcontracts.Activity) []ids.UUID {
 
 // withMessageMoves sets each readable chat message's move, by the rules the
 // mail badge follows.
-func withMessageMoves(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, asOf time.Time) error {
+func withMessageMoves(ctx context.Context, tx pgx.Tx, page []commonapi.Activity, asOf time.Time) error {
 	messages := messageIDsOf(page)
 	if len(messages) == 0 {
 		return nil
@@ -174,7 +174,7 @@ func withMessageMoves(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activi
 	if err != nil {
 		return fmt.Errorf("activities: reading whose move each chat message is: %w", err)
 	}
-	byID := make(map[ids.UUID]crmcontracts.ActivityMessageMove, len(moves))
+	byID := make(map[ids.UUID]commonapi.ActivityMessageMove, len(moves))
 	for _, m := range moves {
 		byID[m.id] = m.move
 	}
@@ -189,5 +189,5 @@ func withMessageMoves(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activi
 // messageMoveRow is one chat message's move as the page pass reads it.
 type messageMoveRow struct {
 	id   ids.UUID
-	move crmcontracts.ActivityMessageMove
+	move commonapi.ActivityMessageMove
 }

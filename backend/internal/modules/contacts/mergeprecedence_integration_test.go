@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
@@ -42,7 +42,7 @@ func contactWithPhones(t *testing.T, e *dedupeEnv, name, email string, phones ..
 	return ids.From[ids.ContactKind](ids.UUID(c.Id))
 }
 
-func survivorOf(ctx context.Context, t *testing.T, e *dedupeEnv, id ids.ContactID) crmcontracts.Contact {
+func survivorOf(ctx context.Context, t *testing.T, e *dedupeEnv, id ids.ContactID) commonapi.Contact {
 	t.Helper()
 	c, err := e.store.GetContact(ctx, id, storekit.LiveOnly)
 	if err != nil {
@@ -52,7 +52,7 @@ func survivorOf(ctx context.Context, t *testing.T, e *dedupeEnv, id ids.ContactI
 }
 
 // survivorPhones lists the survivor's live numbers, and the primary one.
-func survivorPhones(c crmcontracts.Contact) (numbers []string, primary string) {
+func survivorPhones(c commonapi.Contact) (numbers []string, primary string) {
 	if c.Phones == nil {
 		return nil, ""
 	}

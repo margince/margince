@@ -6,7 +6,7 @@ package attention
 // The one sentence above the queue, and the scope it is counted over.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // summarize counts the day in the figures the header states.
@@ -25,16 +25,16 @@ import (
 //
 // Held by: TestTheSummaryCountsTheDayAndNotThePage
 // (backend/internal/compose/attention/worklist_test.go).
-func summarize(rows []ranked, bar materialBar) crmcontracts.WorklistSummary {
+func summarize(rows []ranked, bar materialBar) briefapi.WorklistSummary {
 	// Always sent, never omitted: the field is optional in the contract so an
 	// older client keeps working, but this server always counts it, and a
 	// missing figure would read as "no work in the middle" rather than as "this
 	// server does not answer that".
 	inPlay := 0
-	summary := crmcontracts.WorklistSummary{Total: len(rows), InPlay: &inPlay}
+	summary := briefapi.WorklistSummary{Total: len(rows), InPlay: &inPlay}
 	// The partition, counted in the same walk as the four signals beside it so
 	// the two cannot be taken over different populations.
-	buckets := crmcontracts.WorklistBuckets{}
+	buckets := briefapi.WorklistBuckets{}
 	bar.stateOn(&summary)
 	for _, row := range rows {
 		item := row.item
@@ -79,8 +79,8 @@ func summarize(rows []ranked, bar materialBar) crmcontracts.WorklistSummary {
 // It runs the same bucketOf the summary does rather than a second reading of
 // the same rule — two spellings of one precedence would put a different
 // headline on a frozen walk than on the read that froze it.
-func bucketsOf(rows []ranked) crmcontracts.WorklistBuckets {
-	buckets := crmcontracts.WorklistBuckets{}
+func bucketsOf(rows []ranked) briefapi.WorklistBuckets {
+	buckets := briefapi.WorklistBuckets{}
 	for _, row := range rows {
 		bucketOf(row, semanticLevelOf(row), &buckets)
 	}
@@ -123,7 +123,7 @@ func semanticLevelOf(row ranked) int {
 // as their morning.
 //
 // Held by TestTheBucketsPartitionTheDay.
-func bucketOf(row ranked, level int, buckets *crmcontracts.WorklistBuckets) {
+func bucketOf(row ranked, level int, buckets *briefapi.WorklistBuckets) {
 	if destinationOf(row) != destinationToday {
 		buckets.Review++
 		return
@@ -158,8 +158,8 @@ func bucketOf(row ranked, level int, buckets *crmcontracts.WorklistBuckets) {
 // deadline is still inside today by construction.
 func dueToday(row ranked) bool {
 	if group := row.item.DueGroup; group != nil {
-		return *group == crmcontracts.WorklistItemDueGroupWorklistDueGroupToday ||
-			*group == crmcontracts.WorklistItemDueGroupWorklistDueGroupOverdue
+		return *group == briefapi.WorklistItemDueGroupWorklistDueGroupToday ||
+			*group == briefapi.WorklistItemDueGroupWorklistDueGroupOverdue
 	}
 	if !row.deadlineAt.IsZero() {
 		return true
@@ -170,7 +170,7 @@ func dueToday(row ranked) bool {
 func urgentWork(row ranked) bool { return semanticLevelOf(row) <= levelPromise }
 
 func summaryPopulation(considered, filtered []ranked, view, filter string) []ranked {
-	if filter == string(crmcontracts.WorklistFilterProspecting) {
+	if filter == string(briefapi.WorklistFilterProspecting) {
 		return filtered
 	}
 	return outstanding(considered, view)

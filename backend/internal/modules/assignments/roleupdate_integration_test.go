@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -100,8 +100,8 @@ func TestAdministeringARoleReachesTheDatabase(t *testing.T) {
 
 	created, err := e.store.CreateRecordRole(ctx, CreateRecordRoleInput{
 		Label:         "Renewal owner",
-		RecordTypes:   []crmcontracts.AssignmentRecordType{crmcontracts.AssignmentRecordTypeDeal},
-		AssigneeKinds: []crmcontracts.AssignmentSubjectKind{crmcontracts.AssignmentSubjectKindUser},
+		RecordTypes:   []assignmentsapi.AssignmentRecordType{assignmentsapi.AssignmentRecordTypeDeal},
+		AssigneeKinds: []assignmentsapi.AssignmentSubjectKind{assignmentsapi.AssignmentSubjectKindUser},
 		SortOrder:     90,
 	})
 	if err != nil {
@@ -186,8 +186,8 @@ func TestARoleLabelIsHeldOnce(t *testing.T) {
 	create := func(key, label string) (ids.UUID, error) {
 		made, err := e.store.CreateRecordRole(ctx, CreateRecordRoleInput{
 			Key: key, Label: label,
-			RecordTypes:   []crmcontracts.AssignmentRecordType{crmcontracts.AssignmentRecordTypeDeal},
-			AssigneeKinds: []crmcontracts.AssignmentSubjectKind{crmcontracts.AssignmentSubjectKindUser},
+			RecordTypes:   []assignmentsapi.AssignmentRecordType{assignmentsapi.AssignmentRecordTypeDeal},
+			AssigneeKinds: []assignmentsapi.AssignmentSubjectKind{assignmentsapi.AssignmentSubjectKindUser},
 		})
 		return ids.UUID(made.Id), err
 	}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -19,7 +19,7 @@ func TestADraftInALanguageTheProductDoesNotWriteIsRefused(t *testing.T) {
 	t.Parallel()
 	rec := httptest.NewRecorder()
 	Handlers{}.DraftEmail(rec, httptest.NewRequest(http.MethodPost, "/v1/activities/x/draft-email",
-		strings.NewReader(`{"language":"fr"}`)), crmcontracts.Id(ids.NewV7()))
+		strings.NewReader(`{"language":"fr"}`)), commonapi.Id(ids.NewV7()))
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), `"language"`) {
 		t.Fatalf("an unknown language answered %d: %s, want 422 naming language", rec.Code, rec.Body)
 	}

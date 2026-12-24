@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -56,10 +57,10 @@ func TestErasureDuringProviderDeliveryCancelsTheLateReceiptAndSuppressesItsEcho(
 	store := e.Activities.WithClock(func() time.Time { return now }).WithPublicBaseURL("https://crm.example.test").WithMeetingVault(vault).WithSchedulingCalendar(calendar).WithWorkingHours(func(context.Context, ids.UserID) (activities.WorkingHours, error) {
 		return activities.WorkingHours{StartMinute: 540, EndMinute: 1020, Days: []int{1, 2, 3, 4, 5}, Location: time.UTC}, nil
 	})
-	if _, err := store.SaveSchedulingProfile(ctx, crmcontracts.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
+	if _, err := store.SaveSchedulingProfile(ctx, activitiesapi.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
 		t.Fatal(err)
 	}
-	meeting, err := store.CreateInvitation(ctx, crmcontracts.MeetingInvitationRequest{ContactId: crmcontracts.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Private subject", Start: now.Add(4 * time.Hour), End: now.Add(5 * time.Hour)})
+	meeting, err := store.CreateInvitation(ctx, activitiesapi.MeetingInvitationRequest{ContactId: commonapi.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Private subject", Start: now.Add(4 * time.Hour), End: now.Add(5 * time.Hour)})
 	if err != nil {
 		t.Fatal(err)
 	}

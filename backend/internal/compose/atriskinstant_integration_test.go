@@ -14,7 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -115,10 +115,10 @@ func TestDoneRefusesADealTheBriefRowReportsAbove(t *testing.T) {
 		}
 		for _, item := range page.Queue {
 			if item.Subject != nil && ids.UUID(item.Subject.Id) == briefed {
-				if item.Source == crmcontracts.WorklistItemSourceDealAtRisk {
+				if item.Source == briefapi.WorklistItemSourceDealAtRisk {
 					t.Fatal("the briefed deal was served as at risk beside its brief row")
 				}
-				asBrief = asBrief || item.Source == crmcontracts.WorklistItemSourceBriefItem
+				asBrief = asBrief || item.Source == briefapi.WorklistItemSourceBriefItem
 			}
 		}
 		if page.NextCursor == nil {
@@ -129,7 +129,7 @@ func TestDoneRefusesADealTheBriefRowReportsAbove(t *testing.T) {
 	if !asBrief {
 		t.Fatal("the deal has no brief row on the page, so this proves nothing")
 	}
-	done := []attention.RowRef{{Source: string(crmcontracts.WorklistItemSourceDealAtRisk), RowID: briefed.String()}}
+	done := []attention.RowRef{{Source: string(briefapi.WorklistItemSourceDealAtRisk), RowID: briefed.String()}}
 	if err := svc.MarkRowsDone(ctx, done); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("Done on the deal as an at-risk row answered %v, want not found", err)
 	}

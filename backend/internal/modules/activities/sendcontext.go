@@ -21,7 +21,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/jurisdiction"
@@ -62,7 +63,7 @@ func (c sendContext) applyTo(in SendEmailInput) SendEmailInput {
 // An unknown category is refused rather than dropped: a caller who misspells
 // one and is silently given the engine's own resolution has been told their
 // claim was accepted when it was never read.
-func sendContextFrom(category *string, marketing, reason *string, evidence *crmcontracts.CommunicationEvidence) (sendContext, error) {
+func sendContextFrom(category *string, marketing, reason *string, evidence *commonapi.CommunicationEvidence) (sendContext, error) {
 	out := sendContext{
 		marketing: deref(marketing),
 		reason:    deref(reason),
@@ -104,7 +105,7 @@ func sendContextFrom(category *string, marketing, reason *string, evidence *crmc
 
 // evidenceFrom flattens the optional block. An absent id stays zero, which is
 // what the engine reads as "the caller named none".
-func evidenceFrom(in *crmcontracts.CommunicationEvidence) commsauthz.Evidence {
+func evidenceFrom(in *commonapi.CommunicationEvidence) commsauthz.Evidence {
 	if in == nil {
 		return commsauthz.Evidence{}
 	}
@@ -121,7 +122,7 @@ func evidenceFrom(in *crmcontracts.CommunicationEvidence) commsauthz.Evidence {
 // countryOverridesFrom decodes the countries a sender stated. A null country
 // is one they cleared. A code that is not a country is refused: read as
 // cleared, it would judge the recipient under the baseline unasked.
-func countryOverridesFrom(list *[]crmcontracts.RecipientCountry) ([]commsauthz.CountryOverride, error) {
+func countryOverridesFrom(list *[]commonapi.RecipientCountry) ([]commsauthz.CountryOverride, error) {
 	if list == nil {
 		return nil, nil
 	}
@@ -152,13 +153,13 @@ func countryOverridesFrom(list *[]crmcontracts.RecipientCountry) ([]commsauthz.C
 
 // countriesOnWire is countryOverridesFrom read backwards, absent when the
 // sender stated none.
-func countriesOnWire(stated []commsauthz.CountryOverride) *[]crmcontracts.RecipientCountry {
+func countriesOnWire(stated []commsauthz.CountryOverride) *[]commonapi.RecipientCountry {
 	if len(stated) == 0 {
 		return nil
 	}
-	out := make([]crmcontracts.RecipientCountry, 0, len(stated))
+	out := make([]commonapi.RecipientCountry, 0, len(stated))
 	for _, o := range stated {
-		entry := crmcontracts.RecipientCountry{Address: o.Address}
+		entry := commonapi.RecipientCountry{Address: o.Address}
 		if !o.Cleared() {
 			entry.Country = &o.Country
 		}
@@ -201,7 +202,7 @@ func (e *CommunicationContextError) FieldFault() (field, code, message string) {
 // Here rather than in the handler because the two are one decode. Splitting the
 // claim from the message put both halves in a handler that had already outgrown
 // the file cap, and neither half means anything without the other.
-func replySendInput(req crmcontracts.SendEmailRequest) (SendEmailInput, error) {
+func replySendInput(req activitiesapi.SendEmailRequest) (SendEmailInput, error) {
 	claimed, err := sendContextFrom((*string)(req.CommunicationContext),
 		req.MarketingPurpose, req.OperatorReason, req.Evidence)
 	if err != nil {
@@ -223,7 +224,7 @@ func replySendInput(req crmcontracts.SendEmailRequest) (SendEmailInput, error) {
 
 // DecodeCompanyEmailRequest shares communication-context validation between
 // the send handler and the approval preview of that request.
-func DecodeCompanyEmailRequest(req crmcontracts.SendCompanyEmailRequest) (SendEmailInput, error) {
+func DecodeCompanyEmailRequest(req activitiesapi.SendCompanyEmailRequest) (SendEmailInput, error) {
 	claimed, err := sendContextFrom((*string)(req.CommunicationContext),
 		req.MarketingPurpose, req.OperatorReason, req.Evidence)
 	if err != nil {

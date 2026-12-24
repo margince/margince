@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -217,8 +217,8 @@ func rowProbeFor(state ConsentState) (func(context.Context, pgx.Tx, string, ids.
 // storekit.EmitEventForEntity), since this event's entity is dynamic
 // (contact XOR lead): the payload itself only ever carries the
 // purpose/state triple.
-func consentChangedPayload(purposeID ids.PurposeID, purposeKey, newState string) crmcontracts.PublicEventConsentChanged {
-	return crmcontracts.PublicEventConsentChanged{
+func consentChangedPayload(purposeID ids.PurposeID, purposeKey, newState string) eventsapi.PublicEventConsentChanged {
+	return eventsapi.PublicEventConsentChanged{
 		PurposeId: openapi_types.UUID(purposeID.UUID),
 		Purpose:   purposeKey,
 		NewState:  newState,

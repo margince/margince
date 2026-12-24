@@ -18,7 +18,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -158,7 +159,7 @@ type WaitingCustomer struct {
 	// messages, and only an email has an email's shape — a chat drawn as one
 	// would carry a mail icon and an email's access badge over a message that
 	// never travelled on one.
-	EmailSummary *crmcontracts.EmailSummary
+	EmailSummary *commonapi.EmailSummary
 	Subject      string
 	// Since is when they wrote. The wait is measured from it, and it is what
 	// the card says out loud.
@@ -226,8 +227,8 @@ type WaitingCustomer struct {
 // nothing because one source stumbled is less useful than a page that says
 // which part it could not read.
 func (s *Service) waitingCustomers(
-	ctx context.Context, day crmcontracts.Attention,
-) (waitingRead, *crmcontracts.WorklistSourceUnavailable) {
+	ctx context.Context, day briefapi.Attention,
+) (waitingRead, *briefapi.WorklistSourceUnavailable) {
 	asOf := day.AsOf
 	defer timeStage(ctx, "waiting_customers")()
 	if s.waiting == nil {
@@ -242,8 +243,8 @@ func (s *Service) waitingCustomers(
 	})
 	switch {
 	case errors.Is(err, apperrors.ErrPermissionDenied):
-		return waitingRead{}, &crmcontracts.WorklistSourceUnavailable{
-			Source: sourceWaiting, Reason: crmcontracts.WorklistSourceUnavailableReasonWithheld,
+		return waitingRead{}, &briefapi.WorklistSourceUnavailable{
+			Source: sourceWaiting, Reason: briefapi.WorklistSourceUnavailableReasonWithheld,
 		}
 	case err != nil:
 		// Named on the page AND recorded here. A source reported as failed with
@@ -251,8 +252,8 @@ func (s *Service) waitingCustomers(
 		// on — which is how this one went a whole verification round without
 		// anybody being able to say what broke.
 		slog.Log(ctx, laneFailureLevel(ctx), "the who-is-waiting read failed", "error", err)
-		return waitingRead{}, &crmcontracts.WorklistSourceUnavailable{
-			Source: sourceWaiting, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed,
+		return waitingRead{}, &briefapi.WorklistSourceUnavailable{
+			Source: sourceWaiting, Reason: briefapi.WorklistSourceUnavailableReasonFailed,
 		}
 	default:
 		read := waitingRead{rows: rows, read: true, cut: cut}
@@ -321,23 +322,23 @@ type waitingRead struct {
 // An unbound seam answers a clear backlog rather than an error. An installation
 // that does not read the mail stream has no waiting queue to hide work from, so
 // "nothing is held back" is the true answer rather than a degraded one.
-func (s *Service) HiddenBacklog(ctx context.Context) (crmcontracts.HiddenBacklog, error) {
+func (s *Service) HiddenBacklog(ctx context.Context) (briefapi.HiddenBacklog, error) {
 	// Refused BEFORE the unbound-seam answer below, so a reader without the tier
 	// is told they may not ask rather than told the backlog is clear. Those are
 	// different answers and the second is the one this endpoint must never give
 	// wrongly.
 	if err := RequireLeadTier(ctx); err != nil {
-		return crmcontracts.HiddenBacklog{}, err
+		return briefapi.HiddenBacklog{}, err
 	}
 	asOf := s.now()
 	if s.waiting == nil {
-		return crmcontracts.HiddenBacklog{AsOf: asOf, Clear: true}, nil
+		return briefapi.HiddenBacklog{AsOf: asOf, Clear: true}, nil
 	}
 	work, err := s.waiting.Hidden(ctx, asOf)
 	if err != nil {
-		return crmcontracts.HiddenBacklog{}, err
+		return briefapi.HiddenBacklog{}, err
 	}
-	return crmcontracts.HiddenBacklog{
+	return briefapi.HiddenBacklog{
 		AsOf:             asOf,
 		Shown:            work.Shown,
 		SetAside:         work.SetAside,
@@ -367,26 +368,26 @@ func (s *Service) HiddenBacklog(ctx context.Context) (crmcontracts.HiddenBacklog
 // step with the one that measures them.
 func (s *Service) HiddenBacklogRows(
 	ctx context.Context, rule string,
-) (crmcontracts.HiddenBacklogRows, error) {
+) (briefapi.HiddenBacklogRows, error) {
 	if err := RequireLeadTier(ctx); err != nil {
-		return crmcontracts.HiddenBacklogRows{}, err
+		return briefapi.HiddenBacklogRows{}, err
 	}
 	asOf := s.now()
 	if s.waiting == nil {
 		// The same answer an unbound seam gives the counts: an installation
 		// that does not read the mail stream has no queue to hide work from,
 		// so an empty list is true rather than degraded.
-		return crmcontracts.HiddenBacklogRows{
-			AsOf: asOf, Rule: crmcontracts.HiddenBacklogRowsRule(rule), Rows: []crmcontracts.HiddenBacklogRow{},
+		return briefapi.HiddenBacklogRows{
+			AsOf: asOf, Rule: briefapi.HiddenBacklogRowsRule(rule), Rows: []briefapi.HiddenBacklogRow{},
 		}, nil
 	}
 	found, err := s.waiting.HiddenRows(ctx, asOf, rule)
 	if err != nil {
-		return crmcontracts.HiddenBacklogRows{}, err
+		return briefapi.HiddenBacklogRows{}, err
 	}
-	rows := make([]crmcontracts.HiddenBacklogRow, 0, len(found))
+	rows := make([]briefapi.HiddenBacklogRow, 0, len(found))
 	for _, row := range found {
-		rows = append(rows, crmcontracts.HiddenBacklogRow{
+		rows = append(rows, briefapi.HiddenBacklogRow{
 			ActivityId:   openapi_types.UUID(row.ActivityID),
 			Subject:      row.Subject,
 			Since:        row.Since,
@@ -396,7 +397,7 @@ func (s *Service) HiddenBacklogRows(
 			DealId:       optionalID(row.DealID),
 		})
 	}
-	return crmcontracts.HiddenBacklogRows{AsOf: asOf, Rule: crmcontracts.HiddenBacklogRowsRule(rule), Rows: rows}, nil
+	return briefapi.HiddenBacklogRows{AsOf: asOf, Rule: briefapi.HiddenBacklogRowsRule(rule), Rows: rows}, nil
 }
 
 // optionalID drops the zero uuid the query uses for "no record of this kind on
@@ -445,11 +446,11 @@ const responseWindowMaxDays = 90
 // answered slowly.
 func (s *Service) ResponseMetrics(
 	ctx context.Context, days int,
-) (crmcontracts.ResponseMetrics, error) {
+) (briefapi.ResponseMetrics, error) {
 	// Before the window is even resolved: a refused reader learns nothing about
 	// what this endpoint would have measured.
 	if err := RequireLeadTier(ctx); err != nil {
-		return crmcontracts.ResponseMetrics{}, err
+		return briefapi.ResponseMetrics{}, err
 	}
 	if days <= 0 {
 		days = responseWindowDays
@@ -461,16 +462,16 @@ func (s *Service) ResponseMetrics(
 	from := to.AddDate(0, 0, -days)
 	zone, err := s.location(ctx)
 	if err != nil {
-		return crmcontracts.ResponseMetrics{}, err
+		return briefapi.ResponseMetrics{}, err
 	}
 	whole := wholeDaysWithin(from, to, zone)
-	out := crmcontracts.ResponseMetrics{From: from, To: to}
+	out := briefapi.ResponseMetrics{From: from, To: to}
 	if s.waiting == nil {
 		return out, nil
 	}
 	work, err := s.waiting.Answered(ctx, from, to, whole)
 	if err != nil {
-		return crmcontracts.ResponseMetrics{}, err
+		return briefapi.ResponseMetrics{}, err
 	}
 	out.Answered = work.Answered
 	out.MedianMinutes = work.MedianMinutes
@@ -484,7 +485,7 @@ func (s *Service) ResponseMetrics(
 
 // stateAtRisk writes the same-day next-step group. All of it or none of it:
 // a withheld figure leaves every field absent rather than zero.
-func stateAtRisk(out *crmcontracts.ResponseMetrics, whole LocalDays, work AnsweredWork) {
+func stateAtRisk(out *briefapi.ResponseMetrics, whole LocalDays, work AnsweredWork) {
 	judged, booked := work.AtRiskJudged, work.AtRiskBooked
 	out.AtRiskJudged, out.AtRiskBookedSameDay = &judged, &booked
 	out.AtRiskFromDay = &openapi_types.Date{Time: whole.First}

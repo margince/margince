@@ -7,13 +7,13 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-func applyPickedTime(field string, wire *crmcontracts.IntentTime, target **time.Time) error {
+func applyPickedTime(field string, wire *commonapi.IntentTime, target **time.Time) error {
 	if wire == nil {
 		return nil
 	}
@@ -41,7 +41,7 @@ func (in *LogActivityInput) admitPickedTimes() error {
 
 // dueIntentHasTime says whether a chosen due clock names a time of day. A
 // date-only deadline is sent as its day's last second.
-func dueIntentHasTime(intent *crmcontracts.IntentTime) bool {
+func dueIntentHasTime(intent *commonapi.IntentTime) bool {
 	if intent == nil {
 		return false
 	}
@@ -67,7 +67,7 @@ func (in *UpdateActivityInput) admitPatchDueTime() error {
 
 // checkMeetingIntent admits a chosen local start only on a meeting that is
 // held to an instant: a whole-day meeting has no clock to keep.
-func checkMeetingIntent(kind, precision string, intent *crmcontracts.IntentTime) error {
+func checkMeetingIntent(kind, precision string, intent *commonapi.IntentTime) error {
 	if intent != nil && kind != KindMeeting {
 		return &values.ParseError{Field: fieldMeetingIntent, Code: "not_applicable", Message: "only a meeting has a chosen local start"}
 	}
@@ -96,7 +96,7 @@ func (in *UpdateActivityInput) admitPickedTimes(kind string) error {
 
 // admitBookedStart lets a chosen local start govern the booked instant, and
 // the meeting keeps the length the request gave it.
-func admitBookedStart(intent *crmcontracts.IntentTime, start, end *time.Time) error {
+func admitBookedStart(intent *commonapi.IntentTime, start, end *time.Time) error {
 	if intent == nil {
 		return nil
 	}
@@ -110,28 +110,28 @@ func admitBookedStart(intent *crmcontracts.IntentTime, start, end *time.Time) er
 }
 
 // bookedStartIntent is the chosen local start an appointment carries.
-func bookedStartIntent(appointment connector.CalendarAppointment) *crmcontracts.IntentTime {
+func bookedStartIntent(appointment connector.CalendarAppointment) *commonapi.IntentTime {
 	if appointment.StartWall == "" {
 		return nil
 	}
-	return &crmcontracts.IntentTime{WallClock: appointment.StartWall, Timezone: appointment.StartZone}
+	return &commonapi.IntentTime{WallClock: appointment.StartWall, Timezone: appointment.StartZone}
 }
 
-func setBookedStartIntent(appointment *connector.CalendarAppointment, intent *crmcontracts.IntentTime) {
+func setBookedStartIntent(appointment *connector.CalendarAppointment, intent *commonapi.IntentTime) {
 	appointment.StartWall, appointment.StartZone = "", ""
 	if intent != nil {
 		appointment.StartWall, appointment.StartZone = intent.WallClock, intent.Timezone
 	}
 }
 
-func pickedWall(intent *crmcontracts.IntentTime) *string {
+func pickedWall(intent *commonapi.IntentTime) *string {
 	if intent == nil {
 		return nil
 	}
 	return &intent.WallClock
 }
 
-func pickedZone(intent *crmcontracts.IntentTime) *string {
+func pickedZone(intent *commonapi.IntentTime) *string {
 	if intent == nil {
 		return nil
 	}

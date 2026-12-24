@@ -7,14 +7,15 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // AssessNoticeSource records the signed-in officer's evidence for the source.
-func (h Handlers) AssessNoticeSource(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AssessNoticeSource
+func (h Handlers) AssessNoticeSource(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req complianceapi.AssessNoticeSource
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -30,7 +31,7 @@ func (h Handlers) AssessNoticeSource(w http.ResponseWriter, r *http.Request, id 
 	h.writeNoticeCase(w, r, updated)
 }
 
-func sourceAssessmentOf(req crmcontracts.AssessNoticeSource, now time.Time) SourceAssessment {
+func sourceAssessmentOf(req complianceapi.AssessNoticeSource, now time.Time) SourceAssessment {
 	in := SourceAssessment{Kind: string(req.Kind), ObtainedAt: req.ObtainedAt, Note: valueOr(req.Note), Timezone: valueOr(req.Timezone), Now: now, PreviewToken: valueOr(req.PreviewToken), MetInPerson: req.MetInPerson != nil && *req.MetInPerson}
 	if req.SelectedEvidence != nil {
 		in.SelectedEvidence = &SourceEvidenceReference{Kind: string(req.SelectedEvidence.Kind), ID: ids.UUID(req.SelectedEvidence.Id)}
@@ -39,8 +40,8 @@ func sourceAssessmentOf(req crmcontracts.AssessNoticeSource, now time.Time) Sour
 }
 
 // PreviewNoticeSource answers the assessment that confirmation rechecks.
-func (h Handlers) PreviewNoticeSource(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AssessNoticeSource
+func (h Handlers) PreviewNoticeSource(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req complianceapi.AssessNoticeSource
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -53,7 +54,7 @@ func (h Handlers) PreviewNoticeSource(w http.ResponseWriter, r *http.Request, id
 }
 
 // GetNoticeSourceEvidence lists accessible records without withheld placeholders.
-func (h Handlers) GetNoticeSourceEvidence(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.GetNoticeSourceEvidenceParams) {
+func (h Handlers) GetNoticeSourceEvidence(w http.ResponseWriter, r *http.Request, id commonapi.Id, params complianceapi.GetNoticeSourceEvidenceParams) {
 	evidence, err := h.store.GetNoticeSourceEvidence(r.Context(), ids.UUID(id), valueOr(params.Cursor))
 	if err != nil {
 		writeConsentErr(w, r, err)

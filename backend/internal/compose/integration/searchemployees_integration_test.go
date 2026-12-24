@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -350,11 +350,11 @@ func TestTheSearchEndpointFindsEmployeesWhenAsked(t *testing.T) {
 	h := search.NewHandlers(e.DB(), nil, nil, nil, nil)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/search", nil).WithContext(e.Admin())
-	h.Search(rec, req, crmcontracts.SearchParams{Q: "quedlinburg", WithEmployees: &asked})
+	h.Search(rec, req, searchapi.SearchParams{Q: "quedlinburg", WithEmployees: &asked})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
 	}
-	var body crmcontracts.SearchResponse
+	var body searchapi.SearchResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
@@ -441,7 +441,7 @@ func TestThePaletteFindsTheStaffOfACompanyMadeThroughTheApp(t *testing.T) {
 
 	// The parameters palettesearch.ts sends; per_type is its PALETTE_PER_TYPE.
 	asked := url.Values{"q": {"strai"}, "per_type": {"3"}, "with_employees": {"true"}}
-	var page crmcontracts.SearchResponse
+	var page searchapi.SearchResponse
 	if status := e.Call(t, "GET", "/v1/search?"+asked.Encode(), nil, nil, &page); status != 200 {
 		t.Fatalf("search → %d", status)
 	}

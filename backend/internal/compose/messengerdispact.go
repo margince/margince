@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
@@ -31,7 +31,7 @@ func (s Server) ConnectDispactParticipant(w http.ResponseWriter, r *http.Request
 		chatlinks.WriteMessengerFailure(w, r, messaging.ErrUnsupported)
 		return
 	}
-	var in crmcontracts.ConnectDispactParticipantJSONRequestBody
+	var in connectorsapi.ConnectDispactParticipantJSONRequestBody
 	if !httperr.Decode(w, r, &in) {
 		return
 	}

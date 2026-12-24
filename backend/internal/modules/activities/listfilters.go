@@ -7,7 +7,8 @@ import (
 	"errors"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -39,7 +40,7 @@ const (
 var activityListFilters = storekit.FilterSet[ListActivitiesInput]{
 	filterKind: storekit.FilterWord(func(in *ListActivitiesInput, v *string) { in.Kind = v }),
 	filterChatProvider: func(in *ListActivitiesInput, value string) error {
-		if !crmcontracts.MessengerProvider(value).Valid() {
+		if !commonapi.MessengerProvider(value).Valid() {
 			return errors.New("choose a supported messaging provider")
 		}
 		in.ChatProvider = &value
@@ -49,7 +50,7 @@ var activityListFilters = storekit.FilterSet[ListActivitiesInput]{
 	// Checked against the contract's list here: a typo would otherwise answer
 	// an empty list, which reads as "no such calls".
 	filterCallOutcome: func(in *ListActivitiesInput, value string) error {
-		if !crmcontracts.ListActivitiesParamsCallOutcome(value).Valid() {
+		if !activitiesapi.ListActivitiesParamsCallOutcome(value).Valid() {
 			return errors.New("takes one of reached, not_reached, voicemail, call_back_later, put_through")
 		}
 		in.CallOutcome = &value

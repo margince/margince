@@ -9,7 +9,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -28,7 +28,7 @@ func seatAs(t *testing.T, e *Env, deal ids.DealID, name string, owner ids.UUID, 
 	return contact
 }
 
-func readMainContact(ctx context.Context, t *testing.T, e *Env, deal ids.DealID) *crmcontracts.DealMainContact {
+func readMainContact(ctx context.Context, t *testing.T, e *Env, deal ids.DealID) *commonapi.DealMainContact {
 	t.Helper()
 	read, err := e.Deals.GetDeal(ctx, deal, storekit.LiveOnly)
 	if err != nil {

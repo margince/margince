@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -80,13 +81,13 @@ type RelinkActivityInput struct {
 // RelinkActivity is the single-relink door: admits the request, then commits
 // the same guarded write RelinkActivityInTx applies inside the caller's own
 // transaction, in one of its own.
-func (s *Store) RelinkActivity(ctx context.Context, id ids.ActivityID, in RelinkActivityInput) (crmcontracts.Activity, error) {
+func (s *Store) RelinkActivity(ctx context.Context, id ids.ActivityID, in RelinkActivityInput) (commonapi.Activity, error) {
 	in.answers = in.EntityType == linkEntityDeal
 	column, err := admitRelink(ctx, in)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var out crmcontracts.Activity
+	var out commonapi.Activity
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		wrote, held, err := relinkAdmittedRow(ctx, tx, id, in, column)
 		if err != nil {
@@ -108,7 +109,7 @@ func (s *Store) RelinkActivity(ctx context.Context, id ids.ActivityID, in Relink
 		return err2
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Activity{}, apperrors.ErrNotFound
+		return commonapi.Activity{}, apperrors.ErrNotFound
 	}
 	if err != nil {
 		return out, err
@@ -275,7 +276,7 @@ func finalizeRelinkedActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID,
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
 		ChangedFields: relinkedChangedFields(in.EntityType, in.EntityID),
 	})
 }
@@ -293,9 +294,9 @@ func relinkBefore(entityType string, removed []ids.UUID) map[string]any {
 // relinkedChangedFields is RelinkActivity's activity.updated builder: the
 // relink is an association change, not a field patch, so changed_fields
 // carries only the typed relinked target.
-func relinkedChangedFields(entityType string, entityID ids.UUID) crmcontracts.PublicEventActivityChangedFields {
-	return crmcontracts.PublicEventActivityChangedFields{
-		Relinked: &crmcontracts.PublicEventActivityRelinkedRef{
+func relinkedChangedFields(entityType string, entityID ids.UUID) eventsapi.PublicEventActivityChangedFields {
+	return eventsapi.PublicEventActivityChangedFields{
+		Relinked: &eventsapi.PublicEventActivityRelinkedRef{
 			EntityType: entityType,
 			EntityId:   openapi_types.UUID(entityID),
 		},

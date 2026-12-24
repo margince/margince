@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"maps"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
@@ -66,11 +66,11 @@ const ownerIDField = "owner_id"
 // was taggable over REST and unnameable over MCP).
 func TaggableEntityTypes() []string {
 	return []string{
-		string(crmcontracts.TaggableEntityTypeContact),
-		string(crmcontracts.TaggableEntityTypeCompany),
-		string(crmcontracts.TaggableEntityTypeDeal),
-		string(crmcontracts.TaggableEntityTypeLead),
-		string(crmcontracts.TaggableEntityTypeProject),
+		string(tagsapi.TaggableEntityTypeContact),
+		string(tagsapi.TaggableEntityTypeCompany),
+		string(tagsapi.TaggableEntityTypeDeal),
+		string(tagsapi.TaggableEntityTypeLead),
+		string(tagsapi.TaggableEntityTypeProject),
 	}
 }
 

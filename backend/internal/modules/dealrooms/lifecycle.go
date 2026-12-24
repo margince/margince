@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
@@ -42,7 +43,7 @@ const roomStateSQL = `CASE WHEN r.state <> 'archived' AND r.expires_at <= now()
 	THEN 'expired' ELSE r.state END`
 
 // PauseRoom refuses buyer reads while every credential stays valid.
-func (s *Store) PauseRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts.DealRoom, error) {
+func (s *Store) PauseRoom(ctx context.Context, id ids.DealRoomID) (dealsapi.DealRoom, error) {
 	return s.moveRoom(ctx, id, roomMove{
 		to:     statePaused,
 		admits: func(current string) bool { return current == stateLive },
@@ -50,14 +51,14 @@ func (s *Store) PauseRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts.
 		action: "pause",
 		anchor: anchorRetracts,
 		payload: func(dealID openapi_types.UUID) events.Payload {
-			return crmcontracts.PublicEventDealRoomPaused{DealId: dealID}
+			return eventsapi.PublicEventDealRoomPaused{DealId: dealID}
 		},
 	})
 }
 
 // ResumeRoom returns a paused room to live on its existing release. No
 // republish: the buyer sees exactly what they saw before the pause.
-func (s *Store) ResumeRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts.DealRoom, error) {
+func (s *Store) ResumeRoom(ctx context.Context, id ids.DealRoomID) (dealsapi.DealRoom, error) {
 	return s.moveRoom(ctx, id, roomMove{
 		to:     stateLive,
 		admits: func(current string) bool { return current == statePaused },
@@ -65,7 +66,7 @@ func (s *Store) ResumeRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts
 		action: "resume",
 		anchor: anchorGrants,
 		payload: func(dealID openapi_types.UUID) events.Payload {
-			return crmcontracts.PublicEventDealRoomResumed{DealId: dealID}
+			return eventsapi.PublicEventDealRoomResumed{DealId: dealID}
 		},
 	})
 }
@@ -79,7 +80,7 @@ func (s *Store) ResumeRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts
 // works in any more, not a preserved copy of one. Anyone needing the second
 // thing needs the audit trail, which records every document this room carried
 // and when it stopped.
-func (s *Store) CloseRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts.DealRoom, error) {
+func (s *Store) CloseRoom(ctx context.Context, id ids.DealRoomID) (dealsapi.DealRoom, error) {
 	return s.moveRoom(ctx, id, roomMove{
 		to:        stateClosed,
 		admits:    func(current string) bool { return current == stateLive || current == statePaused },
@@ -88,7 +89,7 @@ func (s *Store) CloseRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts.
 		anchor:    anchorRetracts,
 		stampsCol: "closed_at",
 		payload: func(dealID openapi_types.UUID) events.Payload {
-			return crmcontracts.PublicEventDealRoomClosed{DealId: dealID}
+			return eventsapi.PublicEventDealRoomClosed{DealId: dealID}
 		},
 	})
 }
@@ -130,37 +131,41 @@ type roomMove struct {
 	payload func(dealID openapi_types.UUID) events.Payload
 }
 
+// ensureAnchor applies the side of the archived-anchor rule the move declares.
+func (move roomMove) ensureAnchor(ctx context.Context, tx pgx.Tx, current dealsapi.DealRoom) error {
+	switch move.anchor {
+	case anchorRetracts:
+		return ensureDealRetractable(ctx, tx, current)
+	case anchorGrants:
+		return ensureDealWritable(ctx, tx, current)
+	default:
+		return fmt.Errorf("dealrooms: the %q move declares no side of the archived-anchor rule", move.action)
+	}
+}
+
 // moveRoom is the shared spelling of the three ACCESS moves — pause, resume and
 // close: lock, check the state, write, audit, emit.
 //
 // Publish and archive deliberately do not come through here. Each writes more
 // than a state (a release row; a session revocation) and carries its own audit
 // and event for what it actually did, which this function could not describe.
-func (s *Store) moveRoom(ctx context.Context, id ids.DealRoomID, move roomMove) (crmcontracts.DealRoom, error) {
+func (s *Store) moveRoom(ctx context.Context, id ids.DealRoomID, move roomMove) (dealsapi.DealRoom, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	// Checked at the store as well as in the contract. Changing a room's lifecycle
 	// is the user's act, or their agent's. A caller reaching moveRoom from inside
 	// the process meets the same rule.
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
-	var out crmcontracts.DealRoom
+	var out dealsapi.DealRoom
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		current, err := readRoom(ctx, tx, id)
 		if err != nil {
 			return err
 		}
-		switch move.anchor {
-		case anchorRetracts:
-			err = ensureDealRetractable(ctx, tx, current)
-		case anchorGrants:
-			err = ensureDealWritable(ctx, tx, current)
-		default:
-			err = fmt.Errorf("dealrooms: the %q move declares no side of the archived-anchor rule", move.action)
-		}
-		if err != nil {
+		if err := move.ensureAnchor(ctx, tx, current); err != nil {
 			return err
 		}
 		// Lock before deciding: without it two concurrent pauses both read

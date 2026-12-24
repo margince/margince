@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -78,10 +78,10 @@ func (s *Store) repairUndatedEmploymentContactTx(ctx context.Context, tx pgx.Tx,
 		if err != nil {
 			return false, err
 		}
-		if prior.State != crmcontracts.EmploymentImportItemStateNeedsReview {
+		if prior.State != contactsapi.EmploymentImportItemStateNeedsReview {
 			continue
 		}
-		if err := s.applyEmploymentEpisode(ctx, tx, contact, e, crmcontracts.EmploymentImportRequest{}, employmentApply); err != nil {
+		if err := s.applyEmploymentEpisode(ctx, tx, contact, e, contactsapi.EmploymentImportRequest{}, employmentApply); err != nil {
 			return false, err
 		}
 		current, err := employmentImportItem(ctx, tx, contact, e)

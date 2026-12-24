@@ -24,7 +24,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -37,8 +39,8 @@ import (
 
 // projectKeys indexes a page's projects section by the key the server minted,
 // so a test names a project by its key rather than by an id.
-func projectKeys(projects *[]crmcontracts.Company360Project) map[string]crmcontracts.Company360Project {
-	out := map[string]crmcontracts.Company360Project{}
+func projectKeys(projects *[]commonapi.Company360Project) map[string]commonapi.Company360Project {
+	out := map[string]commonapi.Company360Project{}
 	if projects == nil {
 		return out
 	}
@@ -88,7 +90,7 @@ func TestCompany360ListsTheAccountsLiveProjectsWorkInMotionFirst(t *testing.T) {
 		t.Errorf("first project = %q, want the pursuing %s ahead of the initiative", got, f.ERPKey)
 	}
 	byKey := projectKeys(page.Projects)
-	if byKey[f.ERPKey].Phase != crmcontracts.Company360ProjectPhasePursuing {
+	if byKey[f.ERPKey].Phase != commonapi.Company360ProjectPhasePursuing {
 		t.Errorf("%s phase = %q, want pursuing", f.ERPKey, byKey[f.ERPKey].Phase)
 	}
 	if byKey[f.OtherKey].Name != "Datacentre migration" {
@@ -116,7 +118,7 @@ func TestBothPagesNameTheProjectsSectionWhenTheCallerLacksTheGrant(t *testing.T)
 	if companyPage.Projects != nil {
 		t.Error("the company page served projects to a caller with no project grant")
 	}
-	if !containsCompanySection(companyPage.SectionsOmitted, crmcontracts.Company360SectionsOmittedProjects) {
+	if !containsCompanySection(companyPage.SectionsOmitted, companiesapi.Company360SectionsOmittedProjects) {
 		t.Errorf("company page sections_omitted = %v, want projects named", companyPage.SectionsOmitted)
 	}
 
@@ -127,16 +129,16 @@ func TestBothPagesNameTheProjectsSectionWhenTheCallerLacksTheGrant(t *testing.T)
 	if contactPage.Projects != nil {
 		t.Error("the contact page served projects to a caller with no project grant")
 	}
-	if !containsContactSection(contactPage.SectionsOmitted, crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedProjects) {
+	if !containsContactSection(contactPage.SectionsOmitted, contactsapi.Contact360SectionsOmittedContact360SectionsOmittedProjects) {
 		t.Errorf("contact page sections_omitted = %v, want projects named", contactPage.SectionsOmitted)
 	}
 }
 
-func containsCompanySection(names []crmcontracts.Company360SectionsOmitted, want crmcontracts.Company360SectionsOmitted) bool {
+func containsCompanySection(names []companiesapi.Company360SectionsOmitted, want companiesapi.Company360SectionsOmitted) bool {
 	return slices.Contains(names, want)
 }
 
-func containsContactSection(names []crmcontracts.Contact360SectionsOmitted, want crmcontracts.Contact360SectionsOmitted) bool {
+func containsContactSection(names []contactsapi.Contact360SectionsOmitted, want contactsapi.Contact360SectionsOmitted) bool {
 	return slices.Contains(names, want)
 }
 

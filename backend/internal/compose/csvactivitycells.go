@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -22,17 +22,17 @@ import (
 // importableKinds are the types a file may name. A message needs a channel and
 // a task would land open on the importer's list, so neither is imported.
 var importableKinds = []string{
-	string(crmcontracts.ActivityKindNote), string(crmcontracts.ActivityKindCall),
-	string(crmcontracts.ActivityKindMeeting), string(crmcontracts.ActivityKindEmail),
+	string(commonapi.ActivityKindNote), string(commonapi.ActivityKindCall),
+	string(commonapi.ActivityKindMeeting), string(commonapi.ActivityKindEmail),
 }
 
 var meetingStatuses = []string{
-	string(crmcontracts.ActivityMeetingStatusBooked), string(crmcontracts.ActivityMeetingStatusHeld),
-	string(crmcontracts.ActivityMeetingStatusNoShow), string(crmcontracts.ActivityMeetingStatusCanceled),
-	string(crmcontracts.ActivityMeetingStatusRescheduled),
+	string(commonapi.ActivityMeetingStatusBooked), string(commonapi.ActivityMeetingStatusHeld),
+	string(commonapi.ActivityMeetingStatusNoShow), string(commonapi.ActivityMeetingStatusCanceled),
+	string(commonapi.ActivityMeetingStatusRescheduled),
 }
 
-var directions = []string{string(crmcontracts.ActivityDirectionInbound), string(crmcontracts.ActivityDirectionOutbound)}
+var directions = []string{string(commonapi.ActivityDirectionInbound), string(commonapi.ActivityDirectionOutbound)}
 
 // maxDurationMinutes is the first minute count past what the store accepts.
 // A larger cell is refused before it is multiplied into seconds.
@@ -80,9 +80,9 @@ func checkActivityType(fields map[string]string, typed map[string]any, _ cellClo
 	switch {
 	case text == "":
 		return problemOf(activityTargetType, raw, migration.Why(migration.ReasonActivityTypeUnnamed))
-	case text == string(crmcontracts.ActivityKindTask):
+	case text == string(commonapi.ActivityKindTask):
 		return problemOf(activityTargetType, raw, migration.Why(migration.ReasonTaskNotImportable))
-	case text != string(crmcontracts.ActivityKindMessage) && !slices.Contains(importableKinds, text):
+	case text != string(commonapi.ActivityKindMessage) && !slices.Contains(importableKinds, text):
 		return problemOf(activityTargetType, raw, migration.Why(migration.ReasonActivityTypeUnknown,
 			"value", strings.TrimSpace(raw), "allowed", strings.Join(importableKinds, ", ")))
 	}

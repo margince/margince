@@ -25,7 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -387,7 +387,7 @@ func (s *Store) RecordVatCheck(ctx context.Context, check VatCheck) error {
 		// installation holds for its own filings, and putting it on the bus
 		// would copy it to every mirror that ever subscribed.
 		return storekit.EmitEvent(ctx, tx, auditID, check.CompanyID.UUID,
-			crmcontracts.PublicEventCompanyUpdated{
+			eventsapi.PublicEventCompanyUpdated{
 				ChangedFields: map[string]any{auditKeyVatStatus: string(check.Status)},
 			})
 	})

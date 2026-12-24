@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -17,14 +17,14 @@ import (
 
 func TestAListVerbNamesItsShortlistAndNoOwner(t *testing.T) {
 	list, owner := ids.NewV7(), ids.NewV7()
-	one := []crmcontracts.BulkItem{{Id: openapi_types.UUID(ids.NewV7()), Version: 1}}
+	one := []bulkapi.BulkItem{{Id: openapi_types.UUID(ids.NewV7()), Version: 1}}
 	for name, tc := range map[string]struct {
 		change bulkChange
 		field  string
 	}{
-		"no Shortlist named":   {bulkChange{verb: crmcontracts.BulkVerbAddToList, items: one}, "list_id"},
-		"an owner handed in":   {bulkChange{verb: crmcontracts.BulkVerbRemoveFromList, items: one, listID: &list, ownerID: &owner}, "owner_id"},
-		"a well-formed change": {bulkChange{verb: crmcontracts.BulkVerbAddToList, items: one, listID: &list}, ""},
+		"no Shortlist named":   {bulkChange{verb: bulkapi.BulkVerbAddToList, items: one}, "list_id"},
+		"an owner handed in":   {bulkChange{verb: bulkapi.BulkVerbRemoveFromList, items: one, listID: &list, ownerID: &owner}, "owner_id"},
+		"a well-formed change": {bulkChange{verb: bulkapi.BulkVerbAddToList, items: one, listID: &list}, ""},
 	} {
 		err := validateBulkChange(tc.change)
 		var refused *httperr.DetailedError

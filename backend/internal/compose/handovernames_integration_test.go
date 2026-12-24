@@ -12,7 +12,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -42,8 +43,8 @@ func staffDealIn(t *testing.T, e *integration.Env, name string, pipeline ids.Pip
 			t.Fatal(err)
 		}
 		created, err := store.CreateAssignment(e.Admin(), assignments.CreateAssignmentInput{
-			RecordType: crmcontracts.AssignmentRecordTypeDeal, RecordID: deal,
-			SubjectKind: crmcontracts.AssignmentSubjectKindUser, SubjectID: e.Rep1, RoleID: role, Source: source,
+			RecordType: assignmentsapi.AssignmentRecordTypeDeal, RecordID: deal,
+			SubjectKind: assignmentsapi.AssignmentSubjectKindUser, SubjectID: e.Rep1, RoleID: role, Source: source,
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -85,8 +86,8 @@ func TestHandoverEndsTheAutomaticLabelAndNamesWhatCouldNotMove(t *testing.T) {
 		t.Fatalf("left records = %+v", result.LeftRecords)
 	}
 	entry := result.LeftRecords[0]
-	if entry.RecordType != crmcontracts.UserHandoverStayedRecordTypeDeal || entry.Name != "Receiver cannot edit" ||
-		entry.Stayed == nil || *entry.Stayed != "Account manager" || entry.Reason != crmcontracts.UserHandoverStayedReasonReceiverCannotEdit {
+	if entry.RecordType != identityapi.UserHandoverStayedRecordTypeDeal || entry.Name != "Receiver cannot edit" ||
+		entry.Stayed == nil || *entry.Stayed != "Account manager" || entry.Reason != identityapi.UserHandoverStayedReasonReceiverCannotEdit {
 		t.Fatalf("stayed entry = %+v", entry)
 	}
 }
@@ -173,7 +174,7 @@ func TestRemovingAMemberWhoseOnlyLeftoverIsTheAutomaticLabel(t *testing.T) {
 
 func listedDeals(t *testing.T, raw string) map[string]bool {
 	t.Helper()
-	var replayed crmcontracts.UserHandoverResult
+	var replayed identityapi.UserHandoverResult
 	if err := json.Unmarshal([]byte(raw), &replayed); err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +229,7 @@ func TestAReplayedHandoverNamesOnlyWhatTheCallerMayStillReadAndIsLive(t *testing
 
 func TestTheHandoverStayedListIsCappedAfterTheReadFilter(t *testing.T) {
 	t.Parallel()
-	entries := make([]crmcontracts.UserHandoverStayed, maxStayedRecords+3)
+	entries := make([]identityapi.UserHandoverStayed, maxStayedRecords+3)
 	listed, more := capStayedRecords(entries)
 	if len(listed) != maxStayedRecords || more != 3 {
 		t.Fatalf("capped to %d with %d more", len(listed), more)

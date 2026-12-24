@@ -15,12 +15,13 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func seedManualLead(t *testing.T) (context.Context, *Store, crmcontracts.Lead, ids.LeadID) {
+func seedManualLead(t *testing.T) (context.Context, *Store, commonapi.Lead, ids.LeadID) {
 	t.Helper()
 	ctx, store := newLeadScoreEnv(t)
 	created, _, err := store.CreateLead(ctx, CreateLeadInput{
@@ -129,7 +130,7 @@ func TestEachCompanyEditRaisesItsVersionByOne(t *testing.T) {
 		"legal_name":   {LegalName: new("Renamed Co GmbH")},
 		"description":  {Description: new("Sells glass.")},
 		"industry":     {Industry: new("construction")},
-		"address": {Address: &crmcontracts.Address{
+		"address": {Address: &commonapi.Address{
 			Line1: new("1 Hafenstrasse"), City: new("Hamburg"), Country: new("DE"),
 		}},
 	}
@@ -158,7 +159,7 @@ func TestEachContactEditRaisesItsVersionByOne(t *testing.T) {
 	edits := map[string]UpdateContactInput{
 		"full_name": {FullName: new("Renamed Pat")},
 		"title":     {Title: new("CTO")},
-		"address":   {Address: &crmcontracts.Address{City: new("Hamburg"), Country: new("DE")}},
+		"address":   {Address: &commonapi.Address{City: new("Hamburg"), Country: new("DE")}},
 	}
 	for field, in := range edits {
 		t.Run(field, func(t *testing.T) {
@@ -272,7 +273,7 @@ func TestATitleEditAtABandCeilingRecordsTheNewEvidence(t *testing.T) {
 		t.Fatalf("series went from %d to %d entries, want one more", len(*before.History), len(*after.History))
 	}
 	newest := (*after.History)[0]
-	if newest.Factors == nil || !slices.ContainsFunc(*newest.Factors, func(f crmcontracts.LeadScoreFactor) bool {
+	if newest.Factors == nil || !slices.ContainsFunc(*newest.Factors, func(f leadsapi.LeadScoreFactor) bool {
 		return f.Factor == "department_lead_title"
 	}) {
 		t.Fatalf("newest entry does not cite the new title: %+v", newest.Factors)

@@ -11,7 +11,7 @@ package project360
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -27,7 +27,7 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // GetProject360 implements GET /projects/{id}/360.
-func (h Handlers) GetProject360(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetProject360(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	view, err := h.svc.Assemble(r.Context(), ids.From[ids.ProjectKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)

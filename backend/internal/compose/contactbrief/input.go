@@ -27,7 +27,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/contactcontext"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
@@ -265,7 +266,7 @@ type ActIn struct {
 // FromView folds the assembled 360 into the brief's input. Nothing re-queries:
 // the reader's scope is already spent, and asking again would be a second set
 // of gates that could disagree with the first.
-func FromView(view crmcontracts.Contact360) Input {
+func FromView(view contactsapi.Contact360) Input {
 	in := Input{
 		ID:              view.Contact.Id.String(),
 		Name:            view.Contact.FullName,
@@ -309,17 +310,17 @@ func withholdWhatTheySeekFrom(in *Input) {
 // omittedNames renders the withheld sections as the plain strings the
 // fingerprint hashes and the writer reads. The contract types them as an enum;
 // the brief only needs to know which names are in the list.
-func omittedNames(omitted []crmcontracts.Contact360SectionsOmitted) []string {
+func omittedNames(omitted []contactsapi.Contact360SectionsOmitted) []string {
 	return contactcontext.OmittedNames(omitted)
 }
 
 // currentEmployer names where this contact works now. The 360 sorts the
 // current-primary employment to index zero, so the first row is the answer.
-func currentEmployer(view crmcontracts.Contact360) string {
+func currentEmployer(view contactsapi.Contact360) string {
 	return contactcontext.CurrentEmployer(view)
 }
 
-func foldCommercial(in *Input, view crmcontracts.Contact360) {
+func foldCommercial(in *Input, view contactsapi.Contact360) {
 	if view.Commercial == nil {
 		return
 	}
@@ -349,7 +350,7 @@ func foldCommercial(in *Input, view crmcontracts.Contact360) {
 // foldMoment carries the ladder's selected moment and the activities behind it.
 // Evidence of kind relationship_change names no row, so only the activity and
 // task rows — both of which ARE activities in this system — become citations.
-func foldMoment(in *Input, view crmcontracts.Contact360) {
+func foldMoment(in *Input, view contactsapi.Contact360) {
 	if view.Moment == nil {
 		return
 	}
@@ -359,15 +360,15 @@ func foldMoment(in *Input, view crmcontracts.Contact360) {
 			continue
 		}
 		switch cited.Type {
-		case crmcontracts.ContactMomentEvidenceTypeActivity, crmcontracts.ContactMomentEvidenceTypeTask:
+		case commonapi.ContactMomentEvidenceTypeActivity, commonapi.ContactMomentEvidenceTypeTask:
 			folded.Sources = append(folded.Sources, cited.Id.String())
-		case crmcontracts.ContactMomentEvidenceTypeRelationshipChange:
+		case commonapi.ContactMomentEvidenceTypeRelationshipChange:
 		}
 	}
 	in.Moment = &folded
 }
 
-func foldRecent(in *Input, view crmcontracts.Contact360) {
+func foldRecent(in *Input, view contactsapi.Contact360) {
 	if view.Activities == nil {
 		return
 	}
@@ -400,23 +401,23 @@ func foldRecent(in *Input, view crmcontracts.Contact360) {
 // that projection is the one place the stripping of signatures and quoted
 // history is spelled, and a second reading of the body here would be a second
 // answer to the question the timeline card already answers.
-func foldMailSummary(into *ActIn, summary *crmcontracts.EmailSummary) {
+func foldMailSummary(into *ActIn, summary *commonapi.EmailSummary) {
 	if summary == nil {
 		return
 	}
 	if summary.Preview != nil {
 		into.Preview = *summary.Preview
 	}
-	if summary.Move != crmcontracts.EmailSummaryMoveNone {
+	if summary.Move != commonapi.EmailSummaryMoveNone {
 		into.Move = string(summary.Move)
 	}
 }
 
 // withheldContent reports a row whose words are not this reader's. The 360 has
 // already nulled its subject and body; this only names why they are missing.
-func withheldContent(activity crmcontracts.Activity) bool {
+func withheldContent(activity commonapi.Activity) bool {
 	return activity.ContentState != nil &&
-		*activity.ContentState == crmcontracts.ActivityContentStateWithheld
+		*activity.ContentState == commonapi.ActivityContentStateWithheld
 }
 
 // stampAt renders an instant in one fixed format. Two stamps then compare as

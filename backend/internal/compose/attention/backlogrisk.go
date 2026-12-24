@@ -14,7 +14,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -50,8 +51,8 @@ func (s *Service) moreRisk(ctx context.Context, page tailPage, walk tailWindow, 
 	if err != nil {
 		return tailBatch{}, err
 	}
-	items := make([]crmcontracts.AttentionItem, len(read))
-	subjects := make([]*crmcontracts.AttentionSubject, len(read))
+	items := make([]briefapi.AttentionItem, len(read))
+	subjects := make([]*commonapi.AttentionSubject, len(read))
 	for i, deal := range read {
 		items[i] = riskItem(deal.Row)
 		subjects[i] = items[i].Subject
@@ -59,7 +60,7 @@ func (s *Service) moreRisk(ctx context.Context, page tailPage, walk tailWindow, 
 	if err := s.labelSubjects(ctx, subjects); err != nil {
 		return tailBatch{}, err
 	}
-	money, err := s.priceTheDay(ctx, crmcontracts.Attention{AsOf: walk.AsOf, AtRisk: &items})
+	money, err := s.priceTheDay(ctx, briefapi.Attention{AsOf: walk.AsOf, AtRisk: &items})
 	if err != nil {
 		return tailBatch{}, err
 	}
@@ -133,7 +134,7 @@ const waitingPastScanLane = "waiting_past_scan"
 // past a cut waiting scan. A deal a scanned card names is left out, since
 // step B already sees that card. A failed read answers none, and the deal
 // shows at risk; degradable keeps that failure off the page's snapshot.
-func (s *Service) dealsWaitingPastTheScan(ctx context.Context, day crmcontracts.Attention, read waitingRead) map[ids.UUID]bool {
+func (s *Service) dealsWaitingPastTheScan(ctx context.Context, day briefapi.Attention, read waitingRead) map[ids.UUID]bool {
 	if !read.cut || day.AtRisk == nil {
 		return nil
 	}
@@ -187,7 +188,7 @@ func (s *Service) dealsWithNearTask(ctx context.Context, asOf time.Time, deals [
 // serve: at risk under its owners, and in no other row (dealsElsewhere). A failed read
 // answers none, so the Done is refused rather than granted blind.
 func (s *Service) riskInTail(
-	ctx context.Context, asOf time.Time, bounded map[crmcontracts.WorklistItemSource]bool, ranking []ranked,
+	ctx context.Context, asOf time.Time, bounded map[briefapi.WorklistItemSource]bool, ranking []ranked,
 ) []ranked {
 	asked := s.marked.asked[sourceAtRisk]
 	if len(asked) == 0 || s.backlog.risk == nil || !bounded[sourceAtRisk] {
@@ -210,7 +211,7 @@ func (s *Service) riskInTail(
 	var rows []ranked
 	for deal := range held {
 		if !elsewhere[deal] {
-			rows = append(rows, ranked{item: crmcontracts.WorklistItem{Source: sourceAtRisk, Id: deal.String()}})
+			rows = append(rows, ranked{item: briefapi.WorklistItem{Source: sourceAtRisk, Id: deal.String()}})
 		}
 	}
 	return rows
@@ -224,7 +225,7 @@ func dealsReported(ranking []ranked, above map[worklistsnap.Row]bool) map[ids.UU
 	reported := map[ids.UUID]bool{}
 	for _, row := range ranking {
 		source := row.item.Source
-		if source != crmcontracts.WorklistItemSourceBriefItem && source != sourceWaiting {
+		if source != briefapi.WorklistItemSourceBriefItem && source != sourceWaiting {
 			continue
 		}
 		if subject := row.item.Subject; subject != nil && subject.Type == subjectDeal && above[rowIdentity(row)] {

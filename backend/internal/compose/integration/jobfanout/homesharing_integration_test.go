@@ -18,7 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -589,7 +589,7 @@ func TestHomeReviewKeepsAdviceWhenUnrelatedMailIsArchived(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkAdvice(t, re, now.Add(time.Minute), lastAdvice, 1)
-	var home crmcontracts.HomeDeals
+	var home briefapi.HomeDeals
 	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Review == nil || home.Review.AsOf == nil || !home.Review.AsOf.Equal(now) || len(home.Review.Decisions) != 1 {
 		t.Fatalf("Home lost the original review: status=%d review=%+v", status, home.Review)
 	}
@@ -683,9 +683,9 @@ func TestHomeKeepsIndependentPrioritiesDuringAnAccessCheck(t *testing.T) {
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
-	home := func() *crmcontracts.HomeReview {
+	home := func() *briefapi.HomeReview {
 		t.Helper()
-		var day crmcontracts.HomeDeals
+		var day briefapi.HomeDeals
 		if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &day); status != http.StatusOK || day.Review == nil {
 			t.Fatalf("Home HTTP %d, review %+v", status, day.Review)
 		}
@@ -699,7 +699,7 @@ func TestHomeKeepsIndependentPrioritiesDuringAnAccessCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	waiting := home()
-	if waiting.First == nil || *waiting.First != *before.First || len(waiting.Decisions) != 2 || waiting.AsOf == nil || !waiting.AsOf.Equal(*before.AsOf) || waiting.Coverage != crmcontracts.HomeReviewCoveragePending {
+	if waiting.First == nil || *waiting.First != *before.First || len(waiting.Decisions) != 2 || waiting.AsOf == nil || !waiting.AsOf.Equal(*before.AsOf) || waiting.Coverage != briefapi.HomeReviewCoveragePending {
 		t.Fatalf("lost dated priorities %+v", waiting)
 	}
 	reviewWriter(t, re)("UPDATE deal SET owner_id=NULL WHERE id=@deal", pgx.NamedArgs{"deal": strings.TrimPrefix(*before.First, "deal:")})
@@ -708,7 +708,7 @@ func TestHomeKeepsIndependentPrioritiesDuringAnAccessCheck(t *testing.T) {
 		t.Fatalf("independent priority lost %+v", after)
 	}
 	d := after.Decisions[0]
-	if d.Obligation != *after.First || d.Action != crmcontracts.HomeDecisionActionCheck || d.Why == "" || strings.Contains(d.Why, "first") || len(re.brain.Calls()) != 1 {
+	if d.Obligation != *after.First || d.Action != briefapi.HomeDecisionActionCheck || d.Why == "" || strings.Contains(d.Why, "first") || len(re.brain.Calls()) != 1 {
 		t.Fatalf("unsafe advice %+v, calls %d", d, len(re.brain.Calls()))
 	}
 	reviewWriter(t, re)("UPDATE deal SET owner_id=NULL WHERE id=@deal", pgx.NamedArgs{"deal": strings.TrimPrefix(*after.First, "deal:")})
@@ -733,7 +733,7 @@ func TestHomeRecoversTheOriginalWordsBesideNewWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkAdvice(t, re, later, lastAdvice, 1)
-	var day crmcontracts.HomeDeals
+	var day briefapi.HomeDeals
 	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &day); status != http.StatusOK || day.Review == nil || day.Review.AsOf == nil || !day.Review.AsOf.Equal(now) || len(day.Review.Decisions) != 1 || day.Review.Decisions[0].Why != "Confirm the date." {
 		t.Fatalf("dated advice HTTP %d, review %+v", status, day.Review)
 	}
@@ -744,12 +744,12 @@ func TestAnArchivedMessageCanStillSupportADatedDealPriority(t *testing.T) {
 	re, now, _, used, deal := reviewedMail(t)
 	write := reviewWriter(t, re)
 	write("UPDATE activity SET archived_at=now() WHERE id=@id", pgx.NamedArgs{"id": used})
-	var day crmcontracts.HomeDeals
+	var day briefapi.HomeDeals
 	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &day); status != http.StatusOK || day.Review == nil || day.Review.AsOf == nil || !day.Review.AsOf.Equal(now) || day.Review.First == nil || *day.Review.First != "deal:"+deal {
 		t.Fatalf("missing dated deal priority HTTP %d, review %+v", status, day.Review)
 	}
 	write("UPDATE activity SET hidden_at=now() WHERE id=@id", pgx.NamedArgs{"id": used})
-	var hidden crmcontracts.HomeDeals
+	var hidden briefapi.HomeDeals
 	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &hidden); status != http.StatusOK || hidden.Review == nil || hidden.Review.First != nil || len(hidden.Review.Decisions) != 0 || len(re.brain.Calls()) != 1 {
 		t.Fatalf("inaccessible source still supports advice HTTP %d, review %+v", status, hidden.Review)
 	}
@@ -761,7 +761,7 @@ func TestHomeOrderSurvivesLossOfSharedProseAndEndsWithGrant(t *testing.T) {
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
-	read := func() *crmcontracts.HomePlan { return readHomePlan(t, re) }
+	read := func() *briefapi.HomePlan { return readHomePlan(t, re) }
 	before := read()
 	if len(before.Items) != 1 || !strings.HasSuffix(before.Items[0].Why, "Confirm the date.") {
 		t.Fatalf("initial plan %+v", before)
@@ -770,13 +770,13 @@ func TestHomeOrderSurvivesLossOfSharedProseAndEndsWithGrant(t *testing.T) {
 		t.Fatal(err)
 	}
 	after := read()
-	if after.Mode != crmcontracts.HomePlanModeDated || after.AsOf == nil || !after.AsOf.Equal(now) || len(after.Items) != 1 || after.Items[0].Obligation != "deal:"+deal || strings.Contains(after.Items[0].Why, "Confirm the date.") {
+	if after.Mode != briefapi.HomePlanModeDated || after.AsOf == nil || !after.AsOf.Equal(now) || len(after.Items) != 1 || after.Items[0].Obligation != "deal:"+deal || strings.Contains(after.Items[0].Why, "Confirm the date.") {
 		t.Fatalf("dated plan %+v", after)
 	}
 	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": false}, nil, nil); status != http.StatusOK {
 		t.Fatalf("withdrawal: %d", status)
 	}
-	if last := read(); last.Mode != crmcontracts.HomePlanModeWorking || last.AsOf != nil || len(last.Items) != 0 {
+	if last := read(); last.Mode != briefapi.HomePlanModeWorking || last.AsOf != nil || len(last.Items) != 0 {
 		t.Fatalf("withdrawn plan %+v", last)
 	}
 	var left int
@@ -797,8 +797,8 @@ func TestHomeOrderUpgradesOnRotationAndForgetsDirectRevocation(t *testing.T) {
 	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
 		t.Fatalf("rotate: %d", status)
 	}
-	var home crmcontracts.HomeDeals
-	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Plan == nil || len(home.Plan.Items) != 1 || home.Plan.Items[0].Obligation != "deal:"+deal || home.Plan.Mode != crmcontracts.HomePlanModeDated {
+	var home briefapi.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Plan == nil || len(home.Plan.Items) != 1 || home.Plan.Items[0].Obligation != "deal:"+deal || home.Plan.Mode != briefapi.HomePlanModeDated {
 		t.Fatalf("after rotation %d %+v", status, home.Plan)
 	}
 	write("UPDATE passport SET revoked_at=now() WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')")
@@ -834,19 +834,19 @@ func TestHomeOrderOutlastsTheDelegateButNotItsRevocation(t *testing.T) {
 	}
 	write := reviewWriter(t, re)
 	write("UPDATE passport SET created_at=now()-interval '29 days', expires_at=now()-interval '1 day' WHERE id=(SELECT passport_id FROM home_review)")
-	read := func() *crmcontracts.HomePlan { return readHomePlan(t, re) }
-	if p := read(); p.Mode != crmcontracts.HomePlanModeDated || len(p.Items) != 1 || p.Items[0].Obligation != "deal:"+deal || strings.Contains(p.Items[0].Why, "Confirm the date.") {
+	read := func() *briefapi.HomePlan { return readHomePlan(t, re) }
+	if p := read(); p.Mode != briefapi.HomePlanModeDated || len(p.Items) != 1 || p.Items[0].Obligation != "deal:"+deal || strings.Contains(p.Items[0].Why, "Confirm the date.") {
 		t.Fatalf("expired delegate %+v", p)
 	}
 	write("UPDATE passport SET revoked_at=now() WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')")
-	if p := read(); p.Mode != crmcontracts.HomePlanModeWorking || p.AsOf != nil || len(p.Items) != 0 {
+	if p := read(); p.Mode != briefapi.HomePlanModeWorking || p.AsOf != nil || len(p.Items) != 0 {
 		t.Fatalf("revoked delegate %+v", p)
 	}
 }
 
-func readHomePlan(t *testing.T, re *runnerEnv) *crmcontracts.HomePlan {
+func readHomePlan(t *testing.T, re *runnerEnv) *briefapi.HomePlan {
 	t.Helper()
-	var home crmcontracts.HomeDeals
+	var home briefapi.HomeDeals
 	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Plan == nil {
 		t.Fatalf("Home HTTP %d plan %+v", status, home.Plan)
 	}

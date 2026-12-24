@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -58,7 +58,7 @@ func autoExecutedMoveIsOpenToOpen(source, target StageSemantic) bool {
 // carries no pin: an approved move was judged by a human who saw the sentence,
 // and a human's own move is not governed by the tier model at all.
 func refuseAMoveTheGateDidNotAdmit(
-	ctx context.Context, tx pgx.Tx, current crmcontracts.Deal, toStage ids.StageID,
+	ctx context.Context, tx pgx.Tx, current commonapi.Deal, toStage ids.StageID,
 ) error {
 	if _, autoExecuted := auth.AutoExecutePin(ctx); !autoExecuted {
 		return nil

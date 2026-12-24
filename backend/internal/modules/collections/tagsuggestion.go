@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
@@ -150,7 +150,7 @@ func RecordTagSuggestionTx(ctx context.Context, tx pgx.Tx, d TagSuggestionDraft)
 	if err != nil {
 		return false, fmt.Errorf("collections: auditing a tag suggestion: %w", err)
 	}
-	if err := storekit.EmitPipelinePayload(ctx, tx, auditID, crmcontracts.InternalEventTagSuggestionCreated{
+	if err := storekit.EmitPipelinePayload(ctx, tx, auditID, eventsapi.InternalEventTagSuggestionCreated{
 		EvidenceCount: len(d.Evidence),
 	}); err != nil {
 		return false, fmt.Errorf("collections: emitting tag_suggestion.created: %w", err)
@@ -190,9 +190,9 @@ const columnState = "state"
 
 // tagSuggestionEvents are the internal events a move out of open emits.
 var tagSuggestionEvents = map[string]events.Payload{
-	TagSuggestionAccepted:   crmcontracts.InternalEventTagSuggestionAccepted{},
-	TagSuggestionDismissed:  crmcontracts.InternalEventTagSuggestionDismissed{},
-	TagSuggestionSuperseded: crmcontracts.InternalEventTagSuggestionSuperseded{},
+	TagSuggestionAccepted:   eventsapi.InternalEventTagSuggestionAccepted{},
+	TagSuggestionDismissed:  eventsapi.InternalEventTagSuggestionDismissed{},
+	TagSuggestionSuperseded: eventsapi.InternalEventTagSuggestionSuperseded{},
 }
 
 // recordTagSuggestionState writes the audit row and the event for one

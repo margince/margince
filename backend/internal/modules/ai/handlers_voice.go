@@ -15,7 +15,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	voiceapi "github.com/margince/margince/backend/internal/contracts/voice"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -29,7 +30,7 @@ import (
 type Handlers struct {
 	// locks reports the settings a boot source sets on each settings response;
 	// nil leaves the field out.
-	locks  func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock
+	locks  func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock
 	voice  *VoiceStore
 	meter  *Meter
 	budget BudgetPolicy
@@ -93,7 +94,7 @@ func (h Handlers) ListVoiceProfiles(w http.ResponseWriter, r *http.Request) {
 		writeVoiceErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.VoiceProfile, 0, len(page.Items))
+	data := make([]voiceapi.VoiceProfile, 0, len(page.Items))
 	for _, p := range page.Items {
 		wire, err := h.wireVoiceProfile(r.Context(), p)
 		if err != nil {
@@ -103,14 +104,14 @@ func (h Handlers) ListVoiceProfiles(w http.ResponseWriter, r *http.Request) {
 		data = append(data, wire)
 	}
 	resp := struct {
-		Data []crmcontracts.VoiceProfile `json:"data"`
+		Data []voiceapi.VoiceProfile `json:"data"`
 	}{Data: data}
 	httperr.WriteJSON(w, http.StatusOK, resp)
 }
 
 // CreateVoiceProfile implements (POST /voice-profiles).
-func (h Handlers) CreateVoiceProfile(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateVoiceProfileParams) {
-	var req crmcontracts.CreateVoiceProfileRequest
+func (h Handlers) CreateVoiceProfile(w http.ResponseWriter, r *http.Request, _ voiceapi.CreateVoiceProfileParams) {
+	var req voiceapi.CreateVoiceProfileRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -127,7 +128,7 @@ func (h Handlers) CreateVoiceProfile(w http.ResponseWriter, r *http.Request, _ c
 }
 
 // GetVoiceProfile implements (GET /voice-profiles/{id}).
-func (h Handlers) GetVoiceProfile(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetVoiceProfile(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	p, err := h.voice.GetProfile(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeVoiceErr(w, r, err)
@@ -138,12 +139,12 @@ func (h Handlers) GetVoiceProfile(w http.ResponseWriter, r *http.Request, id crm
 
 // UpdateVoiceProfile implements (PATCH /voice-profiles/{id}): the
 // human-authored personality_md only, under If-Match.
-func (h Handlers) UpdateVoiceProfile(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateVoiceProfileParams) {
+func (h Handlers) UpdateVoiceProfile(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ voiceapi.UpdateVoiceProfileParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateVoiceProfileRequest
+	var req voiceapi.UpdateVoiceProfileRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -158,7 +159,7 @@ func (h Handlers) UpdateVoiceProfile(w http.ResponseWriter, r *http.Request, id 
 }
 
 // DeleteVoiceProfile implements (DELETE /voice-profiles/{id}): soft archive.
-func (h Handlers) DeleteVoiceProfile(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.DeleteVoiceProfileParams) {
+func (h Handlers) DeleteVoiceProfile(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ voiceapi.DeleteVoiceProfileParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -173,31 +174,31 @@ func (h Handlers) DeleteVoiceProfile(w http.ResponseWriter, r *http.Request, id 
 
 // ListVoiceCorpusSources implements (GET /voice-profiles/{id}/sources):
 // the manifest + the live word/register meter.
-func (h Handlers) ListVoiceCorpusSources(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListVoiceCorpusSources(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	sources, summary, err := h.voice.ListSources(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeVoiceErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.VoiceCorpusSource, 0, len(sources))
+	data := make([]voiceapi.VoiceCorpusSource, 0, len(sources))
 	for _, src := range sources {
 		data = append(data, wireVoiceSource(src))
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data    []crmcontracts.VoiceCorpusSource `json:"data"`
-		Summary crmcontracts.VoiceCorpusSummary  `json:"summary"`
-		Page    crmcontracts.PageInfo            `json:"page"`
-	}{Data: data, Summary: wireCorpusSummary(summary), Page: crmcontracts.PageInfo{HasMore: false}})
+		Data    []voiceapi.VoiceCorpusSource `json:"data"`
+		Summary voiceapi.VoiceCorpusSummary  `json:"summary"`
+		Page    commonapi.PageInfo           `json:"page"`
+	}{Data: data, Summary: wireCorpusSummary(summary), Page: commonapi.PageInfo{HasMore: false}})
 }
 
 // LearnVoiceFromSentMail implements (POST /voice-profiles/{id}/sources/sent-mail).
-func (h Handlers) LearnVoiceFromSentMail(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.LearnVoiceFromSentMailParams) {
+func (h Handlers) LearnVoiceFromSentMail(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ voiceapi.LearnVoiceFromSentMailParams) {
 	learned, err := h.voice.LearnFromSentMail(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeVoiceErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.VoiceSentMailLearned{
+	httperr.WriteJSON(w, http.StatusOK, voiceapi.VoiceSentMailLearned{
 		Read:           learned.Read,
 		Added:          learned.Added,
 		AlreadyPresent: learned.AlreadyPresent,
@@ -207,8 +208,8 @@ func (h Handlers) LearnVoiceFromSentMail(w http.ResponseWriter, r *http.Request,
 }
 
 // IngestVoiceCorpusSource implements (POST /voice-profiles/{id}/sources).
-func (h Handlers) IngestVoiceCorpusSource(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.IngestVoiceCorpusSourceParams) {
-	var req crmcontracts.IngestVoiceCorpusSourceRequest
+func (h Handlers) IngestVoiceCorpusSource(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ voiceapi.IngestVoiceCorpusSourceParams) {
+	var req voiceapi.IngestVoiceCorpusSourceRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -251,8 +252,8 @@ func (h Handlers) IngestVoiceCorpusSource(w http.ResponseWriter, r *http.Request
 // PreviewVoiceCorpusSource implements (POST /voice-profiles/{id}/sources/preview):
 // the dry-run "who speaks in this file?" answer the speaker question rests
 // on — pure inspection, nothing stored.
-func (h Handlers) PreviewVoiceCorpusSource(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.VoiceCorpusPreviewRequest
+func (h Handlers) PreviewVoiceCorpusSource(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req voiceapi.VoiceCorpusPreviewRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -277,8 +278,8 @@ func (h Handlers) PreviewVoiceCorpusSource(w http.ResponseWriter, r *http.Reques
 			Words int    `json:"words" minimum:"0"`
 		}{Label: speaker.Label, Turns: speaker.Turns, Words: speaker.Words})
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.VoiceCorpusPreviewResult{
-		DetectedFormat:         crmcontracts.VoiceCorpusPreviewResultDetectedFormat(preview.DetectedFormat),
+	httperr.WriteJSON(w, http.StatusOK, voiceapi.VoiceCorpusPreviewResult{
+		DetectedFormat:         voiceapi.VoiceCorpusPreviewResultDetectedFormat(preview.DetectedFormat),
 		TotalWords:             preview.TotalWords,
 		Speakers:               speakers,
 		UnattributedWords:      preview.UnattributedWords,
@@ -287,12 +288,12 @@ func (h Handlers) PreviewVoiceCorpusSource(w http.ResponseWriter, r *http.Reques
 }
 
 // UpdateVoiceCorpusSource implements (PATCH /voice-profiles/{id}/sources/{sourceId}).
-func (h Handlers) UpdateVoiceCorpusSource(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, sourceID openapi_types.UUID, _ crmcontracts.UpdateVoiceCorpusSourceParams) {
+func (h Handlers) UpdateVoiceCorpusSource(w http.ResponseWriter, r *http.Request, id commonapi.Id, sourceID openapi_types.UUID, _ voiceapi.UpdateVoiceCorpusSourceParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateVoiceCorpusSourceRequest
+	var req voiceapi.UpdateVoiceCorpusSourceRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -310,7 +311,7 @@ func (h Handlers) UpdateVoiceCorpusSource(w http.ResponseWriter, r *http.Request
 }
 
 // DeleteVoiceCorpusSource implements (DELETE /voice-profiles/{id}/sources/{sourceId}).
-func (h Handlers) DeleteVoiceCorpusSource(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, sourceID openapi_types.UUID, _ crmcontracts.DeleteVoiceCorpusSourceParams) {
+func (h Handlers) DeleteVoiceCorpusSource(w http.ResponseWriter, r *http.Request, id commonapi.Id, sourceID openapi_types.UUID, _ voiceapi.DeleteVoiceCorpusSourceParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -335,21 +336,21 @@ func writeVoiceErr(w http.ResponseWriter, r *http.Request, err error) {
 	httperr.Write(w, r, err)
 }
 
-func (h Handlers) wireVoiceProfile(ctx context.Context, p VoiceProfile) (crmcontracts.VoiceProfile, error) {
+func (h Handlers) wireVoiceProfile(ctx context.Context, p VoiceProfile) (voiceapi.VoiceProfile, error) {
 	view, err := h.voice.ProfileView(ctx, p.ID)
 	if err != nil {
-		return crmcontracts.VoiceProfile{}, err
+		return voiceapi.VoiceProfile{}, err
 	}
 	summary := view.Summary
 	remaining := FirstBuildWordsRemaining(summary.TotalWords)
 	version := int(p.Version)
 	profileVersion := p.ProfileVersion
 	voiceProfileMD := p.VoiceProfileMD
-	maturity := crmcontracts.VoiceProfileMaturity(summary.Maturity)
-	qualityBand := crmcontracts.VoiceProfileQualityBand(summary.QualityBand)
-	wire := crmcontracts.VoiceProfile{
+	maturity := voiceapi.VoiceProfileMaturity(summary.Maturity)
+	qualityBand := voiceapi.VoiceProfileQualityBand(summary.QualityBand)
+	wire := voiceapi.VoiceProfile{
 		Id:                       openapi_types.UUID(p.ID),
-		Status:                   crmcontracts.VoiceProfileStatus(p.Status),
+		Status:                   voiceapi.VoiceProfileStatus(p.Status),
 		VoiceProfileMd:           &voiceProfileMD,
 		ProfileVersion:           &profileVersion,
 		PersonalityMd:            p.PersonalityMD,
@@ -387,16 +388,16 @@ func (h Handlers) writeVoiceProfile(w http.ResponseWriter, r *http.Request, stat
 	httperr.WriteJSON(w, status, wire)
 }
 
-func wireVoiceSource(s VoiceCorpusSource) crmcontracts.VoiceCorpusSource {
-	return crmcontracts.VoiceCorpusSource{
+func wireVoiceSource(s VoiceCorpusSource) voiceapi.VoiceCorpusSource {
+	return voiceapi.VoiceCorpusSource{
 		Id:               openapi_types.UUID(s.ID),
-		Kind:             crmcontracts.VoiceCorpusSourceKind(s.Kind),
-		Register:         crmcontracts.VoiceCorpusSourceRegister(s.Register),
+		Kind:             voiceapi.VoiceCorpusSourceKind(s.Kind),
+		Register:         voiceapi.VoiceCorpusSourceRegister(s.Register),
 		Weight:           float32(s.Weight),
 		SourceLabel:      s.SourceLabel,
 		SourceRef:        s.SourceRef,
 		WordCount:        s.WordCount,
-		Origin:           crmcontracts.VoiceCorpusSourceOrigin(s.Origin),
+		Origin:           voiceapi.VoiceCorpusSourceOrigin(s.Origin),
 		Included:         !s.Excluded,
 		ExclusionReason:  s.ExclusionReason,
 		ExtractorVersion: s.ExtractorVersion,
@@ -412,12 +413,12 @@ func wireVoiceSource(s VoiceCorpusSource) crmcontracts.VoiceCorpusSource {
 	}
 }
 
-func wireCorpusSummary(sum CorpusSummary) crmcontracts.VoiceCorpusSummary {
-	return crmcontracts.VoiceCorpusSummary{
+func wireCorpusSummary(sum CorpusSummary) voiceapi.VoiceCorpusSummary {
+	return voiceapi.VoiceCorpusSummary{
 		TotalWords:    sum.TotalWords,
-		TargetWords:   crmcontracts.VoiceCorpusSummaryTargetWords(sum.TargetWords),
-		QualityBand:   crmcontracts.VoiceCorpusSummaryQualityBand(sum.QualityBand),
-		Maturity:      crmcontracts.VoiceCorpusSummaryMaturity(sum.Maturity),
+		TargetWords:   voiceapi.VoiceCorpusSummaryTargetWords(sum.TargetWords),
+		QualityBand:   voiceapi.VoiceCorpusSummaryQualityBand(sum.QualityBand),
+		Maturity:      voiceapi.VoiceCorpusSummaryMaturity(sum.Maturity),
 		RegisterWords: sum.RegisterWords,
 		SourceCount:   sum.SourceCount,
 	}
@@ -427,21 +428,21 @@ func wireCorpusSummary(sum CorpusSummary) crmcontracts.VoiceCorpusSummary {
 // manifest row plus the refreshed meter, so the funnel updates its bar
 // without a second round trip.
 type sourceWithSummary struct {
-	Source      crmcontracts.VoiceCorpusSource  `json:"source"`
-	Summary     crmcontracts.VoiceCorpusSummary `json:"summary"`
-	IngestStats *crmcontracts.VoiceIngestStats  `json:"ingest_stats,omitempty"`
+	Source      voiceapi.VoiceCorpusSource  `json:"source"`
+	Summary     voiceapi.VoiceCorpusSummary `json:"summary"`
+	IngestStats *voiceapi.VoiceIngestStats  `json:"ingest_stats,omitempty"`
 }
 
 func wireSourceWithSummary(source VoiceCorpusSource, summary CorpusSummary) sourceWithSummary {
 	return sourceWithSummary{Source: wireVoiceSource(source), Summary: wireCorpusSummary(summary)}
 }
 
-func wireIngestStats(stats CorpusIngestStats) crmcontracts.VoiceIngestStats {
+func wireIngestStats(stats CorpusIngestStats) voiceapi.VoiceIngestStats {
 	speakers := stats.SpeakersSeen
 	if speakers == nil {
 		speakers = []string{}
 	}
-	return crmcontracts.VoiceIngestStats{
+	return voiceapi.VoiceIngestStats{
 		InputWords:     stats.InputWords,
 		KeptWords:      stats.KeptWords,
 		KeptTurns:      stats.KeptTurns,

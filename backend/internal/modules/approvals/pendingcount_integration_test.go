@@ -14,7 +14,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -34,18 +35,18 @@ func ownSeat(ws, user ids.UUID) context.Context {
 
 // pagedPending walks every page of the pending inbox, as a client must without
 // the count, and keeps the rows the wire still calls pending.
-func pagedPending(ctx context.Context, t *testing.T, svc *Service, in ListInput) []crmcontracts.Approval {
+func pagedPending(ctx context.Context, t *testing.T, svc *Service, in ListInput) []commonapi.Approval {
 	t.Helper()
 	status := statusPending
 	in.Status, in.Limit = &status, 50
-	var out []crmcontracts.Approval
+	var out []commonapi.Approval
 	for range 100 {
 		rows, page, err := svc.ListWire(ctx, in)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, a := range rows {
-			if a.Status == crmcontracts.ApprovalStatusPending {
+			if a.Status == commonapi.ApprovalStatusPending {
 				out = append(out, a)
 			}
 		}
@@ -58,7 +59,7 @@ func pagedPending(ctx context.Context, t *testing.T, svc *Service, in ListInput)
 	return nil
 }
 
-func earliestExpiry(rows []crmcontracts.Approval) *time.Time {
+func earliestExpiry(rows []commonapi.Approval) *time.Time {
 	var first *time.Time
 	for _, a := range rows {
 		if a.ExpiresAt != nil && (first == nil || a.ExpiresAt.Before(*first)) {
@@ -171,7 +172,7 @@ func TestPendingCountEndpointAnswersTheEngineCount(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status %d: %s", recorder.Code, recorder.Body.String())
 	}
-	var body crmcontracts.ApprovalPendingCount
+	var body approvalsapi.ApprovalPendingCount
 	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}

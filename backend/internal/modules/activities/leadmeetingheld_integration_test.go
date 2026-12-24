@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
@@ -60,7 +60,7 @@ func TestMarkingAMeetingHeldAsksItsLeadToBeQualified(t *testing.T) {
 	}
 	held := meetingoutcome.Held
 	if _, err := store.UpdateActivity(writer, ids.From[ids.ActivityKind](ids.UUID(meeting.Id)), UpdateActivityInput{
-		MeetingStatus: &held, FollowUpTask: &crmcontracts.ActivityFollowUpTask{Subject: "Send the quote"},
+		MeetingStatus: &held, FollowUpTask: &activitiesapi.ActivityFollowUpTask{Subject: "Send the quote"},
 	}); err != nil {
 		t.Fatal(err)
 	}

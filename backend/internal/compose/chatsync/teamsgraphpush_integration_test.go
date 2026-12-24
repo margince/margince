@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
@@ -90,10 +90,10 @@ func TestTeamsGraphNoticesPinScopeAndRecoverMissedCoverageWithoutContent(t *test
 		t.Fatalf("foreign resource queued work: %v %d", err, queued)
 	}
 	valid := delivery(secret, resource, "")
-	if receipt, err := receiver.Receive(ctx, valid); err != nil || (receipt.Status == nil || *receipt.Status != crmcontracts.DispactChannelEventReceiptStatusPullQueued) || queued != 1 {
+	if receipt, err := receiver.Receive(ctx, valid); err != nil || (receipt.Status == nil || *receipt.Status != connectorsapi.DispactChannelEventReceiptStatusPullQueued) || queued != 1 {
 		t.Fatalf("verified notice not queued: %#v %v queued=%d", receipt, err, queued)
 	}
-	if receipt, err := receiver.Receive(ctx, valid); err != nil || (receipt.Status == nil || *receipt.Status != crmcontracts.DispactChannelEventReceiptStatusAlreadyTaken) || queued != 1 {
+	if receipt, err := receiver.Receive(ctx, valid); err != nil || (receipt.Status == nil || *receipt.Status != connectorsapi.DispactChannelEventReceiptStatusAlreadyTaken) || queued != 1 {
 		t.Fatalf("replay queued work: %#v %v queued=%d", receipt, err, queued)
 	}
 

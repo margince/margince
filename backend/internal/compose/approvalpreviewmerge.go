@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,7 +19,7 @@ type mergeSurvivorshipReader interface {
 	PreviewMergeSurvivorship(context.Context, string, ids.UUID, ids.UUID, *int64, *int64) (contacts.MergeSurvivorship, error)
 }
 
-func (r approvalPreviewReader) recordMergePreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) recordMergePreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	request, err := recordMergeRequest(approval)
 	if previewUnavailable(err) {
@@ -58,9 +58,9 @@ func (r approvalPreviewReader) recordMergePreview(ctx context.Context, approval 
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) populateMerge(ctx context.Context, request recordMergePreviewRequest, scope contacts.MergeSurvivorship, out *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) populateMerge(ctx context.Context, request recordMergePreviewRequest, scope contacts.MergeSurvivorship, out *commonapi.ApprovalPreview) error {
 	r.touch(mergeScopeTouches(scope))
-	details := []crmcontracts.ApprovalPreviewDetail{}
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, subject := range []struct {
 		field string
 		id    ids.UUID
@@ -69,9 +69,9 @@ func (r approvalPreviewReader) populateMerge(ctx context.Context, request record
 		if err != nil {
 			return err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: subject.field, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: subject.field, Value: value})
 	}
-	for _, project := range []func(context.Context, contacts.MergeSurvivorship) ([]crmcontracts.ApprovalPreviewDetail, error){r.mergeLinkDetails, r.mergeRelationshipDetails, r.mergeParticipantDetails, r.mergeConversationDetails, r.mergeConsentDetails, r.mergeGrantDetails} {
+	for _, project := range []func(context.Context, contacts.MergeSurvivorship) ([]commonapi.ApprovalPreviewDetail, error){r.mergeLinkDetails, r.mergeRelationshipDetails, r.mergeParticipantDetails, r.mergeConversationDetails, r.mergeConsentDetails, r.mergeGrantDetails} {
 		carried, err := project(ctx, scope)
 		if err != nil {
 			return err
@@ -109,7 +109,7 @@ func (r approvalPreviewReader) populateMerge(ctx context.Context, request record
 	return nil
 }
 
-func (r approvalPreviewReader) mergeFieldChanges(ctx context.Context, request recordMergePreviewRequest, scope contacts.MergeSurvivorship) ([]crmcontracts.ApprovalPreviewChange, error) {
+func (r approvalPreviewReader) mergeFieldChanges(ctx context.Context, request recordMergePreviewRequest, scope contacts.MergeSurvivorship) ([]commonapi.ApprovalPreviewChange, error) {
 	target, err := r.records.Read(ctx, datasource.EntityRef{Type: datasource.EntityType(request.RecordType), ID: request.TargetID})
 	if err != nil {
 		return nil, err

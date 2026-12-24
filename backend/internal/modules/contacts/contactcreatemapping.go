@@ -4,7 +4,7 @@
 package contacts
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -12,18 +12,18 @@ import (
 )
 
 // ContactCreationInput keeps request conversion shared by creation and its approval preview.
-func ContactCreationInput(req crmcontracts.CreateContactRequest) (CreateContactInput, error) {
+func ContactCreationInput(req contactsapi.CreateContactRequest) (CreateContactInput, error) {
 	return contactCreateInputAdmitting(req, false)
 }
 
 // contactCreateInputFromImporter is ContactCreationInput for a declared importer
 // (auth.DeclaredImporter, asked by the handler): it may stamp the mirror:
 // namespace. provider.go keeps the closed door.
-func contactCreateInputFromImporter(req crmcontracts.CreateContactRequest) (CreateContactInput, error) {
+func contactCreateInputFromImporter(req contactsapi.CreateContactRequest) (CreateContactInput, error) {
 	return contactCreateInputAdmitting(req, true)
 }
 
-func contactCreateInputAdmitting(req crmcontracts.CreateContactRequest, importer bool) (CreateContactInput, error) {
+func contactCreateInputAdmitting(req contactsapi.CreateContactRequest, importer bool) (CreateContactInput, error) {
 	fullName, err := httperr.RequireNonBlank(contactNameColumn, req.FullName)
 	if err != nil {
 		return CreateContactInput{}, err

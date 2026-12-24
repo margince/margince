@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -31,11 +31,11 @@ func TestAiHealthReportsARungThatStoppedAnswering(t *testing.T) {
 	seedRungCall(t, e, "local_small", "", 120, time.Now().Add(-5*time.Minute))
 	seedRungCall(t, e, "cloud_large", "provider_unavailable", 30, time.Now().Add(-3*time.Minute))
 
-	var got crmcontracts.AiHealth
+	var got aiapi.AiHealth
 	if status := e.Call(t, http.MethodGet, "/v1/ai/health", nil, nil, &got); status != http.StatusOK {
 		t.Fatalf("GET /v1/ai/health = %d, want 200", status)
 	}
-	rungs := map[string]crmcontracts.AiRungHealth{}
+	rungs := map[string]aiapi.AiRungHealth{}
 	for _, r := range got.Rungs {
 		rungs[r.Tier] = r
 	}
@@ -71,7 +71,7 @@ func TestAiHealthCountsAnAttemptARetryRescuedButReadsTheLatest(t *testing.T) {
 	seedAttempt(t, e, "local_small", "", 200,
 		time.Now().Add(-3*time.Minute), logical, 2, true)
 
-	var got crmcontracts.AiHealth
+	var got aiapi.AiHealth
 	if status := e.Call(t, http.MethodGet, "/v1/ai/health", nil, nil, &got); status != http.StatusOK {
 		t.Fatalf("GET /v1/ai/health = %d, want 200", status)
 	}
@@ -99,11 +99,11 @@ func TestAiHealthCountsAFailedDecisionAttemptTheLadderAnswered(t *testing.T) {
 	seedDecisionAttempt(t, e, "provider_error", time.Now().Add(-4*time.Minute), logical, false)
 	seedAttempt(t, e, "cheap_cloud", "", 200, time.Now().Add(-3*time.Minute), logical, 2, true)
 
-	var got crmcontracts.AiHealth
+	var got aiapi.AiHealth
 	if status := e.Call(t, http.MethodGet, "/v1/ai/health", nil, nil, &got); status != http.StatusOK {
 		t.Fatalf("GET /v1/ai/health = %d, want 200", status)
 	}
-	rungs := map[string]crmcontracts.AiRungHealth{}
+	rungs := map[string]aiapi.AiRungHealth{}
 	for _, r := range got.Rungs {
 		rungs[r.Tier] = r
 	}
@@ -129,7 +129,7 @@ func TestAiHealthReadsOnlyTheLastHour(t *testing.T) {
 	e.BootstrapWorkspace(t)
 	seedRungCall(t, e, "stale_rung", "", 100, time.Now().Add(-3*time.Hour))
 
-	var got crmcontracts.AiHealth
+	var got aiapi.AiHealth
 	if status := e.Call(t, http.MethodGet, "/v1/ai/health", nil, nil, &got); status != http.StatusOK {
 		t.Fatalf("GET /v1/ai/health = %d, want 200", status)
 	}
@@ -166,7 +166,7 @@ func TestAiHealthReportsALaneThatDiedInsideTheWindow(t *testing.T) {
 	seedRungCall(t, e, "local_small", "provider_unavailable", 20, time.Now().Add(-20*time.Minute))
 	seedRungCall(t, e, "local_small", "provider_unavailable", 20, time.Now().Add(-2*time.Minute))
 
-	var got crmcontracts.AiHealth
+	var got aiapi.AiHealth
 	if status := e.Call(t, http.MethodGet, "/v1/ai/health", nil, nil, &got); status != http.StatusOK {
 		t.Fatalf("GET /v1/ai/health = %d, want 200", status)
 	}
@@ -192,7 +192,7 @@ func TestAiHealthCountsAMeteringFailureAsAnAnswer(t *testing.T) {
 	e.BootstrapWorkspace(t)
 	seedRungCall(t, e, "local_small", "metering_failed", 180, time.Now().Add(-2*time.Minute))
 
-	var got crmcontracts.AiHealth
+	var got aiapi.AiHealth
 	if status := e.Call(t, http.MethodGet, "/v1/ai/health", nil, nil, &got); status != http.StatusOK {
 		t.Fatalf("GET /v1/ai/health = %d, want 200", status)
 	}
@@ -217,7 +217,7 @@ func TestAiHealthIgnoresACacheHit(t *testing.T) {
 	seedCachedCall(t, e, "local_small", time.Now().Add(-2*time.Minute))
 	seedRungCall(t, e, "local_small", "provider_unavailable", 20, time.Now().Add(-1*time.Minute))
 
-	var got crmcontracts.AiHealth
+	var got aiapi.AiHealth
 	if status := e.Call(t, http.MethodGet, "/v1/ai/health", nil, nil, &got); status != http.StatusOK {
 		t.Fatalf("GET /v1/ai/health = %d, want 200", status)
 	}
@@ -243,7 +243,7 @@ func TestAiHealthReportsTheMedianLatency(t *testing.T) {
 		seedRungCall(t, e, "local_small", "", ms, time.Now().Add(-time.Duration(ms)*time.Second))
 	}
 
-	var got crmcontracts.AiHealth
+	var got aiapi.AiHealth
 	if status := e.Call(t, http.MethodGet, "/v1/ai/health", nil, nil, &got); status != http.StatusOK {
 		t.Fatalf("GET /v1/ai/health = %d, want 200", status)
 	}
@@ -280,11 +280,11 @@ embeddings: {provider: fake, model: fake-embed, dimensions: 8}
 	seedRungCall(t, e, "premium", "provider_error", 40, time.Now().Add(-5*time.Minute))
 	seedRungCall(t, e, "local_large", "provider_error", 40, time.Now().Add(-5*time.Minute))
 
-	var got crmcontracts.AiHealth
+	var got aiapi.AiHealth
 	if status := e.Call(t, http.MethodGet, "/v1/ai/health", nil, nil, &got); status != http.StatusOK {
 		t.Fatalf("GET /v1/ai/health = %d, want 200", status)
 	}
-	rungs := map[string]crmcontracts.AiRungHealth{}
+	rungs := map[string]aiapi.AiRungHealth{}
 	for _, r := range got.Rungs {
 		rungs[r.Tier] = r
 	}

@@ -8,7 +8,7 @@ package company360
 // which rows a caller may see.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -22,6 +22,6 @@ func (a *assembly) readProjects() error {
 		return err
 	}
 	a.out.Projects = &projects
-	a.out.ProjectsPage = &crmcontracts.PageInfo{HasMore: hasMore}
+	a.out.ProjectsPage = &commonapi.PageInfo{HasMore: hasMore}
 	return nil
 }

@@ -16,7 +16,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -150,8 +152,8 @@ func TestReadSeatHasNoOutcomeReminder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the worklist: %v", err)
 	}
-	i := slices.IndexFunc(page.Queue, func(row crmcontracts.WorklistItem) bool {
-		return row.Source == crmcontracts.WorklistItemSourceMeetingOutcome && row.Id == meeting.Id.String()
+	i := slices.IndexFunc(page.Queue, func(row briefapi.WorklistItem) bool {
+		return row.Source == briefapi.WorklistItemSourceMeetingOutcome && row.Id == meeting.Id.String()
 	})
 	if i >= 0 {
 		t.Fatal("past meeting created a reminder")
@@ -202,7 +204,7 @@ func newInvitingStore(ctx context.Context, t *testing.T, e *integration.Env, sen
 		WithWorkingHours(func(context.Context, ids.UserID) (activities.WorkingHours, error) {
 			return activities.WorkingHours{StartMinute: 540, EndMinute: 1020, Days: []int{1, 2, 3, 4, 5}, Location: time.UTC}, nil
 		})
-	if _, err := store.SaveSchedulingProfile(ctx, crmcontracts.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
+	if _, err := store.SaveSchedulingProfile(ctx, activitiesapi.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
 		t.Fatalf("saving the scheduling profile: %v", err)
 	}
 	return invitingStore{ctx: ctx, store: store, eraser: eraserWithGraph(e.DB())}
@@ -211,8 +213,8 @@ func newInvitingStore(ctx context.Context, t *testing.T, e *integration.Env, sen
 // invite books guest at start through the invitation engine and delivers it.
 func (s invitingStore) invite(t *testing.T, guest ids.UUID, start time.Time) ids.UUID {
 	t.Helper()
-	meeting, err := s.store.CreateInvitation(s.ctx, crmcontracts.MeetingInvitationRequest{
-		ContactId: crmcontracts.Id(guest), AttendeeEmail: openapi_types.Email(fmt.Sprintf("guest-%d@example.test", start.Hour())), Subject: "Invited for " + start.Format(time.Kitchen),
+	meeting, err := s.store.CreateInvitation(s.ctx, activitiesapi.MeetingInvitationRequest{
+		ContactId: commonapi.Id(guest), AttendeeEmail: openapi_types.Email(fmt.Sprintf("guest-%d@example.test", start.Hour())), Subject: "Invited for " + start.Format(time.Kitchen),
 		Start: start, End: start.Add(30 * time.Minute),
 	})
 	if err != nil {
@@ -240,7 +242,7 @@ func (s invitingStore) cancel(t *testing.T, meeting ids.UUID) {
 	if err != nil {
 		t.Fatalf("reading the invitation: %v", err)
 	}
-	if _, err := s.store.ChangeInvitation(s.ctx, meeting, crmcontracts.MeetingInvitationChange{Action: "cancel", Version: current.Version}); err != nil {
+	if _, err := s.store.ChangeInvitation(s.ctx, meeting, commonapi.MeetingInvitationChange{Action: "cancel", Version: current.Version}); err != nil {
 		t.Fatalf("canceling the invitation: %v", err)
 	}
 	s.deliver(t)
@@ -263,14 +265,14 @@ func cancelOffers(reader context.Context, t *testing.T, e *integration.Env, now 
 	}
 	out := map[ids.UUID]bool{}
 	for _, row := range page.Queue {
-		if row.Source != crmcontracts.WorklistItemSourceMeetingOutcome {
+		if row.Source != briefapi.WorklistItemSourceMeetingOutcome {
 			continue
 		}
 		id, err := ids.Parse(row.Id)
 		if err != nil {
 			t.Fatalf("row id %q: %v", row.Id, err)
 		}
-		out[id] = slices.Contains(row.Actions, crmcontracts.WorklistItemActionsCancel)
+		out[id] = slices.Contains(row.Actions, briefapi.WorklistItemActionsCancel)
 	}
 	return out
 }

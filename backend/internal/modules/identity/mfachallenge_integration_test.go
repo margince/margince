@@ -25,7 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -209,7 +209,7 @@ func TestMFALoginChallengeOverHTTP(t *testing.T) {
 	if hasSessionCookie(loginRec) {
 		t.Error("a session cookie was set before the second factor")
 	}
-	var challenge crmcontracts.MfaChallenge
+	var challenge identityapi.MfaChallenge
 	if err := json.Unmarshal(loginRec.Body.Bytes(), &challenge); err != nil {
 		t.Fatalf("decode challenge: %v", err)
 	}
@@ -281,7 +281,7 @@ func TestMfaCompletionFailuresAreRateLimitedPerAccount(t *testing.T) {
 // postMfaCompletion drives POST /auth/mfa with one challenge+code pair.
 func postMfaCompletion(t *testing.T, h Handlers, e *revocationEnv, challenge, code string) *httptest.ResponseRecorder {
 	t.Helper()
-	body, err := json.Marshal(crmcontracts.MfaLoginRequest{MfaChallenge: challenge, Code: code})
+	body, err := json.Marshal(identityapi.MfaLoginRequest{MfaChallenge: challenge, Code: code})
 	if err != nil {
 		t.Fatal(err)
 	}

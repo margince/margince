@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -20,7 +20,7 @@ import (
 
 func authorizeURLOf(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
-	var resp crmcontracts.ConnectConnectorResponse
+	var resp connectorsapi.ConnectConnectorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || resp.AuthorizeUrl == nil {
 		t.Fatalf("status %d, body %s: %v", rec.Code, rec.Body, err)
 	}

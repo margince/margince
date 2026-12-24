@@ -23,7 +23,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // batchStandsForOtherRows names a group rather than a record, so its screen is
@@ -67,7 +67,7 @@ func TestEveryWorklistSourceHasADestination(t *testing.T) {
 			}
 			continue
 		}
-		if attention.DestinationOfSource(crmcontracts.WorklistItemSource(source)) == crmcontracts.WorklistItemDestinationWorklistDestinationReceipt {
+		if attention.DestinationOfSource(briefapi.WorklistItemSource(source)) == briefapi.WorklistItemDestinationWorklistDestinationReceipt {
 			t.Errorf("%s puts completed work back in the work queue", source)
 		}
 		if !slices.Contains(classified, source) {
@@ -112,7 +112,7 @@ func TestEveryDestinationIsOneTheContractDeclares(t *testing.T) {
 func generatedWorklistSources(t *testing.T) []string {
 	t.Helper()
 	out := []string{}
-	for name, value := range constValuesIn(t, "internal/contracts/api_gen.go") {
+	for name, value := range constValuesIn(t, contractDir) {
 		// The constants oapi-codegen writes for this enum, and only those: the
 		// prefix is the generated type's own name, so a constant of a different
 		// type that happens to hold the same word is not one of these.

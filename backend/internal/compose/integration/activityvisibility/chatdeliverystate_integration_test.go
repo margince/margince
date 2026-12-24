@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -63,7 +63,7 @@ func (d *deliveryEnv) stageChatAs(t *testing.T, activity, connection ids.UUID) i
 }
 
 // chatDelivery reads the contact's timeline and answers one chat message's delivery.
-func (d *deliveryEnv) chatDelivery(t *testing.T, activity ids.UUID) *crmcontracts.EmailDelivery {
+func (d *deliveryEnv) chatDelivery(t *testing.T, activity ids.UUID) *commonapi.EmailDelivery {
 	t.Helper()
 	page, _, err := d.Activities.ListActivities(d.author, activities.ListActivitiesInput{
 		EntityType: new("contact"), EntityID: &d.contact,
@@ -100,11 +100,11 @@ func TestTheTimelineTellsARefusedChatReplyFromASentOne(t *testing.T) {
 	}
 	captured := d.chatMessage(t, "inbound")
 
-	if sent := d.chatDelivery(t, accepted); sent == nil || sent.State != crmcontracts.EmailDeliveryStateSent {
+	if sent := d.chatDelivery(t, accepted); sent == nil || sent.State != commonapi.EmailDeliveryStateSent {
 		t.Fatalf("the accepted reply reported %v, want sent", sent)
 	}
 	held := d.chatDelivery(t, refused)
-	if held == nil || held.State != crmcontracts.EmailDeliveryStateParked {
+	if held == nil || held.State != commonapi.EmailDeliveryStateParked {
 		t.Fatalf("the refused reply reported %v; the rep is told the customer got it", held)
 	}
 	if held.ReasonCode == nil || *held.ReasonCode != deliveryreason.RecipientNotAllowed {
@@ -161,7 +161,7 @@ func TestAReplyReportedUndeliveredReadsAsNotDelivered(t *testing.T) {
 	}
 
 	got := d.chatDelivery(t, reply)
-	if got == nil || got.State != crmcontracts.EmailDeliveryStateBounced {
+	if got == nil || got.State != commonapi.EmailDeliveryStateBounced {
 		t.Fatalf("the reply reported %v, want bounced", got)
 	}
 	if got.ReasonCode == nil || *got.ReasonCode != deliveryreason.RecipientNotAllowed {
@@ -210,7 +210,7 @@ func TestAReportAheadOfItsReceiptWaitsForIt(t *testing.T) {
 	if marked, err := d.comms.RecordChatUndelivered(reporter, report); err != nil || !marked {
 		t.Fatalf("after the receipt marked=%v err=%v, want the reply marked", marked, err)
 	}
-	if got := d.chatDelivery(t, reply); got == nil || got.State != crmcontracts.EmailDeliveryStateBounced {
+	if got := d.chatDelivery(t, reply); got == nil || got.State != commonapi.EmailDeliveryStateBounced {
 		t.Errorf("the reply reported %v, want bounced", got)
 	}
 }

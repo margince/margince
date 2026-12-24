@@ -195,7 +195,7 @@ func mapLiteral(spec ast.Spec, name string) (*ast.CompositeLit, bool) {
 	return literal, ok
 }
 
-// kindOf turns a `crmcontracts.ContactMomentActionKindLogActivity` key back
+// kindOf turns a `commonapi.ContactMomentActionKindLogActivity` key back
 // into the contract's own `log_activity`.
 func (v offeredVerbs) kindOf(t *testing.T, key ast.Expr) string {
 	t.Helper()

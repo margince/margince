@@ -11,7 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,11 +30,11 @@ func TestATeamFigureIsMeasuredFromAnyMembersFirstRecord(t *testing.T) {
 	}
 
 	team := assembleTeamCoverage(t, e, engine)
-	if team.Meetings == nil || team.Meetings.Status != crmcontracts.WeeklyFigureCoverageStatusRecorded ||
+	if team.Meetings == nil || team.Meetings.Status != briefapi.WeeklyFigureCoverageStatusRecorded ||
 		team.Meetings.RecordedSince == nil || !team.Meetings.RecordedSince.Equal(held) {
 		t.Fatalf("team meetings = %+v, want recorded from the member's meeting on %s", team.Meetings, held)
 	}
-	if team.Deals == nil || team.Deals.Status != crmcontracts.WeeklyFigureCoverageStatusNotRecorded || team.Deals.RecordedSince != nil {
+	if team.Deals == nil || team.Deals.Status != briefapi.WeeklyFigureCoverageStatusNotRecorded || team.Deals.RecordedSince != nil {
 		t.Errorf("team deals for members who hold none = %+v, want not_recorded", team.Deals)
 	}
 	if team.Commitments == nil {
@@ -81,7 +81,7 @@ func logHeldMeeting(t *testing.T, e *integration.Env, host ids.UUID, at time.Tim
 	}
 }
 
-func assembleMemberWeek(t *testing.T, e *integration.Env, engine *weekly.Engine, rep ids.UUID) *crmcontracts.WeeklyFigureCoverageSet {
+func assembleMemberWeek(t *testing.T, e *integration.Env, engine *weekly.Engine, rep ids.UUID) *briefapi.WeeklyFigureCoverageSet {
 	t.Helper()
 	review, _, err := engine.AssembleFor(e.As(rep, []ids.UUID{e.Team1}, integration.AdminPerms), teamJobClock)
 	if err != nil {
@@ -93,7 +93,7 @@ func assembleMemberWeek(t *testing.T, e *integration.Env, engine *weekly.Engine,
 	return review.NumericSummary.FigureCoverage
 }
 
-func assembleTeamCoverage(t *testing.T, e *integration.Env, engine *weekly.Engine) *crmcontracts.WeeklyFigureCoverageSet {
+func assembleTeamCoverage(t *testing.T, e *integration.Env, engine *weekly.Engine) *briefapi.WeeklyFigureCoverageSet {
 	t.Helper()
 	members := []weekly.TeamMember{{UserID: e.Rep1, DisplayName: "Rep 1"}, {UserID: e.Rep2, DisplayName: "Rep 2"}}
 	review, _, err := engine.AssembleTeamFor(

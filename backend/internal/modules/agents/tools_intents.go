@@ -14,7 +14,7 @@ import (
 	"errors"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -165,7 +165,7 @@ func assembledContext(ctx context.Context, assembled retrieval.Context) Assemble
 				built.OccurredAt = &at
 			}
 			if item.DateOnly {
-				built.OccurredPrecision = string(crmcontracts.OccurredPrecisionOccurredPrecisionDay)
+				built.OccurredPrecision = string(commonapi.OccurredPrecisionOccurredPrecisionDay)
 			}
 			items = append(items, built)
 		}

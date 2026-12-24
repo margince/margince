@@ -9,11 +9,11 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/livepipeline"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 )
 
-func reportingGroups(out *reporting.Evaluation, chart crmcontracts.ReportingChart, owners bool) crmcontracts.ReportingChart {
+func reportingGroups(out *reporting.Evaluation, chart commonapi.ReportingChart, owners bool) commonapi.ReportingChart {
 	frame := out.Result.Context
 	chart.ContextId = reportingState
 	chart.StateAt = &frame.StateAt
@@ -23,7 +23,7 @@ func reportingGroups(out *reporting.Evaluation, chart crmcontracts.ReportingChar
 		chart.StateAt = nil
 	}
 	if !owners && livepipeline.Stages(frame) == nil {
-		chart.Coverage.Status = crmcontracts.ReportingStatusChoosePipeline
+		chart.Coverage.Status = commonapi.ReportingStatusChoosePipeline
 		reason := reporting.ExplanationCopy(frame).Say(reportingCoverageWords.ChoosePipeline)
 		chart.Coverage.Reason = &reason
 		return chart
@@ -66,12 +66,12 @@ func reportingGroups(out *reporting.Evaluation, chart crmcontracts.ReportingChar
 		if owners {
 			group = "owner:" + key
 		}
-		chart.Points = append(chart.Points, crmcontracts.ReportingPoint{Key: key, Label: labels[key], Value: value, Upper: upper, Observations: &count, Status: status, Evidence: &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &group}})
+		chart.Points = append(chart.Points, commonapi.ReportingPoint{Key: key, Label: labels[key], Value: value, Upper: upper, Observations: &count, Status: status, Evidence: &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &group}})
 	}
 	return chart
 }
 
-func reportingTrend(out *reporting.Evaluation, chart crmcontracts.ReportingChart) crmcontracts.ReportingChart {
+func reportingTrend(out *reporting.Evaluation, chart commonapi.ReportingChart) commonapi.ReportingChart {
 	frame := out.Result.Context
 	chart.ContextId = reportingInterval
 	chart.Interval = &frame.Interval
@@ -98,7 +98,7 @@ func reportingTrend(out *reporting.Evaluation, chart crmcontracts.ReportingChart
 			}
 			comparison = sumFactsBefore(previousFacts, priorEnd)
 		}
-		chart.Points = append(chart.Points, crmcontracts.ReportingPoint{Key: day.Format(time.DateOnly), Label: day.Format("2 Jan"), At: &day, Value: value, Comparison: comparison, Status: chart.Coverage.Status, Evidence: &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: reportingInterval, Through: &end}})
+		chart.Points = append(chart.Points, commonapi.ReportingPoint{Key: day.Format(time.DateOnly), Label: day.Format("2 Jan"), At: &day, Value: value, Comparison: comparison, Status: chart.Coverage.Status, Evidence: &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: reportingInterval, Through: &end}})
 		previousDay = previousDay.AddDate(0, 0, 1)
 	}
 	return chart
@@ -116,13 +116,13 @@ func sumFactsBefore(facts []reporting.Fact, end time.Time) *float64 {
 }
 
 // An event reader covers an empty week; a share needs a denominator.
-var weeklyEmptyIsZero = map[crmcontracts.ReportingMetricID]string{
+var weeklyEmptyIsZero = map[commonapi.ReportingMetricID]string{
 	reportingMeetingsHeld:          "the reader reads every held meeting in the interval, so a week with none held is zero",
 	reportingAcceptedOpportunities: "the reader reads every acceptance in the interval, so a week with none accepted is zero",
 	reportingLeadsQualified:        "the reader reads first qualifications in the interval, so a week with none qualified is zero",
 }
 
-func reportingWeekly(out *reporting.Evaluation, chart crmcontracts.ReportingChart) crmcontracts.ReportingChart {
+func reportingWeekly(out *reporting.Evaluation, chart commonapi.ReportingChart) commonapi.ReportingChart {
 	frame := out.Result.Context
 	chart.ContextId = reportingInterval
 	interval := frame.Interval
@@ -155,15 +155,15 @@ func reportingWeekly(out *reporting.Evaluation, chart crmcontracts.ReportingChar
 		// A copy: start moves on to the next week below, and the point keeps
 		// the start of its own week.
 		weekStart := start
-		chart.Points = append(chart.Points, crmcontracts.ReportingPoint{Key: key, Label: label, At: &weekStart, Value: value, Status: chart.Coverage.Status, Evidence: &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: reportingInterval, GroupKey: &group}})
+		chart.Points = append(chart.Points, commonapi.ReportingPoint{Key: key, Label: label, At: &weekStart, Value: value, Status: chart.Coverage.Status, Evidence: &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: reportingInterval, GroupKey: &group}})
 		start = end
 	}
 	return chart
 }
 
-func reportingGroupValue(facts []reporting.Fact, kind crmcontracts.ReportingBlockKind) (*float64, *float64, int64, crmcontracts.ReportingStatus) {
+func reportingGroupValue(facts []reporting.Fact, kind commonapi.ReportingBlockKind) (*float64, *float64, int64, commonapi.ReportingStatus) {
 	value, count, exact := metricSum(facts)
-	status := crmcontracts.ReportingStatus("ok")
+	status := commonapi.ReportingStatus("ok")
 	var upper *float64
 	if !exact {
 		status = reportingUnavailable
@@ -181,7 +181,7 @@ func reportingGroupValue(facts []reporting.Fact, kind crmcontracts.ReportingBloc
 
 // reportingBreakdownChart splits one metric's reading into the groups its facts
 // name, largest first, each with its own evidence.
-func reportingBreakdownChart(out *reporting.Evaluation, chart crmcontracts.ReportingChart, metric crmcontracts.ReportingMetric) crmcontracts.ReportingChart {
+func reportingBreakdownChart(out *reporting.Evaluation, chart commonapi.ReportingChart, metric commonapi.ReportingMetric) commonapi.ReportingChart {
 	frame := out.Result.Context
 	chart.ContextId = metric.Evidence.ContextId
 	if chart.ContextId == reportingState {
@@ -197,14 +197,14 @@ func reportingBreakdownChart(out *reporting.Evaluation, chart crmcontracts.Repor
 	}
 	for key, facts := range groups {
 		value, count, exact := metricSum(facts)
-		status := crmcontracts.ReportingStatus("ok")
+		status := commonapi.ReportingStatus("ok")
 		if !exact {
 			status = reportingUnavailable
 		}
 		group := key
-		chart.Points = append(chart.Points, crmcontracts.ReportingPoint{Key: key, Label: labels[key], Value: value, Observations: &count, Status: status, Evidence: &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &group}})
+		chart.Points = append(chart.Points, commonapi.ReportingPoint{Key: key, Label: labels[key], Value: value, Observations: &count, Status: status, Evidence: &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &group}})
 	}
-	slices.SortFunc(chart.Points, func(a, b crmcontracts.ReportingPoint) int {
+	slices.SortFunc(chart.Points, func(a, b commonapi.ReportingPoint) int {
 		if order := cmp.Compare(pointValue(b), pointValue(a)); order != 0 {
 			return order
 		}
@@ -213,7 +213,7 @@ func reportingBreakdownChart(out *reporting.Evaluation, chart crmcontracts.Repor
 	return chart
 }
 
-func pointValue(point crmcontracts.ReportingPoint) float64 {
+func pointValue(point commonapi.ReportingPoint) float64 {
 	if point.Value == nil {
 		return 0
 	}

@@ -22,7 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -74,7 +74,7 @@ func TestADealCanBeReAttributedToInfluencedWithoutMovingThePartner(t *testing.T)
 	t.Parallel()
 	e := recordfixture.Setup(t)
 	deal, partner := seedDealWithPartner(t, e)
-	influenced := crmcontracts.DealPartnerAttribution("influenced")
+	influenced := commonapi.DealPartnerAttribution("influenced")
 
 	claim := string(influenced)
 	if _, err := e.Deals.UpdateDeal(e.Admin(), deal, deals.UpdateDealInput{

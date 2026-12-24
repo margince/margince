@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
@@ -18,7 +18,7 @@ import (
 
 // SchedulingTeamCandidates are the colleagues the acting host may name on
 // their booking link: live colleagues whose calendar Margince can read.
-func (s *Store) SchedulingTeamCandidates(ctx context.Context) ([]crmcontracts.SchedulingTeamCandidate, error) {
+func (s *Store) SchedulingTeamCandidates(ctx context.Context) ([]activitiesapi.SchedulingTeamCandidate, error) {
 	me, err := schedulingHost(ctx)
 	if err != nil {
 		return nil, err
@@ -41,14 +41,14 @@ func (s *Store) SchedulingTeamCandidates(ctx context.Context) ([]crmcontracts.Sc
 	if err != nil {
 		return nil, err
 	}
-	out := []crmcontracts.SchedulingTeamCandidate{}
+	out := []activitiesapi.SchedulingTeamCandidate{}
 	for _, colleague := range colleagues {
 		calendar, standing, err := s.memberCalendar(ctx, colleague)
 		if err != nil {
 			return nil, err
 		}
 		if standing == memberReadable && calendar.Profile.HostName != nil {
-			out = append(out, crmcontracts.SchedulingTeamCandidate{UserId: openapi_types.UUID(colleague.UUID), Name: *calendar.Profile.HostName})
+			out = append(out, activitiesapi.SchedulingTeamCandidate{UserId: openapi_types.UUID(colleague.UUID), Name: *calendar.Profile.HostName})
 		}
 	}
 	return out, nil
@@ -56,7 +56,7 @@ func (s *Store) SchedulingTeamCandidates(ctx context.Context) ([]crmcontracts.Sc
 
 // SchedulingTeamRequests are the live team links that name the acting
 // colleague and that they have not left, one row per link.
-func (s *Store) SchedulingTeamRequests(ctx context.Context) ([]crmcontracts.SchedulingTeamRequest, error) {
+func (s *Store) SchedulingTeamRequests(ctx context.Context) ([]activitiesapi.SchedulingTeamRequest, error) {
 	me, err := schedulingHost(ctx)
 	if err != nil {
 		return nil, err
@@ -77,7 +77,7 @@ func (s *Store) SchedulingTeamRequests(ctx context.Context) ([]crmcontracts.Sche
 	if err != nil {
 		return nil, err
 	}
-	out := []crmcontracts.SchedulingTeamRequest{}
+	out := []activitiesapi.SchedulingTeamRequest{}
 	for _, page := range pages {
 		profile, err := s.bookingPageProfile(ctx, page)
 		if err != nil {
@@ -85,12 +85,12 @@ func (s *Store) SchedulingTeamRequests(ctx context.Context) ([]crmcontracts.Sche
 		}
 		for _, m := range teamMembers(profile) {
 			state := memberState(m)
-			if memberUser(m) != me || state == crmcontracts.SchedulingTeamMemberStateLeft {
+			if memberUser(m) != me || state == activitiesapi.SchedulingTeamMemberStateLeft {
 				continue
 			}
-			request := crmcontracts.SchedulingTeamRequest{
+			request := activitiesapi.SchedulingTeamRequest{
 				PageId: openapi_types.UUID(page.ID), HostUserId: openapi_types.UUID(page.HostUserID.UUID), Title: profile.Title,
-				State: crmcontracts.SchedulingTeamRequestState(state),
+				State: activitiesapi.SchedulingTeamRequestState(state),
 			}
 			if profile.HostName != nil {
 				request.HostName = *profile.HostName
@@ -123,7 +123,7 @@ func (h Handlers) ListSchedulingTeamRequests(w http.ResponseWriter, r *http.Requ
 
 // AnswerSchedulingTeamLink implements PUT /scheduling/team-links/{page_id}/answer.
 func (h Handlers) AnswerSchedulingTeamLink(w http.ResponseWriter, r *http.Request, pageID openapi_types.UUID) {
-	var req crmcontracts.SchedulingTeamAnswer
+	var req activitiesapi.SchedulingTeamAnswer
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -137,7 +137,7 @@ func (h Handlers) AnswerSchedulingTeamLink(w http.ResponseWriter, r *http.Reques
 // AnswerSchedulingTeamRequest implements the deprecated PUT
 // /scheduling/team-requests/{host_user_id}, which answers each team link of a host.
 func (h Handlers) AnswerSchedulingTeamRequest(w http.ResponseWriter, r *http.Request, hostUserID openapi_types.UUID) {
-	var req crmcontracts.SchedulingTeamAnswer
+	var req activitiesapi.SchedulingTeamAnswer
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

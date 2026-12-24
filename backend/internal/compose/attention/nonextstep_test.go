@@ -6,11 +6,11 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-const reasonNoNextStep = crmcontracts.WorklistReasonKind("no_next_step")
+const reasonNoNextStep = briefapi.WorklistReasonKind("no_next_step")
 
 // A quiet deal with nothing planned says so: the move is to agree the next
 // step, not merely to touch the deal. One with a step planned says nothing.

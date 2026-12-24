@@ -24,7 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -42,9 +42,9 @@ type Completer interface {
 // company brief's sentence shape (doc.go: the mirroring is the ruling), so it
 // is that enum for both.
 const (
-	natureFact           = string(crmcontracts.CompanyBriefSentenceNatureFact)
-	natureAssessment     = string(crmcontracts.CompanyBriefSentenceNatureAssessment)
-	natureRecommendation = string(crmcontracts.CompanyBriefSentenceNatureRecommendation)
+	natureFact           = string(commonapi.CompanyBriefSentenceNatureFact)
+	natureAssessment     = string(commonapi.CompanyBriefSentenceNatureAssessment)
+	natureRecommendation = string(commonapi.CompanyBriefSentenceNatureRecommendation)
 )
 
 // knownNature is the vocabulary a reply may label a claim with. Anything else
@@ -193,10 +193,10 @@ func shownRefs(in Input) claims.Refs {
 // does not cache a floor that only a transient outage wrote.
 func Write(
 	ctx context.Context, lane Completer, contactID string, in Input, lang string,
-) ([]Sentence, crmcontracts.WrittenBy, bool) {
+) ([]Sentence, commonapi.WrittenBy, bool) {
 	floor := Deterministic(contactID, in, lang)
 	if lane == nil {
-		return floor, crmcontracts.WrittenByDeterministic, false
+		return floor, commonapi.WrittenByDeterministic, false
 	}
 	written, err := writeWithModel(ai.WithFloor(ctx), lane, contactID, in, lang)
 	if err != nil {
@@ -204,9 +204,9 @@ func Write(
 		// unavailable, over budget, or answering unparseable JSON must not take
 		// the card down with it: the reader gets the floor, and generated_by
 		// tells them which of the two they are reading.
-		return floor, crmcontracts.WrittenByDeterministic, true
+		return floor, commonapi.WrittenByDeterministic, true
 	}
-	return written, crmcontracts.WrittenByModel, false
+	return written, commonapi.WrittenByModel, false
 }
 
 func writeWithModel(

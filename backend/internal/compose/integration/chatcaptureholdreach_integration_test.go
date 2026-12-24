@@ -22,7 +22,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -58,7 +58,7 @@ func (h heldChat) fileUnread(t *testing.T, attachment ids.UUID) {
 	}); err != nil {
 		t.Fatalf("closing the reading: %v", err)
 	}
-	if _, err := compose.NewChatCaptureFile(h.e.Pool, nil).File(ctx, attachment, crmcontracts.FileChatCaptureRequest{
+	if _, err := compose.NewChatCaptureFile(h.e.Pool, nil).File(ctx, attachment, attachmentsapi.FileChatCaptureRequest{
 		ExtractionId: openapi_types.UUID(reading.ID), ChannelProvider: "whatsapp",
 	}); err != nil {
 		t.Fatalf("filing the held screenshot: %v", err)

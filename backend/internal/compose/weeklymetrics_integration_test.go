@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -82,7 +83,7 @@ func testWeeklyReportingPrivacy(t *testing.T, anonymize bool) {
 		t.Fatalf("shared Weekly counts: %+v", review)
 	}
 	service := newReportingService(e.Pool, func() time.Time { return at })
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}, Period: "last_week", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won", "meetings_held"}, Blocks: []crmcontracts.ReportingBlockKind{"metric_reading"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}, Period: "last_week", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won", "meetings_held"}, Blocks: []commonapi.ReportingBlockKind{"metric_reading"}}
 	evaluation, err := service.Evaluate(human, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +117,7 @@ func testWeeklyReportingPrivacy(t *testing.T, anonymize bool) {
 	}
 	reportingWorkerIdentity(t, e)
 	human = reportingActor(e)
-	report, err := service.CreateReport(human, crmcontracts.ReportingReportInput{Name: "Confirmed customer outcomes", Audience: "private", Selection: selection})
+	report, err := service.CreateReport(human, reportsapi.ReportingReportInput{Name: "Confirmed customer outcomes", Audience: "private", Selection: selection})
 	if err != nil {
 		t.Fatal(err)
 	}

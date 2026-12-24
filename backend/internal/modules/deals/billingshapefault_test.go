@@ -10,14 +10,15 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
 func TestEveryRecurringWriterNamesAnUnsupportedBillingInterval(t *testing.T) {
 	for _, months := range []int{-1, 0, 1, 2, 3, 4, 5, 6, 12, 13, 1000000} {
-		expected := crmcontracts.ProductBillingIntervalMonths(months).Valid()
-		if expected != crmcontracts.OfferLineItemInputBillingIntervalMonths(months).Valid() || expected != crmcontracts.AddDealLineRequestBillingIntervalMonths(months).Valid() {
+		expected := offersapi.ProductBillingIntervalMonths(months).Valid()
+		if expected != offersapi.OfferLineItemInputBillingIntervalMonths(months).Valid() || expected != dealsapi.AddDealLineRequestBillingIntervalMonths(months).Valid() {
 			t.Fatalf("billing schemas disagree at %d", months)
 		}
 		err := validBillingShape(new(BillingRecurring), &months)

@@ -12,7 +12,7 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/database/rowvalue"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -20,13 +20,13 @@ import (
 )
 
 // RevenueReader reads monthly revenue under the forecasting scope and privacy rules.
-type RevenueReader func(context.Context, *time.Time, *time.Time, Scope) (crmcontracts.RevenueByMonth, error)
+type RevenueReader func(context.Context, *time.Time, *time.Time, Scope) (reportsapi.RevenueByMonth, error)
 
 // WithRevenueReader connects the shared monthly revenue engine.
 func (h Handlers) WithRevenueReader(read RevenueReader) Handlers { h.revenue = read; return h }
 
 // GetRevenueByMonth serves monthly revenue as JSON or CSV.
-func (h Handlers) GetRevenueByMonth(w http.ResponseWriter, r *http.Request, params crmcontracts.GetRevenueByMonthParams) {
+func (h Handlers) GetRevenueByMonth(w http.ResponseWriter, r *http.Request, params reportsapi.GetRevenueByMonthParams) {
 	if h.revenue == nil {
 		httperr.Write(w, r, apperrors.ErrPermissionDenied)
 		return
@@ -67,7 +67,7 @@ func (h Handlers) GetRevenueByMonth(w http.ResponseWriter, r *http.Request, para
 	}
 }
 
-func revenueCSV(report crmcontracts.RevenueByMonth) ([]byte, error) {
+func revenueCSV(report reportsapi.RevenueByMonth) ([]byte, error) {
 	var buffer bytes.Buffer
 	writer := csv.NewWriter(&buffer)
 	var recordErr error

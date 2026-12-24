@@ -6,21 +6,21 @@ package dealstatus
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
-var homeSendFailures = map[crmcontracts.HomeDealSourceDeliveryIssue]langcopy.Phrase{
-	crmcontracts.HomeDealSourceDeliveryIssueBounced: {En: "The email bounced. Check the address before sending again.", De: "Die E-Mail kam zurück. Prüfe die Adresse vor dem nächsten Versand.", Vi: "Email bị trả lại. Hãy kiểm tra địa chỉ trước khi gửi lại."},
-	crmcontracts.HomeDealSourceDeliveryIssueUnsent:  {En: "The email was never sent. Check the send error.", De: "Die E-Mail wurde nicht gesendet. Prüfe den Versandfehler.", Vi: "Email chưa được gửi. Hãy kiểm tra lỗi gửi."},
+var homeSendFailures = map[commonapi.HomeDealSourceDeliveryIssue]langcopy.Phrase{
+	commonapi.HomeDealSourceDeliveryIssueBounced: {En: "The email bounced. Check the address before sending again.", De: "Die E-Mail kam zurück. Prüfe die Adresse vor dem nächsten Versand.", Vi: "Email bị trả lại. Hãy kiểm tra địa chỉ trước khi gửi lại."},
+	commonapi.HomeDealSourceDeliveryIssueUnsent:  {En: "The email was never sent. Check the send error.", De: "Die E-Mail wurde nicht gesendet. Prüfe den Versandfehler.", Vi: "Email chưa được gửi. Hãy kiểm tra lỗi gửi."},
 }
 
 // DescribeHomeMail uses only the latest readable exchange. A failed send
 // cannot support a summary that assumes the recipient got the message.
-func DescribeHomeMail(row *crmcontracts.HomeDealRow, mail activities.HomeSource, newest time.Time, language string) {
-	if row.State != crmcontracts.HomeDealRowStateWaiting || row.Source.Kind != crmcontracts.HomeDealSourceKindExchange || row.Source.Ref == nil ||
-		mail.Kind != string(crmcontracts.ActivityKindEmail) || newest.IsZero() || newest.After(mail.OccurredAt) {
+func DescribeHomeMail(row *commonapi.HomeDealRow, mail activities.HomeSource, newest time.Time, language string) {
+	if row.State != commonapi.HomeDealRowStateWaiting || row.Source.Kind != commonapi.HomeDealSourceKindExchange || row.Source.Ref == nil ||
+		mail.Kind != string(commonapi.ActivityKindEmail) || newest.IsZero() || newest.After(mail.OccurredAt) {
 		return
 	}
 	if mail.Inbound {
@@ -34,11 +34,11 @@ func DescribeHomeMail(row *crmcontracts.HomeDealRow, mail activities.HomeSource,
 	if !ok {
 		return
 	}
-	row.State = crmcontracts.HomeDealRowStateReview
+	row.State = commonapi.HomeDealRowStateReview
 	row.Source.DeliveryIssue = mail.DeliveryIssue
 	text := statusCopyFor(language).Say(words)
 	if row.PauseEndsAt != nil {
 		text += " " + row.Sentence.Text
 	}
-	row.Sentence = crmcontracts.HomeDealSentence{Text: text, MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: row.Sentence.MadeAt}
+	row.Sentence = commonapi.HomeDealSentence{Text: text, MadeBy: commonapi.HomeDealSentenceMadeByRule, MadeAt: row.Sentence.MadeAt}
 }

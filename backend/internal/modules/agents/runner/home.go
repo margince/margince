@@ -268,6 +268,8 @@ type reviewTurn struct{ correction, allTokens bool }
 
 // A readable draft gets one correction. A clipped or malformed first
 // response has no decisions the server can safely isolate.
+//
+//nolint:cyclop // splitting it moves the certified morning_brief check hash
 func (job Job) reviewReply(win *window, meta Meta, acc Result, resp model.Response, err error, turn reviewTurn) string {
 	stop := ""
 	if err != nil {

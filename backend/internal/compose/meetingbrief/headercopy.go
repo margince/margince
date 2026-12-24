@@ -4,7 +4,7 @@
 package meetingbrief
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
@@ -51,17 +51,17 @@ var headerWords = struct {
 	Source:              langcopy.Phrase{En: ", from %s", De: ", aus %s", Vi: ", từ %s"},
 }
 
-var claimStatusWords = map[crmcontracts.ConversationClaimStatus]langcopy.Phrase{
-	crmcontracts.ConversationClaimStatusOpen:      {En: "open", De: "offen", Vi: "chưa hoàn tất"},
-	crmcontracts.ConversationClaimStatusDone:      {En: "done", De: "erledigt", Vi: "đã hoàn tất"},
-	crmcontracts.ConversationClaimStatusDismissed: {En: "dismissed", De: "verworfen", Vi: "đã loại bỏ"},
+var claimStatusWords = map[contactsapi.ConversationClaimStatus]langcopy.Phrase{
+	contactsapi.ConversationClaimStatusOpen:      {En: "open", De: "offen", Vi: "chưa hoàn tất"},
+	contactsapi.ConversationClaimStatusDone:      {En: "done", De: "erledigt", Vi: "đã hoàn tất"},
+	contactsapi.ConversationClaimStatusDismissed: {En: "dismissed", De: "verworfen", Vi: "đã loại bỏ"},
 }
 
 func (said briefCopy) claimStatus(status string) string {
 	if status == "" {
 		return said.Say(headerWords.StatusMissing)
 	}
-	if phrase, ok := claimStatusWords[crmcontracts.ConversationClaimStatus(status)]; ok {
+	if phrase, ok := claimStatusWords[contactsapi.ConversationClaimStatus(status)]; ok {
 		return said.Say(phrase)
 	}
 	return status

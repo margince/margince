@@ -16,7 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -320,7 +321,7 @@ func askConsent(ctx context.Context, t *testing.T, h Handlers, contact ids.Conta
 	req := httptest.NewRequest(http.MethodPost, "/v1/contacts/x/consent/double-opt-in",
 		strings.NewReader(`{"purpose_id":"`+purpose.String()+`"}`)).WithContext(ctx)
 	req.Header.Set("Content-Type", "application/json")
-	h.IssueDoubleOptIn(rec, req, crmcontracts.Id(contact.UUID), crmcontracts.IssueDoubleOptInParams{})
+	h.IssueDoubleOptIn(rec, req, commonapi.Id(contact.UUID), complianceapi.IssueDoubleOptInParams{})
 	return rec
 }
 

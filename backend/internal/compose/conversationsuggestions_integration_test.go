@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -72,7 +73,7 @@ func TestConversationSuggestionsUseTheRealContactAndLeadRoutes(t *testing.T) {
 			}
 			server := newServer(e.Pool, quietLog(), nil, authHandlers{}, dealsHandlers{})
 			handler := crmcontracts.Handler(server)
-			read := func() crmcontracts.ConversationSuggestionListResponse {
+			read := func() captureapi.ConversationSuggestionListResponse {
 				t.Helper()
 				response := httptest.NewRecorder()
 				request := httptest.NewRequest(http.MethodGet, "/"+string(kind)+"s/"+anchor.String()+"/conversation-suggestions", nil).WithContext(e.Admin())
@@ -80,7 +81,7 @@ func TestConversationSuggestionsUseTheRealContactAndLeadRoutes(t *testing.T) {
 				if response.Code != http.StatusOK {
 					t.Fatalf("suggestion read: %d %s", response.Code, response.Body.String())
 				}
-				var out crmcontracts.ConversationSuggestionListResponse
+				var out captureapi.ConversationSuggestionListResponse
 				if err := json.Unmarshal(response.Body.Bytes(), &out); err != nil {
 					t.Fatal(err)
 				}

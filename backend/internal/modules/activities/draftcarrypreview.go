@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -17,7 +17,7 @@ import (
 )
 
 // PreviewDraftCarryTx exposes only the acting author's drafts and never discards lost grounding.
-func (s *Store) PreviewDraftCarryTx(ctx context.Context, tx pgx.Tx, kind string, source, target ids.UUID) (*crmcontracts.MailDraft, *crmcontracts.MailDraft, error) {
+func (s *Store) PreviewDraftCarryTx(ctx context.Context, tx pgx.Tx, kind string, source, target ids.UUID) (*activitiesapi.MailDraft, *activitiesapi.MailDraft, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, nil, err
 	}
@@ -26,7 +26,7 @@ func (s *Store) PreviewDraftCarryTx(ctx context.Context, tx pgx.Tx, kind string,
 		return nil, nil, err
 	}
 	for _, id := range []ids.UUID{source, target} {
-		anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorType(kind), ID: id}
+		anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorType(kind), ID: id}
 		if err := checkDraftAnchor(anchor); err != nil {
 			return nil, nil, err
 		}
@@ -52,7 +52,7 @@ func (s *Store) PreviewDraftCarryTx(ctx context.Context, tx pgx.Tx, kind string,
 	return from, to, nil
 }
 
-func readCarriedDraft(ctx context.Context, tx pgx.Tx, kind string, anchor, author ids.UUID) (*crmcontracts.MailDraft, error) {
+func readCarriedDraft(ctx context.Context, tx pgx.Tx, kind string, anchor, author ids.UUID) (*activitiesapi.MailDraft, error) {
 	draft, err := scanMailDraft(tx.QueryRow(ctx, `SELECT `+mailDraftColumns+` FROM mail_draft
  WHERE anchor_type=@kind AND anchor_id=@anchor AND author_id=@author`, pgx.StrictNamedArgs{fieldKind: kind, "anchor": anchor, argAuthor: author}))
 	if errors.Is(err, apperrors.ErrNotFound) {

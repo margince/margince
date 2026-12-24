@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
@@ -167,7 +167,7 @@ const catalogColumns = `id, object, slug, label, type, status,
 // because the two are not the same value: the key is the ordering expression's
 // own Postgres text form, which is what the next page's typed bind cast
 // compares against. Deriving it in Go would be a second rendering of the sort.
-func scanCustomFieldPage(row pgx.Row, sorted *storekit.ListSort) (crmcontracts.CustomField, *string, error) {
+func scanCustomFieldPage(row pgx.Row, sorted *storekit.ListSort) (customfieldsapi.CustomField, *string, error) {
 	if sorted.CursorKeySuffix() == "" {
 		out, err := scanCustomField(row)
 		return out, nil, err
@@ -188,9 +188,9 @@ func (r cursorKeyRow) Scan(dest ...any) error { return r.row.Scan(append(dest, r
 
 // scanCustomField scans one catalogColumns row into the contract shape
 // (contract types as transport DTOs).
-func scanCustomField(row pgx.Row) (crmcontracts.CustomField, error) {
+func scanCustomField(row pgx.Row) (customfieldsapi.CustomField, error) {
 	var (
-		out                          crmcontracts.CustomField
+		out                          customfieldsapi.CustomField
 		id, createdBy                ids.UUID
 		object, typ, status, colName string
 		currency                     *string
@@ -204,13 +204,13 @@ func scanCustomField(row pgx.Row) (crmcontracts.CustomField, error) {
 	err := row.Scan(&id, &object, &out.Slug, &out.Label, &typ, &status,
 		&colName, &currency, &optionsRaw, &labelTranslations, &optionTranslations, &out.ShowInCreate, &out.Reportable, &activityKinds, &pipelineIDs, &createdBy, &out.CreatedAt, &out.UpdatedAt, &version)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	out.Id = openapi_types.UUID(id)
 	out.CreatedBy = openapi_types.UUID(createdBy)
-	out.Object = crmcontracts.CustomFieldObject(object)
-	out.Type = crmcontracts.CustomFieldType(typ)
-	out.Status = crmcontracts.CustomFieldStatus(status)
+	out.Object = customfieldsapi.CustomFieldObject(object)
+	out.Type = customfieldsapi.CustomFieldType(typ)
+	out.Status = customfieldsapi.CustomFieldStatus(status)
 	out.ColumnName = &colName
 	out.Currency = currency
 	out.Version = &version
@@ -218,15 +218,15 @@ func scanCustomField(row pgx.Row) (crmcontracts.CustomField, error) {
 	out.OptionTranslations = labeltranslation.OptionsToWire(optionTranslations)
 	options, err := unmarshalOptions(optionsRaw)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	if options != nil {
 		out.Options = &options
 	}
 	if activityKinds != nil {
-		kinds := make([]crmcontracts.CustomFieldActivityKinds, len(activityKinds))
+		kinds := make([]customfieldsapi.CustomFieldActivityKinds, len(activityKinds))
 		for i, kind := range activityKinds {
-			kinds[i] = crmcontracts.CustomFieldActivityKinds(kind)
+			kinds[i] = customfieldsapi.CustomFieldActivityKinds(kind)
 		}
 		out.ActivityKinds = &kinds
 	}

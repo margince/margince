@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 func TestAProposalWhoseOnlyTimeHasArrivedIsRefusedByName(t *testing.T) {
@@ -37,7 +37,7 @@ func TestAProposalWhoseOnlyTimeHasArrivedIsRefusedByName(t *testing.T) {
 	// The option starts at the instant the request is made, so the derived
 	// expiry equals the creation instant.
 	f.now = monday(9)
-	in := crmcontracts.MeetingProposalRequest{
+	in := activitiesapi.MeetingProposalRequest{
 		ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail,
 		Subject: "Right now", DurationMinutes: 60,
 	}

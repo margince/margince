@@ -9,7 +9,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
 	"github.com/margince/margince/backend/internal/compose/salesassessment"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -17,18 +17,18 @@ import (
 type SummaryHandlers struct {
 	Reading Reading
 	// Assess writes the summary from the figures, or serves the one it kept.
-	Assess func(ctx context.Context, period crmcontracts.GetSalesProgressParams, evaluationKey string, in salesassessment.Input, refresh bool) (crmcontracts.SalesAssessment, error)
+	Assess func(ctx context.Context, period reportsapi.GetSalesProgressParams, evaluationKey string, in salesassessment.Input, refresh bool) (reportsapi.SalesAssessment, error)
 }
 
 // SummarizeSalesProgress implements POST /analytics/progress/summary.
 func (h SummaryHandlers) SummarizeSalesProgress(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.SalesProgressSummaryRequest
+	var body reportsapi.SalesProgressSummaryRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
-	period := crmcontracts.GetSalesProgressParams{Period: crmcontracts.GetSalesProgressParamsPeriod(body.Period), Year: body.Year, Month: body.Month, ScopeId: body.ScopeId}
+	period := reportsapi.GetSalesProgressParams{Period: reportsapi.GetSalesProgressParamsPeriod(body.Period), Year: body.Year, Month: body.Month, ScopeId: body.ScopeId}
 	if body.ScopeKind != nil {
-		period.ScopeKind = new(crmcontracts.GetSalesProgressParamsScopeKind(*body.ScopeKind))
+		period.ScopeKind = new(reportsapi.GetSalesProgressParamsScopeKind(*body.ScopeKind))
 	}
 	if !period.Period.Valid() {
 		httperr.Write(w, r, httperr.Validation("period", "invalid", "choose month or year"))

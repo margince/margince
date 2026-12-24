@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -68,7 +68,7 @@ func TestTheBulkOwnerTellsNullFromAbsent(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest(http.MethodPost, "/leads/assign-bulk", strings.NewReader(tc.body))
-			var req crmcontracts.AssignLeadsRequest
+			var req leadsapi.AssignLeadsRequest
 			if !httperr.Decode(httptest.NewRecorder(), r, &req) {
 				t.Fatalf("the body %s did not decode", tc.body)
 			}

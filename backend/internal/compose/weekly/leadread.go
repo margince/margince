@@ -7,7 +7,7 @@ import (
 	"context"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -54,7 +54,7 @@ func removeTeamPattern(rep *TeamRep, kind string, said teamCopy) {
 	rep.FocusKind, rep.FocusLabel = rep.Patterns[0].Kind, rep.Patterns[0].Label
 }
 
-func withoutLeadCoverage(summary *crmcontracts.WeeklyNumericSummary) *crmcontracts.WeeklyNumericSummary {
+func withoutLeadCoverage(summary *briefapi.WeeklyNumericSummary) *briefapi.WeeklyNumericSummary {
 	if summary == nil || summary.FigureCoverage == nil {
 		return summary
 	}

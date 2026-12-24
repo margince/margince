@@ -4,7 +4,7 @@
 package activities
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -26,7 +26,7 @@ func (a provenanceAdmission) admits(sourceSystem string) bool {
 // (source_system, source_id). A caller spelling the importer's prefix could
 // plant a row under an incumbent id, and a later import would take it as there.
 // The engine may spell only its task identities, the importer only its namespace.
-func refuseReservedProvenance(req crmcontracts.CreateActivityRequest, adm provenanceAdmission) error {
+func refuseReservedProvenance(req activitiesapi.CreateActivityRequest, adm provenanceAdmission) error {
 	if req.SourceSystem != nil {
 		if !adm.admits(*req.SourceSystem) {
 			if err := provenance.Refuse("source_system", *req.SourceSystem); err != nil {

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -19,7 +19,7 @@ import (
 
 // readStages is the one assembly of a Stage, so every response carries the
 // same version and counts. where filters `stage s` and binds against args.
-func readStages(ctx context.Context, tx pgx.Tx, where string, args []any) ([]crmcontracts.Stage, error) {
+func readStages(ctx context.Context, tx pgx.Tx, where string, args []any) ([]commonapi.Stage, error) {
 	dealCount, err := visibleDealCount(ctx, &args, "d.stage_id = s.id")
 	if err != nil {
 		return nil, err
@@ -40,7 +40,7 @@ func readStages(ctx context.Context, tx pgx.Tx, where string, args []any) ([]crm
 		return nil, fmt.Errorf("read stages: %w", err)
 	}
 	defer rows.Close()
-	out := []crmcontracts.Stage{}
+	out := []commonapi.Stage{}
 	for rows.Next() {
 		stage, err := scanStage(rows)
 		if err != nil {
@@ -54,11 +54,11 @@ func readStages(ctx context.Context, tx pgx.Tx, where string, args []any) ([]crm
 	return out, nil
 }
 
-func scanStage(rows pgx.Rows) (crmcontracts.Stage, error) {
-	var out crmcontracts.Stage
+func scanStage(rows pgx.Rows) (commonapi.Stage, error) {
+	var out commonapi.Stage
 	var stageID, pipelineID ids.UUID
-	var version crmcontracts.RowVersion
-	var criteria crmcontracts.StageExitCriteriaCounts
+	var version commonapi.RowVersion
+	var criteria commonapi.StageExitCriteriaCounts
 	var translations map[string]string
 	err := rows.Scan(&stageID, &pipelineID, &out.Name, &translations, &out.Position, &out.Semantic, &out.WinProbability,
 		&out.CreatedAt, &out.UpdatedAt, &out.ArchivedAt, &version,
@@ -74,17 +74,17 @@ func scanStage(rows pgx.Rows) (crmcontracts.Stage, error) {
 	return out, nil
 }
 
-func readStage(ctx context.Context, tx pgx.Tx, id ids.StageID, archived storekit.ArchivedFilter) (crmcontracts.Stage, error) {
+func readStage(ctx context.Context, tx pgx.Tx, id ids.StageID, archived storekit.ArchivedFilter) (commonapi.Stage, error) {
 	where := `s.id = $1`
 	if archived == storekit.LiveOnly {
 		where += ` AND s.archived_at IS NULL`
 	}
 	stages, err := readStages(ctx, tx, where, []any{id})
 	if err != nil {
-		return crmcontracts.Stage{}, err
+		return commonapi.Stage{}, err
 	}
 	if len(stages) == 0 {
-		return crmcontracts.Stage{}, apperrors.ErrNotFound
+		return commonapi.Stage{}, apperrors.ErrNotFound
 	}
 	return stages[0], nil
 }

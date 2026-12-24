@@ -21,14 +21,14 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 func TestLogActivityInputCarriesTheTransportTheCallerNamed(t *testing.T) {
 	provider := "telegram"
 
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:            crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMessage,
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:            activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMessage,
 		ChannelProvider: &provider,
 		Source:          "manual",
 	})
@@ -47,8 +47,8 @@ func TestLogActivityInputCarriesTheTransportTheCallerNamed(t *testing.T) {
 // channel_provider, rather than reaching the database CHECK that enforces the
 // same rule and surfacing as an unattributable 500.
 func TestLogActivityInputRefusesAMessageWithNoTransport(t *testing.T) {
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:   crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMessage,
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:   activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMessage,
 		Source: "manual",
 	})
 
@@ -68,14 +68,14 @@ func TestLogActivityInputRefusesAMessageWithNoTransport(t *testing.T) {
 func TestLogActivityInputRefusesATransportOnAKindThatTravelledOnNothing(t *testing.T) {
 	provider := "telegram"
 
-	for _, kind := range []crmcontracts.CreateActivityRequestKind{
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote,
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindEmail,
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting,
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindCall,
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindTask,
+	for _, kind := range []activitiesapi.CreateActivityRequestKind{
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote,
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindEmail,
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting,
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindCall,
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindTask,
 	} {
-		_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+		_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 			Kind:            kind,
 			ChannelProvider: &provider,
 			Source:          "manual",
@@ -89,13 +89,13 @@ func TestLogActivityInputRefusesATransportOnAKindThatTravelledOnNothing(t *testi
 // Every other kind still maps cleanly when it names no transport, which is what
 // stops the rule above from being satisfied by refusing everything.
 func TestLogActivityInputAcceptsANonMessageWithNoTransport(t *testing.T) {
-	for _, kind := range []crmcontracts.CreateActivityRequestKind{
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote,
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindEmail,
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting,
+	for _, kind := range []activitiesapi.CreateActivityRequestKind{
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote,
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindEmail,
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting,
 	} {
 		subject := "Quarterly sync"
-		in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Kind: kind, Subject: &subject, Source: "manual"})
+		in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Kind: kind, Subject: &subject, Source: "manual"})
 		if err != nil {
 			t.Fatalf("mapping a %s activity: %v", kind, err)
 		}

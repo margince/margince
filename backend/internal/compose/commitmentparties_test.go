@@ -10,7 +10,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -19,8 +19,8 @@ func TestCommitmentReferencesKeepSameNamedParticipantsDistinct(t *testing.T) {
 	seat, contact := openapi_types.UUID(ids.NewV7()), openapi_types.UUID(ids.NewV7())
 	name := "Alex"
 	parties := verifiedCommitmentParties(activities.MessageParties{
-		From: []crmcontracts.EmailParty{{UserId: &seat, DisplayName: &name}},
-		To:   []crmcontracts.EmailParty{{ContactId: &contact, DisplayName: &name}},
+		From: []commonapi.EmailParty{{UserId: &seat, DisplayName: &name}},
+		To:   []commonapi.EmailParty{{ContactId: &contact, DisplayName: &name}},
 	})
 	for _, ref := range []string{"seat:" + seat.String(), "contact:" + contact.String()} {
 		got, ok := commitmentparty.Referenced(ref, parties)
@@ -106,11 +106,11 @@ func TestSameNamedPromisersRequireDistinctQuotedAddresses(t *testing.T) {
 	seat, contact := openapi_types.UUID(ids.NewV7()), openapi_types.UUID(ids.NewV7())
 	name, alternate := "Alex Lee", " alex lee "
 	for _, linked := range []bool{false, true} {
-		other := crmcontracts.EmailParty{DisplayName: &alternate, Address: "external@example.test"}
+		other := commonapi.EmailParty{DisplayName: &alternate, Address: "external@example.test"}
 		if linked {
 			other.ContactId = &contact
 		}
-		parties := verifiedCommitmentParties(activities.MessageParties{Attendees: []crmcontracts.EmailParty{
+		parties := verifiedCommitmentParties(activities.MessageParties{Attendees: []commonapi.EmailParty{
 			{UserId: &seat, DisplayName: &name, Address: "seat@example.test"}, other,
 		}})
 		if len(parties) != 2 {

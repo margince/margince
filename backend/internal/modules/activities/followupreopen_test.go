@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
 )
@@ -21,19 +21,19 @@ func TestOnlyACalledOffMeetingAsksTheReopenQuestion(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
 		name   string
-		status *crmcontracts.PublicEventActivityChangedFieldsMeetingStatus
+		status *eventsapi.PublicEventActivityChangedFieldsMeetingStatus
 		admits bool
 	}{
-		{"canceled", new(crmcontracts.MeetingWasCanceled), true},
-		{"no_show", new(crmcontracts.MeetingWasNoShow), true},
-		{"held", new(crmcontracts.MeetingWasHeld), false},
-		{"booked", new(crmcontracts.MeetingWasBooked), false},
+		{"canceled", new(eventsapi.MeetingWasCanceled), true},
+		{"no_show", new(eventsapi.MeetingWasNoShow), true},
+		{"held", new(eventsapi.MeetingWasHeld), false},
+		{"booked", new(eventsapi.MeetingWasBooked), false},
 		{"no status at all", nil, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			payload, err := json.Marshal(crmcontracts.PublicEventActivityUpdated{
-				ChangedFields: crmcontracts.PublicEventActivityChangedFields{MeetingStatus: c.status},
+			payload, err := json.Marshal(eventsapi.PublicEventActivityUpdated{
+				ChangedFields: eventsapi.PublicEventActivityChangedFields{MeetingStatus: c.status},
 			})
 			if err != nil {
 				t.Fatalf("encoding the event: %v", err)

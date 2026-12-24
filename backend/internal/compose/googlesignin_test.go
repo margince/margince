@@ -16,7 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/oidctoken"
 	"github.com/margince/margince/backend/internal/compose/oidctoken/oidctokentest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
 )
@@ -85,7 +85,7 @@ func TestWithGoogleSignInCompleteMountsAndReportsCapability(t *testing.T) {
 
 	startReq := httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil)
 	startRec := httptest.NewRecorder()
-	s.StartOidcSignIn(startRec, startReq, "google", crmcontracts.StartOidcSignInParams{})
+	s.StartOidcSignIn(startRec, startReq, "google", identityapi.StartOidcSignInParams{})
 	if startRec.Code != http.StatusFound {
 		t.Fatalf("StartOidcSignIn status = %d, want 302 (the route the capability just advertised must actually be mounted)", startRec.Code)
 	}
@@ -100,14 +100,14 @@ func TestStartSignsTheConsentMarkerOnlyWhenAsked(t *testing.T) {
 		ClientID: "cid", ClientSecret: "secret", StateKey: key,
 		RedirectBase: "https://app.example.com", PostLoginURL: "/", FailureURL: "/#/login?oidc=failed",
 	})(&s, nil)
-	consent := crmcontracts.StartOidcSignInParamsReturnConsent
+	consent := identityapi.StartOidcSignInParamsReturnConsent
 	for _, tc := range []struct {
 		name   string
-		params crmcontracts.StartOidcSignInParams
+		params identityapi.StartOidcSignInParams
 		want   bool
 	}{
-		{"consent screen", crmcontracts.StartOidcSignInParams{Return: &consent}, true},
-		{"sign-in page", crmcontracts.StartOidcSignInParams{}, false},
+		{"consent screen", identityapi.StartOidcSignInParams{Return: &consent}, true},
+		{"sign-in page", identityapi.StartOidcSignInParams{}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -354,7 +354,7 @@ func TestGoogleSignInMountedWithoutAClientIsNotOffered(t *testing.T) {
 		t.Fatalf("oidc_providers = %v, want none while no client exists", got)
 	}
 	rec := httptest.NewRecorder()
-	s.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", crmcontracts.StartOidcSignInParams{})
+	s.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", identityapi.StartOidcSignInParams{})
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("StartOidcSignIn = %d, want 404 for a mounted provider with no client", rec.Code)
 	}
