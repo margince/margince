@@ -179,6 +179,8 @@ var calleeGatedLeadReads = gatekit.Waive(map[string]string{
 	"internal/modules/contacts/leadpartner.go:readStoredLeadPartner":           "the lead's stored partner and acceptance stamp, read past the read's blanking so a decision about the link sees what the row holds. Its callers are setLeadPartner, reached through updateLeadInTx from UpdateLead, FillEmptyLeadFieldsTx and ReassignLeadTx, each past auth.Require(lead, update), and AcceptPartnerLead, which asks auth.Require on partner and lead update. The two columns decide a refusal and fill the audit image; neither reaches the caller",
 	"internal/compose/meetingbrief/leadattendees.go:leadAttendeesSQL":          "the leads in the pre-meeting brief's room: name, title, company field and last touch. roomClauses renders its row scope through scopeFor, which asks auth.ReadGranted(ctx, \"lead\") and answers the never-match clause without the grant, so a caller with no lead grant sees no lead in the room. The census cannot see it because the object arrives as a PARAMETER",
 	"internal/modules/contacts/mergeface.go:readLeadFaces":                     "the label and detail line a merge card shows for each side of a pair. Its only caller is DescribeForMerge, which asks auth.Require(entityType, read) — the object name arrives as a parameter, which is why no static reader can see the gate from here — and then narrows the ids through auth.VisibleSubset, so a lead the caller cannot see is absent before this runs",
+
+	"internal/modules/contacts/leadfirstresponserelease.go:restampFromTouchesTx": "the stamp and creation time of a lead its caller has locked. ReleaseFirstResponse and releaseCallStampTx each ask auth.Require(lead, update) and probe the row before they lock it. It returns only whether the stamp moved",
 })
 
 // ruledLeadReads: a DISCLOSING read the product has ruled needs no lead grant.
@@ -216,8 +218,6 @@ var leadVerdicts = []namedVerdict{
 	{"callee-gated", calleeGatedLeadReads},
 	{"not-the-table", notTheLeadTable},
 	{"ruled", ruledLeadReads},
-
-	"internal/modules/contacts/leadfirstresponserelease.go:restampFromTouchesTx": "the stamp and creation time of a lead its caller has locked. ReleaseFirstResponse and releaseCallStampTx each ask auth.Require(lead, update) and probe the row before they lock it. It returns only whether the stamp moved",
 }
 
 // sweepLeadVerdicts fails a verdict no read matched any more. The
