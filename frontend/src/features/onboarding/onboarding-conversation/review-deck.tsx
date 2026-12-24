@@ -76,17 +76,9 @@ export function deckCards(
   }));
 }
 
-/**
- * The order the deck asks in: a field's place is fixed the first time it
- * appears, because `cards` drops a field on its first typed character and a
- * cursor into that array would move the deck on mid-word.
- *
- * Ahead of the cursor a settled field leaves: the site read's prefill lands
- * after the deck opens, and its answers are no question for the reader. Behind
- * the cursor and under it nothing leaves, so the card in view keeps its number.
- *
- * Returns `order` itself when nothing moved, so a render can compare.
- */
+// A field keeps its place: its first typed character drops it from `cards`, and
+// the deck must not move on mid-word. Settled fields ahead of the cursor leave,
+// because the site read's prefill lands after the deck opens.
 function askingOrder(
   order: readonly CompanyFieldName[],
   cards: readonly DeckCard[],

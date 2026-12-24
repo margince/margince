@@ -128,7 +128,7 @@ export function CompanyAct({
     [dispatch, clarify.dismissClarify],
   );
 
-  const { confirm, ...confirmState } = useCompanyConfirm({
+  const confirm = useCompanyConfirm({
     dispatch,
     persist,
     draftRef,
@@ -195,10 +195,9 @@ export function CompanyAct({
 
   const { held: confirmHeld, refused: confirmRefused } = confirmHold(
     state,
-    confirmState.blocked,
+    confirm.blocked,
     missing,
   );
-  const runConfirm = () => confirm.mutate();
 
   // One scene on the surface at a time. A pending decision owns it, the review
   // owns it after, and the rail carries narration and history.
@@ -235,13 +234,13 @@ export function CompanyAct({
         selectedFactKeys={selectedFactKeys}
         setSelectedFactKeys={setSelectedFactKeys}
         confirm={{
-          run: runConfirm,
-          pending: confirm.isPending,
+          run: confirm.submit,
+          pending: confirm.pending,
           blockers: review.confirmBlockers,
           held: confirmHeld,
         }}
-        authorizing={clarify.authorizing || confirmState.blocked}
-        error={confirmState.bannerMessage}
+        authorizing={clarify.authorizing || confirm.blocked}
+        error={confirm.bannerMessage}
       />
     ) : null;
   return (
@@ -267,11 +266,11 @@ export function CompanyAct({
           missingRequired={missing}
           highlight={highlight}
           onSwitchMode={nav.setArtifactMode}
-          onConfirm={runConfirm}
-          confirmPending={confirm.isPending}
+          onConfirm={confirm.submit}
+          confirmPending={confirm.pending}
           confirmDisabled={confirmRefused}
-          saveError={confirmState.bannerMessage}
-          refusal={confirmState.refusal}
+          saveError={confirm.bannerMessage}
+          refusal={confirm.refusal}
         />
       }
       <ActFailures
