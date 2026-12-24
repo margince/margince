@@ -123,37 +123,9 @@ func listContractsTx(ctx context.Context, tx pgx.Tx, in ListContractsInput, asOf
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	asOfPos := arg(asOf)
-
-	var anchor string
-	if in.DealID != nil {
-		anchor = storekit.SQLf("deal_id = $%d", arg(*in.DealID))
-	} else {
-		anchor = storekit.SQLf("company_id = $%d", arg(in.CompanyID))
-	}
-	where := []string{anchor, "archived_at IS NULL"}
-	if len(in.IDs) != 0 {
-		where = append(where, storekit.SQLf("id = ANY($%d::uuid[])", arg(in.IDs)))
-	}
-
-	scope, err := VisibleClause(ctx, "", arg)
+	where, err := contractListWhere(ctx, in, asOfPos, arg)
 	if err != nil {
 		return commonapi.ContractListResponse{}, err
-	}
-	if scope != "" {
-		where = append(where, scope)
-	}
-	if in.Status != nil {
-		where = append(where, storekit.SQLf("status = $%d", arg(*in.Status)))
-	}
-	if in.UnderContractOnly {
-		where = append(where, UnderContractSQL(asOfPos))
-	}
-	if in.Cursor != nil && *in.Cursor != "" {
-		cursor, err := storekit.DecodeCursor(contractCursorScope, *in.Cursor)
-		if err != nil {
-			return commonapi.ContractListResponse{}, err
-		}
-		where = append(where, continueAfterTerm(cursor, arg))
 	}
 
 	limit := storekit.ClampLimit(in.Limit)
@@ -197,6 +169,43 @@ func listContractsTx(ctx context.Context, tx pgx.Tx, in ListContractsInput, asOf
 		page.HasMore = true
 	}
 	return commonapi.ContractListResponse{Data: contracts, Page: page}, nil
+}
+
+// contractListWhere builds the list's filter terms. It binds through arg in a
+// fixed order, so the caller's later placeholders keep their positions.
+func contractListWhere(ctx context.Context, in ListContractsInput, asOfPos int, arg func(any) int) ([]string, error) {
+	var anchor string
+	if in.DealID != nil {
+		anchor = storekit.SQLf("deal_id = $%d", arg(*in.DealID))
+	} else {
+		anchor = storekit.SQLf("company_id = $%d", arg(in.CompanyID))
+	}
+	where := []string{anchor, "archived_at IS NULL"}
+	if len(in.IDs) != 0 {
+		where = append(where, storekit.SQLf("id = ANY($%d::uuid[])", arg(in.IDs)))
+	}
+
+	scope, err := VisibleClause(ctx, "", arg)
+	if err != nil {
+		return nil, err
+	}
+	if scope != "" {
+		where = append(where, scope)
+	}
+	if in.Status != nil {
+		where = append(where, storekit.SQLf("status = $%d", arg(*in.Status)))
+	}
+	if in.UnderContractOnly {
+		where = append(where, UnderContractSQL(asOfPos))
+	}
+	if in.Cursor != nil && *in.Cursor != "" {
+		cursor, err := storekit.DecodeCursor(contractCursorScope, *in.Cursor)
+		if err != nil {
+			return nil, err
+		}
+		where = append(where, continueAfterTerm(cursor, arg))
+	}
+	return where, nil
 }
 
 // cursorTime reads a row's creation instant for the keyset token. The

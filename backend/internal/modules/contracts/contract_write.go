@@ -188,23 +188,7 @@ func (s *Store) UpdateContract(ctx context.Context, id ids.ContractID, in contra
 		if err := ensureLinksVisible(ctx, tx, true, uuidRef(dealTable, in.DealId), uuidRef(projectTable, in.ProjectId)); err != nil {
 			return err
 		}
-		anchor, err := anchorOf(existing)
-		if err != nil {
-			return err
-		}
-		if err := ensureLinksShareCompany(ctx, tx, anchor,
-			uuidRef(dealTable, in.DealId), uuidRef(projectTable, in.ProjectId)); err != nil {
-			return err
-		}
-		if in.Currency != nil && (existing.Currency == nil || *existing.Currency != *in.Currency) {
-			if err := values.RequireAssignableCurrency(*in.Currency); err != nil {
-				return err
-			}
-		}
-		if err := refuseARedenominatedDraft(existing, in); err != nil {
-			return err
-		}
-		if err := refuseRepricingAFrozenContract(existing, in); err != nil {
+		if err := refuseContractPatchConflicts(ctx, tx, existing, in); err != nil {
 			return err
 		}
 		patch, err := contractPatch(existing, in, cleared)
@@ -222,28 +206,41 @@ func (s *Store) UpdateContract(ctx context.Context, id ids.ContractID, in contra
 			return err
 		}
 		if patch.Empty() {
-			if err := storekit.EnsureIfMatch(ctx, tx, contractTable, id.UUID, ifVersion); err != nil {
-				return err
-			}
-			// The unchanged row still leaves the store, so it is masked like
-			// any other answer. It is re-read WITH the catalog rather than
-			// reusing the pre-image: writableContract reads with nil columns,
-			// so `existing` carries no custom values and answering with it
-			// would strip every one from the response.
-			unchanged, readErr := readContractForCaller(ctx, tx, id, today, active)
-			if readErr != nil {
-				return readErr
-			}
-			out = unchanged
-			return nil
+			err = storekit.EnsureIfMatch(ctx, tx, contractTable, id.UUID, ifVersion)
+		} else {
+			err = applyContractUpdate(ctx, tx, id, patch, ifVersion, storekit.LiveOnly, "contract update")
 		}
-		if err := applyContractUpdate(ctx, tx, id, patch, ifVersion, storekit.LiveOnly, "contract update"); err != nil {
+		if err != nil {
 			return err
 		}
+		// An unchanged row is re-read too, with the catalog: `existing` was read
+		// without custom columns, so answering with it would drop every custom value.
 		out, err = readContractForCaller(ctx, tx, id, today, active)
 		return err
 	})
 	return out, err
+}
+
+// refuseContractPatchConflicts refuses a patch that links a record of another
+// company, or changes the currency in a way that silently reprices the contract.
+func refuseContractPatchConflicts(ctx context.Context, tx pgx.Tx, existing commonapi.Contract, in contractsapi.UpdateContractRequest) error {
+	anchor, err := anchorOf(existing)
+	if err != nil {
+		return err
+	}
+	if err := ensureLinksShareCompany(ctx, tx, anchor,
+		uuidRef(dealTable, in.DealId), uuidRef(projectTable, in.ProjectId)); err != nil {
+		return err
+	}
+	if in.Currency != nil && (existing.Currency == nil || *existing.Currency != *in.Currency) {
+		if err := values.RequireAssignableCurrency(*in.Currency); err != nil {
+			return err
+		}
+	}
+	if err := refuseARedenominatedDraft(existing, in); err != nil {
+		return err
+	}
+	return refuseRepricingAFrozenContract(existing, in)
 }
 
 // applyContractUpdate is the update write shape: guard the patch, audit it,
