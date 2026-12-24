@@ -196,6 +196,7 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 		}
 		return mailFailed, err
 	}
+	stampGuidance(&decision.Assessment, applicableGuidance(s, guidance))
 	return saveOwnerResult(call, store, l, s, decision)
 }
 
