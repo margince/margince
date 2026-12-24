@@ -54,7 +54,7 @@ export function DestinationFields({
     onChange({
       colleagues,
       claimTeamId: "",
-      ...(alwaysTold && handsOut && colleagues.length === 1
+      ...(!planned && alwaysTold && handsOut && colleagues.length === 1
         ? { notifyOwner: true }
         : {}),
     });

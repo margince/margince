@@ -190,6 +190,7 @@ describe("who gets a form's new leads", () => {
     ).toBeTruthy();
     await user.click(await remove("Tom Becker"));
     expect(screen.queryByText("Tom Becker")).toBeNull();
+    expect(notify()?.checked).toBe(false);
   });
 
   it("keeps the last colleague removable under a handling plan", async () => {
