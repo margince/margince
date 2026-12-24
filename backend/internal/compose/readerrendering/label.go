@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -29,24 +29,24 @@ var labelEditors = []string{"pipeline", "custom_field"}
 // SuggestLabel writes one admin-named label in target, through the same
 // prompt and checks as an activity's rendering, with the label as its
 // subject. It stores nothing; the admin saves what they accept.
-func (s *Service) SuggestLabel(ctx context.Context, text string, target textlang.Lang) (crmcontracts.LabelTranslation, error) {
+func (s *Service) SuggestLabel(ctx context.Context, text string, target textlang.Lang) (aiapi.LabelTranslation, error) {
 	if err := auth.RequireHuman(ctx); err != nil {
-		return crmcontracts.LabelTranslation{}, err
+		return aiapi.LabelTranslation{}, err
 	}
 	if !editsALabel(ctx) {
-		return crmcontracts.LabelTranslation{}, apperrors.ErrPermissionDenied
+		return aiapi.LabelTranslation{}, apperrors.ErrPermissionDenied
 	}
 	if utf8.RuneCountInString(text) > MaxLabelRunes {
-		return crmcontracts.LabelTranslation{}, ErrTooLong
+		return aiapi.LabelTranslation{}, ErrTooLong
 	}
 	in := Input{Subject: strings.TrimSpace(text), Target: target, Source: textlang.OfMessage("", text)}
-	out := crmcontracts.LabelTranslation{Text: in.Subject, Language: crmcontracts.LabelTranslationLanguage(target)}
+	out := aiapi.LabelTranslation{Text: in.Subject, Language: aiapi.LabelTranslationLanguage(target)}
 	if in.Source == in.Target {
 		out.Unchanged = true
 		return out, nil
 	}
 	if s.lane == nil {
-		return crmcontracts.LabelTranslation{}, ErrNoModel
+		return aiapi.LabelTranslation{}, ErrNoModel
 	}
 	check := func(raw string) error {
 		reply, err := Parse(raw)
@@ -57,15 +57,15 @@ func (s *Service) SuggestLabel(ctx context.Context, text string, target textlang
 	}
 	res, err := ai.Ask(ctx, s.lane, Request(in), check)
 	if err != nil {
-		return crmcontracts.LabelTranslation{}, err
+		return aiapi.LabelTranslation{}, err
 	}
 	// Judged again: a lane that cannot re-ask hands back the reply unchecked.
 	if err := check(res.Text); err != nil {
-		return crmcontracts.LabelTranslation{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
+		return aiapi.LabelTranslation{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
 	}
 	reply, err := Parse(res.Text)
 	if err != nil {
-		return crmcontracts.LabelTranslation{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
+		return aiapi.LabelTranslation{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
 	}
 	out.ModelUsed = &res.ServedModel
 	if reply.AlreadyInTarget {

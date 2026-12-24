@@ -21,7 +21,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -183,7 +183,7 @@ func TestAReplayedUndoIsRefusedOnceItNamesARecordOutOfSight(t *testing.T) {
 	r.With(idempotency(e.Pool, replayProbes(nil, nil, nil, nil, nil, e.DB()), nil)).Post("/v1/bulk/{id}/undo",
 		func(w http.ResponseWriter, req *http.Request) {
 			id := ids.MustParse(chi.URLParam(req, "id"))
-			handlers.UndoBulkChange(w, req, openapi_types.UUID(id), crmcontracts.UndoBulkChangeParams{})
+			handlers.UndoBulkChange(w, req, openapi_types.UUID(id), bulkapi.UndoBulkChangeParams{})
 		})
 	call := func() *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodPost, "/v1/bulk/"+moved.BatchId.String()+"/undo",

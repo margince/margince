@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
 
@@ -18,13 +18,13 @@ func TestImportPreviewNamesTheCompanyRowInsteadOfPromisingAnEmptyLink(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	details = append(omitPendingImportDefaults([]crmcontracts.ApprovalPreviewDetail{
+	details = append(omitPendingImportDefaults([]commonapi.ApprovalPreviewDetail{
 		previewDetail("company_id", ""), previewDetail("name", "Expansion"),
 	}, links), details...)
 	if len(details) != 2 || details[0].Field != "name" || details[1].Field != "import_link_row_company" || details[1].Value.Text != "company-one" {
 		t.Fatalf("creation shows contradictory or incomplete relationship: %+v", details)
 	}
-	row := crmcontracts.ApprovalPreviewImportRow{}
+	row := commonapi.ApprovalPreviewImportRow{}
 	if err := reader.importPendingCompanyChange(context.Background(), migration.ObjectDeal, []byte(`{"company_id":null}`), links, &row); err != nil {
 		t.Fatal(err)
 	}

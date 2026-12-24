@@ -22,7 +22,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/providerwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	integrationsapi "github.com/margince/margince/backend/internal/contracts/integrations"
 	"github.com/margince/margince/backend/internal/modules/integrations"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -51,16 +52,16 @@ func (h integrationsHandlers) ListProviderConnections(w http.ResponseWriter, r *
 		httperr.Write(w, r, err)
 		return
 	}
-	out := make([]crmcontracts.ProviderConnection, 0, len(conns))
+	out := make([]integrationsapi.ProviderConnection, 0, len(conns))
 	for _, c := range conns {
 		out = append(out, toProviderConnection(c))
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data []crmcontracts.ProviderConnection `json:"data"`
+		Data []integrationsapi.ProviderConnection `json:"data"`
 	}{Data: out})
 }
 
-func (h integrationsHandlers) ConnectProvider(w http.ResponseWriter, r *http.Request, name crmcontracts.Provider, _ crmcontracts.ConnectProviderParams) {
+func (h integrationsHandlers) ConnectProvider(w http.ResponseWriter, r *http.Request, name commonapi.Provider, _ integrationsapi.ConnectProviderParams) {
 	if h.store == nil {
 		httperr.NotImplemented(w, r, "ConnectProvider")
 		return
@@ -70,7 +71,7 @@ func (h integrationsHandlers) ConnectProvider(w http.ResponseWriter, r *http.Req
 		httperr.Write(w, r, err)
 		return
 	}
-	var body crmcontracts.ConnectProviderRequest
+	var body integrationsapi.ConnectProviderRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -86,7 +87,7 @@ func (h integrationsHandlers) ConnectProvider(w http.ResponseWriter, r *http.Req
 	httperr.WriteJSON(w, http.StatusOK, toProviderConnection(conn))
 }
 
-func (h integrationsHandlers) UpdateProviderConnection(w http.ResponseWriter, r *http.Request, name crmcontracts.Provider, params crmcontracts.UpdateProviderConnectionParams) {
+func (h integrationsHandlers) UpdateProviderConnection(w http.ResponseWriter, r *http.Request, name commonapi.Provider, params integrationsapi.UpdateProviderConnectionParams) {
 	if h.store == nil {
 		httperr.NotImplemented(w, r, "UpdateProviderConnection")
 		return
@@ -95,7 +96,7 @@ func (h integrationsHandlers) UpdateProviderConnection(w http.ResponseWriter, r 
 		httperr.Write(w, r, err)
 		return
 	}
-	var body crmcontracts.UpdateProviderConnectionRequest
+	var body integrationsapi.UpdateProviderConnectionRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -120,7 +121,7 @@ func (h integrationsHandlers) UpdateProviderConnection(w http.ResponseWriter, r 
 	httperr.WriteJSON(w, http.StatusOK, toProviderConnection(conn))
 }
 
-func (h integrationsHandlers) DisconnectProvider(w http.ResponseWriter, r *http.Request, name crmcontracts.Provider) {
+func (h integrationsHandlers) DisconnectProvider(w http.ResponseWriter, r *http.Request, name commonapi.Provider) {
 	if h.store == nil {
 		httperr.NotImplemented(w, r, "DisconnectProvider")
 		return
@@ -136,7 +137,7 @@ func (h integrationsHandlers) DisconnectProvider(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h integrationsHandlers) DeleteProviderData(w http.ResponseWriter, r *http.Request, name crmcontracts.Provider) {
+func (h integrationsHandlers) DeleteProviderData(w http.ResponseWriter, r *http.Request, name commonapi.Provider) {
 	if h.store == nil {
 		httperr.NotImplemented(w, r, "DeleteProviderData")
 		return
@@ -152,7 +153,7 @@ func (h integrationsHandlers) DeleteProviderData(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h integrationsHandlers) CreateContactEnrichmentRun(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.CreateContactEnrichmentRunParams) {
+func (h integrationsHandlers) CreateContactEnrichmentRun(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ integrationsapi.CreateContactEnrichmentRunParams) {
 	if h.runs == nil {
 		httperr.NotImplemented(w, r, "CreateContactEnrichmentRun")
 		return
@@ -178,7 +179,7 @@ func (h integrationsHandlers) CreateContactEnrichmentRun(w http.ResponseWriter, 
 		httperr.Write(w, r, err)
 		return
 	}
-	var body crmcontracts.CreateContactEnrichmentRunRequest
+	var body integrationsapi.CreateContactEnrichmentRunRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -201,7 +202,7 @@ func (h integrationsHandlers) CreateContactEnrichmentRun(w http.ResponseWriter, 
 	httperr.WriteJSON(w, http.StatusAccepted, providerwire.Run(run))
 }
 
-func (h integrationsHandlers) GetContactEnrichmentRun(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, runID openapi_types.UUID) {
+func (h integrationsHandlers) GetContactEnrichmentRun(w http.ResponseWriter, r *http.Request, id commonapi.Id, runID openapi_types.UUID) {
 	if h.runs == nil {
 		httperr.NotImplemented(w, r, "GetContactEnrichmentRun")
 		return
@@ -299,7 +300,7 @@ func newIntegrationsHandlers(pool *pgxpool.Pool, vault keyvault.Vault, reg *inte
 
 // requireVisibleContact refuses a paid lookup on a contact the caller cannot
 // open, answering not-found so existence stays hidden.
-func (h integrationsHandlers) requireVisibleContact(ctx context.Context, id crmcontracts.Id) error {
+func (h integrationsHandlers) requireVisibleContact(ctx context.Context, id commonapi.Id) error {
 	// No pool is no transaction to ask through, so the check cannot be
 	// performed — and an authority check that cannot run refuses. The gate in
 	// backend/gates/enrichmentpool_test.go keeps a wiring from reaching here.

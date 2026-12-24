@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -47,14 +47,14 @@ func TestDomainQuestionHTTPKeepsTheReadersBoundary(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			request := httptest.NewRequest("GET", "/capture/domain-questions", nil).WithContext(tc.ctx)
 			response := httptest.NewRecorder()
-			domainQuestionHandlers{contacts: e.Contacts}.ListDomainQuestions(response, request, crmcontracts.ListDomainQuestionsParams{Cursor: tc.cursor, Domain: tc.domain})
+			domainQuestionHandlers{contacts: e.Contacts}.ListDomainQuestions(response, request, captureapi.ListDomainQuestionsParams{Cursor: tc.cursor, Domain: tc.domain})
 			if response.Code != tc.status {
 				t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
 			}
 			if tc.status != 200 {
 				return
 			}
-			var page crmcontracts.DomainQuestionPage
+			var page captureapi.DomainQuestionPage
 			if err := json.Unmarshal(response.Body.Bytes(), &page); err != nil {
 				t.Fatal(err)
 			}

@@ -13,7 +13,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -29,7 +30,7 @@ var recordArgumentCases = []struct {
 	{"a request source", map[string]any{"request_activity_id": "01a05500-0000-7000-8000-0000000000a1"}, true},
 	{"a malformed request source", map[string]any{"request_activity_id": 42}, false},
 	{"a typed record", map[string]any{"activity_id": ids.MustParse("01a05500-0000-7000-8000-0000000000a1")}, true},
-	{"a contract record", map[string]any{"activity_id": crmcontracts.Id(ids.MustParse("01a05500-0000-7000-8000-0000000000a1"))}, true},
+	{"a contract record", map[string]any{"activity_id": commonapi.Id(ids.MustParse("01a05500-0000-7000-8000-0000000000a1"))}, true},
 	{"a malformed request wins over a different activity", map[string]any{"request_activity_id": 42, "activity_id": "01a05500-0000-7000-8000-0000000000a1"}, false},
 	// A generic task acts on its subject and links, without source evidence.
 	{"a verb with other arguments", map[string]any{"subject": "Agree the next step", "source": "manual"}, false},
@@ -49,7 +50,7 @@ func TestBothSidesReadTheRecordArgumentAlike(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			args := c.args
-			move := crmcontracts.DealStatusCardMove{Action: "draft_email", Arguments: &args}
+			move := dealsapi.DealStatusCardMove{Action: "draft_email", Arguments: &args}
 
 			gateID, gateNamed := dealstatus.NamedActivity(move)
 			wireID, wireNamed := attention.NamedActivityArgument(*move.Arguments)
@@ -85,7 +86,7 @@ func TestTheWireNeverNamesARecordTheGateRefused(t *testing.T) {
 	}
 	for _, value := range loosenings {
 		args := map[string]any{"activity_id": value}
-		move := crmcontracts.DealStatusCardMove{Action: "draft_email", Arguments: &args}
+		move := dealsapi.DealStatusCardMove{Action: "draft_email", Arguments: &args}
 
 		_, gateNamed := dealstatus.NamedActivity(move)
 		wireID, wireNamed := attention.NamedActivityArgument(*move.Arguments)

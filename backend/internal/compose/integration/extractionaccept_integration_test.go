@@ -27,7 +27,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -112,7 +113,7 @@ func seededReadingDetail(fields []extraction.ExtractedField) string {
 type acceptEnv struct {
 	*Env
 	deal ids.UUID
-	att  crmcontracts.Attachment
+	att  commonapi.Attachment
 	// reading is the id of the seeded reading these tests accept against — the
 	// one a human would have been shown.
 	reading ids.UUID
@@ -123,8 +124,8 @@ type acceptEnv struct {
 }
 
 // acceptRequest names the seeded reading, which every accept must.
-func (a acceptEnv) acceptRequest(keys ...string) crmcontracts.AcceptExtractionRequest {
-	return crmcontracts.AcceptExtractionRequest{
+func (a acceptEnv) acceptRequest(keys ...string) attachmentsapi.AcceptExtractionRequest {
+	return attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(a.reading), FieldKeys: keys,
 	}
 }
@@ -192,7 +193,7 @@ func TestAcceptAttachmentExtractionPersistsFieldsAndAuditNotes(t *testing.T) {
 	// human on on_behalf_of, which is an FK into app_user.
 	ctx := a.As(a.Rep1, []ids.UUID{a.Team1}, AdminPerms)
 
-	resp, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{
+	resp, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(a.reading),
 		FieldKeys:    []string{"name", "amount_minor", "currency", "expected_close_date", "work_starts_on", "billing_months", "billing_model"},
 	})
@@ -206,7 +207,7 @@ func TestAcceptAttachmentExtractionPersistsFieldsAndAuditNotes(t *testing.T) {
 		t.Fatalf("accepted %d fields, want 7: %+v", len(resp.Accepted), resp.Accepted)
 	}
 	for _, f := range resp.Accepted {
-		if f.Provenance != crmcontracts.AcceptedExtractionFieldProvenanceAiExtracted {
+		if f.Provenance != attachmentsapi.AcceptedExtractionFieldProvenanceAiExtracted {
 			t.Errorf("%s provenance = %s, want ai-extracted", f.Field, f.Provenance)
 		}
 	}
@@ -247,7 +248,7 @@ func TestAcceptAttachmentExtractionEditFlipsProvenanceAndCapturedBy(t *testing.T
 	ctx := a.As(a.Rep1, []ids.UUID{a.Team1}, AdminPerms)
 
 	edits := map[string]any{"amount_minor": "200000"}
-	resp, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{
+	resp, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(a.reading),
 		FieldKeys:    []string{"amount_minor", "currency"},
 		Edits:        &edits,
@@ -258,10 +259,10 @@ func TestAcceptAttachmentExtractionEditFlipsProvenanceAndCapturedBy(t *testing.T
 	if len(resp.Accepted) != 2 {
 		t.Fatalf("accepted = %+v, want 2 fields", resp.Accepted)
 	}
-	if resp.Accepted[0].Provenance != crmcontracts.AcceptedExtractionFieldProvenanceHuman || resp.Accepted[0].Value != "200000" {
+	if resp.Accepted[0].Provenance != attachmentsapi.AcceptedExtractionFieldProvenanceHuman || resp.Accepted[0].Value != "200000" {
 		t.Errorf("edited field = %+v, want value 200000 with provenance human", resp.Accepted[0])
 	}
-	if resp.Accepted[1].Provenance != crmcontracts.AcceptedExtractionFieldProvenanceAiExtracted {
+	if resp.Accepted[1].Provenance != attachmentsapi.AcceptedExtractionFieldProvenanceAiExtracted {
 		t.Errorf("unedited field = %+v, want provenance ai-extracted", resp.Accepted[1])
 	}
 
@@ -290,7 +291,7 @@ func TestAcceptAttachmentExtractionRefusesNonDealAttachment(t *testing.T) {
 	reading := seedExtractionReading(e.Admin(), t, e, ids.UUID(att.Id), acceptExtractionFields(clocktest.Now(t).AddDate(1, 0, 0).Format(time.DateOnly)))
 	engine := compose.NewExtractionAccept(e.Pool)
 
-	_, err := engine.Accept(e.Admin(), ids.UUID(att.Id), crmcontracts.AcceptExtractionRequest{
+	_, err := engine.Accept(e.Admin(), ids.UUID(att.Id), attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(reading), FieldKeys: []string{"amount_minor"},
 	})
 	if _, ok := errors.AsType[*compose.UnsupportedEntityTypeError](err); !ok {
@@ -307,7 +308,7 @@ func TestAcceptAttachmentExtractionRefusesUngroundedKeyWholeRequest(t *testing.T
 
 	// amount_minor IS grounded and valid — but it must not land, because
 	// the second key refuses the whole request.
-	_, err := a.engine.Accept(a.Admin(), ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{
+	_, err := a.engine.Accept(a.Admin(), ids.UUID(a.att.Id), attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(a.reading),
 		FieldKeys:    []string{"amount_minor", "payment_terms"},
 	})
@@ -322,7 +323,7 @@ func TestAcceptAttachmentExtractionRefusesFieldOutsideAllowlist(t *testing.T) {
 	t.Parallel()
 	a := setupExtractionAccept(t)
 
-	_, err := a.engine.Accept(a.Admin(), ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{
+	_, err := a.engine.Accept(a.Admin(), ids.UUID(a.att.Id), attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(a.reading),
 		FieldKeys:    []string{"owner_id"},
 	})
@@ -337,7 +338,7 @@ func TestAcceptAttachmentExtractionRequiresFieldKeys(t *testing.T) {
 	t.Parallel()
 	a := setupExtractionAccept(t)
 
-	_, err := a.engine.Accept(a.Admin(), ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{ExtractionId: openapi_types.UUID(a.reading), FieldKeys: []string{}})
+	_, err := a.engine.Accept(a.Admin(), ids.UUID(a.att.Id), attachmentsapi.AcceptExtractionRequest{ExtractionId: openapi_types.UUID(a.reading), FieldKeys: []string{}})
 	var refused *compose.ExtractionAcceptError
 	if !errors.As(err, &refused) || refused.Field != "field_keys" || refused.Code != "required" {
 		t.Fatalf("err = %v, want field_keys/required", err)
@@ -354,7 +355,7 @@ func TestAcceptAttachmentExtractionRefusesAWriteToAnotherTeamsDeal(t *testing.T)
 	a := setupExtractionAccept(t)
 
 	ctx := a.As(a.Rep3, []ids.UUID{a.Team2}, RepPerms)
-	_, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{
+	_, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(a.reading),
 		FieldKeys:    []string{"amount_minor", "currency"},
 	})
@@ -370,7 +371,7 @@ func TestAcceptAttachmentExtractionRequiresDealUpdateGrant(t *testing.T) {
 
 	// Read-only sees the deal (row scope all) but holds no deal update.
 	ctx := a.As(a.Rep2, nil, ReadOnlyPerms)
-	_, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{
+	_, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(a.reading),
 		FieldKeys:    []string{"amount_minor"},
 	})
@@ -389,7 +390,7 @@ func TestAcceptAttachmentExtractionEditedAcceptRequiresActivityGrant(t *testing.
 	// BEFORE the deal write — never after it committed.
 	ctx := a.As(a.Rep1, []ids.UUID{a.Team1}, RepPerms)
 	edits := map[string]any{"amount_minor": "200000"}
-	_, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{
+	_, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(a.reading),
 		FieldKeys:    []string{"amount_minor"},
 		Edits:        &edits,
@@ -403,7 +404,7 @@ func TestAcceptAttachmentExtractionEditedAcceptRequiresActivityGrant(t *testing.
 	// audit trail, not a human-authored activity. Amount and currency come
 	// together — the deal was born amountless, so the resulting row needs
 	// the pair.
-	if _, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{
+	if _, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(a.reading),
 		FieldKeys:    []string{"amount_minor", "currency"},
 	}); err != nil {
@@ -429,7 +430,7 @@ func TestAcceptAttachmentExtractionRefusesAReadingOfAnotherDocument(t *testing.T
 	other := uploadDealAttachment(a.Admin(), t, h, a.deal, "other.pdf", []byte("%PDF-1.4 other bytes"))
 	elsewhere := seedExtractionReading(a.Admin(), t, a.Env, ids.UUID(other.Id), acceptExtractionFields(a.closeDate))
 
-	_, err := a.engine.Accept(a.Admin(), ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{
+	_, err := a.engine.Accept(a.Admin(), ids.UUID(a.att.Id), attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(elsewhere), FieldKeys: []string{"amount_minor"},
 	})
 	if !errors.Is(err, apperrors.ErrNotFound) {
@@ -449,7 +450,7 @@ func TestAcceptAttachmentExtractionRefusesWhenNothingHasReadTheDocument(t *testi
 	att := uploadDealAttachment(e.Admin(), t, h, deal, "quote.pdf", []byte("%PDF-1.4 quote bytes"))
 
 	_, err := compose.NewExtractionAccept(e.Pool).Accept(e.Admin(), ids.UUID(att.Id),
-		crmcontracts.AcceptExtractionRequest{
+		attachmentsapi.AcceptExtractionRequest{
 			ExtractionId: openapi_types.UUID(ids.NewV7()), FieldKeys: []string{"amount_minor"},
 		})
 	if !errors.Is(err, apperrors.ErrNotFound) {
@@ -486,7 +487,7 @@ func TestExtractionAcceptDealUpdateAndNotesShareOneTransaction(t *testing.T) {
 			return err
 		}
 		if _, _, err := a.Activities.LogActivityTx(ctx, tx, activities.LogActivityInput{
-			Kind:   string(crmcontracts.ActivityKindNote),
+			Kind:   string(commonapi.ActivityKindNote),
 			Body:   new("should never persist past the rollback"),
 			Links:  []activities.ActivityLinkInput{{EntityType: acceptDealEntityForTest, EntityID: a.deal}},
 			Source: "manual",
@@ -613,7 +614,7 @@ func TestAcceptAttachmentExtractionRefusesAChatReading(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = compose.NewExtractionAccept(e.Pool).Accept(ctx, attachmentID, crmcontracts.AcceptExtractionRequest{
+	_, err = compose.NewExtractionAccept(e.Pool).Accept(ctx, attachmentID, attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(read.ID), FieldKeys: []string{"name"},
 	})
 	var refused *compose.ExtractionAcceptError

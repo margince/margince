@@ -36,3 +36,13 @@ func offerTotalsImage(f OfferFigures) map[string]any {
 func lineFieldEvidence(lineID ids.UUID, was, now map[string]any) map[string]any {
 	return map[string]any{lineIDKey: lineID, "line_before": was, "line_after": now}
 }
+
+// lineEditEvidence is a line edit's evidence. The other lines a move
+// renumbered are part of what it did, so their positions are recorded too.
+func lineEditEvidence(lineID ids.UUID, was, now map[string]any, moves []placement) map[string]any {
+	evidence := lineFieldEvidence(lineID, was, now)
+	if len(moves) > 0 {
+		evidence["positions_before"], evidence["positions_after"] = positionImages(moves)
+	}
+	return evidence
+}

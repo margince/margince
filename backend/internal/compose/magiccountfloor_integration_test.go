@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -56,7 +56,7 @@ func TestALineFromAReadThatFilledItsCapSaysTheCountIsAFloor(t *testing.T) {
 		t.Fatalf("reading the receipt: %v", err)
 	}
 
-	var line crmcontracts.MagicLine
+	var line commonapi.MagicLine
 	var found bool
 	for _, candidate := range receipt.Done {
 		if candidate.Entity != nil && ids.UUID(candidate.Entity.Id) == contact {

@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // Every field of the contract's company draft survives the trip into the
@@ -15,7 +15,7 @@ import (
 // dropped, since the census is the contract type itself.
 func TestEveryOnboardingDraftFieldIsKept(t *testing.T) {
 	t.Parallel()
-	var sent crmcontracts.OnboardingCompanyDraft
+	var sent commonapi.OnboardingCompanyDraft
 	value := reflect.ValueOf(&sent).Elem()
 	for i := range value.NumField() {
 		field := value.Field(i)

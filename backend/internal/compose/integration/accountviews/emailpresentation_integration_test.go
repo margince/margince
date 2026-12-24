@@ -18,7 +18,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -130,7 +131,7 @@ func TestEmailPresentationAccessMatrix(t *testing.T) {
 				if err != nil {
 					t.Fatalf("%s reading a %s message: %v", reader.name, tc.audience, err)
 				}
-				if got.Access.ContentState != crmcontracts.EmailAccessContentStateAvailable {
+				if got.Access.ContentState != activitiesapi.EmailAccessContentStateAvailable {
 					t.Errorf("%s: content_state=%v, want available", reader.name, got.Access.ContentState)
 				}
 				if got.Summary.Subject == nil || *got.Summary.Subject != "Q3 renewal terms" {
@@ -193,7 +194,7 @@ func TestEmailPresentationOffersReplyOnlyToASeatThatMaySend(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s reading a workspace message: %v", reader.name, err)
 		}
-		if got.Access.ContentState != crmcontracts.EmailAccessContentStateAvailable {
+		if got.Access.ContentState != activitiesapi.EmailAccessContentStateAvailable {
 			t.Fatalf("%s: content_state=%v, want available: the seat reads the message whole", reader.name, got.Access.ContentState)
 		}
 		if got.CanReply || got.CanForward {
@@ -259,9 +260,9 @@ func TestAnImporterIsOfferedTheThreadDecisionOnlyWhereItMayDecide(t *testing.T) 
 		if got.Access.CanChange != importer.offers {
 			t.Errorf("%s: access.can_change=%v, want %v", importer.name, got.Access.CanChange, importer.offers)
 		}
-		wantMode := crmcontracts.EmailAccessChangeModeNone
+		wantMode := activitiesapi.EmailAccessChangeModeNone
 		if importer.offers {
-			wantMode = crmcontracts.EmailAccessChangeModeThreadContribution
+			wantMode = activitiesapi.EmailAccessChangeModeThreadContribution
 		}
 		if got.Access.ChangeMode != wantMode {
 			t.Errorf("%s: access.change_mode=%v, want %v", importer.name, got.Access.ChangeMode, wantMode)
@@ -292,7 +293,7 @@ func TestSelectedAudienceReadsBackItsMembers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("author reading: %v", err)
 	}
-	if got.Access.DisplayStatus != crmcontracts.EmailAccessStatusSelected {
+	if got.Access.DisplayStatus != commonapi.EmailAccessStatusSelected {
 		t.Errorf("display_status=%v, want selected", got.Access.DisplayStatus)
 	}
 	if got.Access.SelectedMembers == nil || len(*got.Access.SelectedMembers) != 1 {
@@ -312,7 +313,7 @@ func TestSelectedAudienceReadsBackItsMembers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("named member reading: %v", err)
 	}
-	if asMember.Access.ContentState != crmcontracts.EmailAccessContentStateAvailable {
+	if asMember.Access.ContentState != activitiesapi.EmailAccessContentStateAvailable {
 		t.Errorf("a named member cannot read the message they were named on")
 	}
 	if asMember.Access.CanChange {
@@ -326,12 +327,12 @@ func TestSelectedAudienceReadsBackItsMembers(t *testing.T) {
 // assertWithholdsEverything is the leak check every withheld case runs, so
 // each of them is held to the same list. A field added to the presentation
 // that carries content is a field this has to learn about.
-func assertWithholdsEverything(t *testing.T, who string, got crmcontracts.EmailPresentation) {
+func assertWithholdsEverything(t *testing.T, who string, got activitiesapi.EmailPresentation) {
 	t.Helper()
-	if got.Access.ContentState != crmcontracts.EmailAccessContentStateWithheld {
+	if got.Access.ContentState != activitiesapi.EmailAccessContentStateWithheld {
 		t.Errorf("%s: content_state=%v, want withheld", who, got.Access.ContentState)
 	}
-	if got.Summary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+	if got.Summary.DisplayStatus != commonapi.EmailAccessStatusWithheld {
 		t.Errorf("%s: display_status=%v, want withheld", who, got.Summary.DisplayStatus)
 	}
 	if got.Summary.Subject != nil {
@@ -428,7 +429,7 @@ func TestEmailSummaryRidesEveryActivityRow(t *testing.T) {
 	}
 	// Unanswered inbound mail is owed until something answers it, judged or
 	// not: the waiting lane shows it, so the badge says the same.
-	if got.EmailSummary.Move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if got.EmailSummary.Move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Errorf("move = %v on an unanswered inbound message the waiting lane would show", got.EmailSummary.Move)
 	}
 
@@ -656,7 +657,7 @@ func TestAnUnknownSenderIsNamedAsTheyWroteThemselves(t *testing.T) {
 	if err != nil {
 		t.Fatalf("presentation: %v", err)
 	}
-	var found *crmcontracts.EmailParty
+	var found *commonapi.EmailParty
 	for i, party := range got.Cc {
 		if party.Address == "aussen@stehend.example" {
 			found = &got.Cc[i]
@@ -671,7 +672,7 @@ func TestAnUnknownSenderIsNamedAsTheyWroteThemselves(t *testing.T) {
 }
 
 // partyForUser finds the party standing for one seat.
-func partyForUser(parties []crmcontracts.EmailParty, user ids.UUID) *crmcontracts.EmailParty {
+func partyForUser(parties []commonapi.EmailParty, user ids.UUID) *commonapi.EmailParty {
 	for i, party := range parties {
 		if party.UserId != nil && ids.UUID(*party.UserId) == user {
 			return &parties[i]
@@ -740,7 +741,7 @@ func TestTheBadgeSaysEveryoneOnlyWhenAStrangerCanReachTheMessage(t *testing.T) {
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	id := logEmailActivity(author, t, e, contact, "Renewal terms", "the usual")
 
-	assertBadge(author, t, e, id, contact, crmcontracts.EmailAccessStatusWorkspace,
+	assertBadge(author, t, e, id, contact, commonapi.EmailAccessStatusWorkspace,
 		"a message filed against a shared contact is one every seat can find")
 
 	// The same message, now filed against a contact its owner keeps to
@@ -752,7 +753,7 @@ func TestTheBadgeSaysEveryoneOnlyWhenAStrangerCanReachTheMessage(t *testing.T) {
 		t.Fatalf("making the contact owner-private: %v", err)
 	}
 
-	assertBadge(author, t, e, id, contact, crmcontracts.EmailAccessStatusTeam,
+	assertBadge(author, t, e, id, contact, commonapi.EmailAccessStatusTeam,
 		"the record it is filed against admits nobody else, so the message does not either")
 }
 
@@ -765,7 +766,7 @@ func TestTheBadgeSaysEveryoneOnlyWhenAStrangerCanReachTheMessage(t *testing.T) {
 // other say something else on the timeline the reader was looking at.
 func assertBadge(
 	reader context.Context, t *testing.T, e *integration.Env, id ids.ActivityID, contact ids.UUID,
-	want crmcontracts.EmailAccessStatus, because string,
+	want commonapi.EmailAccessStatus, because string,
 ) {
 	t.Helper()
 	presented, err := e.Activities.GetEmailPresentation(reader, id, nil)
@@ -783,7 +784,7 @@ func assertBadge(
 	if err != nil {
 		t.Fatalf("listing the contact's timeline: %v", err)
 	}
-	var row *crmcontracts.EmailSummary
+	var row *commonapi.EmailSummary
 	for i := range page {
 		if ids.UUID(page[i].Id) == id.UUID {
 			row = page[i].EmailSummary

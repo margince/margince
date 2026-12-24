@@ -17,14 +17,14 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // eventType is the generated payload's own type, which the declared set must
 // match.
-var eventType = crmcontracts.InternalEventAiTaskStateChanged{}.EventType()
+var eventType = eventsapi.InternalEventAiTaskStateChanged{}.EventType()
 
 func TestTheGroupDeclaresTheGeneratedEventType(t *testing.T) {
 	if got := events.AIActivityTypes.List(); !slices.Equal(got, []string{eventType}) {
@@ -60,7 +60,7 @@ func TestAnEventOfAnotherTypeIsIgnored(t *testing.T) {
 // The store here has no database handle at all, so a handler that reached it
 // would fail loudly rather than let either case pass by accident.
 func TestADeterministicRefusalIsDroppedRatherThanRetriedForever(t *testing.T) {
-	body, err := json.Marshal(crmcontracts.InternalEventAiTaskStateChanged{
+	body, err := json.Marshal(eventsapi.InternalEventAiTaskStateChanged{
 		Source: "attachment_extraction", OccurrenceKey: "k", Kind: "document_extract",
 		Attempt: 1, State: "queued",
 	})
@@ -98,25 +98,25 @@ func TestStaleAfterIsTheLeaseOnTopOfWhicheverInstantMadeTheAttemptCurrent(t *tes
 
 	cases := []struct {
 		name string
-		in   crmcontracts.InternalEventAiTaskStateChanged
+		in   eventsapi.InternalEventAiTaskStateChanged
 		want *time.Time
 	}{{
 		// A queued occurrence ages from when it was enqueued: there is no claim
 		// yet, and a lease that only started counting at the claim would let a
 		// queue nobody drains display as live forever.
 		name: "queued ages from queued_at",
-		in:   crmcontracts.InternalEventAiTaskStateChanged{State: "queued", QueuedAt: queued, LeaseSeconds: &lease},
+		in:   eventsapi.InternalEventAiTaskStateChanged{State: "queued", QueuedAt: queued, LeaseSeconds: &lease},
 		want: new(queued.Add(300 * time.Second)),
 	}, {
 		name: "running ages from started_at",
-		in:   crmcontracts.InternalEventAiTaskStateChanged{State: "running", QueuedAt: queued, StartedAt: &started, LeaseSeconds: &lease},
+		in:   eventsapi.InternalEventAiTaskStateChanged{State: "running", QueuedAt: queued, StartedAt: &started, LeaseSeconds: &lease},
 		want: new(started.Add(300 * time.Second)),
 	}, {
 		// A settled occurrence is not claiming to be working, so it has nothing
 		// to go stale. Storing one would render a finished row as stalled the
 		// moment its lease elapsed.
 		name: "settled has none",
-		in:   crmcontracts.InternalEventAiTaskStateChanged{State: "done", QueuedAt: queued, StartedAt: &started, LeaseSeconds: &lease},
+		in:   eventsapi.InternalEventAiTaskStateChanged{State: "done", QueuedAt: queued, StartedAt: &started, LeaseSeconds: &lease},
 		want: nil,
 	}, {
 		// A queued attempt carrying a leftover claim timestamp — the shape an
@@ -124,11 +124,11 @@ func TestStaleAfterIsTheLeaseOnTopOfWhicheverInstantMadeTheAttemptCurrent(t *tes
 		// when it was QUEUED regardless, because the alternative is a fresh
 		// attempt marked stale on arrival by a claim that is over.
 		name: "queued ignores a leftover started_at",
-		in:   crmcontracts.InternalEventAiTaskStateChanged{State: "queued", QueuedAt: queued, StartedAt: &started, LeaseSeconds: &lease},
+		in:   eventsapi.InternalEventAiTaskStateChanged{State: "queued", QueuedAt: queued, StartedAt: &started, LeaseSeconds: &lease},
 		want: new(queued.Add(300 * time.Second)),
 	}, {
 		name: "a source that declares no lease has none",
-		in:   crmcontracts.InternalEventAiTaskStateChanged{State: "running", QueuedAt: queued, StartedAt: &started},
+		in:   eventsapi.InternalEventAiTaskStateChanged{State: "running", QueuedAt: queued, StartedAt: &started},
 		want: nil,
 	}}
 

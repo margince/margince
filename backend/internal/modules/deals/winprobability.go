@@ -7,7 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
@@ -86,9 +87,9 @@ func setWinProbability(p *storekit.Patch, current *int, currentSource *string, o
 
 // storedWinProbability is what a deal read says the two override columns
 // hold: nothing while the deal follows its stage.
-func storedWinProbability(d crmcontracts.Deal) (*int, *string) {
+func storedWinProbability(d commonapi.Deal) (*int, *string) {
 	if d.WinProbability == nil || d.WinProbabilitySource == nil ||
-		*d.WinProbabilitySource == crmcontracts.DealWinProbabilitySource(SourceStage) {
+		*d.WinProbabilitySource == commonapi.DealWinProbabilitySource(SourceStage) {
 		return nil, nil
 	}
 	override, source := *d.WinProbability, string(*d.WinProbabilitySource)
@@ -108,7 +109,7 @@ func sameString(a, b *string) bool {
 // embedded, so a caller reads its fields as on any deal read. Wire is how it
 // reaches the contract, since Deal's own JSON would drop Probability.
 type AdvancedDeal struct {
-	crmcontracts.Deal
+	commonapi.Deal
 	Probability *ProbabilitySet
 	// AuditLogID and HistoryID are the audit row and the stage history row the
 	// move wrote. Both are zero when the deal already held the target stage.
@@ -135,8 +136,8 @@ func newProbabilitySet(winProbability int, stageName string) *ProbabilitySet {
 // Wire is the advance answer the contract names: the deal and, when the move
 // changed the stage, the probability it set. The deal travels through its own
 // JSON so its custom fields arrive as they do on every other deal read.
-func (a AdvancedDeal) Wire() (crmcontracts.DealAdvanced, error) {
-	var out crmcontracts.DealAdvanced
+func (a AdvancedDeal) Wire() (dealsapi.DealAdvanced, error) {
+	var out dealsapi.DealAdvanced
 	raw, err := json.Marshal(a.Deal)
 	if err != nil {
 		return out, fmt.Errorf("deals: encoding the advanced deal: %w", err)
@@ -145,7 +146,7 @@ func (a AdvancedDeal) Wire() (crmcontracts.DealAdvanced, error) {
 		return out, fmt.Errorf("deals: decoding the advanced deal: %w", err)
 	}
 	if a.Probability != nil {
-		out.ProbabilitySet = &crmcontracts.DealProbabilitySet{
+		out.ProbabilitySet = &dealsapi.DealProbabilitySet{
 			WinProbability: a.Probability.WinProbability, StageName: a.Probability.StageName, Note: a.Probability.Note,
 		}
 	}

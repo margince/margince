@@ -16,7 +16,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -56,7 +57,7 @@ func moveADealIntoAWatchedStage(t *testing.T, e *apptest.AppEnv) stageRuleFixtur
 		t.Fatalf("the default pipeline has %d open stages, want two to move between", len(open))
 	}
 	watched := open[1]
-	var rule crmcontracts.Automation
+	var rule commonapi.Automation
 	mustCall(t, e, "POST", "/v1/automations", AnyMap{"key": "stage_change_create_task", "name": "Next step", "params": AnyMap{
 		"pipeline_id": pipeline, "stage_ids": []string{watched.ID}, "task_title": "Send the proposal", "due_in_days": 2,
 	}}, http.StatusCreated, &rule)
@@ -82,10 +83,10 @@ func moveADealIntoAWatchedStage(t *testing.T, e *apptest.AppEnv) stageRuleFixtur
 	return stageRuleFixture{rule: rule.Id.String(), deal: deal, stageName: watched.Name, eventID: env.EventID.String()}
 }
 
-func onlyRun(t *testing.T, e *apptest.AppEnv, rule string) crmcontracts.AutomationRun {
+func onlyRun(t *testing.T, e *apptest.AppEnv, rule string) automationsapi.AutomationRun {
 	t.Helper()
 	var page struct {
-		Data []crmcontracts.AutomationRun `json:"data"`
+		Data []automationsapi.AutomationRun `json:"data"`
 	}
 	mustCall(t, e, "GET", "/v1/automations/"+rule+"/runs", nil, http.StatusOK, &page)
 	if len(page.Data) != 1 {

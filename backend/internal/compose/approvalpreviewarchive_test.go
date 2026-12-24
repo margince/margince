@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -23,7 +23,7 @@ func TestArchivePreviewBindsEveryRegisteredRouteToItsStagedTarget(t *testing.T) 
 		target := ids.NewV7()
 		path := strings.TrimPrefix(strings.ReplaceAll(route, "{id}", target.String()), "DELETE ")
 		payload := map[string]any{"operation": policy.Op, "path": path, "body": nil}
-		approval := crmcontracts.Approval{TargetEntityType: new(string(policy.RecordType)), TargetEntityId: new(crmcontracts.Id(target)), ProposedChange: &payload}
+		approval := commonapi.Approval{TargetEntityType: new(string(policy.RecordType)), TargetEntityId: new(commonapi.Id(target)), ProposedChange: &payload}
 		command, err := archivePreviewCommand(approval)
 		if err != nil || command.ID != target || command.RecordType != string(policy.RecordType) {
 			t.Errorf("%s: %+v / %v", route, command, err)
@@ -46,7 +46,7 @@ func TestArchivePreviewRefusesACommandForAnotherRecord(t *testing.T) {
 		{"operation": map[string]string{"kind": "archiveProduct"}, "path": "/v1/products/" + target.String()},
 		{"operation": "updateProduct", "path": "/v1/products/" + target.String()},
 	} {
-		_, err := archivePreviewCommand(crmcontracts.Approval{TargetEntityType: new("product"), TargetEntityId: new(crmcontracts.Id(target)), ProposedChange: &payload})
+		_, err := archivePreviewCommand(commonapi.Approval{TargetEntityType: new("product"), TargetEntityId: new(commonapi.Id(target)), ProposedChange: &payload})
 		if err == nil {
 			t.Fatalf("mismatched command admitted: %+v", payload)
 		}

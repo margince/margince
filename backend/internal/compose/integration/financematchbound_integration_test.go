@@ -11,7 +11,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/finance"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -101,9 +101,9 @@ func TestACompanysSuggestionsAreTheSettingsPagesOntoIt(t *testing.T) {
 }
 
 // allSuggestions reads every page of the settings page's suggestions.
-func allSuggestions(t *testing.T, f matchFixture) []crmcontracts.FinanceCustomerMatch {
+func allSuggestions(t *testing.T, f matchFixture) []commonapi.FinanceCustomerMatch {
 	t.Helper()
-	var out []crmcontracts.FinanceCustomerMatch
+	var out []commonapi.FinanceCustomerMatch
 	var cursor *string
 	for {
 		page, info, err := f.store.SuggestMatches(f.admin, cursor, nil)

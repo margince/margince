@@ -11,7 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/briefs"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -65,7 +65,7 @@ func TestStoredBriefRankingNeedsCurrentInterventionBeforeWorklistAdmission(t *te
 		t.Fatal(err)
 	}
 	svc := newAttentionService(e.Pool, approvals.NewService(e.DB()), clock).WithDealFacts(attentionDealFacts{store: store})
-	read := func() crmcontracts.Worklist {
+	read := func() briefapi.Worklist {
 		t.Helper()
 		page, err := svc.Worklist(ctx, "mine", "", ids.Nil, 100, "")
 		if err != nil {

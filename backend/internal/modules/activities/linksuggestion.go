@@ -21,7 +21,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -193,7 +194,7 @@ func recordLinkSuggestion(
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, activity.UUID, crmcontracts.PublicEventActivityLinkSuggestionChanged{
+	return storekit.EmitEvent(ctx, tx, auditID, activity.UUID, eventsapi.PublicEventActivityLinkSuggestionChanged{
 		ActivityId:   openapi_types.UUID(activity.UUID),
 		SuggestionId: openapi_types.UUID(suggestion),
 		Status:       status,
@@ -205,8 +206,8 @@ func recordLinkSuggestion(
 // suggestionColumns is the select list every read of a suggestion shares.
 const suggestionColumns = `s.id, s.activity_id, a.subject, s.entity_type, s.entity_id, s.unit, s.reason, s.score::float8, s.status, s.created_at`
 
-func scanSuggestion(row pgx.Row) (crmcontracts.LinkSuggestion, error) {
-	var out crmcontracts.LinkSuggestion
+func scanSuggestion(row pgx.Row) (activitiesapi.LinkSuggestion, error) {
+	var out activitiesapi.LinkSuggestion
 	var id, activity, entity ids.UUID
 	var entityType, status string
 	var score float64
@@ -215,8 +216,8 @@ func scanSuggestion(row pgx.Row) (crmcontracts.LinkSuggestion, error) {
 		return out, err
 	}
 	out.Id, out.ActivityId, out.EntityId = openapi_types.UUID(id), openapi_types.UUID(activity), openapi_types.UUID(entity)
-	out.EntityType = crmcontracts.LinkSuggestionEntityType(entityType)
-	out.Status = crmcontracts.LinkSuggestionStatus(status)
+	out.EntityType = activitiesapi.LinkSuggestionEntityType(entityType)
+	out.Status = activitiesapi.LinkSuggestionStatus(status)
 	out.Score = float32(score)
 	return out, nil
 }
@@ -225,11 +226,11 @@ func scanSuggestion(row pgx.Row) (crmcontracts.LinkSuggestion, error) {
 // may decide (mayDecide), so the queue shows no row whose buttons the server
 // refuses. A caller who may decide none, a read-only seat among them, gets an
 // empty queue rather than a refusal.
-func (s *Store) ListLinkSuggestions(ctx context.Context) ([]crmcontracts.LinkSuggestion, error) {
+func (s *Store) ListLinkSuggestions(ctx context.Context) ([]activitiesapi.LinkSuggestion, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	out := []crmcontracts.LinkSuggestion{}
+	out := []activitiesapi.LinkSuggestion{}
 	// The HTTP admission refuses a mutation only to a read seat, so only a read
 	// seat is told it may decide nothing.
 	if actor, ok := principal.Actor(ctx); !ok || actor.SeatType == principal.SeatRead {
@@ -256,9 +257,9 @@ func (s *Store) ListLinkSuggestions(ctx context.Context) ([]crmcontracts.LinkSug
 // when the rows run out. Read scope is wider than write authority. A fixed
 // scan could fill with rows the caller may only read and hide the rest.
 // quiet is the unrecorded context the per-row checks run under.
-func decidableSuggestions(ctx, quiet context.Context, tx pgx.Tx) ([]crmcontracts.LinkSuggestion, error) {
-	out := []crmcontracts.LinkSuggestion{}
-	var after *crmcontracts.LinkSuggestion
+func decidableSuggestions(ctx, quiet context.Context, tx pgx.Tx) ([]activitiesapi.LinkSuggestion, error) {
+	out := []activitiesapi.LinkSuggestion{}
+	var after *activitiesapi.LinkSuggestion
 	for {
 		page, err := pendingSuggestions(ctx, tx, after)
 		if err != nil {
@@ -293,7 +294,7 @@ func decidableSuggestions(ctx, quiet context.Context, tx pgx.Tx) ([]crmcontracts
 // writableMessages narrows a page in one statement to the messages the caller
 // may change. A long run of rows they may only read then costs one query per
 // page. mayDecide still decides each row that is left.
-func writableMessages(ctx context.Context, tx pgx.Tx, page []crmcontracts.LinkSuggestion) (map[ids.UUID]bool, error) {
+func writableMessages(ctx context.Context, tx pgx.Tx, page []activitiesapi.LinkSuggestion) (map[ids.UUID]bool, error) {
 	messages := make([]ids.UUID, len(page))
 	for i, suggestion := range page {
 		messages[i] = ids.UUID(suggestion.ActivityId)
@@ -303,7 +304,7 @@ func writableMessages(ctx context.Context, tx pgx.Tx, page []crmcontracts.LinkSu
 
 // decidable answers the suggestion with its target's name when the caller may
 // decide it. It answers false when mayDecide refuses or the target is gone.
-func decidable(ctx, quiet context.Context, tx pgx.Tx, suggestion crmcontracts.LinkSuggestion) (crmcontracts.LinkSuggestion, bool, error) {
+func decidable(ctx, quiet context.Context, tx pgx.Tx, suggestion activitiesapi.LinkSuggestion) (activitiesapi.LinkSuggestion, bool, error) {
 	err := mayDecide(quiet, tx, suggestion)
 	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return suggestion, false, nil
@@ -328,7 +329,7 @@ func decidable(ctx, quiet context.Context, tx pgx.Tx, suggestion crmcontracts.Li
 // relink's, so a reject cannot decide a message an accept would refuse. A
 // target they cannot read is not found, and so is a deal Margince asked about
 // that is no longer open.
-func mayDecide(ctx context.Context, tx pgx.Tx, suggestion crmcontracts.LinkSuggestion) error {
+func mayDecide(ctx context.Context, tx pgx.Tx, suggestion activitiesapi.LinkSuggestion) error {
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return err
 	}
@@ -354,7 +355,7 @@ func mayDecide(ctx context.Context, tx pgx.Tx, suggestion crmcontracts.LinkSugge
 
 // pendingSuggestions reads one page of the pending suggestions whose message
 // the caller may read, oldest first, after the given row when there is one.
-func pendingSuggestions(ctx context.Context, tx pgx.Tx, after *crmcontracts.LinkSuggestion) ([]crmcontracts.LinkSuggestion, error) {
+func pendingSuggestions(ctx context.Context, tx pgx.Tx, after *activitiesapi.LinkSuggestion) ([]activitiesapi.LinkSuggestion, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	scope, err := auth.ActivityContentClause(ctx, "a", arg)
@@ -379,7 +380,7 @@ func pendingSuggestions(ctx context.Context, tx pgx.Tx, after *crmcontracts.Link
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the link suggestions: %w", err)
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (crmcontracts.LinkSuggestion, error) { return scanSuggestion(r) })
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (activitiesapi.LinkSuggestion, error) { return scanSuggestion(r) })
 }
 
 // visibleTargetName answers a target's name when the caller may read the
@@ -399,24 +400,24 @@ func visibleTargetName(ctx context.Context, tx pgx.Tx, entityType string, id ids
 // AcceptLinkSuggestion files the message under the suggested record and closes
 // the suggestion in one transaction. Accepting an accepted suggestion is the
 // same success; a rejected one is a conflict.
-func (s *Store) AcceptLinkSuggestion(ctx context.Context, id ids.UUID) (crmcontracts.LinkSuggestion, error) {
+func (s *Store) AcceptLinkSuggestion(ctx context.Context, id ids.UUID) (activitiesapi.LinkSuggestion, error) {
 	return s.decideLinkSuggestion(ctx, id, suggestionAccepted)
 }
 
 // RejectLinkSuggestion closes the suggestion and attaches nothing.
-func (s *Store) RejectLinkSuggestion(ctx context.Context, id ids.UUID) (crmcontracts.LinkSuggestion, error) {
+func (s *Store) RejectLinkSuggestion(ctx context.Context, id ids.UUID) (activitiesapi.LinkSuggestion, error) {
 	return s.decideLinkSuggestion(ctx, id, suggestionRejected)
 }
 
 // decideLinkSuggestion finds the row before any grant check: a question asked
 // of another colleague answers not found, so nobody learns it exists.
 // mayDecide then asks the grants.
-func (s *Store) decideLinkSuggestion(ctx context.Context, id ids.UUID, decision string) (crmcontracts.LinkSuggestion, error) {
+func (s *Store) decideLinkSuggestion(ctx context.Context, id ids.UUID, decision string) (activitiesapi.LinkSuggestion, error) {
 	capturedBy, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.LinkSuggestion{}, err
+		return activitiesapi.LinkSuggestion{}, err
 	}
-	var out crmcontracts.LinkSuggestion
+	var out activitiesapi.LinkSuggestion
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		args := []any{id}
 		asked := askedOfCaller(ctx, "s", func(v any) int { args = append(args, v); return len(args) })
@@ -455,7 +456,7 @@ func (s *Store) decideLinkSuggestion(ctx context.Context, id ids.UUID, decision 
 		if err != nil {
 			return fmt.Errorf("activities: deciding a link suggestion: %w", err)
 		}
-		out.Status = crmcontracts.LinkSuggestionStatus(status)
+		out.Status = activitiesapi.LinkSuggestionStatus(status)
 		if !decided {
 			return nil
 		}
@@ -468,7 +469,7 @@ func (s *Store) decideLinkSuggestion(ctx context.Context, id ids.UUID, decision 
 // the relink, and a deal also answers the question a questioned mail raised,
 // as the single relink does. A reject of Margince's own deal question declines
 // that deal, as "none of them" does. A unit's reject changes nothing else.
-func (s *Store) applyDecision(ctx context.Context, tx pgx.Tx, activity ids.ActivityID, suggestion crmcontracts.LinkSuggestion, decision string) error {
+func (s *Store) applyDecision(ctx context.Context, tx pgx.Tx, activity ids.ActivityID, suggestion activitiesapi.LinkSuggestion, decision string) error {
 	deal := ids.UUID(suggestion.EntityId)
 	if decision == suggestionRejected {
 		if suggestion.Unit != nil || suggestion.EntityType != linkEntityDeal {
@@ -477,7 +478,7 @@ func (s *Store) applyDecision(ctx context.Context, tx pgx.Tx, activity ids.Activ
 		if err := lockForFilingChange(ctx, tx, activity); err != nil {
 			return err
 		}
-		return declineAcrossConversation(ctx, tx, activity, []ids.UUID{deal}, &crmcontracts.ActivityDealDecline{})
+		return declineAcrossConversation(ctx, tx, activity, []ids.UUID{deal}, &activitiesapi.ActivityDealDecline{})
 	}
 	onDeal := suggestion.EntityType == linkEntityDeal
 	if _, err := RelinkActivityInTx(ctx, tx, activity, RelinkActivityInput{

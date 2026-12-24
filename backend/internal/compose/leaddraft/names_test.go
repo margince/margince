@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 )
 
@@ -31,10 +31,10 @@ func TestALeadDraftNeverGreetsATitleAsAFirstName(t *testing.T) {
 		{"Lê Thị Mai", "Hallo Lê Thị Mai,", "Hallo Lê Thị Mai,"},
 	} {
 		for thread, want := range map[string]string{duThread: tc.familiar, sieThread: tc.formal} {
-			inbound := act("019fe7ae-0000-7000-8000-00000000000a", when.Add(-time.Hour), crmcontracts.ActivityDirectionInbound, "Angebot", thread)
+			inbound := act("019fe7ae-0000-7000-8000-00000000000a", when.Add(-time.Hour), commonapi.ActivityDirectionInbound, "Angebot", thread)
 			draft, _, err := leaddraft.NewService(
-				&leadReader{lead: lead(func(l *crmcontracts.Lead) { l.FullName = &tc.full })},
-				&correspondence{rows: []crmcontracts.Activity{inbound}}, nil,
+				&leadReader{lead: lead(func(l *commonapi.Lead) { l.FullName = &tc.full })},
+				&correspondence{rows: []commonapi.Activity{inbound}}, nil,
 			).WithEnvelope(draftfloor.NewResolver().SetClock(func() time.Time { return when })).Draft(humanCtx(), someLead, leaddraft.Request{})
 			if err != nil {
 				t.Fatalf("drafting: %v", err)

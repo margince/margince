@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -34,7 +34,7 @@ func TestADateOnlyTaskCountsInTheWeekOfItsPickedDate(t *testing.T) {
 	log := func(subject, day, zone string) {
 		task, _, err := e.Activities.LogActivity(e.repCtx, activities.LogActivityInput{
 			Kind: "task", Subject: new(subject), AssigneeID: &assignee,
-			DueIntent: &crmcontracts.IntentTime{WallClock: day + "T23:59:59", Timezone: zone},
+			DueIntent: &commonapi.IntentTime{WallClock: day + "T23:59:59", Timezone: zone},
 		})
 		if err != nil {
 			t.Fatal(err)

@@ -24,27 +24,27 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/companytypes"
 )
 
 // relationshipTypePartner is the one type bound to another row's existence.
-const relationshipTypePartner = string(crmcontracts.CompanyRelationshipTypesPartner)
+const relationshipTypePartner = string(companiesapi.CompanyRelationshipTypesPartner)
 
 // validRelationshipTypes is the closed vocabulary, checked before the database
 // sees it so a bad value is a 422 naming the field rather than a CHECK
 // violation surfacing as a 500.
 // Held by: TestEveryClosedVocabularyOverAContractEnumHoldsAllOfIt (backend/gates/contractvocabulary_test.go)
 var validRelationshipTypes = map[string]bool{
-	string(crmcontracts.CompanyRelationshipTypesCustomer):         true,
-	string(crmcontracts.CompanyRelationshipTypesPartner):          true,
-	string(crmcontracts.CompanyRelationshipTypesSupplier):         true,
-	string(crmcontracts.CompanyRelationshipTypesInvestor):         true,
-	string(crmcontracts.CompanyRelationshipTypesPortfolioCompany): true,
-	string(crmcontracts.CompanyRelationshipTypesCompetitor):       true,
-	string(crmcontracts.CompanyRelationshipTypesOther):            true,
+	string(companiesapi.CompanyRelationshipTypesCustomer):         true,
+	string(companiesapi.CompanyRelationshipTypesPartner):          true,
+	string(companiesapi.CompanyRelationshipTypesSupplier):         true,
+	string(companiesapi.CompanyRelationshipTypesInvestor):         true,
+	string(companiesapi.CompanyRelationshipTypesPortfolioCompany): true,
+	string(companiesapi.CompanyRelationshipTypesCompetitor):       true,
+	string(companiesapi.CompanyRelationshipTypesOther):            true,
 }
 
 // dedupeRelationshipTypes collapses repeats and rejects anything outside the
@@ -135,16 +135,16 @@ func splitRelationshipTypes(all []string) (core, ext []string) {
 //
 // A company with no types gets empty slices rather than nil ones. "Nothing
 // recorded" is a fact, not a missing field.
-func attachCompanyRelationshipTypes(ctx context.Context, tx pgx.Tx, companies []crmcontracts.Company) error {
+func attachCompanyRelationshipTypes(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company) error {
 	if len(companies) == 0 {
 		return nil
 	}
-	idx := make(map[openapi_types.UUID]*crmcontracts.Company, len(companies))
+	idx := make(map[openapi_types.UUID]*companiesapi.Company, len(companies))
 	companyIDs := make([]ids.UUID, len(companies))
 	for i := range companies {
 		idx[companies[i].Id] = &companies[i]
 		companyIDs[i] = ids.UUID(companies[i].Id)
-		empty, emptyExt := []crmcontracts.CompanyRelationshipTypes{}, []string{}
+		empty, emptyExt := []companiesapi.CompanyRelationshipTypes{}, []string{}
 		companies[i].RelationshipTypes = &empty
 		companies[i].ExtensionRelationshipTypes = &emptyExt
 	}
@@ -172,7 +172,7 @@ func attachCompanyRelationshipTypes(ctx context.Context, tx pgx.Tx, companies []
 			*o.ExtensionRelationshipTypes = append(*o.ExtensionRelationshipTypes, relType)
 			continue
 		}
-		*o.RelationshipTypes = append(*o.RelationshipTypes, crmcontracts.CompanyRelationshipTypes(relType))
+		*o.RelationshipTypes = append(*o.RelationshipTypes, companiesapi.CompanyRelationshipTypes(relType))
 	}
 	return rows.Err()
 }
@@ -356,9 +356,9 @@ func moveCompanyRelationshipTypes(ctx context.Context, tx pgx.Tx, from, to ids.C
 // compares against. The column is NOT NULL, so a read always carries one; the
 // pointer is the contract's shape, not a real absence, and an empty before
 // image would make every first edit look like a change from nothing.
-func lifecycleValue(l *crmcontracts.CompanyStatus) string {
+func lifecycleValue(l *companiesapi.CompanyStatus) string {
 	if l == nil {
-		return string(crmcontracts.CompanyStatusUnknown)
+		return string(companiesapi.CompanyStatusUnknown)
 	}
 	return string(*l)
 }
@@ -367,15 +367,15 @@ func lifecycleValue(l *crmcontracts.CompanyStatus) string {
 // it so a bad value is a 422 naming the field rather than a CHECK violation.
 // Held by: TestEveryClosedVocabularyOverAContractEnumHoldsAllOfIt (backend/gates/contractvocabulary_test.go)
 var validLifecycles = map[string]bool{
-	string(crmcontracts.CompanyStatusUnknown):        true,
-	string(crmcontracts.CompanyStatusTarget):         true,
-	string(crmcontracts.CompanyStatusProspect):       true,
-	string(crmcontracts.CompanyStatusOpportunity):    true,
-	string(crmcontracts.CompanyStatusOnboarding):     true,
-	string(crmcontracts.CompanyStatusLive):           true,
-	string(crmcontracts.CompanyStatusCustomer):       true,
-	string(crmcontracts.CompanyStatusFormerCustomer): true,
-	string(crmcontracts.CompanyStatusDisqualified):   true,
+	string(companiesapi.CompanyStatusUnknown):        true,
+	string(companiesapi.CompanyStatusTarget):         true,
+	string(companiesapi.CompanyStatusProspect):       true,
+	string(companiesapi.CompanyStatusOpportunity):    true,
+	string(companiesapi.CompanyStatusOnboarding):     true,
+	string(companiesapi.CompanyStatusLive):           true,
+	string(companiesapi.CompanyStatusCustomer):       true,
+	string(companiesapi.CompanyStatusFormerCustomer): true,
+	string(companiesapi.CompanyStatusDisqualified):   true,
 }
 
 // checkLifecycle refuses a value outside the vocabulary.
@@ -411,13 +411,13 @@ func checkSizeBand(value string) error {
 // checkSizeBand would then refuse a band the contract publishes.
 // Held by: TestEveryClosedVocabularyOverAContractEnumHoldsAllOfIt (backend/gates/contractvocabulary_test.go)
 var validSizeBands = map[string]bool{
-	string(crmcontracts.CompanySizeBandN110):      true,
-	string(crmcontracts.CompanySizeBandN1150):     true,
-	string(crmcontracts.CompanySizeBandN51200):    true,
-	string(crmcontracts.CompanySizeBandN201500):   true,
-	string(crmcontracts.CompanySizeBandN5011000):  true,
-	string(crmcontracts.CompanySizeBandN10015000): true,
-	string(crmcontracts.CompanySizeBandN5000):     true,
+	string(companiesapi.CompanySizeBandN110):      true,
+	string(companiesapi.CompanySizeBandN1150):     true,
+	string(companiesapi.CompanySizeBandN51200):    true,
+	string(companiesapi.CompanySizeBandN201500):   true,
+	string(companiesapi.CompanySizeBandN5011000):  true,
+	string(companiesapi.CompanySizeBandN10015000): true,
+	string(companiesapi.CompanySizeBandN5000):     true,
 }
 
 // vocabularyOf renders a closed vocabulary for a refusal to carry.

@@ -20,9 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -31,22 +30,22 @@ import (
 
 // IntroPath proposes the warm-intro path for a warm signal: the strongest
 // visible contact at the resolved company is the route in.
-func (s *Store) IntroPath(ctx context.Context, signalID ids.SignalID, now time.Time) (crmcontracts.SignalIntroPath, error) {
+func (s *Store) IntroPath(ctx context.Context, signalID ids.SignalID, now time.Time) (signalsapi.SignalIntroPath, error) {
 	warmth, err := s.Warmth(ctx, signalID, now)
 	if err != nil {
-		return crmcontracts.SignalIntroPath{}, err
+		return signalsapi.SignalIntroPath{}, err
 	}
 	if !warmth.Warm {
-		return crmcontracts.SignalIntroPath{}, &NoWarmthError{
+		return signalsapi.SignalIntroPath{}, &NoWarmthError{
 			Reason: "signal is cold: no live contact at the resolved company, so there is no warm path to propose",
 		}
 	}
 
-	var sig crmcontracts.Signal
+	var sig signalsapi.Signal
 	var companyName string
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		if sig, err = readSignal(ctx, tx, signalID, storekit.LiveOnly); err != nil {
+		if sig, err = readSignal(ctx, tx, signalID); err != nil {
 			return err
 		}
 		// The proposal names the company — that is a read of the company
@@ -66,11 +65,11 @@ func (s *Store) IntroPath(ctx context.Context, signalID ids.SignalID, now time.T
 			ids.UUID(warmth.ResolvedCompanyId)).Scan(&companyName)
 	})
 	if err != nil {
-		return crmcontracts.SignalIntroPath{}, fmt.Errorf("intro-path context: %w", err)
+		return signalsapi.SignalIntroPath{}, fmt.Errorf("intro-path context: %w", err)
 	}
 
 	route := warmth.Contacts[0] // Warmth orders strongest-first
-	out := crmcontracts.SignalIntroPath{
+	out := signalsapi.SignalIntroPath{
 		SignalId:          sig.Id,
 		ResolvedCompanyId: warmth.ResolvedCompanyId,
 		ContactId:         route.ContactId,
@@ -84,9 +83,9 @@ func (s *Store) IntroPath(ctx context.Context, signalID ids.SignalID, now time.T
 	// The move is a real branch: when the signal resolved (under consent)
 	// to a specific contact who is NOT the route-in contact, the play is
 	// asking our contact for an intro; otherwise it is a direct draft.
-	kind := crmcontracts.SignalIntroPathNextMoveKind("draft_to_contact")
+	kind := signalsapi.SignalIntroPathNextMoveKind("draft_to_contact")
 	if sig.ResolvedContactId != nil && openapi_types.UUID(*sig.ResolvedContactId) != route.ContactId {
-		kind = crmcontracts.SignalIntroPathNextMoveKind("intro_request")
+		kind = signalsapi.SignalIntroPathNextMoveKind("intro_request")
 	}
 	out.NextMove.Kind = kind
 	var disclosure string
@@ -119,7 +118,7 @@ type introPhrases struct {
 	Disclosure string
 	// Relationships names each relationship kind in prose. Without it the raw
 	// enum ("deal_stakeholder") lands mid-sentence in a message a rep sends.
-	Relationships map[crmcontracts.SignalWarmContactRelationshipKind]string
+	Relationships map[signalsapi.SignalWarmContactRelationshipKind]string
 }
 
 // The two moves in each language. The German is Sie throughout to a
@@ -134,9 +133,9 @@ var introTable = map[textlang.Lang]introPhrases{
 		DirectBody: "Hi %s,\n\nI am writing because of something we picked up about %s: %s. " +
 			"Given that we %s, this felt worth raising with you directly.\n\n%s",
 		Disclosure: draftfloor.AIProvenanceNotice(textlang.English),
-		Relationships: map[crmcontracts.SignalWarmContactRelationshipKind]string{
-			crmcontracts.SignalWarmContactRelationshipKindDealStakeholder: "are working together on a deal",
-			crmcontracts.SignalWarmContactRelationshipKindEmployment:      "know each other through your company",
+		Relationships: map[signalsapi.SignalWarmContactRelationshipKind]string{
+			signalsapi.SignalWarmContactRelationshipKindDealStakeholder: "are working together on a deal",
+			signalsapi.SignalWarmContactRelationshipKindEmployment:      "know each other through your company",
 		},
 	},
 	textlang.German: {
@@ -147,9 +146,9 @@ var introTable = map[textlang.Lang]introPhrases{
 		DirectBody: "Hallo %s,\n\nich melde mich, da wir etwas zu %s erfahren haben: %s. " +
 			"Da wir %s, wollte ich das direkt mit Ihnen besprechen.\n\n%s",
 		Disclosure: draftfloor.AIProvenanceNotice(textlang.German),
-		Relationships: map[crmcontracts.SignalWarmContactRelationshipKind]string{
-			crmcontracts.SignalWarmContactRelationshipKindDealStakeholder: "gemeinsam an einem Deal arbeiten",
-			crmcontracts.SignalWarmContactRelationshipKindEmployment:      "über Ihr Unternehmen in Kontakt stehen",
+		Relationships: map[signalsapi.SignalWarmContactRelationshipKind]string{
+			signalsapi.SignalWarmContactRelationshipKindDealStakeholder: "gemeinsam an einem Deal arbeiten",
+			signalsapi.SignalWarmContactRelationshipKindEmployment:      "über Ihr Unternehmen in Kontakt stehen",
 		},
 	},
 	textlang.Vietnamese: {
@@ -160,9 +159,9 @@ var introTable = map[textlang.Lang]introPhrases{
 		DirectBody: "Chào %s,\n\ntôi liên hệ vì chúng tôi ghi nhận một việc liên quan đến %s: %s. " +
 			"Vì hai bên %s, tôi muốn trao đổi trực tiếp với anh/chị.\n\n%s",
 		Disclosure: draftfloor.AIProvenanceNotice(textlang.Vietnamese),
-		Relationships: map[crmcontracts.SignalWarmContactRelationshipKind]string{
-			crmcontracts.SignalWarmContactRelationshipKindDealStakeholder: "đang cùng làm việc trong một deal",
-			crmcontracts.SignalWarmContactRelationshipKindEmployment:      "có liên hệ qua công ty của anh/chị",
+		Relationships: map[signalsapi.SignalWarmContactRelationshipKind]string{
+			signalsapi.SignalWarmContactRelationshipKindDealStakeholder: "đang cùng làm việc trong một deal",
+			signalsapi.SignalWarmContactRelationshipKindEmployment:      "có liên hệ qua công ty của anh/chị",
 		},
 	},
 }
@@ -177,7 +176,7 @@ var introTable = map[textlang.Lang]introPhrases{
 // resolution ladder (DRAFT-AC-E-2). Neither subject may be a follow-up line:
 // both moves are a first approach on this topic, and "Following up with X" to
 // somebody who has heard nothing is the invented history DRAFT-AC-E-3 forbids.
-func renderIntroDraft(kind crmcontracts.SignalIntroPathNextMoveKind, route crmcontracts.SignalWarmContact, companyName, signalSummary string) (subject, body, disclosure string) {
+func renderIntroDraft(kind signalsapi.SignalIntroPathNextMoveKind, route signalsapi.SignalWarmContact, companyName, signalSummary string) (subject, body, disclosure string) {
 	lang := textlang.Detect(signalSummary)
 	phrases, ok := introTable[lang]
 	if !ok {
@@ -204,11 +203,11 @@ func renderIntroDraft(kind crmcontracts.SignalIntroPathNextMoveKind, route crmco
 // about it. An unrecognized kind is a new enum member this table has not
 // learned yet, and a vague clause is better in a rep's outbound message than
 // the raw identifier.
-func (p introPhrases) relationship(kind crmcontracts.SignalWarmContactRelationshipKind) string {
+func (p introPhrases) relationship(kind signalsapi.SignalWarmContactRelationshipKind) string {
 	if named, ok := p.Relationships[kind]; ok {
 		return named
 	}
-	return p.Relationships[crmcontracts.SignalWarmContactRelationshipKindEmployment]
+	return p.Relationships[signalsapi.SignalWarmContactRelationshipKindEmployment]
 }
 
 // anonymousGreetingName is what to call somebody whose name is not on file.

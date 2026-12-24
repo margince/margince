@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -128,7 +128,7 @@ func (s *Store) persistConfirmedChannel(ctx context.Context, tx pgx.Tx, kind str
 	if err != nil {
 		return err
 	}
-	if err := storekit.EmitEvent(ctx, tx, audit, before.ID, crmcontracts.InternalEventChatLinkStatusChanged{}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, audit, before.ID, eventsapi.InternalEventChatLinkStatusChanged{}); err != nil {
 		return err
 	}
 	if after.ReadDisabled {

@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -75,7 +75,7 @@ func boundedLabel(label string) string {
 // arrived without the name would strip it from the row the moment the work
 // finished — the rail would say "what I know about Acme" while it was working
 // and "what I know about this company" once it was ready.
-func (s Subject) stamp(p *crmcontracts.InternalEventAiTaskStateChanged) {
+func (s Subject) stamp(p *eventsapi.InternalEventAiTaskStateChanged) {
 	if s.Ref.ID.IsZero() {
 		return
 	}

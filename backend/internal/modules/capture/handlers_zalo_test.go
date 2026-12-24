@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 )
 
@@ -20,9 +20,9 @@ type rejectingZaloReceiver struct {
 	called bool
 }
 
-func (r *rejectingZaloReceiver) Receive(context.Context, []byte, string) (crmcontracts.ZaloWebhookReceipt, error) {
+func (r *rejectingZaloReceiver) Receive(context.Context, []byte, string) (connectorsapi.ZaloWebhookReceipt, error) {
 	r.called = true
-	return crmcontracts.ZaloWebhookReceipt{}, ErrChannelEventRejected
+	return connectorsapi.ZaloWebhookReceipt{}, ErrChannelEventRejected
 }
 
 func TestZaloSetupProbeDoesNotReachTheEventReceiver(t *testing.T) {
@@ -51,7 +51,7 @@ func TestZaloSetupProbeDoesNotReachTheEventReceiver(t *testing.T) {
 				t.Fatalf("status %d, receiver called %t, want status %d", rec.Code, receiver.called, test.want)
 			}
 			if test.want == http.StatusOK {
-				var receipt crmcontracts.ZaloWebhookReceipt
+				var receipt connectorsapi.ZaloWebhookReceipt
 				if err := json.Unmarshal(rec.Body.Bytes(), &receipt); err != nil || receipt.Stored != 0 {
 					t.Fatalf("receipt %s, want no stored events (decode error %v)", rec.Body, err)
 				}
@@ -74,14 +74,14 @@ func TestTheWireCarriesTheOANameOnlyWhenTheConnectionHasOne(t *testing.T) {
 func TestTheWireDatesTheRenewalFromTheExpiryAndCarriesOnlyARefusalClass(t *testing.T) {
 	var h ChannelHandlers
 	expires := time.Date(2026, 3, 2, 18, 0, 0, 0, time.UTC)
-	refusal := string(crmcontracts.ZaloOAConnectionTokenRenewalRefusalGrantRefused)
+	refusal := string(connectorsapi.ZaloOAConnectionTokenRenewalRefusalGrantRefused)
 	wire := h.wireZaloOAConnection(ZaloOAConnection{
 		OAID: "oa-shop", TokenExpiresAt: &expires, TokenRenewalRefusal: &refusal, ColleagueBatches: []int{2, 1},
 	})
 	if wire.TokenRenewsAt == nil || !wire.TokenRenewsAt.Equal(expires.Add(-ZaloRenewWithin)) {
 		t.Errorf("tokenRenewsAt = %v, want %s before the expiry %v", wire.TokenRenewsAt, ZaloRenewWithin, expires)
 	}
-	if wire.TokenRenewalRefusal == nil || *wire.TokenRenewalRefusal != crmcontracts.ZaloOAConnectionTokenRenewalRefusalGrantRefused {
+	if wire.TokenRenewalRefusal == nil || *wire.TokenRenewalRefusal != connectorsapi.ZaloOAConnectionTokenRenewalRefusalGrantRefused {
 		t.Errorf("tokenRenewalRefusal = %v, want grant_refused", wire.TokenRenewalRefusal)
 	}
 	if *wire.HeldColleagueBatches != 2 || *wire.ExpiredColleagueBatches != 1 {

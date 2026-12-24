@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -234,10 +234,10 @@ func returnToDraftsTx(ctx context.Context, tx pgx.Tx, draft WithdrawnDraft) erro
 // answers, or the first record an account-started message was filed under.
 func draftPlaceOf(row ScheduledSend) (MailDraftAnchor, bool) {
 	if row.OriginKind == originKindReply {
-		return MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeActivity, ID: row.Anchor.UUID}, !row.Anchor.IsZero()
+		return MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeActivity, ID: row.Anchor.UUID}, !row.Anchor.IsZero()
 	}
 	for _, link := range row.Links {
-		anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorType(link.EntityType), ID: link.EntityID}
+		anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorType(link.EntityType), ID: link.EntityID}
 		if checkDraftAnchor(anchor) == nil {
 			return anchor, true
 		}

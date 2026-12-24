@@ -35,7 +35,7 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
@@ -79,7 +79,7 @@ type OpenCommitment struct {
 	DueAt   *time.Time
 	// DueHasTime is true when DueAt names a time of day; a claim never does.
 	DueHasTime bool
-	DueIntent  *crmcontracts.IntentTime
+	DueIntent  *commonapi.IntentTime
 	// Overdue is the task's own lateness under the one due-day rule, set by a
 	// reader that judged it. Nil means judge DueAt as an instant.
 	Overdue *bool

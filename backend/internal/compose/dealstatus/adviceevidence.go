@@ -16,7 +16,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/dealscout"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -32,7 +33,7 @@ const (
 
 // Keep the evidence on the same authorised snapshot as the card. Its
 // proposals come from a separate read and can fail independently.
-func (s *Service) withAdviceEvidence(ctx context.Context, dealID ids.DealID, f facts, card crmcontracts.DealStatusCard) crmcontracts.DealStatusCard {
+func (s *Service) withAdviceEvidence(ctx context.Context, dealID ids.DealID, f facts, card dealsapi.DealStatusCard) dealsapi.DealStatusCard {
 	evidence := adviceEvidenceOf(f, viewerOf(ctx))
 	proposals, err := s.sentProposals(ctx, dealID)
 	if err != nil {
@@ -46,17 +47,17 @@ func (s *Service) withAdviceEvidence(ctx context.Context, dealID ids.DealID, f f
 
 // adviceEvidenceOf keeps the facts apart: the review the product set, the
 // steps a colleague set or agreed with the buyer, the meetings and the exchange.
-func adviceEvidenceOf(f facts, viewer ids.UUID) crmcontracts.DealAdviceEvidence {
-	var out crmcontracts.DealAdviceEvidence
+func adviceEvidenceOf(f facts, viewer ids.UUID) dealsapi.DealAdviceEvidence {
+	var out dealsapi.DealAdviceEvidence
 	if review, ok := openReview(f); ok {
-		task := adviceTask(review, crmcontracts.DealAdviceTaskOriginMargince, viewer)
+		task := adviceTask(review, dealsapi.DealAdviceTaskOriginMargince, viewer)
 		out.Review = &task
 	}
-	steps := make([]crmcontracts.DealAdviceTask, 0, len(f.openTasks))
+	steps := make([]dealsapi.DealAdviceTask, 0, len(f.openTasks))
 	for _, task := range f.openTasks {
-		origin := crmcontracts.DealAdviceTaskOriginOwn
+		origin := dealsapi.DealAdviceTaskOriginOwn
 		if task.SourceSystem == provenance.CommitmentTaskSource {
-			origin = crmcontracts.DealAdviceTaskOriginBuyerAgreed
+			origin = dealsapi.DealAdviceTaskOriginBuyerAgreed
 		}
 		steps = append(steps, adviceTask(task, origin, viewer))
 	}
@@ -65,26 +66,26 @@ func adviceEvidenceOf(f facts, viewer ids.UUID) crmcontracts.DealAdviceEvidence 
 	}
 	if m := f.nextMeeting; m != nil {
 		subject := m.Subject
-		out.NextMeeting = &crmcontracts.DealAdviceMeeting{
+		out.NextMeeting = &dealsapi.DealAdviceMeeting{
 			ActivityId: openapi_types.UUID(m.ID), Subject: &subject, At: m.StartsAt,
-			AtPrecision: crmcontracts.OccurredPrecision(precisionOf(m.Precision)),
+			AtPrecision: commonapi.OccurredPrecision(precisionOf(m.Precision)),
 		}
 	}
 	if held := f.lastHeld; held != nil {
 		filed := held.CreatedAt
-		out.LastHeldMeeting = &crmcontracts.DealAdviceMeeting{
+		out.LastHeldMeeting = &dealsapi.DealAdviceMeeting{
 			ActivityId: held.Id, Subject: held.Subject, At: held.OccurredAt,
 			AtPrecision: held.OccurredPrecision, FiledAt: &filed,
 		}
 	}
 	if last := f.lastExchange; last != nil {
-		exchange := crmcontracts.DealAdviceExchange{
+		exchange := dealsapi.DealAdviceExchange{
 			ActivityId: last.Id, Kind: string(last.Kind), At: last.OccurredAt, AtPrecision: last.OccurredPrecision,
 		}
 		if ours, known := activities.WroteItOurSide(*last); known {
-			side := crmcontracts.DealAdviceExchangeWrittenByTheirs
+			side := dealsapi.DealAdviceExchangeWrittenByTheirs
 			if ours {
-				side = crmcontracts.DealAdviceExchangeWrittenByOurs
+				side = dealsapi.DealAdviceExchangeWrittenByOurs
 			}
 			exchange.WrittenBy = &side
 		}
@@ -95,7 +96,7 @@ func adviceEvidenceOf(f facts, viewer ids.UUID) crmcontracts.DealAdviceEvidence 
 
 func precisionOf(stored string) string {
 	if stored == "" {
-		return string(crmcontracts.OccurredPrecisionOccurredPrecisionInstant)
+		return string(commonapi.OccurredPrecisionOccurredPrecisionInstant)
 	}
 	return stored
 }
@@ -110,9 +111,9 @@ func viewerOf(ctx context.Context) ids.UUID {
 
 // adviceTask names who holds the task, so a step another seat set is never
 // shown as the reader's own.
-func adviceTask(task activities.OpenTask, origin crmcontracts.DealAdviceTaskOrigin, viewer ids.UUID) crmcontracts.DealAdviceTask {
+func adviceTask(task activities.OpenTask, origin dealsapi.DealAdviceTaskOrigin, viewer ids.UUID) dealsapi.DealAdviceTask {
 	subject, hasTime := task.Subject, task.DueHasTime
-	out := crmcontracts.DealAdviceTask{
+	out := dealsapi.DealAdviceTask{
 		TaskId: openapi_types.UUID(task.ID), Subject: &subject, DueAt: task.DueAt, DueHasTime: &hasTime, DueIntent: task.DueIntent, Origin: origin,
 	}
 	if task.AssigneeID != nil {
@@ -130,8 +131,8 @@ func adviceTask(task activities.OpenTask, origin crmcontracts.DealAdviceTaskOrig
 // Proposal/Offer, or still marked Email attachment with a name that says so.
 // The query keeps only files of mails our side wrote, so no page of newer files
 // can push a sent proposal out. Newest sent comes first.
-func (s *Service) sentProposals(ctx context.Context, dealID ids.DealID) ([]crmcontracts.DealAdviceProposal, error) {
-	var out []crmcontracts.DealAdviceProposal
+func (s *Service) sentProposals(ctx context.Context, dealID ids.DealID) ([]dealsapi.DealAdviceProposal, error) {
+	var out []dealsapi.DealAdviceProposal
 	var cursor *string
 	limit := proposalPageSize
 	for {
@@ -143,7 +144,7 @@ func (s *Service) sentProposals(ctx context.Context, dealID ids.DealID) ([]crmco
 		}
 		for _, doc := range docs {
 			if origin := doc.Attachment.Origin; origin != nil {
-				out = append(out, crmcontracts.DealAdviceProposal{
+				out = append(out, dealsapi.DealAdviceProposal{
 					AttachmentId: doc.Attachment.Id, ActivityId: origin.ActivityId, Filename: doc.Attachment.Filename,
 					SentAt: origin.OccurredAt, SentPrecision: origin.OccurredPrecision,
 				})
@@ -154,7 +155,7 @@ func (s *Service) sentProposals(ctx context.Context, dealID ids.DealID) ([]crmco
 		}
 		cursor = &page.NextCursor
 	}
-	slices.SortStableFunc(out, func(a, b crmcontracts.DealAdviceProposal) int { return b.SentAt.Compare(a.SentAt) })
+	slices.SortStableFunc(out, func(a, b dealsapi.DealAdviceProposal) int { return b.SentAt.Compare(a.SentAt) })
 	if len(out) > proposalWindow {
 		out = out[:proposalWindow]
 	}

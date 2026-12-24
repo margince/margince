@@ -16,7 +16,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -27,12 +27,12 @@ import (
 
 // usableActivities answers the activities it holds and not-found for any
 // other, the answer the content gate gives.
-type usableActivities map[ids.ActivityID]crmcontracts.Activity
+type usableActivities map[ids.ActivityID]commonapi.Activity
 
-func (u usableActivities) GetActivityContent(_ context.Context, id ids.ActivityID, _ storekit.ArchivedFilter) (crmcontracts.Activity, error) {
+func (u usableActivities) GetActivityContent(_ context.Context, id ids.ActivityID, _ storekit.ArchivedFilter) (commonapi.Activity, error) {
 	activity, ok := u[id]
 	if !ok {
-		return crmcontracts.Activity{}, apperrors.ErrNotFound
+		return commonapi.Activity{}, apperrors.ErrNotFound
 	}
 	return activity, nil
 }
@@ -66,10 +66,10 @@ func TestTheMeetingADraftFollowsUpLeadsWhatTheWriterReads(t *testing.T) {
 	t.Parallel()
 	meeting, deal := ids.From[ids.ActivityKind](ids.NewV7()), ids.NewV7()
 	subject := "Pricing review"
-	links := []crmcontracts.ActivityLink{{EntityType: crmcontracts.ActivityLinkEntityTypeDeal, EntityId: openapi_types.UUID(deal)}}
+	links := []commonapi.ActivityLink{{EntityType: commonapi.ActivityLinkEntityTypeDeal, EntityId: openapi_types.UUID(deal)}}
 	lane := &recordingLane{}
 	rec := draftAbout(t, lane, usableActivities{meeting: {
-		Id: openapi_types.UUID(meeting.UUID), Kind: crmcontracts.ActivityKindMeeting, Subject: &subject,
+		Id: openapi_types.UUID(meeting.UUID), Kind: commonapi.ActivityKindMeeting, Subject: &subject,
 		OccurredAt: clocktest.Now(t).Add(-72 * time.Hour), Links: &links,
 	}}, meeting)
 	if rec.Code != http.StatusOK || len(lane.asked) == 0 {

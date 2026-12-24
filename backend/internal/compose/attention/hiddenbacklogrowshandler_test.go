@@ -16,7 +16,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -32,7 +32,7 @@ func TestTheRouteAnswersTheRowsAsTheContractShape(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", w.Code)
 	}
-	var got crmcontracts.HiddenBacklogRows
+	var got briefapi.HiddenBacklogRows
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatalf("the body is not the contract shape: %v", err)
 	}

@@ -16,32 +16,32 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // leavesByItsOwnVerb names, for each source that offers no Done, the verbs
 // that take its row off the list. Each verb must be one the client performs
 // for that source (performedBySource), or the way off is a button nobody can press.
-var leavesByItsOwnVerb = map[crmcontracts.WorklistItemSource][]crmcontracts.AttentionItemActions{
-	crmcontracts.WorklistItemSourceMeetingOutcome:    {"decide"},
-	crmcontracts.WorklistItemSourceApproval:          {"decide"},
-	crmcontracts.WorklistItemSourceBriefItem:         {"act", "set_aside", "dismiss"},
-	crmcontracts.WorklistItemSourceConversationClaim: {"complete"},
-	crmcontracts.WorklistItemSourceTask:              {"complete"},
-	crmcontracts.WorklistItemSourceDealSuggestion:    {"decide", "dismiss"},
-	crmcontracts.WorklistItemSourceTagSuggestion:     {"decide", "dismiss"},
-	crmcontracts.WorklistItemSourceDedupeCandidate:   {"merge", "dismiss"},
-	crmcontracts.WorklistItemSourceNotice:            {"acknowledge"},
-	crmcontracts.WorklistItemSourceRelationshipDecay: {"dismiss"},
+var leavesByItsOwnVerb = map[briefapi.WorklistItemSource][]briefapi.AttentionItemActions{
+	briefapi.WorklistItemSourceMeetingOutcome:    {"decide"},
+	briefapi.WorklistItemSourceApproval:          {"decide"},
+	briefapi.WorklistItemSourceBriefItem:         {"act", "set_aside", "dismiss"},
+	briefapi.WorklistItemSourceConversationClaim: {"complete"},
+	briefapi.WorklistItemSourceTask:              {"complete"},
+	briefapi.WorklistItemSourceDealSuggestion:    {"decide", "dismiss"},
+	briefapi.WorklistItemSourceTagSuggestion:     {"decide", "dismiss"},
+	briefapi.WorklistItemSourceDedupeCandidate:   {"merge", "dismiss"},
+	briefapi.WorklistItemSourceNotice:            {"acknowledge"},
+	briefapi.WorklistItemSourceRelationshipDecay: {"dismiss"},
 }
 
 // leavesElsewhere names the sources whose way off the list is not a verb this
 // census can see on the row, each with the reason.
 // gatekit:fixture each source's way off the list, expected data and not a cost.
-var leavesElsewhere = map[crmcontracts.WorklistItemSource]string{
-	crmcontracts.WorklistItemSourceWeeklyCommitment: "the plan row is settled through the weekly plan's own state endpoint",
-	crmcontracts.WorklistItemSourceFailedApproval:   "the reader acknowledges the failure on the row, which clears it for them alone",
+var leavesElsewhere = map[briefapi.WorklistItemSource]string{
+	briefapi.WorklistItemSourceWeeklyCommitment: "the plan row is settled through the weekly plan's own state endpoint",
+	briefapi.WorklistItemSourceFailedApproval:   "the reader acknowledges the failure on the row, which clears it for them alone",
 }
 
 // Every row kind the contract declares has a way off the reader's list. That is
@@ -52,7 +52,7 @@ func TestEverySourceOffersAWayOffTheList(t *testing.T) {
 	declared := declaredWorklistSources(t)
 	reader := ids.NewV7()
 	for _, source := range declared {
-		probe := ranked{item: crmcontracts.WorklistItem{Source: source}}
+		probe := ranked{item: briefapi.WorklistItem{Source: source}}
 		done := slices.Contains(dispositionsFor(probe, reader), disposeHandled)
 		verbs, ownVerb := leavesByItsOwnVerb[source]
 		reason, elsewhere := leavesElsewhere[source]
@@ -95,9 +95,9 @@ func TestEverySourceOffersAWayOffTheList(t *testing.T) {
 // says why instead of drawing an empty row.
 func TestARowTheReaderCannotChangeSaysSo(t *testing.T) {
 	t.Parallel()
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		Planned: []crmcontracts.AttentionItem{
+		Planned: []briefapi.AttentionItem{
 			item("theirs", "task", withDue(rankInstant.Add(48*time.Hour))),
 			item("mine", "task", withDue(rankInstant.Add(48*time.Hour)), withActions("complete", "snooze")),
 		},
@@ -114,7 +114,7 @@ func TestARowTheReaderCannotChangeSaysSo(t *testing.T) {
 			continue
 		}
 		delete(want, row.Id)
-		says := slices.ContainsFunc(row.Because, func(r crmcontracts.WorklistReason) bool {
+		says := slices.ContainsFunc(row.Because, func(r briefapi.WorklistReason) bool {
 			return r.Kind == "read_only"
 		})
 		if says != readOnly {
@@ -128,7 +128,7 @@ func TestARowTheReaderCannotChangeSaysSo(t *testing.T) {
 
 // declaredWorklistSources is the WorklistItem source enum as crm.yaml declares
 // it, and it fails unless the generated constants name the same set.
-func declaredWorklistSources(t *testing.T) []crmcontracts.WorklistItemSource {
+func declaredWorklistSources(t *testing.T) []briefapi.WorklistItemSource {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "api", "crm.yaml"))
 	if err != nil {
@@ -153,9 +153,9 @@ func declaredWorklistSources(t *testing.T) []crmcontracts.WorklistItemSource {
 	if len(declared) == 0 || !slices.Equal(declared, generated) {
 		t.Fatalf("crm.yaml declares sources %v and the generated contract %v: run make gen", declared, generated)
 	}
-	out := make([]crmcontracts.WorklistItemSource, 0, len(declared))
+	out := make([]briefapi.WorklistItemSource, 0, len(declared))
 	for _, source := range declared {
-		out = append(out, crmcontracts.WorklistItemSource(source))
+		out = append(out, briefapi.WorklistItemSource(source))
 	}
 	return out
 }
@@ -165,7 +165,7 @@ func declaredWorklistSources(t *testing.T) []crmcontracts.WorklistItemSource {
 func generatedWorklistSources(t *testing.T) []string {
 	t.Helper()
 	file, err := parser.ParseFile(token.NewFileSet(),
-		filepath.Join("..", "..", "contracts", "api_gen.go"), nil, parser.SkipObjectResolution)
+		filepath.Join("..", "..", "contracts", "brief", "api_gen.go"), nil, parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatalf("parsing the generated contract: %v", err)
 	}

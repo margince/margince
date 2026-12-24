@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -25,24 +26,24 @@ import (
 func TestTheGroundingNamesEveryRecordTheInputHolds(t *testing.T) {
 	deal, project, meeting := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	exchange := activity(true, "Scope", new("Can you send the scope?"))
-	said := claim(crmcontracts.ConversationClaimKindOpenQuestion, "send the scope", crmcontracts.ConversationClaimStatusOpen, nil)
-	claims := []crmcontracts.ConversationClaim{said}
-	view := crmcontracts.Contact360{
-		Commercial: &crmcontracts.Contact360Commercial{Deal: &crmcontracts.Contact360CommercialDeal{
+	said := claim(contactsapi.ConversationClaimKindOpenQuestion, "send the scope", contactsapi.ConversationClaimStatusOpen, nil)
+	claims := []contactsapi.ConversationClaim{said}
+	view := contactsapi.Contact360{
+		Commercial: &contactsapi.Contact360Commercial{Deal: &contactsapi.Contact360CommercialDeal{
 			DealId: openapi_types.UUID(deal), Title: "Rollout",
 		}},
-		Projects: &[]crmcontracts.Company360Project{{ProjectId: openapi_types.UUID(project), Name: "ERP"}},
+		Projects: &[]commonapi.Company360Project{{ProjectId: openapi_types.UUID(project), Name: "ERP"}},
 		Claims:   &claims,
-		NextMeeting: &crmcontracts.Contact360NextMeeting{
+		NextMeeting: &commonapi.Contact360NextMeeting{
 			ActivityId: openapi_types.UUID(meeting), StartsAt: draftedAt.Add(72 * time.Hour),
 			Participants: participants(recipientID),
 		},
 	}
 	view.Contact.Id = recipientID
 	view.Activities = &struct {
-		Data []crmcontracts.Activity `json:"data"`
-		Page crmcontracts.PageInfo   `json:"page"`
-	}{Data: []crmcontracts.Activity{exchange}}
+		Data []commonapi.Activity `json:"data"`
+		Page commonapi.PageInfo   `json:"page"`
+	}{Data: []commonapi.Activity{exchange}}
 	scoped := ids.From[ids.ProjectKind](project)
 
 	in := FromView(view, Request{ProjectID: &scoped, Envelope: envelopeAt(textlang.English, convstate.BandWeeks)})

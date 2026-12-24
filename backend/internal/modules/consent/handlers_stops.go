@@ -8,13 +8,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListContactStops serves GET /contacts/{id}/consent/stops.
-func (h Handlers) ListContactStops(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListContactStops(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	stops, err := h.store.ListStops(r.Context(), ids.From[ids.ContactKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -24,7 +25,7 @@ func (h Handlers) ListContactStops(w http.ResponseWriter, r *http.Request, id cr
 }
 
 // ExportContactOptOutRecords serves GET /contacts/{id}/consent/optout-records.
-func (h Handlers) ExportContactOptOutRecords(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ExportContactOptOutRecords(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	records, err := h.store.OptOutRecords(r.Context(), ids.From[ids.ContactKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -34,7 +35,7 @@ func (h Handlers) ExportContactOptOutRecords(w http.ResponseWriter, r *http.Requ
 }
 
 // ListLeadStops serves GET /leads/{id}/consent/stops.
-func (h Handlers) ListLeadStops(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListLeadStops(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	stops, err := h.store.ListLeadStops(r.Context(), ids.From[ids.LeadKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -47,9 +48,9 @@ func (h Handlers) ListLeadStops(w http.ResponseWriter, r *http.Request, id crmco
 // Wire-only, as LiftSuppression is: the store judges the reason, the row scope
 // and the level.
 func (h Handlers) LiftLeadSuppression(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, suppressionID openapi_types.UUID,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, suppressionID openapi_types.UUID,
 ) {
-	var req crmcontracts.LiftLeadSuppressionJSONRequestBody
+	var req complianceapi.LiftLeadSuppressionJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,11 +22,11 @@ func TestABookedMeetingIsProjectedAsScheduledNotPast(t *testing.T) {
 	// A deal's timeline holds booked meetings beside last week's mail. Without
 	// this the card reports a meeting scheduled for Thursday as one that
 	// already took place, and then measures silence from it.
-	booked := act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, 3))
+	booked := act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, 3))
 	if got := actIn(booked, testNow, time.UTC).When; got != "scheduled" {
 		t.Fatalf("when = %q for a meeting three days out, want scheduled", got)
 	}
-	done := act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -3))
+	done := act(commonapi.ActivityKindEmail, testNow.AddDate(0, 0, -3))
 	if got := actIn(done, testNow, time.UTC).When; got != "past" {
 		t.Fatalf("when = %q for a mail three days ago, want past", got)
 	}
@@ -38,8 +39,8 @@ func TestADayMeetingIsScheduledUntilItsDateEnds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fair := act(crmcontracts.ActivityKindMeeting, time.Date(2026, 8, 23, 12, 0, 0, 0, time.UTC))
-	fair.OccurredPrecision = crmcontracts.OccurredPrecisionOccurredPrecisionDay
+	fair := act(commonapi.ActivityKindMeeting, time.Date(2026, 8, 23, 12, 0, 0, 0, time.UTC))
+	fair.OccurredPrecision = commonapi.OccurredPrecisionOccurredPrecisionDay
 	for _, c := range []struct {
 		now  time.Time
 		when string
@@ -57,10 +58,10 @@ func TestADayMeetingIsScheduledUntilItsDateEnds(t *testing.T) {
 func TestAWithheldRowContributesItsDateButNotItsWords(t *testing.T) {
 	// The reader may know contact happened without reading what was said, so
 	// the model may not read it either.
-	a := act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -2))
+	a := act(commonapi.ActivityKindEmail, testNow.AddDate(0, 0, -2))
 	body := "The buyer's private words"
 	a.Body = &body
-	state := crmcontracts.ActivityContentStateWithheld
+	state := commonapi.ActivityContentStateWithheld
 	a.ContentState = &state
 	got := actIn(a, testNow, time.UTC)
 	if got.At == "" {
@@ -74,7 +75,7 @@ func TestAWithheldRowContributesItsDateButNotItsWords(t *testing.T) {
 func TestTheModelReadsSourceRecordsWithoutAggregateHealthSignals(t *testing.T) {
 	health := deals.DealHealth{AtRisk: true}
 	in := project(facts{deal: openDeal(), now: testNow, loc: time.UTC, health: &health},
-		crmcontracts.DealStatusCardMove{Action: ActionNone})
+		dealsapi.DealStatusCardMove{Action: ActionNone})
 	encoded, err := json.Marshal(in)
 	if err != nil {
 		t.Fatal(err)
@@ -97,13 +98,13 @@ func TestEveryCitableIDResolvesWhenTheCardIsAssembled(t *testing.T) {
 	// until the card can render it.
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline: []crmcontracts.Activity{
-			act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -2)),
-			act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, 3)),
+		timeline: []commonapi.Activity{
+			act(commonapi.ActivityKindEmail, testNow.AddDate(0, 0, -2)),
+			act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, 3)),
 		},
 		openTasks: []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send the revised terms"}},
 	}
-	in := project(f, crmcontracts.DealStatusCardMove{Action: ActionNone})
+	in := project(f, dealsapi.DealStatusCardMove{Action: ActionNone})
 	citable := citableIDs(in)
 	if len(citable) != 3 {
 		t.Fatalf("citable = %d ids, want the two timeline rows and the task", len(citable))
@@ -128,7 +129,7 @@ func TestACitedTaskCarriesASubjectTheReaderCanRead(t *testing.T) {
 	if got.Subject == nil || *got.Subject != task.Subject {
 		t.Fatalf("the cited task lost its subject: %v", got.Subject)
 	}
-	if got.Kind != crmcontracts.ActivityKindTask {
+	if got.Kind != commonapi.ActivityKindTask {
 		t.Fatalf("kind = %q, want task", got.Kind)
 	}
 }
@@ -156,13 +157,13 @@ func TestAnExcerptKeepsTheSenderAndDropsQuotedHistory(t *testing.T) {
 }
 
 // roomThread builds one thread with a single comment from the given side.
-func roomThread(side, state, body string) crmcontracts.DealRoomThread {
-	return crmcontracts.DealRoomThread{
+func roomThread(side, state, body string) commonapi.DealRoomThread {
+	return commonapi.DealRoomThread{
 		Id:    openapi_types.UUID(ids.NewV7()),
 		State: state,
-		Comments: []crmcontracts.DealRoomComment{{
+		Comments: []commonapi.DealRoomComment{{
 			Body:   body,
-			Author: crmcontracts.DealRoomAuthor{Side: side, Name: "Someone"},
+			Author: commonapi.DealRoomAuthor{Side: side, Name: "Someone"},
 		}},
 	}
 }
@@ -172,8 +173,8 @@ func TestARoomsPostsCarryWhichSideWroteThem(t *testing.T) {
 	// our own follow-up reads exactly like the customer engaging — which is how
 	// a card came to say "the customer remains actively engaged in the deal
 	// room" about a room only we had ever written in.
-	room := crmcontracts.DealRoom{State: "open"}
-	f := facts{room: &room, threads: []crmcontracts.DealRoomThread{
+	room := dealsapi.DealRoom{State: "open"}
+	f := facts{room: &room, threads: []commonapi.DealRoomThread{
 		roomThread("seller", "open", "Sending the rollout plan over."),
 		roomThread("seller", "resolved", "Answered internally."),
 	}}
@@ -202,8 +203,8 @@ func TestAnOpenThreadOutRanksASettledOneForTheModelsAttention(t *testing.T) {
 	// maxThreadRows is what the model sees. A room whose settled threads come
 	// first in room order would spend the whole allowance on finished
 	// conversation and drop the one still open.
-	room := crmcontracts.DealRoom{State: "open"}
-	var threads []crmcontracts.DealRoomThread
+	room := dealsapi.DealRoom{State: "open"}
+	var threads []commonapi.DealRoomThread
 	for range maxThreadRows {
 		threads = append(threads, roomThread("seller", "resolved", "Settled."))
 	}
@@ -223,8 +224,8 @@ func TestAnOpenThreadOutRanksASettledOneForTheModelsAttention(t *testing.T) {
 func TestTheModelIsToldWhoWroteEachRoomPost(t *testing.T) {
 	// Through the wire shape, not the struct: the model reads JSON, and a field
 	// renamed or dropped in the marshal is a field it never receives.
-	room := crmcontracts.DealRoom{State: "open"}
-	in := StatusInput{Room: roomIn(facts{room: &room, threads: []crmcontracts.DealRoomThread{
+	room := dealsapi.DealRoom{State: "open"}
+	in := StatusInput{Room: roomIn(facts{room: &room, threads: []commonapi.DealRoomThread{
 		roomThread("seller", "open", "Our own note."),
 	}})}
 	body, err := json.Marshal(in)
@@ -239,10 +240,10 @@ func TestTheModelIsToldWhoWroteEachRoomPost(t *testing.T) {
 }
 
 func TestTheStatusInputLeavesOutANoteWhoseChangeWasOverruled(t *testing.T) {
-	stale, standing := act(crmcontracts.ActivityKindNote, testNow.AddDate(0, 0, -1)), act(crmcontracts.ActivityKindNote, testNow.AddDate(0, 0, -2))
+	stale, standing := act(commonapi.ActivityKindNote, testNow.AddDate(0, 0, -1)), act(commonapi.ActivityKindNote, testNow.AddDate(0, 0, -2))
 	stale.ChangeOverruled, standing.ChangeOverruled = new(true), new(false)
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, timeline: []crmcontracts.Activity{stale, standing}}
-	in := project(f, crmcontracts.DealStatusCardMove{Action: ActionNone})
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, timeline: []commonapi.Activity{stale, standing}}
+	in := project(f, dealsapi.DealStatusCardMove{Action: ActionNone})
 	if len(in.Timeline) != 1 || in.Timeline[0].ID != standing.Id.String() {
 		t.Fatalf("timeline = %+v, want only the note whose change stands", in.Timeline)
 	}

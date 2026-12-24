@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/workmeetings"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
@@ -24,12 +24,12 @@ type attentionMeetingHorizon struct {
 	store    *activities.Store
 }
 
-func (h attentionMeetingHorizon) Calendar(ctx context.Context) (crmcontracts.ReaderCalendar, error) {
+func (h attentionMeetingHorizon) Calendar(ctx context.Context) (commonapi.ReaderCalendar, error) {
 	return readerCalendar(ctx, h.registry)
 }
 
 func (h attentionMeetingHorizon) NextCustomerMeeting(
 	ctx context.Context, window attention.MeetingWindow,
-) (crmcontracts.Contact360NextMeeting, bool, error) {
+) (commonapi.Contact360NextMeeting, bool, error) {
 	return (workmeetings.Meetings{Store: h.store}).NextCustomerMeeting(ctx, window)
 }

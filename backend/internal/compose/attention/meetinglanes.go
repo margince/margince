@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -38,7 +38,7 @@ type Meeting struct {
 	Subject  string
 	StartsAt time.Time
 	// Precision says StartsAt is a date's anchor when it is day.
-	Precision crmcontracts.OccurredPrecision
+	Precision commonapi.OccurredPrecision
 
 	// Who the meeting is with, and so whose page the brief is read on. The
 	// brief opens as `?prep=<activity>` on a CONTACT's record, so the activity
@@ -50,7 +50,7 @@ type Meeting struct {
 	// The reader's own preparation for the meeting. Nil when the reader does
 	// not attend it or may not read its content. A rep cannot act on a meeting
 	// they cannot open, or on someone else's.
-	Preparation *crmcontracts.MeetingPreparation
+	Preparation *commonapi.MeetingPreparation
 
 	// Whose calendar this came off, and what the row names as its owner. Zero
 	// when no calendar claims it, and the row then names nobody rather than
@@ -61,21 +61,21 @@ type Meeting struct {
 // needsPreparation says the reader attends the meeting and has not confirmed
 // they are ready for its current revision.
 func (m Meeting) needsPreparation() bool {
-	return m.Preparation != nil && m.Preparation.State != crmcontracts.MeetingPreparationStateReady
+	return m.Preparation != nil && m.Preparation.State != commonapi.MeetingPreparationStateReady
 }
 
 // precisionOf is a row's wire precision: what the lane said, else an instant.
-func precisionOf(p *crmcontracts.OccurredPrecision) crmcontracts.OccurredPrecision {
+func precisionOf(p *commonapi.OccurredPrecision) commonapi.OccurredPrecision {
 	if p == nil || *p == "" {
-		return crmcontracts.OccurredPrecisionOccurredPrecisionInstant
+		return commonapi.OccurredPrecisionOccurredPrecisionInstant
 	}
 	return *p
 }
 
 // dayOnly carries a day precision onto a lane item, and nothing for an
 // instant, which the item's absent field already says.
-func dayOnly(p crmcontracts.OccurredPrecision) *crmcontracts.OccurredPrecision {
-	if p != crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+func dayOnly(p commonapi.OccurredPrecision) *commonapi.OccurredPrecision {
+	if p != commonapi.OccurredPrecisionOccurredPrecisionDay {
 		return nil
 	}
 	return &p

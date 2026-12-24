@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 )
 
 // droppedOutcomes reads every "dropped:" string constant the verdict can
@@ -57,7 +57,7 @@ func TestEveryStoredDropReachesTheOwnerAsAReasonTheyCanRead(t *testing.T) {
 		t.Fatalf("found %d stored drops, want every one the verdict writes: the scan read too little", len(outcomes))
 	}
 	for _, outcome := range outcomes {
-		if checkWhy(outcome) == crmcontracts.DealMarginceCheckOutcomeWhyOther {
+		if checkWhy(outcome) == dealsapi.DealMarginceCheckOutcomeWhyOther {
 			t.Errorf("%s reads as other on the deal card; name it in checkWhys", outcome)
 		}
 	}

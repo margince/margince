@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -328,8 +328,8 @@ func auditPassportRevoked(ctx context.Context, tx pgx.Tx, passportID ids.Passpor
 }
 
 // passportRevokedPayload builds passport.revoked's typed payload.
-func passportRevokedPayload(passportID ids.PassportID, by ids.UserID) crmcontracts.PublicEventPassportRevoked {
-	return crmcontracts.PublicEventPassportRevoked{
+func passportRevokedPayload(passportID ids.PassportID, by ids.UserID) eventsapi.PublicEventPassportRevoked {
+	return eventsapi.PublicEventPassportRevoked{
 		PassportId: openapi_types.UUID(passportID.UUID),
 		By:         openapi_types.UUID(by.UUID),
 	}

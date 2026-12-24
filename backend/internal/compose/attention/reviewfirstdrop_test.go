@@ -7,17 +7,18 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // The Daily front leads with review.first. Without it, it says "No priorities
 // right now" above the act and check items it still lists under Up next.
-func requireLeadingFirst(t *testing.T, review *crmcontracts.HomeReview) {
+func requireLeadingFirst(t *testing.T, review *briefapi.HomeReview) {
 	t.Helper()
 	for _, d := range review.Decisions {
-		if (d.Action == crmcontracts.HomeDecisionActionAct || d.Action == crmcontracts.HomeDecisionActionCheck) && review.First == nil {
+		if (d.Action == briefapi.HomeDecisionActionAct || d.Action == briefapi.HomeDecisionActionCheck) && review.First == nil {
 			t.Fatalf("review.first is gone while %s is still %s: %+v", d.Obligation, d.Action, review)
 		}
 	}
@@ -34,11 +35,11 @@ func TestALeadFirstThatGetsAReplyKeepsAFirstForTheNextAction(t *testing.T) {
 	}
 	next := dueAttempt("Next", -5, 3)
 	first := "lead:" + replied.ID.String()
-	day.review = &crmcontracts.HomeReview{
-		AsOf: &reviewedAt, Coverage: crmcontracts.HomeReviewCoverageComplete, First: &first,
-		Decisions: []crmcontracts.HomeDecision{
-			{Obligation: first, Action: crmcontracts.HomeDecisionActionAct, Why: "Send Replied the quote."},
-			{Obligation: "lead:" + next.ID.String(), Action: crmcontracts.HomeDecisionActionAct, Why: "Call Next back."},
+	day.review = &briefapi.HomeReview{
+		AsOf: &reviewedAt, Coverage: briefapi.HomeReviewCoverageComplete, First: &first,
+		Decisions: []briefapi.HomeDecision{
+			{Obligation: first, Action: briefapi.HomeDecisionActionAct, Why: "Send Replied the quote."},
+			{Obligation: "lead:" + next.ID.String(), Action: briefapi.HomeDecisionActionAct, Why: "Call Next back."},
 		},
 	}
 
@@ -56,22 +57,22 @@ func TestASentFirstThatGetsAReplyKeepsAFirstForTheNextAction(t *testing.T) {
 	answered, waiting := ids.NewV7(), ids.NewV7()
 	contact := ids.NewV7()
 	reader := &countingAwaiting{rows: []AwaitedReply{
-		{ActivityID: waiting, ContactID: contact, SentAt: at.Add(-48 * time.Hour), EmailSummary: &crmcontracts.EmailSummary{}},
+		{ActivityID: waiting, ContactID: contact, SentAt: at.Add(-48 * time.Hour), EmailSummary: &commonapi.EmailSummary{}},
 	}}
 	s := Service{
 		awaiting:  reader,
 		names:     &stubNames{labels: map[ids.UUID]string{contact: "Ari"}},
-		employers: employersSaying{asked: new([]ids.UUID), known: map[ids.UUID]crmcontracts.ContactEmployer{}},
+		employers: employersSaying{asked: new([]ids.UUID), known: map[ids.UUID]commonapi.ContactEmployer{}},
 	}
 	first := "sent:" + answered.String()
-	review := crmcontracts.HomeReview{
-		Coverage: crmcontracts.HomeReviewCoverageComplete, First: &first,
-		Decisions: []crmcontracts.HomeDecision{
-			{Obligation: first, Action: crmcontracts.HomeDecisionActionAct, Why: "Chase the signed offer."},
-			{Obligation: "sent:" + waiting.String(), Action: crmcontracts.HomeDecisionActionAct, Why: "Follow up with Ari."},
+	review := briefapi.HomeReview{
+		Coverage: briefapi.HomeReviewCoverageComplete, First: &first,
+		Decisions: []briefapi.HomeDecision{
+			{Obligation: first, Action: briefapi.HomeDecisionActionAct, Why: "Chase the signed offer."},
+			{Obligation: "sent:" + waiting.String(), Action: briefapi.HomeDecisionActionAct, Why: "Follow up with Ari."},
 		},
 	}
-	day := crmcontracts.Worklist{}
+	day := briefapi.Worklist{}
 
 	s.addReviewedOffers(t.Context(), &day, &review, at, time.UTC)
 
@@ -85,9 +86,9 @@ func TestLeadOrderKeepsOtherWorkInItsReviewedSlot(t *testing.T) {
 	t.Parallel()
 	for _, reviewed := range []bool{false, true} {
 		rows := []ranked{
-			{item: crmcontracts.WorklistItem{Id: "a", Level: levelWaiting}, leadPosition: 2},
-			{item: crmcontracts.WorklistItem{Id: "b", Level: levelWaiting}},
-			{item: crmcontracts.WorklistItem{Id: "c", Level: levelWaiting}, leadPosition: 1},
+			{item: briefapi.WorklistItem{Id: "a", Level: levelWaiting}, leadPosition: 2},
+			{item: briefapi.WorklistItem{Id: "b", Level: levelWaiting}},
+			{item: briefapi.WorklistItem{Id: "c", Level: levelWaiting}, leadPosition: 1},
 		}
 		if reviewed {
 			rows[0].reviewRank, rows[1].reviewRank = 3, 2

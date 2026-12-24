@@ -3292,6 +3292,7 @@
   "homeReview.pending": "Noch keine Priorität ausgewählt.",
   "homeReview.access": "Zugriff prüfen",
   "homeReview.partial": "Einige Prioritäten konnten nicht geprüft werden.",
+  "hiddenMail.badge": "Ausgeblendet",
   "connectors.provGmail": "Gmail",
   "connectors.provGcal": "Google Kalender",
   "connectors.provGdocs": "Google Docs",

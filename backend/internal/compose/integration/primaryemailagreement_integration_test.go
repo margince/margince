@@ -24,7 +24,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -127,7 +127,7 @@ func TestTheServedAddressIsTheOneTheSharedRulePicks(t *testing.T) {
 
 // servedContact reads one contact off the list — the surface whose cell prints
 // the address and whose header orders by it.
-func servedContact(ctx context.Context, t *testing.T, e *Env, id ids.UUID) crmcontracts.Contact {
+func servedContact(ctx context.Context, t *testing.T, e *Env, id ids.UUID) commonapi.Contact {
 	t.Helper()
 	rows, _, err := e.Contacts.ListContacts(ctx, contacts.ListContactsInput{})
 	if err != nil {
@@ -139,7 +139,7 @@ func servedContact(ctx context.Context, t *testing.T, e *Env, id ids.UUID) crmco
 		}
 	}
 	t.Fatalf("the contact just created is not on the list")
-	return crmcontracts.Contact{}
+	return commonapi.Contact{}
 }
 
 // The contacts list orders by the address it prints — not by whichever address

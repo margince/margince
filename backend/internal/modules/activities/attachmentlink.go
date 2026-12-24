@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -112,30 +113,30 @@ func refuseUnaddableCategory(category string) error {
 
 // AddAttachmentLink lists a link on a record under the upload's authority:
 // Update on the parent's type and a live parent the caller can see.
-func (s *Store) AddAttachmentLink(ctx context.Context, in LinkInput) (crmcontracts.Attachment, error) {
+func (s *Store) AddAttachmentLink(ctx context.Context, in LinkInput) (commonapi.Attachment, error) {
 	if err := httperr.RequireBodyID(fieldEntityID, in.EntityID); err != nil {
-		return crmcontracts.Attachment{}, err
+		return commonapi.Attachment{}, err
 	}
 	address, err := LinkAddress(in.URL)
 	if err != nil {
-		return crmcontracts.Attachment{}, err
+		return commonapi.Attachment{}, err
 	}
 	title, err := linkTitle(in.Title)
 	if err != nil {
-		return crmcontracts.Attachment{}, err
+		return commonapi.Attachment{}, err
 	}
 	if err := refuseUnaddableCategory(in.Category); err != nil {
-		return crmcontracts.Attachment{}, err
+		return commonapi.Attachment{}, err
 	}
 	if err := requireAttachmentWrite(ctx, in.EntityType); err != nil {
-		return crmcontracts.Attachment{}, err
+		return commonapi.Attachment{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Attachment{}, err
+		return commonapi.Attachment{}, err
 	}
 	in.URL, in.Title = address, title
-	var out crmcontracts.Attachment
+	var out commonapi.Attachment
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if err := ensureAttachmentParentWritableLive(ctx, tx, in.EntityType, in.EntityID); err != nil {
 			return err
@@ -210,7 +211,7 @@ func announceAddedLink(ctx context.Context, tx pgx.Tx, id ids.UUID, in LinkInput
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventAttachmentCreated{
+	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventAttachmentCreated{
 		ParentType: in.EntityType,
 		ParentId:   openapi_types.UUID(in.EntityID),
 	})

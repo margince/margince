@@ -19,7 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -42,7 +43,7 @@ type sdrLeadTeam struct {
 
 func newSdrLeadTeam(t *testing.T) *sdrLeadTeam {
 	t.Helper()
-	f := &sdrLeadTeam{sdrTeamFixture: newSdrTeamFixtureFor(t, crmcontracts.ReportingFrameworkInputTemplateSales)}
+	f := &sdrLeadTeam{sdrTeamFixture: newSdrTeamFixtureFor(t, commonapi.ReportingFrameworkInputTemplateSales)}
 	e := f.e
 	f.writer = sectionsWriter(e)
 	f.leads = contacts.NewStore(InstallationDB(e.Pool)).WithDealOpener(leadDealOpener{deals: deals.NewStore(InstallationDB(e.Pool), DealsInstallation())})
@@ -98,14 +99,14 @@ func (f *sdrLeadTeam) writeIn(t *testing.T, lead ids.LeadID) {
 }
 
 // read serves this week's review of scope to ctx and answers the status.
-func (f *sdrLeadTeam) read(ctx context.Context, t *testing.T, kind crmcontracts.GetSdrTeamReviewParamsScopeKind, scope *ids.UUID) (crmcontracts.SdrTeamReview, int) {
+func (f *sdrLeadTeam) read(ctx context.Context, t *testing.T, kind reportsapi.GetSdrTeamReviewParamsScopeKind, scope *ids.UUID) (reportsapi.SdrTeamReview, int) {
 	t.Helper()
-	period := crmcontracts.GetSdrTeamReviewParamsPeriodThisWeek
+	period := reportsapi.GetSdrTeamReviewParamsPeriodThisWeek
 	clock := func() time.Time { return f.at }
 	h := newSdrSummaryHandlers(InstallationDB(f.e.Pool), clock).withTargets(newReportingService(f.e.Pool, clock))
 	w := httptest.NewRecorder()
-	h.GetSdrTeamReview(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx), crmcontracts.GetSdrTeamReviewParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(scope), Period: &period})
-	var out crmcontracts.SdrTeamReview
+	h.GetSdrTeamReview(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx), reportsapi.GetSdrTeamReviewParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(scope), Period: &period})
+	var out reportsapi.SdrTeamReview
 	if w.Code != http.StatusOK {
 		t.Logf("the team review answered %d: %s", w.Code, w.Body.String())
 	}
@@ -117,9 +118,9 @@ func (f *sdrLeadTeam) read(ctx context.Context, t *testing.T, kind crmcontracts.
 	return out, w.Code
 }
 
-func (f *sdrLeadTeam) team(ctx context.Context, t *testing.T) crmcontracts.SdrTeamReview {
+func (f *sdrLeadTeam) team(ctx context.Context, t *testing.T) reportsapi.SdrTeamReview {
 	t.Helper()
-	out, code := f.read(ctx, t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &f.e.Team1)
+	out, code := f.read(ctx, t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &f.e.Team1)
 	if code != http.StatusOK {
 		t.Fatalf("the team review answered %d", code)
 	}
@@ -127,13 +128,13 @@ func (f *sdrLeadTeam) team(ctx context.Context, t *testing.T) crmcontracts.SdrTe
 }
 
 // evaluate reads this week's lead readings for scope, as the screen asks.
-func (f *sdrLeadTeam) evaluate(ctx context.Context, t *testing.T, scope crmcontracts.ReportingScope) crmcontracts.ReportingEvaluation {
+func (f *sdrLeadTeam) evaluate(ctx context.Context, t *testing.T, scope commonapi.ReportingScope) commonapi.ReportingEvaluation {
 	t.Helper()
 	service := newReportingService(f.e.Pool, func() time.Time { return f.at })
-	result, err := service.Evaluate(ctx, crmcontracts.ReportingSelection{
+	result, err := service.Evaluate(ctx, commonapi.ReportingSelection{
 		Scope: scope, Period: "this_week", TargetBasis: "month", CloseWindow: "all_open",
-		Metrics: []crmcontracts.ReportingMetricID{reportingLeadsPromoted, reportingLeadsAwaitingResponse},
-		Blocks:  []crmcontracts.ReportingBlockKind{reportingSdrOutcomes},
+		Metrics: []commonapi.ReportingMetricID{reportingLeadsPromoted, reportingLeadsAwaitingResponse},
+		Blocks:  []commonapi.ReportingBlockKind{reportingSdrOutcomes},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -150,8 +151,8 @@ func withoutGrants(ctx context.Context, objects ...string) context.Context {
 	return principal.WithActor(ctx, actor)
 }
 
-func membersByID(review crmcontracts.SdrTeamReview) map[ids.UUID]crmcontracts.SdrTeamMember {
-	out := map[ids.UUID]crmcontracts.SdrTeamMember{}
+func membersByID(review reportsapi.SdrTeamReview) map[ids.UUID]reportsapi.SdrTeamMember {
+	out := map[ids.UUID]reportsapi.SdrTeamMember{}
 	for _, member := range review.Members {
 		out[ids.UUID(member.Id)] = member
 	}
@@ -173,7 +174,7 @@ func TestSdrTeamMembersCountLeadsByTheReadingsOwnRules(t *testing.T) {
 	e := f.e
 	manager := f.as(f.manager)
 	got := f.team(manager, t)
-	if got.Workflow != crmcontracts.SdrTeamReviewWorkflowQualification || len(got.WithheldFigures) != 0 {
+	if got.Workflow != reportsapi.SdrTeamReviewWorkflowQualification || len(got.WithheldFigures) != 0 {
 		t.Fatalf("a qualification team with every grant: %+v", got)
 	}
 	rows := membersByID(got)
@@ -183,13 +184,13 @@ func TestSdrTeamMembersCountLeadsByTheReadingsOwnRules(t *testing.T) {
 		if memberFigure(row.Qualified) != figures[0] || memberFigure(row.Unanswered) != figures[1] {
 			t.Errorf("%s: qualified %d, unanswered %d, want %v", row.Label, memberFigure(row.Qualified), memberFigure(row.Unanswered), figures)
 		}
-		reading := f.evaluate(manager, t, crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(seat)})
+		reading := f.evaluate(manager, t, commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(seat)})
 		if sectionsValue(t, reading, reportingLeadsPromoted) != float64(memberFigure(row.Qualified)) ||
 			sectionsValue(t, reading, reportingLeadsAwaitingResponse) != float64(memberFigure(row.Unanswered)) {
 			t.Errorf("%s's row differs from the readings for that seat: %+v", row.Label, reading.Metrics)
 		}
 	}
-	team := f.evaluate(manager, t, crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)})
+	team := f.evaluate(manager, t, commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)})
 	if sectionsValue(t, team, reportingLeadsPromoted) != 3 {
 		t.Fatalf("the team's reading counts its three owned qualified leads and not the unowned one: %+v", team.Metrics)
 	}
@@ -203,15 +204,15 @@ func TestSdrTeamMembersHoldOnlyTheirOwnMonthlyTarget(t *testing.T) {
 	e := f.e
 	manager := f.as(f.manager)
 	first := f.team(manager, t)
-	if first.MemberTargets == nil || first.MemberTargets.Metric != crmcontracts.SdrTeamMemberTargetsMetricLeadsPromoted {
+	if first.MemberTargets == nil || first.MemberTargets.Metric != reportsapi.SdrTeamMemberTargetsMetricLeadsPromoted {
 		t.Fatalf("a reader of targets is told the month targets stand against: %+v", first.MemberTargets)
 	}
 	window := first.MemberTargets.Window
 	if !window.EndAt.Equal(window.StartAt.AddDate(0, 1, 0)) || window.EndAt.Before(f.at) {
 		t.Fatalf("the target window is the whole month that holds the cutoff: %+v", window)
 	}
-	if _, err := newReportingService(e.Pool, func() time.Time { return f.at }).CreateTarget(f.ctx, crmcontracts.ReportingTargetInput{
-		Metric: reportingLeadsPromoted, Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)},
+	if _, err := newReportingService(e.Pool, func() time.Time { return f.at }).CreateTarget(f.ctx, reportsapi.ReportingTargetInput{
+		Metric: reportingLeadsPromoted, Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)},
 		PeriodKind: "month", PeriodStart: openapi_types.Date{Time: window.StartAt}, Value: 4, Reason: "Month plan",
 	}); err != nil {
 		t.Fatal(err)
@@ -226,7 +227,7 @@ func TestSdrTeamMembersHoldOnlyTheirOwnMonthlyTarget(t *testing.T) {
 	// The reporting service answers to the target grant itself, whoever asks it.
 	err := InstallationDB(e.Pool).Tx(manager, func(tx pgx.Tx) error {
 		targets, readable, err := newReportingService(e.Pool, func() time.Time { return f.at }).OwnerTargets(
-			withoutGrants(manager, "sales_target"), tx, crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, reportingLeadsPromoted, window, []ids.UUID{e.Rep1})
+			withoutGrants(manager, "sales_target"), tx, commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, reportingLeadsPromoted, window, []ids.UUID{e.Rep1})
 		if err == nil && (readable || len(targets) != 0) {
 			t.Errorf("a reader without target read learns targets: %v %v", readable, targets)
 		}
@@ -247,21 +248,21 @@ func TestSdrTeamMembersWithholdEachFigureByTheReadersGrant(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		reader   context.Context
-		withheld []crmcontracts.SdrTeamReviewWithheldFigures
+		withheld []reportsapi.SdrTeamReviewWithheldFigures
 		leads    bool
 	}{
 		{"every grant", manager, nil, true},
-		{"no activity read", withoutGrants(manager, "activity"), []crmcontracts.SdrTeamReviewWithheldFigures{crmcontracts.SdrTeamReviewWithheldFiguresMeetings}, true},
-		{"no target read", withoutGrants(manager, "sales_target"), []crmcontracts.SdrTeamReviewWithheldFigures{crmcontracts.SdrTeamReviewWithheldFiguresTargets}, true},
-		{"lead read revoked", withoutGrants(manager, "lead"), []crmcontracts.SdrTeamReviewWithheldFigures{crmcontracts.SdrTeamReviewWithheldFiguresHandoffs, crmcontracts.SdrTeamReviewWithheldFiguresLeads, crmcontracts.SdrTeamReviewWithheldFiguresTargets}, false},
+		{"no activity read", withoutGrants(manager, "activity"), []reportsapi.SdrTeamReviewWithheldFigures{reportsapi.SdrTeamReviewWithheldFiguresMeetings}, true},
+		{"no target read", withoutGrants(manager, "sales_target"), []reportsapi.SdrTeamReviewWithheldFigures{reportsapi.SdrTeamReviewWithheldFiguresTargets}, true},
+		{"lead read revoked", withoutGrants(manager, "lead"), []reportsapi.SdrTeamReviewWithheldFigures{reportsapi.SdrTeamReviewWithheldFiguresHandoffs, reportsapi.SdrTeamReviewWithheldFiguresLeads, reportsapi.SdrTeamReviewWithheldFiguresTargets}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := f.team(tc.reader, t)
-			if !slices.Equal(got.WithheldFigures, append([]crmcontracts.SdrTeamReviewWithheldFigures{}, tc.withheld...)) {
+			if !slices.Equal(got.WithheldFigures, append([]reportsapi.SdrTeamReviewWithheldFigures{}, tc.withheld...)) {
 				t.Fatalf("withheld figures = %v, want %v", got.WithheldFigures, tc.withheld)
 			}
-			meetings := !slices.Contains(tc.withheld, crmcontracts.SdrTeamReviewWithheldFiguresMeetings)
-			targets := !slices.Contains(tc.withheld, crmcontracts.SdrTeamReviewWithheldFiguresTargets)
+			meetings := !slices.Contains(tc.withheld, reportsapi.SdrTeamReviewWithheldFiguresMeetings)
+			targets := !slices.Contains(tc.withheld, reportsapi.SdrTeamReviewWithheldFiguresTargets)
 			if (got.MemberTargets != nil) != targets {
 				t.Fatalf("the target month is named only to a reader of targets: %+v", got.MemberTargets)
 			}
@@ -291,11 +292,11 @@ func TestSdrTeamMembersFollowTheReadersReach(t *testing.T) {
 	actor, _ := principal.Actor(own)
 	actor.Permissions.Objects[contacts.HandoffObject] = principal.ObjectGrant{Read: true}
 	own = principal.WithActor(own, actor)
-	mine, code := f.read(own, t, crmcontracts.GetSdrTeamReviewParamsScopeKindOwner, &e.Rep1)
+	mine, code := f.read(own, t, reportsapi.GetSdrTeamReviewParamsScopeKindOwner, &e.Rep1)
 	if code != http.StatusOK || len(mine.Members) != 1 || ids.UUID(mine.Members[0].Id) != e.Rep1 || memberFigure(mine.Members[0].Qualified) != 1 {
 		t.Fatalf("Rep1 reads their own row: %d %+v", code, mine.Members)
 	}
-	if _, code := f.read(own, t, crmcontracts.GetSdrTeamReviewParamsScopeKindOwner, &f.second); code != http.StatusNotFound {
+	if _, code := f.read(own, t, reportsapi.GetSdrTeamReviewParamsScopeKindOwner, &f.second); code != http.StatusNotFound {
 		t.Fatalf("a colleague's own review is not Rep1's to read: %d", code)
 	}
 	lead := sectionsReader(e, f.manager, []ids.UUID{e.Team1}, principal.RowScopeTeam)
@@ -325,7 +326,7 @@ func TestSdrTeamMembersNameNobodyWhileIndividualPerformanceIsOff(t *testing.T) {
 	if !got.MembersWithheld || len(got.Members) != 0 || got.MemberTargets != nil {
 		t.Fatalf("no member row and no target month while the switch is off: %+v", got)
 	}
-	team := f.evaluate(manager, t, crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)})
+	team := f.evaluate(manager, t, commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)})
 	for _, row := range sectionsEvidence(manager, t, newReportingService(e.Pool, func() time.Time { return f.at }), team, reportingLeadsPromoted, "interval", "") {
 		if row.OwnerId != nil {
 			t.Fatalf("the drill-down names a colleague as a lead's owner: %+v", row)
@@ -352,12 +353,12 @@ func TestSdrWaitingHandoffsNameNoColleagueSubmitterWhileIndividualPerformanceIsO
 	f.at = f.at.Add(time.Hour)
 	f.submitAs(t, f.second, "Second SDR's prospect")
 	e.showIndividualPerformance(t, false)
-	list := func(ctx context.Context) crmcontracts.SdrWaitingHandoffPage {
-		kind := crmcontracts.ListSdrWaitingHandoffsParamsScopeKindTeam
+	list := func(ctx context.Context) reportsapi.SdrWaitingHandoffPage {
+		kind := reportsapi.ListSdrWaitingHandoffsParamsScopeKindTeam
 		limit := 50
-		var out crmcontracts.SdrWaitingHandoffPage
+		var out reportsapi.SdrWaitingHandoffPage
 		body := sdrServe(ctx, t, e, func(h sdrSummaryHandlers, w http.ResponseWriter, r *http.Request) {
-			h.ListSdrWaitingHandoffs(w, r, crmcontracts.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(&e.Team1), Limit: &limit})
+			h.ListSdrWaitingHandoffs(w, r, reportsapi.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(&e.Team1), Limit: &limit})
 		}, f.now)
 		if err := json.Unmarshal(body, &out); err != nil {
 			t.Fatal(err)
@@ -404,11 +405,11 @@ func TestSdrTeamReasonsAddUpToTheirOutcome(t *testing.T) {
 	if _, err := e.owner.Exec(context.Background(), `UPDATE sdr_handoff_event SET reason_id=NULL,reason_applies_to=NULL WHERE handoff_id=$1 AND to_status='rejected'`, legacy); err != nil {
 		t.Fatal(err)
 	}
-	got := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	got := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
 	if got.Handoffs == nil {
 		t.Fatalf("an SDR team has handoffs: %+v", got)
 	}
-	sums := map[crmcontracts.SdrHandoffReasonCountOutcome]int{}
+	sums := map[reportsapi.SdrHandoffReasonCountOutcome]int{}
 	unspecified := 0
 	for _, reason := range got.Handoffs.Reasons {
 		sums[reason.Outcome] += reason.Count
@@ -420,7 +421,7 @@ func TestSdrTeamReasonsAddUpToTheirOutcome(t *testing.T) {
 		}
 	}
 	outcomes := got.Handoffs.Outcomes
-	if sums[crmcontracts.SdrHandoffReasonCountOutcomeRecycled] != outcomes.Recycled || sums[crmcontracts.SdrHandoffReasonCountOutcomeRejected] != outcomes.Rejected || unspecified != 1 {
+	if sums[reportsapi.SdrHandoffReasonCountOutcomeRecycled] != outcomes.Recycled || sums[reportsapi.SdrHandoffReasonCountOutcomeRejected] != outcomes.Rejected || unspecified != 1 {
 		t.Fatalf("reasons %v do not add up to outcomes %+v, with one unspecified (%d)", sums, outcomes, unspecified)
 	}
 }
@@ -434,9 +435,9 @@ func TestSdrTeamReviewKeepsMeetingsForAReaderWithoutLeadRead(t *testing.T) {
 	f.submitAs(t, e.Rep1, "Handed on")
 	f.at = f.at.Add(time.Hour)
 	f.holdMeeting(t)
-	got := f.review(withoutGrants(f.as(f.manager), "lead"), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
-	want := []crmcontracts.SdrTeamReviewWithheldFigures{crmcontracts.SdrTeamReviewWithheldFiguresHandoffs, crmcontracts.SdrTeamReviewWithheldFiguresLeads}
-	if got.Workflow != crmcontracts.SdrTeamReviewWorkflowHandoff || got.Handoffs != nil || got.Meetings == nil || !slices.Equal(got.WithheldFigures, want) {
+	got := f.review(withoutGrants(f.as(f.manager), "lead"), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	want := []reportsapi.SdrTeamReviewWithheldFigures{reportsapi.SdrTeamReviewWithheldFiguresHandoffs, reportsapi.SdrTeamReviewWithheldFiguresLeads}
+	if got.Workflow != reportsapi.SdrTeamReviewWorkflowHandoff || got.Handoffs != nil || got.Meetings == nil || !slices.Equal(got.WithheldFigures, want) {
 		t.Fatalf("meetings stay and handoffs go: %+v", got)
 	}
 	for _, row := range membersByID(got) {
@@ -465,8 +466,8 @@ func TestSdrTeamMembersWithholdAFigureAFieldMaskReaches(t *testing.T) {
 	actor.Permissions.Objects["sales_target"] = principal.ObjectGrant{Read: true}
 	manager = principal.WithActor(manager, actor)
 	window := f.team(manager, t).MemberTargets.Window
-	if _, err := newReportingService(e.Pool, func() time.Time { return f.at }).CreateTarget(f.ctx, crmcontracts.ReportingTargetInput{
-		Metric: reportingLeadsPromoted, Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)},
+	if _, err := newReportingService(e.Pool, func() time.Time { return f.at }).CreateTarget(f.ctx, reportsapi.ReportingTargetInput{
+		Metric: reportingLeadsPromoted, Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)},
 		PeriodKind: "month", PeriodStart: openapi_types.Date{Time: window.StartAt}, Value: 4, Reason: "Month plan",
 	}); err != nil {
 		t.Fatal(err)
@@ -475,16 +476,16 @@ func TestSdrTeamMembersWithholdAFigureAFieldMaskReaches(t *testing.T) {
 		name      string
 		field     string
 		condition principal.MaskCondition
-		withheld  []crmcontracts.SdrTeamReviewWithheldFigures
-		reading   crmcontracts.ReportingMetricID
+		withheld  []reportsapi.SdrTeamReviewWithheldFigures
+		reading   commonapi.ReportingMetricID
 	}{
 		{
 			name: "promoted_at always", field: "promoted_at", condition: principal.MaskAlways, reading: reportingLeadsPromoted,
-			withheld: []crmcontracts.SdrTeamReviewWithheldFigures{crmcontracts.SdrTeamReviewWithheldFiguresQualified, crmcontracts.SdrTeamReviewWithheldFiguresTargets},
+			withheld: []reportsapi.SdrTeamReviewWithheldFigures{reportsapi.SdrTeamReviewWithheldFiguresQualified, reportsapi.SdrTeamReviewWithheldFiguresTargets},
 		},
 		{
 			name: "first reply outside write authority", field: "first_response_at", condition: principal.MaskOutsideWriteAuthority, reading: reportingLeadsAwaitingResponse,
-			withheld: []crmcontracts.SdrTeamReviewWithheldFigures{crmcontracts.SdrTeamReviewWithheldFiguresUnanswered},
+			withheld: []reportsapi.SdrTeamReviewWithheldFigures{reportsapi.SdrTeamReviewWithheldFiguresUnanswered},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -493,8 +494,8 @@ func TestSdrTeamMembersWithholdAFigureAFieldMaskReaches(t *testing.T) {
 			if !slices.Equal(got.WithheldFigures, tc.withheld) {
 				t.Fatalf("withheld figures = %v, want %v", got.WithheldFigures, tc.withheld)
 			}
-			qualified := !slices.Contains(tc.withheld, crmcontracts.SdrTeamReviewWithheldFiguresQualified)
-			unanswered := !slices.Contains(tc.withheld, crmcontracts.SdrTeamReviewWithheldFiguresUnanswered)
+			qualified := !slices.Contains(tc.withheld, reportsapi.SdrTeamReviewWithheldFiguresQualified)
+			unanswered := !slices.Contains(tc.withheld, reportsapi.SdrTeamReviewWithheldFiguresUnanswered)
 			if (got.MemberTargets != nil) != qualified {
 				t.Fatalf("the target month shows only beside an unmasked qualified figure: %+v", got.MemberTargets)
 			}
@@ -503,7 +504,7 @@ func TestSdrTeamMembersWithholdAFigureAFieldMaskReaches(t *testing.T) {
 					t.Fatalf("%s publishes a masked figure: %+v", row.Label, row)
 				}
 			}
-			team := f.evaluate(reader, t, crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)})
+			team := f.evaluate(reader, t, commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)})
 			if reading := sectionsReading(t, team, tc.reading); !reading.Coverage.Withheld {
 				t.Fatalf("the governed %s reading does not say the mask withholds it: %+v", tc.reading, reading)
 			}
@@ -518,10 +519,10 @@ func TestSdrSummaryAnswersUpcomingMeetingsWithoutLeadRead(t *testing.T) {
 	f := newSdrTeamFixture(t)
 	e := f.e
 	f.submitAs(t, e.Rep1, "Handed on")
-	kind := crmcontracts.GetSdrSummaryParamsScopeKindTeam
-	var got crmcontracts.SdrSummary
+	kind := reportsapi.GetSdrSummaryParamsScopeKindTeam
+	var got reportsapi.SdrSummary
 	body := sdrServe(withoutGrants(f.as(f.manager), "lead"), t, e, func(h sdrSummaryHandlers, w http.ResponseWriter, r *http.Request) {
-		h.GetSdrSummary(w, r, crmcontracts.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(&e.Team1)})
+		h.GetSdrSummary(w, r, reportsapi.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(&e.Team1)})
 	}, f.now)
 	if err := json.Unmarshal(body, &got); err != nil {
 		t.Fatal(err)

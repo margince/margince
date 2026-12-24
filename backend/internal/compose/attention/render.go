@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -29,18 +30,18 @@ import (
 // actionOpen sends the reader to the record named in the item's `subject`, so
 // only a card carrying a subject that IS a record may offer it —
 // lanewiring_test.go refuses the rest.
-const actionOpen crmcontracts.AttentionItemActions = "open"
+const actionOpen briefapi.AttentionItemActions = "open"
 
 // actionSendAgain sends a bounced message again to the address the reader
 // types, through POST /attention/bounces/{id}/send-again.
-const actionSendAgain crmcontracts.AttentionItemActions = "send_again"
+const actionSendAgain briefapi.AttentionItemActions = "send_again"
 
 // actionUndo puts back a change the system made without asking.
 //
 // Offered on a receipt alone, and only on one carrying an audit row to restore:
 // the record-history route reads the before-image from it, so a card without
 // one would be a button naming nothing to reverse.
-const actionUndo crmcontracts.AttentionItemActions = "undo"
+const actionUndo briefapi.AttentionItemActions = "undo"
 
 // actionDismiss says this row is not work, and what that MEANS is the row's.
 //
@@ -54,7 +55,7 @@ const actionUndo crmcontracts.AttentionItemActions = "undo"
 // /dedupe-candidates/{id}/disposition is keyed on it: a verdict for the whole
 // workspace, for good. A verb on a row whose id no endpoint can take would be
 // a control that 404s.
-const actionDismiss crmcontracts.AttentionItemActions = "dismiss"
+const actionDismiss briefapi.AttentionItemActions = "dismiss"
 
 // duplicateItem renders one open candidate pair, with both records named.
 //
@@ -77,15 +78,15 @@ const actionDismiss crmcontracts.AttentionItemActions = "dismiss"
 func (s *Service) duplicateItem(
 	pair DuplicatePair, known pairFaces, decidable pairAuthority, settleable map[ids.UUID]bool,
 	recipient *ids.UUID,
-) crmcontracts.AttentionItem {
+) briefapi.AttentionItem {
 	kind := pair.EntityType
 	confidence := float32(pair.Confidence)
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:         pair.ID.String(),
-		Source:     crmcontracts.AttentionItemSource(sourceDuplicate),
+		Source:     briefapi.AttentionItemSource(sourceDuplicate),
 		Kind:       &kind,
 		Confidence: &confidence,
-		Actions:    []crmcontracts.AttentionItemActions{},
+		Actions:    []briefapi.AttentionItemActions{},
 	}
 	if recipient != nil {
 		item.RequestedDeciderId = idPtr(*recipient)
@@ -95,7 +96,7 @@ func (s *Service) duplicateItem(
 	if !leftKnown || !rightKnown {
 		return item
 	}
-	item.Pair = &crmcontracts.AttentionPair{
+	item.Pair = &briefapi.AttentionPair{
 		Left:     left,
 		Right:    right,
 		Evidence: evidenceRows(pair.Evidence),
@@ -134,10 +135,10 @@ func (a pairAuthority) mergeOffer(entityType string, left, right ids.UUID) conta
 	return contacts.OfferMerge(left, right, contacts.PairWriters{Left: rows[left], Right: rows[right]}, true)
 }
 
-func (f pairFaces) side(entityType string, id ids.UUID) (crmcontracts.AttentionPairSide, bool) {
+func (f pairFaces) side(entityType string, id ids.UUID) (briefapi.AttentionPairSide, bool) {
 	face, ok := f[entityType][id]
 	if !ok {
-		return crmcontracts.AttentionPairSide{}, false
+		return briefapi.AttentionPairSide{}, false
 	}
 	return pairSide(id, face), true
 }
@@ -201,8 +202,8 @@ func (s *Service) decidablePairs(ctx context.Context, pairs []DuplicatePair) (pa
 	return authority, nil
 }
 
-func pairSide(id ids.UUID, face RecordFace) crmcontracts.AttentionPairSide {
-	side := crmcontracts.AttentionPairSide{
+func pairSide(id ids.UUID, face RecordFace) briefapi.AttentionPairSide {
+	side := briefapi.AttentionPairSide{
 		Id:           openapi_types.UUID(id),
 		Label:        face.Label,
 		CreatedAt:    face.CreatedAt,
@@ -229,15 +230,15 @@ func pairSide(id ids.UUID, face RecordFace) crmcontracts.AttentionPairSide {
 // backend/gates/dedupeevidencefields_test.go holds the detector's list against the
 // contract in both directions; this reads the contract directly, so the two
 // ends are all there is.
-func evidenceRows(rows []FieldComparison) []crmcontracts.AttentionPairEvidence {
-	out := make([]crmcontracts.AttentionPairEvidence, 0, len(rows))
+func evidenceRows(rows []FieldComparison) []briefapi.AttentionPairEvidence {
+	out := make([]briefapi.AttentionPairEvidence, 0, len(rows))
 	for _, row := range rows {
-		field := crmcontracts.AttentionPairEvidenceField(row.Field)
-		signal := crmcontracts.AttentionPairEvidenceSignal(row.Signal)
+		field := briefapi.AttentionPairEvidenceField(row.Field)
+		signal := briefapi.AttentionPairEvidenceSignal(row.Signal)
 		if !field.Valid() || !signal.Valid() {
 			continue
 		}
-		out = append(out, crmcontracts.AttentionPairEvidence{
+		out = append(out, briefapi.AttentionPairEvidence{
 			Field:      field,
 			Signal:     signal,
 			LeftValue:  row.Left,
@@ -253,20 +254,20 @@ func evidenceRows(rows []FieldComparison) []crmcontracts.AttentionPairEvidence {
 // sanitized at staging time, so it is what a reader sees. A proposal whose
 // summary is empty falls back to its kind rather than rendering a blank card —
 // an unnamed decision is still a decision somebody has to make.
-func approvalItem(approval crmcontracts.Approval, machine MachineSender) crmcontracts.AttentionItem {
+func approvalItem(approval commonapi.Approval, machine MachineSender) briefapi.AttentionItem {
 	kind := approval.Kind
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:            approval.Id.String(),
-		Source:        crmcontracts.AttentionItemSource("approval"),
+		Source:        briefapi.AttentionItemSource("approval"),
 		Kind:          &kind,
 		Title:         approval.Summary,
 		SummaryParts:  approval.SummaryParts,
 		SystemDisplay: approval.SystemDisplay,
 		Why:           approval.Why,
-		Actions:       []crmcontracts.AttentionItemActions{"decide"},
+		Actions:       []briefapi.AttentionItemActions{"decide"},
 	}
 	if approvals.PreviewRefusal(approval.Preview) != nil {
-		item.Actions = []crmcontracts.AttentionItemActions{}
+		item.Actions = []briefapi.AttentionItemActions{}
 	}
 	item.RequestedDeciderId = approval.RequestedDeciderId
 	if approval.ExpiresAt != nil {
@@ -280,7 +281,7 @@ func approvalItem(approval crmcontracts.Approval, machine MachineSender) crmcont
 	}
 	if accountTerminationPreview(approval) && len(item.Actions) > 0 {
 		if item.Staged == nil {
-			item.Staged = &crmcontracts.AttentionStagedFacts{}
+			item.Staged = &briefapi.AttentionStagedFacts{}
 		}
 		item.Staged.AccountTermination = new(true)
 	}
@@ -300,13 +301,13 @@ func approvalItem(approval crmcontracts.Approval, machine MachineSender) crmcont
 // needed to carry — but that made a supporting line undrawable on this source,
 // and any client rendering it faithfully showed a rep "machine_sender".
 func stagedFacts(
-	approval crmcontracts.Approval, machine MachineSender,
-) (crmcontracts.AttentionStagedFacts, bool) {
+	approval commonapi.Approval, machine MachineSender,
+) (briefapi.AttentionStagedFacts, bool) {
 	if approval.Kind != "capture_counterparty" || approval.ProposedChange == nil {
-		return crmcontracts.AttentionStagedFacts{}, false
+		return briefapi.AttentionStagedFacts{}, false
 	}
 	change := *approval.ProposedChange
-	facts := crmcontracts.AttentionStagedFacts{}
+	facts := briefapi.AttentionStagedFacts{}
 	if address, ok := change["email"].(string); ok && machine != nil && machine(address) {
 		sender := true
 		facts.MachineSender = &sender
@@ -329,11 +330,11 @@ func stagedFacts(
 // — the one place that decides whether a due moment is behind now.
 // Held by: TestOnlyOnePlaceDecidesWhetherSomethingIsLate
 // (backend/gates/overdueboundary_test.go).
-func taskItem(task Task, asOf, until time.Time, loc *time.Location) crmcontracts.AttentionItem {
+func taskItem(task Task, asOf, until time.Time, loc *time.Location) briefapi.AttentionItem {
 	subject := task.Subject
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:             task.ID.String(),
-		Source:         crmcontracts.AttentionItemSource("task"),
+		Source:         briefapi.AttentionItemSource("task"),
 		Title:          &subject,
 		Why:            task.Why,
 		SystemDisplay:  task.SystemDisplay,
@@ -381,10 +382,10 @@ func taskItem(task Task, asOf, until time.Time, loc *time.Location) crmcontracts
 		item.Overdue = &past
 		// Which run of the page it heads, so a client groups without having to
 		// decide the day's end for itself.
-		group := crmcontracts.AttentionItemDueGroup(name)
+		group := briefapi.AttentionItemDueGroup(name)
 		item.DueGroup = &group
 	} else if task.later {
-		item.DueGroup = new(crmcontracts.AttentionItemDueGroupNone)
+		item.DueGroup = new(briefapi.AttentionItemDueGroupNone)
 	}
 	// Who holds it. Absent means nobody has taken it, which the unassigned
 	// scope exists to surface and which the row could not say before.
@@ -413,14 +414,14 @@ func taskItem(task Task, asOf, until time.Time, loc *time.Location) crmcontracts
 //
 // The three verbs route to /brief/items/{itemId}/… — the same endpoints Home
 // already calls, so this lane adds no second way to answer a brief item.
-func briefItem(entry BriefEntry) crmcontracts.AttentionItem {
+func briefItem(entry BriefEntry) briefapi.AttentionItem {
 	rank := entry.Rank
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      entry.ID.String(),
-		Source:  crmcontracts.AttentionItemSource("brief_item"),
+		Source:  briefapi.AttentionItemSource("brief_item"),
 		Rank:    &rank,
 		Subject: subjectOf("deal", entry.DealID),
-		Actions: []crmcontracts.AttentionItemActions{"act", "set_aside", "dismiss"},
+		Actions: []briefapi.AttentionItemActions{"act", "set_aside", "dismiss"},
 	}
 	// WHY the night picked it, in the field that exists for a producer's own
 	// sub-type. A run stored before the signal existed carries none, and the
@@ -454,23 +455,23 @@ func briefItem(entry BriefEntry) crmcontracts.AttentionItem {
 // And `open`: the contact the promise was made to is named on the card, and a
 // reader who cannot reach them has been told about a debt and denied the way to
 // pay it.
-func commitmentItem(promise Commitment, asOf time.Time) crmcontracts.AttentionItem {
+func commitmentItem(promise Commitment, asOf time.Time) briefapi.AttentionItem {
 	body := promise.Body
 	quote := promise.Quote
 	due := promise.DueAt
 	version := promise.Version
 	past := deadline.Passed(&due, asOf)
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      promise.ID.String(),
-		Source:  crmcontracts.AttentionItemSource("conversation_claim"),
+		Source:  briefapi.AttentionItemSource("conversation_claim"),
 		Title:   &body,
 		Detail:  &quote,
 		Subject: subjectOf("contact", promise.ContactID),
 		DueAt:   &due,
 		Overdue: &past,
 		Version: &version,
-		Actions: []crmcontracts.AttentionItemActions{
-			crmcontracts.AttentionItemActionsComplete,
+		Actions: []briefapi.AttentionItemActions{
+			briefapi.AttentionItemActionsComplete,
 			actionOpen,
 		},
 	}
@@ -478,7 +479,7 @@ func commitmentItem(promise Commitment, asOf time.Time) crmcontracts.AttentionIt
 		item.SourceRecord = subjectOf("activity", promise.ActivityID)
 	}
 	if promise.ReadOnly {
-		item.Actions = []crmcontracts.AttentionItemActions{actionOpen}
+		item.Actions = []briefapi.AttentionItemActions{actionOpen}
 	}
 	if promise.SourceLabel != "" {
 		label := promise.SourceLabel

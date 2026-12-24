@@ -15,7 +15,7 @@ import (
 	"sort"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -23,7 +23,7 @@ import (
 // resolved once by Assemble so every due-dated lane judges the same afternoon.
 func (s *Service) planned(
 	ctx context.Context, asOf, until time.Time, loc *time.Location, scope TaskScope,
-) ([]crmcontracts.AttentionItem, int, error) {
+) ([]briefapi.AttentionItem, int, error) {
 	defer timeStage(ctx, "planned")()
 	team := s.rosterSeats()
 	// Only the reader's own queue is reminded: a reminder is for its assignee,
@@ -54,8 +54,8 @@ func (s *Service) planned(
 
 // plannedItems draws tasks as the planned lane's items. The backlog tail
 // draws its tasks through it too, so a task reads alike above and below the cap.
-func plannedItems(tasks []Task, asOf, until time.Time, loc *time.Location) []crmcontracts.AttentionItem {
-	items := make([]crmcontracts.AttentionItem, 0, len(tasks))
+func plannedItems(tasks []Task, asOf, until time.Time, loc *time.Location) []briefapi.AttentionItem {
+	items := make([]briefapi.AttentionItem, 0, len(tasks))
 	for _, task := range tasks {
 		item := taskItem(task, asOf, until, loc)
 		if task.ReminderDue {
@@ -90,6 +90,6 @@ func remindersFirst(reminders, rest []Task) []Task {
 	return out
 }
 
-func reminded(item crmcontracts.AttentionItem) bool {
+func reminded(item briefapi.AttentionItem) bool {
 	return item.ReminderDue != nil && *item.ReminderDue
 }

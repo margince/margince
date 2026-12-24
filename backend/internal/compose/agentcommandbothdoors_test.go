@@ -43,7 +43,9 @@ import (
 
 	chi "github.com/go-chi/chi/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -522,34 +524,34 @@ func (bothDoorsTags) GetTag(_ context.Context, tagID ids.UUID) (agents.TagDetail
 // refusal has its own gate (TestNoConfirmFirstOperationStagesACallItsExecutorWouldRefuse).
 type bothDoorsImports struct{}
 
-func (bothDoorsImports) ProfileSource(context.Context, string, string) (crmcontracts.ImportSourceProfile, error) {
-	return crmcontracts.ImportSourceProfile{}, nil
+func (bothDoorsImports) ProfileSource(context.Context, string, string) (importapi.ImportSourceProfile, error) {
+	return importapi.ImportSourceProfile{}, nil
 }
 
 func (bothDoorsImports) DiscardSource(context.Context, string) error { return nil }
 
-func (bothDoorsImports) StageRun(context.Context, crmcontracts.CreateImportRunRequest) (crmcontracts.ImportRun, error) {
-	return crmcontracts.ImportRun{Status: "awaiting_approval"}, nil
+func (bothDoorsImports) StageRun(context.Context, importapi.CreateImportRunRequest) (importapi.ImportRun, error) {
+	return importapi.ImportRun{Status: "awaiting_approval"}, nil
 }
 
-func (bothDoorsImports) ReadRun(context.Context, ids.UUID) (crmcontracts.ImportRun, error) {
-	return crmcontracts.ImportRun{Status: "awaiting_approval"}, nil
+func (bothDoorsImports) ReadRun(context.Context, ids.UUID) (importapi.ImportRun, error) {
+	return importapi.ImportRun{Status: "awaiting_approval"}, nil
 }
 
-func (bothDoorsImports) ReadReport(context.Context, ids.UUID) (crmcontracts.ImportRun, *crmcontracts.ImportRunReport, error) {
-	return crmcontracts.ImportRun{Status: "awaiting_approval"}, &crmcontracts.ImportRunReport{}, nil
+func (bothDoorsImports) ReadReport(context.Context, ids.UUID) (importapi.ImportRun, *importapi.ImportRunReport, error) {
+	return importapi.ImportRun{Status: "awaiting_approval"}, &importapi.ImportRunReport{}, nil
 }
 
-func (bothDoorsImports) DescribeFormat(context.Context, string) (crmcontracts.ImportFormat, error) {
-	return crmcontracts.ImportFormat{}, nil
+func (bothDoorsImports) DescribeFormat(context.Context, string) (importapi.ImportFormat, error) {
+	return importapi.ImportFormat{}, nil
 }
 
-func (bothDoorsImports) ProfileFiles(context.Context, []agents.ImportFile) (crmcontracts.ImportSourceProfile, error) {
-	return crmcontracts.ImportSourceProfile{}, nil
+func (bothDoorsImports) ProfileFiles(context.Context, []agents.ImportFile) (importapi.ImportSourceProfile, error) {
+	return importapi.ImportSourceProfile{}, nil
 }
 
-func (bothDoorsImports) Commit(context.Context, ids.UUID) (crmcontracts.ImportRun, error) {
-	return crmcontracts.ImportRun{Status: "running"}, nil
+func (bothDoorsImports) Commit(context.Context, ids.UUID) (importapi.ImportRun, error) {
+	return importapi.ImportRun{Status: "running"}, nil
 }
 
 // channelAnchor is seamRecord's answer plus the one field a channel reply's
@@ -782,10 +784,10 @@ func invitationDoorBody(contact ids.UUID) string {
 }
 
 // InvitationRoster resolves nothing: the summary lists the plain addresses.
-func (bothDoorsComms) InvitationRoster(context.Context, crmcontracts.MeetingInvitationRequest) ([]connector.CalendarAttendee, error) {
+func (bothDoorsComms) InvitationRoster(context.Context, activitiesapi.MeetingInvitationRequest) ([]connector.CalendarAttendee, error) {
 	return nil, nil
 }
 
-func (bothDoorsComms) InviteMeeting(context.Context, crmcontracts.MeetingInvitationRequest) (crmcontracts.MeetingInvitation, error) {
-	return crmcontracts.MeetingInvitation{}, errBothDoorsExecuted
+func (bothDoorsComms) InviteMeeting(context.Context, activitiesapi.MeetingInvitationRequest) (commonapi.MeetingInvitation, error) {
+	return commonapi.MeetingInvitation{}, errBothDoorsExecuted
 }

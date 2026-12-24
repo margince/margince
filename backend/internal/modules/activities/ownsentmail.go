@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -36,7 +37,7 @@ func ClaimOwnSentMailTx(ctx context.Context, tx pgx.Tx, activityID ids.ActivityI
 	if _, err := storekit.LockRow(ctx, tx, "activity", activityID.UUID, storekit.LiveOnly); err != nil {
 		return false, err
 	}
-	inbound, outbound := string(crmcontracts.ActivityDirectionInbound), string(crmcontracts.ActivityDirectionOutbound)
+	inbound, outbound := string(commonapi.ActivityDirectionInbound), string(commonapi.ActivityDirectionOutbound)
 	var wasDirection string
 	err := tx.QueryRow(ctx, `
 		UPDATE activity a
@@ -68,12 +69,12 @@ func ClaimOwnSentMailTx(ctx context.Context, tx pgx.Tx, activityID ids.ActivityI
 		return false, fmt.Errorf("activities: auditing %s as the seat's own sent mail: %w", activityID, err)
 	}
 	attested := true
-	changed := crmcontracts.PublicEventActivityChangedFields{OutboundAttested: &attested}
+	changed := eventsapi.PublicEventActivityChangedFields{OutboundAttested: &attested}
 	if wasDirection == inbound {
-		became := crmcontracts.DirectionBecameOutbound
+		became := eventsapi.DirectionBecameOutbound
 		changed.Direction = &became
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventActivityUpdated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, eventsapi.PublicEventActivityUpdated{
 		ChangedFields: changed,
 	}); err != nil {
 		return false, fmt.Errorf("activities: emitting %s as the seat's own sent mail: %w", activityID, err)

@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -98,7 +98,7 @@ func TestAnAssignedPromiseKeepsItsHolderThroughTheSection(t *testing.T) {
 		t.Fatal("the task came back unassigned — the card then tells every reader they owe a " +
 			"colleague's promise, and the frontend has nothing to tell them apart with")
 	}
-	if page.Moment == nil || page.Moment.Rule != crmcontracts.ContactMomentRuleNothingNeeded {
+	if page.Moment == nil || page.Moment.Rule != commonapi.ContactMomentRuleNothingNeeded {
 		t.Errorf("the owner's card = %v, want the promise left to the colleague who holds it", page.Moment)
 	}
 }

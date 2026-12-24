@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -62,7 +62,7 @@ func (s *Store) reuseArrivalTaskTx(ctx, admit context.Context, tx pgx.Tx, key st
 	if err != nil {
 		return false, err
 	}
-	if current.Kind != crmcontracts.ActivityKindTask {
+	if current.Kind != commonapi.ActivityKindTask {
 		return false, apperrors.ErrConflict
 	}
 	if current.ArchivedAt != nil || (current.IsDone != nil && *current.IsDone) {

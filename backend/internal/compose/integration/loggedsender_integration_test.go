@@ -21,7 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/provensenders"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -77,7 +77,7 @@ func (s senderEnv) logInbound(t *testing.T, fields map[string]any, links ...ids.
 	if err != nil {
 		t.Fatal(err)
 	}
-	var req crmcontracts.CreateActivityRequest
+	var req activitiesapi.CreateActivityRequest
 	if err := json.Unmarshal(raw, &req); err != nil {
 		t.Fatalf("decoding the create request: %v", err)
 	}

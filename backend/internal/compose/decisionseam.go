@@ -14,7 +14,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/decisionview"
 	"github.com/margince/margince/backend/internal/compose/dueday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/initiatives"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -57,24 +58,24 @@ func newSalesDecisions(db *database.DB) salesDecisions {
 type decisionFilter struct {
 	deal      *ids.UUID
 	status    *string
-	selection crmcontracts.ReportingSelection
+	selection commonapi.ReportingSelection
 }
 
 // Record writes the decision as a task on the deal, or returns the open
 // task that already holds this decision on this deal. The second answer is
 // what a retried confirmation and a decision reached from another filter
 // both get.
-func (s salesDecisions) Record(ctx context.Context, in crmcontracts.SalesDecisionInput) (crmcontracts.SalesDecision, bool, error) {
+func (s salesDecisions) Record(ctx context.Context, in reportsapi.SalesDecisionInput) (reportsapi.SalesDecision, bool, error) {
 	decision := strings.TrimSpace(in.Decision)
 	if decision == "" {
-		return crmcontracts.SalesDecision{}, false, httperr.Validation("decision", "required", "say what was decided")
+		return reportsapi.SalesDecision{}, false, httperr.Validation("decision", "required", "say what was decided")
 	}
 	deal := ids.UUID(in.DealId)
 	loc, err := dueday.InstallationZone(ctx, s.db)
 	if err != nil {
-		return crmcontracts.SalesDecision{}, false, err
+		return reportsapi.SalesDecision{}, false, err
 	}
-	var out crmcontracts.SalesDecision
+	var out reportsapi.SalesDecision
 	var created bool
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		owner := ids.UserID{UUID: ids.UUID(in.OwnerId)}
@@ -127,41 +128,41 @@ func (s salesDecisions) Record(ctx context.Context, in crmcontracts.SalesDecisio
 // Outcome records what work was completed and closes the task in one write.
 // The deal is not touched: completed work is evidence of action, not of a
 // sale.
-func (s salesDecisions) Outcome(ctx context.Context, id ids.UUID, result string) (crmcontracts.SalesDecision, error) {
+func (s salesDecisions) Outcome(ctx context.Context, id ids.UUID, result string) (reportsapi.SalesDecision, error) {
 	result = strings.TrimSpace(result)
 	if result == "" {
-		return crmcontracts.SalesDecision{}, httperr.Validation("result", "required", "say what work was completed")
+		return reportsapi.SalesDecision{}, httperr.Validation("result", "required", "say what work was completed")
 	}
 	current, err := s.activities.GetActivity(ctx, ids.ActivityID{UUID: id}, storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.SalesDecision{}, err
+		return reportsapi.SalesDecision{}, err
 	}
 	if current.SourceSystem == nil || *current.SourceSystem != decisionSourceSystem {
-		return crmcontracts.SalesDecision{}, fmt.Errorf("the task is not a recorded decision: %w", httperr.Validation("id", "invalid", "this task is not a recorded decision"))
+		return reportsapi.SalesDecision{}, fmt.Errorf("the task is not a recorded decision: %w", httperr.Validation("id", "invalid", "this task is not a recorded decision"))
 	}
 	expected := ""
 	if current.Body != nil {
 		var recorded *string
 		expected, recorded = decisionview.SplitOutcome(*current.Body)
 		if recorded != nil {
-			return crmcontracts.SalesDecision{}, fmt.Errorf("the outcome is recorded: %w", apperrors.ErrConflict)
+			return reportsapi.SalesDecision{}, fmt.Errorf("the outcome is recorded: %w", apperrors.ErrConflict)
 		}
 	}
 	body := expected + decisionview.OutcomeMarker + result
 	done := true
 	loc, err := dueday.InstallationZone(ctx, s.db)
 	if err != nil {
-		return crmcontracts.SalesDecision{}, err
+		return reportsapi.SalesDecision{}, err
 	}
 	updated, err := s.activities.UpdateActivity(ctx, ids.ActivityID{UUID: id}, activities.UpdateActivityInput{Body: &body, IsDone: &done})
 	if err != nil {
-		return crmcontracts.SalesDecision{}, err
+		return reportsapi.SalesDecision{}, err
 	}
 	return decisionview.Of(updated, loc), nil
 }
 
 // List answers the decisions the filter keeps, newest first.
-func (s salesDecisions) List(ctx context.Context, filter decisionFilter) ([]crmcontracts.SalesDecision, error) {
+func (s salesDecisions) List(ctx context.Context, filter decisionFilter) ([]reportsapi.SalesDecision, error) {
 	kind, source, limit := "task", decisionSourceSystem, decisionListLimit
 	in := activities.ListActivitiesInput{Kind: &kind, SourceSystem: &source, Limit: &limit}
 	if filter.deal != nil {
@@ -174,7 +175,7 @@ func (s salesDecisions) List(ctx context.Context, filter decisionFilter) ([]crmc
 		}
 		// No deal in the review is no decision, answered without a query.
 		if len(reviewed) == 0 {
-			return []crmcontracts.SalesDecision{}, nil
+			return []reportsapi.SalesDecision{}, nil
 		}
 		in.LinkedToDeals = reviewed
 	}
@@ -186,7 +187,7 @@ func (s salesDecisions) List(ctx context.Context, filter decisionFilter) ([]crmc
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.SalesDecision, 0, len(tasks))
+	out := make([]reportsapi.SalesDecision, 0, len(tasks))
 	for _, task := range tasks {
 		decision := decisionview.Of(task, loc)
 		if filter.status != nil && string(decision.Status) != *filter.status {
@@ -199,7 +200,7 @@ func (s salesDecisions) List(ctx context.Context, filter decisionFilter) ([]crmc
 
 // reviewedDeals is the selection's deals, kept to the named ones when the
 // caller names any.
-func (s salesDecisions) reviewedDeals(ctx context.Context, selection crmcontracts.ReportingSelection, named []ids.UUID) ([]ids.UUID, error) {
+func (s salesDecisions) reviewedDeals(ctx context.Context, selection commonapi.ReportingSelection, named []ids.UUID) ([]ids.UUID, error) {
 	var deals []ids.UUID
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
@@ -221,7 +222,7 @@ func (s salesDecisions) reviewedDeals(ctx context.Context, selection crmcontract
 // openDecisionTx finds the open task that already records this decision on
 // this deal for this owner. A completed one, or the same decision handed to
 // someone else, never blocks a new occurrence.
-func (s salesDecisions) openDecisionTx(ctx context.Context, tx pgx.Tx, loc *time.Location, deal, owner ids.UUID, decision string) (*crmcontracts.SalesDecision, error) {
+func (s salesDecisions) openDecisionTx(ctx context.Context, tx pgx.Tx, loc *time.Location, deal, owner ids.UUID, decision string) (*reportsapi.SalesDecision, error) {
 	kind, source, limit := "task", decisionSourceSystem, decisionMatchLimit
 	tasks, _, err := s.activities.ListActivitiesIn(ctx, tx, activities.ListActivitiesInput{Kind: &kind, SourceSystem: &source, LinkedToDeals: []ids.UUID{deal}, Limit: &limit})
 	if err != nil {

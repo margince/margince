@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -28,7 +28,7 @@ func (s Server) SetThreadAudience(w http.ResponseWriter, r *http.Request, thread
 		httperr.ServiceUnavailable(w, r, "this installation captures no mail, so there are no threads to share")
 		return
 	}
-	var req crmcontracts.SetThreadAudienceJSONRequestBody
+	var req activitiesapi.SetThreadAudienceJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -51,7 +51,7 @@ func (s Server) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
 		httperr.ServiceUnavailable(w, r, "this installation captures no mail, so there are no threads to share")
 		return
 	}
-	var req crmcontracts.SetThreadAudiencesJSONRequestBody
+	var req activitiesapi.SetThreadAudiencesJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -73,14 +73,14 @@ func (s Server) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
 		// the keys to send again more than the error itself.
 		slog.WarnContext(r.Context(), "thread audience batch stopped part way", "error", err, "unfinished", len(batch.Unfinished))
 	}
-	decided := make([]crmcontracts.ThreadAudienceDecided, 0, len(batch.Decided))
+	decided := make([]activitiesapi.ThreadAudienceDecided, 0, len(batch.Decided))
 	for _, thread := range batch.Decided {
-		decided = append(decided, crmcontracts.ThreadAudienceDecided{
+		decided = append(decided, activitiesapi.ThreadAudienceDecided{
 			ThreadKey: thread.ThreadKey,
 			Outcome:   threadAudienceOutcomeContract(thread.Outcome),
 		})
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ThreadAudienceBatchOutcome{
+	httperr.WriteJSON(w, http.StatusOK, activitiesapi.ThreadAudienceBatchOutcome{
 		Decided:    decided,
 		Skipped:    batch.Skipped,
 		Unfinished: batch.Unfinished,
@@ -90,12 +90,12 @@ func (s Server) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
 // threadAudienceOutcomeContract spells every field once. A copy per handler
 // can drop a field: the setter fills it, the literal does not name it, and the
 // client then invalidates nothing.
-func threadAudienceOutcomeContract(outcome ThreadAudienceOutcome) crmcontracts.ThreadAudienceOutcome {
+func threadAudienceOutcomeContract(outcome ThreadAudienceOutcome) activitiesapi.ThreadAudienceOutcome {
 	activityIDs := make([]openapi_types.UUID, 0, len(outcome.ActivityIDs))
 	for _, id := range outcome.ActivityIDs {
 		activityIDs = append(activityIDs, openapi_types.UUID(id))
 	}
-	return crmcontracts.ThreadAudienceOutcome{
+	return activitiesapi.ThreadAudienceOutcome{
 		Messages:     outcome.Messages,
 		Shared:       outcome.Shared,
 		HeldByOthers: outcome.HeldByOthers,

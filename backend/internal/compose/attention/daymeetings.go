@@ -10,7 +10,7 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
@@ -46,7 +46,7 @@ func plannedAndUnprepared(read []Meeting) []Meeting {
 	days, timed := 0, 0
 	for _, meeting := range read {
 		seen := &timed
-		if meeting.Precision == crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+		if meeting.Precision == commonapi.OccurredPrecisionOccurredPrecisionDay {
 			seen = &days
 		}
 		*seen++

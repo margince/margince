@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/extraction"
 )
@@ -57,7 +57,7 @@ func TestGroundedExtractionFieldsExcludesOmitted(t *testing.T) {
 }
 
 func TestBuildExtractionAcceptPatchAcceptsAndCoercesGroundedFields(t *testing.T) {
-	accepted, patch, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+	accepted, patch, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 		FieldKeys: []string{"name", "amount_minor", "currency", "expected_close_date"},
 	}, acceptPatchFixture())
 	if err != nil {
@@ -67,7 +67,7 @@ func TestBuildExtractionAcceptPatchAcceptsAndCoercesGroundedFields(t *testing.T)
 		t.Fatalf("accepted %d fields, want 4", len(accepted))
 	}
 	for _, f := range accepted {
-		if f.Provenance != crmcontracts.AcceptedExtractionFieldProvenanceAiExtracted {
+		if f.Provenance != attachmentsapi.AcceptedExtractionFieldProvenanceAiExtracted {
 			t.Errorf("%s provenance = %s, want ai-extracted (nothing was edited)", f.Field, f.Provenance)
 		}
 		if f.SourceQuote == "" {
@@ -90,7 +90,7 @@ func TestBuildExtractionAcceptPatchAcceptsAndCoercesGroundedFields(t *testing.T)
 }
 
 func TestBuildExtractionAcceptPatchRequiresAtLeastOneFieldKey(t *testing.T) {
-	_, _, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{FieldKeys: []string{}}, acceptPatchFixture())
+	_, _, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{FieldKeys: []string{}}, acceptPatchFixture())
 	requireAcceptRefusal(t, err, "field_keys", "required")
 }
 
@@ -99,7 +99,7 @@ func TestBuildExtractionAcceptPatchRefusesUngroundedKeys(t *testing.T) {
 	// the same refusal: neither carries evidence to accept.
 	for name, key := range map[string]string{"never extracted": "probability", "omitted": "payment_terms"} {
 		t.Run(name, func(t *testing.T) {
-			_, _, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+			_, _, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 				FieldKeys: []string{"amount_minor", key},
 			}, acceptPatchFixture())
 			requireAcceptRefusal(t, err, "field_keys[1]", "not_grounded")
@@ -110,14 +110,14 @@ func TestBuildExtractionAcceptPatchRefusesUngroundedKeys(t *testing.T) {
 func TestBuildExtractionAcceptPatchRefusesGroundedFieldOutsideAllowlist(t *testing.T) {
 	// owner_id IS grounded by the fixture, but a row reference is not a
 	// document fact — the closed allowlist refuses it whole-request.
-	_, _, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+	_, _, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 		FieldKeys: []string{"owner_id"},
 	}, acceptPatchFixture())
 	requireAcceptRefusal(t, err, "field_keys[0]", "not_deal_writable")
 }
 
 func TestBuildExtractionAcceptPatchDedupesRepeatedKeys(t *testing.T) {
-	accepted, _, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+	accepted, _, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 		FieldKeys: []string{"amount_minor", "amount_minor", "currency"},
 	}, acceptPatchFixture())
 	if err != nil {
@@ -132,14 +132,14 @@ func TestBuildExtractionAcceptPatchDedupesRepeatedKeys(t *testing.T) {
 
 func TestBuildExtractionAcceptPatchEditFlipsProvenanceToHuman(t *testing.T) {
 	edits := map[string]any{"amount_minor": "200000"}
-	accepted, patch, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+	accepted, patch, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 		FieldKeys: []string{"amount_minor", "name", "currency"},
 		Edits:     &edits,
 	}, acceptPatchFixture())
 	if err != nil {
 		t.Fatalf("edited accept refused: %v", err)
 	}
-	if accepted[0].Provenance != crmcontracts.AcceptedExtractionFieldProvenanceHuman || !accepted[0].Edited {
+	if accepted[0].Provenance != attachmentsapi.AcceptedExtractionFieldProvenanceHuman || !accepted[0].Edited {
 		t.Errorf("edited field = %+v, want provenance human", accepted[0])
 	}
 	if accepted[0].Value != "200000" || patch.AmountMinor == nil || *patch.AmountMinor != 200000 {
@@ -151,14 +151,14 @@ func TestBuildExtractionAcceptPatchEditFlipsProvenanceToHuman(t *testing.T) {
 	if patch.Currency == nil || *patch.Currency != "EUR" {
 		t.Errorf("patch.Currency = %v, want the extracted EUR", patch.Currency)
 	}
-	if accepted[1].Provenance != crmcontracts.AcceptedExtractionFieldProvenanceAiExtracted {
+	if accepted[1].Provenance != attachmentsapi.AcceptedExtractionFieldProvenanceAiExtracted {
 		t.Errorf("unedited field provenance = %s, want ai-extracted", accepted[1].Provenance)
 	}
 }
 
 func TestBuildExtractionAcceptPatchCoercesNumericEdit(t *testing.T) {
 	edits := map[string]any{"amount_minor": float64(200000)}
-	accepted, patch, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+	accepted, patch, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 		FieldKeys: []string{"amount_minor", "currency"},
 		Edits:     &edits,
 	}, acceptPatchFixture())
@@ -172,7 +172,7 @@ func TestBuildExtractionAcceptPatchCoercesNumericEdit(t *testing.T) {
 
 func TestBuildExtractionAcceptPatchRefusesNonScalarEdit(t *testing.T) {
 	edits := map[string]any{"amount_minor": true}
-	_, _, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+	_, _, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 		FieldKeys: []string{"amount_minor"},
 		Edits:     &edits,
 	}, acceptPatchFixture())
@@ -182,7 +182,7 @@ func TestBuildExtractionAcceptPatchRefusesNonScalarEdit(t *testing.T) {
 func TestBuildExtractionAcceptPatchRefusesMalformedCoercions(t *testing.T) {
 	t.Run("amount_minor must parse as int64", func(t *testing.T) {
 		edits := map[string]any{"amount_minor": "12,500.00"}
-		_, _, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+		_, _, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 			FieldKeys: []string{"amount_minor"},
 			Edits:     &edits,
 		}, acceptPatchFixture())
@@ -190,7 +190,7 @@ func TestBuildExtractionAcceptPatchRefusesMalformedCoercions(t *testing.T) {
 	})
 	t.Run("expected_close_date in year zero is refused", func(t *testing.T) {
 		edits := map[string]any{"expected_close_date": "0000-01-01"}
-		_, _, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+		_, _, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 			FieldKeys: []string{"expected_close_date"},
 			Edits:     &edits,
 		}, acceptPatchFixture())
@@ -198,7 +198,7 @@ func TestBuildExtractionAcceptPatchRefusesMalformedCoercions(t *testing.T) {
 	})
 	t.Run("expected_close_date must be a calendar date", func(t *testing.T) {
 		edits := map[string]any{"expected_close_date": "end of Q3"}
-		_, _, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+		_, _, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 			FieldKeys: []string{"expected_close_date"},
 			Edits:     &edits,
 		}, acceptPatchFixture())
@@ -206,7 +206,7 @@ func TestBuildExtractionAcceptPatchRefusesMalformedCoercions(t *testing.T) {
 	})
 	t.Run("currency must be ISO 4217", func(t *testing.T) {
 		edits := map[string]any{"currency": "EURO"}
-		_, _, err := buildExtractionAcceptPatch(crmcontracts.AcceptExtractionRequest{
+		_, _, err := buildExtractionAcceptPatch(attachmentsapi.AcceptExtractionRequest{
 			FieldKeys: []string{"currency"},
 			Edits:     &edits,
 		}, acceptPatchFixture())

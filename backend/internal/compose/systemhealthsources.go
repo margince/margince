@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/footerhealth"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
@@ -23,7 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/noticekeys"
 )
 
-func (s Server) jobsSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) jobsSummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source := healthSource("jobs", healthReadObject)
 	// The compact read omits the historical failure sample.
 	rows, err := jobs.ReadKindHealth(ctx, s.jobHealthHandlers.pool, dispatcherKinds())
@@ -44,19 +44,19 @@ func (s Server) jobsSummary(ctx context.Context) (crmcontracts.HealthSource, []c
 
 // zoneFinding tells an admin the stored installation zone will not load, so
 // background runs count their days in UTC until a zone is chosen again.
-func zoneFinding(source crmcontracts.HealthSource) crmcontracts.HealthFinding {
+func zoneFinding(source identityapi.HealthSource) identityapi.HealthFinding {
 	f := healthFinding(source, "zone_unresolved", healthWaitingHuman, 1, "items")
 	f.Count, f.Unit = nil, nil
-	f.Scope = crmcontracts.HealthFindingScopeInstallation
-	f.Responsible = crmcontracts.HealthFindingResponsibleAdministrator
-	f.Impact = crmcontracts.HealthFindingImpactMeasured
+	f.Scope = identityapi.HealthFindingScopeInstallation
+	f.Responsible = identityapi.HealthFindingResponsibleAdministrator
+	f.Impact = identityapi.HealthFindingImpactMeasured
 	f.Urgency = 1
 	f.Recovery = "zone"
-	f.Action.Destination = crmcontracts.HealthActionDestinationRegional
+	f.Action.Destination = identityapi.HealthActionDestinationRegional
 	return f
 }
 
-func summarizeJobKinds(source crmcontracts.HealthSource, table jobs.Composed, rows []jobs.KindHealth) (crmcontracts.HealthSource, []crmcontracts.HealthFinding) {
+func summarizeJobKinds(source identityapi.HealthSource, table jobs.Composed, rows []jobs.KindHealth) (identityapi.HealthSource, []identityapi.HealthFinding) {
 	groups := map[jobHealthGroupKey]*jobHealthSummaryGroup{}
 	for _, row := range rows {
 		assessments := []jobs.HealthAssessment{table.AssessHealth(row)}
@@ -99,7 +99,7 @@ func summarizeJobKinds(source crmcontracts.HealthSource, table jobs.Composed, ro
 
 type jobHealthGroupKey struct {
 	code  string
-	scope crmcontracts.HealthSourceScope
+	scope identityapi.HealthSourceScope
 }
 
 type jobHealthSummaryGroup struct {
@@ -118,12 +118,12 @@ func (group *jobHealthSummaryGroup) add(row jobs.KindHealth, assessment jobs.Hea
 	}
 }
 
-func groupedJobHealth(source crmcontracts.HealthSource, groups map[jobHealthGroupKey]*jobHealthSummaryGroup) (crmcontracts.HealthSource, []crmcontracts.HealthFinding) {
-	findings := []crmcontracts.HealthFinding{}
+func groupedJobHealth(source identityapi.HealthSource, groups map[jobHealthGroupKey]*jobHealthSummaryGroup) (identityapi.HealthSource, []identityapi.HealthFinding) {
+	findings := []identityapi.HealthFinding{}
 	for key, group := range groups {
-		f := healthFinding(source, key.code, crmcontracts.HealthSourceCondition(group.assessment.Condition), group.count, "runs")
+		f := healthFinding(source, key.code, identityapi.HealthSourceCondition(group.assessment.Condition), group.count, "runs")
 		f.Id += ":" + string(key.scope)
-		f.Scope = crmcontracts.HealthFindingScope(key.scope)
+		f.Scope = identityapi.HealthFindingScope(key.scope)
 		f.Urgency = group.assessment.Urgency
 		f.NextAttemptAt = group.retry
 		names := slices.Sorted(maps.Keys(group.kinds))
@@ -137,7 +137,7 @@ func groupedJobHealth(source crmcontracts.HealthSource, groups map[jobHealthGrou
 	if len(findings) > 0 {
 		source.Availability = healthAvailable
 		for _, finding := range findings {
-			if finding.Condition == crmcontracts.HealthFindingConditionUnknown {
+			if finding.Condition == identityapi.HealthFindingConditionUnknown {
 				source.Availability = healthUnobserved
 				break
 			}
@@ -146,7 +146,7 @@ func groupedJobHealth(source crmcontracts.HealthSource, groups map[jobHealthGrou
 	return source, findings
 }
 
-func (s Server) captureSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) captureSummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source := healthSource("capture", healthReadObject)
 	now := utcNow()
 	in, err := healthTx(ctx, s.captureHealthHandlers.pool, func(ctx context.Context, tx pgx.Tx) (captureHealthInputs, error) {
@@ -157,13 +157,13 @@ func (s Server) captureSummary(ctx context.Context) (crmcontracts.HealthSource, 
 	}
 	categories, classifier, sweeps := in.categories, in.classifier, in.sweeps
 	source.ObservedAt, source.Condition, source.Code = &now, healthClear, "capture_checked"
-	findings := []crmcontracts.HealthFinding{}
-	add := func(code string, condition crmcontracts.HealthSourceCondition, n int, unit, responsible string) {
+	findings := []identityapi.HealthFinding{}
+	add := func(code string, condition identityapi.HealthSourceCondition, n int, unit, responsible string) {
 		if n == 0 {
 			return
 		}
 		f := healthFinding(source, code, condition, n, unit)
-		f.Responsible = crmcontracts.HealthFindingResponsible(responsible)
+		f.Responsible = identityapi.HealthFindingResponsible(responsible)
 		if condition == healthProcessing {
 			f.Urgency = 3
 		}
@@ -174,7 +174,7 @@ func (s Server) captureSummary(ctx context.Context) (crmcontracts.HealthSource, 
 			f.Urgency = 1
 		}
 		findings = append(findings, f)
-		source.Condition, source.Code = crmcontracts.HealthSourceCondition(condition), code
+		source.Condition, source.Code = identityapi.HealthSourceCondition(condition), code
 	}
 	add("capture_processing", healthProcessing, classifier.Pending, "records", "operator")
 	add("capture_uncertain", healthWaitingHuman, categories.SenderReviews, "records", "mailbox_owner")
@@ -188,7 +188,7 @@ func (s Server) captureSummary(ctx context.Context) (crmcontracts.HealthSource, 
 			source.Availability = healthUnobserved
 			continue
 		}
-		if sweep.LastRun.Outcome == crmcontracts.CaptureSweepRunOutcomeFailed || sweep.LastRun.Outcome == crmcontracts.CaptureSweepRunOutcomeSkipped {
+		if sweep.LastRun.Outcome == identityapi.CaptureSweepRunOutcomeFailed || sweep.LastRun.Outcome == identityapi.CaptureSweepRunOutcomeSkipped {
 			repairUnverified = true
 		}
 	}
@@ -216,9 +216,9 @@ func (s Server) captureSummary(ctx context.Context) (crmcontracts.HealthSource, 
 type captureHealthInputs struct {
 	categories          capture.OperationalCategories
 	concerns, messaging map[string]int
-	classifier          crmcontracts.CaptureClassifierHealth
-	held                crmcontracts.CaptureHeldMeetings
-	sweeps              []crmcontracts.CaptureSweepHealth
+	classifier          identityapi.CaptureClassifierHealth
+	held                identityapi.CaptureHeldMeetings
+	sweeps              []identityapi.CaptureSweepHealth
 }
 
 func readCaptureHealthInputs(ctx context.Context, tx pgx.Tx, now time.Time) (captureHealthInputs, error) {
@@ -243,10 +243,10 @@ func readCaptureHealthInputs(ctx context.Context, tx pgx.Tx, now time.Time) (cap
 	return in, err
 }
 
-func (s Server) intakeSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) intakeSummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source := healthSource("intake", healthReadObject)
 	now := utcNow()
-	report, err := healthTx(ctx, s.extensionIngestHealthHandlers.pool, func(ctx context.Context, tx pgx.Tx) (crmcontracts.ExtensionIngestHealth, error) {
+	report, err := healthTx(ctx, s.extensionIngestHealthHandlers.pool, func(ctx context.Context, tx pgx.Tx) (identityapi.ExtensionIngestHealth, error) {
 		return readExtensionIngestHealth(ctx, tx, now)
 	})
 	if err != nil {
@@ -261,17 +261,17 @@ func (s Server) intakeSummary(ctx context.Context) (crmcontracts.HealthSource, [
 		n += u.Refused
 	}
 	source.Count = &n
-	unit := crmcontracts.HealthSourceUnit("records")
+	unit := identityapi.HealthSourceUnit("records")
 	source.Unit = &unit
 	if n == 0 {
 		return source, nil, nil
 	}
 	source.Condition, source.Code = healthUnverified, "intake_refused"
 	f := healthFinding(source, source.Code, healthUnverified, n, "records")
-	return source, []crmcontracts.HealthFinding{f}, nil
+	return source, []identityapi.HealthFinding{f}, nil
 }
 
-func (s Server) recoverySummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) recoverySummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source := healthSource("recovery", healthReadObject)
 	now := utcNow()
 	source.ObservedAt = &now
@@ -305,13 +305,13 @@ func (s Server) recoverySummary(ctx context.Context) (crmcontracts.HealthSource,
 	f := healthFinding(source, source.Code, healthUnverified, 1, "runs")
 	f.Count = nil
 	f.Unit = nil
-	return source, []crmcontracts.HealthFinding{f}, nil
+	return source, []identityapi.HealthFinding{f}, nil
 }
 
-func (s Server) automaticSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) automaticSummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source := healthSource("automatic", healthReadObject)
 	now := utcNow()
-	var counts crmcontracts.AutomaticWorkCounts
+	var counts identityapi.AutomaticWorkCounts
 	var n int
 	var from time.Time
 	_, err := healthTx(ctx, s.automaticWorkHandlers.pool, func(ctx context.Context, tx pgx.Tx) (bool, error) {
@@ -331,14 +331,14 @@ func (s Server) automaticSummary(ctx context.Context) (crmcontracts.HealthSource
 	}
 	source.Condition, source.Code = healthWaitingHuman, "automatic_routing"
 	f := healthFinding(source, source.Code, healthWaitingHuman, n, "items")
-	f.Responsible = crmcontracts.HealthFindingResponsibleAdministrator
+	f.Responsible = identityapi.HealthFindingResponsibleAdministrator
 	f.Urgency = 1
-	return source, []crmcontracts.HealthFinding{f}, nil
+	return source, []identityapi.HealthFinding{f}, nil
 }
 
 // receiptsSummary reports the opt-out receipts a refusal owed that did not go
 // out in time, over the window the alarm sweep still retries.
-func (s Server) receiptsSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) receiptsSummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source := healthSource("receipts", healthReadObject)
 	now := utcNow()
 	from := now.Add(-owedReceiptWindow)
@@ -357,23 +357,23 @@ func (s Server) receiptsSummary(ctx context.Context) (crmcontracts.HealthSource,
 	source.WindowStart, source.WindowEnd = &from, &now
 	source.Condition, source.Code = healthClear, "receipts_sent"
 	source.Count = &n
-	unit := crmcontracts.HealthSourceUnit("items")
+	unit := identityapi.HealthSourceUnit("items")
 	source.Unit = &unit
 	if n == 0 {
 		return source, nil, nil
 	}
 	source.Condition, source.Code = healthWaitingHuman, "receipts_missed"
 	f := healthFinding(source, source.Code, healthWaitingHuman, n, "items")
-	f.Responsible = crmcontracts.HealthFindingResponsibleAdministrator
-	f.Impact = crmcontracts.HealthFindingImpactMeasured
+	f.Responsible = identityapi.HealthFindingResponsibleAdministrator
+	f.Impact = identityapi.HealthFindingImpactMeasured
 	f.Urgency = 1
-	return source, []crmcontracts.HealthFinding{f}, nil
+	return source, []identityapi.HealthFinding{f}, nil
 }
 
 // footerSummary reads footerhealth's source through the send path's disclosure store.
-func (s Server) footerSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) footerSummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source, pool := healthSource(footerhealth.SourceID, footerhealth.Object), s.jobHealthHandlers.pool
-	return footerhealth.Summary(ctx, pool, newDisclosureAdapter(InstallationDB(pool)).store, source, utcNow(), func(held int) crmcontracts.HealthFinding {
+	return footerhealth.Summary(ctx, pool, newDisclosureAdapter(InstallationDB(pool)).store, source, utcNow(), func(held int) identityapi.HealthFinding {
 		return healthFinding(source, footerhealth.IncompleteCode, healthWaitingHuman, held, "messages")
 	})
 }

@@ -90,6 +90,9 @@ type RunResult struct {
 	// Leak says the site's check found this run's whole answer breaking a
 	// privacy check, as aitasks.Outcome.Leak reports it.
 	Leak bool `json:"leak,omitempty"`
+	// Correction is how the run ended where its site can ask for a correction,
+	// one of the aitasks.Correction words.
+	Correction string `json:"correction,omitempty"`
 	// AnswerConfidence is the range of confidences a KEPT run's reply put on its
 	// readings, absent for a run that did not pass or whose site reports none.
 	AnswerConfidence *ConfidenceRange `json:"answer_confidence,omitempty"`

@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func remindedTaskRow() crmcontracts.AttentionItem {
+func remindedTaskRow() briefapi.AttentionItem {
 	holder := ids.NewV7()
 	item := taskRow(&holder)
 	item.ReminderDue = new(true)
@@ -28,10 +28,10 @@ func TestADueReminderSortsAboveAWaitingCustomerAndSaysWhy(t *testing.T) {
 	if rows[0].item.Id != reminded.item.Id {
 		t.Fatalf("the reminded task sorts below a waiting customer: %s first", rows[0].item.Id)
 	}
-	if got := rows[0].item.Because[0].Kind; got != crmcontracts.WorklistReasonKindReminderDue {
+	if got := rows[0].item.Because[0].Kind; got != briefapi.WorklistReasonKindReminderDue {
 		t.Errorf("the reminded task leads with the reason %q, want reminder_due", got)
 	}
-	if got := compare(rows[0], rows[1]).Comparator; got != crmcontracts.WorklistComparisonComparatorReminder {
+	if got := compare(rows[0], rows[1]).Comparator; got != briefapi.WorklistComparisonComparatorReminder {
 		t.Errorf("the row above the waiting customer names %q, want reminder", got)
 	}
 	if bandOfRow(rows[0]) != bandNow {

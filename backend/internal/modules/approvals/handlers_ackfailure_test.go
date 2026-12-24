@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestAFailureAcknowledgementWithoutFailedAtIsRefusedAsInvalid(t *testing.T) {
@@ -19,7 +19,7 @@ func TestAFailureAcknowledgementWithoutFailedAtIsRefusedAsInvalid(t *testing.T) 
 			req := httptest.NewRequest(http.MethodPost, "/v1/approvals/x/failure-acknowledgement", strings.NewReader(body))
 			req.Header.Set("Content-Type", "application/json")
 
-			Handlers{}.AcknowledgeApprovalFailure(rec, req, crmcontracts.Id{})
+			Handlers{}.AcknowledgeApprovalFailure(rec, req, commonapi.Id{})
 
 			if rec.Code != http.StatusUnprocessableEntity {
 				t.Fatalf("status = %d, want 422; body %s", rec.Code, rec.Body)

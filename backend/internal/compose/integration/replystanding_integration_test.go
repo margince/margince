@@ -16,7 +16,9 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -97,10 +99,10 @@ func (s *standingEnv) dealOwnedBy(t *testing.T, owner ids.UUID, filed ...ids.UUI
 }
 
 // assign puts a user or a team on the deal through the assignment store.
-func (s *standingEnv) assign(t *testing.T, deal ids.UUID, kind crmcontracts.AssignmentSubjectKind, subject ids.UUID) {
+func (s *standingEnv) assign(t *testing.T, deal ids.UUID, kind assignmentsapi.AssignmentSubjectKind, subject ids.UUID) {
 	t.Helper()
-	key := map[crmcontracts.AssignmentSubjectKind]string{
-		crmcontracts.AssignmentSubjectKindUser: "sales_engineer", crmcontracts.AssignmentSubjectKindTeam: "technical_contact",
+	key := map[assignmentsapi.AssignmentSubjectKind]string{
+		assignmentsapi.AssignmentSubjectKindUser: "sales_engineer", assignmentsapi.AssignmentSubjectKindTeam: "technical_contact",
 	}[kind]
 	role := s.WsScalar(t, `SELECT id::text FROM record_role WHERE key = $1`, key)
 	roleID, err := ids.Parse(role)
@@ -108,7 +110,7 @@ func (s *standingEnv) assign(t *testing.T, deal ids.UUID, kind crmcontracts.Assi
 		t.Fatal(err)
 	}
 	if _, err := assignments.NewStore(s.DB()).CreateAssignment(s.Admin(), assignments.CreateAssignmentInput{
-		RecordType: crmcontracts.AssignmentRecordTypeDeal, RecordID: deal,
+		RecordType: assignmentsapi.AssignmentRecordTypeDeal, RecordID: deal,
 		SubjectKind: kind, SubjectID: subject, RoleID: roleID,
 	}); err != nil {
 		t.Fatalf("assigning %s to the deal: %v", subject, err)
@@ -124,23 +126,23 @@ func (s *standingEnv) replier(dealRead bool) context.Context {
 	return s.As(s.Rep1, []ids.UUID{s.Team1}, principal.Permissions{RoleKeys: []string{roleRep}, Objects: objects, RowScope: principal.RowScopeAll})
 }
 
-func (s *standingEnv) standing(ctx context.Context, t *testing.T, anchor ids.UUID) crmcontracts.ReplyRecipient {
+func (s *standingEnv) standing(ctx context.Context, t *testing.T, anchor ids.UUID) activitiesapi.ReplyRecipient {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	activities.NewHandlers(s.DB()).GetReplyRecipient(rec,
 		httptest.NewRequest(http.MethodGet, "/v1/activities/x/reply-recipient", nil).WithContext(ctx),
-		crmcontracts.Id(anchor))
+		commonapi.Id(anchor))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("reply-recipient answered %d, want 200: %s", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.ReplyRecipient
+	var out activitiesapi.ReplyRecipient
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decoding the recipient: %v", err)
 	}
 	return out
 }
 
-func wantStanding(t *testing.T, got crmcontracts.ReplyRecipient, on bool, owner *ids.UUID) {
+func wantStanding(t *testing.T, got activitiesapi.ReplyRecipient, on bool, owner *ids.UUID) {
 	t.Helper()
 	if got.ViewerOnConversation != on {
 		t.Errorf("viewer_on_conversation = %v, want %v", got.ViewerOnConversation, on)
@@ -215,19 +217,19 @@ func TestADealTeamMemberIsOnTheConversation(t *testing.T) {
 	t.Run("assigned to the deal", func(t *testing.T) {
 		anchor := s.clientToColleague(t, "thread-seat")
 		deal := s.dealOwnedBy(t, s.Rep3, anchor)
-		s.assign(t, deal, crmcontracts.AssignmentSubjectKindUser, s.Rep1)
+		s.assign(t, deal, assignmentsapi.AssignmentSubjectKindUser, s.Rep1)
 		wantStanding(t, s.standing(ctx, t, anchor), true, &s.Rep3)
 	})
 	t.Run("a member of a team assigned to the deal", func(t *testing.T) {
 		anchor := s.clientToColleague(t, "thread-team")
 		deal := s.dealOwnedBy(t, s.Rep3, anchor)
-		s.assign(t, deal, crmcontracts.AssignmentSubjectKindTeam, s.Team1)
+		s.assign(t, deal, assignmentsapi.AssignmentSubjectKindTeam, s.Team1)
 		wantStanding(t, s.standing(ctx, t, anchor), true, &s.Rep3)
 	})
 	t.Run("on the team of the first of two deals", func(t *testing.T) {
 		anchor := s.clientToColleague(t, "thread-two-deals")
 		deal := s.dealOwnedBy(t, s.Rep3, anchor)
-		s.assign(t, deal, crmcontracts.AssignmentSubjectKindUser, s.Rep1)
+		s.assign(t, deal, assignmentsapi.AssignmentSubjectKindUser, s.Rep1)
 		s.SeedWonDealLinkedTo(t, anchor)
 		wantStanding(t, s.standing(ctx, t, anchor), true, &s.Rep3)
 	})
@@ -243,7 +245,7 @@ func TestAReplierOnNeitherIsToldWhoOwnsTheDeal(t *testing.T) {
 	s := setupStanding(t)
 	anchor := s.clientToColleague(t, "thread-1")
 	deal := s.dealOwnedBy(t, s.Rep3, anchor)
-	s.assign(t, deal, crmcontracts.AssignmentSubjectKindTeam, s.Team2)
+	s.assign(t, deal, assignmentsapi.AssignmentSubjectKindTeam, s.Team2)
 	wantStanding(t, s.standing(s.replier(true), t, anchor), false, &s.Rep3)
 }
 
@@ -267,7 +269,7 @@ func TestADealTheReplierCannotReadNamesNoOwnerAndNoTeam(t *testing.T) {
 	s := setupStanding(t)
 	anchor := s.clientToColleague(t, "thread-1")
 	deal := s.dealOwnedBy(t, s.Rep3, anchor)
-	s.assign(t, deal, crmcontracts.AssignmentSubjectKindUser, s.Rep1)
+	s.assign(t, deal, assignmentsapi.AssignmentSubjectKindUser, s.Rep1)
 	wantStanding(t, s.standing(s.replier(false), t, anchor), false, nil)
 }
 
@@ -306,11 +308,11 @@ func (s *standingEnv) offered(t *testing.T, row ids.UUID) string {
 	rec := httptest.NewRecorder()
 	activities.NewHandlers(s.DB()).GetReplyRecipient(rec,
 		httptest.NewRequest(http.MethodGet, "/v1/activities/x/reply-recipient", nil).WithContext(ctx),
-		crmcontracts.Id(row))
+		commonapi.Id(row))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("reply-recipient answered %d, want 200: %s", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.ReplyRecipient
+	var out activitiesapi.ReplyRecipient
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decoding the recipient: %v", err)
 	}

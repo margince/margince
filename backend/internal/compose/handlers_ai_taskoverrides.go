@@ -11,7 +11,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -43,7 +43,7 @@ func (h aiRoutingHandlers) ReplaceAiTaskOverrides(w http.ResponseWriter, r *http
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.AiTaskOverrides
+	var req aiapi.AiTaskOverrides
 	if !httperr.DecodeJudged(w, r, &req, taskOverrideBoundIsOwned) {
 		return
 	}
@@ -74,7 +74,7 @@ func (h aiRoutingHandlers) PreviewAiTaskOverrides(w http.ResponseWriter, r *http
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.AiTaskOverrides
+	var req aiapi.AiTaskOverrides
 	if !httperr.DecodeJudged(w, r, &req, taskOverrideBoundIsOwned) {
 		return
 	}
@@ -98,16 +98,16 @@ func writeTaskOverrides(w http.ResponseWriter, stored ai.TaskOverrides) {
 	httperr.WriteJSON(w, http.StatusOK, taskOverridesToWire(stored))
 }
 
-func taskOverridesToWire(v ai.TaskOverrides) crmcontracts.AiTaskOverrides {
-	out := crmcontracts.AiTaskOverrides{}
+func taskOverridesToWire(v ai.TaskOverrides) aiapi.AiTaskOverrides {
+	out := aiapi.AiTaskOverrides{}
 	for task, o := range v {
 		out[string(task)] = o.Wire()
 	}
 	return out
 }
 
-func taskOverridesPreviewToWire(p ai.TaskOverridesPreview) crmcontracts.AiTaskOverridesPreview {
-	out := crmcontracts.AiTaskOverridesPreview{Effective: map[string]crmcontracts.AiTaskSettings{}, Stale: []string{}}
+func taskOverridesPreviewToWire(p ai.TaskOverridesPreview) aiapi.AiTaskOverridesPreview {
+	out := aiapi.AiTaskOverridesPreview{Effective: map[string]aiapi.AiTaskSettings{}, Stale: []string{}}
 	for task, settings := range p.Effective {
 		out.Effective[string(task)] = taskSettingsToWire(settings)
 	}
@@ -118,8 +118,8 @@ func taskOverridesPreviewToWire(p ai.TaskOverridesPreview) crmcontracts.AiTaskOv
 	return out
 }
 
-func taskSettingsToWire(s ai.EffectiveTask) crmcontracts.AiTaskSettings {
-	return crmcontracts.AiTaskSettings{
+func taskSettingsToWire(s ai.EffectiveTask) aiapi.AiTaskSettings {
+	return aiapi.AiTaskSettings{
 		Thinking:          optionalString(s.Thinking),
 		DecisionTimeoutMs: int(s.DecisionTimeout.Milliseconds()),
 		AttemptTimeoutMs:  int(s.AttemptTimeout.Milliseconds()),

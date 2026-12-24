@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
@@ -32,13 +32,13 @@ type WinChanceSQL func(ctx context.Context, tx pgx.Tx, at time.Time, deal string
 // stampWinChances replaces each open deal's win probability with its one win
 // chance and attaches how it was made. A store with no reader keeps the stored
 // probability, which is what module tests read.
-func (s *Store) stampWinChances(ctx context.Context, tx pgx.Tx, page []crmcontracts.Deal) error {
+func (s *Store) stampWinChances(ctx context.Context, tx pgx.Tx, page []commonapi.Deal) error {
 	if s.winChances == nil {
 		return nil
 	}
 	var open []ids.UUID
 	for _, d := range page {
-		if d.Status == crmcontracts.DealStatusOpen {
+		if d.Status == commonapi.DealStatusOpen {
 			open = append(open, ids.UUID(d.Id))
 		}
 	}
@@ -62,37 +62,37 @@ func (s *Store) stampWinChances(ctx context.Context, tx pgx.Tx, page []crmcontra
 }
 
 // getDealWithChance is a deal read that also carries the one win chance.
-func (s *Store) getDealWithChance(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Deal, error) {
+func (s *Store) getDealWithChance(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (commonapi.Deal, error) {
 	deal, err := getDealInTx(ctx, tx, id, archived, active)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	return s.stampOne(ctx, tx, deal)
 }
 
 // readDealStamped is readDealForCaller for a deal about to leave the store in a
 // write reply. It carries the one win chance, as a read does.
-func (s *Store) readDealStamped(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Deal, error) {
+func (s *Store) readDealStamped(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (commonapi.Deal, error) {
 	deal, err := readDealForCaller(ctx, tx, id, archived, active)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	return s.stampOne(ctx, tx, deal)
 }
 
 // finishDealStamped is finishDealForCaller with the one win chance.
-func (s *Store) finishDealStamped(ctx context.Context, tx pgx.Tx, d crmcontracts.Deal) (crmcontracts.Deal, error) {
+func (s *Store) finishDealStamped(ctx context.Context, tx pgx.Tx, d commonapi.Deal) (commonapi.Deal, error) {
 	deal, err := finishDealForCaller(ctx, tx, d)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	return s.stampOne(ctx, tx, deal)
 }
 
-func (s *Store) stampOne(ctx context.Context, tx pgx.Tx, d crmcontracts.Deal) (crmcontracts.Deal, error) {
-	one := []crmcontracts.Deal{d}
+func (s *Store) stampOne(ctx context.Context, tx pgx.Tx, d commonapi.Deal) (commonapi.Deal, error) {
+	one := []commonapi.Deal{d}
 	if err := s.stampWinChances(ctx, tx, one); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	return one[0], nil
 }
@@ -116,8 +116,8 @@ func (s *Store) bindMembershipChance(ctx context.Context, tx pgx.Tx, in *ListDea
 }
 
 // WireWinChance carries the chance across to the contract, field for field.
-func WireWinChance(c winprobability.Chance) *crmcontracts.DealWinChance {
-	out := crmcontracts.DealWinChance{
+func WireWinChance(c winprobability.Chance) *commonapi.DealWinChance {
+	out := commonapi.DealWinChance{
 		Typed: c.Typed, InUse: c.InUse, EvidenceN: c.EvidenceN,
 		SelfCorrecting: c.SelfCorrecting, Explanation: c.Line(),
 	}
@@ -126,7 +126,7 @@ func WireWinChance(c winprobability.Chance) *crmcontracts.DealWinChance {
 		out.WonShare = &share
 	}
 	if c.Effect != nil {
-		signal := crmcontracts.DealWinChanceEffectSignal(c.EffectSignal)
+		signal := commonapi.DealWinChanceEffectSignal(c.EffectSignal)
 		learned, sample := c.EffectLearned, c.EffectSample
 		out.EffectSignal, out.EffectDays, out.EffectLearned, out.EffectSample = &signal, c.EffectDays, &learned, &sample
 	}

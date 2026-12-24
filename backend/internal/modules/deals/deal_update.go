@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -75,11 +75,11 @@ type UpdateDealInput struct {
 // UpdateDeal applies a partial update inside the store's own transaction —
 // the ordinary CRUD entry point (Handlers→Store). Use UpdateDealTx when the
 // write must share a caller-opened transaction.
-func (s *Store) UpdateDeal(ctx context.Context, id ids.DealID, in UpdateDealInput) (crmcontracts.Deal, error) {
+func (s *Store) UpdateDeal(ctx context.Context, id ids.DealID, in UpdateDealInput) (commonapi.Deal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
-	var out crmcontracts.Deal
+	var out commonapi.Deal
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx)
 		if err != nil {
@@ -106,9 +106,9 @@ func (s *Store) UpdateDeal(ctx context.Context, id ids.DealID, in UpdateDealInpu
 // what makes that unrepresentable rather than merely discouraged.
 func (s *Store) UpdateDealTx(ctx context.Context, tx pgx.Tx, id ids.DealID,
 	in UpdateDealInput, active CustomColumns,
-) (crmcontracts.Deal, error) {
+) (commonapi.Deal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	return s.updateDealInTx(ctx, tx, id, in, active.cols)
 }
@@ -130,10 +130,10 @@ func lockThenEnsureWritable(ctx context.Context, tx pgx.Tx, id ids.DealID) error
 // reads the deal as this caller may read it.
 func (s *Store) updateDealInTx(ctx context.Context, tx pgx.Tx,
 	id ids.DealID, in UpdateDealInput, active []fieldcatalog.Column,
-) (crmcontracts.Deal, error) {
+) (commonapi.Deal, error) {
 	written, err := s.lockAndWriteDealInTx(ctx, tx, id, in, active)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	if !written.changed {
 		// Nothing changed, but the echo is still a read: `current` came from
@@ -143,7 +143,7 @@ func (s *Store) updateDealInTx(ctx context.Context, tx pgx.Tx,
 	}
 	out, err := s.readDealStamped(ctx, tx, id, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Deal{}, fmt.Errorf("read updated deal: %w", err)
+		return commonapi.Deal{}, fmt.Errorf("read updated deal: %w", err)
 	}
 	return out, nil
 }
@@ -176,7 +176,7 @@ func (s *Store) ApplyDealUpdateTx(ctx context.Context, tx pgx.Tx, id ids.DealID,
 // dealUpdated is what one update did: the row as it stood before it, and
 // whether the update changed anything.
 type dealUpdated struct {
-	current crmcontracts.Deal
+	current commonapi.Deal
 	changed bool
 }
 
@@ -256,7 +256,7 @@ func (s *Store) writeDealInTx(ctx context.Context, tx pgx.Tx,
 // followPatchedOwner hands the pending proposals on when this update set or
 // cleared the owner.
 func (s *Store) followPatchedOwner(ctx context.Context, tx pgx.Tx, id ids.DealID,
-	current crmcontracts.Deal, in UpdateDealInput, p *storekit.Patch,
+	current commonapi.Deal, in UpdateDealInput, p *storekit.Patch,
 ) error {
 	if _, touched := p.After()[ownerColumn]; !touched {
 		return nil

@@ -18,7 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -189,7 +189,7 @@ func TestAWithheldMeetingNamesNoColleagues(t *testing.T) {
 		t.Fatalf("limiting: %v", err)
 	}
 	withheld, err := e.Activities.GetActivity(reader, id, storekit.LiveOnly)
-	if err != nil || *withheld.ContentState != crmcontracts.ActivityContentStateWithheld {
+	if err != nil || *withheld.ContentState != commonapi.ActivityContentStateWithheld {
 		t.Fatalf("after limiting: %+v (%v), want the withheld row", withheld, err)
 	}
 	if withheld.ColleagueIds != nil {

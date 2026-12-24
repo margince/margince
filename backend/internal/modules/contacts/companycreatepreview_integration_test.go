@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -30,7 +30,7 @@ func TestCompanyCreationPreviewMatchesDomainsOwnerAndAddressQueue(t *testing.T) 
 	}
 	queued := 0
 	e.store.WithGeocodeEnqueue(func(context.Context, pgx.Tx, ids.CompanyID) error { queued++; return nil })
-	in := CreateCompanyInput{DisplayName: "Preview Buyer", Source: "manual", Domains: []CompanyDomainInput{{Domain: "WWW.PREVIEW-BUYER.TEST"}}, Address: &crmcontracts.Address{City: new("Berlin")}, LinkedInURL: new("http://www.linkedin.com/company/preview-buyer/about/")}
+	in := CreateCompanyInput{DisplayName: "Preview Buyer", Source: "manual", Domains: []CompanyDomainInput{{Domain: "WWW.PREVIEW-BUYER.TEST"}}, Address: &commonapi.Address{City: new("Berlin")}, LinkedInURL: new("http://www.linkedin.com/company/preview-buyer/about/")}
 	preview, err := e.store.PreviewCompanyCreationForActor(ctx, in, actor)
 	if err != nil {
 		t.Fatal(err)

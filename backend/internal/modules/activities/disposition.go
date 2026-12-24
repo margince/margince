@@ -27,7 +27,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -215,7 +216,7 @@ const directionInbound = "inbound"
 // than turned into a guessed date here.
 func (s *Store) SnoozeMessage(
 	ctx context.Context, id ids.ActivityID, on values.ReopenCondition,
-	until *time.Time, ref *ids.UUID, intent *crmcontracts.IntentTime,
+	until *time.Time, ref *ids.UUID, intent *commonapi.IntentTime,
 ) error {
 	if err := applyPickedTime("snoozed_intent", intent, &until); err != nil {
 		return err
@@ -332,7 +333,7 @@ const replaceReaderState = `DO UPDATE
 // setReaderState writes one reader's own judgement about one message.
 func (s *Store) setReaderState(
 	ctx context.Context, id ids.ActivityID, state string, until *time.Time,
-	on values.ReopenCondition, ref *ids.UUID, intent *crmcontracts.IntentTime,
+	on values.ReopenCondition, ref *ids.UUID, intent *commonapi.IntentTime,
 ) error {
 	return s.judgeMessage(ctx, id, s.writeReaderState(id, state, until, on, ref, nil, intent))
 }
@@ -343,7 +344,7 @@ func (s *Store) setReaderState(
 func (s *Store) writeReaderState(
 	id ids.ActivityID, state string, until *time.Time, on values.ReopenCondition, ref *ids.UUID,
 	shape func(context.Context, pgx.Tx, ids.ActivityID) error,
-	intent *crmcontracts.IntentTime,
+	intent *commonapi.IntentTime,
 ) judgement {
 	return func(ctx context.Context, tx pgx.Tx, capturedBy string) error {
 		reader := readerOrNobody(ctx)
@@ -463,7 +464,7 @@ type judgement func(ctx context.Context, tx pgx.Tx, capturedBy string) error
 // announcement, in the same transaction as the judgement itself.
 func (s *Store) recordDisposition(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, state string, until *time.Time,
-	on values.ReopenCondition, intent *crmcontracts.IntentTime,
+	on values.ReopenCondition, intent *commonapi.IntentTime,
 ) error {
 	after := map[string]any{dispositionField: state}
 	if intent != nil {
@@ -481,12 +482,12 @@ func (s *Store) recordDisposition(
 	}
 	// Done has its own event type: disposition_recorded's enum is closed at v1.
 	if state == stateHandled {
-		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityMarkedHandled{
+		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityMarkedHandled{
 			ActivityId: openapi_types.UUID(id.UUID),
 		})
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityDispositionRecorded{
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityDispositionRecorded{
 		ActivityId:  openapi_types.UUID(id.UUID),
-		Disposition: crmcontracts.PublicEventActivityDispositionRecordedDisposition(state),
+		Disposition: eventsapi.PublicEventActivityDispositionRecordedDisposition(state),
 	})
 }

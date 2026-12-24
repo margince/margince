@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -54,7 +54,7 @@ const statedNumber = "DE811907980"
 // come back because the store takes one and the handler takes the other.
 func companyStatingVat(
 	ctx context.Context, t *testing.T, e *dedupeEnv,
-) (ids.CompanyID, crmcontracts.Id) {
+) (ids.CompanyID, commonapi.Id) {
 	number := statedNumber
 	t.Helper()
 	company, err := e.store.CreateCompany(ctx, CreateCompanyInput{

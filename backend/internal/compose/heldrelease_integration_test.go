@@ -34,7 +34,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -343,7 +344,7 @@ func TestApplySendPathRegistersTheHeldDraftRelease(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost,
 		"/v1/approvals/"+f.approval.String()+"/approve", nil).WithContext(decider(e))
 	srv.ApproveApproval(rec, req,
-		crmcontracts.Id(f.approval.UUID), crmcontracts.ApproveApprovalParams{})
+		commonapi.Id(f.approval.UUID), approvalsapi.ApproveApprovalParams{})
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("approve through the served surface → %d %s", rec.Code, rec.Body.String())

@@ -23,7 +23,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -315,7 +315,7 @@ func TestRetypingThePrimaryKeepsItPrimary(t *testing.T) {
 	if len(rows) != 2 {
 		t.Fatalf("phones = %+v, want both numbers live", rows)
 	}
-	byNumber := map[string]crmcontracts.ContactPhone{}
+	byNumber := map[string]commonapi.ContactPhone{}
 	for _, r := range rows {
 		byNumber[r.Phone] = r
 	}
@@ -327,7 +327,7 @@ func TestRetypingThePrimaryKeepsItPrimary(t *testing.T) {
 	}
 }
 
-func livePhoneRows(p crmcontracts.Contact) []crmcontracts.ContactPhone {
+func livePhoneRows(p commonapi.Contact) []commonapi.ContactPhone {
 	if p.Phones == nil {
 		return nil
 	}
@@ -335,7 +335,7 @@ func livePhoneRows(p crmcontracts.Contact) []crmcontracts.ContactPhone {
 }
 
 // phoneIDOfType reads the id of the one live row of the given type at create time.
-func phoneIDOfType(t *testing.T, p crmcontracts.Contact, phoneType string) openapi_types.UUID {
+func phoneIDOfType(t *testing.T, p commonapi.Contact, phoneType string) openapi_types.UUID {
 	t.Helper()
 	for _, r := range livePhoneRows(p) {
 		if string(r.PhoneType) == phoneType {

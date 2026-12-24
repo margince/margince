@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
@@ -32,13 +32,13 @@ const (
 )
 
 // leadEntryCohortMetrics narrow their scope by the owner a lead arrived with.
-var leadEntryCohortMetrics = []crmcontracts.ReportingMetricID{reportingLeadCohortOutcomes, reportingAccountProgression, reportingSourceQuality}
+var leadEntryCohortMetrics = []commonapi.ReportingMetricID{reportingLeadCohortOutcomes, reportingAccountProgression, reportingSourceQuality}
 
 // readReportingAccountProgression reads each company of the entry cohort's leads
 // once, under the furthest outcome any of those leads reached. The order is the
 // one the lead cohort lists its outcomes in. A company counts only for a reader
 // who may read it and its name.
-func readReportingAccountProgression(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingAccountProgression(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
@@ -51,15 +51,15 @@ func readReportingAccountProgression(ctx context.Context, tx pgx.Tx, frame crmco
 	var b reportingBindings
 	ctes, cutoff, leadWithheld, err := leadEntryCohortSQL(ctx, tx, frame, reportingAccountProgression, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	rowScope, err := auth.ScopeClauseFor(ctx, string(recordTypeCompany), "c", b.arg)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	companyFields, companyWithheld, err := reportingFieldScope(ctx, tx, string(recordTypeCompany), "c", []string{companyDisplayName}, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	outcome, reachedAt := leadReachedSQL(cutoff)
 	rank := "array_position(ARRAY['" + strings.Join(leadCohortOutcomes, "','") + "'], " + outcome + ")"
@@ -90,7 +90,7 @@ const leadArrivalOriginSQL = "COALESCE(l.arrival_origin,l.origin)"
 // readReportingSourceQuality reads each lead of the entry cohort under the
 // origin it arrived with. A lead is valued 1 once it is linked to a deal by the
 // evaluation instant.
-func readReportingSourceQuality(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingSourceQuality(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
@@ -98,11 +98,11 @@ func readReportingSourceQuality(ctx context.Context, tx pgx.Tx, frame crmcontrac
 	said := reporting.ExplanationCopy(frame)
 	ctes, cutoff, withheld, err := leadEntryCohortSQL(ctx, tx, frame, reportingSourceQuality, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	linked := leadQualifiedBySQL(cutoff)
 	query := ctes + `
@@ -127,22 +127,22 @@ func readReportingSourceQuality(ctx context.Context, tx pgx.Tx, frame crmcontrac
 }
 
 // reportingAccountCohortChart draws the entry cohort's companies as one point.
-func reportingAccountCohortChart(out *reporting.Evaluation, chart crmcontracts.ReportingChart) crmcontracts.ReportingChart {
+func reportingAccountCohortChart(out *reporting.Evaluation, chart commonapi.ReportingChart) commonapi.ReportingChart {
 	frame := out.Result.Context
 	chart.ContextId = reportingInterval
 	chart.Interval = &frame.Interval
 	facts := metricFacts(out.Facts, chart.Metric, chart.ContextId)
 	point := cohortPoint("companies", reporting.ExplanationCopy(frame).Say(entryCohortWords.Companies), facts)
-	point.Evidence = &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId}
+	point.Evidence = &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId}
 	outcomes := cohortCounts(frame, chart, facts, leadCohortOutcomes, "")
 	point.Outcomes = &outcomes
-	chart.Points = []crmcontracts.ReportingPoint{point}
+	chart.Points = []commonapi.ReportingPoint{point}
 	return chart
 }
 
 // reportingSourceQualityChart draws one point per origin: its entrants, and how
 // many of them are linked to an opportunity. The point's rate is that share.
-func reportingSourceQualityChart(out *reporting.Evaluation, chart crmcontracts.ReportingChart) crmcontracts.ReportingChart {
+func reportingSourceQualityChart(out *reporting.Evaluation, chart commonapi.ReportingChart) commonapi.ReportingChart {
 	frame := out.Result.Context
 	said := reporting.ExplanationCopy(frame)
 	chart.ContextId = reportingInterval
@@ -162,21 +162,21 @@ func reportingSourceQualityChart(out *reporting.Evaluation, chart crmcontracts.R
 				linkedCount++
 			}
 		}
-		count := func(key string, n int64, label langcopy.Phrase) crmcontracts.ReportingCohortCount {
+		count := func(key string, n int64, label langcopy.Phrase) commonapi.ReportingCohortCount {
 			group := source + ":" + key
-			return crmcontracts.ReportingCohortCount{
+			return commonapi.ReportingCohortCount{
 				Key: key, Label: said.Say(label), Count: n,
-				Evidence: &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &group},
+				Evidence: &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &group},
 			}
 		}
-		outcomes := []crmcontracts.ReportingCohortCount{
+		outcomes := []commonapi.ReportingCohortCount{
 			count(sourceLinked, linkedCount, entryCohortWords.Linked),
 			count(sourceNotLinked, entrants-linkedCount, entryCohortWords.NotLinked),
 		}
-		point := crmcontracts.ReportingPoint{
+		point := commonapi.ReportingPoint{
 			Key: source, Label: facts[0].GroupLabel, Observations: &entrants, Outcomes: &outcomes,
-			Status:   crmcontracts.ReportingStatus("ok"),
-			Evidence: &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &source},
+			Status:   commonapi.ReportingStatus("ok"),
+			Evidence: &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &source},
 		}
 		if entrants >= analyticsquery.PercentileSampleFloor {
 			rate := float64(linkedCount) / float64(entrants) * 100
@@ -186,7 +186,7 @@ func reportingSourceQualityChart(out *reporting.Evaluation, chart crmcontracts.R
 		}
 		chart.Points = append(chart.Points, point)
 	}
-	slices.SortFunc(chart.Points, func(a, b crmcontracts.ReportingPoint) int {
+	slices.SortFunc(chart.Points, func(a, b commonapi.ReportingPoint) int {
 		return cmp.Or(cmp.Compare(*b.Observations, *a.Observations), cmp.Compare(a.Key, b.Key))
 	})
 	return chart

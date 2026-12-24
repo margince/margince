@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 func TestGoogleSignInOptionsRefusesAMalformedPublicBaseURL(t *testing.T) {
@@ -74,7 +74,7 @@ func TestGoogleSignInOptionsSplitOriginUsesTheAPIHostForGoogleAndThePublicHostFo
 
 	startReq := httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil)
 	startRec := httptest.NewRecorder()
-	s.StartOidcSignIn(startRec, startReq, "google", crmcontracts.StartOidcSignInParams{})
+	s.StartOidcSignIn(startRec, startReq, "google", identityapi.StartOidcSignInParams{})
 	loc, err := url.Parse(startRec.Header().Get("Location"))
 	if err != nil {
 		t.Fatalf("parse Location: %v", err)
@@ -87,7 +87,7 @@ func TestGoogleSignInOptionsSplitOriginUsesTheAPIHostForGoogleAndThePublicHostFo
 	// PUBLIC host, not the api host redirect_uri above used.
 	callbackReq := httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/callback?code=x&state=y", nil)
 	callbackRec := httptest.NewRecorder()
-	s.OidcSignInCallback(callbackRec, callbackReq, "google", crmcontracts.OidcSignInCallbackParams{})
+	s.OidcSignInCallback(callbackRec, callbackReq, "google", identityapi.OidcSignInCallbackParams{})
 	failureLoc := callbackRec.Header().Get("Location")
 	if !strings.HasPrefix(failureLoc, "https://app.example.com/") {
 		t.Fatalf("failure redirect = %q, want it to land on the public host", failureLoc)

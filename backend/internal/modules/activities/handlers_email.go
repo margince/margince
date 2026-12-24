@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
@@ -91,7 +92,7 @@ func (h Handlers) WithRecipientFiler(filer RecipientFiler) Handlers {
 // sender we greet is us and the address we answer is the addressee's.
 // ReplyAddressFor owns that distinction, and this asks it rather than keeping
 // a second opinion about who may be written to.
-func (h Handlers) GetReplyRecipient(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetReplyRecipient(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	ctx := r.Context()
 	anchor := ids.From[ids.ActivityKind](ids.UUID(id))
 	recipient, err := h.replyRecipient(ctx, anchor)
@@ -127,7 +128,7 @@ func (h Handlers) GetReplyRecipient(w http.ResponseWriter, r *http.Request, id c
 		owner := openapi_types.UUID(*standing.DealOwner)
 		dealOwner = &owner
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ReplyRecipient{
+	httperr.WriteJSON(w, http.StatusOK, activitiesapi.ReplyRecipient{
 		FullName:             recipient.FullName,
 		FirstName:            recipient.FirstName,
 		Address:              address,
@@ -273,9 +274,9 @@ type DraftContext struct {
 // Spelled once rather than at each call site: three callers derive the same
 // flag, and a fourth that guessed would put "Re:" on a meeting title. Kind and
 // direction both, because an email WE sent is not a message to reply to either.
-func IsMailThread(kind crmcontracts.ActivityKind, direction *crmcontracts.ActivityDirection) bool {
-	return kind == crmcontracts.ActivityKindEmail &&
-		direction != nil && *direction == crmcontracts.ActivityDirectionInbound
+func IsMailThread(kind commonapi.ActivityKind, direction *commonapi.ActivityDirection) bool {
+	return kind == commonapi.ActivityKindEmail &&
+		direction != nil && *direction == commonapi.ActivityDirectionInbound
 }
 
 // language resolves the correspondence language from whatever text there is,
@@ -330,8 +331,8 @@ func requiredSent(w http.ResponseWriter, r *http.Request, subject, body string) 
 // it builds and the links that origin carries — and shares the send itself,
 // so the consent gate, deliverability and the staging transaction cannot
 // drift between the two surfaces (ADR-0087 §1).
-func (h Handlers) SendCompanyEmail(w http.ResponseWriter, r *http.Request, _ crmcontracts.SendCompanyEmailParams) {
-	var req crmcontracts.SendCompanyEmailRequest
+func (h Handlers) SendCompanyEmail(w http.ResponseWriter, r *http.Request, _ activitiesapi.SendCompanyEmailParams) {
+	var req activitiesapi.SendCompanyEmailRequest
 	if !httperr.Decode(w, r, &req) || !requiredSent(w, r, req.Subject, req.Body) {
 		return
 	}
@@ -429,8 +430,8 @@ func sendInputFrom(to []openapi_types.Email, cc, bcc *[]openapi_types.Email, sub
 // SendEmail answers an existing conversation: the activity in the path is the
 // anchor whose threading chain the reply continues and whose record links it
 // inherits. Its account-started twin above shares everything after the origin.
-func (h Handlers) SendEmail(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.SendEmailParams) {
-	var req crmcontracts.SendEmailRequest
+func (h Handlers) SendEmail(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.SendEmailParams) {
+	var req activitiesapi.SendEmailRequest
 	if !httperr.Decode(w, r, &req) || !requiredSent(w, r, req.Subject, req.Body) {
 		return
 	}
@@ -481,7 +482,7 @@ func addressesOf(list *[]openapi_types.Email) []string {
 // supply, and the reply's optional additions. They were separate spellings of
 // the same three lines, and a difference between them would be a difference in
 // what a record link MEANS on two operations that write the same column.
-func linkInputsOf(list *[]crmcontracts.ActivityLinkInput) []ActivityLinkInput {
+func linkInputsOf(list *[]commonapi.ActivityLinkInput) []ActivityLinkInput {
 	if list == nil {
 		return nil
 	}

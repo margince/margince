@@ -19,14 +19,14 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func storedTask(assignee *ids.UUID, links *[]crmcontracts.ActivityLink) crmcontracts.Activity {
+func storedTask(assignee *ids.UUID, links *[]commonapi.ActivityLink) commonapi.Activity {
 	subject := "Send the retrofit quote"
 	due := time.Date(2026, 6, 20, 9, 0, 0, 0, time.UTC)
-	row := crmcontracts.Activity{
+	row := commonapi.Activity{
 		Id:      openapi_types.UUID(ids.NewV7()),
 		Subject: &subject,
 		DueAt:   &due,
@@ -66,10 +66,10 @@ func TestAnUnheldTaskCrossesTheSeamCarryingNoHolder(t *testing.T) {
 // drops one of these is caught by the same test rather than by nothing.
 func TestATaskCrossesTheSeamWithTheFactsTheRowNeeds(t *testing.T) {
 	deal := ids.NewV7()
-	row := storedTask(nil, &[]crmcontracts.ActivityLink{
+	row := storedTask(nil, &[]commonapi.ActivityLink{
 		{EntityType: entityDeal, EntityId: openapi_types.UUID(deal)},
 	})
-	row.TaskType = new(crmcontracts.TaskTypeReply)
+	row.TaskType = new(commonapi.TaskTypeReply)
 
 	task := taskFromActivity(row, ids.UUID{}, time.Time{})
 
@@ -83,7 +83,7 @@ func TestATaskCrossesTheSeamWithTheFactsTheRowNeeds(t *testing.T) {
 		t.Errorf("the task is due %v, want the activity's %v", task.DueAt, row.DueAt)
 	}
 	// The type names the work on the queue's card without a read per row.
-	if task.TaskType == nil || *task.TaskType != crmcontracts.TaskTypeReply {
+	if task.TaskType == nil || *task.TaskType != commonapi.TaskTypeReply {
 		t.Errorf("the task's type is %v, want the activity's reply", task.TaskType)
 	}
 	// The record the task is FOR. Without it the row is a sentence the reader
@@ -97,7 +97,7 @@ func TestATaskCrossesTheSeamWithTheFactsTheRowNeeds(t *testing.T) {
 func TestADueReminderCrossesTheSeamOnlyForItsAssignee(t *testing.T) {
 	assignee := ids.NewV7()
 	row := storedTask(&assignee, nil)
-	row.Kind = crmcontracts.ActivityKindTask
+	row.Kind = commonapi.ActivityKindTask
 	asOf := time.Date(2026, 6, 18, 9, 0, 0, 0, time.UTC)
 	row.RemindAt = new(asOf.Add(-time.Minute))
 
@@ -110,7 +110,7 @@ func TestADueReminderCrossesTheSeamOnlyForItsAssignee(t *testing.T) {
 	if task := taskFromActivity(row, ids.UUID{}, asOf); task.ReminderDue {
 		t.Error("a scope with no reminder reader carries a reminder")
 	}
-	row.ContentState = new(crmcontracts.ActivityContentStateWithheld)
+	row.ContentState = new(commonapi.ActivityContentStateWithheld)
 	if task := taskFromActivity(row, assignee, asOf); task.ReminderDue {
 		t.Error("a task whose content is withheld from the assignee is raised as their reminder")
 	}
@@ -118,7 +118,7 @@ func TestADueReminderCrossesTheSeamOnlyForItsAssignee(t *testing.T) {
 
 func TestATaskDroppedFromAPageLeavesTheOthersTheirOwnPositions(t *testing.T) {
 	kept, dropped, last := storedTask(nil, nil), storedTask(nil, nil), storedTask(nil, nil)
-	rows := []crmcontracts.Activity{kept, dropped, last}
+	rows := []commonapi.Activity{kept, dropped, last}
 	tasks := []attention.Task{{ID: ids.UUID(kept.Id)}, {ID: ids.UUID(last.Id)}}
 	got := positionedTasks(rows, []string{"p1", "p2", "p3"}, tasks)
 	if len(got) != 2 || got[0].After != "p1" || got[1].After != "p3" {

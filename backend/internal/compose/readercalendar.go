@@ -14,24 +14,24 @@ import (
 	"log/slog"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func readerCalendar(ctx context.Context, registry *capture.Registry) (crmcontracts.ReaderCalendar, error) {
+func readerCalendar(ctx context.Context, registry *capture.Registry) (commonapi.ReaderCalendar, error) {
 	reach, err := registry.ReachOn(ctx, calendarProviders)
 	if err != nil {
 		return "", err
 	}
 	switch reach {
 	case capture.ReachLive:
-		return crmcontracts.ReaderCalendarConnected, nil
+		return commonapi.ReaderCalendarConnected, nil
 	case capture.ReachBroken:
-		return crmcontracts.ReaderCalendarUnreadable, nil
+		return commonapi.ReaderCalendarUnreadable, nil
 	case capture.ReachNone:
-		return crmcontracts.ReaderCalendarNotConnected, nil
+		return commonapi.ReaderCalendarNotConnected, nil
 	default:
 		return "", fmt.Errorf("compose: calendar reach %q has no reader-calendar answer", reach)
 	}
@@ -42,9 +42,9 @@ func readerCalendar(ctx context.Context, registry *capture.Registry) (crmcontrac
 // time window over every kind, reads as the reader's diary. A list held to one
 // record, project or assignee does not. A reader refused their own connections
 // is owed nothing.
-func activityListCalendar(registry *capture.Registry) func(ctx context.Context, scope datasource.ActivityListScope) (calendar crmcontracts.ReaderCalendar, owed bool, err error) {
-	return func(ctx context.Context, scope datasource.ActivityListScope) (crmcontracts.ReaderCalendar, bool, error) {
-		readsAsDiary := slices.Contains(scope.Kinds, string(crmcontracts.ActivityKindMeeting)) || (len(scope.Kinds) == 0 && scope.Windowed)
+func activityListCalendar(registry *capture.Registry) func(ctx context.Context, scope datasource.ActivityListScope) (calendar commonapi.ReaderCalendar, owed bool, err error) {
+	return func(ctx context.Context, scope datasource.ActivityListScope) (commonapi.ReaderCalendar, bool, error) {
+		readsAsDiary := slices.Contains(scope.Kinds, string(commonapi.ActivityKindMeeting)) || (len(scope.Kinds) == 0 && scope.Windowed)
 		if !readsAsDiary || scope.Narrowed {
 			return "", false, nil
 		}

@@ -15,7 +15,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -323,8 +323,8 @@ func importTitledMeeting(
 	t.Helper()
 	system, sourceID := "mirror:hubspot", "engagement-1"
 	authorID := openapi_types.UUID(author)
-	req := crmcontracts.CreateActivityRequest{
-		Kind:           crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting,
+	req := activitiesapi.CreateActivityRequest{
+		Kind:           activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting,
 		Subject:        &subject,
 		OccurredAt:     &start,
 		SourceSystem:   &system,

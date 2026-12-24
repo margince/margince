@@ -20,7 +20,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -120,7 +120,7 @@ func itoa(n int) string {
 	return string(digits)
 }
 
-func (c *caseEnv) read(ctx context.Context, t *testing.T, member ids.UUID) crmcontracts.ContactCase {
+func (c *caseEnv) read(ctx context.Context, t *testing.T, member ids.UUID) contactsapi.ContactCase {
 	t.Helper()
 	got, err := c.store.GetContactCase(ctx, member)
 	if err != nil {
@@ -129,7 +129,7 @@ func (c *caseEnv) read(ctx context.Context, t *testing.T, member ids.UUID) crmco
 	return got
 }
 
-func caseDecision(read crmcontracts.ContactCase, members []ids.UUID, survivor, owner ids.UUID) contacts.ContactCaseDecision {
+func caseDecision(read contactsapi.ContactCase, members []ids.UUID, survivor, owner ids.UUID) contacts.ContactCaseDecision {
 	return contacts.ContactCaseDecision{Revision: read.Revision, MemberIDs: members, SurvivorID: survivor, OwnerID: owner}
 }
 
@@ -193,7 +193,7 @@ func TestACaseMergeOfColleaguesContactsNeedsThePolicy(t *testing.T) {
 	rep := c.rep(c.e.Rep1)
 
 	off := c.read(rep, t, members[0])
-	if off.MergeMode != crmcontracts.ContactCaseMergeModePair || !off.CanMerge {
+	if off.MergeMode != contactsapi.ContactCaseMergeModePair || !off.CanMerge {
 		t.Fatalf("with the policy off a rep reads merge_mode %s, want pair: they may merge their own pair", off.MergeMode)
 	}
 	_, err := c.store.MergeContactCase(rep, members[0], caseDecision(off, members, members[1], c.e.Rep1))
@@ -203,14 +203,14 @@ func TestACaseMergeOfColleaguesContactsNeedsThePolicy(t *testing.T) {
 
 	c.setPolicy(t, true)
 	on := c.read(rep, t, members[0])
-	if on.MergeMode != crmcontracts.ContactCaseMergeModeDelegated {
+	if on.MergeMode != contactsapi.ContactCaseMergeModeDelegated {
 		t.Fatalf("with the policy on the owner reads merge_mode %s, want delegated", on.MergeMode)
 	}
 	out, err := c.store.MergeContactCase(rep, members[0], caseDecision(on, members, members[1], c.e.Rep1))
 	if err != nil {
 		t.Fatalf("the delegated merge: %v", err)
 	}
-	if !out.Committed || out.Mode != crmcontracts.ContactCaseOutcomeModeDelegated || len(out.MergedIds) != 2 {
+	if !out.Committed || out.Mode != contactsapi.ContactCaseOutcomeModeDelegated || len(out.MergedIds) != 2 {
 		t.Fatalf("outcome = %+v, want a committed delegated merge of two", out)
 	}
 	if out.Survivor == nil || out.Survivor.OwnerId == nil || ids.UUID(*out.Survivor.OwnerId) != c.e.Rep1 {
@@ -227,7 +227,7 @@ func TestACaseMergeOfColleaguesContactsNeedsThePolicy(t *testing.T) {
 	}
 }
 
-func sharesOf(out crmcontracts.ContactCaseOutcome) map[ids.UUID]string {
+func sharesOf(out contactsapi.ContactCaseOutcome) map[ids.UUID]string {
 	got := map[ids.UUID]string{}
 	for _, share := range out.Shares {
 		got[ids.UUID(share.UserId)] = string(share.Access)
@@ -311,12 +311,12 @@ func TestASubsetMergeLeavesTheRestAsAnOpenPairWithTheSurvivor(t *testing.T) {
 	if got := uuidsOf(memberIDs(residual)); len(got) != 2 || !slices.Contains(got, members[0]) {
 		t.Errorf("the residual case = %v, want the third member and the survivor", got)
 	}
-	if residual.Edges[0].Status != crmcontracts.ContactCaseEdgeStatusOpen {
+	if residual.Edges[0].Status != contactsapi.ContactCaseEdgeStatusOpen {
 		t.Errorf("the residual pair is %s, want open", residual.Edges[0].Status)
 	}
 }
 
-func memberIDs(c crmcontracts.ContactCase) []openapi_types.UUID {
+func memberIDs(c contactsapi.ContactCase) []openapi_types.UUID {
 	out := make([]openapi_types.UUID, 0, len(c.Members))
 	for _, m := range c.Members {
 		out = append(out, m.Id)
@@ -363,7 +363,7 @@ func TestACaseMergeRefusesASelectionTheCaseCannotTake(t *testing.T) {
 	}
 }
 
-func otherThan(members []ids.UUID, pair crmcontracts.ContactCaseEdge) ids.UUID {
+func otherThan(members []ids.UUID, pair contactsapi.ContactCaseEdge) ids.UUID {
 	for _, id := range members {
 		if id != ids.UUID(pair.LeftId) && id != ids.UUID(pair.RightId) {
 			return id

@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -51,10 +51,10 @@ func directContentPositions(t *testing.T) (body, raw, decision int) {
 
 func readDirectContent(ctx context.Context, t *testing.T, store *Store, activityIDs []ids.UUID,
 	decision string, format int16, malformedRaw bool,
-) ([]crmcontracts.Activity, []directContentWire, error) {
+) ([]commonapi.Activity, []directContentWire, error) {
 	t.Helper()
 	bodyAt, rawAt, decisionAt := directContentPositions(t)
-	var found []crmcontracts.Activity
+	var found []commonapi.Activity
 	var wire []directContentWire
 	err := store.tx(ctx, func(tx pgx.Tx) error {
 		var args []any
@@ -187,7 +187,7 @@ func TestDirectContentRetainsReadableRowsAfterTheCursorCloses(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	ctx, store := e.as(principal.RowScopeAll), e.store(nil).WithClock(func() time.Time { return epoch })
-	want := map[ids.UUID]crmcontracts.Activity{}
+	want := map[ids.UUID]commonapi.Activity{}
 	var activityIDs []ids.UUID
 	for i, body := range []string{strings.Repeat("escaped \\ \"{}\"\nTiếng Việt ", 1024), "", "Last body"} {
 		row, _, err := store.LogActivity(ctx, LogActivityInput{Kind: "note", Subject: new(fmt.Sprintf("Lifetime %d", i)), Body: &body, Raw: new(map[string]any{"sequence": i, "text": body}), Source: "manual"})
@@ -288,7 +288,7 @@ func TestDirectContentEmailSummaryKeepsMultipleReadableRows(t *testing.T) {
 	e := setupSend(t)
 	ctx, store := e.as(principal.RowScopeAll), e.store(nil).WithClock(func() time.Time { return epoch })
 	var activityIDs []ids.UUID
-	want := map[ids.UUID]crmcontracts.Activity{}
+	want := map[ids.UUID]commonapi.Activity{}
 	for i, body := range []string{"Please send pricing.", "Second request.", ""} {
 		row, _, err := store.LogActivity(ctx, LogActivityInput{Kind: "email", Subject: new(fmt.Sprintf("Price request %d", i)), Body: &body, Raw: new(map[string]any{"row": i}), Direction: new("inbound"), Source: "manual"})
 		if err != nil {
@@ -351,7 +351,7 @@ func TestDirectContentOrdinaryAndCollapsedPagesKeepRowsCursorsAndCount(t *testin
 	e := setupSend(t)
 	ctx, store := e.as(principal.RowScopeAll), e.store(nil).WithClock(func() time.Time { return epoch })
 	var activityIDs []ids.ActivityID
-	written := map[ids.UUID]crmcontracts.Activity{}
+	written := map[ids.UUID]commonapi.Activity{}
 	for i := range 4 {
 		row, _, err := store.LogActivity(ctx, LogActivityInput{Kind: "note", Subject: new(fmt.Sprintf("Cursor %d", i)), Body: new(fmt.Sprintf("Body %d", i)), Raw: new(map[string]any{"row": i}), Source: "manual"})
 		if err != nil {
@@ -395,7 +395,7 @@ func TestDirectContentOrdinaryAndCollapsedPagesKeepRowsCursorsAndCount(t *testin
 			if err != nil || count != len(written) {
 				t.Fatalf("count = %d, %v", count, err)
 			}
-			var found []crmcontracts.Activity
+			var found []commonapi.Activity
 			for pageNumber := range 2 {
 				rows, page, err := store.ListActivities(reader, in)
 				if err != nil || len(rows) != 2 {

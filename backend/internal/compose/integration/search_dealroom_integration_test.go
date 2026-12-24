@@ -17,7 +17,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -329,7 +329,7 @@ func TestAContextReadAnchoredOnARoomIsRefusedWithoutAServerError(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/v1/records/deal_room/"+f.first.String()+"/context", nil)
 	req = req.WithContext(e.Admin())
 	rec := httptest.NewRecorder()
-	h.GetRecordContext(rec, req, "deal_room", openapi_types.UUID(f.first), crmcontracts.GetRecordContextParams{})
+	h.GetRecordContext(rec, req, "deal_room", openapi_types.UUID(f.first), searchapi.GetRecordContextParams{})
 	if rec.Code >= http.StatusInternalServerError || rec.Code < http.StatusBadRequest {
 		t.Errorf("a context read on a room answered %d, want a client refusal", rec.Code)
 	}

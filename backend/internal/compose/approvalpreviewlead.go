@@ -7,13 +7,14 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (r approvalPreviewReader) disqualifyLeadChanges(ctx context.Context, approval crmcontracts.Approval, current, changes map[string]json.RawMessage, out *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) disqualifyLeadChanges(ctx context.Context, approval commonapi.Approval, current, changes map[string]json.RawMessage, out *commonapi.ApprovalPreview) error {
 	if approval.TargetEntityType == nil || *approval.TargetEntityType != string(recordTypeLead) {
 		return apperrors.ErrInvalidArgument
 	}
@@ -63,7 +64,7 @@ func disqualifyReasonLabels(ctx context.Context, store *contacts.Store, current,
 	return nil
 }
 
-func disqualifyReasonLabel(fields map[string]json.RawMessage, labels []crmcontracts.LeadDisqualifyReason) error {
+func disqualifyReasonLabel(fields map[string]json.RawMessage, labels []leadsapi.LeadDisqualifyReason) error {
 	raw := fields["disqualify_reason_id"]
 	var id *ids.UUID
 	if err := json.Unmarshal(raw, &id); err != nil {

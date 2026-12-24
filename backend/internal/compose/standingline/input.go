@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -67,7 +67,7 @@ type Act struct {
 // FromActivities folds the record's newest activities. A row whose content is
 // withheld is left out. So a reader who may open the evidence could read all
 // the text the line came from.
-func FromActivities(kind, previous string, rows []crmcontracts.Activity) Input {
+func FromActivities(kind, previous string, rows []commonapi.Activity) Input {
 	in := Input{Kind: kind, Previous: previous}
 	for _, row := range rows {
 		if len(in.Recent) == RecentActivities {
@@ -76,7 +76,7 @@ func FromActivities(kind, previous string, rows []crmcontracts.Activity) Input {
 		if activities.ChangeOverruled(row) {
 			continue
 		}
-		if row.ContentState != nil && *row.ContentState == crmcontracts.ActivityContentStateWithheld {
+		if row.ContentState != nil && *row.ContentState == commonapi.ActivityContentStateWithheld {
 			continue
 		}
 		act := Act{ID: row.Id.String(), Kind: string(row.Kind), At: activitywhen.Text(row), Subject: deref(row.Subject)}
@@ -98,7 +98,7 @@ func FromActivities(kind, previous string, rows []crmcontracts.Activity) Input {
 
 // authorOf names who wrote an activity and which side they are on. The line is
 // shared, so it names who wrote and never says "you".
-func authorOf(voice *crmcontracts.ActivityVoice) (string, string) {
+func authorOf(voice *commonapi.ActivityVoice) (string, string) {
 	if voice == nil || voice.Author == nil {
 		return "", ""
 	}
@@ -108,11 +108,11 @@ func authorOf(voice *crmcontracts.ActivityVoice) (string, string) {
 		name = strings.TrimSpace(deref(author.Address))
 	}
 	switch author.Kind {
-	case crmcontracts.ActivityAuthorKindMachine:
+	case commonapi.ActivityAuthorKindMachine:
 		return name, sideSystem
-	case crmcontracts.ActivityAuthorKindColleague:
+	case commonapi.ActivityAuthorKindColleague:
 		return name, sideOurs
-	case crmcontracts.ActivityAuthorKindContactRecord:
+	case commonapi.ActivityAuthorKindContactRecord:
 		return name, sideCustomer
 	default:
 		return name, ""

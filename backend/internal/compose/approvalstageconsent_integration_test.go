@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -125,10 +125,10 @@ func TestAgentInvitationStagingChecksTheAttendeesConsent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.Activities.SaveSchedulingProfile(ctx, crmcontracts.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
+	if _, err := e.Activities.SaveSchedulingProfile(ctx, activitiesapi.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
 		t.Fatal(err)
 	}
-	request := crmcontracts.MeetingInvitationRequest{ContactId: contact.Id, AttendeeEmail: "guest@example.test", Subject: "Discovery", Start: time.Date(2027, 1, 12, 9, 0, 0, 0, time.UTC), End: time.Date(2027, 1, 12, 9, 30, 0, 0, time.UTC)}
+	request := activitiesapi.MeetingInvitationRequest{ContactId: contact.Id, AttendeeEmail: "guest@example.test", Subject: "Discovery", Start: time.Date(2027, 1, 12, 9, 0, 0, 0, time.UTC), End: time.Date(2027, 1, 12, 9, 30, 0, 0, time.UTC)}
 	raw, err := json.Marshal(request)
 	if err != nil {
 		t.Fatal(err)

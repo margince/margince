@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/platform/database/rowvalue"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -50,7 +50,7 @@ func newAnalyticsShareHandlers(
 
 // CreateForecastShare implements POST /forecast/shares.
 func (h analyticsShareHandlers) CreateForecastShare(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.NewForecastShare
+	var body reportsapi.NewForecastShare
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -60,7 +60,7 @@ func (h analyticsShareHandlers) CreateForecastShare(w http.ResponseWriter, r *ht
 		return
 	}
 
-	var out crmcontracts.IssuedForecastShare
+	var out reportsapi.IssuedForecastShare
 	if err := h.forecast.InTx(r.Context(), func(ctx context.Context, tx pgx.Tx) error {
 		share, token, err := h.shares.Issue(ctx, tx, in)
 		if err != nil {
@@ -77,13 +77,13 @@ func (h analyticsShareHandlers) CreateForecastShare(w http.ResponseWriter, r *ht
 
 // ListForecastShares implements GET /forecast/shares.
 func (h analyticsShareHandlers) ListForecastShares(w http.ResponseWriter, r *http.Request) {
-	var data []crmcontracts.ForecastShare
+	var data []reportsapi.ForecastShare
 	if err := h.forecast.InTx(r.Context(), func(ctx context.Context, tx pgx.Tx) error {
 		shares, err := h.shares.ListIssued(ctx, tx)
 		if err != nil {
 			return err
 		}
-		data = make([]crmcontracts.ForecastShare, 0, len(shares))
+		data = make([]reportsapi.ForecastShare, 0, len(shares))
 		for _, share := range shares {
 			data = append(data, shareToWire(share))
 		}
@@ -93,7 +93,7 @@ func (h analyticsShareHandlers) ListForecastShares(w http.ResponseWriter, r *htt
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data []crmcontracts.ForecastShare `json:"data"`
+		Data []reportsapi.ForecastShare `json:"data"`
 	}{Data: data})
 }
 
@@ -118,13 +118,13 @@ func (h analyticsShareHandlers) RevokeForecastShare(
 func (h analyticsShareHandlers) OpenForecastShare(
 	w http.ResponseWriter, r *http.Request, token string,
 ) {
-	var out crmcontracts.SharedForecastView
+	var out reportsapi.SharedForecastView
 	if err := h.forecast.InTx(r.Context(), func(ctx context.Context, tx pgx.Tx) error {
 		share, err := h.shares.Resolve(ctx, tx, token)
 		if err != nil {
 			return err
 		}
-		out.Kind = crmcontracts.SharedForecastViewKind(share.Kind)
+		out.Kind = reportsapi.SharedForecastViewKind(share.Kind)
 		out.Target = share.Target
 		label, err := sharedScopeLabel(ctx, tx, share.Scope)
 		if err != nil {
@@ -192,7 +192,7 @@ func readFrozenForReader(ctx context.Context, tx pgx.Tx, share Share) (frozenFor
 // serveSnapshot re-sums a frozen state over the rows this caller may read.
 // frozen carries the range over those same rows and whether the export holds fewer.
 func (h analyticsShareHandlers) serveSnapshot(
-	ctx context.Context, tx pgx.Tx, share Share, frozen frozenForReader, out *crmcontracts.SharedForecastView,
+	ctx context.Context, tx pgx.Tx, share Share, frozen frozenForReader, out *reportsapi.SharedForecastView,
 ) error {
 	if share.SnapshotID == nil {
 		// The CHECK constraint and checkShareKind both hold this, so reaching
@@ -245,7 +245,7 @@ func (h analyticsShareHandlers) serveSnapshot(
 
 // serveLive re-runs the reading under this caller's grants.
 func (h analyticsShareHandlers) serveLive(
-	ctx context.Context, tx pgx.Tx, share Share, out *crmcontracts.SharedForecastView,
+	ctx context.Context, tx pgx.Tx, share Share, out *reportsapi.SharedForecastView,
 ) error {
 	at := h.now()
 	period, baseCurrency, err := ForecastPeriodAt(ctx, tx, forecasting.PeriodQuarter, at)
@@ -284,7 +284,7 @@ func (h analyticsShareHandlers) serveLive(
 // shareFromBody turns the request into what the store takes, refusing what the
 // store would refuse anyway — here, so the caller gets an argument error rather
 // than a database constraint surfacing as a 500.
-func shareFromBody(in crmcontracts.NewForecastShare) (NewShare, error) {
+func shareFromBody(in reportsapi.NewForecastShare) (NewShare, error) {
 	scope := forecasting.Scope{Kind: forecasting.ScopeWorkspace}
 	if in.ScopeKind != nil {
 		scope.Kind = string(*in.ScopeKind)
@@ -314,12 +314,12 @@ func shareFromBody(in crmcontracts.NewForecastShare) (NewShare, error) {
 
 // shareToWire renders a share without its token. A workspace share names no
 // scope subject and a live one no snapshot, so both are absent rather than null.
-func shareToWire(in Share) crmcontracts.ForecastShare {
-	out := crmcontracts.ForecastShare{
+func shareToWire(in Share) reportsapi.ForecastShare {
+	out := reportsapi.ForecastShare{
 		Id:        openapi_types.UUID(in.ID),
-		Kind:      crmcontracts.ForecastShareKind(in.Kind),
+		Kind:      reportsapi.ForecastShareKind(in.Kind),
 		Target:    in.Target,
-		ScopeKind: crmcontracts.ForecastShareScopeKind(in.Scope.Kind),
+		ScopeKind: reportsapi.ForecastShareScopeKind(in.Scope.Kind),
 		ExpiresAt: in.ExpiresAt,
 		CreatedAt: in.CreatedAt,
 	}
@@ -336,12 +336,12 @@ func shareToWire(in Share) crmcontracts.ForecastShare {
 
 // issuedShareToWire renders the share with its token, which is the only moment
 // the token exists outside the caller that asked for it.
-func issuedShareToWire(in Share, token string) crmcontracts.IssuedForecastShare {
+func issuedShareToWire(in Share, token string) reportsapi.IssuedForecastShare {
 	listed := shareToWire(in)
-	scopeKind := crmcontracts.IssuedForecastShareScopeKind(listed.ScopeKind)
-	return crmcontracts.IssuedForecastShare{
+	scopeKind := reportsapi.IssuedForecastShareScopeKind(listed.ScopeKind)
+	return reportsapi.IssuedForecastShare{
 		Id:         listed.Id,
-		Kind:       crmcontracts.IssuedForecastShareKind(listed.Kind),
+		Kind:       reportsapi.IssuedForecastShareKind(listed.Kind),
 		Target:     listed.Target,
 		ScopeKind:  &scopeKind,
 		ScopeId:    listed.ScopeId,

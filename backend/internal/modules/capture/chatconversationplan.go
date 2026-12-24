@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -23,8 +24,8 @@ import (
 // ChatConversationSettings reads and saves a business account's conversation
 // plan. The plan is an automation, so compose joins the two modules.
 type ChatConversationSettings interface {
-	Get(ctx context.Context, account ids.UUID) (crmcontracts.ChatConversationHandling, error)
-	Save(ctx context.Context, account ids.UUID, in crmcontracts.ChatConversationHandlingRequest) (crmcontracts.ChatConversationHandling, error)
+	Get(ctx context.Context, account ids.UUID) (connectorsapi.ChatConversationHandling, error)
+	Save(ctx context.Context, account ids.UUID, in connectorsapi.ChatConversationHandlingRequest) (connectorsapi.ChatConversationHandling, error)
 }
 
 // WithConversationHandling serves the account row's conversation plan.
@@ -103,7 +104,7 @@ func (s *ChannelStore) readersOfChatAccount(ctx context.Context, account ids.UUI
 }
 
 // GetChatConversationHandling serves an account's conversation plan.
-func (h ChannelHandlers) GetChatConversationHandling(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) GetChatConversationHandling(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.conversationsComposed(w, r) {
 		return
 	}
@@ -116,11 +117,11 @@ func (h ChannelHandlers) GetChatConversationHandling(w http.ResponseWriter, r *h
 }
 
 // SaveChatConversationHandling saves an account's conversation plan.
-func (h ChannelHandlers) SaveChatConversationHandling(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) SaveChatConversationHandling(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.conversationsComposed(w, r) {
 		return
 	}
-	var req crmcontracts.ChatConversationHandlingRequest
+	var req connectorsapi.ChatConversationHandlingRequest
 	if !httperr.DecodeClosed(w, r, &req, nil) {
 		return
 	}

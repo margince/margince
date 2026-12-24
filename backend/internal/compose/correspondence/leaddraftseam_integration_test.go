@@ -14,7 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -102,7 +102,7 @@ func TestFilteredRowsNewerThanTheLeadsMessageDoNotEmptyTheDraftHistory(t *testin
 	author := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 	reader := e.As(e.Rep3, []ids.UUID{e.Team2}, integration.AdminPerms)
 	links := []activities.ActivityLinkInput{{EntityType: leadLinkType, EntityID: leadID}}
-	log := func(in activities.LogActivityInput) crmcontracts.Activity {
+	log := func(in activities.LogActivityInput) commonapi.Activity {
 		t.Helper()
 		in.Source, in.Links = "manual", links
 		logged, _, err := store.LogActivity(author, in)

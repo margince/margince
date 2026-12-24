@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -36,10 +36,10 @@ const filterCompanyIDOnProject = "company_id"
 // carries the company list without each of the six call sites remembering to
 // ask: a project read whose companies were missing looks exactly like a project
 // with no companies, and there is no field a reader could check to tell.
-func (s *Store) maskProjectForCaller(ctx context.Context, tx pgx.Tx, p crmcontracts.Project) (crmcontracts.Project, error) {
-	one := []crmcontracts.Project{p}
+func (s *Store) maskProjectForCaller(ctx context.Context, tx pgx.Tx, p projectsapi.Project) (projectsapi.Project, error) {
+	one := []projectsapi.Project{p}
 	if err := maskProjects(ctx, tx, one, s.projectCustomers); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	return s.withCompanies(ctx, tx, one[0])
 }
@@ -50,7 +50,7 @@ func (s *Store) maskProjectForCaller(ctx context.Context, tx pgx.Tx, p crmcontra
 // statement per page for a field no list column renders, and a page that
 // answered it per row would be a probe per row — the thing maskProjects exists
 // to avoid.
-func (s *Store) withCompanies(ctx context.Context, tx pgx.Tx, p crmcontracts.Project) (crmcontracts.Project, error) {
+func (s *Store) withCompanies(ctx context.Context, tx pgx.Tx, p projectsapi.Project) (projectsapi.Project, error) {
 	return fillCompanies(ctx, tx, p, s.projectCompanies)
 }
 
@@ -58,15 +58,15 @@ func (s *Store) withCompanies(ctx context.Context, tx pgx.Tx, p crmcontracts.Pro
 // create path, which runs inside a transaction the store did not open.
 // company_id and its mask are maskProjects' answer and stay as they are.
 func fillCompanies(
-	ctx context.Context, tx pgx.Tx, p crmcontracts.Project, companies ProjectCompanies,
-) (crmcontracts.Project, error) {
+	ctx context.Context, tx pgx.Tx, p projectsapi.Project, companies ProjectCompanies,
+) (projectsapi.Project, error) {
 	on, err := companies(ctx, tx, ids.From[ids.ProjectKind](ids.UUID(p.Id)))
 	if err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
-	listed := make([]crmcontracts.ProjectCompany, 0, len(on))
+	listed := make([]projectsapi.ProjectCompany, 0, len(on))
 	for _, one := range on {
-		listed = append(listed, crmcontracts.ProjectCompany{
+		listed = append(listed, projectsapi.ProjectCompany{
 			CompanyId:   openapi_types.UUID(one.CompanyID.UUID),
 			DisplayName: one.DisplayName,
 			Role:        one.Role,
@@ -80,15 +80,15 @@ func fillCompanies(
 // project's first customer edge, null and masked when this reader may not
 // read it. One statement answers the whole page, never a probe per row.
 func maskProjects(
-	ctx context.Context, tx pgx.Tx, projects []crmcontracts.Project, customersOf ProjectCustomers,
+	ctx context.Context, tx pgx.Tx, projects []projectsapi.Project, customersOf ProjectCustomers,
 ) error {
 	// Whether each project is this caller's to change, one statement for the
 	// page. A project keeps the owner scope on writes even though every seat
 	// reads it, so the flag is the only thing a client can draw its edit
 	// affordances from without guessing.
 	if _, err := auth.StampWritable(ctx, tx, "project", projects,
-		func(p crmcontracts.Project) ids.UUID { return ids.UUID(p.Id) },
-		func(p *crmcontracts.Project, may bool) { p.Writable = &may }); err != nil {
+		func(p projectsapi.Project) ids.UUID { return ids.UUID(p.Id) },
+		func(p *projectsapi.Project, may bool) { p.Writable = &may }); err != nil {
 		return err
 	}
 	projectIDs := make([]ids.ProjectID, 0, len(projects))

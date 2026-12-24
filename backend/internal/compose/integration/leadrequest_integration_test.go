@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 )
 
 func TestALeadRequestSupportsItsOwnRecipientWithoutConversionOrSending(t *testing.T) {
@@ -32,9 +33,9 @@ func TestALeadRequestSupportsItsOwnRecipientWithoutConversionOrSending(t *testin
 				t.Fatalf("create lead = %d", status)
 			}
 			message := AnyMap{"to": []string{address}, "links": []AnyMap{{"entity_type": "company", "entity_id": e.company}}, "communication_context": tc.context}
-			preview := func() crmcontracts.SendAuthorizationPreview {
+			preview := func() activitiesapi.SendAuthorizationPreview {
 				t.Helper()
-				var out crmcontracts.SendAuthorizationPreview
+				var out activitiesapi.SendAuthorizationPreview
 				if status := e.Call(t, "POST", "/v1/emails:preview", message, nil, &out); status != http.StatusOK {
 					t.Fatalf("preview = %d", status)
 				}
@@ -53,7 +54,7 @@ func TestALeadRequestSupportsItsOwnRecipientWithoutConversionOrSending(t *testin
 			}
 			path := "/v1/leads/" + lead.ID + "/consent/qualifying-events"
 			fact := AnyMap{"kind": "requested_by_subject", "note": "Asked by phone for this information.", "occurred_at": "2020-03-02T09:00:00Z", "asks_for_quote": tc.quote}
-			var recorded crmcontracts.QualifyingEventRecord
+			var recorded complianceapi.QualifyingEventRecord
 			if status := e.Call(t, "POST", path, fact, nil, &recorded); status != http.StatusCreated {
 				t.Fatalf("record request = %d", status)
 			}
@@ -75,7 +76,7 @@ func TestALeadRequestSupportsItsOwnRecipientWithoutConversionOrSending(t *testin
 			if after := preview(); after.Allowed {
 				t.Fatal("a retracted request still supported the message")
 			}
-			var retried crmcontracts.QualifyingEventRecord
+			var retried complianceapi.QualifyingEventRecord
 			if status := e.Call(t, "POST", path, fact, nil, &retried); status != http.StatusCreated {
 				t.Fatalf("repeat recording = %d", status)
 			}

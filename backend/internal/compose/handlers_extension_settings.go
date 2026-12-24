@@ -13,7 +13,7 @@ import (
 	"net/http"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -51,7 +51,7 @@ func (h extensionSettingsHandlers) UpdateExtensionSettings(w http.ResponseWriter
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.ExtensionSettings
+	var req extensionsapi.ExtensionSettings
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -60,7 +60,7 @@ func (h extensionSettingsHandlers) UpdateExtensionSettings(w http.ResponseWriter
 		httperr.Write(w, r, err)
 		return
 	}
-	var sent []crmcontracts.DeclaredExtensionSetting
+	var sent []extensionsapi.DeclaredExtensionSetting
 	if req.Declared != nil {
 		sent = *req.Declared
 	}
@@ -85,7 +85,7 @@ func (h extensionSettingsHandlers) writeSettings(w http.ResponseWriter, r *http.
 		return
 	}
 	landsRecords := landsCompaniesOrDeals(unit)
-	out := crmcontracts.ExtensionSettings{OverwritesEditedFields: on, LandsRecords: &landsRecords}
+	out := extensionsapi.ExtensionSettings{OverwritesEditedFields: on, LandsRecords: &landsRecords}
 	if auth.AdminGranted(r.Context()) {
 		stored, err := identity.ExtensionSettingValuesOf(r.Context(), h.store)
 		if err != nil {
@@ -113,7 +113,7 @@ func landsCompaniesOrDeals(unit extension.Extension) bool {
 // declaredChanges turns the values a caller sent into the changes to save. A
 // key the unit never declared, or a value its kind cannot hold, refuses the
 // whole write, so a half-applied form cannot happen.
-func declaredChanges(unit extension.Extension, sent []crmcontracts.DeclaredExtensionSetting) (map[string]string, error) {
+func declaredChanges(unit extension.Extension, sent []extensionsapi.DeclaredExtensionSetting) (map[string]string, error) {
 	changes := make(map[string]string, len(sent))
 	for _, in := range sent {
 		i := slices.IndexFunc(unit.Settings, func(s extension.Setting) bool { return s.Key == in.Key })
@@ -130,15 +130,15 @@ func declaredChanges(unit extension.Extension, sent []crmcontracts.DeclaredExten
 
 // declaredView lists the unit's declared settings with the saved value of
 // each, or its default where an admin never changed it.
-func declaredView(unit extension.Extension, stored map[string]string) []crmcontracts.DeclaredExtensionSetting {
-	out := make([]crmcontracts.DeclaredExtensionSetting, 0, len(unit.Settings))
+func declaredView(unit extension.Extension, stored map[string]string) []extensionsapi.DeclaredExtensionSetting {
+	out := make([]extensionsapi.DeclaredExtensionSetting, 0, len(unit.Settings))
 	for _, s := range unit.Settings {
 		value, ok := stored[string(unit.Name)+"/"+s.Key]
 		if !ok {
 			value = s.Default()
 		}
-		kind := crmcontracts.DeclaredExtensionSettingKind(s.Kind)
-		out = append(out, crmcontracts.DeclaredExtensionSetting{Key: s.Key, Label: &s.Label, Hint: &s.Hint, Kind: &kind, Value: value})
+		kind := extensionsapi.DeclaredExtensionSettingKind(s.Kind)
+		out = append(out, extensionsapi.DeclaredExtensionSetting{Key: s.Key, Label: &s.Label, Hint: &s.Hint, Kind: &kind, Value: value})
 	}
 	return out
 }

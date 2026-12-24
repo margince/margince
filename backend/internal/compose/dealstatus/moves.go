@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,7 +22,7 @@ import (
 // namedActivities collects the records these moves point at, deduplicated, so
 // the audience question below is asked once per record rather than once per
 // deal.
-func namedActivities(moves map[ids.UUID]crmcontracts.DealStatusCardMove) []ids.UUID {
+func namedActivities(moves map[ids.UUID]dealsapi.DealStatusCardMove) []ids.UUID {
 	seen := map[ids.UUID]bool{}
 	wanted := make([]ids.UUID, 0, len(moves))
 	for _, move := range moves {
@@ -40,7 +40,7 @@ func namedActivities(moves map[ids.UUID]crmcontracts.DealStatusCardMove) []ids.U
 // against every contact the move names. One unreadable contact drops the move
 // whole, as an unreadable activity does. A move stripped of its contact still
 // says somebody is there.
-func everyNamedContactStillFileable(move crmcontracts.DealStatusCardMove, fileable map[ids.UUID]bool) bool {
+func everyNamedContactStillFileable(move dealsapi.DealStatusCardMove, fileable map[ids.UUID]bool) bool {
 	for _, id := range NamedContacts(move) {
 		if !fileable[id] {
 			return false
@@ -68,7 +68,7 @@ func everyNamedContactStillFileable(move crmcontracts.DealStatusCardMove, fileab
 // returned nothing for every fresh move, which is silent: the fingerprint then
 // misses the operand and the audience check passes because it found nobody to
 // check.
-func NamedContacts(move crmcontracts.DealStatusCardMove) []ids.UUID {
+func NamedContacts(move dealsapi.DealStatusCardMove) []ids.UUID {
 	args := move.Arguments
 	if args == nil {
 		return nil
@@ -145,7 +145,7 @@ func contactsStillFileable(
 
 // contactsAcrossMoves collects every contact named across a page of moves, so
 // the audience is asked once for the page rather than once per move.
-func contactsAcrossMoves(moves map[ids.UUID]crmcontracts.DealStatusCardMove) []ids.UUID {
+func contactsAcrossMoves(moves map[ids.UUID]dealsapi.DealStatusCardMove) []ids.UUID {
 	seen := map[ids.UUID]bool{}
 	wanted := make([]ids.UUID, 0, len(moves))
 	for _, move := range moves {
@@ -161,7 +161,7 @@ func contactsAcrossMoves(moves map[ids.UUID]crmcontracts.DealStatusCardMove) []i
 }
 
 // NamedActivity shares the argument parser with the Worklist's wire projection.
-func NamedActivity(move crmcontracts.DealStatusCardMove) (ids.UUID, bool) {
+func NamedActivity(move dealsapi.DealStatusCardMove) (ids.UUID, bool) {
 	if move.Arguments == nil {
 		return ids.UUID{}, false
 	}

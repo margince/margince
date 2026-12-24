@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -347,7 +347,7 @@ func TestACutWaitingScanAsksForTheDealsPastItOnce(t *testing.T) {
 	stage := attention.StageKey{Read: attention.ReadWorklist, Stage: "waiting_customers"}
 	read := func() (int64, int64, map[string]bool) {
 		t.Helper()
-		var page crmcontracts.Worklist
+		var page briefapi.Worklist
 		delta, _ := meterRead(c.rep1, t, pool, func(ctx context.Context) error {
 			var err error
 			page, err = service.Worklist(ctx, "mine", "all", ids.UUID{}, 0, "")
@@ -355,7 +355,7 @@ func TestACutWaitingScanAsksForTheDealsPastItOnce(t *testing.T) {
 		})
 		atRisk := map[string]bool{}
 		for _, row := range page.Queue {
-			if row.Source == crmcontracts.WorklistItemSourceDealAtRisk {
+			if row.Source == briefapi.WorklistItemSourceDealAtRisk {
 				atRisk[row.Id] = true
 			}
 		}

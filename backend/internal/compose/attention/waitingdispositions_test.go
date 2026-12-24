@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -38,14 +38,14 @@ func waitingWithThread(threaded bool) WaitingCustomer {
 // it offers. Through renderInOrder rather than reading the classifier, because
 // the stamping happens there — a test that read the classifier would pass while
 // the queue offered something else.
-func offeredOn(t *testing.T, waiting WaitingCustomer) []crmcontracts.WorklistItemDispositions {
+func offeredOn(t *testing.T, waiting WaitingCustomer) []briefapi.WorklistItemDispositions {
 	t.Helper()
 	return offeredTo(t, waiting, ids.Nil)
 }
 
 // offeredTo is offeredOn for a named reader, which decides whether the row is
 // their own.
-func offeredTo(t *testing.T, waiting WaitingCustomer, reader ids.UUID) []crmcontracts.WorklistItemDispositions {
+func offeredTo(t *testing.T, waiting WaitingCustomer, reader ids.UUID) []briefapi.WorklistItemDispositions {
 	t.Helper()
 	rows := renderInOrder([]ranked{classifyWaiting(waiting, rankInstant)}, reader)
 	if len(rows) != 1 {
@@ -119,7 +119,7 @@ func TestAThreadlessWaitOffersOnlyWhatItCanPerform(t *testing.T) {
 	}
 }
 
-func offers(set []crmcontracts.WorklistItemDispositions, want string) bool {
+func offers(set []briefapi.WorklistItemDispositions, want string) bool {
 	for _, got := range set {
 		if string(got) == want {
 			return true

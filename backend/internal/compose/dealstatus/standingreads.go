@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/signals"
@@ -44,7 +44,7 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 		return nil, err
 	}
 	limit := standingRequestCap
-	mail := string(crmcontracts.ActivityKindEmail)
+	mail := string(commonapi.ActivityKindEmail)
 	// Mail to an owner who no longer signs in is still owed on their deal. Only
 	// the standing counts it; every other read leaves it to nobody.
 	requests, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{

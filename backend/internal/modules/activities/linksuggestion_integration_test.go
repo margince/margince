@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -91,9 +91,9 @@ func (f suggestionFixture) propose(t *testing.T, entityType string, entity ids.U
 }
 
 // queue is the pending suggestions for this fixture's message.
-func (f suggestionFixture) queue() ([]crmcontracts.LinkSuggestion, error) {
+func (f suggestionFixture) queue() ([]activitiesapi.LinkSuggestion, error) {
 	all, err := f.store.ListLinkSuggestions(f.ctx)
-	return slices.DeleteFunc(all, func(s crmcontracts.LinkSuggestion) bool {
+	return slices.DeleteFunc(all, func(s activitiesapi.LinkSuggestion) bool {
 		return ids.UUID(s.ActivityId) != f.message
 	}), err
 }

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
@@ -61,7 +61,7 @@ func LanguageEvidence(turns []Turn, addressee string) []string {
 func AddresseeEvidence(turns []Turn, addressee string) []string {
 	var own []Turn
 	for _, turn := range turns {
-		written := turn.Kind == crmcontracts.ActivityKindEmail || turn.Kind == crmcontracts.ActivityKindMessage
+		written := turn.Kind == commonapi.ActivityKindEmail || turn.Kind == commonapi.ActivityKindMessage
 		if written && addressee != "" && evidenceRank(turn, addressee) == 0 && strings.TrimSpace(turn.Text) != "" {
 			own = append(own, turn)
 		}
@@ -78,7 +78,7 @@ func AddresseeEvidence(turns []Turn, addressee string) []string {
 // the shared conversation reader and returns their language evidence. The
 // reader keeps every row so LanguageEvidence orders before it cuts: newer
 // outbound mail must not push an older inbound message out of the window.
-func LanguageEvidenceOf(activities []crmcontracts.Activity, now time.Time, zone *time.Location) []string {
+func LanguageEvidenceOf(activities []commonapi.Activity, now time.Time, zone *time.Location) []string {
 	return LanguageEvidence(Conversation(activities, nil, now, zone, len(activities)), "")
 }
 

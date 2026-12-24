@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -115,7 +115,7 @@ func (s *InquiryService) applyTask(ctx context.Context, ex Executors, effect wor
 	return workflow.RunResult{Applied: applied}, err
 }
 
-func (s *InquiryService) choose(ctx context.Context, ex Executors, ev workflow.Event, policy crmcontracts.WebsiteInquiryPolicy, receipt inquiryReceipt) (InquiryPlan, error) {
+func (s *InquiryService) choose(ctx context.Context, ex Executors, ev workflow.Event, policy commonapi.WebsiteInquiryPolicy, receipt inquiryReceipt) (InquiryPlan, error) {
 	admit, err := ownerContext(ctx, ex.Authority, ev.OwnerID)
 	if err != nil {
 		return InquiryPlan{}, err

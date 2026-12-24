@@ -6,7 +6,8 @@ package attention
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -20,8 +21,8 @@ type PromiseAudience interface {
 
 // approvalItems renders the staged proposals of one page, with the facts the
 // queue reads when it ranks them.
-func (s *Service) approvalItems(ctx context.Context, staged []crmcontracts.Approval) ([]crmcontracts.AttentionItem, error) {
-	items := make([]crmcontracts.AttentionItem, len(staged))
+func (s *Service) approvalItems(ctx context.Context, staged []commonapi.Approval) ([]briefapi.AttentionItem, error) {
+	items := make([]briefapi.AttentionItem, len(staged))
 	for i, approval := range staged {
 		items[i] = approvalItem(approval, s.machine)
 	}
@@ -31,7 +32,7 @@ func (s *Service) approvalItems(ctx context.Context, staged []crmcontracts.Appro
 // markOwedOutside records on each promise proposal whether a customer is
 // waiting on it, read now from who its source names. Read at this point and
 // never stored, so a proposal staged earlier is judged by the same rule.
-func (s *Service) markOwedOutside(ctx context.Context, items []crmcontracts.AttentionItem, staged []crmcontracts.Approval) error {
+func (s *Service) markOwedOutside(ctx context.Context, items []briefapi.AttentionItem, staged []commonapi.Approval) error {
 	if s.audience == nil {
 		return nil
 	}
@@ -52,7 +53,7 @@ func (s *Service) markOwedOutside(ctx context.Context, items []crmcontracts.Atte
 	}
 	for i, source := range sources {
 		if items[i].Staged == nil {
-			items[i].Staged = &crmcontracts.AttentionStagedFacts{}
+			items[i].Staged = &briefapi.AttentionStagedFacts{}
 		}
 		items[i].Staged.OwedOutside = new(outside[source])
 	}
@@ -61,7 +62,7 @@ func (s *Service) markOwedOutside(ctx context.Context, items []crmcontracts.Atte
 
 // promiseSource is the message or meeting a commitment proposal was read from.
 // A proposal to chase a customer's own promise has nobody waiting on us.
-func promiseSource(approval crmcontracts.Approval) (ids.UUID, bool) {
+func promiseSource(approval commonapi.Approval) (ids.UUID, bool) {
 	if approval.Kind != "commitment_task" || approval.ProposedChange == nil {
 		return ids.UUID{}, false
 	}

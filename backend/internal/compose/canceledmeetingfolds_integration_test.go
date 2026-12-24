@@ -22,7 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/accounthealth"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -207,8 +207,8 @@ func TestACanceledMeetingIsNotTheAccountsNewestMessage(t *testing.T) {
 		if page.Suggestions == nil {
 			t.Fatal("the account page carries no suggestions section")
 		}
-		return slices.ContainsFunc(*page.Suggestions, func(s crmcontracts.Company360Suggestion) bool {
-			return s.Kind == crmcontracts.Company360SuggestionKindNoReply
+		return slices.ContainsFunc(*page.Suggestions, func(s companiesapi.Company360Suggestion) bool {
+			return s.Kind == companiesapi.Company360SuggestionKindNoReply
 		})
 	}
 	if asksForAReply() {

@@ -9,13 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestTheTimelineRefusesHalfAnEntityPairInsteadOfListingEverything(t *testing.T) {
-	entityType := crmcontracts.ListActivitiesParamsEntityType("contact")
-	entityID := crmcontracts.Id{}
-	for name, params := range map[string]crmcontracts.ListActivitiesParams{
+	entityType := activitiesapi.ListActivitiesParamsEntityType("contact")
+	entityID := commonapi.Id{}
+	for name, params := range map[string]activitiesapi.ListActivitiesParams{
 		"id alone":   {EntityId: &entityID},
 		"type alone": {EntityType: &entityType},
 	} {

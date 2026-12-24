@@ -20,7 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -69,22 +70,22 @@ func companyIDPtr(t *testing.T) *ids.CompanyID {
 
 // dealNamingPartner is a stored deal that already carries both halves of the
 // pair — the pre-image an update patches against.
-func dealNamingPartner(attribution string) crmcontracts.Deal {
+func dealNamingPartner(attribution string) commonapi.Deal {
 	partner := openapi_types.UUID(ids.New[ids.CompanyKind]().UUID)
-	claim := crmcontracts.DealPartnerAttribution(attribution)
-	return crmcontracts.Deal{PartnerCompanyId: &partner, PartnerAttribution: &claim}
+	claim := commonapi.DealPartnerAttribution(attribution)
+	return commonapi.Deal{PartnerCompanyId: &partner, PartnerAttribution: &claim}
 }
 
 // samePartnerRestated is an update that names the partner the deal already
 // carries — a no-op on the link, which must not be read as a change of partner.
 func samePartnerRestated(attribution string) struct {
-	current crmcontracts.Deal
+	current commonapi.Deal
 	in      UpdateDealInput
 } {
 	current := dealNamingPartner(attribution)
 	same := ids.From[ids.CompanyKind](ids.UUID(*current.PartnerCompanyId))
 	return struct {
-		current crmcontracts.Deal
+		current commonapi.Deal
 		in      UpdateDealInput
 	}{current: current, in: UpdateDealInput{PartnerCompanyID: &same}}
 }
@@ -97,17 +98,17 @@ func TestWhatADealClaimsAboutThePartnerItNames(t *testing.T) {
 	influenced := attributionInfluenced
 	keptPartner := samePartnerRestated(attributionInfluenced)
 	for name, tc := range map[string]struct {
-		current crmcontracts.Deal
+		current commonapi.Deal
 		in      UpdateDealInput
 		want    string
 	}{
 		"a bare partner link is the sourced motion": {
-			current: crmcontracts.Deal{},
+			current: commonapi.Deal{},
 			in:      UpdateDealInput{PartnerCompanyID: companyIDPtr(t)},
 			want:    attributionSourced,
 		},
 		"an explicit claim wins over the default": {
-			current: crmcontracts.Deal{},
+			current: commonapi.Deal{},
 			in:      UpdateDealInput{PartnerCompanyID: companyIDPtr(t), PartnerAttribution: &influenced},
 			want:    attributionInfluenced,
 		},
@@ -139,7 +140,7 @@ func TestAttributionWithoutAPartnerIsRefused(t *testing.T) {
 	sourced := attributionSourced
 	in := UpdateDealInput{PartnerAttribution: &sourced}
 
-	err := applyPartnerAttributionPatch(t.Context(), nil, crmcontracts.Deal{}, in, p, false, unreachablePartnerCheck(t))
+	err := applyPartnerAttributionPatch(t.Context(), nil, commonapi.Deal{}, in, p, false, unreachablePartnerCheck(t))
 
 	var unpaired *PartnerAttributionUnpairedError
 	if !errors.As(err, &unpaired) {
@@ -260,9 +261,9 @@ func TestANewbornDealsUnknownAttributionIsRefusedBeforeTheDatabaseSeesIt(t *test
 // dropped — a caller told its write had succeeded when the partner was gone.
 func TestACreateBodyCarriesItsPartnerThroughToTheStore(t *testing.T) {
 	partner := openapi_types.UUID(ids.New[ids.CompanyKind]().UUID)
-	claim := crmcontracts.CreateDealRequestPartnerAttribution(attributionInfluenced)
+	claim := dealsapi.CreateDealRequestPartnerAttribution(attributionInfluenced)
 
-	in, err := DealCreationInput(crmcontracts.CreateDealRequest{
+	in, err := DealCreationInput(dealsapi.CreateDealRequest{
 		Name:               "Northgate rollout",
 		PipelineId:         openapi_types.UUID(ids.New[ids.PipelineKind]().UUID),
 		StageId:            openapi_types.UUID(ids.New[ids.StageKind]().UUID),
@@ -407,7 +408,7 @@ func TestEitherHalfsNameForgetsTheWholePair(t *testing.T) {
 // deal is created without one — so the contract's nullable company_id must
 // actually be reachable.
 func TestADealsCompanyCanBeForgotten(t *testing.T) {
-	if _, clearable := clearableDealColumns(crmcontracts.Deal{})[filterCompanyID]; !clearable {
+	if _, clearable := clearableDealColumns(commonapi.Deal{})[filterCompanyID]; !clearable {
 		t.Error("company_id cannot be cleared; the edit form offers unsetting the company and would earn a 422")
 	}
 }

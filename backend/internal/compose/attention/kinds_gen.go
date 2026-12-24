@@ -2,221 +2,221 @@
 
 package attention
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 
 // worklistKinds holds one entry per Worklist source, as api/worklist-kinds.yaml declares it.
-var worklistKinds = map[crmcontracts.WorklistItemSource]worklistKind{
-	crmcontracts.WorklistItemSourceAiWorkHealth: {
+var worklistKinds = map[briefapi.WorklistItemSource]worklistKind{
+	briefapi.WorklistItemSourceAiWorkHealth: {
 		category:    "system",
 		destination: destinationSystemHealth,
 		owner:       answers(ownerNobody),
 		personal:    true,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceApproval: {
+	briefapi.WorklistItemSourceApproval: {
 		category:    "decisions",
 		destination: destinationReview,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceAutomationRun: {
+	briefapi.WorklistItemSourceAutomationRun: {
 		category:    "system",
 		destination: destinationSystemHealth,
 		owner:       answers(ownerNobody),
 		personal:    false,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceAwaitingReply: {
+	briefapi.WorklistItemSourceAwaitingReply: {
 		category:    "tasks",
 		destination: destinationToday,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceBatch: {
+	briefapi.WorklistItemSourceBatch: {
 		category:    "system",
 		destination: destinationNone,
 		owner:       answers(ownerUnstated, ownerNamed, ownerNobody, ownerTheReader, ownerFromTheDeal, ownerUnreadable),
 		personal:    false,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceBookingHealth: {
+	briefapi.WorklistItemSourceBookingHealth: {
 		category:    "system",
 		destination: destinationSystemHealth,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceBounce: {
+	briefapi.WorklistItemSourceBounce: {
 		category:    "system",
 		destination: destinationToday,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceBriefItem: {
+	briefapi.WorklistItemSourceBriefItem: {
 		category:    "deals_at_risk",
 		destination: destinationToday,
 		owner:       answers(ownerFromTheDeal),
 		personal:    false,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceCaptureHealth: {
+	briefapi.WorklistItemSourceCaptureHealth: {
 		category:    "system",
 		destination: destinationSystemHealth,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceContactCase: {
+	briefapi.WorklistItemSourceContactCase: {
 		category:    "decisions",
 		destination: destinationReview,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceConversationClaim: {
+	briefapi.WorklistItemSourceConversationClaim: {
 		category:    "tasks",
 		destination: destinationToday,
 		owner:       answers(ownerNobody),
 		personal:    false,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceCustomerWaiting: {
+	briefapi.WorklistItemSourceCustomerWaiting: {
 		category:    "customer_waiting",
 		destination: destinationToday,
 		owner:       answers(ownerNamed, ownerNobody, ownerUnreadable),
 		personal:    false,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceDealAtRisk: {
+	briefapi.WorklistItemSourceDealAtRisk: {
 		category:    "deals_at_risk",
 		destination: destinationToday,
 		owner:       answers(ownerFromTheDeal),
 		personal:    false,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceDealSuggestion: {
+	briefapi.WorklistItemSourceDealSuggestion: {
 		category:    "decisions",
 		destination: destinationReview,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceDedupeCandidate: {
+	briefapi.WorklistItemSourceDedupeCandidate: {
 		category:    "decisions",
 		destination: destinationReview,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceDomainQuestion: {
+	briefapi.WorklistItemSourceDomainQuestion: {
 		category:    "decisions",
 		destination: destinationReview,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceDsr: {
+	briefapi.WorklistItemSourceDsr: {
 		category:    "system",
 		destination: destinationReview,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceFailedApproval: {
+	briefapi.WorklistItemSourceFailedApproval: {
 		category:    "system",
 		destination: destinationToday,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceIntroductionRequest: {
+	briefapi.WorklistItemSourceIntroductionRequest: {
 		category:    "decisions",
 		destination: destinationReview,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceLeadResponse: {
+	briefapi.WorklistItemSourceLeadResponse: {
 		category:    "leads",
 		destination: destinationToday,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceMeeting: {
+	briefapi.WorklistItemSourceMeeting: {
 		category:    "meetings",
 		destination: destinationToday,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceMeetingFollowUp: {
+	briefapi.WorklistItemSourceMeetingFollowUp: {
 		category:    "meetings",
 		destination: destinationToday,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceMeetingOutcome: {
+	briefapi.WorklistItemSourceMeetingOutcome: {
 		category:    "meetings",
 		destination: destinationToday,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceNotice: {
+	briefapi.WorklistItemSourceNotice: {
 		category:    "system",
 		destination: destinationToday,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceNoticeCase: {
+	briefapi.WorklistItemSourceNoticeCase: {
 		category:    "system",
 		destination: destinationReview,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceRecipientSuggestion: {
+	briefapi.WorklistItemSourceRecipientSuggestion: {
 		category:    "decisions",
 		destination: destinationReview,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceRelationshipDecay: {
+	briefapi.WorklistItemSourceRelationshipDecay: {
 		category:    "relationships",
 		destination: destinationToday,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceTagSuggestion: {
+	briefapi.WorklistItemSourceTagSuggestion: {
 		category:    "decisions",
 		destination: destinationReview,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceTask: {
+	briefapi.WorklistItemSourceTask: {
 		category:    "tasks",
 		destination: destinationToday,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
 		doneInPlace: false,
 	},
-	crmcontracts.WorklistItemSourceUndelivered: {
+	briefapi.WorklistItemSourceUndelivered: {
 		category:    "system",
 		destination: destinationToday,
 		owner:       answers(ownerTheReader),
 		personal:    true,
 		doneInPlace: true,
 	},
-	crmcontracts.WorklistItemSourceWeeklyCommitment: {
+	briefapi.WorklistItemSourceWeeklyCommitment: {
 		category:    "tasks",
 		destination: destinationToday,
 		owner:       answers(ownerNamed),

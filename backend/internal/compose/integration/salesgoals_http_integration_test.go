@@ -16,7 +16,9 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -28,13 +30,13 @@ const (
 
 func signedInUser(t *testing.T, e *apptest.AppEnv) string {
 	t.Helper()
-	var me crmcontracts.MeResponse
+	var me identityapi.MeResponse
 	mustCall(t, e, "GET", "/v1/me", nil, http.StatusOK, &me)
 	return me.User.Id.String()
 }
 
-func evenMonths() crmcontracts.SalesGoalMonths {
-	months := make(crmcontracts.SalesGoalMonths, 12)
+func evenMonths() reportsapi.SalesGoalMonths {
+	months := make(reportsapi.SalesGoalMonths, 12)
 	for i := range months {
 		amount := monthlyGoal
 		months[i] = &amount
@@ -45,9 +47,9 @@ func evenMonths() crmcontracts.SalesGoalMonths {
 // planWrite sends one write of the plan at version and returns the plan it answers.
 //
 //craft:ignore naked-any body is the input shape each plan route takes
-func planWrite(t *testing.T, e *apptest.AppEnv, method, path string, version int64, body any) (int, crmcontracts.SalesGoalPlan) {
+func planWrite(t *testing.T, e *apptest.AppEnv, method, path string, version int64, body any) (int, reportsapi.SalesGoalPlan) {
 	t.Helper()
-	var plan crmcontracts.SalesGoalPlan
+	var plan reportsapi.SalesGoalPlan
 	// One key per body, so a refused body is never replayed for the next one.
 	headers := map[string]string{
 		"If-Match":        strconv.FormatInt(version, 10),
@@ -64,21 +66,21 @@ func TestASalesGoalPlanIsDraftedPublishedAndWithdrawnOverTheWire(t *testing.T) {
 	year := clocktest.Now(t).Year()
 	plan := fmt.Sprintf("/v1/analytics/sales-goals/%s/%d", owner, year)
 
-	var roster crmcontracts.SalesGoalRoster
+	var roster reportsapi.SalesGoalRoster
 	mustCall(t, e, "GET", fmt.Sprintf("/v1/analytics/sales-goals?year=%d", year), nil, http.StatusOK, &roster)
 	if !rosterHolds(roster, owner) {
 		t.Fatalf("the roster of %d does not list the signed-in manager: %+v", year, roster.Data)
 	}
 
-	var empty crmcontracts.SalesGoalPlan
+	var empty reportsapi.SalesGoalPlan
 	mustCall(t, e, "GET", plan, nil, http.StatusOK, &empty)
 	if empty.Version != 0 || empty.Draft != nil || empty.Published != nil || !empty.Capabilities.Edit {
 		t.Fatalf("a plan never written = %+v, want version 0, nothing drafted or published, and editable", empty)
 	}
 
-	origin := crmcontracts.SalesGoalDraftInputOrigin("manual")
+	origin := reportsapi.SalesGoalDraftInputOrigin("manual")
 	total := yearlyGoal
-	draft := crmcontracts.SalesGoalDraftInput{Months: evenMonths(), DeclaredTotalMinor: &total, Reason: "Agreed in the yearly review", Origin: &origin}
+	draft := reportsapi.SalesGoalDraftInput{Months: evenMonths(), DeclaredTotalMinor: &total, Reason: "Agreed in the yearly review", Origin: &origin}
 	status, saved := planWrite(t, e, "PUT", plan+"/draft", 0, draft)
 	if status != http.StatusOK || saved.Draft == nil {
 		t.Fatalf("saving the first draft → %d %+v", status, saved)
@@ -101,7 +103,7 @@ func TestASalesGoalPlanIsDraftedPublishedAndWithdrawnOverTheWire(t *testing.T) {
 	uneven.DeclaredTotalMinor = &offTotal
 	_, saved = planWrite(t, e, "PUT", plan+"/draft", discarded.Version, uneven)
 	if status, _ := planWrite(t, e, "POST", plan+"/publish", saved.Version,
-		crmcontracts.SalesGoalPublishInput{Reason: "Agreed", ConfirmAgreed: true}); status != http.StatusUnprocessableEntity {
+		reportsapi.SalesGoalPublishInput{Reason: "Agreed", ConfirmAgreed: true}); status != http.StatusUnprocessableEntity {
 		t.Errorf("publishing months that miss the declared year → %d, want 422", status)
 	}
 	if n := liveMonthTargets(t, e, owner); n != 0 {
@@ -113,7 +115,7 @@ func TestASalesGoalPlanIsDraftedPublishedAndWithdrawnOverTheWire(t *testing.T) {
 	}
 
 	status, published := planWrite(t, e, "POST", plan+"/publish", saved.Version,
-		crmcontracts.SalesGoalPublishInput{Reason: "Agreed in the yearly review", ConfirmAgreed: true})
+		reportsapi.SalesGoalPublishInput{Reason: "Agreed in the yearly review", ConfirmAgreed: true})
 	if status != http.StatusOK || published.Published == nil || published.Draft != nil {
 		t.Fatalf("publishing → %d %+v", status, published)
 	}
@@ -126,7 +128,7 @@ func TestASalesGoalPlanIsDraftedPublishedAndWithdrawnOverTheWire(t *testing.T) {
 		t.Errorf("the yearly Progress goal = %+v, want the published %d over 12 months", progress.Goal, yearlyGoal)
 	}
 
-	status, withdrawn := planWrite(t, e, "POST", plan+"/withdraw", published.Version, crmcontracts.SalesGoalReasonInput{Reason: "Left the team"})
+	status, withdrawn := planWrite(t, e, "POST", plan+"/withdraw", published.Version, reportsapi.SalesGoalReasonInput{Reason: "Left the team"})
 	if status != http.StatusOK || withdrawn.Published != nil {
 		t.Fatalf("withdrawing → %d %+v", status, withdrawn)
 	}
@@ -136,7 +138,7 @@ func TestASalesGoalPlanIsDraftedPublishedAndWithdrawnOverTheWire(t *testing.T) {
 	if n := liveMonthTargets(t, e, owner); n != 0 {
 		t.Errorf("a withdrawn plan left %d live monthly targets", n)
 	}
-	var retired crmcontracts.ReportingTargetList
+	var retired reportsapi.ReportingTargetList
 	mustCall(t, e, "GET", fmt.Sprintf("/v1/analytics/targets?retired=true&period_start=%d-01-01", year), nil, http.StatusOK, &retired)
 	if len(retired.Data) != 1 {
 		t.Fatalf("retired January targets = %d, want the one the plan wrote", len(retired.Data))
@@ -160,7 +162,7 @@ func monthTarget(owner string, year int) AnyMap {
 // plan writes and nothing else should.
 func liveMonthTargets(t *testing.T, e *apptest.AppEnv, owner string) int {
 	t.Helper()
-	var list crmcontracts.ReportingTargetList
+	var list reportsapi.ReportingTargetList
 	mustCall(t, e, "GET", "/v1/analytics/targets?retired=false&limit=100", nil, http.StatusOK, &list)
 	count := 0
 	for _, target := range list.Data {
@@ -224,7 +226,7 @@ func TestProgressSplitsWonValueByProductKindAndListsTheOpenWork(t *testing.T) {
 		t.Errorf("the team reading names no member and withholds none: %+v", byTeam)
 	}
 
-	var work crmcontracts.SalesProgressDealPage
+	var work reportsapi.SalesProgressDealPage
 	mustCall(t, e, "GET", "/v1/analytics/progress/deals?limit=10", nil, http.StatusOK, &work)
 	open := dealWorkOf(work, late)
 	if open == nil {
@@ -240,20 +242,20 @@ func TestProgressSplitsWonValueByProductKindAndListsTheOpenWork(t *testing.T) {
 
 func allocate(t *testing.T, e *apptest.AppEnv, deal string, products ...AnyMap) {
 	t.Helper()
-	var current crmcontracts.DealProductListResponse
+	var current dealsapi.DealProductListResponse
 	mustCall(t, e, "GET", "/v1/deals/"+deal+"/products", nil, http.StatusOK, &current)
 	mustCall(t, e, "PUT", "/v1/deals/"+deal+"/products",
 		AnyMap{"expected_tag": current.Tag, "products": products}, http.StatusOK, nil)
 }
 
-func readProgress(t *testing.T, e *apptest.AppEnv, query string) crmcontracts.SalesProgress {
+func readProgress(t *testing.T, e *apptest.AppEnv, query string) reportsapi.SalesProgress {
 	t.Helper()
-	var progress crmcontracts.SalesProgress
+	var progress reportsapi.SalesProgress
 	mustCall(t, e, "GET", "/v1/analytics/progress?"+query, nil, http.StatusOK, &progress)
 	return progress
 }
 
-func rosterHolds(roster crmcontracts.SalesGoalRoster, owner string) bool {
+func rosterHolds(roster reportsapi.SalesGoalRoster, owner string) bool {
 	for _, seller := range roster.Data {
 		if seller.OwnerId.String() == owner {
 			return true
@@ -262,7 +264,7 @@ func rosterHolds(roster crmcontracts.SalesGoalRoster, owner string) bool {
 	return false
 }
 
-func monthsTotal(months crmcontracts.SalesGoalMonths) int64 {
+func monthsTotal(months reportsapi.SalesGoalMonths) int64 {
 	var total int64
 	for _, month := range months {
 		if month != nil {
@@ -272,7 +274,7 @@ func monthsTotal(months crmcontracts.SalesGoalMonths) int64 {
 	return total
 }
 
-func dealWorkOf(page crmcontracts.SalesProgressDealPage, deal string) *crmcontracts.SalesProgressDeal {
+func dealWorkOf(page reportsapi.SalesProgressDealPage, deal string) *reportsapi.SalesProgressDeal {
 	for i := range page.Data {
 		if page.Data[i].Deal.Id.String() == deal {
 			return &page.Data[i]
@@ -296,11 +298,11 @@ func TestASellerReadsTheirOwnPublishedGoalsButCannotChangeThem(t *testing.T) {
 	apptest.SetPasswordByLink(t, e, user.ID, password)
 	plan := fmt.Sprintf("/v1/analytics/sales-goals/%s/%d", user.ID, year)
 
-	origin := crmcontracts.SalesGoalDraftInputOrigin("manual")
-	draft := crmcontracts.SalesGoalDraftInput{Months: evenMonths(), Reason: "Agreed in the yearly review", Origin: &origin}
+	origin := reportsapi.SalesGoalDraftInputOrigin("manual")
+	draft := reportsapi.SalesGoalDraftInput{Months: evenMonths(), Reason: "Agreed in the yearly review", Origin: &origin}
 	_, saved := planWrite(t, e, "PUT", plan+"/draft", 0, draft)
 	status, published := planWrite(t, e, "POST", plan+"/publish", saved.Version,
-		crmcontracts.SalesGoalPublishInput{Reason: "Agreed in the yearly review", ConfirmAgreed: true})
+		reportsapi.SalesGoalPublishInput{Reason: "Agreed in the yearly review", ConfirmAgreed: true})
 	if status != http.StatusOK {
 		t.Fatalf("publishing the seller's goals → %d", status)
 	}
@@ -310,7 +312,7 @@ func TestASellerReadsTheirOwnPublishedGoalsButCannotChangeThem(t *testing.T) {
 	}
 
 	seller := e.AsSecondSeat(t, email, password)
-	var own crmcontracts.SalesGoalPlan
+	var own reportsapi.SalesGoalPlan
 	mustCall(t, seller, "GET", plan, nil, http.StatusOK, &own)
 	if own.Capabilities.Edit || own.Published == nil || monthsTotal(own.LiveMonths) != yearlyGoal {
 		t.Errorf("the seller's own plan = %+v, want the published goals, read-only", own)
@@ -321,7 +323,7 @@ func TestASellerReadsTheirOwnPublishedGoalsButCannotChangeThem(t *testing.T) {
 	if status := seller.Call(t, "GET", fmt.Sprintf("/v1/analytics/sales-goals/%s/%d", manager, year), nil, nil, nil); status < http.StatusBadRequest {
 		t.Errorf("the seller reading the manager's plan → %d, want a refusal", status)
 	}
-	var roster crmcontracts.SalesGoalRoster
+	var roster reportsapi.SalesGoalRoster
 	mustCall(t, seller, "GET", fmt.Sprintf("/v1/analytics/sales-goals?year=%d", year), nil, http.StatusOK, &roster)
 	for _, row := range roster.Data {
 		if row.CanEdit {

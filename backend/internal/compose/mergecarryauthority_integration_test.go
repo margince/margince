@@ -23,7 +23,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -162,7 +162,7 @@ func TestTheServersContactHandlersAreWiredToCarry(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/v1/contacts/"+retired.String()+"/merge",
 		strings.NewReader(`{"target_id":"`+survivor.String()+`"}`)).WithContext(c.admin)
 	req.Header.Set("Content-Type", "application/json")
-	newContactsHandlers(c.e.Pool, companytypes.Registry{}).MergeContact(rec, req, openapi_types.UUID(retired.UUID), crmcontracts.MergeContactParams{})
+	newContactsHandlers(c.e.Pool, companytypes.Registry{}).MergeContact(rec, req, openapi_types.UUID(retired.UUID), contactsapi.MergeContactParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("the merge answered %d: %s", rec.Code, rec.Body.String())
 	}

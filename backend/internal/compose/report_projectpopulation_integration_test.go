@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -113,7 +113,7 @@ func TestAListingsRowHandlesOpenForTheCallerTheyWereServedTo(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, handle, nil).WithContext(manager)
 		rec := httptest.NewRecorder()
 		reportHandlers{engine: newReportEngine(e.Pool)}.ExplainReport(
-			rec, req, "project-commitments", crmcontracts.ExplainReportParams{})
+			rec, req, "project-commitments", reportsapi.ExplainReportParams{})
 		var detail derivationWire
 		decodeWire(t, rec, http.StatusOK, &detail)
 		if detail.TotalRows != 1 || len(detail.Rows) != 1 || fmt.Sprint(detail.Rows[0]["id"]) != fmt.Sprint(row["project_id"]) {

@@ -25,13 +25,10 @@ func TestEverySingleLineFieldIsTaggedForTheDecoders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	generated, err := gatekit.ReadFile("internal/contracts/api_gen.go")
-	if err != nil {
-		t.Fatal(err)
-	}
+	generated := contractText(t)
 	declared := strings.Count(string(contract), "x-single-line: true")
-	tagged := strings.Count(string(generated), datasource.SingleLineTag+`:\"true\"`) +
-		strings.Count(string(generated), datasource.SingleLineTag+`:"true"`)
+	tagged := strings.Count(generated, datasource.SingleLineTag+`:\"true\"`) +
+		strings.Count(generated, datasource.SingleLineTag+`:"true"`)
 	if declared < 30 {
 		t.Fatalf("the contract declares %d single-line fields; the scan no longer reads them", declared)
 	}

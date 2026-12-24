@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -22,34 +22,34 @@ func TestOnlyATranscriptWithABodyStartsAReading(t *testing.T) {
 	body, empty := "00:00 Matthias: we agreed on a small first package", ""
 	transcript, plaud := transcriptSourceSystem, "plaud"
 	for name, tc := range map[string]struct {
-		activity crmcontracts.Activity
+		activity commonapi.Activity
 		created  bool
 		want     bool
 	}{
 		"a call transcript with a body is read": {
-			crmcontracts.Activity{Kind: crmcontracts.ActivityKindCall, SourceSystem: &transcript, Body: &body}, true, true,
+			commonapi.Activity{Kind: commonapi.ActivityKindCall, SourceSystem: &transcript, Body: &body}, true, true,
 		},
 		"a transcript with a body is read": {
-			crmcontracts.Activity{SourceSystem: &transcript, Body: &body}, true, true,
+			commonapi.Activity{SourceSystem: &transcript, Body: &body}, true, true,
 		},
 		// `plaud` is the honest name of where a recording came from, and it is
 		// what a real session logged. It is not the marker, which is why the
 		// record-fields notes now say which value is.
 		"another source system is stored, not read": {
-			crmcontracts.Activity{SourceSystem: &plaud, Body: &body}, true, false,
+			commonapi.Activity{SourceSystem: &plaud, Body: &body}, true, false,
 		},
 		"a transcript with no body has nothing to read": {
-			crmcontracts.Activity{SourceSystem: &transcript, Body: &empty}, true, false,
+			commonapi.Activity{SourceSystem: &transcript, Body: &empty}, true, false,
 		},
 		"no source system at all": {
-			crmcontracts.Activity{Body: &body}, true, false,
+			commonapi.Activity{Body: &body}, true, false,
 		},
 		// An idempotent replay must not queue a second reading of a transcript
 		// already read. uq_transcript_read_inflight would refuse it anyway;
 		// refusing here means no conflict error on a call that did nothing
 		// wrong.
 		"a replay of an existing activity is not re-read": {
-			crmcontracts.Activity{SourceSystem: &transcript, Body: &body}, false, false,
+			commonapi.Activity{SourceSystem: &transcript, Body: &body}, false, false,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

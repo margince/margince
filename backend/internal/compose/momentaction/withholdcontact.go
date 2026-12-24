@@ -6,25 +6,25 @@ package momentaction
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
 // WithholdContact adds the contact's attach rights to the shared action gate.
-func WithholdContact(ctx context.Context, language string, moment *crmcontracts.ContactMoment, attachable bool) {
+func WithholdContact(ctx context.Context, language string, moment *commonapi.ContactMoment, attachable bool) {
 	Withhold(ctx, language, "contact", moment)
 	if attachable {
 		return
 	}
 	reason := langcopy.For(language).Say(blockedWords.ReadOnlyContact)
-	block := func(action *crmcontracts.ContactMomentAction) {
+	block := func(action *commonapi.ContactMomentAction) {
 		// Dialing writes nothing, so a read-only contact can still be called.
-		if action.Destination == nil || action.Kind == crmcontracts.ContactMomentActionKindCall {
+		if action.Destination == nil || action.Kind == commonapi.ContactMomentActionKindCall {
 			return
 		}
 		switch action.Destination.Surface {
-		case crmcontracts.ContactMomentDestinationSurfaceActivityLog, crmcontracts.ContactMomentDestinationSurfaceBooking,
-			crmcontracts.ContactMomentDestinationSurfaceComposer:
+		case commonapi.ContactMomentDestinationSurfaceActivityLog, commonapi.ContactMomentDestinationSurfaceBooking,
+			commonapi.ContactMomentDestinationSurfaceComposer:
 			blockAction(action, reason)
 		}
 	}

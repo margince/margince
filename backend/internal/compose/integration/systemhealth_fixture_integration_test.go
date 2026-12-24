@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -22,7 +22,7 @@ func TestSystemHealthFixtureOverviewAgreesWithDiagnostics(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
-	var me crmcontracts.MeResponse
+	var me identityapi.MeResponse
 	if status := e.Call(t, "GET", "/v1/me", nil, nil, &me); status != http.StatusOK {
 		t.Fatalf("me status %d", status)
 	}
@@ -30,10 +30,10 @@ func TestSystemHealthFixtureOverviewAgreesWithDiagnostics(t *testing.T) {
 	if err := compose.SeedSystemHealthFixture(ctx, e.Pool, ids.UUID(me.User.Id), string(me.User.Email), 3, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}
-	var overview crmcontracts.SystemHealth
-	var capture crmcontracts.CaptureHealth
-	var intake crmcontracts.ExtensionIngestHealth
-	var recovery crmcontracts.RecoveryHealth
+	var overview identityapi.SystemHealth
+	var capture identityapi.CaptureHealth
+	var intake identityapi.ExtensionIngestHealth
+	var recovery identityapi.RecoveryHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &overview); status != http.StatusOK {
 		t.Fatalf("overview status %d", status)
 	}
@@ -56,7 +56,7 @@ func TestSystemHealthFixtureOverviewAgreesWithDiagnostics(t *testing.T) {
 	assertFixtureHealthSummary(t, overview, backlog)
 }
 
-func assertFixtureHealthSummary(t *testing.T, overview crmcontracts.SystemHealth, backlog int) {
+func assertFixtureHealthSummary(t *testing.T, overview identityapi.SystemHealth, backlog int) {
 	t.Helper()
 	classified, refused := 0, 0
 	for _, finding := range overview.Findings {
@@ -102,7 +102,7 @@ func TestSystemHealthFixtureRejectsAnEmptyBenchmark(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "no classifier backlog") {
 		t.Fatalf("empty benchmark was accepted: %v", err)
 	}
-	var recovery crmcontracts.RecoveryHealth
+	var recovery identityapi.RecoveryHealth
 	if status := e.Call(t, "GET", "/v1/admin/recovery-health", nil, nil, &recovery); status != http.StatusOK {
 		t.Fatalf("recovery status %d", status)
 	}

@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -48,10 +48,10 @@ func TestReviewedClassificationCanBeNarrowedToChosenMail(t *testing.T) {
 	}
 	server := &Server{dataTaskHandlers: dataTaskHandlers{pool: e.Pool, clock: func() time.Time { return now }}, log: slog.Default()}
 	WithHomeRepairClassifier(&owedBrainStub{verdict: activities.OwedVerdictInformsUs, confidence: 0.95})(server, e.Pool)
-	preview := func(body string) (int, []crmcontracts.HomeRepairTask) {
+	preview := func(body string) (int, []identityapi.HomeRepairTask) {
 		response := httptest.NewRecorder()
 		server.PreviewHomeRepair(response, httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", bytes.NewBufferString(body)).WithContext(operator))
-		var wire crmcontracts.HomeRepairReview
+		var wire identityapi.HomeRepairReview
 		if response.Code == http.StatusOK {
 			if err := json.Unmarshal(response.Body.Bytes(), &wire); err != nil {
 				t.Fatal(err)
@@ -75,7 +75,7 @@ func TestReviewedClassificationCanBeNarrowedToChosenMail(t *testing.T) {
 			t.Fatalf("%s: status %d with %d tasks, want %d", name, code, len(tasks), tc.want)
 		}
 		for i, id := range tc.ids {
-			if ids.UUID(tasks[i].Id) != id || tasks[i].Action != crmcontracts.HomeRepairTaskActionReclassifyMessage {
+			if ids.UUID(tasks[i].Id) != id || tasks[i].Action != identityapi.HomeRepairTaskActionReclassifyMessage {
 				t.Fatalf("%s: task %d is %+v", name, i, tasks[i])
 			}
 		}

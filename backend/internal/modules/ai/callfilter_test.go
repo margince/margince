@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -24,9 +24,9 @@ func TestTheOutcomeBucketsAreTheContractEnum(t *testing.T) {
 		buckets = append(buckets, match[1])
 	}
 	enum := []string{
-		string(crmcontracts.AiCallOutcomeAnswered), string(crmcontracts.AiCallOutcomeFallback),
-		string(crmcontracts.AiCallOutcomeDeclined), string(crmcontracts.AiCallOutcomeFailed),
-		string(crmcontracts.AiCallOutcomeCanceled),
+		string(aiapi.AiCallOutcomeAnswered), string(aiapi.AiCallOutcomeFallback),
+		string(aiapi.AiCallOutcomeDeclined), string(aiapi.AiCallOutcomeFailed),
+		string(aiapi.AiCallOutcomeCanceled),
 	}
 	if len(buckets) != len(enum) {
 		t.Fatalf("the SQL names %d buckets %v, the contract %d", len(buckets), buckets, len(enum))
@@ -36,8 +36,8 @@ func TestTheOutcomeBucketsAreTheContractEnum(t *testing.T) {
 
 func TestTheCallFilterRefusesWhatWouldMatchNothing(t *testing.T) {
 	from := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	bad := crmcontracts.AiCallOutcome("retried")
-	cases := map[string]crmcontracts.ListAiCallsParams{
+	bad := aiapi.AiCallOutcome("retried")
+	cases := map[string]aiapi.ListAiCallsParams{
 		"an outcome off the enum":      {Outcome: &bad},
 		"a window ending at its start": {From: &from, To: &from},
 	}
@@ -55,9 +55,9 @@ func TestTheCallReadCarriesEveryParameter(t *testing.T) {
 	from := to.Add(-time.Hour)
 	task, model, q := "enrich", "gpt", "quota"
 	provider, servedProvider, tier := "gemini", "Cerebras", "cheap_cloud"
-	outcome := crmcontracts.AiCallOutcomeFailed
+	outcome := aiapi.AiCallOutcomeFailed
 	cursor, limit := "page-two", 5
-	read, err := callListOf(crmcontracts.ListAiCallsParams{
+	read, err := callListOf(aiapi.ListAiCallsParams{
 		Task: &task, Model: &model, Q: &q, Outcome: &outcome, From: &from, To: &to,
 		Provider: &provider, ServedProvider: &servedProvider, Tier: &tier,
 		Cursor: &cursor, Limit: &limit,
@@ -100,10 +100,10 @@ func TestBothCallWiresCarryOutcomeAndCost(t *testing.T) {
 	summary := CallSummary{ID: ids.NewV7(), Task: "enrich", Outcome: "fallback", CostMicroUSD: &cost}
 	list, detail := wireAiCallSummary(summary), wireAiCall(CallDetail{CallSummary: summary})
 	for name, wire := range map[string]struct {
-		outcome crmcontracts.AiCallOutcome
+		outcome aiapi.AiCallOutcome
 		cost    *int64
 	}{"summary": {list.Outcome, list.EstimatedCostMicrousd}, "detail": {detail.Outcome, detail.EstimatedCostMicrousd}} {
-		if wire.outcome != crmcontracts.AiCallOutcomeFallback || wire.cost == nil || *wire.cost != cost {
+		if wire.outcome != aiapi.AiCallOutcomeFallback || wire.cost == nil || *wire.cost != cost {
 			t.Errorf("%s wire: outcome %q cost %v", name, wire.outcome, wire.cost)
 		}
 	}

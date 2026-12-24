@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -70,7 +70,7 @@ func (s *Store) ConsolidateMemberTasksTx(ctx context.Context, tx pgx.Tx, from, t
 			return 0, err
 		}
 		assignee := openapi_types.UUID(to.UUID)
-		if err := storekit.EmitEvent(ctx, tx, audit, task.ID, crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{AssigneeId: &assignee}}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, audit, task.ID, eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{AssigneeId: &assignee}}); err != nil {
 			return 0, err
 		}
 		transferred++

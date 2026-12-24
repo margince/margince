@@ -6,7 +6,7 @@ package project360
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -21,7 +21,7 @@ func TestAWonDealCauseCarriesTheDealTheReaderCanSee(t *testing.T) {
 	deal := ids.NewV7()
 	got := phaseCause(&projects.PhaseCause{Kind: projects.PhaseCauseDealWon, DealID: deal},
 		map[ids.UUID]string{deal: "ERP rollout"})
-	if got == nil || got.Kind != crmcontracts.Project360PhaseCauseKindDealWon {
+	if got == nil || got.Kind != projectsapi.Project360PhaseCauseKindDealWon {
 		t.Fatalf("cause = %+v, want deal_won", got)
 	}
 	if got.DealId == nil || ids.UUID(*got.DealId) != deal || got.DealName == nil || *got.DealName != "ERP rollout" {
@@ -32,7 +32,7 @@ func TestAWonDealCauseCarriesTheDealTheReaderCanSee(t *testing.T) {
 func TestAWonDealCauseLeavesAnUnseenDealUnnamed(t *testing.T) {
 	got := phaseCause(&projects.PhaseCause{Kind: projects.PhaseCauseDealWon, DealID: ids.NewV7()},
 		map[ids.UUID]string{})
-	if got == nil || got.Kind != crmcontracts.Project360PhaseCauseKindDealWon {
+	if got == nil || got.Kind != projectsapi.Project360PhaseCauseKindDealWon {
 		t.Fatalf("cause = %+v, want deal_won kept", got)
 	}
 	if got.DealId != nil || got.DealName != nil {

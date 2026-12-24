@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestEveryCatalogTemplateHasSummarySetupPreviewAndAnAction(t *testing.T) {
@@ -47,7 +47,7 @@ func TestNoStarterShipsOnWhileItNeedsSetup(t *testing.T) {
 		t.Run(entry.Key, func(t *testing.T) {
 			seeded := Automation{Key: entry.Key, Params: json.RawMessage(`{}`)}
 			state := configurationOf(seeded, false).State
-			if state == crmcontracts.AutomationSetupStateNeedsSetup && seededEnabled(entry) {
+			if state == commonapi.AutomationSetupStateNeedsSetup && seededEnabled(entry) {
 				t.Fatal("a starter that needs setup must be seeded paused")
 			}
 		})

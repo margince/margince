@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -18,19 +18,19 @@ var goalOrigins = []string{"manual", "ai", "adopted"}
 
 // SaveGoalDraft stores the shared draft. It changes no reported figure, and the
 // publication in force stays in force.
-func (s *Service) SaveGoalDraft(ctx context.Context, owner ids.UUID, year int, version int64, in crmcontracts.SalesGoalDraftInput) (crmcontracts.SalesGoalPlan, error) {
+func (s *Service) SaveGoalDraft(ctx context.Context, owner ids.UUID, year int, version int64, in reportsapi.SalesGoalDraftInput) (reportsapi.SalesGoalPlan, error) {
 	origin := "manual"
 	if in.Origin != nil {
 		origin = string(*in.Origin)
 	}
 	if err := checkGoalDraft(in, origin); err != nil {
-		return crmcontracts.SalesGoalPlan{}, err
+		return reportsapi.SalesGoalPlan{}, err
 	}
 	author, err := actorID(ctx)
 	if err != nil {
-		return crmcontracts.SalesGoalPlan{}, err
+		return reportsapi.SalesGoalPlan{}, err
 	}
-	var out crmcontracts.SalesGoalPlan
+	var out reportsapi.SalesGoalPlan
 	err = s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.planForWrite(ctx, tx, owner, year, version)
 		if err != nil {
@@ -71,7 +71,7 @@ func (s *Service) SaveGoalDraft(ctx context.Context, owner ids.UUID, year int, v
 	return out, err
 }
 
-func checkGoalDraft(in crmcontracts.SalesGoalDraftInput, origin string) error {
+func checkGoalDraft(in reportsapi.SalesGoalDraftInput, origin string) error {
 	if len(in.Months) != goalMonths {
 		return refuse("months", "invalid", "send twelve months, January to December")
 	}
@@ -88,26 +88,26 @@ func checkGoalDraft(in crmcontracts.SalesGoalDraftInput, origin string) error {
 }
 
 // DiscardGoalDraft drops the draft into the history and keeps the publication.
-func (s *Service) DiscardGoalDraft(ctx context.Context, owner ids.UUID, year int, version int64) (crmcontracts.SalesGoalPlan, error) {
+func (s *Service) DiscardGoalDraft(ctx context.Context, owner ids.UUID, year int, version int64) (reportsapi.SalesGoalPlan, error) {
 	return s.closeGoalStep(ctx, owner, year, version, goalKindDiscarded, "")
 }
 
 // WithdrawGoalPlan retires the twelve published targets in one transaction, so
 // Progress shows no goal until a new, explicit publication.
-func (s *Service) WithdrawGoalPlan(ctx context.Context, owner ids.UUID, year int, version int64, reason string) (crmcontracts.SalesGoalPlan, error) {
+func (s *Service) WithdrawGoalPlan(ctx context.Context, owner ids.UUID, year int, version int64, reason string) (reportsapi.SalesGoalPlan, error) {
 	if err := checkGoalReason(reason); err != nil {
-		return crmcontracts.SalesGoalPlan{}, err
+		return reportsapi.SalesGoalPlan{}, err
 	}
 	return s.closeGoalStep(ctx, owner, year, version, goalKindWithdrawn, reason)
 }
 
 // closeGoalStep ends the draft (discard) or the publication (withdraw).
-func (s *Service) closeGoalStep(ctx context.Context, owner ids.UUID, year int, version int64, kind, reason string) (crmcontracts.SalesGoalPlan, error) {
+func (s *Service) closeGoalStep(ctx context.Context, owner ids.UUID, year int, version int64, kind, reason string) (reportsapi.SalesGoalPlan, error) {
 	author, err := actorID(ctx)
 	if err != nil {
-		return crmcontracts.SalesGoalPlan{}, err
+		return reportsapi.SalesGoalPlan{}, err
 	}
-	var out crmcontracts.SalesGoalPlan
+	var out reportsapi.SalesGoalPlan
 	err = s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.planForWrite(ctx, tx, owner, year, version)
 		if err != nil {

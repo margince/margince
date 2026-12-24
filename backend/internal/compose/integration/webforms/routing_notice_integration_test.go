@@ -16,14 +16,14 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func enableWebsiteLeadRouting(t *testing.T, e *apptest.AppEnv, owner string) {
 	t.Helper()
-	var routing crmcontracts.Automation
+	var routing commonapi.Automation
 	if status := e.Call(t, "POST", "/v1/automations", integration.AnyMap{"key": "assign_lead_owner", "name": "Assign website leads", "params": integration.AnyMap{"owners": []string{owner}}}, nil, &routing); status != http.StatusCreated {
 		t.Fatalf("create routing: %d", status)
 	}

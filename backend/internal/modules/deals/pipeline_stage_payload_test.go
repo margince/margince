@@ -23,7 +23,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -67,7 +67,7 @@ func TestPipelineCreatedEmitsTypedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventPipelineCreated
+	var decoded eventsapi.PublicEventPipelineCreated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -101,7 +101,7 @@ func TestStageCreatedEmitsTypedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventStageCreated
+	var decoded eventsapi.PublicEventStageCreated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -146,7 +146,7 @@ func TestStageUpdatedEmitsTypedPayload(t *testing.T) {
 		t.Errorf("%q should not contain %q", string(raw), `"win_probability"`)
 	}
 
-	var decoded crmcontracts.PublicEventStageUpdated
+	var decoded eventsapi.PublicEventStageUpdated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}

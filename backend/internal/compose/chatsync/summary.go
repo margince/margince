@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/chatsummary"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
@@ -286,7 +286,7 @@ const summarySource = provenance.ChatSummaryOrigin
 
 // writtenHere reports whether a note under a summary key is one this engine
 // filed, also before the correction task reached it.
-func writtenHere(note crmcontracts.Activity) bool {
+func writtenHere(note commonapi.Activity) bool {
 	return note.Source == summarySource || note.Source == provenance.RecordSourceAutomation
 }
 
@@ -306,7 +306,7 @@ type filing struct {
 // record that takes the channel over files its own note. ctx carries the actor: the
 // chat engine for a pull, the member for a message they chose. The link is
 // checked live in the same transaction, so a note never lands after an unlink.
-func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply) (crmcontracts.Activity, error) {
+func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply) (commonapi.Activity, error) {
 	link := f.link
 	system := provenance.ChatSummarySource
 	raw := map[string]any{
@@ -327,7 +327,7 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 	// Both the title and the summary are the model's words, in the talk's language.
 	written := textlang.Detect(reply.Summary)
 	in := activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindNote),
+		Kind: string(commonapi.ActivityKindNote),
 		SystemText: &systemtext.Message{
 			Version: 1,
 			Subject: systemtext.Prose(systemtext.Generated, written), Body: systemtext.Prose(systemtext.Generated, written),
@@ -341,7 +341,7 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		Source:       summarySource,
 		Origin:       activities.OriginAgent,
 	}
-	var note crmcontracts.Activity
+	var note commonapi.Activity
 	err := database.WithTx(ctx, f.pool, func(tx pgx.Tx) error {
 		ctx, err := f.store.FilingContextTx(ctx, tx)
 		if err != nil {
@@ -375,7 +375,7 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		return err
 	})
 	if err != nil {
-		return crmcontracts.Activity{}, fmt.Errorf("chat summary: filing the note for %s: %w", key, err)
+		return commonapi.Activity{}, fmt.Errorf("chat summary: filing the note for %s: %w", key, err)
 	}
 	return note, nil
 }

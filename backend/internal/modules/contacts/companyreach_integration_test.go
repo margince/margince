@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -146,7 +147,7 @@ func TestReachNamesTheFunctionsTwoOrMoreConnectionsWorkIn(t *testing.T) {
 	if len(got) != 1 || got[0].Connections != 4 {
 		t.Fatalf("the answer is %+v, want one colleague with four connections", got)
 	}
-	want := []crmcontracts.LinkedInReachFunctionCount{{Function: crmcontracts.LinkedInReachFunctionIt, Connections: 2}}
+	want := []contactsapi.LinkedInReachFunctionCount{{Function: commonapi.LinkedInReachFunctionIt, Connections: 2}}
 	if len(got[0].Functions) != 1 || got[0].Functions[0] != want[0] {
 		t.Errorf("functions are %+v, want %+v: HR has one connection and Director names no function",
 			got[0].Functions, want)

@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -162,7 +162,7 @@ func (s *Store) DeclareCustomerNotice(ctx context.Context, in DeclareNoticeInput
 			return err
 		}
 		out = notice
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventExistingCustomerNoticeCreated{
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.InternalEventExistingCustomerNoticeCreated{
 			LegalEntityId: openapi_types.UUID(in.LegalEntityID),
 		})
 	})
@@ -258,7 +258,7 @@ func (s *Store) WithdrawCustomerNotice(ctx context.Context, id ids.UUID, reason 
 		if out, err = customerNoticeTx(ctx, tx, id); err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventExistingCustomerNoticeWithdrawn{})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.InternalEventExistingCustomerNoticeWithdrawn{})
 	})
 	return out, err
 }

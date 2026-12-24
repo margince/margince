@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
@@ -106,7 +107,7 @@ func performedActions(rec AutomationRunRecord) []workflow.Action {
 
 // describeRun sets the run's facts that need no reader's sight. Names wait for
 // nameRunRecords.
-func describeRun(rec AutomationRunRecord, run *crmcontracts.AutomationRun) {
+func describeRun(rec AutomationRunRecord, run *automationsapi.AutomationRun) {
 	event := openapi_types.UUID(rec.TriggerEvent)
 	run.EventId = &event
 	if rec.TriggerType != "" {
@@ -122,10 +123,10 @@ func describeRun(rec AutomationRunRecord, run *crmcontracts.AutomationRun) {
 	}
 	run.ActionKinds = &kinds
 	if target, ok := runTarget(rec); ok {
-		run.Target = &crmcontracts.MagicEntityRef{Type: string(target.Type), Id: openapi_types.UUID(target.ID)}
+		run.Target = &commonapi.MagicEntityRef{Type: string(target.Type), Id: openapi_types.UUID(target.ID)}
 	}
 	if task, ok := createdTask(rec); ok {
-		run.Created = &crmcontracts.AutomationRunCreatedRecord{Type: string(datasource.EntityActivity)}
+		run.Created = &automationsapi.AutomationRunCreatedRecord{Type: string(datasource.EntityActivity)}
 		if task != nil {
 			id := openapi_types.UUID(task.ID)
 			run.Created.Id = &id
@@ -150,7 +151,7 @@ func createdTask(rec AutomationRunRecord) (*datasource.EntityRef, bool) {
 // nameRunRecords labels each run's target and created task, each only where
 // the reader may read that record. The trigger's stage describes the target, so
 // it goes with the target's label.
-func (h Handlers) nameRunRecords(ctx context.Context, recs []AutomationRunRecord, runs []crmcontracts.AutomationRun) error {
+func (h Handlers) nameRunRecords(ctx context.Context, recs []AutomationRunRecord, runs []automationsapi.AutomationRun) error {
 	if h.names == nil {
 		return nil
 	}

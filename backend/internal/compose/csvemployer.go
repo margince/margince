@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/recordexport"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -241,7 +241,7 @@ func (w *csvWriters) brokenLink(row migration.Row, column, value string, why mig
 		ExternalID: row.ExternalID, Line: row.Line, Column: column,
 		Kind: migration.ProblemBrokenLink, Value: value,
 	}.Because(why)
-	if w.onBrokenLink != string(crmcontracts.ImportOnBrokenLinkDropLink) {
+	if w.onBrokenLink != string(importapi.ImportOnBrokenLinkDropLink) {
 		return rowLink{skip: true, problem: &problem}
 	}
 	problem.Kind = migration.ProblemDroppedLink

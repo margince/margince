@@ -8,7 +8,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -16,8 +16,8 @@ import (
 
 // leadWithOverride is a lead whose score 90 is a human override; the
 // machine value 23 is retained in score_computed.
-func leadWithOverride() crmcontracts.Lead {
-	return crmcontracts.Lead{Score: 90, ScoreOverrideReason: new("board-level sponsor"), ScoreComputed: new(23)}
+func leadWithOverride() commonapi.Lead {
+	return commonapi.Lead{Score: 90, ScoreOverrideReason: new("board-level sponsor"), ScoreComputed: new(23)}
 }
 
 func TestScoreOverrideNullClearsAndResumesRecompute(t *testing.T) {
@@ -43,7 +43,7 @@ func TestScoreOverrideNullClearsAndResumesRecompute(t *testing.T) {
 
 func TestScoreOverrideNullWithoutOverrideIsANoOp(t *testing.T) {
 	p := storekit.NewPatch()
-	resume, err := applyScoreOverride(p, crmcontracts.Lead{Score: 23}, UpdateLeadInput{ClearScoreOverride: true})
+	resume, err := applyScoreOverride(p, commonapi.Lead{Score: 23}, UpdateLeadInput{ClearScoreOverride: true})
 	if err != nil {
 		t.Fatalf("clearing with nothing in force: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestScoreOverrideSetDemandsAWrittenReason(t *testing.T) {
 		"reason blank":         {Score: new(90), ScoreOverrideReason: new("   ")},
 	} {
 		p := storekit.NewPatch()
-		_, err := applyScoreOverride(p, crmcontracts.Lead{Score: 23}, in)
+		_, err := applyScoreOverride(p, commonapi.Lead{Score: 23}, in)
 		if _, ok := errors.AsType[*ScoreOverrideReasonRequiredError](err); !ok {
 			t.Errorf("%s: got %v, want ScoreOverrideReasonRequiredError", name, err)
 		}
@@ -93,7 +93,7 @@ func TestScoreOverrideNullScoreWithWrittenReasonIsContradictory(t *testing.T) {
 func TestScoreOverrideSetRetainsMachineValueOnce(t *testing.T) {
 	// First override: the machine value moves into score_computed.
 	p := storekit.NewPatch()
-	resume, err := applyScoreOverride(p, crmcontracts.Lead{Score: 23},
+	resume, err := applyScoreOverride(p, commonapi.Lead{Score: 23},
 		UpdateLeadInput{Score: new(90), ScoreOverrideReason: new("board-level sponsor")})
 	if err != nil || resume {
 		t.Fatalf("first override: err=%v resume=%v", err, resume)
@@ -126,7 +126,7 @@ func TestScoreOverrideAmendsReasonOnlyWhenOneIsInForce(t *testing.T) {
 	// so the refusal must name the score. Telling the caller to supply a
 	// score_override_reason it already sent is guidance it cannot act on.
 	p = storekit.NewPatch()
-	_, err := applyScoreOverride(p, crmcontracts.Lead{Score: 23}, UpdateLeadInput{ScoreOverrideReason: new("a reason for nothing")})
+	_, err := applyScoreOverride(p, commonapi.Lead{Score: 23}, UpdateLeadInput{ScoreOverrideReason: new("a reason for nothing")})
 	var want *ScoreOverrideWithoutScoreError
 	if !errors.As(err, &want) {
 		t.Fatalf("reason without a score or override: got %v, want ScoreOverrideWithoutScoreError", err)
@@ -198,7 +198,7 @@ func TestANamedNullOnTheScorePairEndsTheOverride(t *testing.T) {
 }
 
 func TestANamedNullOnTheScoreKeepsOtherClears(t *testing.T) {
-	p, _, err := buildLeadPatch(crmcontracts.Lead{Score: 23, Title: new("CTO")},
+	p, _, err := buildLeadPatch(commonapi.Lead{Score: 23, Title: new("CTO")},
 		UpdateLeadInput{Clear: []string{leadScoreField, "title"}}, clocktest.Now(t))
 	if err != nil {
 		t.Fatalf("clear refused: %v", err)
@@ -209,7 +209,7 @@ func TestANamedNullOnTheScoreKeepsOtherClears(t *testing.T) {
 }
 
 func TestANullPhoneClearsTheLeadsNumber(t *testing.T) {
-	p, _, err := buildLeadPatch(crmcontracts.Lead{Phone: new("+84901234567")},
+	p, _, err := buildLeadPatch(commonapi.Lead{Phone: new("+84901234567")},
 		UpdateLeadInput{Clear: []string{leadPhoneColumn}}, clocktest.Now(t))
 	if err != nil {
 		t.Fatalf("clearing the phone was refused: %v", err)
@@ -223,7 +223,7 @@ func TestANullPhoneClearsTheLeadsNumber(t *testing.T) {
 }
 
 func TestALeadUpdateCannotRewriteHowTheLeadArrived(t *testing.T) {
-	current := crmcontracts.Lead{Source: "connector:gmail:abc"}
+	current := commonapi.Lead{Source: "connector:gmail:abc"}
 	for _, sent := range []string{"manual", "", "csv_import"} {
 		_, _, err := buildLeadPatch(current, UpdateLeadInput{Source: new(sent)}, clocktest.Now(t))
 		if !isSourceFieldError(err) {

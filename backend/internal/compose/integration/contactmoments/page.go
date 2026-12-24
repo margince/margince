@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -34,7 +34,7 @@ func PageAsOf(e *integration.Env, now time.Time) *contact360.Service {
 }
 
 // MomentOf requires the page to expose its suggested next step to this reader.
-func MomentOf(as context.Context, t *testing.T, svc *contact360.Service, contactID ids.ContactID) crmcontracts.ContactMoment {
+func MomentOf(as context.Context, t *testing.T, svc *contact360.Service, contactID ids.ContactID) commonapi.ContactMoment {
 	t.Helper()
 	page, err := svc.Assemble(as, contactID)
 	if err != nil || page.Moment == nil {
@@ -61,7 +61,7 @@ func LogEmailFor(as context.Context, t *testing.T, e *integration.Env, contact i
 }
 
 // ReadTask reads the task back through the activity store.
-func ReadTask(t *testing.T, e *integration.Env, task ids.UUID) crmcontracts.Activity {
+func ReadTask(t *testing.T, e *integration.Env, task ids.UUID) commonapi.Activity {
 	t.Helper()
 	row, err := e.Activities.GetActivity(e.Admin(), ids.From[ids.ActivityKind](task), storekit.LiveOnly)
 	if err != nil {

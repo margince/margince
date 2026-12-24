@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -24,11 +25,11 @@ import (
 )
 
 // Catalog returns the metric vocabulary available to the current caller.
-func (s *Service) Catalog(ctx context.Context) (crmcontracts.ReportingCatalog, error) {
+func (s *Service) Catalog(ctx context.Context) (commonapi.ReportingCatalog, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingCatalog{}, err
+		return commonapi.ReportingCatalog{}, err
 	}
-	var out crmcontracts.ReportingCatalog
+	var out commonapi.ReportingCatalog
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = s.evaluator.Catalog(ctx, s.readerCopy(ctx, tx).Lang())
@@ -52,30 +53,30 @@ func (s *Service) Catalog(ctx context.Context) (crmcontracts.ReportingCatalog, e
 }
 
 // Evaluate uses a repeatable-read snapshot for values and their evidence.
-func (s *Service) Evaluate(ctx context.Context, selection crmcontracts.ReportingSelection) (crmcontracts.ReportingEvaluation, error) {
-	var out crmcontracts.ReportingEvaluation
+func (s *Service) Evaluate(ctx context.Context, selection commonapi.ReportingSelection) (commonapi.ReportingEvaluation, error) {
+	var out commonapi.ReportingEvaluation
 	err := s.store.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error { var err error; out, err = s.EvaluateTx(ctx, tx, selection); return err })
 	return out, err
 }
 
 // EvaluateTx shares the caller’s transaction for cross-surface metric consistency.
-func (s *Service) EvaluateTx(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection) (crmcontracts.ReportingEvaluation, error) {
+func (s *Service) EvaluateTx(ctx context.Context, tx pgx.Tx, selection commonapi.ReportingSelection) (commonapi.ReportingEvaluation, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingEvaluation{}, err
+		return commonapi.ReportingEvaluation{}, err
 	}
 	framework, err := s.framework(ctx, tx)
 	if err != nil {
-		return crmcontracts.ReportingEvaluation{}, err
+		return commonapi.ReportingEvaluation{}, err
 	}
 	out, err := s.evaluateSelection(ctx, tx, selection, framework)
 	return out.Result, err
 }
 
-func (s *Service) evaluateSelection(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection, framework crmcontracts.ReportingFramework) (Evaluation, error) {
+func (s *Service) evaluateSelection(ctx context.Context, tx pgx.Tx, selection commonapi.ReportingSelection, framework commonapi.ReportingFramework) (Evaluation, error) {
 	return s.evaluateAt(ctx, tx, selection, framework, s.now())
 }
 
-func (s *Service) evaluateAt(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection, framework crmcontracts.ReportingFramework, at time.Time) (Evaluation, error) {
+func (s *Service) evaluateAt(ctx context.Context, tx pgx.Tx, selection commonapi.ReportingSelection, framework commonapi.ReportingFramework, at time.Time) (Evaluation, error) {
 	// Every door derives the blocks from a layout, so the charts drawn are the
 	// ones the layout places.
 	deriveLayoutBlocks(&selection)
@@ -102,9 +103,9 @@ func (s *Service) evaluateAt(ctx context.Context, tx pgx.Tx, selection crmcontra
 }
 
 // EvaluateReport pins the requested definition revision before evaluation.
-func (s *Service) EvaluateReport(ctx context.Context, id ids.UUID, revision *int64) (crmcontracts.ReportingEvaluation, error) {
+func (s *Service) EvaluateReport(ctx context.Context, id ids.UUID, revision *int64) (commonapi.ReportingEvaluation, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingEvaluation{}, err
+		return commonapi.ReportingEvaluation{}, err
 	}
 	var out Evaluation
 	err := s.store.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
@@ -137,8 +138,8 @@ func (s *Service) EvaluateReport(ctx context.Context, id ids.UUID, revision *int
 	return out.Result, err
 }
 
-func (s *Service) frameworkRevision(ctx context.Context, tx pgx.Tx, revision int64) (crmcontracts.ReportingFramework, error) {
-	out := crmcontracts.ReportingFramework{Revision: revision, Version: revision, Definition: crmcontracts.ReportingFrameworkInput{Template: reportingSales, Qualification: []crmcontracts.ReportingQualification{}, CaptureContexts: []crmcontracts.ReportingCaptureContext{}}}
+func (s *Service) frameworkRevision(ctx context.Context, tx pgx.Tx, revision int64) (commonapi.ReportingFramework, error) {
+	out := commonapi.ReportingFramework{Revision: revision, Version: revision, Definition: commonapi.ReportingFrameworkInput{Template: reportingSales, Qualification: []commonapi.ReportingQualification{}, CaptureContexts: []commonapi.ReportingCaptureContext{}}}
 	if revision == 0 {
 		return out, nil
 	}
@@ -156,14 +157,14 @@ type EvidenceExpectation struct {
 }
 
 // Evidence refuses stale evaluation receipts instead of mixing observations.
-func (s *Service) Evidence(ctx context.Context, selection crmcontracts.ReportingSelection, metric crmcontracts.ReportingMetricID, contextID, group string, through *time.Time, cursor *string, limit int, expectation EvidenceExpectation) (crmcontracts.ReportingEvidence, error) {
+func (s *Service) Evidence(ctx context.Context, selection commonapi.ReportingSelection, metric commonapi.ReportingMetricID, contextID, group string, through *time.Time, cursor *string, limit int, expectation EvidenceExpectation) (reportsapi.ReportingEvidence, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingEvidence{}, err
+		return reportsapi.ReportingEvidence{}, err
 	}
 	if expectation.Key == "" || expectation.At.IsZero() || expectation.At.After(s.now()) {
-		return crmcontracts.ReportingEvidence{}, invalid("open evidence from a current evaluated reading")
+		return reportsapi.ReportingEvidence{}, invalid("open evidence from a current evaluated reading")
 	}
-	var out crmcontracts.ReportingEvidence
+	var out reportsapi.ReportingEvidence
 	err := s.store.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		evaluation, err := s.checkedEvaluation(ctx, tx, selection, expectation)
 		if err != nil {
@@ -175,8 +176,8 @@ func (s *Service) Evidence(ctx context.Context, selection crmcontracts.Reporting
 	return out, err
 }
 
-func evidencePage(frame crmcontracts.ReportingContext, facts []Fact, metric crmcontracts.ReportingMetricID, contextID, group string, through *time.Time, cursor *string, limit int) (crmcontracts.ReportingEvidence, error) {
-	out := crmcontracts.ReportingEvidence{Context: frame, Metric: metric, Rows: []crmcontracts.ReportingEvidenceRow{}}
+func evidencePage(frame commonapi.ReportingContext, facts []Fact, metric commonapi.ReportingMetricID, contextID, group string, through *time.Time, cursor *string, limit int) (reportsapi.ReportingEvidence, error) {
+	out := reportsapi.ReportingEvidence{Context: frame, Metric: metric, Rows: []reportsapi.ReportingEvidenceRow{}}
 	offset := 0
 	if cursor != nil {
 		parsed, err := strconv.Atoi(*cursor)
@@ -207,7 +208,7 @@ func evidencePage(frame crmcontracts.ReportingContext, facts []Fact, metric crmc
 	return out, nil
 }
 
-func evidenceMatches(fact Fact, metric crmcontracts.ReportingMetricID, contextID, group string, through *time.Time, week evidenceWeekSpan) bool {
+func evidenceMatches(fact Fact, metric commonapi.ReportingMetricID, contextID, group string, through *time.Time, week evidenceWeekSpan) bool {
 	if fact.Metric != metric || fact.ContextID != contextID || !evidenceGroup(fact, group, week) {
 		return false
 	}
@@ -217,10 +218,10 @@ func evidenceMatches(fact Fact, metric crmcontracts.ReportingMetricID, contextID
 // largestNamedEvidence answers the rows behind a reading that name their record
 // and its owner to the reader. A restricted or withheld row names no owner, so
 // it never takes a place. Rows rank by value, then by record id.
-func largestNamedEvidence(frame crmcontracts.ReportingContext, facts []Fact, ref crmcontracts.ReportingEvidenceRef, limit int) []crmcontracts.ReportingEvidenceRow {
+func largestNamedEvidence(frame commonapi.ReportingContext, facts []Fact, ref commonapi.ReportingEvidenceRef, limit int) []reportsapi.ReportingEvidenceRow {
 	group := textOrEmpty(ref.GroupKey)
 	week := evidenceWeek(frame, group)
-	rows := []crmcontracts.ReportingEvidenceRow{}
+	rows := []reportsapi.ReportingEvidenceRow{}
 	for _, fact := range facts {
 		if !evidenceMatches(fact, ref.Metric, ref.ContextId, group, ref.Through, week) {
 			continue
@@ -229,7 +230,7 @@ func largestNamedEvidence(frame crmcontracts.ReportingContext, facts []Fact, ref
 			rows = append(rows, row)
 		}
 	}
-	slices.SortFunc(rows, func(a, b crmcontracts.ReportingEvidenceRow) int {
+	slices.SortFunc(rows, func(a, b reportsapi.ReportingEvidenceRow) int {
 		if byValue := cmp.Compare(evidenceValue(b), evidenceValue(a)); byValue != 0 {
 			return byValue
 		}
@@ -238,7 +239,7 @@ func largestNamedEvidence(frame crmcontracts.ReportingContext, facts []Fact, ref
 	return rows[:min(len(rows), limit)]
 }
 
-func evidenceValue(row crmcontracts.ReportingEvidenceRow) float64 {
+func evidenceValue(row reportsapi.ReportingEvidenceRow) float64 {
 	if row.Value == nil {
 		return math.Inf(-1)
 	}
@@ -247,7 +248,7 @@ func evidenceValue(row crmcontracts.ReportingEvidenceRow) float64 {
 
 // evidenceRow shows one fact as a row, withholding what the reader may not
 // see. It copies the labels, so the scan over the facts allocates nothing.
-func evidenceRow(fact Fact) crmcontracts.ReportingEvidenceRow {
+func evidenceRow(fact Fact) reportsapi.ReportingEvidenceRow {
 	row := fact.Row
 	if fact.EvidenceAt != nil {
 		row.OccurredAt = fact.EvidenceAt
@@ -298,7 +299,7 @@ type evidenceWeekSpan struct {
 
 // evidenceWeek reads the week a group names once per page, not once per fact:
 // loading the zone reads its rules from disk.
-func evidenceWeek(frame crmcontracts.ReportingContext, group string) evidenceWeekSpan {
+func evidenceWeek(frame commonapi.ReportingContext, group string) evidenceWeekSpan {
 	date, weekly := strings.CutPrefix(group, "week:")
 	if !weekly {
 		return evidenceWeekSpan{}
@@ -320,7 +321,7 @@ func WeekEnd(start time.Time) time.Time {
 	return start.AddDate(0, 0, 7-(int(start.Weekday())+6)%7)
 }
 
-func (s *Service) checkedEvaluation(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection, expectation EvidenceExpectation) (Evaluation, error) {
+func (s *Service) checkedEvaluation(ctx context.Context, tx pgx.Tx, selection commonapi.ReportingSelection, expectation EvidenceExpectation) (Evaluation, error) {
 	if expectation.Key == "" || expectation.At.IsZero() || expectation.At.After(s.now()) {
 		return Evaluation{}, invalid("refresh the evaluated reading")
 	}
@@ -349,11 +350,11 @@ var errEvidenceStale = &apperrors.VersionSkewError{
 }
 
 // EvaluatedReceipt binds an evaluation to its context and captured source values.
-func (s *Service) EvaluatedReceipt(ctx context.Context, selection crmcontracts.ReportingSelection, expectation EvidenceExpectation) (crmcontracts.ReportingEvaluation, error) {
+func (s *Service) EvaluatedReceipt(ctx context.Context, selection commonapi.ReportingSelection, expectation EvidenceExpectation) (commonapi.ReportingEvaluation, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingEvaluation{}, err
+		return commonapi.ReportingEvaluation{}, err
 	}
-	var out crmcontracts.ReportingEvaluation
+	var out commonapi.ReportingEvaluation
 	err := s.store.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		evaluation, err := s.checkedEvaluation(ctx, tx, selection, expectation)
 		out = evaluation.Result
@@ -366,12 +367,12 @@ func (s *Service) EvaluatedReceipt(ctx context.Context, selection crmcontracts.R
 // reader saw, and answers the largest rows behind one metric's reading from
 // that same snapshot. An empty metric, or one the selection does not read, has
 // no rows.
-func (s *Service) EvaluateWithLargestEvidence(ctx context.Context, selection crmcontracts.ReportingSelection, receipt *EvidenceExpectation, metric crmcontracts.ReportingMetricID, limit int) (crmcontracts.ReportingEvaluation, []crmcontracts.ReportingEvidenceRow, error) {
+func (s *Service) EvaluateWithLargestEvidence(ctx context.Context, selection commonapi.ReportingSelection, receipt *EvidenceExpectation, metric commonapi.ReportingMetricID, limit int) (commonapi.ReportingEvaluation, []reportsapi.ReportingEvidenceRow, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingEvaluation{}, nil, err
+		return commonapi.ReportingEvaluation{}, nil, err
 	}
 	var evaluation Evaluation
-	var evidence []crmcontracts.ReportingEvidenceRow
+	var evidence []reportsapi.ReportingEvidenceRow
 	err := s.store.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		var err error
 		if receipt != nil {
@@ -395,7 +396,7 @@ func (s *Service) EvaluateWithLargestEvidence(ctx context.Context, selection crm
 // EvaluateFactsTx evaluates a selection and keeps the facts behind it. A
 // reading that splits the figure by month, owner or category then adds up the
 // rows Analytics counted.
-func (s *Service) EvaluateFactsTx(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection) (Evaluation, error) {
+func (s *Service) EvaluateFactsTx(ctx context.Context, tx pgx.Tx, selection commonapi.ReportingSelection) (Evaluation, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
 		return Evaluation{}, err
 	}

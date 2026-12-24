@@ -32,7 +32,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -66,23 +66,23 @@ var (
 // change an undo reverses.
 func bulkBinding(requestedBy string, change bulkChange) ([]byte, error) {
 	items := slices.Clone(change.items)
-	slices.SortFunc(items, func(a, b crmcontracts.BulkItem) int { return strings.Compare(a.Id.String(), b.Id.String()) })
+	slices.SortFunc(items, func(a, b bulkapi.BulkItem) int { return strings.Compare(a.Id.String(), b.Id.String()) })
 	var undoOf *ids.UUID
 	if change.undo != nil {
 		undoOf = &change.undo.batchID
 	}
 	encoded, err := json.Marshal(struct {
-		RequestedBy string                      `json:"requested_by"`
-		RecordType  crmcontracts.BulkRecordType `json:"record_type"`
-		Verb        crmcontracts.BulkVerb       `json:"verb"`
-		OwnerID     *ids.UUID                   `json:"owner_id"`
-		ListID      *ids.UUID                   `json:"list_id,omitempty"`
-		Note        *string                     `json:"note,omitempty"`
-		TagID       *ids.UUID                   `json:"tag_id,omitempty"`
-		Task        *crmcontracts.BulkTask      `json:"task,omitempty"`
-		StageID     *ids.UUID                   `json:"stage_id,omitempty"`
-		Items       []crmcontracts.BulkItem     `json:"items"`
-		UndoOf      *ids.UUID                   `json:"undo_of,omitempty"`
+		RequestedBy string                 `json:"requested_by"`
+		RecordType  bulkapi.BulkRecordType `json:"record_type"`
+		Verb        bulkapi.BulkVerb       `json:"verb"`
+		OwnerID     *ids.UUID              `json:"owner_id"`
+		ListID      *ids.UUID              `json:"list_id,omitempty"`
+		Note        *string                `json:"note,omitempty"`
+		TagID       *ids.UUID              `json:"tag_id,omitempty"`
+		Task        *bulkapi.BulkTask      `json:"task,omitempty"`
+		StageID     *ids.UUID              `json:"stage_id,omitempty"`
+		Items       []bulkapi.BulkItem     `json:"items"`
+		UndoOf      *ids.UUID              `json:"undo_of,omitempty"`
 	}{requestedBy, change.recordType, change.verb, change.ownerID, change.listID, change.note, change.tagID, change.task, change.stageID, items, undoOf})
 	if err != nil {
 		return nil, fmt.Errorf("hash the previewed change: %w", err)

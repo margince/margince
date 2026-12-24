@@ -23,7 +23,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -112,15 +112,15 @@ func deferredToTheDeal() ownerRef { return ownerRef{kind: ownerFromTheDeal} }
 
 // ownerOnTheWire resolves the producer's attribution for scope and display.
 // Deal facts decide ownership only when the producer explicitly defers to them.
-func ownerOnTheWire(row ranked, reader ids.UUID) *crmcontracts.WorklistOwner {
+func ownerOnTheWire(row ranked, reader ids.UUID) *briefapi.WorklistOwner {
 	switch row.ownerRef.kind {
 	case ownerNamed:
-		return &crmcontracts.WorklistOwner{
-			Kind: crmcontracts.WorklistOwnerKindWorklistOwnerUser,
+		return &briefapi.WorklistOwner{
+			Kind: briefapi.WorklistOwnerKindWorklistOwnerUser,
 			Id:   idPtr(row.ownerRef.user),
 		}
 	case ownerNobody:
-		return &crmcontracts.WorklistOwner{Kind: crmcontracts.WorklistOwnerKindWorklistOwnerUnassigned}
+		return &briefapi.WorklistOwner{Kind: briefapi.WorklistOwnerKindWorklistOwnerUnassigned}
 	case ownerUnreadable:
 		// Withheld, and the contract's own answer for a fact this caller may
 		// not resolve: the field is absent. A client draws the row without an
@@ -141,10 +141,10 @@ func ownerOnTheWire(row ranked, reader ids.UUID) *crmcontracts.WorklistOwner {
 			return nil
 		}
 		if row.item.Deal.OwnerId == nil {
-			return &crmcontracts.WorklistOwner{Kind: crmcontracts.WorklistOwnerKindWorklistOwnerUnassigned}
+			return &briefapi.WorklistOwner{Kind: briefapi.WorklistOwnerKindWorklistOwnerUnassigned}
 		}
-		return &crmcontracts.WorklistOwner{
-			Kind: crmcontracts.WorklistOwnerKindWorklistOwnerUser,
+		return &briefapi.WorklistOwner{
+			Kind: briefapi.WorklistOwnerKindWorklistOwnerUser,
 			Id:   row.item.Deal.OwnerId,
 		}
 	case ownerTheReader:
@@ -154,8 +154,8 @@ func ownerOnTheWire(row ranked, reader ids.UUID) *crmcontracts.WorklistOwner {
 		if reader.IsZero() {
 			return nil
 		}
-		return &crmcontracts.WorklistOwner{
-			Kind: crmcontracts.WorklistOwnerKindWorklistOwnerUser,
+		return &briefapi.WorklistOwner{
+			Kind: briefapi.WorklistOwnerKindWorklistOwnerUser,
 			Id:   idPtr(reader),
 		}
 	default:
@@ -216,7 +216,7 @@ func ownerFromAssignee(assignee *openapi_types.UUID) ownerRef {
 
 // The board roster limits whose names the reader can see. A failed
 // read must surface as an error, since an absent name means withheld.
-func (s *Service) nameTheOwners(ctx context.Context, queue []crmcontracts.WorklistItem) error {
+func (s *Service) nameTheOwners(ctx context.Context, queue []briefapi.WorklistItem) error {
 	if s.teammates == nil || !anyOwnerNeedsAName(queue) {
 		return nil
 	}
@@ -229,11 +229,11 @@ func (s *Service) nameTheOwners(ctx context.Context, queue []crmcontracts.Workli
 	return nil
 }
 
-func applyOwners(queue []crmcontracts.WorklistItem, names map[ids.UUID]string) {
+func applyOwners(queue []briefapi.WorklistItem, names map[ids.UUID]string) {
 	for i := range queue {
 		// A meeting's host is named by the owner's rule: the same roster, the
 		// same absence for a name the reader may not resolve.
-		for _, named := range []*crmcontracts.WorklistOwner{queue[i].Owner, queue[i].Host} {
+		for _, named := range []*briefapi.WorklistOwner{queue[i].Owner, queue[i].Host} {
 			if named != nil {
 				nameAnOwner(named, names)
 			}
@@ -243,7 +243,7 @@ func applyOwners(queue []crmcontracts.WorklistItem, names map[ids.UUID]string) {
 
 // nameAnOwner labels one owner with their roster name. One rule for every
 // surface that names an owner: an id the roster knows, with a non-empty name.
-func nameAnOwner(owner *crmcontracts.WorklistOwner, names map[ids.UUID]string) {
+func nameAnOwner(owner *briefapi.WorklistOwner, names map[ids.UUID]string) {
 	if owner.Users != nil {
 		for i := range *owner.Users {
 			if name := names[ids.UUID((*owner.Users)[i].Id)]; name != "" {
@@ -272,7 +272,7 @@ func rosterNames(roster []TeamMember) map[ids.UUID]string {
 //
 // A page of the reader's own work names nobody else, and reading a roster to
 // label nothing is a query per page for no reader's benefit.
-func anyOwnerNeedsAName(queue []crmcontracts.WorklistItem) bool {
+func anyOwnerNeedsAName(queue []briefapi.WorklistItem) bool {
 	for _, item := range queue {
 		if (item.Owner != nil && (item.Owner.Id != nil || item.Owner.Users != nil && len(*item.Owner.Users) > 0)) || item.Host != nil {
 			return true

@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/dealscout"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -186,7 +186,7 @@ func (o scoutDealOpener) recordOnTimeline(ctx context.Context, tx pgx.Tx, deal i
 	body := fmt.Sprintf(systemtext.Copy("deal.opened_body", textlang.English), basis)
 	note, _, err := o.activities.LogActivityTx(ctx, tx, activities.LogActivityInput{
 		SystemText: &systemtext.Message{Subject: systemtext.Sentence("deal.opened", systemtext.Text(company)), Body: systemtext.Sentence("deal.opened_body", systemtext.Excerpt(0, utf8.RuneCountInString(basis)))},
-		Kind:       string(crmcontracts.ActivityKindNote), Subject: &subject, Body: &body, Origin: activities.OriginSystemRemediation,
+		Kind:       string(commonapi.ActivityKindNote), Subject: &subject, Body: &body, Origin: activities.OriginSystemRemediation,
 		Links: []activities.ActivityLinkInput{{EntityType: entityTypeDeal, EntityID: deal}},
 	})
 	if err != nil {

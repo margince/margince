@@ -36,7 +36,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -99,10 +99,10 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 	}{
 		{
 			name:  "CreateProjectRequest",
-			shape: reflect.TypeFor[crmcontracts.CreateProjectRequest](),
+			shape: reflect.TypeFor[projectsapi.CreateProjectRequest](),
 			call: func(t *testing.T, body []byte) error {
 				t.Helper()
-				var req crmcontracts.CreateProjectRequest
+				var req projectsapi.CreateProjectRequest
 				if err := json.Unmarshal(body, &req); err != nil {
 					t.Fatalf("probe body does not decode: %v", err)
 				}
@@ -112,10 +112,10 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 		},
 		{
 			name:  "TransferProjectOwnershipRequest",
-			shape: reflect.TypeFor[crmcontracts.TransferProjectOwnershipRequest](),
+			shape: reflect.TypeFor[projectsapi.TransferProjectOwnershipRequest](),
 			call: func(t *testing.T, body []byte) error {
 				t.Helper()
-				var req crmcontracts.TransferProjectOwnershipRequest
+				var req projectsapi.TransferProjectOwnershipRequest
 				if err := json.Unmarshal(body, &req); err != nil {
 					t.Fatalf("probe body does not decode: %v", err)
 				}

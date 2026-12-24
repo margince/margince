@@ -12,7 +12,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -51,23 +51,23 @@ func (s *Store) PreviewBody(ctx context.Context, eventType, template string, con
 }
 
 func sampleEnvelope(eventType string) ([]byte, error) {
-	data, ok := crmcontracts.PublicEventSamples[eventType]
+	data, ok := eventsapi.PublicEventSamples[eventType]
 	if !ok {
 		return nil, &BadInputError{Field: "event_type", Reason: fmt.Sprintf("%q is not a published event type", eventType)}
 	}
 	entityType, _, _ := strings.Cut(eventType, ".")
-	entity := crmcontracts.PublicEventEntityRef{Type: entityType, Id: openapi_types.UUID(sampleIDs.entity)}
+	entity := eventsapi.PublicEventEntityRef{Type: entityType, Id: openapi_types.UUID(sampleIDs.entity)}
 	entity.Url = recordURL(sampleOrigin, entityType, sampleIDs.entity)
 	if _, named := namedRecords[entityType]; named {
 		name, owner := "Sample "+entityType+" name", "Sample owner name"
 		entity.Name, entity.OwnerName = &name, &owner
 	}
-	return json.Marshal(crmcontracts.PublicEventEnvelope{
+	return json.Marshal(eventsapi.PublicEventEnvelope{
 		EventId:       openapi_types.UUID(sampleIDs.event),
 		Type:          eventType,
-		Version:       crmcontracts.PublicEventVersions[eventType],
+		Version:       eventsapi.PublicEventVersions[eventType],
 		OccurredAt:    time.Date(2026, 10, 14, 9, 12, 0, 0, time.UTC),
-		Actor:         crmcontracts.PublicEventActor{Type: "human"},
+		Actor:         eventsapi.PublicEventActor{Type: "human"},
 		Entity:        entity,
 		CorrelationId: openapi_types.UUID(sampleIDs.correlation),
 		Data:          json.RawMessage(data),

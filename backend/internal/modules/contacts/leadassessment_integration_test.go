@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -79,7 +79,7 @@ func TestLeadAssessmentDormantFilterMatchesDetailAndHome(t *testing.T) {
 		lead := e.assessmentLead(t, kind+"@example.test", "import", old)
 		e.seedLeadTouch(t, lead, kind, "", "human:x", "manual", at)
 	}
-	e.store.WithLeadReview(func(_ context.Context, _ pgx.Tx, rows []crmcontracts.Lead) error {
+	e.store.WithLeadReview(func(_ context.Context, _ pgx.Tx, rows []commonapi.Lead) error {
 		for i := range rows {
 			if ids.UUID(rows[i].Id) == manual.UUID {
 				rows[i].AssessmentReason = new("Check the enquiry.")
@@ -112,14 +112,14 @@ func TestLeadAssessmentDormantFilterMatchesDetailAndHome(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := crmcontracts.LeadAssessmentStatusReview
+			want := commonapi.LeadAssessmentStatusReview
 			switch id {
 			case quiet:
-				want = crmcontracts.LeadAssessmentStatusDormant
+				want = commonapi.LeadAssessmentStatusDormant
 			case recent:
-				want = crmcontracts.LeadAssessmentStatusProspect
+				want = commonapi.LeadAssessmentStatusProspect
 			case manual:
-				want = crmcontracts.LeadAssessmentStatusProspect
+				want = commonapi.LeadAssessmentStatusProspect
 				if row.AssessmentReason == nil || detail.AssessmentReason == nil || *row.AssessmentReason != *detail.AssessmentReason {
 					t.Error("missing shared review")
 				}
@@ -137,7 +137,7 @@ func TestLeadAssessmentUsesAddressedHumanMailAndVisibleCitations(t *testing.T) {
 	at := clocktest.Now(t).Truncate(time.Second)
 	ctx := e.assessmentReader(t, at)
 	lead := e.assessmentLead(t, "buyer@example.test", "manual", at.Add(-24*time.Hour))
-	check := func(want crmcontracts.LeadAssessmentStatus) HomeLead {
+	check := func(want commonapi.LeadAssessmentStatus) HomeLead {
 		t.Helper()
 		row, err := e.store.GetLead(ctx, lead, storekit.LiveOnly)
 		if err != nil {
@@ -154,7 +154,7 @@ func TestLeadAssessmentUsesAddressedHumanMailAndVisibleCitations(t *testing.T) {
 	e.seedEvidenceFrom(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: sent.Add(time.Hour)}, "copy@example.test")
 	copyReply := e.seedEvidenceFrom(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: sent.Add(70 * time.Minute)}, "copy@example.test")
 	e.mustExec(t, `UPDATE activity SET subject='Automatic reply: proposal' WHERE id=$1`, copyReply)
-	first := check(crmcontracts.LeadAssessmentStatusWaiting)
+	first := check(commonapi.LeadAssessmentStatusWaiting)
 	if first.LastInboundAt != nil || first.LastOutboundAt == nil || !first.LastOutboundAt.Equal(sent) {
 		t.Fatal("a copy counted as an answer")
 	}
@@ -165,32 +165,32 @@ func TestLeadAssessmentUsesAddressedHumanMailAndVisibleCitations(t *testing.T) {
 	}
 	formAt := sent.Add(90 * time.Minute)
 	e.seedLeadTouchFrom(t, lead, "note", "", "system", "system", formAt, provenance.WebFormSource, provenance.WebFormSourceID(ids.NewV7().String(), ids.NewV7().String()))
-	if form := check(crmcontracts.LeadAssessmentStatusReview); form.LastInboundAt == nil || !form.LastInboundAt.Equal(formAt) {
+	if form := check(commonapi.LeadAssessmentStatusReview); form.LastInboundAt == nil || !form.LastInboundAt.Equal(formAt) {
 		t.Fatal("a new web inquiry left the lead waiting")
 	}
 	mail(2, "Automatic reply: first proposal")
-	check(crmcontracts.LeadAssessmentStatusReview)
+	check(commonapi.LeadAssessmentStatusReview)
 	mail(3, "Undeliverable: first proposal")
-	check(crmcontracts.LeadAssessmentStatusReview)
+	check(commonapi.LeadAssessmentStatusReview)
 	e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "outbound", at: sent.Add(210 * time.Minute)})
 	automatic := mail(4, "Automatic reply: schedule")
-	check(crmcontracts.LeadAssessmentStatusAutomaticReply)
+	check(commonapi.LeadAssessmentStatusAutomaticReply)
 	bounced := mail(5, "Undeliverable: schedule")
-	check(crmcontracts.LeadAssessmentStatusDeliveryFailed)
+	check(commonapi.LeadAssessmentStatusDeliveryFailed)
 	reply := mail(6, "I can join on Tuesday")
 	hidden := mail(7, "Automatic reply: Tuesday")
-	if row := check(crmcontracts.LeadAssessmentStatusReview); len(row.InboundIDs) == 0 || row.InboundIDs[0] != reply {
+	if row := check(commonapi.LeadAssessmentStatusReview); len(row.InboundIDs) == 0 || row.InboundIDs[0] != reply {
 		t.Fatal("the later notice displaced the buyer’s reply")
 	}
 	e.mustExec(t, `UPDATE activity SET audience='participants' WHERE id=$1`, hidden)
-	final := check(crmcontracts.LeadAssessmentStatusReview)
+	final := check(commonapi.LeadAssessmentStatusReview)
 	if len(final.InboundIDs) == 0 || final.InboundIDs[0] != reply || !slices.Equal(final.ActivityIDs, []ids.UUID{reply, bounced, automatic}) || final.LastInboundAt == nil || final.LastActivityAt == nil || !final.LastActivityAt.Equal(*final.LastInboundAt) {
 		t.Fatalf("wrong visible evidence: %+v", final)
 	}
 	mail(8, "Automatic reply: I can join on Tuesday")
-	check(crmcontracts.LeadAssessmentStatusReview)
+	check(commonapi.LeadAssessmentStatusReview)
 	mail(9, "Undeliverable: I can join on Tuesday")
-	check(crmcontracts.LeadAssessmentStatusReview)
+	check(commonapi.LeadAssessmentStatusReview)
 	if limited, err := e.store.GetLead(e.ctx, lead, storekit.LiveOnly); err != nil || limited.AssessmentStatus != nil || limited.AssessmentReason != nil {
 		t.Errorf("reader without activity access received an assessment or error: %v", err)
 	}
@@ -311,7 +311,7 @@ func TestLeadAssessmentArchiveChecksTheReviewedLeadUnderLock(t *testing.T) {
 	review := func(id ids.LeadID) DisqualifyLeadInput {
 		t.Helper()
 		row, err := e.store.GetLead(ctx, id, storekit.LiveOnly)
-		if err != nil || row.Version == nil || row.AssessmentStatus == nil || *row.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant {
+		if err != nil || row.Version == nil || row.AssessmentStatus == nil || *row.AssessmentStatus != commonapi.LeadAssessmentStatusDormant {
 			t.Fatalf("review %s: %+v %v", id, row, err)
 		}
 		return DisqualifyLeadInput{ReasonID: &reason, DormantVersion: row.Version}
@@ -339,7 +339,7 @@ func TestLeadAssessmentArchiveChecksTheReviewedLeadUnderLock(t *testing.T) {
 		t.Error("missing reason did not block archive")
 	}
 	row, err := e.store.DisqualifyLead(ctx, quiet, in)
-	if err != nil || row.ArchivedAt == nil || row.Status != crmcontracts.LeadStatusDisqualified || row.DisqualifyReasonId == nil || ids.UUID(*row.DisqualifyReasonId) != reason {
+	if err != nil || row.ArchivedAt == nil || row.Status != commonapi.LeadStatusDisqualified || row.DisqualifyReasonId == nil || ids.UUID(*row.DisqualifyReasonId) != reason {
 		t.Fatalf("reviewed archive: %+v %v", row, err)
 	}
 	if _, err := e.store.DisqualifyLead(ctx, quiet, in); !errors.Is(err, apperrors.ErrVersionSkew) {

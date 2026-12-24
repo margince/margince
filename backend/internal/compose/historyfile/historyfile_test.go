@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -40,7 +40,7 @@ func historyHandlers(t *testing.T) (blobstore.Store, string, string) {
 
 func TestAStartReadsTheStoredIndexAndSelectsTheDefaultFolders(t *testing.T) {
 	blob, prefix, ref := historyHandlers(t)
-	source, estimate, err := Source(t.Context(), blob, prefix, crmcontracts.StartHistoryFileRequest{FileRef: ref})
+	source, estimate, err := Source(t.Context(), blob, prefix, commonapi.StartHistoryFileRequest{FileRef: ref})
 	noErr(t, err)
 	eq(t, 3, estimate.Messages, "the deleted folder and the empty folder are not read by default")
 	var got pstimport.Source
@@ -59,26 +59,26 @@ func TestAnIndexWithoutRolesRefusesADefaultSelection(t *testing.T) {
 	ref := ids.NewV7().String()
 	prefix := "ws/history-file/user/"
 	noErr(t, blob.Put(t.Context(), prefix+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"))
-	_, _, err = Source(t.Context(), blob, prefix, crmcontracts.StartHistoryFileRequest{FileRef: ref})
+	_, _, err = Source(t.Context(), blob, prefix, commonapi.StartHistoryFileRequest{FileRef: ref})
 	if err == nil {
 		t.Fatal("a default selection over an index without roles must be refused")
 	}
 	chosen := []string{"1"}
-	_, _, err = Source(t.Context(), blob, prefix, crmcontracts.StartHistoryFileRequest{FileRef: ref, FolderIds: &chosen})
+	_, _, err = Source(t.Context(), blob, prefix, commonapi.StartHistoryFileRequest{FileRef: ref, FolderIds: &chosen})
 	noErr(t, err)
 }
 
 func TestAStartMayPickAFolderTheDefaultLeavesOut(t *testing.T) {
 	blob, prefix, ref := historyHandlers(t)
 	chosen := []string{"2"}
-	_, estimate, err := Source(t.Context(), blob, prefix, crmcontracts.StartHistoryFileRequest{FileRef: ref, FolderIds: &chosen})
+	_, estimate, err := Source(t.Context(), blob, prefix, commonapi.StartHistoryFileRequest{FileRef: ref, FolderIds: &chosen})
 	noErr(t, err)
 	eq(t, 9, estimate.Messages)
 }
 
 func TestAStartRefusesWhatTheStoredFileDoesNotHold(t *testing.T) {
 	blob, prefix, ref := historyHandlers(t)
-	for name, req := range map[string]crmcontracts.StartHistoryFileRequest{
+	for name, req := range map[string]commonapi.StartHistoryFileRequest{
 		"a ref that is no id":       {FileRef: "../other"},
 		"a ref no upload made":      {FileRef: ids.NewV7().String()},
 		"a folder it does not hold": {FileRef: ref, FolderIds: &[]string{"99"}},

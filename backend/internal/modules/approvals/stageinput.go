@@ -15,7 +15,7 @@ import (
 	"encoding/json"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -49,7 +49,7 @@ type StageInput struct {
 	CoTargetID   ids.UUID
 	Summary      string
 	// SummaryParts is Summary taken apart, nil when Summary is a sentence alone.
-	SummaryParts *crmcontracts.ApprovalSummaryParts
+	SummaryParts *commonapi.ApprovalSummaryParts
 	// Why is what prompted the proposal, naming the record and the fact. The
 	// card leads with it.
 	Why Grounds

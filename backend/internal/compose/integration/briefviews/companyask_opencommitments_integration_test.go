@@ -14,7 +14,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -70,11 +71,11 @@ func TestWhatIsOpenNamesThePromiseEvenWhenTheModelNamesOnlyTheTask(t *testing.T)
 		account.taskID.String() + `"}]}]}`, names: map[string]string{account.taskID.String(): "Call the CFO"}}
 	svc := briefService(e, lane, "routing-1")
 
-	answer, err := svc.Ask(e.As(e.Rep1, nil, briefReaderPerms), account.company, crmcontracts.CompanyQuestionWhatsOpen)
+	answer, err := svc.Ask(e.As(e.Rep1, nil, briefReaderPerms), account.company, companiesapi.CompanyQuestionWhatsOpen)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if answer.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if answer.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Fatalf("generated_by = %q, want the floor: the reply left the promise out", answer.GeneratedBy)
 	}
 	var sentences strings.Builder
@@ -108,7 +109,7 @@ func TestAReaderWhoCannotSeeTheContactIsToldTheListMayBeIncomplete(t *testing.T)
 
 	scoped := briefReaderPerms
 	scoped.RowScope = principal.RowScopeTeam
-	answer, err := svc.Ask(e.As(e.Rep1, []ids.UUID{e.Team1}, scoped), account.company, crmcontracts.CompanyQuestionWhatsOpen)
+	answer, err := svc.Ask(e.As(e.Rep1, []ids.UUID{e.Team1}, scoped), account.company, companiesapi.CompanyQuestionWhatsOpen)
 	if err != nil {
 		t.Fatal(err)
 	}

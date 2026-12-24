@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -118,8 +118,8 @@ func emitProviderEdit(ctx context.Context, tx pgx.Tx, t editTarget, revision tim
 		return err
 	}
 	touched := true
-	return storekit.EmitEvent(ctx, tx, auditID, t.id, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Body: &touched},
+	return storekit.EmitEvent(ctx, tx, auditID, t.id, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Body: &touched},
 	})
 }
 

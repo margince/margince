@@ -21,7 +21,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
@@ -58,7 +58,7 @@ func breachedLeadEvent(t *testing.T, e *integration.Env, owner *pgx.Conn) (ids.U
 	}
 	deadline := time.Date(2026, 8, 18, 9, 0, 0, 0, time.UTC)
 	target := openapi_types.UUID(e.Rep1)
-	payload, err := json.Marshal(crmcontracts.PublicEventLeadSlaBreached{
+	payload, err := json.Marshal(eventsapi.PublicEventLeadSlaBreached{
 		Deadline: deadline, OwnerId: &target, EscalationTarget: &target,
 	})
 	if err != nil {

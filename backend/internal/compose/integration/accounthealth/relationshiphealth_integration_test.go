@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -77,12 +77,12 @@ func captureMeetingWith(t *testing.T, e *integration.Env, contact ids.UUID, even
 	}
 }
 
-func pageOf(t *testing.T, e *integration.Env, company ids.CompanyID, now time.Time) crmcontracts.Company360 {
+func pageOf(t *testing.T, e *integration.Env, company ids.CompanyID, now time.Time) companiesapi.Company360 {
 	t.Helper()
 	return ReadPage(t, e, company, now, approvals.NewService(database.ForInstallation(e.Pool)))
 }
 
-func relationshipOf(t *testing.T, e *integration.Env, acct quietAccount) *crmcontracts.HealthDimension {
+func relationshipOf(t *testing.T, e *integration.Env, acct quietAccount) *companiesapi.HealthDimension {
 	t.Helper()
 	page := pageOf(t, e, acct.company, acct.now)
 	if page.Health == nil || page.Health.Relationship == nil {
@@ -96,15 +96,15 @@ func TestAMeetingKeepsTheRelationshipOffAtRisk(t *testing.T) {
 	cases := []struct {
 		name      string
 		meetingAt func(now time.Time) time.Time
-		want      crmcontracts.HealthDimensionReasonCode
+		want      companiesapi.HealthDimensionReasonCode
 	}{
 		{
 			"held three weeks ago", func(now time.Time) time.Time { return now.AddDate(0, 0, -21) },
-			crmcontracts.HealthDimensionReasonCodeLastMet,
+			companiesapi.HealthDimensionReasonCodeLastMet,
 		},
 		{
 			"booked for the day after tomorrow", func(now time.Time) time.Time { return now.AddDate(0, 0, 2) },
-			crmcontracts.HealthDimensionReasonCodeMeetingBooked,
+			companiesapi.HealthDimensionReasonCodeMeetingBooked,
 		},
 	}
 	for _, tc := range cases {
@@ -114,7 +114,7 @@ func TestAMeetingKeepsTheRelationshipOffAtRisk(t *testing.T) {
 			captureMeetingWith(t, e, acct.contact, "evt-account-review", tc.meetingAt(acct.now))
 
 			got := relationshipOf(t, e, acct)
-			if got.Rating == crmcontracts.HealthDimensionRatingAtRisk {
+			if got.Rating == companiesapi.HealthDimensionRatingAtRisk {
 				t.Fatalf("relationship = at risk (%q) beside a meeting with them", got.Reason)
 			}
 			if got.ReasonCode == nil || *got.ReasonCode != tc.want {
@@ -137,13 +137,13 @@ func TestAPastMeetingNobodyReportedKeepsTheAccountInTouch(t *testing.T) {
 
 	page := pageOf(t, e, acct.company, acct.now)
 	got := page.Health.Relationship
-	if got == nil || got.ReasonCode == nil || *got.ReasonCode != crmcontracts.HealthDimensionReasonCodeLastMet {
+	if got == nil || got.ReasonCode == nil || *got.ReasonCode != companiesapi.HealthDimensionReasonCodeLastMet {
 		t.Fatalf("relationship = %+v, want last met three days ago, not quiet from their message", got)
 	}
 	if page.Health.LastMeetingAt == nil || !page.Health.LastMeetingAt.Equal(metAt) {
 		t.Errorf("last meeting = %v, want the unreported meeting at %v", page.Health.LastMeetingAt, metAt)
 	}
-	if page.LastContact == nil || page.LastContact.Kind != crmcontracts.Company360LastContactKindMeeting {
+	if page.LastContact == nil || page.LastContact.Kind != companiesapi.Company360LastContactKindMeeting {
 		t.Errorf("last contact = %+v, want the unreported meeting", page.LastContact)
 	}
 	if page.Contacts == nil || len(page.Contacts.Data) != 1 {
@@ -171,10 +171,10 @@ func TestAnOldOrCanceledMeetingLeavesTheRelationshipAtRisk(t *testing.T) {
 	}
 
 	got := relationshipOf(t, e, acct)
-	if got.Rating != crmcontracts.HealthDimensionRatingAtRisk {
+	if got.Rating != companiesapi.HealthDimensionRatingAtRisk {
 		t.Fatalf("relationship = %q (%q), want at risk — the only recent meeting was called off", got.Rating, got.Reason)
 	}
-	if got.ReasonCode == nil || *got.ReasonCode != crmcontracts.HealthDimensionReasonCodeQuiet {
+	if got.ReasonCode == nil || *got.ReasonCode != companiesapi.HealthDimensionReasonCodeQuiet {
 		t.Fatalf("reason code = %v (%q), want quiet, measured from the meeting 40 days ago", got.ReasonCode, got.Reason)
 	}
 
@@ -201,13 +201,13 @@ func TestAMeetingCountsOnlyAsWhatItsStatusAndTimeSay(t *testing.T) {
 		name   string
 		status string
 		days   int // negative is ahead
-		want   crmcontracts.HealthDimensionReasonCode
+		want   companiesapi.HealthDimensionReasonCode
 	}{
-		{"booked, start passed, never marked held", "booked", 5, crmcontracts.HealthDimensionReasonCodeLastMet},
-		{"canceled, start passed", "canceled", 5, crmcontracts.HealthDimensionReasonCodeQuiet},
-		{"marked held but dated ahead", "held", -2, crmcontracts.HealthDimensionReasonCodeQuiet},
-		{"marked held last week", "held", 7, crmcontracts.HealthDimensionReasonCodeLastMet},
-		{"booked ahead", "booked", -2, crmcontracts.HealthDimensionReasonCodeMeetingBooked},
+		{"booked, start passed, never marked held", "booked", 5, companiesapi.HealthDimensionReasonCodeLastMet},
+		{"canceled, start passed", "canceled", 5, companiesapi.HealthDimensionReasonCodeQuiet},
+		{"marked held but dated ahead", "held", -2, companiesapi.HealthDimensionReasonCodeQuiet},
+		{"marked held last week", "held", 7, companiesapi.HealthDimensionReasonCodeLastMet},
+		{"booked ahead", "booked", -2, companiesapi.HealthDimensionReasonCodeMeetingBooked},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -272,8 +272,8 @@ func TestHealthWithoutTheActivityGrantNamesNoMeeting(t *testing.T) {
 				t.Errorf("last meeting = %v, want none for a reader who may not read activity", page.Health.LastMeetingAt)
 			}
 			code := page.Health.Relationship.ReasonCode
-			if code != nil && (*code == crmcontracts.HealthDimensionReasonCodeLastMet ||
-				*code == crmcontracts.HealthDimensionReasonCodeMeetingBooked) {
+			if code != nil && (*code == companiesapi.HealthDimensionReasonCodeLastMet ||
+				*code == companiesapi.HealthDimensionReasonCodeMeetingBooked) {
 				t.Errorf("reason = %q (%q), which tells a reader without the activity grant that a meeting exists",
 					*code, page.Health.Relationship.Reason)
 			}
@@ -312,7 +312,7 @@ func TestAFutureDatedMessageHidesNotTheirLastRealOne(t *testing.T) {
 		t.Fatalf("days since last inbound = %+v, want 10", page.Health)
 	}
 	got := page.Health.Relationship
-	if got == nil || got.Rating == crmcontracts.HealthDimensionRatingAtRisk {
+	if got == nil || got.Rating == companiesapi.HealthDimensionRatingAtRisk {
 		t.Fatalf("relationship = %+v, want in touch through the message 10 days ago", got)
 	}
 }

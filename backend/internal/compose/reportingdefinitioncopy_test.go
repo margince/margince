@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -16,7 +16,7 @@ import (
 )
 
 func TestReportingCatalogTranslationsCoverExactlyTheRegisteredMetrics(t *testing.T) {
-	tables := map[string]map[crmcontracts.ReportingMetricID]langcopy.Phrase{
+	tables := map[string]map[commonapi.ReportingMetricID]langcopy.Phrase{
 		"label":       reportingMetricNames,
 		"definition":  reportingDefinitionWords,
 		"attribution": reportingAttributionWords,

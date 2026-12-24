@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -67,7 +67,7 @@ func (g *graphAssembly) readOurSide() error {
 func (g *graphAssembly) drawnContactIDs() []ids.UUID {
 	var out []ids.UUID
 	for _, node := range g.out.Nodes {
-		if node.Kind == crmcontracts.CompanyGraphNodeKindContact {
+		if node.Kind == companiesapi.CompanyGraphNodeKindContact {
 			out = append(out, ids.UUID(node.Id))
 		}
 	}

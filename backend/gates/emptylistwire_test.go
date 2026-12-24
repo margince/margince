@@ -38,7 +38,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"path/filepath"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -51,11 +50,7 @@ const rowsField = "Data"
 func TestEveryListEnvelopeCarriesItsRowsWhereTheWriterLooks(t *testing.T) {
 	t.Parallel()
 
-	path := filepath.Join(repoRoot, "backend", "internal", "contracts", "api_gen.go")
-	file, err := gatekit.ParseFile(path, parser.SkipObjectResolution)
-	if err != nil {
-		t.Fatalf("parsing the generated contract: %v", err)
-	}
+	file := generatedContractFile(t, parser.SkipObjectResolution)
 
 	envelopes, findings := judgeEnvelopes(file)
 	for _, finding := range findings {
@@ -160,6 +155,9 @@ func judgeEnvelopes(file *ast.File) (int, []string) {
 // Those have no problem to fix — their rows are a `*[]T` under `omitempty`, so
 // an absent list is absent rather than null.
 func pagesRows(page ast.Expr) bool {
+	if qualified, isQualified := page.(*ast.SelectorExpr); isQualified {
+		page = qualified.Sel
+	}
 	ident, isValue := page.(*ast.Ident)
 	return isValue && ident.Name == "PageInfo"
 }

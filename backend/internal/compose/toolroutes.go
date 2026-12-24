@@ -19,61 +19,67 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
 // ListSlippingDeals serves whats_slipping_this_week.
-func (s Server) ListSlippingDeals(w http.ResponseWriter, r *http.Request, params crmcontracts.ListSlippingDealsParams) {
+func (s Server) ListSlippingDeals(w http.ResponseWriter, r *http.Request, params dealsapi.ListSlippingDealsParams) {
 	serveTool(w, r, s.toolRegistry.Invoke, "whats_slipping_this_week", params)
 }
 
 // ListAtRiskRelationships serves at_risk_relationships.
-func (s Server) ListAtRiskRelationships(w http.ResponseWriter, r *http.Request, params crmcontracts.ListAtRiskRelationshipsParams) {
+func (s Server) ListAtRiskRelationships(w http.ResponseWriter, r *http.Request, params dealsapi.ListAtRiskRelationshipsParams) {
 	serveTool(w, r, s.toolRegistry.Invoke, "at_risk_relationships", params)
 }
 
 // CatchUpOnRecord serves catch_me_up_on.
-func (s Server) CatchUpOnRecord(w http.ResponseWriter, r *http.Request, params crmcontracts.CatchUpOnRecordParams) {
+func (s Server) CatchUpOnRecord(w http.ResponseWriter, r *http.Request, params searchapi.CatchUpOnRecordParams) {
 	serveTool(w, r, s.toolRegistry.Invoke, "catch_me_up_on", params)
 }
 
 // PrepForMeeting serves prep_for_meeting.
-func (s Server) PrepForMeeting(w http.ResponseWriter, r *http.Request, params crmcontracts.PrepForMeetingParams) {
+func (s Server) PrepForMeeting(w http.ResponseWriter, r *http.Request, params searchapi.PrepForMeetingParams) {
 	serveTool(w, r, s.toolRegistry.Invoke, "prep_for_meeting", params)
 }
 
 // ConfirmMeetingReady serves confirm_meeting_ready.
-func (s Server) ConfirmMeetingReady(w http.ResponseWriter, r *http.Request, params crmcontracts.ConfirmMeetingReadyParams) {
+func (s Server) ConfirmMeetingReady(w http.ResponseWriter, r *http.Request, params briefapi.ConfirmMeetingReadyParams) {
 	serveToolCommand(w, r, s.toolRegistry.Invoke, "confirm_meeting_ready", reservedArgs{params.IdempotencyKey, params.XApprovalToken})
 }
 
 // UndoMeetingReady serves undo_meeting_ready.
-func (s Server) UndoMeetingReady(w http.ResponseWriter, r *http.Request, params crmcontracts.UndoMeetingReadyParams) {
+func (s Server) UndoMeetingReady(w http.ResponseWriter, r *http.Request, params briefapi.UndoMeetingReadyParams) {
 	serveToolCommand(w, r, s.toolRegistry.Invoke, "undo_meeting_ready", reservedArgs{params.IdempotencyKey, params.XApprovalToken})
 }
 
 // PrepareProjectHandoff serves prepare_handoff.
-func (s Server) PrepareProjectHandoff(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (s Server) PrepareProjectHandoff(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	serveTool(w, r, s.toolRegistry.Invoke, "prepare_handoff", struct {
-		ProjectID crmcontracts.Id `json:"project_id"`
+		ProjectID commonapi.Id `json:"project_id"`
 	}{id})
 }
 
 // ListOpenCommitments serves review_commitments.
-func (s Server) ListOpenCommitments(w http.ResponseWriter, r *http.Request, params crmcontracts.ListOpenCommitmentsParams) {
+func (s Server) ListOpenCommitments(w http.ResponseWriter, r *http.Request, params activitiesapi.ListOpenCommitmentsParams) {
 	serveTool(w, r, s.toolRegistry.Invoke, "review_commitments", params)
 }
 
 // ListIntroPaths serves intro_path_to.
-func (s Server) ListIntroPaths(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (s Server) ListIntroPaths(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	serveTool(w, r, s.toolRegistry.Invoke, "intro_path_to", struct {
-		CompanyID crmcontracts.Id `json:"company_id"`
+		CompanyID commonapi.Id `json:"company_id"`
 	}{id})
 }
 
 // SearchContext serves search_context.
-func (s Server) SearchContext(w http.ResponseWriter, r *http.Request, params crmcontracts.SearchContextParams) {
+func (s Server) SearchContext(w http.ResponseWriter, r *http.Request, params searchapi.SearchContextParams) {
 	serveTool(w, r, s.toolRegistry.Invoke, "search_context", params)
 }
 
@@ -87,18 +93,18 @@ func (s Server) SearchReportEvidence(w http.ResponseWriter, r *http.Request, run
 }
 
 // DraftDealFollowUps serves draft_follow_ups_for.
-func (s Server) DraftDealFollowUps(w http.ResponseWriter, r *http.Request, params crmcontracts.DraftDealFollowUpsParams) {
+func (s Server) DraftDealFollowUps(w http.ResponseWriter, r *http.Request, params dealsapi.DraftDealFollowUpsParams) {
 	serveToolCommand(w, r, s.toolRegistry.Invoke, "draft_follow_ups_for", reservedArgs{params.IdempotencyKey, params.XApprovalToken})
 }
 
 // ProgressDeal serves progress_deal, on the deal the path names.
-func (s Server) ProgressDeal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ProgressDealParams) {
+func (s Server) ProgressDeal(w http.ResponseWriter, r *http.Request, id commonapi.Id, params dealsapi.ProgressDealParams) {
 	serveToolCommand(w, r, s.toolRegistry.Invoke, "progress_deal", reservedArgs{params.IdempotencyKey, params.XApprovalToken},
 		pathArgument{dealIDField, id.String()})
 }
 
 // QualifyLead serves qualify_lead, on the lead the path names.
-func (s Server) QualifyLead(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.QualifyLeadParams) {
+func (s Server) QualifyLead(w http.ResponseWriter, r *http.Request, id commonapi.Id, params leadsapi.QualifyLeadParams) {
 	serveToolCommand(w, r, s.toolRegistry.Invoke, "qualify_lead", reservedArgs{params.IdempotencyKey, params.XApprovalToken},
 		pathArgument{"lead_id", id.String()})
 }
@@ -106,7 +112,7 @@ func (s Server) QualifyLead(w http.ResponseWriter, r *http.Request, id crmcontra
 // SetUpPartner serves set_up_partner, on the company the path names. The body
 // passes through as the tool's arguments, so a margin_tier in it meets the
 // tool's own refusal.
-func (s Server) SetUpPartner(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.SetUpPartnerParams) {
+func (s Server) SetUpPartner(w http.ResponseWriter, r *http.Request, id commonapi.Id, params companiesapi.SetUpPartnerParams) {
 	serveToolCommand(w, r, s.toolRegistry.Invoke, "set_up_partner", reservedArgs{params.IdempotencyKey, params.XApprovalToken},
 		pathArgument{refColCompany, id.String()})
 }
@@ -137,7 +143,7 @@ func (s Server) DescribeRecordFields(w http.ResponseWriter, r *http.Request) {
 }
 
 // DescribeRouterActions serves describe_router_actions.
-func (s Server) DescribeRouterActions(w http.ResponseWriter, r *http.Request, params crmcontracts.DescribeRouterActionsParams) {
+func (s Server) DescribeRouterActions(w http.ResponseWriter, r *http.Request, params searchapi.DescribeRouterActionsParams) {
 	serveTool(w, r, s.toolRegistry.Invoke, "describe_router_actions", struct {
 		Router string `json:"router"`
 		Action string `json:"action,omitempty"`

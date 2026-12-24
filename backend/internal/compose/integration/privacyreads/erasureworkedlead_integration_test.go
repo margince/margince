@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func seedHistoricalWorkedLead(ctx context.Context, t *testing.T, e *integration.Env, contact ids.ContactID, in contacts.CreateLeadInput) crmcontracts.Lead {
+func seedHistoricalWorkedLead(ctx context.Context, t *testing.T, e *integration.Env, contact ids.ContactID, in contacts.CreateLeadInput) commonapi.Lead {
 	t.Helper()
 	lead, _, err := e.Contacts.CreateLead(ctx, in)
 	if err != nil {

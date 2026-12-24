@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
@@ -18,44 +18,44 @@ import (
 )
 
 // DraftMessengerOutcome reuses the restriction-aware summary engine without filing private messages.
-func (f *Filer) DraftMessengerOutcome(ctx context.Context, kind string, id ids.UUID, provider, conversation, root string, selected []string) (crmcontracts.MessengerOutcomeDraft, error) {
+func (f *Filer) DraftMessengerOutcome(ctx context.Context, kind string, id ids.UUID, provider, conversation, root string, selected []string) (connectorsapi.MessengerOutcomeDraft, error) {
 	if len(selected) < 1 || len(selected) > 100 {
-		return crmcontracts.MessengerOutcomeDraft{}, apperrors.ErrInvalidArgument
+		return connectorsapi.MessengerOutcomeDraft{}, apperrors.ErrInvalidArgument
 	}
 	initial, err := f.Store.MessengerConversation(ctx, kind, id, provider, conversation)
 	if err != nil {
-		return crmcontracts.MessengerOutcomeDraft{}, err
+		return connectorsapi.MessengerOutcomeDraft{}, err
 	}
 	if initial.Conversation.SupportsOutcomeDraft != nil && !*initial.Conversation.SupportsOutcomeDraft {
-		return crmcontracts.MessengerOutcomeDraft{}, messaging.ErrUnsupported
+		return connectorsapi.MessengerOutcomeDraft{}, messaging.ErrUnsupported
 	}
 	messages, err := f.messengerSelection(ctx, kind, id, provider, conversation, root, selected, initial.Conversation)
 	if err != nil {
-		return crmcontracts.MessengerOutcomeDraft{}, err
+		return connectorsapi.MessengerOutcomeDraft{}, err
 	}
 	link, err := outcomeRecordLink(kind, id, provider, conversation, initial.Conversation.Name)
 	if err != nil {
-		return crmcontracts.MessengerOutcomeDraft{}, err
+		return connectorsapi.MessengerOutcomeDraft{}, err
 	}
 	reply, err := f.summariseChosen(ctx, link, messages)
 	if err != nil {
-		return crmcontracts.MessengerOutcomeDraft{}, err
+		return connectorsapi.MessengerOutcomeDraft{}, err
 	}
 	current, err := f.Store.MessengerConversation(ctx, kind, id, provider, conversation)
 	if err != nil {
-		return crmcontracts.MessengerOutcomeDraft{}, err
+		return connectorsapi.MessengerOutcomeDraft{}, err
 	}
 	if current.Grant.Version != initial.Grant.Version || current.AudienceKey != initial.AudienceKey {
-		return crmcontracts.MessengerOutcomeDraft{}, apperrors.ErrVersionSkew
+		return connectorsapi.MessengerOutcomeDraft{}, apperrors.ErrVersionSkew
 	}
 	confirmed, err := f.messengerSelection(ctx, kind, id, provider, conversation, root, selected, current.Conversation)
 	if err != nil {
-		return crmcontracts.MessengerOutcomeDraft{}, err
+		return connectorsapi.MessengerOutcomeDraft{}, err
 	}
 	if err := confirmMessengerContent(messages, confirmed); err != nil {
-		return crmcontracts.MessengerOutcomeDraft{}, err
+		return connectorsapi.MessengerOutcomeDraft{}, err
 	}
-	return crmcontracts.MessengerOutcomeDraft{Subject: reply.Title, Body: noteBody(reply)}, nil
+	return connectorsapi.MessengerOutcomeDraft{Subject: reply.Title, Body: noteBody(reply)}, nil
 }
 
 func (f *Filer) messengerSelection(ctx context.Context, kind string, id ids.UUID, provider, conversation, root string, selected []string, room messaging.Conversation) ([]chatwire.Message, error) {

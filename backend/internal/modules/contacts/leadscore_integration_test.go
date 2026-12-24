@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapitypes "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -309,7 +309,7 @@ func TestAManualFactorSaysWhoseJudgementItIsAndAMachineFactorDoesNot(t *testing.
 	if err != nil {
 		t.Fatalf("explaining the score: %v", err)
 	}
-	var manual, machine *crmcontracts.LeadScoreFactor
+	var manual, machine *leadsapi.LeadScoreFactor
 	for i, f := range *out.Current.Factors {
 		switch {
 		case f.Factor == "manual:employees":
@@ -324,7 +324,7 @@ func TestAManualFactorSaysWhoseJudgementItIsAndAMachineFactorDoesNot(t *testing.
 	if manual.SetBy == nil || *manual.SetBy == (openapitypes.UUID{}) {
 		t.Error("the manual factor does not say who supplied it, so the explanation is unattributed")
 	}
-	if manual.SignalKind == nil || *manual.SignalKind != crmcontracts.LeadManualSignalKindAssumption {
+	if manual.SignalKind == nil || *manual.SignalKind != leadsapi.LeadManualSignalKindAssumption {
 		t.Errorf("signal_kind = %v, want assumption — an estimate and a verified figure are not read the same way", manual.SignalKind)
 	}
 	if manual.Reason == nil || *manual.Reason != "they list four offices on the site" {
@@ -358,7 +358,7 @@ func TestManualSignalReadReturnsTheStoredQualificationEvidence(t *testing.T) {
 		t.Fatalf("manual signals = %d, want 1", len(signals))
 	}
 	got := signals[0]
-	if got.Band != "51-200" || got.Points != 8 || got.SignalKind != crmcontracts.LeadManualSignalKindAssumption {
+	if got.Band != "51-200" || got.Points != 8 || got.SignalKind != leadsapi.LeadManualSignalKindAssumption {
 		t.Errorf("stored band, points or kind were lost: %+v", got)
 	}
 	if got.Confidence == nil || *got.Confidence != confidence {

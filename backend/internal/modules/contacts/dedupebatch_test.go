@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // batchFileRows is the size of file the batch half has to answer. A company
@@ -57,7 +57,7 @@ func TestTheBatchMeetsACompanyAtItsNeighboursOnly(t *testing.T) {
 		line := fmt.Sprintf("%s Straße %d", word(), i%40)
 		company := NewCompany{
 			DisplayName: word() + " " + word() + " GmbH", Domains: []string{fmt.Sprintf("c%d.example", i)},
-			Address: &crmcontracts.Address{Line1: &line, City: new("Berlin")},
+			Address: &commonapi.Address{Line1: &line, City: new("Berlin")},
 		}
 		companyPairs += len(batch.companyNeighbours(heldCompanyOf(company)))
 		_, err := batch.CompanyLookAlike(ctx, inTx, company)

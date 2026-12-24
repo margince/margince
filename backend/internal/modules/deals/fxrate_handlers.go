@@ -9,13 +9,13 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	ratesapi "github.com/margince/margince/backend/internal/contracts/rates"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
-func toContractFxRate(r FxRateRow) crmcontracts.FxRate {
-	return crmcontracts.FxRate{
+func toContractFxRate(r FxRateRow) ratesapi.FxRate {
+	return ratesapi.FxRate{
 		FromCurrency:  r.FromCurrency,
 		ToCurrency:    r.ToCurrency,
 		Rate:          r.Rate,
@@ -25,7 +25,7 @@ func toContractFxRate(r FxRateRow) crmcontracts.FxRate {
 
 // ListFxRates returns the latest rate per currency, or (with ?from=USD) one
 // pair's effective-dated history. Admin/ops-gated in the store.
-func (h Handlers) ListFxRates(w http.ResponseWriter, r *http.Request, params crmcontracts.ListFxRatesParams) {
+func (h Handlers) ListFxRates(w http.ResponseWriter, r *http.Request, params ratesapi.ListFxRatesParams) {
 	if err := auth.RequireHumanOrItsAgent(r.Context()); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -51,11 +51,11 @@ func (h Handlers) ListFxRates(w http.ResponseWriter, r *http.Request, params crm
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := make([]crmcontracts.FxRate, 0, len(rows))
+	out := make([]ratesapi.FxRate, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, toContractFxRate(row))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.FxRateListResponse{
+	httperr.WriteJSON(w, http.StatusOK, ratesapi.FxRateListResponse{
 		Data: out, BaseCurrency: &base,
 	})
 }
@@ -72,7 +72,7 @@ func (h Handlers) ListFxRateCurrencies(w http.ResponseWriter, r *http.Request) {
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.FxRateCurrencyListResponse{
+	httperr.WriteJSON(w, http.StatusOK, ratesapi.FxRateCurrencyListResponse{
 		BaseCurrency: base, Data: codes,
 	})
 }
@@ -84,7 +84,7 @@ func (h Handlers) SetFxRate(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.SetFxRateRequest
+	var req ratesapi.SetFxRateRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

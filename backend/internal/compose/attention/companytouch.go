@@ -8,11 +8,11 @@ package attention
 // page names, after the page is cut, for the reason the contact pass gives.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func applyCompanyTouches(rows []crmcontracts.WorklistItem, moments map[ids.UUID]TouchMoments) {
+func applyCompanyTouches(rows []briefapi.WorklistItem, moments map[ids.UUID]TouchMoments) {
 	for i := range rows {
 		company := rows[i].Company
 		if company == nil {
@@ -28,7 +28,7 @@ func applyCompanyTouches(rows []crmcontracts.WorklistItem, moments map[ids.UUID]
 
 // companiesOn sets Company on every row about a company and gathers those
 // companies without repeats, in the order they were met.
-func companiesOn(rows []crmcontracts.WorklistItem) []ids.UUID {
+func companiesOn(rows []briefapi.WorklistItem) []ids.UUID {
 	var named []ids.UUID
 	seen := map[ids.UUID]bool{}
 	for i := range rows {
@@ -36,7 +36,7 @@ func companiesOn(rows []crmcontracts.WorklistItem) []ids.UUID {
 		if subject == nil || subject.Type != subjectCompany {
 			continue
 		}
-		rows[i].Company = &crmcontracts.WorklistCompanyFacts{Id: subject.Id}
+		rows[i].Company = &briefapi.WorklistCompanyFacts{Id: subject.Id}
 		id := ids.UUID(subject.Id)
 		if seen[id] {
 			continue

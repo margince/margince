@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -77,7 +77,7 @@ func discardComposedDraftForAuthorTx(ctx context.Context, tx pgx.Tx, draftID ids
 		AND ((anchor_type, anchor_id) IN (SELECT * FROM unnest($%d::text[], $%d::uuid[]))
 		  OR ($%d::boolean AND anchor_type = $%d))`,
 		arg(draftID), arg(author), arg(types), arg(anchorIDs),
-		arg(!origin.isReply()), arg(string(crmcontracts.MailDraftAnchorTypeForward))), args)
+		arg(!origin.isReply()), arg(string(activitiesapi.MailDraftAnchorTypeForward))), args)
 	return err
 }
 
@@ -85,7 +85,7 @@ func discardComposedDraftForAuthorTx(ctx context.Context, tx pgx.Tx, draftID ids
 // conversation a reply answers, or the record an account-started message is under.
 func (o SendOrigin) draftAnchors() (types []string, anchorIDs []ids.UUID) {
 	if o.isReply() {
-		return []string{string(crmcontracts.MailDraftAnchorTypeActivity)}, []ids.UUID{o.anchor.UUID}
+		return []string{string(activitiesapi.MailDraftAnchorTypeActivity)}, []ids.UUID{o.anchor.UUID}
 	}
 	for _, link := range o.links {
 		types = append(types, link.EntityType)

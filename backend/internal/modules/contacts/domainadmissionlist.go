@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -45,12 +45,12 @@ type BlockedDomain struct {
 // It lives beside the type rather than in a transport because two transports
 // serve it now — the blocked-domain list and the company rejection — and a
 // second spelling would be free to disagree about which fields reach a reader.
-func ToContractBlockedDomain(e BlockedDomain) crmcontracts.BlockedDomain {
-	out := crmcontracts.BlockedDomain{
+func ToContractBlockedDomain(e BlockedDomain) commonapi.BlockedDomain {
+	out := commonapi.BlockedDomain{
 		Domain:      e.Domain,
-		Admission:   crmcontracts.BlockedDomainAdmission(e.Admission),
+		Admission:   commonapi.BlockedDomainAdmission(e.Admission),
 		Reason:      e.Reason,
-		Source:      crmcontracts.BlockedDomainSource(e.Source),
+		Source:      commonapi.BlockedDomainSource(e.Source),
 		DecidedAt:   e.DecidedAt,
 		CompanyName: e.CompanyName,
 	}

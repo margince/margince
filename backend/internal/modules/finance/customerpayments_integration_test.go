@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -34,13 +35,13 @@ func paymentReader(a *sourceAdmin, user ids.UUID, scope principal.RowScope) cont
 	return a.asUser(user, scope, map[string]principal.ObjectGrant{"finance": {Read: true}, "company": {Read: true}})
 }
 
-func paymentResponse(ctx context.Context, t *testing.T, a *sourceAdmin, cursor *string, limit int) crmcontracts.CustomerPayments {
+func paymentResponse(ctx context.Context, t *testing.T, a *sourceAdmin, cursor *string, limit int) financeapi.CustomerPayments {
 	t.Helper()
 	response := call(ctx, http.MethodGet, "", func(w http.ResponseWriter, r *http.Request) {
-		a.handlers.GetCustomerPayments(w, r, crmcontracts.GetCustomerPaymentsParams{Cursor: cursor, Limit: &limit})
+		a.handlers.GetCustomerPayments(w, r, financeapi.GetCustomerPaymentsParams{Cursor: cursor, Limit: &limit})
 	})
 	expect(t, response, http.StatusOK, "")
-	return decode[crmcontracts.CustomerPayments](t, response)
+	return decode[financeapi.CustomerPayments](t, response)
 }
 
 func syncPayments(t *testing.T, a *sourceAdmin) {
@@ -122,7 +123,7 @@ func TestCustomerPaymentsRequiresBothReadGrants(t *testing.T) {
 		grants := map[string]principal.ObjectGrant{"finance": {Read: true}, "company": {Read: true}}
 		delete(grants, missing)
 		response := call(a.as(principal.RowScopeAll, grants), http.MethodGet, "", func(w http.ResponseWriter, r *http.Request) {
-			a.handlers.GetCustomerPayments(w, r, crmcontracts.GetCustomerPaymentsParams{})
+			a.handlers.GetCustomerPayments(w, r, financeapi.GetCustomerPaymentsParams{})
 		})
 		expect(t, response, http.StatusForbidden, "permission_denied")
 	}
@@ -134,7 +135,7 @@ func TestCustomerPaymentsDoesNotCallAnIncompleteFirstSyncAZeroBalance(t *testing
 	syncPayments(t, a)
 	paymentExec(t, a, `UPDATE finance_connection SET status = 'error', last_success_at = NULL WHERE id = $%d`, a.connection)
 	got := paymentResponse(a.documentReader(principal.RowScopeAll), t, a, nil, 50)
-	if got.State != crmcontracts.FinanceSummaryStateError || got.LastSyncedAt != nil ||
+	if got.State != commonapi.FinanceSummaryStateError || got.LastSyncedAt != nil ||
 		got.InvoiceCount != 0 || len(got.Totals) != 0 || len(got.Data) != 0 {
 		t.Fatalf("partial first sync became a complete money claim: %+v", got)
 	}
@@ -209,7 +210,7 @@ func TestCustomerPaymentsDoesNotIncludeTheReplacedConnectionsInvoices(t *testing
 	paymentExec(t, a, `INSERT INTO finance_connection (id,provider,status,captured_by,created_at)
   VALUES ($%d,$%d,'active','human:test',now()+interval '1 second')`, replacement, fixtureProviderName)
 	got := paymentResponse(a.documentReader(principal.RowScopeAll), t, a, nil, 50)
-	if got.State != crmcontracts.FinanceSummaryStateSyncing || got.LinkedCompanies != 0 || got.InvoiceCount != 0 || len(got.Data) != 0 {
+	if got.State != commonapi.FinanceSummaryStateSyncing || got.LinkedCompanies != 0 || got.InvoiceCount != 0 || len(got.Data) != 0 {
 		t.Fatalf("old source figures appeared: %+v", got)
 	}
 }
@@ -224,7 +225,7 @@ func TestCustomerPaymentsRejectsMalformedAndWrongSourceCursors(t *testing.T) {
 	}
 	for _, token := range []string{"broken", "e30", wrong} {
 		response := call(a.documentReader(principal.RowScopeAll), http.MethodGet, "", func(w http.ResponseWriter, r *http.Request) {
-			a.handlers.GetCustomerPayments(w, r, crmcontracts.GetCustomerPaymentsParams{Cursor: &token})
+			a.handlers.GetCustomerPayments(w, r, financeapi.GetCustomerPaymentsParams{Cursor: &token})
 		})
 		expect(t, response, http.StatusUnprocessableEntity, "validation_error")
 	}
@@ -239,12 +240,12 @@ func TestCustomerPaymentsWaitsForANewCustomerLinksFirstImport(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := paymentResponse(a.documentReader(principal.RowScopeAll), t, a, nil, 50)
-	if got.State != crmcontracts.FinanceSummaryStateSyncing || got.LinkedCompanies != 2 || len(got.Totals) != 0 || len(got.Data) != 0 || len(got.Customers) != 0 {
+	if got.State != commonapi.FinanceSummaryStateSyncing || got.LinkedCompanies != 2 || len(got.Totals) != 0 || len(got.Data) != 0 || len(got.Customers) != 0 {
 		t.Fatalf("new link was reported as a complete ledger: %+v", got)
 	}
 	a.syncDirectory(t)
 	got = paymentResponse(a.documentReader(principal.RowScopeAll), t, a, nil, 50)
-	if got.State != crmcontracts.FinanceSummaryStateConnected || got.LinkedCompanies != 2 || got.CompanyCount != 2 || got.InvoiceCount == 0 {
+	if got.State != commonapi.FinanceSummaryStateConnected || got.LinkedCompanies != 2 || got.CompanyCount != 2 || got.InvoiceCount == 0 {
 		t.Fatalf("completed import did not restore the overview: %+v", got)
 	}
 }
@@ -261,7 +262,7 @@ func TestCustomerPaymentsKeepsLastGoodFiguresWhenANewLinkFollowsAFailedSync(t *t
 	}
 	paymentExec(t, a, "UPDATE finance_connection SET status = 'error' WHERE id = $%d", a.connection)
 	got := paymentResponse(ctx, t, a, nil, 50)
-	if got.State != crmcontracts.FinanceSummaryStateError || got.InvoiceCount != before.InvoiceCount || len(got.Totals) != len(before.Totals) || got.Totals[0] != before.Totals[0] {
+	if got.State != commonapi.FinanceSummaryStateError || got.InvoiceCount != before.InvoiceCount || len(got.Totals) != len(before.Totals) || got.Totals[0] != before.Totals[0] {
 		t.Fatalf("new link erased failed-sync last-good figures: %+v", got)
 	}
 }
@@ -312,7 +313,7 @@ func TestCustomerPaymentsReadsAnUncachedPaymentAgeOnTheSameTransaction(t *testin
 		return age, err
 	}
 	got := paymentResponse(a.documentReader(principal.RowScopeAll), t, a, nil, 50)
-	if got.State != crmcontracts.FinanceSummaryStateConnected || got.InvoiceCount == 0 {
+	if got.State != commonapi.FinanceSummaryStateConnected || got.InvoiceCount == 0 {
 		t.Fatalf("an uncached payment age broke the page: %+v", got)
 	}
 }

@@ -15,7 +15,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -60,7 +60,7 @@ func TestBusinessRetryDoesNotReachAPendingSiblingTelegramLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	for index, connection := range []string{a.id, c.conn.ID.String()} {
-		var result crmcontracts.ChatCaptureRetryResponse
+		var result connectorsapi.ChatCaptureRetryResponse
 		if status := c.Call(t, http.MethodPost, "/v1/channel-connections/"+connection+"/retry", nil, nil, &result); status != http.StatusOK {
 			t.Fatalf("retry = %d", status)
 		}
@@ -96,7 +96,7 @@ func TestBusinessHealthKeepsRetainedFailureVisibleAfterAnotherSuccess(t *testing
 	}); err != nil {
 		t.Fatal(err)
 	}
-	var result crmcontracts.WhatsAppConnectionListResponse
+	var result connectorsapi.WhatsAppConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &result); status != http.StatusOK || len(result.Data) != 1 {
 		t.Fatalf("list = %d", status)
 	}
@@ -111,14 +111,14 @@ func TestWhatsAppPermissionFailureDoesNotRejectItsCredentials(t *testing.T) {
 	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7032")
-	record := func(result error) crmcontracts.WhatsAppConnection {
+	record := func(result error) connectorsapi.WhatsAppConnection {
 		t.Helper()
 		if err := database.WithTx(c.adminCtx(t), c.Pool, func(tx pgx.Tx) error {
 			return capture.RecordChatResultTx(c.adminCtx(t), tx, ids.MustParse(n.id), result)
 		}); err != nil {
 			t.Fatal(err)
 		}
-		var list crmcontracts.WhatsAppConnectionListResponse
+		var list connectorsapi.WhatsAppConnectionListResponse
 		if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &list); status != http.StatusOK || len(list.Data) != 1 {
 			t.Fatalf("list = %d", status)
 		}
@@ -147,7 +147,7 @@ func TestWhatsAppRejectedCredentialsAskForReauthorizationOnce(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	var result crmcontracts.WhatsAppConnectionListResponse
+	var result connectorsapi.WhatsAppConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &result); status != http.StatusOK || len(result.Data) != 1 {
 		t.Fatalf("list = %d", status)
 	}

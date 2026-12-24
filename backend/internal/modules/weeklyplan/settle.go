@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -81,7 +81,7 @@ func (s *Store) SetState(ctx context.Context, commitmentID ids.UUID, state strin
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, owner, crmcontracts.PublicEventWeeklyPlanUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, owner, eventsapi.PublicEventWeeklyPlanUpdated{
 			PlanId: openapi_types.UUID(planID), OwnerUserId: openapi_types.UUID(owner),
 			ChangedFields: []string{changedCommitments},
 		})
@@ -126,12 +126,12 @@ func (s *Store) AskForHelp(ctx context.Context, commitmentID ids.UUID, ask strin
 			return err
 		}
 		if text == "" {
-			return storekit.EmitEvent(ctx, tx, auditID, owner, crmcontracts.PublicEventWeeklyPlanUpdated{
+			return storekit.EmitEvent(ctx, tx, auditID, owner, eventsapi.PublicEventWeeklyPlanUpdated{
 				PlanId: openapi_types.UUID(planID), OwnerUserId: openapi_types.UUID(owner),
 				ChangedFields: []string{"help_requested"},
 			})
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, owner, crmcontracts.PublicEventWeeklyPlanHelpRequested{
+		return storekit.EmitEvent(ctx, tx, auditID, owner, eventsapi.PublicEventWeeklyPlanHelpRequested{
 			PlanId:       openapi_types.UUID(planID),
 			CommitmentId: openapi_types.UUID(commitmentID),
 			OwnerUserId:  openapi_types.UUID(owner),
@@ -203,7 +203,7 @@ func (s *Store) Respond(ctx context.Context, commitmentID ids.UUID, answer strin
 		}
 		// Addressed to the REP, not to the lead who wrote it. The event says a
 		// rep's plan changed, and the rep is whose plan it is.
-		return storekit.EmitEvent(ctx, tx, auditID, owner, crmcontracts.PublicEventWeeklyPlanUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, owner, eventsapi.PublicEventWeeklyPlanUpdated{
 			PlanId: openapi_types.UUID(planID), OwnerUserId: openapi_types.UUID(owner),
 			ChangedFields: []string{"manager_response"},
 		})

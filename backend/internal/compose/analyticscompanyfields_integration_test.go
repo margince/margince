@@ -17,7 +17,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -29,7 +30,7 @@ import (
 // that hold it. One Gold company is capture-private to Rep3, so the admin who
 // asks may not open it.
 type tierBook struct {
-	field crmcontracts.CustomField
+	field customfieldsapi.CustomField
 	name  string
 }
 
@@ -138,7 +139,7 @@ func TestTheSchemaSaysHowManyDealsHoldACompanyField(t *testing.T) {
 		t.Fatalf("the schema describes %v custom fields, want the tier alone", described)
 	}
 	got := (*described)[0]
-	if got.Name != book.name || got.Object != crmcontracts.AnalyticsCustomFieldObjectCompany ||
+	if got.Name != book.name || got.Object != reportsapi.AnalyticsCustomFieldObjectCompany ||
 		got.Records != records || got.WithValue != 3 {
 		t.Errorf("the schema describes %+v, want %s on the company, held by 3 of %d deals", got, book.name, records)
 	}

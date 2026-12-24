@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -49,7 +49,7 @@ func TestFactsOnlyRefreshNeverCallsTheModelEvenWhenTheRequestChanges(t *testing.
 	actor.Permissions.Objects["activity"] = principal.ObjectGrant{Read: true, Create: true, Update: true}
 	actor.Permissions.Objects["relationship"] = principal.ObjectGrant{Read: true}
 	actor.Permissions.Objects["installation_settings"] = principal.ObjectGrant{Read: true}
-	var me crmcontracts.MeResponse
+	var me identityapi.MeResponse
 	if code := e.Call(t, "GET", "/v1/me", nil, nil, &me); code != http.StatusOK {
 		t.Fatal("read current user")
 	}

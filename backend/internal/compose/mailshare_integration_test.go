@@ -21,7 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/mailshare"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -39,7 +39,7 @@ func heldFor(t *testing.T, e *integration.Env, thread string) ids.UUID {
 	return seedDepartedMail(t, e, standInContact(t, e), heldMail{thread: thread, status: "held", kind: "legal"})
 }
 
-func presentation(t *testing.T, e *integration.Env, seat ids.UUID, id ids.UUID) crmcontracts.EmailPresentation {
+func presentation(t *testing.T, e *integration.Env, seat ids.UUID, id ids.UUID) activitiesapi.EmailPresentation {
 	t.Helper()
 	got, err := e.Activities.GetEmailPresentation(purgeCtx(e, seat), ids.From[ids.ActivityKind](id), nil)
 	if err != nil {
@@ -90,13 +90,13 @@ func TestAWithheldEmailNamesItsHolderAndNothingElseAboutWhyItIsHeld(t *testing.T
 
 	got := presentation(t, e, e.Rep3, id)
 
-	if got.Access.ContentState != crmcontracts.EmailAccessContentStateWithheld || got.Access.Holders == nil || len(*got.Access.Holders) != 1 {
+	if got.Access.ContentState != activitiesapi.EmailAccessContentStateWithheld || got.Access.Holders == nil || len(*got.Access.Holders) != 1 {
 		t.Fatalf("access = %+v, want a withheld email naming one holder", got.Access)
 	}
 	holder := (*got.Access.Holders)[0]
 	wantName := e.WsScalar(t, `SELECT display_name FROM app_user WHERE id = $1`, e.Rep1)
-	if holder.Kind != crmcontracts.EmailHolderKindMember || holder.Name == nil || *holder.Name != wantName || holder.Left ||
-		!holder.CanAsk || holder.AskGoesTo != crmcontracts.EmailHolderAskGoesToHolder || holder.Request != crmcontracts.EmailHolderRequestNone {
+	if holder.Kind != activitiesapi.EmailHolderKindMember || holder.Name == nil || *holder.Name != wantName || holder.Left ||
+		!holder.CanAsk || holder.AskGoesTo != activitiesapi.EmailHolderAskGoesToHolder || holder.Request != activitiesapi.EmailHolderRequestNone {
 		t.Errorf("holder = %+v, want %q who can be asked", holder, wantName)
 	}
 	wire, err := json.Marshal(got)
@@ -129,7 +129,7 @@ func TestAskingTheHolderFilesOneRequestForThemAndApprovingOpensTheEmail(t *testi
 	if owner := e.WsScalar(t, `SELECT proposed_change->>'owner_id' FROM approval WHERE id = $1`, pending[0]); owner != e.Rep1.String() {
 		t.Errorf("the request is put to %s, want only the holder %s", owner, e.Rep1)
 	}
-	if got := presentation(t, e, e.Rep3, id).Access.Holders; got == nil || (*got)[0].Request != crmcontracts.EmailHolderRequestAsked || (*got)[0].AskedAt == nil || (*got)[0].CanAsk {
+	if got := presentation(t, e, e.Rep3, id).Access.Holders; got == nil || (*got)[0].Request != activitiesapi.EmailHolderRequestAsked || (*got)[0].AskedAt == nil || (*got)[0].CanAsk {
 		t.Errorf("holders after asking = %+v, want asked with a date and no second button", got)
 	}
 
@@ -187,7 +187,7 @@ func TestADeclineIsFinalForEveryColleague(t *testing.T) {
 		}
 	}
 	holders := presentation(t, e, e.AdminUser, id).Access.Holders
-	if holders == nil || (*holders)[0].Request != crmcontracts.EmailHolderRequestDeclined || (*holders)[0].CanAsk {
+	if holders == nil || (*holders)[0].Request != activitiesapi.EmailHolderRequestDeclined || (*holders)[0].CanAsk {
 		t.Errorf("holders after a decline = %+v, want declined with no button for a colleague who never asked", holders)
 	}
 	if got := pendingShares(t, e); len(got) != 0 {
@@ -270,7 +270,7 @@ func TestAHolderWhoLeftIsAskedThroughTheirStandIn(t *testing.T) {
 	deactivate(t, e, e.Rep1)
 
 	before := presentation(t, e, e.Rep3, id).Access.Holders
-	if before == nil || (*before)[0].Left != true || (*before)[0].AskGoesTo != crmcontracts.EmailHolderAskGoesToNobody || (*before)[0].CanAsk {
+	if before == nil || (*before)[0].Left != true || (*before)[0].AskGoesTo != activitiesapi.EmailHolderAskGoesToNobody || (*before)[0].CanAsk {
 		t.Fatalf("holders before a hand-over = %+v, want a departed holder nobody answers for", before)
 	}
 	if _, err := mailShares(e).Ask(purgeCtx(e, e.Rep3), id, mailshare.Source{}); shareRefusalCode(err) != "owner_unavailable" {

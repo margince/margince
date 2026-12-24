@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -167,7 +167,7 @@ func auditGreetingName(ctx context.Context, tx pgx.Tx, userID ids.UserID, before
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, userID.UUID,
-		crmcontracts.PublicEventUserGreetingNameChanged{GreetingName: after})
+		eventsapi.PublicEventUserGreetingNameChanged{GreetingName: after})
 }
 
 // greetingNameImage renders one side of the audit pair; nil marshals to JSON
