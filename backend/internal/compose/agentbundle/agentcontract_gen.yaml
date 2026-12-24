@@ -43640,6 +43640,11 @@ components:
           items: {type: string, format: uuid}
           description: >-
             The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred.
+        mail_hidden:
+          type: boolean
+          readOnly: true
+          description: >-
+            True on an email hidden as not relevant. Set only on a list asked with `include_hidden`; absent otherwise.
         offers_email:
           type: boolean
           description: >-

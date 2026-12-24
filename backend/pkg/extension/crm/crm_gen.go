@@ -2318,6 +2318,9 @@ type Activity struct {
 	// Links Every record this activity is filed under that the caller may read; a link to a record they cannot read is left out. One activity may link to several, a contact and a deal say. Every read that returns an activity answers the same links: the list, one activity, and a contact's 360.
 	Links *[]ActivityLink `json:"links,omitempty"`
 
+	// MailHidden True on an email hidden as not relevant. Set only on a list asked with `include_hidden`; absent otherwise.
+	MailHidden *bool `json:"mail_hidden,omitempty"`
+
 	// MailboxImported Whether an import brought this in; the per-message audience write refuses it.
 	MailboxImported *bool `json:"mailbox_imported,omitempty"`
 
@@ -4918,6 +4921,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "links")
 	}
 
+	if raw, found := object["mail_hidden"]; found {
+		err = json.Unmarshal(raw, &a.MailHidden)
+		if err != nil {
+			return fmt.Errorf("error reading 'mail_hidden': %w", err)
+		}
+		delete(object, "mail_hidden")
+	}
+
 	if raw, found := object["mailbox_imported"]; found {
 		err = json.Unmarshal(raw, &a.MailboxImported)
 		if err != nil {
@@ -5538,6 +5549,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["links"], err = json.Marshal(a.Links)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'links': %w", err)
+		}
+	}
+
+	if a.MailHidden != nil {
+		object["mail_hidden"], err = json.Marshal(a.MailHidden)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'mail_hidden': %w", err)
 		}
 	}
 

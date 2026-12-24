@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/activities/mailhide.go backend/internal/modules/activities/handlers_mailhide.go backend/internal/platform/auth/inheritedscope.go frontend/src/features/mail/hidemailaction.tsx frontend/src/features/capture/hidden-mail.tsx -->
+<!-- describes: backend/internal/modules/activities/mailhide.go backend/internal/modules/activities/handlers_mailhide.go backend/internal/platform/auth/inheritedscope.go frontend/src/features/mail/hidemailaction.tsx frontend/src/features/capture/hidden-mail.tsx frontend/src/features/records/restoremailaction.tsx -->
 # Hiding mail that is not relevant
 
 Some mail is not worth anyone's time: a newsletter, a notice, a thread that has nothing to do with your work. You can hide such a thread without deleting it. A hidden thread leaves timelines, lists, search and briefs. No AI step reads it: not the review, the tasks, the deal signals, the briefs or the digest.
@@ -28,6 +28,8 @@ A page holds at most 50 threads. Every change is audited.
 ## See hidden mail on a timeline
 
 The filter row above a record's timeline has a **Show hidden mail** switch. Turn it on to list the hidden threads you may restore next to the rest. Hidden mail you may not restore stays out. The switch is off each time you open a record.
+
+A hidden thread there shows a **Hidden** badge and a **Restore** button. The button shows when you may change mail. Restore the thread before you open it or reply to it.
 
 ## What a sender or domain hide leaves alone
 

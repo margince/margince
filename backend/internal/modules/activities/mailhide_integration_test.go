@@ -136,3 +136,48 @@ func TestARestrictedMessageOnAHiddenThreadIsNeitherListedNorRestored(t *testing.
 		t.Fatal("the owner restored a restricted message")
 	}
 }
+
+// A list that adds hidden mail marks each hidden message, and a restored one
+// loses its mark.
+func TestAListWithHiddenMailMarksOnlyTheHiddenMessages(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	ctx := e.hider()
+	hidden := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-t5' WHERE id = $1`, hidden)
+	e.ownedBy(t, hidden, e.user)
+	visible := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-t6' WHERE id = $1`, visible)
+
+	if _, err := e.store.HideMailThread(ctx, "hide-t5", "newsletter"); err != nil {
+		t.Fatalf("the owner hiding the thread: %v", err)
+	}
+	marks := e.hiddenMarks(ctx, t)
+	if mark, listed := marks[hidden]; !listed || mark == nil || !*mark {
+		t.Errorf("hidden message listed=%v mail_hidden=%v, want listed and true", listed, mark)
+	}
+	if mark, listed := marks[visible]; !listed || mark != nil {
+		t.Errorf("visible message listed=%v mail_hidden=%v, want listed and absent", listed, mark)
+	}
+
+	if _, err := e.store.RestoreMailThread(ctx, "hide-t5"); err != nil {
+		t.Fatalf("the owner restoring: %v", err)
+	}
+	if mark, listed := e.hiddenMarks(ctx, t)[hidden]; !listed || mark != nil {
+		t.Errorf("restored message listed=%v mail_hidden=%v, want listed and absent", listed, mark)
+	}
+}
+
+// hiddenMarks is mail_hidden for each message on a list asked with hidden mail.
+func (e *factsEnv) hiddenMarks(ctx context.Context, t *testing.T) map[ids.UUID]*bool {
+	t.Helper()
+	rows, _, err := e.store.ListActivities(ctx, ListActivitiesInput{IncludeHidden: true})
+	if err != nil {
+		t.Fatalf("listing with hidden mail: %v", err)
+	}
+	marks := make(map[ids.UUID]*bool, len(rows))
+	for _, row := range rows {
+		marks[ids.UUID(row.Id)] = row.MailHidden
+	}
+	return marks
+}
