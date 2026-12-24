@@ -42,7 +42,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -80,7 +81,7 @@ func (e *CorrectionReversalError) Error() string { return e.Reason }
 // again; the version pin does not.
 func (s *Store) RevertCorrection(
 	ctx context.Context, correctionID ids.UUID, ifVersion *int64, evidence map[string]any,
-) (crmcontracts.Deal, error) {
+) (commonapi.Deal, error) {
 	return s.RevertCorrectionConfirmed(ctx, correctionID, ifVersion, evidence, "")
 }
 
@@ -88,11 +89,11 @@ func (s *Store) RevertCorrection(
 // archiving an opened deal over the team's work named by archiveConfirmedFor.
 func (s *Store) RevertCorrectionConfirmed(
 	ctx context.Context, correctionID ids.UUID, ifVersion *int64, evidence map[string]any, archiveConfirmedFor string,
-) (crmcontracts.Deal, error) {
+) (commonapi.Deal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
-	var out crmcontracts.Deal
+	var out commonapi.Deal
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx)
 		if err != nil {
@@ -161,7 +162,7 @@ func (s *Store) restoreCorrectedFields(
 		return fmt.Errorf("audit the reversal: %w", err)
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, correction.DealID.UUID,
-		crmcontracts.PublicEventDealUpdated{ChangedFields: reversalFields(patch)}); err != nil {
+		eventsapi.PublicEventDealUpdated{ChangedFields: reversalFields(patch)}); err != nil {
 		return fmt.Errorf("emit the reversal: %w", err)
 	}
 	by, err := storekit.CapturedBy(ctx)

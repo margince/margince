@@ -26,7 +26,10 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -90,34 +93,34 @@ func recordWires(t *testing.T, e *integration.Env, system string, author wireAut
 	p := projects.HandlersOver(ProjectsStore(e.Pool))
 	return []recordWire{
 		{
-			"contact", "/v1/contacts", encode(json.Marshal(crmcontracts.CreateContactRequest{
+			"contact", "/v1/contacts", encode(json.Marshal(contactsapi.CreateContactRequest{
 				LinkedinUrl: new(integration.ContactProfile()),
 				Source:      "manual",
 				FullName:    "Imported Contact", SourceSystem: &system, SourceAuthorId: author.id, SourceAuthorName: author.name,
 			})),
 			func(w http.ResponseWriter, r *http.Request) {
-				c.CreateContact(w, r, crmcontracts.CreateContactParams{})
+				c.CreateContact(w, r, contactsapi.CreateContactParams{})
 			},
 		},
 		{
-			"company", "/v1/companies", encode(json.Marshal(crmcontracts.CreateCompanyRequest{
+			"company", "/v1/companies", encode(json.Marshal(companiesapi.CreateCompanyRequest{
 				Source:      "manual",
 				DisplayName: "Imported Company", SourceSystem: &system, SourceAuthorId: author.id, SourceAuthorName: author.name,
 			})),
 			func(w http.ResponseWriter, r *http.Request) {
-				c.CreateCompany(w, r, crmcontracts.CreateCompanyParams{})
+				c.CreateCompany(w, r, companiesapi.CreateCompanyParams{})
 			},
 		},
-		{"deal", "/v1/deals", encode(json.Marshal(crmcontracts.CreateDealRequest{
+		{"deal", "/v1/deals", encode(json.Marshal(dealsapi.CreateDealRequest{
 			Source: "manual",
 			Name:   "Imported Deal", PipelineId: pipeline.Id, StageId: (*pipeline.Stages)[0].Id, SourceSystem: &system,
 			SourceAuthorId: author.id, SourceAuthorName: author.name,
-		})), func(w http.ResponseWriter, r *http.Request) { d.CreateDeal(w, r, crmcontracts.CreateDealParams{}) }},
-		{"project", "/v1/projects", encode(json.Marshal(crmcontracts.CreateProjectRequest{
+		})), func(w http.ResponseWriter, r *http.Request) { d.CreateDeal(w, r, dealsapi.CreateDealParams{}) }},
+		{"project", "/v1/projects", encode(json.Marshal(projectsapi.CreateProjectRequest{
 			Name: "Imported Project", CompanyId: company, Source: "manual", SourceSystem: &system,
 			SourceAuthorId: author.id, SourceAuthorName: author.name,
 		})), func(w http.ResponseWriter, r *http.Request) {
-			p.CreateProject(w, r, crmcontracts.CreateProjectParams{})
+			p.CreateProject(w, r, projectsapi.CreateProjectParams{})
 		}},
 	}
 }

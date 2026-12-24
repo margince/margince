@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -34,16 +34,16 @@ type fakeAttachments struct {
 	fetched []ids.UUID
 }
 
-func (f *fakeAttachments) OpenAttachment(_ context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error) {
+func (f *fakeAttachments) OpenAttachment(_ context.Context, id ids.UUID) (commonapi.Attachment, io.ReadCloser, error) {
 	f.fetched = append(f.fetched, id)
 	file, ok := f.files[id]
 	if !ok {
-		return crmcontracts.Attachment{}, nil, apperrors.ErrNotFound
+		return commonapi.Attachment{}, nil, apperrors.ErrNotFound
 	}
 	if file.err != nil {
-		return crmcontracts.Attachment{}, nil, file.err
+		return commonapi.Attachment{}, nil, file.err
 	}
-	return crmcontracts.Attachment{ContentType: &file.contentType}, io.NopCloser(bytes.NewReader(file.raw)), nil
+	return commonapi.Attachment{ContentType: &file.contentType}, io.NopCloser(bytes.NewReader(file.raw)), nil
 }
 
 func salarySheet(t *testing.T) []byte {

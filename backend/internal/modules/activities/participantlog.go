@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -117,7 +117,7 @@ func (s loggedStamp) namesAsSender(contact ids.UUID, linkedContacts int) bool {
 // suppliedEnvelope is the logged email's From/To/Cc, normalised, or nil for
 // any other kind and for an email that names no address.
 func suppliedEnvelope(in LogActivityInput) *mailParticipants {
-	if in.Kind != string(crmcontracts.ActivityKindEmail) || (in.EmailFrom == "" && len(in.EmailTo) == 0 && len(in.EmailCc) == 0) {
+	if in.Kind != string(commonapi.ActivityKindEmail) || (in.EmailFrom == "" && len(in.EmailTo) == 0 && len(in.EmailCc) == 0) {
 		return nil
 	}
 	normalize := func(addrs []string) []string {
@@ -290,7 +290,7 @@ func storedParticipantAddress(raw string) (string, *string) {
 // Without them an imported email names nobody at all — the contact-link rows
 // above cover only addresses that already resolved to a contact here.
 func stampSuppliedEmailParticipants(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, in LogActivityInput) error {
-	if in.Kind != string(crmcontracts.ActivityKindEmail) {
+	if in.Kind != string(commonapi.ActivityKindEmail) {
 		return nil
 	}
 	for _, party := range []struct {

@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/database/textbounds"
@@ -124,8 +124,8 @@ func fittedLeadFields(fields LeadFields) LeadFields {
 // capture auto-create path — the one emit site (of the event's two)
 // that names an originating source system; the direct-create path
 // (contacts/lead.go) sets no fields at all.
-func leadCreatedCapturePayload(sourceSystem string) crmcontracts.PublicEventLeadCreated {
-	return crmcontracts.PublicEventLeadCreated{SourceSystem: &sourceSystem}
+func leadCreatedCapturePayload(sourceSystem string) eventsapi.PublicEventLeadCreated {
+	return eventsapi.PublicEventLeadCreated{SourceSystem: &sourceSystem}
 }
 
 func (s *Sink) upsertLead(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord, fields LeadFields) (ids.LeadID, bool, error) {

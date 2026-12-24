@@ -8,12 +8,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func stampContactAttachable(ctx context.Context, tx pgx.Tx, contacts []crmcontracts.Contact) error {
+func stampContactAttachable(ctx context.Context, tx pgx.Tx, contacts []commonapi.Contact) error {
 	rowIDs := make([]ids.UUID, len(contacts))
 	for i, contact := range contacts {
 		rowIDs[i] = ids.UUID(contact.Id)

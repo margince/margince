@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailresend"
@@ -62,7 +62,7 @@ func (s *Store) ResumeHandSentTx(ctx context.Context, tx pgx.Tx, activity ids.Ac
 		return ids.UUID{}, err
 	}
 
-	if err := storekit.EmitEvent(ctx, tx, audit, activity.UUID, crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{DeliveryChanged: new(true)}}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, audit, activity.UUID, eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{DeliveryChanged: new(true)}}); err != nil {
 		return ids.UUID{}, err
 	}
 	return delivery, nil

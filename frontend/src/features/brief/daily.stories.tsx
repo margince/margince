@@ -468,6 +468,28 @@ const reviewedDay: HomeDeals = {
   },
 };
 
+export const PreviousPriorities: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      plan: {
+        mode: "dated",
+        as_of: dailyDay.as_of,
+        items: dailyDay.deals.slice(0, 2).map((row) => ({
+          obligation: `deal:${row.id}`,
+          action: "check",
+          why: row.name,
+          priority_only: true,
+        })),
+      },
+    },
+  },
+};
+export const PreviousPrioritiesDark: Story = {
+  ...PreviousPriorities,
+  globals: { theme: "dark" },
+};
+
 export const ReviewedFrontPage: Story = { args: { day: reviewedDay } };
 export const ReviewedFrontPageDark: Story = {
   ...ReviewedFrontPage,

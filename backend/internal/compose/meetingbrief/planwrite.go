@@ -12,7 +12,7 @@ package meetingbrief
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
@@ -20,9 +20,9 @@ import (
 // the deployment saying this role runs no model.
 func WritePlan(
 	ctx context.Context, lane Completer, in Input, floor Plan, lang string,
-) (Plan, crmcontracts.WrittenBy) {
+) (Plan, commonapi.WrittenBy) {
 	if lane == nil {
-		return floor, crmcontracts.WrittenByDeterministic
+		return floor, commonapi.WrittenByDeterministic
 	}
 	written, err := writePlanWithModel(ai.WithFloor(ctx), lane, in, floor, lang)
 	if err != nil {
@@ -30,9 +30,9 @@ func WritePlan(
 		// unavailable, over budget or answering unparseable JSON must not take
 		// the preparation down with it: the reader gets the floor, and
 		// generated_by tells them which of the two they are reading.
-		return floor, crmcontracts.WrittenByDeterministic
+		return floor, commonapi.WrittenByDeterministic
 	}
-	return withPlanFloor(written, floor), crmcontracts.WrittenByModel
+	return withPlanFloor(written, floor), commonapi.WrittenByModel
 }
 
 func writePlanWithModel(

@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -20,10 +21,10 @@ import (
 // A reminder reaches where its mail reaches, which is the whole rule the
 // statements around it carry out.
 func TestAReminderReachesWhereItsMailReaches(t *testing.T) {
-	if got := reminderReach(true); got != string(crmcontracts.ActivityAudienceWorkspace) {
+	if got := reminderReach(true); got != string(commonapi.ActivityAudienceWorkspace) {
 		t.Errorf("the reminder of workspace mail reaches %q", got)
 	}
-	if got := reminderReach(false); got != string(crmcontracts.ActivityAudienceSelected) {
+	if got := reminderReach(false); got != string(commonapi.ActivityAudienceSelected) {
 		t.Errorf("the reminder of limited mail reaches %q", got)
 	}
 }
@@ -34,14 +35,14 @@ func TestAReminderReachesWhereItsMailReaches(t *testing.T) {
 // rather than left to the first caller that files an unassigned reminder.
 func TestAReminderNamesItsAssigneeOnlyWhereThatIsTheReach(t *testing.T) {
 	assignee := ids.NewV7()
-	selected := string(crmcontracts.ActivityAudienceSelected)
-	workspace := string(crmcontracts.ActivityAudienceWorkspace)
+	selected := string(commonapi.ActivityAudienceSelected)
+	workspace := string(commonapi.ActivityAudienceWorkspace)
 
 	narrowed := reminderMembers(selected, &assignee)
 	if len(narrowed) != 1 || narrowed[0].SubjectID != assignee {
 		t.Fatalf("a narrowed reminder names %d members, want its assignee alone", len(narrowed))
 	}
-	if narrowed[0].SubjectType != string(crmcontracts.AudienceMemberSubjectTypeUser) {
+	if narrowed[0].SubjectType != string(activitiesapi.AudienceMemberSubjectTypeUser) {
 		t.Errorf("the member reads as %q, want a user", narrowed[0].SubjectType)
 	}
 	if open := reminderMembers(workspace, &assignee); len(open) != 0 {
@@ -60,8 +61,8 @@ func TestAReminderNamesItsAssigneeOnlyWhereThatIsTheReach(t *testing.T) {
 // for a change that did not happen. A narrowed reach names the assignee as
 // its reader, so with no assignee it would reach nobody.
 func TestAReminderAgreeingWithItsMailIsLeftAlone(t *testing.T) {
-	selected := string(crmcontracts.ActivityAudienceSelected)
-	workspace := string(crmcontracts.ActivityAudienceWorkspace)
+	selected := string(commonapi.ActivityAudienceSelected)
+	workspace := string(commonapi.ActivityAudienceWorkspace)
 	assignee := ids.NewV7()
 
 	for _, c := range []struct {

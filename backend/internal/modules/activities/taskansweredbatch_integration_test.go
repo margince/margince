@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -34,7 +34,7 @@ func (f storedAnswerFixture) task(t *testing.T, address string) (ids.UUID, time.
 	return f.typedTask(t, address, nil)
 }
 
-func (f storedAnswerFixture) typedTask(t *testing.T, address string, kind *crmcontracts.TaskType) (ids.UUID, time.Time) {
+func (f storedAnswerFixture) typedTask(t *testing.T, address string, kind *commonapi.TaskType) (ids.UUID, time.Time) {
 	t.Helper()
 	contact := f.e.seedContact(t)
 	f.e.exec(t, `INSERT INTO contact_email (contact_id,email,email_type,source,captured_by) VALUES ($1,$2,'work','manual','human:test')`, contact, address)
@@ -160,9 +160,9 @@ func TestMailRespectsTaskType(t *testing.T) {
 	e := setupResolve(t)
 	f := storedAnswerFixture{e: e, store: NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))}
 	f.rep = f.seat(e.rep)
-	for kind, want := range map[crmcontracts.TaskType]int{
-		crmcontracts.TaskTypeReply: 1, crmcontracts.TaskTypeReachOut: 1, crmcontracts.TaskTypeMeet: 0,
-		crmcontracts.TaskTypeReview: 0, crmcontracts.TaskTypeDecide: 0, crmcontracts.TaskTypeDo: 0,
+	for kind, want := range map[commonapi.TaskType]int{
+		commonapi.TaskTypeReply: 1, commonapi.TaskTypeReachOut: 1, commonapi.TaskTypeMeet: 0,
+		commonapi.TaskTypeReview: 0, commonapi.TaskTypeDecide: 0, commonapi.TaskTypeDo: 0,
 	} {
 		address := string(kind) + "@stored.test"
 		_, created := f.typedTask(t, address, &kind)
@@ -192,7 +192,7 @@ func TestMailSelectsOnlyOneObligationAcrossReplayPages(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			task := func(source *ids.UUID) crmcontracts.Activity {
+			task := func(source *ids.UUID) commonapi.Activity {
 				t.Helper()
 				row, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "task", Subject: new("Write to buyer"), SourceActivityID: source, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.rep)), Links: links})
 				if err != nil {

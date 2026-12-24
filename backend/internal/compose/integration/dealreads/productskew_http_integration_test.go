@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -50,7 +50,7 @@ func TestAStaleProductEditIsRefusedInAReadersSentence(t *testing.T) {
 		strings.NewReader(`{"name":"Onboarding workshop, half day"}`)).WithContext(editor)
 	req.Header.Set("If-Match", strconv.FormatInt(*created.Version, 10))
 	deals.NewHandlers(e.DB(), installseam.Deals()).UpdateProduct(rec, req, created.Id,
-		crmcontracts.UpdateProductParams{})
+		offersapi.UpdateProductParams{})
 
 	if rec.Code != http.StatusConflict {
 		t.Fatalf("a stale edit answered %d, want 409: %s", rec.Code, rec.Body.String())

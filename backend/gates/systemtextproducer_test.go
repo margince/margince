@@ -118,7 +118,7 @@ func textProducers(path string, source []byte, contracts producerContracts) ([]t
 		if err != nil {
 			return nil, err
 		}
-		name := filepath.Base(imported)
+		name := gatekit.DeclaredPackageName(imported)
 		alias := name
 		if spec.Name != nil {
 			alias = spec.Name.Name

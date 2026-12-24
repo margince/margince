@@ -13,12 +13,12 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/salesassessment"
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (s *salesAssessments) upcomingFacts(ctx context.Context, evaluation crmcontracts.ReportingEvaluation) ([]salesassessment.CellIn, error) {
+func (s *salesAssessments) upcomingFacts(ctx context.Context, evaluation commonapi.ReportingEvaluation) ([]salesassessment.CellIn, error) {
 	cells := []salesassessment.CellIn{}
 	if !weekly.MayReadMeetings(ctx) {
 		return cells, nil
@@ -49,7 +49,7 @@ func (s *salesAssessments) upcomingFacts(ctx context.Context, evaluation crmcont
 		}
 		words := reporting.ExplanationCopy(evaluation.Context)
 		value := float64(count)
-		cells = append(cells, assessmentCell("work:upcoming", words.Say(assessmentWorkWords.Upcoming), &value, "count", assessmentWindow(crmcontracts.ReportingWindow{StartAt: window.StartAt, EndAt: window.EndAt}, zone), crmcontracts.ReportingCoverage{Status: "ok"}))
+		cells = append(cells, assessmentCell("work:upcoming", words.Say(assessmentWorkWords.Upcoming), &value, "count", assessmentWindow(commonapi.ReportingWindow{StartAt: window.StartAt, EndAt: window.EndAt}, zone), commonapi.ReportingCoverage{Status: "ok"}))
 		return nil
 	})
 	return cells, err

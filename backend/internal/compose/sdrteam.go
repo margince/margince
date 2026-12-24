@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -40,18 +41,18 @@ const (
 const sdrTeamMemberRows = 100
 
 // GetSdrTeamReview implements GET /analytics/sdr-team.
-func (h sdrSummaryHandlers) GetSdrTeamReview(w http.ResponseWriter, r *http.Request, params crmcontracts.GetSdrTeamReviewParams) {
+func (h sdrSummaryHandlers) GetSdrTeamReview(w http.ResponseWriter, r *http.Request, params reportsapi.GetSdrTeamReviewParams) {
 	requested := RequestedScope{ID: (*ids.UUID)(params.ScopeId)}
 	// My teams is the seat's own default, as the evaluator reads it.
-	if params.ScopeKind != nil && *params.ScopeKind != crmcontracts.GetSdrTeamReviewParamsScopeKindManagedTeams {
+	if params.ScopeKind != nil && *params.ScopeKind != reportsapi.GetSdrTeamReviewParamsScopeKindManagedTeams {
 		requested.Kind = string(*params.ScopeKind)
 	}
-	period := crmcontracts.ReportingSelectionPeriod(crmcontracts.GetSdrTeamReviewParamsPeriodThisWeek)
+	period := commonapi.ReportingSelectionPeriod(reportsapi.GetSdrTeamReviewParamsPeriodThisWeek)
 	if params.Period != nil {
-		period = crmcontracts.ReportingSelectionPeriod(*params.Period)
+		period = commonapi.ReportingSelectionPeriod(*params.Period)
 	}
 	ctx := r.Context()
-	var out crmcontracts.SdrTeamReview
+	var out reportsapi.SdrTeamReview
 	// Every figure is read from one snapshot, so they agree with one as_of.
 	err := h.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		var err error
@@ -68,13 +69,13 @@ func (h sdrSummaryHandlers) GetSdrTeamReview(w http.ResponseWriter, r *http.Requ
 // sdrTeamWindow is the half-open span a review counts events in.
 type sdrTeamWindow struct{ from, to time.Time }
 
-func readSdrTeamReview(ctx context.Context, tx pgx.Tx, targets sdrTeamTargets, requested RequestedScope, period crmcontracts.ReportingSelectionPeriod, at time.Time, memberRows int) (crmcontracts.SdrTeamReview, error) {
+func readSdrTeamReview(ctx context.Context, tx pgx.Tx, targets sdrTeamTargets, requested RequestedScope, period commonapi.ReportingSelectionPeriod, at time.Time, memberRows int) (reportsapi.SdrTeamReview, error) {
 	// No history of team membership is kept, so a team's figures follow its
 	// members today, and the answer says so.
-	out := crmcontracts.SdrTeamReview{
-		AsOf: at, Workflow: crmcontracts.SdrTeamReviewWorkflowQualification, SmallSampleBelow: sdrTeamSmallSample,
-		MembershipBasis: crmcontracts.SdrTeamReviewMembershipBasisCurrent, Members: []crmcontracts.SdrTeamMember{},
-		WithheldFigures: []crmcontracts.SdrTeamReviewWithheldFigures{},
+	out := reportsapi.SdrTeamReview{
+		AsOf: at, Workflow: reportsapi.SdrTeamReviewWorkflowQualification, SmallSampleBelow: sdrTeamSmallSample,
+		MembershipBasis: reportsapi.SdrTeamReviewMembershipBasisCurrent, Members: []reportsapi.SdrTeamMember{},
+		WithheldFigures: []reportsapi.SdrTeamReviewWithheldFigures{},
 	}
 	if err := ownReviewOnly(ctx, requested); err != nil {
 		return out, err
@@ -88,7 +89,7 @@ func readSdrTeamReview(ctx context.Context, tx pgx.Tx, targets sdrTeamTargets, r
 	if err != nil {
 		return out, err
 	}
-	out.Interval, err = reporting.Interval(crmcontracts.ReportingSelection{Period: period}, calendar, at)
+	out.Interval, err = reporting.Interval(commonapi.ReportingSelection{Period: period}, calendar, at)
 	if err != nil {
 		return out, err
 	}
@@ -132,7 +133,7 @@ func readSdrTeamReview(ctx context.Context, tx pgx.Tx, targets sdrTeamTargets, r
 	}
 	memberFigures := sdrTeamMemberFigures{
 		targets: targets, workflow: out.Workflow, calendar: calendar,
-		scope: crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKind(out.Scope.Kind), Id: out.Scope.Id},
+		scope: commonapi.ReportingScope{Kind: commonapi.ReportingScopeKind(out.Scope.Kind), Id: out.Scope.Id},
 	}
 	return out, memberFigures.apply(ctx, tx, &out, window)
 }
@@ -155,14 +156,14 @@ func ownReviewOnly(ctx context.Context, requested RequestedScope) error {
 // sdrTeamFigures are a review's team figures, with the seats behind each one
 // so the lone-colleague floor can judge them.
 type sdrTeamFigures struct {
-	workflow     crmcontracts.SdrTeamReviewWorkflow
-	meetings     *crmcontracts.SdrTeamMeetings
-	handoffs     *crmcontracts.SdrTeamHandoffs
+	workflow     reportsapi.SdrTeamReviewWorkflow
+	meetings     *reportsapi.SdrTeamMeetings
+	handoffs     *reportsapi.SdrTeamHandoffs
 	contributors [][]ids.UUID
 }
 
 func readSdrTeamFigures(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow, at time.Time) (sdrTeamFigures, error) {
-	out := sdrTeamFigures{workflow: crmcontracts.SdrTeamReviewWorkflowQualification}
+	out := sdrTeamFigures{workflow: reportsapi.SdrTeamReviewWorkflowQualification}
 	if weekly.MayReadMeetings(ctx) {
 		meetings, seats, err := readSdrTeamMeetings(ctx, tx, requested, window, at)
 		if err != nil {
@@ -171,10 +172,10 @@ func readSdrTeamFigures(ctx context.Context, tx pgx.Tx, requested RequestedScope
 		out.meetings, out.contributors = &meetings, append(out.contributors, seats)
 	}
 	template, err := reporting.FrameworkTemplate(ctx, tx)
-	if err != nil || template != crmcontracts.ReportingFrameworkInputTemplateSdr {
+	if err != nil || template != commonapi.ReportingFrameworkInputTemplateSdr {
 		return out, err
 	}
-	out.workflow = crmcontracts.SdrTeamReviewWorkflowHandoff
+	out.workflow = reportsapi.SdrTeamReviewWorkflowHandoff
 	if !mayReadHandoffs(ctx) {
 		return out, nil
 	}
@@ -188,15 +189,15 @@ func readSdrTeamFigures(ctx context.Context, tx pgx.Tx, requested RequestedScope
 
 // readSdrTeamMeetings counts the team's held meetings once each, by the
 // population rule the held-meetings reading applies.
-func readSdrTeamMeetings(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow, at time.Time) (crmcontracts.SdrTeamMeetings, []ids.UUID, error) {
+func readSdrTeamMeetings(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow, at time.Time) (reportsapi.SdrTeamMeetings, []ids.UUID, error) {
 	var b reportingBindings
 	_, credited, err := analyticsPopulationExpression(ctx, tx, requested, "credit.id", b.arg, unownedIsExcluded)
 	if err != nil {
-		return crmcontracts.SdrTeamMeetings{}, nil, err
+		return reportsapi.SdrTeamMeetings{}, nil, err
 	}
 	held, _, err := heldMeetingSource(ctx, tx, &b, at, window.from, window.to)
 	if err != nil {
-		return crmcontracts.SdrTeamMeetings{}, nil, err
+		return reportsapi.SdrTeamMeetings{}, nil, err
 	}
 	population := sqlUnnarrowed
 	if credited == "" {
@@ -208,7 +209,7 @@ func readSdrTeamMeetings(ctx context.Context, tx pgx.Tx, requested RequestedScop
  FROM ` + held.from + `
  LEFT JOIN LATERAL (SELECT credit.id FROM ` + held.seats + ` WHERE ` + credited + `) mc ON true
  WHERE ` + held.where + ` AND ` + population
-	var out crmcontracts.SdrTeamMeetings
+	var out reportsapi.SdrTeamMeetings
 	var seats []ids.UUID
 	err = tx.QueryRow(ctx, query, b.values...).Scan(&out.Held, &out.LimitedHistory, &seats)
 	return out, seats, err
@@ -220,8 +221,8 @@ func eventWindowSQL(b *reportingBindings, column string, window sdrTeamWindow) s
 }
 
 // readSdrTeamHandoffs reads the handoff figures and the seats behind each.
-func readSdrTeamHandoffs(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow, at time.Time) (crmcontracts.SdrTeamHandoffs, [][]ids.UUID, error) {
-	out := crmcontracts.SdrTeamHandoffs{Reasons: []crmcontracts.SdrHandoffReasonCount{}}
+func readSdrTeamHandoffs(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow, at time.Time) (reportsapi.SdrTeamHandoffs, [][]ids.UUID, error) {
+	out := reportsapi.SdrTeamHandoffs{Reasons: []reportsapi.SdrHandoffReasonCount{}}
 	var seats [][]ids.UUID
 	outcomes, outcomeSeats, unattributed, err := readHandoffOutcomes(ctx, tx, requested, window)
 	if err != nil {
@@ -251,8 +252,8 @@ func readSdrTeamHandoffs(ctx context.Context, tx pgx.Tx, requested RequestedScop
 // readHandoffOutcomes counts the decisions and submissions made in the window,
 // each credited to the submitter its event names. Accepted counts each deal's
 // first acceptance once.
-func readHandoffOutcomes(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow) (crmcontracts.SdrHandoffOutcomes, [][]ids.UUID, int, error) {
-	var out crmcontracts.SdrHandoffOutcomes
+func readHandoffOutcomes(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow) (reportsapi.SdrHandoffOutcomes, [][]ids.UUID, int, error) {
+	var out reportsapi.SdrHandoffOutcomes
 	var b reportingBindings
 	_, population, err := analyticsPopulationExpression(ctx, tx, requested, "e.submitter_id_at_change", b.arg, unownedIsExcluded)
 	if err != nil {
@@ -295,8 +296,8 @@ func unattributedIn(population string) string {
 
 // readHandoffCohort follows the rounds submitted in the window to the event
 // that ended each, up to the window's end.
-func readHandoffCohort(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow) (crmcontracts.SdrHandoffCohort, [][]ids.UUID, error) {
-	var out crmcontracts.SdrHandoffCohort
+func readHandoffCohort(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow) (reportsapi.SdrHandoffCohort, [][]ids.UUID, error) {
+	var out reportsapi.SdrHandoffCohort
 	var b reportingBindings
 	_, population, err := analyticsPopulationExpression(ctx, tx, requested, "s.submitter_id_at_change", b.arg, unownedIsExcluded)
 	if err != nil {
@@ -362,7 +363,7 @@ func readWaitingSubmitters(ctx context.Context, tx pgx.Tx, requested RequestedSc
 // readHandoffReasons groups the window's rejections and returns by the reason
 // given, most often first. A decision with no reason is a group of its own, so
 // one outcome's groups add up to its count.
-func readHandoffReasons(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow) ([]crmcontracts.SdrHandoffReasonCount, [][]ids.UUID, error) {
+func readHandoffReasons(ctx context.Context, tx pgx.Tx, requested RequestedScope, window sdrTeamWindow) ([]reportsapi.SdrHandoffReasonCount, [][]ids.UUID, error) {
 	var b reportingBindings
 	_, population, err := analyticsPopulationExpression(ctx, tx, requested, "e.submitter_id_at_change", b.arg, unownedIsExcluded)
 	if err != nil {
@@ -377,10 +378,10 @@ func readHandoffReasons(ctx context.Context, tx pgx.Tx, requested RequestedScope
 		return nil, nil, err
 	}
 	defer rows.Close()
-	out := []crmcontracts.SdrHandoffReasonCount{}
+	out := []reportsapi.SdrHandoffReasonCount{}
 	var seats [][]ids.UUID
 	for rows.Next() {
-		var reason crmcontracts.SdrHandoffReasonCount
+		var reason reportsapi.SdrHandoffReasonCount
 		var behind []ids.UUID
 		if err := rows.Scan(&reason.Outcome, &reason.Label, &reason.Given, &reason.Count, &behind); err != nil {
 			return nil, nil, err
@@ -395,9 +396,9 @@ func readHandoffReasons(ctx context.Context, tx pgx.Tx, requested RequestedScope
 // are credited with, so the rows can add up to more than the team.
 // Without handoff read no handoff statement runs, and the handoff counts are
 // absent.
-func readSdrTeamMembers(ctx context.Context, tx pgx.Tx, requested RequestedScope, owners reporting.MeasurableOwners, window sdrTeamWindow, at time.Time, handoffs bool, memberRows int) ([]crmcontracts.SdrTeamMember, bool, error) {
+func readSdrTeamMembers(ctx context.Context, tx pgx.Tx, requested RequestedScope, owners reporting.MeasurableOwners, window sdrTeamWindow, at time.Time, handoffs bool, memberRows int) ([]reportsapi.SdrTeamMember, bool, error) {
 	members, truncated, err := sdrTeamMemberPage(ctx, tx, requested, owners, memberRows)
-	out := []crmcontracts.SdrTeamMember{}
+	out := []reportsapi.SdrTeamMember{}
 	if err != nil || len(members) == 0 {
 		return out, truncated, err
 	}
@@ -430,8 +431,8 @@ func readSdrTeamMembers(ctx context.Context, tx pgx.Tx, requested RequestedScope
 	if err != nil {
 		return nil, false, err
 	}
-	out, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.SdrTeamMember, error) {
-		var member crmcontracts.SdrTeamMember
+	out, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.SdrTeamMember, error) {
+		var member reportsapi.SdrTeamMember
 		err := row.Scan(&member.Id, &member.Label, &member.MeetingsHeld, &member.Submitted, &member.Accepted, &member.Rejected,
 			&member.Recycled, &member.Waiting, &member.OldestWaitingSince)
 		return member, err

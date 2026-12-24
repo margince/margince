@@ -8,7 +8,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -19,11 +19,11 @@ import (
 // goneActivity answers every read of the activity with one refusal.
 type goneActivity struct{ err error }
 
-func (g goneActivity) GetActivity(context.Context, ids.ActivityID, storekit.ArchivedFilter) (crmcontracts.Activity, error) {
-	return crmcontracts.Activity{}, g.err
+func (g goneActivity) GetActivity(context.Context, ids.ActivityID, storekit.ArchivedFilter) (commonapi.Activity, error) {
+	return commonapi.Activity{}, g.err
 }
 
-func (g goneActivity) ListActivities(context.Context, activities.ListActivitiesInput) ([]crmcontracts.Activity, storekit.Page, error) {
+func (g goneActivity) ListActivities(context.Context, activities.ListActivitiesInput) ([]commonapi.Activity, storekit.Page, error) {
 	return nil, storekit.Page{}, g.err
 }
 

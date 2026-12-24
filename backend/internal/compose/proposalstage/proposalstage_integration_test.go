@@ -24,7 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/proposalstage"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -124,7 +124,7 @@ func (p *proposalEnv) sendOffer(t *testing.T) kevents.Envelope {
 		t.Fatalf("sending the offer: %v", err)
 	}
 	return evidenceEnvelope(t, "offer.sent", "offer", offer.UUID,
-		crmcontracts.PublicEventOfferSent{OfferId: created.Id, DealId: created.DealId, FxRateToBase: "1"})
+		eventsapi.PublicEventOfferSent{OfferId: created.Id, DealId: created.DealId, FxRateToBase: "1"})
 }
 
 func (p *proposalEnv) handle(t *testing.T, env kevents.Envelope) {
@@ -285,7 +285,7 @@ func TestMovingTheDealPastTheStageWithdrawsTheQuestion(t *testing.T) {
 	if _, err := p.Deals.AdvanceDeal(p.Admin(), p.deal, deals.AdvanceDealInput{ToStageID: p.stages[5]}); err != nil {
 		t.Fatalf("moving the deal by hand: %v", err)
 	}
-	stale := evidenceEnvelope(t, "deal.stage_changed", "deal", p.deal.UUID, crmcontracts.PublicEventDealStageChanged{})
+	stale := evidenceEnvelope(t, "deal.stage_changed", "deal", p.deal.UUID, eventsapi.PublicEventDealStageChanged{})
 	stale.OccurredAt = clocktest.Now(t).Add(-8 * 24 * time.Hour)
 	p.handle(t, stale)
 	if n := len(p.pending(t)); n != 0 {
@@ -346,7 +346,7 @@ func (p *proposalEnv) outboundMail(t *testing.T, body string, files ...string) i
 
 func (p *proposalEnv) captured(t *testing.T, activity ids.UUID) kevents.Envelope {
 	t.Helper()
-	return evidenceEnvelope(t, "activity.captured", "activity", activity, crmcontracts.PublicEventActivityCaptured{Kind: "email"})
+	return evidenceEnvelope(t, "activity.captured", "activity", activity, eventsapi.PublicEventActivityCaptured{Kind: "email"})
 }
 
 func TestOurMailWithAnAttachmentNamedLikeAProposalAsksWithoutAModel(t *testing.T) {

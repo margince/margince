@@ -10,7 +10,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -79,7 +79,7 @@ func TestTheSetupCheckAnswers503WithoutAVault(t *testing.T) {
 	store := &ChannelStore{telegram: setupTelegram{}}
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/channel-connections/x/setup", nil).WithContext(setupAdmin())
-	NewChannelHandlers(store).CheckTelegramBotSetup(rec, req, crmcontracts.Id(ids.NewV7()))
+	NewChannelHandlers(store).CheckTelegramBotSetup(rec, req, commonapi.Id(ids.NewV7()))
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("status %d, want 503", rec.Code)
 	}
@@ -91,7 +91,7 @@ func TestTheSetupCheckAnswers503WithoutAVault(t *testing.T) {
 func TestTheSetupCheckAnswers503OnARoleWithNoChannelStore(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/channel-connections/x/setup", nil).WithContext(setupAdmin())
-	NewChannelHandlers(nil).CheckTelegramBotSetup(rec, req, crmcontracts.Id(ids.NewV7()))
+	NewChannelHandlers(nil).CheckTelegramBotSetup(rec, req, commonapi.Id(ids.NewV7()))
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("status %d, want 503", rec.Code)
 	}

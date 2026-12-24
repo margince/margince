@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -27,20 +28,20 @@ import (
 
 // ListSalesProgressDeals lists the open deals behind a Progress reading. The
 // deals come from the deal list itself, so its row scope and masks hold.
-func (h Reading) ListSalesProgressDeals(w http.ResponseWriter, r *http.Request, params crmcontracts.ListSalesProgressDealsParams) {
+func (h Reading) ListSalesProgressDeals(w http.ResponseWriter, r *http.Request, params reportsapi.ListSalesProgressDealsParams) {
 	ctx := r.Context()
-	var out crmcontracts.SalesProgressDealPage
+	var out reportsapi.SalesProgressDealPage
 	err := h.DB.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		allowed, err := identity.IndividualPerformanceFor(ctx, tx)
 		if err != nil {
 			return err
 		}
-		scope, err := h.readableScope(ctx, tx, (*crmcontracts.GetSalesProgressParamsScopeKind)(params.ScopeKind), params.ScopeId)
+		scope, err := h.readableScope(ctx, tx, (*reportsapi.GetSalesProgressParamsScopeKind)(params.ScopeKind), params.ScopeId)
 		if err != nil {
 			return err
 		}
 		in := deals.ListDealsInput{Status: new("open"), Cursor: params.Cursor, Limit: params.Limit}
-		if scope.Kind == crmcontracts.ReportingScopeKindTeam {
+		if scope.Kind == commonapi.ReportingScopeKindTeam {
 			// The list names each member's deals one by one, so it is refused
 			// while the switch is off. The team totals keep their floor.
 			if !allowed {
@@ -58,7 +59,7 @@ func (h Reading) ListSalesProgressDeals(w http.ResponseWriter, r *http.Request, 
 			return err
 		}
 		out, err = dealWork(ctx, tx, page, h.Reports.Now())
-		out.Page = crmcontracts.PageInfo{HasMore: next.HasMore}
+		out.Page = commonapi.PageInfo{HasMore: next.HasMore}
 		if next.NextCursor != "" {
 			out.Page.NextCursor = &next.NextCursor
 		}
@@ -71,8 +72,8 @@ func (h Reading) ListSalesProgressDeals(w http.ResponseWriter, r *http.Request, 
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func dealWork(ctx context.Context, tx pgx.Tx, page []crmcontracts.Deal, now time.Time) (crmcontracts.SalesProgressDealPage, error) {
-	out := crmcontracts.SalesProgressDealPage{Data: make([]crmcontracts.SalesProgressDeal, 0, len(page))}
+func dealWork(ctx context.Context, tx pgx.Tx, page []commonapi.Deal, now time.Time) (reportsapi.SalesProgressDealPage, error) {
+	out := reportsapi.SalesProgressDealPage{Data: make([]reportsapi.SalesProgressDeal, 0, len(page))}
 	dealIDs := make([]ids.UUID, 0, len(page))
 	for _, deal := range page {
 		dealIDs = append(dealIDs, ids.UUID(deal.Id))
@@ -86,7 +87,7 @@ func dealWork(ctx context.Context, tx pgx.Tx, page []crmcontracts.Deal, now time
 		return out, err
 	}
 	for _, deal := range page {
-		row := crmcontracts.SalesProgressDeal{Deal: deal, NextTask: tasks[ids.UUID(deal.Id)]}
+		row := reportsapi.SalesProgressDeal{Deal: deal, NextTask: tasks[ids.UUID(deal.Id)]}
 		if !masked(deal, "amount_minor") {
 			kind := saleType(deal.AmountMinor, lines[ids.UUID(deal.Id)])
 			row.SaleType = &kind
@@ -96,7 +97,7 @@ func dealWork(ctx context.Context, tx pgx.Tx, page []crmcontracts.Deal, now time
 	return out, nil
 }
 
-func masked(deal crmcontracts.Deal, field string) bool {
+func masked(deal commonapi.Deal, field string) bool {
 	return deal.MaskedFields != nil && slices.Contains(*deal.MaskedFields, field)
 }
 
@@ -159,26 +160,26 @@ func dealLineKinds(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.
 
 // saleType names what a deal sells from its priced lines, against its value.
 // Lines that overrun the value, or mix currencies, classify nothing.
-func saleType(amount *int64, lines lineKinds) crmcontracts.SalesProgressDealSaleType {
+func saleType(amount *int64, lines lineKinds) reportsapi.SalesProgressDealSaleType {
 	classified := lines.product + lines.service
 	if amount == nil || lines.foreign || classified <= 0 || classified+lines.other > *amount {
-		return crmcontracts.SalesProgressDealSaleTypeUnclassified
+		return reportsapi.SalesProgressDealSaleTypeUnclassified
 	}
 	switch {
 	case lines.other > 0 || classified < *amount:
-		return crmcontracts.SalesProgressDealSaleTypePartlyClassified
+		return reportsapi.SalesProgressDealSaleTypePartlyClassified
 	case lines.product > 0 && lines.service > 0:
-		return crmcontracts.SalesProgressDealSaleTypeProductAndService
+		return reportsapi.SalesProgressDealSaleTypeProductAndService
 	case lines.product > 0:
-		return crmcontracts.SalesProgressDealSaleTypeProduct
+		return reportsapi.SalesProgressDealSaleTypeProduct
 	}
-	return crmcontracts.SalesProgressDealSaleTypeService
+	return reportsapi.SalesProgressDealSaleTypeService
 }
 
 // nextDealTasks reads each deal's earliest-due current task that every
 // workspace reader may see. A caller who may not read activities gets none.
-func nextDealTasks(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time) (map[ids.UUID]*crmcontracts.SalesProgressNextTask, error) {
-	out := map[ids.UUID]*crmcontracts.SalesProgressNextTask{}
+func nextDealTasks(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time) (map[ids.UUID]*reportsapi.SalesProgressNextTask, error) {
+	out := map[ids.UUID]*reportsapi.SalesProgressNextTask{}
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
 			return out, nil
@@ -208,7 +209,7 @@ func nextDealTasks(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.
 	defer rows.Close()
 	for rows.Next() {
 		var deal ids.UUID
-		var task crmcontracts.SalesProgressNextTask
+		var task reportsapi.SalesProgressNextTask
 		var assignee *ids.UUID
 		var dueAt *time.Time
 		var hasTime bool

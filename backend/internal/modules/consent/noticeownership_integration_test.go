@@ -21,7 +21,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -590,18 +591,18 @@ func TestTheQueuesWireCarriesItsPage(t *testing.T) {
 	}
 	h := Handlers{store: e.store}
 
-	read := func(cursor *string) (data []crmcontracts.NoticeCase, page crmcontracts.PageInfo) {
+	read := func(cursor *string) (data []complianceapi.NoticeCase, page commonapi.PageInfo) {
 		t.Helper()
 		limit := 2
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/v1/privacy/notice-cases", nil).WithContext(ctx)
-		h.ListNoticeCases(rec, req, crmcontracts.ListNoticeCasesParams{Limit: &limit, Cursor: cursor})
+		h.ListNoticeCases(rec, req, complianceapi.ListNoticeCasesParams{Limit: &limit, Cursor: cursor})
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200: %s", rec.Code, rec.Body.String())
 		}
 		var body struct {
-			Data []crmcontracts.NoticeCase `json:"data"`
-			Page crmcontracts.PageInfo     `json:"page"`
+			Data []complianceapi.NoticeCase `json:"data"`
+			Page commonapi.PageInfo         `json:"page"`
 		}
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Fatalf("decoding the queue's answer: %v", err)

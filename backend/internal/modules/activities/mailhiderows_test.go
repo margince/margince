@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -175,7 +175,7 @@ func TestTheMailHideDoorsRefuseBeforeTheStoreIsReached(t *testing.T) {
 		"hide":    func(w http.ResponseWriter, r *http.Request) { h.HideMailThread(w, r, "t") },
 		"restore": func(w http.ResponseWriter, r *http.Request) { h.RestoreMailThread(w, r, "t") },
 		"list": func(w http.ResponseWriter, r *http.Request) {
-			h.ListHiddenMail(w, r, crmcontracts.ListHiddenMailParams{Limit: &limit})
+			h.ListHiddenMail(w, r, captureapi.ListHiddenMailParams{Limit: &limit})
 		},
 		"preview":  h.PreviewMailHide,
 		"activate": h.ActivateMailHide,

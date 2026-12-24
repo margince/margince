@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -372,8 +372,8 @@ func emitVoiceProfileUpdated(ctx context.Context, tx pgx.Tx, auditID ids.UUID, p
 // voiceProfileCreatedPayload builds voice.profile_created's typed payload —
 // a personal profile always starts collecting, at maturity zero, with
 // automatic learning off (CreateProfile never sets otherwise).
-func voiceProfileCreatedPayload(profileID, ownerID ids.UUID, maturity string, autoLearningEnabled bool) crmcontracts.PublicEventVoiceProfileCreated {
-	return crmcontracts.PublicEventVoiceProfileCreated{
+func voiceProfileCreatedPayload(profileID, ownerID ids.UUID, maturity string, autoLearningEnabled bool) eventsapi.PublicEventVoiceProfileCreated {
+	return eventsapi.PublicEventVoiceProfileCreated{
 		ProfileId:           openapi_types.UUID(profileID),
 		OwnerId:             openapi_types.UUID(ownerID),
 		Maturity:            maturity,
@@ -382,8 +382,8 @@ func voiceProfileCreatedPayload(profileID, ownerID ids.UUID, maturity string, au
 }
 
 // voiceProfileUpdatedPayload builds voice.profile_updated's typed payload.
-func voiceProfileUpdatedPayload(profileID ids.UUID, action string, version int64, maturity string) crmcontracts.PublicEventVoiceProfileUpdated {
-	return crmcontracts.PublicEventVoiceProfileUpdated{
+func voiceProfileUpdatedPayload(profileID ids.UUID, action string, version int64, maturity string) eventsapi.PublicEventVoiceProfileUpdated {
+	return eventsapi.PublicEventVoiceProfileUpdated{
 		ProfileId: openapi_types.UUID(profileID),
 		Action:    action,
 		Version:   version,
@@ -392,8 +392,8 @@ func voiceProfileUpdatedPayload(profileID ids.UUID, action string, version int64
 }
 
 // voiceProfileArchivedPayload builds voice.profile_archived's typed payload.
-func voiceProfileArchivedPayload(profileID, ownerID ids.UUID, profileVersion int) crmcontracts.PublicEventVoiceProfileArchived {
-	return crmcontracts.PublicEventVoiceProfileArchived{
+func voiceProfileArchivedPayload(profileID, ownerID ids.UUID, profileVersion int) eventsapi.PublicEventVoiceProfileArchived {
+	return eventsapi.PublicEventVoiceProfileArchived{
 		ProfileId:      openapi_types.UUID(profileID),
 		OwnerId:        openapi_types.UUID(ownerID),
 		ProfileVersion: profileVersion,

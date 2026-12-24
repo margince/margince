@@ -13,7 +13,7 @@ package attention
 import (
 	"sort"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // crowdLead is how many rows of one source lead the page. Not a cap on the
@@ -49,7 +49,7 @@ func markCrowding(rows []ranked) []ranked {
 		order[i] = i
 	}
 	sort.SliceStable(order, func(a, b int) bool { return less(rows[order[a]], rows[order[b]]) })
-	led := make(map[crmcontracts.WorklistItemSource]int, len(rows))
+	led := make(map[briefapi.WorklistItemSource]int, len(rows))
 	for _, i := range order {
 		if rows[i].uncrowdable {
 			continue

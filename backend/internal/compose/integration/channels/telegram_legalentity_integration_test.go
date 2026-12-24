@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -75,7 +75,7 @@ func TestACustomerWhoWroteToTheBotIsAnsweredWhenTheInstallHasTwoLegalEntities(t 
 		t.Fatalf("a reply to a customer who wrote to the bot → %d, want 202", status)
 	}
 
-	var moved crmcontracts.ChannelConnection
+	var moved connectorsapi.ChannelConnection
 	status := c.Call(t, http.MethodPut, "/v1/channel-connections/"+c.conn.ID.String()+"/legal-entity",
 		integration.AnyMap{"legalEntityId": second}, nil, &moved)
 	if status != http.StatusOK || moved.LegalEntityId == nil || moved.LegalEntityId.String() != second {

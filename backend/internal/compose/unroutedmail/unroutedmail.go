@@ -10,7 +10,7 @@ import (
 	"context"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -28,13 +28,13 @@ func (h Endpoints) ListUnroutedMail(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.UnroutedMailResponse{
+	out := captureapi.UnroutedMailResponse{
 		Messages: mail.Messages,
 		More:     mail.More,
-		Data:     make([]crmcontracts.UnroutedMailAddress, 0, len(mail.Addresses)),
+		Data:     make([]captureapi.UnroutedMailAddress, 0, len(mail.Addresses)),
 	}
 	for _, row := range mail.Addresses {
-		out.Data = append(out.Data, crmcontracts.UnroutedMailAddress{Address: row.Address, Messages: row.Messages})
+		out.Data = append(out.Data, captureapi.UnroutedMailAddress{Address: row.Address, Messages: row.Messages})
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
 }

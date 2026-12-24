@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -105,14 +105,14 @@ func TestTheDealPreviewRefusesBeforeReadingAnything(t *testing.T) {
 	if _, err := h.previewDeals(ctx, ids.Nil, scope, 25); err == nil || errors.Is(err, apperrors.ErrInvalidArgument) {
 		t.Fatalf("a failing configuration answered %v, want its own error", err)
 	}
-	review := crmcontracts.HomeRepairReview{Configuration: &struct {
+	review := identityapi.HomeRepairReview{Configuration: &struct {
 		Name    string `json:"name"`
 		Version string `json:"version"`
 	}{Name: "core", Version: "v1"}}
 	if err := h.configurationHolds(ctx, review); err == nil {
 		t.Fatal("a failing configuration let the review pass")
 	}
-	if err := h.configurationHolds(ctx, crmcontracts.HomeRepairReview{}); err != nil {
+	if err := h.configurationHolds(ctx, identityapi.HomeRepairReview{}); err != nil {
 		t.Fatalf("a review with no configuration answered %v", err)
 	}
 }

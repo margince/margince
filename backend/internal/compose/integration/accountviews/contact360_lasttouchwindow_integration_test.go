@@ -32,7 +32,7 @@ func TestTheNewestReadableReplyIsFoundBehindManyTheReaderCannotOpen(t *testing.T
 	if blair.InboundAt == nil || !blair.InboundAt.Equal(olderAt) || blair.InboundID == nil || *blair.InboundID != older {
 		t.Errorf("Blair's last inbound = %v (%v), want the reply Blair can open at %v (%v)", blair.InboundAt, blair.InboundID, olderAt, older)
 	}
-	if page := f.page(t, f.blair); !sameID(page.LastInboundActivityId, older) {
+	if page := f.page(f.blair, t); !sameID(page.LastInboundActivityId, older) {
 		t.Errorf("Blair's page names inbound %v, want %v as the Worklist does", page.LastInboundActivityId, older)
 	}
 	alex := f.worklistTouch(t, f.alex)

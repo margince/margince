@@ -4,7 +4,8 @@
 package dealstatus
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 )
 
 type moveRule string
@@ -25,7 +26,7 @@ const (
 
 type moveRuleDefinition struct {
 	action   string
-	validate func(crmcontracts.DealStatusCardMove, crmcontracts.DealStatusCardMove) bool
+	validate func(dealsapi.DealStatusCardMove, dealsapi.DealStatusCardMove) bool
 }
 
 var moveRules = map[moveRule]moveRuleDefinition{
@@ -42,17 +43,17 @@ var moveRules = map[moveRule]moveRuleDefinition{
 	ruleBringInManager:  {ActionBringInManager, sameCurrentBasis},
 }
 
-func ruleMove(rule moveRule, reason string, args map[string]any, evidence ...crmcontracts.DealNextBestActionEvidence) crmcontracts.DealStatusCardMove {
+func ruleMove(rule moveRule, reason string, args map[string]any, evidence ...dealsapi.DealNextBestActionEvidence) dealsapi.DealStatusCardMove {
 	definition, registered := moveRules[rule]
 	if !registered || definition.validate == nil {
-		return crmcontracts.DealStatusCardMove{Action: ActionNone}
+		return dealsapi.DealStatusCardMove{Action: ActionNone}
 	}
 	out := move(definition.action, reason, args, evidence...)
-	out.Recommendation = &crmcontracts.RecommendationReceipt{Rule: string(rule)}
+	out.Recommendation = &commonapi.RecommendationReceipt{Rule: string(rule)}
 	return out
 }
 
-func sameCurrentBasis(stored, current crmcontracts.DealStatusCardMove) bool {
+func sameCurrentBasis(stored, current dealsapi.DealStatusCardMove) bool {
 	a, b := stored.Recommendation, current.Recommendation
 	return a != nil && b != nil && a.Rule == b.Rule && stored.Action == current.Action &&
 		a.PolicyVersion == b.PolicyVersion && a.DealId == b.DealId &&

@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -55,7 +56,7 @@ func (h Handlers) WithHeldNotifier(notifier HeldNotifier) Handlers {
 }
 
 // ListScheduledSends answers with the caller's own waiting messages.
-func (h Handlers) ListScheduledSends(w http.ResponseWriter, r *http.Request, params crmcontracts.ListScheduledSendsParams) {
+func (h Handlers) ListScheduledSends(w http.ResponseWriter, r *http.Request, params activitiesapi.ListScheduledSendsParams) {
 	status := ""
 	if params.Status != nil {
 		status = string(*params.Status)
@@ -65,7 +66,7 @@ func (h Handlers) ListScheduledSends(w http.ResponseWriter, r *http.Request, par
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := make([]crmcontracts.ScheduledSend, 0, len(rows))
+	out := make([]commonapi.ScheduledSend, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, ScheduledSendResponse(row))
 	}
@@ -74,7 +75,7 @@ func (h Handlers) ListScheduledSends(w http.ResponseWriter, r *http.Request, par
 
 // GetScheduledSend answers with one of the caller's waiting messages. Its files
 // resolve here and not on the list, which every page polls.
-func (h Handlers) GetScheduledSend(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetScheduledSend(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	row, err := h.store.GetScheduledSend(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -91,8 +92,8 @@ func (h Handlers) GetScheduledSend(w http.ResponseWriter, r *http.Request, id cr
 }
 
 // RescheduleScheduledSend moves a waiting message to a different moment.
-func (h Handlers) RescheduleScheduledSend(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RescheduleScheduledSendParams) {
-	var req crmcontracts.RescheduleSendRequest
+func (h Handlers) RescheduleScheduledSend(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.RescheduleScheduledSendParams) {
+	var req activitiesapi.RescheduleSendRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -125,7 +126,7 @@ func (h Handlers) RescheduleScheduledSend(w http.ResponseWriter, r *http.Request
 }
 
 // CancelScheduledSend withdraws a waiting message.
-func (h Handlers) CancelScheduledSend(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) CancelScheduledSend(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.CancelScheduledSend(r.Context(), ids.UUID(id)); err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -134,10 +135,10 @@ func (h Handlers) CancelScheduledSend(w http.ResponseWriter, r *http.Request, id
 }
 
 // ScheduledSendResponse renders one row onto the wire, without its files.
-func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
-	out := crmcontracts.ScheduledSend{
+func ScheduledSendResponse(row ScheduledSend) commonapi.ScheduledSend {
+	out := commonapi.ScheduledSend{
 		Id:              openapi_types.UUID(row.ID),
-		Status:          crmcontracts.ScheduledSendStatus(row.Status),
+		Status:          commonapi.ScheduledSendStatus(row.Status),
 		ScheduledAt:     row.ScheduledAt,
 		ScheduledIntent: row.IntentWire(),
 		ScheduledTz:     row.ScheduledTZ,
@@ -195,7 +196,7 @@ func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 	// refuses again; a row that carried one anyway must not reach a client as
 	// a value outside its own contract.
 	if row.Context.Valid() && !row.Context.ServesTheSubject() {
-		claimed := crmcontracts.CommunicationContext(row.Context)
+		claimed := commonapi.CommunicationContext(row.Context)
 		out.CommunicationContext = &claimed
 	}
 	if row.MarketingPurpose != "" {
@@ -215,7 +216,7 @@ func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 		out.ActivityId = &activityID
 	}
 	if row.HeldReason != "" {
-		reason := crmcontracts.ScheduledSendHeldReason(row.HeldReason)
+		reason := commonapi.ScheduledSendHeldReason(row.HeldReason)
 		out.HeldReason = &reason
 	}
 	withDelivery(&out, row)
@@ -225,9 +226,9 @@ func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 // withDelivery puts the fired message's delivery on the wire: its state, why
 // it parked and when it was sent. It also says which delivery verbs the
 // sender may use.
-func withDelivery(out *crmcontracts.ScheduledSend, row ScheduledSend) {
+func withDelivery(out *commonapi.ScheduledSend, row ScheduledSend) {
 	if row.DeliveryStatus != "" {
-		state := crmcontracts.ScheduledSendDeliveryStatus(row.DeliveryStatus)
+		state := commonapi.ScheduledSendDeliveryStatus(row.DeliveryStatus)
 		out.DeliveryStatus = &state
 	}
 	out.DeliveryOutcome = ptrOrNil(row.DeliveryOutcome)
@@ -251,7 +252,7 @@ func withDelivery(out *crmcontracts.ScheduledSend, row ScheduledSend) {
 	}
 }
 
-func withScheduledFiles(out *crmcontracts.ScheduledSend, files resolvedFiles) {
+func withScheduledFiles(out *commonapi.ScheduledSend, files resolvedFiles) {
 	if len(files.attachable) > 0 {
 		attachments := ApprovalPreviewFiles(files.attachable)
 		out.Attachments = &attachments
@@ -264,10 +265,10 @@ func withScheduledFiles(out *crmcontracts.ScheduledSend, files resolvedFiles) {
 
 // ApprovalPreviewFiles renders files a send would carry as a reader sees them,
 // without the checksum the delivery keeps.
-func ApprovalPreviewFiles(files []OutboundFile) []crmcontracts.ApprovalPreviewFile {
-	out := make([]crmcontracts.ApprovalPreviewFile, 0, len(files))
+func ApprovalPreviewFiles(files []OutboundFile) []commonapi.ApprovalPreviewFile {
+	out := make([]commonapi.ApprovalPreviewFile, 0, len(files))
 	for _, file := range files {
-		out = append(out, crmcontracts.ApprovalPreviewFile{
+		out = append(out, commonapi.ApprovalPreviewFile{
 			Id:          openapi_types.UUID(file.AttachmentID),
 			Filename:    file.Filename,
 			ContentType: file.ContentType,
@@ -279,11 +280,11 @@ func ApprovalPreviewFiles(files []OutboundFile) []crmcontracts.ApprovalPreviewFi
 
 // linksOnWire is linkInputsOf read backwards: the frozen records a scheduled
 // message names, in the shape a caller supplied them.
-func linksOnWire(links []ActivityLinkInput) []crmcontracts.ActivityLinkInput {
-	out := make([]crmcontracts.ActivityLinkInput, 0, len(links))
+func linksOnWire(links []ActivityLinkInput) []commonapi.ActivityLinkInput {
+	out := make([]commonapi.ActivityLinkInput, 0, len(links))
 	for _, l := range links {
-		out = append(out, crmcontracts.ActivityLinkInput{
-			EntityType: crmcontracts.ActivityLinkInputEntityType(l.EntityType),
+		out = append(out, commonapi.ActivityLinkInput{
+			EntityType: commonapi.ActivityLinkInputEntityType(l.EntityType),
 			EntityId:   openapi_types.UUID(l.EntityID),
 		})
 	}
@@ -293,8 +294,8 @@ func linksOnWire(links []ActivityLinkInput) []crmcontracts.ActivityLinkInput {
 // evidenceOnWire is evidenceFrom read backwards. The second value says whether
 // anything was named, so a message with no evidence omits the block rather than
 // sending six nulls a client would have to read as "none".
-func evidenceOnWire(e commsauthz.Evidence) (crmcontracts.CommunicationEvidence, bool) {
-	var out crmcontracts.CommunicationEvidence
+func evidenceOnWire(e commsauthz.Evidence) (commonapi.CommunicationEvidence, bool) {
+	var out commonapi.CommunicationEvidence
 	named := false
 	name := func(into **openapi_types.UUID, id ids.UUID) {
 		if id == (ids.UUID{}) {
@@ -325,7 +326,7 @@ func emailList(addresses []string) []openapi_types.Email {
 // ParseToolSchedule reads a tool call's optional scheduling fields, where a
 // left-out field arrives as "". The instant is parsed here, before anything is
 // staged, so an approver never sees a message whose moment cannot be read.
-func ParseToolSchedule(at, tz string, intent *crmcontracts.IntentTime) (*SendSchedule, error) {
+func ParseToolSchedule(at, tz string, intent *commonapi.IntentTime) (*SendSchedule, error) {
 	var instant *time.Time
 	if at != "" && intent == nil {
 		parsed, err := time.Parse(time.RFC3339, at)
@@ -348,7 +349,7 @@ func ParseToolSchedule(at, tz string, intent *crmcontracts.IntentTime) (*SendSch
 // second copy would eventually validate one of them differently, and "send
 // later" would mean something subtly different depending on which button the
 // rep pressed.
-func ParseSendSchedule(at *time.Time, tz *string, intent *crmcontracts.IntentTime) (*SendSchedule, error) {
+func ParseSendSchedule(at *time.Time, tz *string, intent *commonapi.IntentTime) (*SendSchedule, error) {
 	if intent != nil {
 		return scheduleFromIntent(intent)
 	}

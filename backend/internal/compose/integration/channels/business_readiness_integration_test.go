@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
@@ -28,7 +28,7 @@ func TestWhatsAppCredentialsCanBeReplacedWithoutLosingWebhookVerification(t *tes
 	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7011")
-	var verification crmcontracts.WhatsAppConnectionCreated
+	var verification connectorsapi.WhatsAppConnectionCreated
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp/"+n.id+"/verification", nil, nil, &verification); status != http.StatusOK {
 		t.Fatalf("read verification = %d", status)
 	}
@@ -37,7 +37,7 @@ func TestWhatsAppCredentialsCanBeReplacedWithoutLosingWebhookVerification(t *tes
 	}
 	c.graph.Tokens["replacement-access"] = whatsapptest.Token{App: "app1", Accounts: []string{"WABA-7011"}, Secret: "replacement-secret"}
 	c.graph.Numbers["WABA-7011"] = []whatsapp.PhoneNumber{{ID: "7011", DisplayPhoneNumber: "+49 30 7011"}}
-	var updated crmcontracts.WhatsAppConnection
+	var updated connectorsapi.WhatsAppConnection
 	if status := c.Call(t, http.MethodPatch, "/v1/channel-connections/whatsapp/"+n.id+"/credentials",
 		integration.AnyMap{"accessToken": "replacement-access", "appSecret": "replacement-secret"}, nil, &updated); status != http.StatusOK {
 		t.Fatalf("replace credentials = %d", status)
@@ -58,8 +58,8 @@ func TestBusinessCaptureReportsReceiptSeparatelyFromProcessing(t *testing.T) {
 	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7012")
-	read := func() crmcontracts.WhatsAppConnection {
-		var connections crmcontracts.WhatsAppConnectionListResponse
+	read := func() connectorsapi.WhatsAppConnection {
+		var connections connectorsapi.WhatsAppConnectionListResponse
 		if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &connections); status != http.StatusOK || len(connections.Data) != 1 {
 			t.Fatalf("list accounts = %d, %d rows", status, len(connections.Data))
 		}
@@ -93,7 +93,7 @@ func TestAReaderTeamCanTakeOverAnExistingBusinessAccount(t *testing.T) {
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7013")
 	team := c.readerTeam(t)
-	var updated crmcontracts.WhatsAppConnection
+	var updated connectorsapi.WhatsAppConnection
 	status := c.Call(t, http.MethodPatch, "/v1/channel-connections/whatsapp/"+n.id+"/visibility",
 		integration.AnyMap{"mail_visibility": "held", "confirm": true, "readerTeamId": team.String()}, nil, &updated)
 	if status != http.StatusOK {
@@ -196,7 +196,7 @@ func TestZaloCredentialsCanBeReplacedWithoutChangingTheOAOrReaders(t *testing.T)
 	c := setupZalo(t)
 	oa := c.connectOA(t, "7033")
 	c.zaloGrants.Grant(zalotest.Grant{OAID: oa.oaID, AppID: zaloAppID, AppSecret: "replacement-app-secret"}, "replacement-access", "replacement-refresh")
-	var updated crmcontracts.ZaloOAConnection
+	var updated connectorsapi.ZaloOAConnection
 	if status := c.Call(t, http.MethodPatch, "/v1/channel-connections/zalo-oa/"+oa.id+"/credentials", integration.AnyMap{
 		"accessToken": "replacement-access", "refreshToken": "replacement-refresh", "appSecret": "replacement-app-secret", "oaSecretKey": "replacement-oa-secret",
 	}, nil, &updated); status != http.StatusOK {

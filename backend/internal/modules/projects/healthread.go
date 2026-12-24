@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -67,8 +67,8 @@ const currentHealthWhere = `a.project_id = $%d
 	ORDER BY a.assessed_at DESC, a.created_at DESC, a.id DESC
 	LIMIT 1`
 
-func scanHealth(sc interface{ Scan(...any) error }) (crmcontracts.ProjectHealthAssessment, error) {
-	var out crmcontracts.ProjectHealthAssessment
+func scanHealth(sc interface{ Scan(...any) error }) (projectsapi.ProjectHealthAssessment, error) {
+	var out projectsapi.ProjectHealthAssessment
 	var id, projectID ids.UUID
 	var state string
 	var note, source, sourceAuthor *string
@@ -76,13 +76,13 @@ func scanHealth(sc interface{ Scan(...any) error }) (crmcontracts.ProjectHealthA
 	var supersedes, supersededBy *ids.UUID
 	if err := sc.Scan(&id, &projectID, &state, &note, &assessedAt,
 		&source, &sourceAuthor, &createdAt, &supersedes, &supersededBy); err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
 	superseded := supersededBy != nil
-	out = crmcontracts.ProjectHealthAssessment{
+	out = projectsapi.ProjectHealthAssessment{
 		Id:           openapi_types.UUID(id),
 		ProjectId:    openapi_types.UUID(projectID),
-		State:        crmcontracts.ProjectHealthState(state),
+		State:        projectsapi.ProjectHealthState(state),
 		Note:         note,
 		AssessedAt:   assessedAt,
 		Source:       source,
@@ -105,15 +105,15 @@ func scanHealth(sc interface{ Scan(...any) error }) (crmcontracts.ProjectHealthA
 
 func readHealthAssessment(
 	ctx context.Context, tx pgx.Tx, id ids.UUID,
-) (crmcontracts.ProjectHealthAssessment, error) {
+) (projectsapi.ProjectHealthAssessment, error) {
 	row := tx.QueryRow(ctx,
 		`SELECT `+healthColumns+` FROM project_health_assessment a WHERE a.id = $1`, id)
 	out, err := scanHealth(row)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.ProjectHealthAssessment{}, apperrors.ErrNotFound
+		return projectsapi.ProjectHealthAssessment{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, fmt.Errorf("read project health assessment: %w", err)
+		return projectsapi.ProjectHealthAssessment{}, fmt.Errorf("read project health assessment: %w", err)
 	}
 	return out, nil
 }
@@ -127,7 +127,7 @@ func readHealthAssessment(
 // callers is one refactor away from being reached by one that does not.
 func (s *Store) CurrentHealthTx(
 	ctx context.Context, tx pgx.Tx, id ids.ProjectID,
-) (*crmcontracts.ProjectHealthAssessment, error) {
+) (*projectsapi.ProjectHealthAssessment, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -154,11 +154,11 @@ func (s *Store) CurrentHealthTx(
 // project the caller cannot see is not found, as on every read of the record.
 func (s *Store) CurrentHealth(
 	ctx context.Context, id ids.ProjectID,
-) (*crmcontracts.ProjectHealthAssessment, error) {
+) (*projectsapi.ProjectHealthAssessment, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out *crmcontracts.ProjectHealthAssessment
+	var out *projectsapi.ProjectHealthAssessment
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisibleExisting(ctx, tx, projectObject, id.UUID); err != nil {
 			return err
@@ -178,11 +178,11 @@ func (s *Store) CurrentHealth(
 // account for.
 func (s *Store) ListHealth(
 	ctx context.Context, id ids.ProjectID, limitIn *int, cursor *string,
-) ([]crmcontracts.ProjectHealthAssessment, storekit.Page, error) {
+) ([]projectsapi.ProjectHealthAssessment, storekit.Page, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
-	var out []crmcontracts.ProjectHealthAssessment
+	var out []projectsapi.ProjectHealthAssessment
 	var info storekit.Page
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		// The history is a fact about the record, gated exactly as the record

@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
-func planOf(in Input) crmcontracts.MeetingPlan {
+func planOf(in Input) activitiesapi.MeetingPlan {
 	return wirePlan(DeterministicPlan(in, rankClaims(in)), in)
 }
 
@@ -31,7 +31,7 @@ func TestThePlanAndTheSectionsAgreeOnWhatMatters(t *testing.T) {
 			plan.Objective.Sentence.Text)
 	}
 	sections := Deterministic(in)
-	goal := sectionOf(t, sections, crmcontracts.MeetingBriefSectionKindGoal)
+	goal := sectionOf(t, sections, activitiesapi.MeetingBriefSectionKindGoal)
 	if !strings.Contains(goal.Sentences[0].Text, "security pack") {
 		t.Errorf("goal = %q, want the same promise", goal.Sentences[0].Text)
 	}
@@ -109,11 +109,11 @@ func TestNoAnchorMeansNoTemplatedQuestion(t *testing.T) {
 // Readiness decides whether a client leads with the plan. It must be read off
 // what SURVIVED grounding, not off what was built.
 func TestReadinessReportsWhatSurvived(t *testing.T) {
-	if got := planOf(fullInput()).Readiness; got != crmcontracts.MeetingPlanReadinessMeetingPlanReadinessPrepared {
+	if got := planOf(fullInput()).Readiness; got != activitiesapi.MeetingPlanReadinessMeetingPlanReadinessPrepared {
 		t.Errorf("readiness = %q, want prepared for a meeting with an objective and a question", got)
 	}
 	bare := Input{ActivityID: meetingID, Now: at(10), Zone: time.UTC, StartsAt: at(12)}
-	if got := planOf(bare).Readiness; got != crmcontracts.MeetingPlanReadinessMeetingPlanReadinessOutline {
+	if got := planOf(bare).Readiness; got != activitiesapi.MeetingPlanReadinessMeetingPlanReadinessOutline {
 		t.Errorf("readiness = %q, want outline for a record with nothing to ask about", got)
 	}
 	// Grounding drops the objective; a likely ask survives, but nothing says
@@ -122,7 +122,7 @@ func TestReadinessReportsWhatSurvived(t *testing.T) {
 	ungrounded := fullInput()
 	ungrounded.ActivityID = projectID
 	ungrounded.Commitments = nil
-	if got := wirePlan(floor, ungrounded).Readiness; got != crmcontracts.MeetingPlanReadinessMeetingPlanReadinessOutline {
+	if got := wirePlan(floor, ungrounded).Readiness; got != activitiesapi.MeetingPlanReadinessMeetingPlanReadinessOutline {
 		t.Errorf("readiness = %q, want outline once grounding dropped the plan's lead", got)
 	}
 }
@@ -163,7 +163,7 @@ func TestAPlanClaimCitingARecordTheInputNeverCarriedIsDropped(t *testing.T) {
 	plan.LikelyAsks = append(plan.LikelyAsks, Ask{
 		Question:  "Will you cite a record I cannot open?",
 		Basis:     Sentence{Text: "From nowhere.", Evidence: []Evidence{{EntityType: citeActivity, EntityID: elsewhere}}},
-		Relevance: crmcontracts.MeetingPlanTierMeetingPlanTierHigh,
+		Relevance: activitiesapi.MeetingPlanTierMeetingPlanTierHigh,
 		Prepare:   "It should not be here.",
 	})
 	before := len(plan.LikelyAsks)
@@ -238,15 +238,15 @@ func TestThePlanNeverSpellsARecordIDInItsProse(t *testing.T) {
 // rep it did not know what the meeting was. Found by reading a real brief on a
 // running stack; no unit test would have noticed, because each half was right.
 func TestEveryMeetingKindHasACaveatThatFitsIt(t *testing.T) {
-	for _, kind := range []crmcontracts.MeetingPlanTypeValue{
-		crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship,
-		crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery,
-		crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery,
-		crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDemo,
-		crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial,
-		crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDecision,
-		crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDelivery,
-		crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRenewalRisk,
+	for _, kind := range []activitiesapi.MeetingPlanTypeValue{
+		activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRelationship,
+		activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery,
+		activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery,
+		activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDemo,
+		activitiesapi.MeetingPlanTypeValueMeetingPlanTypeCommercial,
+		activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDecision,
+		activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDelivery,
+		activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRenewalRisk,
 	} {
 		if got := briefCopyFor("en").caveatFor(MeetingType{Value: kind}); got == objectiveWords.CaveatUnknown.En {
 			t.Errorf("a %q meeting is told the plan does not know what it is for", kind)
@@ -254,7 +254,7 @@ func TestEveryMeetingKindHasACaveatThatFitsIt(t *testing.T) {
 	}
 	// And `unknown` still gets the one that says so, or the check above would
 	// pass by making every kind share a caveat that fits none of them.
-	if got := briefCopyFor("en").caveatFor(MeetingType{Value: crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown}); got != objectiveWords.CaveatUnknown.En {
+	if got := briefCopyFor("en").caveatFor(MeetingType{Value: activitiesapi.MeetingPlanTypeValueMeetingPlanTypeUnknown}); got != objectiveWords.CaveatUnknown.En {
 		t.Errorf("an unknown meeting's caveat = %q, want the one that says to ask", got)
 	}
 }

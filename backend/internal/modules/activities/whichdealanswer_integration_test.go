@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -250,7 +250,7 @@ func TestTheQueueShowsADealsValueOnlyWhenTheReaderMaySeeIt(t *testing.T) {
 
 // factsOf prints the value and currency a suggestion carries, "none" for each
 // one withheld.
-func factsOf(suggestion crmcontracts.LinkSuggestion) string {
+func factsOf(suggestion activitiesapi.LinkSuggestion) string {
 	amount, currency := "none", "none"
 	if suggestion.DealAmountMinor != nil {
 		amount = strconv.FormatInt(*suggestion.DealAmountMinor, 10)

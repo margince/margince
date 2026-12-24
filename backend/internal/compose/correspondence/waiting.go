@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -93,7 +93,7 @@ func (w Waiting) Unanswered(
 }
 
 // UnansweredMail shares the filtered messages and summaries with the home review.
-func (w Waiting) UnansweredMail(ctx context.Context, asOf time.Time, narrow attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error) {
+func (w Waiting) UnansweredMail(ctx context.Context, asOf time.Time, narrow attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]commonapi.EmailSummary, bool, error) {
 	kept, cut, err := w.waitingPages(ctx, asOf, narrow)
 	if err != nil {
 		return nil, nil, false, err
@@ -110,7 +110,7 @@ func (w Waiting) UnansweredMail(ctx context.Context, asOf time.Time, narrow atte
 // ranking, when a summary is withheld — is the part that would go quietly
 // wrong in a second copy.
 func (w Waiting) asWaitingCustomers(
-	ctx context.Context, kept []activities.WaitingReply, summaries map[ids.UUID]crmcontracts.EmailSummary,
+	ctx context.Context, kept []activities.WaitingReply, summaries map[ids.UUID]commonapi.EmailSummary,
 ) ([]attention.WaitingCustomer, error) {
 	suppliers, err := w.waitingSuppliers(ctx, kept)
 	if err != nil {
@@ -122,7 +122,7 @@ func (w Waiting) asWaitingCustomers(
 		// reader may not read. A zero-valued struct would be a row claiming an
 		// empty subject and a `team` badge, which is a message rather than the
 		// absence of one.
-		var summary *crmcontracts.EmailSummary
+		var summary *commonapi.EmailSummary
 		if got, ok := summaries[row.ActivityID]; ok {
 			summary = &got
 		}
@@ -289,10 +289,10 @@ func earliestAsk(a, b activities.WaitingReply) time.Time {
 // have no email row. The summary reader keeps its own content gate.
 func (w Waiting) emailRows(
 	ctx context.Context, rows []activities.WaitingReply, asOf time.Time,
-) (map[ids.UUID]crmcontracts.EmailSummary, error) {
+) (map[ids.UUID]commonapi.EmailSummary, error) {
 	var emailIDs []ids.UUID
 	for _, row := range rows {
-		if row.Kind == string(crmcontracts.ActivityKindEmail) {
+		if row.Kind == string(commonapi.ActivityKindEmail) {
 			emailIDs = append(emailIDs, row.ActivityID)
 		}
 	}
@@ -300,7 +300,7 @@ func (w Waiting) emailRows(
 		// An empty map rather than a nil one, for the reason the reader itself
 		// gives: the caller reads this by key, and "no emails in this lane" is
 		// the same answer to that question as "no rows for you".
-		return map[ids.UUID]crmcontracts.EmailSummary{}, nil
+		return map[ids.UUID]commonapi.EmailSummary{}, nil
 	}
 	return EmailSummariesReusingPlans(ctx, w.Activities, emailIDs, asOf)
 }
@@ -310,8 +310,8 @@ func (w Waiting) emailRows(
 // serves. Planned at every call, they cost more to plan than to run.
 func EmailSummariesReusingPlans(
 	ctx context.Context, store *activities.Store, activityIDs []ids.UUID, asOf time.Time,
-) (map[ids.UUID]crmcontracts.EmailSummary, error) {
-	var summaries map[ids.UUID]crmcontracts.EmailSummary
+) (map[ids.UUID]commonapi.EmailSummary, error) {
+	var summaries map[ids.UUID]commonapi.EmailSummary
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
 		var err error
 		summaries, err = store.EmailSummariesByIDAt(ctx, activityIDs, asOf)

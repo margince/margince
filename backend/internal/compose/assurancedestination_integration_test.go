@@ -13,7 +13,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,7 +50,7 @@ func (e *forecastEnv) listInputChecks(ctx context.Context, t *testing.T) assuran
 		func() time.Time { return clocktest.Now(t) })
 	rec := httptest.NewRecorder()
 	h.ListInputChecks(rec, httptest.NewRequest(http.MethodGet, "/forecast/assurance/exceptions", nil).WithContext(ctx),
-		crmcontracts.ListInputChecksParams{})
+		reportsapi.ListInputChecksParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("the list answered %d: %s", rec.Code, rec.Body)
 	}
@@ -60,8 +61,8 @@ func (e *forecastEnv) listInputChecks(ctx context.Context, t *testing.T) assuran
 	return out
 }
 
-func modesByFinding(list assurance.InputCheckList) map[string]crmcontracts.InputCheckDestinationMode {
-	out := map[string]crmcontracts.InputCheckDestinationMode{}
+func modesByFinding(list assurance.InputCheckList) map[string]commonapi.InputCheckDestinationMode {
+	out := map[string]commonapi.InputCheckDestinationMode{}
 	for _, check := range list.Data {
 		if check.Destination != nil {
 			out[check.Id.String()] = check.Destination.Mode
@@ -82,15 +83,15 @@ func TestEachFindingSaysWhetherItsReaderMayAnswerIt(t *testing.T) {
 	theirsPast := e.seedFinding(t, "close_past", theirs, amount)
 
 	rep := modesByFinding(e.listInputChecks(e.answeringRepCtx(e.Rep1), t))
-	if rep[minePast.String()] != crmcontracts.InputCheckDestinationModeAnswer {
+	if rep[minePast.String()] != commonapi.InputCheckDestinationModeAnswer {
 		t.Errorf("the owner's own finding opens as %q, want answer", rep[minePast.String()])
 	}
-	if rep[theirsPast.String()] != crmcontracts.InputCheckDestinationModeRead {
+	if rep[theirsPast.String()] != commonapi.InputCheckDestinationModeRead {
 		t.Errorf("a colleague's finding opens as %q for the rep, want read", rep[theirsPast.String()])
 	}
 	reviewer := modesByFinding(e.listInputChecks(e.forecastReader(e.Admin()), t))
 	for _, id := range []ids.UUID{minePast, theirsPast} {
-		if reviewer[id.String()] != crmcontracts.InputCheckDestinationModeRead {
+		if reviewer[id.String()] != commonapi.InputCheckDestinationModeRead {
 			t.Errorf("a read-only reviewer is offered %q on %s, want read", reviewer[id.String()], id)
 		}
 	}
@@ -110,10 +111,10 @@ func TestGroupsCountFindingsAndDistinctDealsOverTheWholeList(t *testing.T) {
 
 	list := e.listInputChecks(e.answeringRepCtx(e.Rep1), t)
 
-	if list.Totals != (crmcontracts.InputCheckTotals{Findings: 3, Deals: 2}) {
+	if list.Totals != (reportsapi.InputCheckTotals{Findings: 3, Deals: 2}) {
 		t.Errorf("totals are %+v, want 3 findings on 2 deals", list.Totals)
 	}
-	byType := map[string]crmcontracts.InputCheckGroup{}
+	byType := map[string]reportsapi.InputCheckGroup{}
 	for _, group := range list.Groups {
 		byType[group.Type] = group
 	}
@@ -121,7 +122,7 @@ func TestGroupsCountFindingsAndDistinctDealsOverTheWholeList(t *testing.T) {
 	if past.Findings != 2 || past.Deals != 2 || len(past.Exposure) != 1 || past.Exposure[0].AmountMinor != harbour+marlow {
 		t.Errorf("close_past groups as %+v, want 2 findings on 2 deals at %d EUR", past, harbour+marlow)
 	}
-	if past.Destination.Mode != crmcontracts.InputCheckDestinationModeAnswer {
+	if past.Destination.Mode != commonapi.InputCheckDestinationModeAnswer {
 		t.Errorf("a group holding one answerable finding opens as %q, want answer", past.Destination.Mode)
 	}
 	if step := byType["no_next_step"]; step.Findings != 1 || step.Deals != 1 {

@@ -16,7 +16,8 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -106,14 +107,14 @@ type Standing struct {
 	// Move is the deal's next move as nextMove decides it. It is ActionNone
 	// when the deal has none, or when the reader set it aside or may not read
 	// the record it names (MoveWithheld).
-	Move         crmcontracts.DealStatusCardMove
+	Move         dealsapi.DealStatusCardMove
 	MoveWithheld bool
 }
 
 // standingExtras are the reads a standing needs beyond the move facts.
 type standingExtras struct {
 	// requests are the open, readable requests, newest first.
-	requests []crmcontracts.Activity
+	requests []commonapi.Activity
 	// tasks are the open tasks, soonest due first.
 	tasks     []activities.OpenTask
 	readiness []signals.Readiness
@@ -162,7 +163,7 @@ func standingOf(f facts, x standingExtras) Standing {
 		out.State = StateActNow
 		out.apply(today[0])
 		out.MoreRequests = max(0, openRequests-boolInt(today[0].request))
-	case len(freshReadiness(f, pieces)) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == crmcontracts.DealStatusOpen && !readinessStale(f, pieces) && !readinessContradicted(x, pieces):
+	case len(freshReadiness(f, pieces)) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == commonapi.DealStatusOpen && !readinessStale(f, pieces) && !readinessContradicted(x, pieces):
 		out.State, out.Owner = StateSuggested, OwnerMargince
 		suggested := x.hours.NextOpening(f.now, suggestionStep)
 		out.DueAt, out.DueHasTime = &suggested, true
@@ -343,7 +344,7 @@ func boolInt(b bool) int {
 
 // reviewRequest is the newest request the reader should look at, when no
 // request is open. It stands for something new and unseen without a request.
-func reviewRequest(f facts, openRequests int) *crmcontracts.Activity {
+func reviewRequest(f facts, openRequests int) *commonapi.Activity {
 	if openRequests > 0 {
 		return nil
 	}
@@ -419,7 +420,7 @@ func focusedFacts(f facts, x standingExtras, s Standing) facts {
 	case SourceRequest:
 		for _, request := range x.requests {
 			if ids.UUID(request.Id) == cited.ID {
-				f.currentRequests, f.requests, found = []crmcontracts.Activity{request}, []crmcontracts.Activity{request}, true
+				f.currentRequests, f.requests, found = []commonapi.Activity{request}, []commonapi.Activity{request}, true
 			}
 		}
 	}

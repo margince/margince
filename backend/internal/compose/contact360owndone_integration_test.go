@@ -12,7 +12,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,15 +25,15 @@ var ourMessageSent = time.Date(2026, 8, 3, 9, 0, 0, 0, time.UTC)
 
 // ourLastMessageCard is the contact page's card for the reader, judged daysLater
 // days after ourMessageSent.
-func ourLastMessageCard(as context.Context, t *testing.T, e *integration.Env, contact ids.UUID, daysLater int) crmcontracts.ContactMoment {
+func ourLastMessageCard(as context.Context, t *testing.T, e *integration.Env, contact ids.UUID, daysLater int) commonapi.ContactMoment {
 	t.Helper()
 	page := contactmoments.PageAsOf(e, ourMessageSent.AddDate(0, 0, daysLater)).WithMessageDone(
 		activities.NewStore(InstallationDB(e.Pool)).WithOwnDomains(ownDomainReader{store: capture.NewOwnDomainStore(InstallationDB(e.Pool))}))
 	return contactmoments.MomentOf(as, t, page, ids.From[ids.ContactKind](contact))
 }
 
-func restsOnOurMessage(moment crmcontracts.ContactMoment) bool {
-	return moment.Rule == crmcontracts.ContactMomentRuleAwaitingReply || moment.Rule == crmcontracts.ContactMomentRuleGoneQuiet
+func restsOnOurMessage(moment commonapi.ContactMoment) bool {
+	return moment.Rule == commonapi.ContactMomentRuleAwaitingReply || moment.Rule == commonapi.ContactMomentRuleGoneQuiet
 }
 
 // Done on the waiting card hides it, and the gone-quiet card the same message
@@ -50,7 +51,7 @@ func TestDoneOnTheWaitingCardHoldsUntilTheNextMessage(t *testing.T) {
 	})
 	first := contactmoments.LogEmailFor(e.Admin(), t, e, contact, address, "outbound", true, ourMessageSent)
 	card := ourLastMessageCard(e.Admin(), t, e, contact, 2)
-	if card.Rule != crmcontracts.ContactMomentRuleAwaitingReply || card.Done == nil || ids.UUID(card.Done.ActivityId) != first {
+	if card.Rule != commonapi.ContactMomentRuleAwaitingReply || card.Done == nil || ids.UUID(card.Done.ActivityId) != first {
 		t.Fatalf("before Done the card is %q with done %+v, want the waiting card offering Done on our message", card.Rule, card.Done)
 	}
 
@@ -63,13 +64,13 @@ func TestDoneOnTheWaitingCardHoldsUntilTheNextMessage(t *testing.T) {
 			t.Errorf("day %d: the %q card still shows after Done on the message it rests on", day, got.Rule)
 		}
 	}
-	if got := ourLastMessageCard(colleague, t, e, contact, 2); got.Rule != crmcontracts.ContactMomentRuleAwaitingReply {
+	if got := ourLastMessageCard(colleague, t, e, contact, 2); got.Rule != commonapi.ContactMomentRuleAwaitingReply {
 		t.Errorf("the reader's Done took the waiting card off a colleague's page too: %q", got.Rule)
 	}
 
 	second := contactmoments.LogEmailFor(e.Admin(), t, e, contact, address, "outbound", true, ourMessageSent.AddDate(0, 0, 3))
 	back := ourLastMessageCard(e.Admin(), t, e, contact, 4)
-	if back.Rule != crmcontracts.ContactMomentRuleAwaitingReply || back.Done == nil || ids.UUID(back.Done.ActivityId) != second {
+	if back.Rule != commonapi.ContactMomentRuleAwaitingReply || back.Done == nil || ids.UUID(back.Done.ActivityId) != second {
 		t.Errorf("after our next message the card is %q with done %+v, want the waiting card on the new message", back.Rule, back.Done)
 	}
 }
@@ -82,12 +83,12 @@ func TestAWorklistDoneHidesTheContactsWaitingCard(t *testing.T) {
 	const address = "lee@kunde.example"
 	contact := integration.SeedLinkedContact(t, e, address)
 	sent := contactmoments.LogEmailFor(e.Admin(), t, e, contact, address, "outbound", true, ourMessageSent)
-	if got := ourLastMessageCard(e.Admin(), t, e, contact, 2); got.Rule != crmcontracts.ContactMomentRuleAwaitingReply {
+	if got := ourLastMessageCard(e.Admin(), t, e, contact, 2); got.Rule != commonapi.ContactMomentRuleAwaitingReply {
 		t.Fatalf("before Done the card is %q, so this proves nothing", got.Rule)
 	}
 
 	if err := e.Activities.MarkWorklistRowsDone(e.Admin(), []activities.WorklistRowRef{{
-		Source: string(crmcontracts.WorklistItemSourceAwaitingReply), RowID: sent.String(),
+		Source: string(briefapi.WorklistItemSourceAwaitingReply), RowID: sent.String(),
 	}}); err != nil {
 		t.Fatalf("pressing Done on the Worklist row: %v", err)
 	}
@@ -114,7 +115,7 @@ func TestNoDoneOnAColleaguesWaitingMessage(t *testing.T) {
 	})
 	theirs := contactmoments.LogEmailFor(colleague, t, e, contact, address, "outbound", true, ourMessageSent)
 	card := ourLastMessageCard(e.Admin(), t, e, contact, 2)
-	if card.Rule != crmcontracts.ContactMomentRuleAwaitingReply {
+	if card.Rule != commonapi.ContactMomentRuleAwaitingReply {
 		t.Fatalf("the reader's card is %q, want the waiting card on the colleague's message", card.Rule)
 	}
 	if card.Done != nil {

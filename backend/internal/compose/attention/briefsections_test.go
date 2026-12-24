@@ -13,24 +13,25 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func sectioned(over crmcontracts.WorklistItem) crmcontracts.WorklistItemBriefSection {
+func sectioned(over briefapi.WorklistItem) briefapi.WorklistItemBriefSection {
 	if over.Actions == nil {
-		over.Actions = []crmcontracts.WorklistItemActions{}
+		over.Actions = []briefapi.WorklistItemActions{}
 	}
 	return BriefSectionOf(over)
 }
 
 func TestACustomerWaitingIsAnsweredFirst(t *testing.T) {
-	got := sectioned(crmcontracts.WorklistItem{
-		Source:   crmcontracts.WorklistItemSourceCustomerWaiting,
-		Category: crmcontracts.WorklistItemCategoryCustomerWaiting,
+	got := sectioned(briefapi.WorklistItem{
+		Source:   briefapi.WorklistItemSourceCustomerWaiting,
+		Category: briefapi.WorklistItemCategoryCustomerWaiting,
 	})
 
-	if got != crmcontracts.WorklistItemBriefSectionBriefSectionRespondNow {
+	if got != briefapi.WorklistItemBriefSectionBriefSectionRespondNow {
 		t.Errorf("section = %q, want respond_now", got)
 	}
 }
@@ -38,26 +39,26 @@ func TestACustomerWaitingIsAnsweredFirst(t *testing.T) {
 // THE ordering case for leads. A lead is pipeline until its reply clock is
 // running, and then somebody is waiting on us.
 func TestALeadOwedAReplyIsSomebodyWaitingNotPipelineToBuild(t *testing.T) {
-	got := sectioned(crmcontracts.WorklistItem{
-		Source:   crmcontracts.WorklistItemSourceLeadResponse,
-		Category: crmcontracts.WorklistItemCategoryLeads,
-		Because: []crmcontracts.WorklistReason{
-			{Kind: crmcontracts.WorklistReasonKindResponseOverdue},
+	got := sectioned(briefapi.WorklistItem{
+		Source:   briefapi.WorklistItemSourceLeadResponse,
+		Category: briefapi.WorklistItemCategoryLeads,
+		Because: []briefapi.WorklistReason{
+			{Kind: briefapi.WorklistReasonKindResponseOverdue},
 		},
 	})
 
-	if got != crmcontracts.WorklistItemBriefSectionBriefSectionRespondNow {
+	if got != briefapi.WorklistItemBriefSectionBriefSectionRespondNow {
 		t.Errorf("section = %q, want respond_now for a lead past its reply clock", got)
 	}
 }
 
 func TestALeadWithNoReplyClockIsPipelineToBuild(t *testing.T) {
-	got := sectioned(crmcontracts.WorklistItem{
-		Source:   crmcontracts.WorklistItemSourceLeadResponse,
-		Category: crmcontracts.WorklistItemCategoryLeads,
+	got := sectioned(briefapi.WorklistItem{
+		Source:   briefapi.WorklistItemSourceLeadResponse,
+		Category: briefapi.WorklistItemCategoryLeads,
 	})
 
-	if got != crmcontracts.WorklistItemBriefSectionBriefSectionBuildPipeline {
+	if got != briefapi.WorklistItemBriefSectionBriefSectionBuildPipeline {
 		t.Errorf("section = %q, want build_pipeline", got)
 	}
 }
@@ -65,14 +66,14 @@ func TestALeadWithNoReplyClockIsPipelineToBuild(t *testing.T) {
 // A message the customer never received. They are waiting without knowing it,
 // and nothing else about the day surfaces that.
 func TestABouncedMessageIsSomebodyWaiting(t *testing.T) {
-	for _, source := range []crmcontracts.WorklistItemSource{
-		crmcontracts.WorklistItemSourceBounce,
-		crmcontracts.WorklistItemSourceUndelivered,
+	for _, source := range []briefapi.WorklistItemSource{
+		briefapi.WorklistItemSourceBounce,
+		briefapi.WorklistItemSourceUndelivered,
 	} {
-		got := sectioned(crmcontracts.WorklistItem{
-			Source: source, Category: crmcontracts.WorklistItemCategorySystem,
+		got := sectioned(briefapi.WorklistItem{
+			Source: source, Category: briefapi.WorklistItemCategorySystem,
 		})
-		if got != crmcontracts.WorklistItemBriefSectionBriefSectionRespondNow {
+		if got != briefapi.WorklistItemBriefSectionBriefSectionRespondNow {
 			t.Errorf("%s: section = %q, want respond_now", source, got)
 		}
 	}
@@ -81,39 +82,39 @@ func TestABouncedMessageIsSomebodyWaiting(t *testing.T) {
 // THE ordering case for deals: a deal row whose next step is the meeting brief
 // is preparation, whatever lane raised it.
 func TestADealWhoseNextStepIsAMeetingBriefIsPreparation(t *testing.T) {
-	got := sectioned(crmcontracts.WorklistItem{
-		Source:   crmcontracts.WorklistItemSourceDealAtRisk,
-		Category: crmcontracts.WorklistItemCategoryDealsAtRisk,
-		Move: &crmcontracts.WorklistMove{
-			Action: crmcontracts.WorklistMoveActionOpenMeetingBrief,
+	got := sectioned(briefapi.WorklistItem{
+		Source:   briefapi.WorklistItemSourceDealAtRisk,
+		Category: briefapi.WorklistItemCategoryDealsAtRisk,
+		Move: &commonapi.WorklistMove{
+			Action: commonapi.WorklistMoveActionOpenMeetingBrief,
 		},
 	})
 
-	if got != crmcontracts.WorklistItemBriefSectionBriefSectionPrepareConversations {
+	if got != briefapi.WorklistItemBriefSectionBriefSectionPrepareConversations {
 		t.Errorf("section = %q, want prepare_conversations", got)
 	}
 }
 
 func TestAMeetingIsAConversationToPrepare(t *testing.T) {
-	got := sectioned(crmcontracts.WorklistItem{
-		Source:   crmcontracts.WorklistItemSourceMeeting,
-		Category: crmcontracts.WorklistItemCategoryMeetings,
+	got := sectioned(briefapi.WorklistItem{
+		Source:   briefapi.WorklistItemSourceMeeting,
+		Category: briefapi.WorklistItemCategoryMeetings,
 	})
 
-	if got != crmcontracts.WorklistItemBriefSectionBriefSectionPrepareConversations {
+	if got != briefapi.WorklistItemBriefSectionBriefSectionPrepareConversations {
 		t.Errorf("section = %q, want prepare_conversations", got)
 	}
 }
 
 func TestADecisionAndASystemFailureAreBothReviewAndRepair(t *testing.T) {
-	for _, category := range []crmcontracts.WorklistItemCategory{
-		crmcontracts.WorklistItemCategoryDecisions,
-		crmcontracts.WorklistItemCategorySystem,
+	for _, category := range []briefapi.WorklistItemCategory{
+		briefapi.WorklistItemCategoryDecisions,
+		briefapi.WorklistItemCategorySystem,
 	} {
-		got := sectioned(crmcontracts.WorklistItem{
-			Source: crmcontracts.WorklistItemSourceApproval, Category: category,
+		got := sectioned(briefapi.WorklistItem{
+			Source: briefapi.WorklistItemSourceApproval, Category: category,
 		})
-		if got != crmcontracts.WorklistItemBriefSectionBriefSectionReviewAndRepair {
+		if got != briefapi.WorklistItemBriefSectionBriefSectionReviewAndRepair {
 			t.Errorf("%s: section = %q, want review_and_repair", category, got)
 		}
 	}
@@ -122,13 +123,13 @@ func TestADecisionAndASystemFailureAreBothReviewAndRepair(t *testing.T) {
 // A relationship going quiet has no lead and no deal at risk, and reconnecting
 // one that was WORTH something is exactly how pipeline gets built.
 func TestARelationshipWorthRevivingIsPipelineToBuild(t *testing.T) {
-	got := sectioned(crmcontracts.WorklistItem{
-		Source:   crmcontracts.WorklistItemSourceRelationshipDecay,
-		Category: crmcontracts.WorklistItemCategoryDealsAtRisk,
+	got := sectioned(briefapi.WorklistItem{
+		Source:   briefapi.WorklistItemSourceRelationshipDecay,
+		Category: briefapi.WorklistItemCategoryDealsAtRisk,
 		Level:    levelAgreed,
 	})
 
-	if got != crmcontracts.WorklistItemBriefSectionBriefSectionBuildPipeline {
+	if got != briefapi.WorklistItemBriefSectionBriefSectionBuildPipeline {
 		t.Errorf("section = %q, want build_pipeline", got)
 	}
 }
@@ -139,24 +140,24 @@ func TestARelationshipWorthRevivingIsPipelineToBuild(t *testing.T) {
 // queue sent the routine ones to Review — so a reader's "new revenue" heading
 // held forty contacts they had exchanged one message with years ago.
 func TestARoutineSilenceIsReviewAndRepair(t *testing.T) {
-	got := sectioned(crmcontracts.WorklistItem{
-		Source:   crmcontracts.WorklistItemSourceRelationshipDecay,
-		Category: crmcontracts.WorklistItemCategoryDealsAtRisk,
+	got := sectioned(briefapi.WorklistItem{
+		Source:   briefapi.WorklistItemSourceRelationshipDecay,
+		Category: briefapi.WorklistItemCategoryDealsAtRisk,
 		Level:    levelRoutine,
 	})
 
-	if got != crmcontracts.WorklistItemBriefSectionBriefSectionReviewAndRepair {
+	if got != briefapi.WorklistItemBriefSectionBriefSectionReviewAndRepair {
 		t.Errorf("section = %q, want review_and_repair", got)
 	}
 }
 
 func TestADriftingDealIsRevenueToMove(t *testing.T) {
-	got := sectioned(crmcontracts.WorklistItem{
-		Source:   crmcontracts.WorklistItemSourceDealAtRisk,
-		Category: crmcontracts.WorklistItemCategoryDealsAtRisk,
+	got := sectioned(briefapi.WorklistItem{
+		Source:   briefapi.WorklistItemSourceDealAtRisk,
+		Category: briefapi.WorklistItemCategoryDealsAtRisk,
 	})
 
-	if got != crmcontracts.WorklistItemBriefSectionBriefSectionMoveRevenue {
+	if got != briefapi.WorklistItemBriefSectionBriefSectionMoveRevenue {
 		t.Errorf("section = %q, want move_revenue", got)
 	}
 }
@@ -172,11 +173,11 @@ func TestADriftingDealIsRevenueToMove(t *testing.T) {
 // The gate is what keeps this arm unreachable in a shipped build. This is what
 // keeps a build where it IS reachable from serving a value no client can read.
 func TestAnUnplaceableRowCarriesNoSectionRatherThanAnEmptyOne(t *testing.T) {
-	unplaced := ranked{item: crmcontracts.WorklistItem{
+	unplaced := ranked{item: briefapi.WorklistItem{
 		Id:       ids.NewV7().String(),
-		Source:   crmcontracts.WorklistItemSourceTask,
+		Source:   briefapi.WorklistItemSourceTask,
 		Category: "renewals",
-		Actions:  []crmcontracts.WorklistItemActions{},
+		Actions:  []briefapi.WorklistItemActions{},
 	}}
 
 	drawn := renderInOrder([]ranked{unplaced}, ids.UUID{})
@@ -191,11 +192,11 @@ func TestAnUnplaceableRowCarriesNoSectionRatherThanAnEmptyOne(t *testing.T) {
 // And a row this build DOES place still carries its section, so the guard above
 // cannot be satisfied by drawing nothing at all.
 func TestAPlaceableRowStillCarriesItsSection(t *testing.T) {
-	placed := ranked{item: crmcontracts.WorklistItem{
+	placed := ranked{item: briefapi.WorklistItem{
 		Id:       ids.NewV7().String(),
-		Source:   crmcontracts.WorklistItemSourceDealAtRisk,
-		Category: crmcontracts.WorklistItemCategoryDealsAtRisk,
-		Actions:  []crmcontracts.WorklistItemActions{},
+		Source:   briefapi.WorklistItemSourceDealAtRisk,
+		Category: briefapi.WorklistItemCategoryDealsAtRisk,
+		Actions:  []briefapi.WorklistItemActions{},
 	}}
 
 	drawn := renderInOrder([]ranked{placed}, ids.UUID{})
@@ -203,7 +204,7 @@ func TestAPlaceableRowStillCarriesItsSection(t *testing.T) {
 	if drawn[0].BriefSection == nil {
 		t.Fatal("a placeable row carries no section — the guard is drawing nothing at all")
 	}
-	if *drawn[0].BriefSection != crmcontracts.WorklistItemBriefSectionBriefSectionMoveRevenue {
+	if *drawn[0].BriefSection != briefapi.WorklistItemBriefSectionBriefSectionMoveRevenue {
 		t.Errorf("section = %q, want move_revenue", *drawn[0].BriefSection)
 	}
 }

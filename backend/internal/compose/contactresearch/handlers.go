@@ -10,7 +10,8 @@ package contactresearch
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -26,7 +27,7 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // RunContactResearch implements POST /contacts/{id}/research.
-func (h Handlers) RunContactResearch(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RunContactResearch(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	run, err := h.svc.Run(r.Context(), ids.From[ids.ContactKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -36,8 +37,8 @@ func (h Handlers) RunContactResearch(w http.ResponseWriter, r *http.Request, id 
 }
 
 // SaveContactResearch implements POST /contacts/{id}/research/save.
-func (h Handlers) SaveContactResearch(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.SaveContactResearchRequest
+func (h Handlers) SaveContactResearch(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body contactsapi.SaveContactResearchRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

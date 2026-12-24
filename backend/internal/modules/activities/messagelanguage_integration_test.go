@@ -8,7 +8,8 @@ package activities
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -20,7 +21,7 @@ func TestAHandLoggedNoteStoresTheLanguageItIsWrittenIn(t *testing.T) {
 	subject := "Gespräch mit dem Einkauf"
 	body := "Wir haben über die Verlängerung gesprochen. Sie möchten das Angebot bis Freitag sehen, " +
 		"und der Einkauf ist nicht mehr gegen den Preis."
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "note", Subject: &subject, Body: &body, Source: "manual",
 	})
 	if err != nil {
@@ -30,7 +31,7 @@ func TestAHandLoggedNoteStoresTheLanguageItIsWrittenIn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LogActivity: %v", err)
 	}
-	if logged.Language == nil || *logged.Language != crmcontracts.ActivityLanguageDe {
+	if logged.Language == nil || *logged.Language != commonapi.ActivityLanguageDe {
 		t.Fatalf("a German note stores language %v, want de", logged.Language)
 	}
 
@@ -41,7 +42,7 @@ func TestAHandLoggedNoteStoresTheLanguageItIsWrittenIn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateActivity: %v", err)
 	}
-	if edited.Language == nil || *edited.Language != crmcontracts.ActivityLanguageEn {
+	if edited.Language == nil || *edited.Language != commonapi.ActivityLanguageEn {
 		t.Fatalf("a note rewritten in English carries language %v, want en", edited.Language)
 	}
 

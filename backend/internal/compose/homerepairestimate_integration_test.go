@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/costestimate"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -47,10 +47,10 @@ func TestReviewedClassificationEstimatesAndNarrowsByReader(t *testing.T) {
 		}
 	}
 	server := &Server{dataTaskHandlers: dataTaskHandlers{pool: e.Pool, clock: func() time.Time { return now }, owedEstimator: fakeOwedEstimator{cost: costestimate.BackfillCost{Currency: "USD", Quality: costestimate.QualityHeuristic}}}}
-	preview := func(body string) crmcontracts.HomeRepairReview {
+	preview := func(body string) identityapi.HomeRepairReview {
 		response := httptest.NewRecorder()
 		server.PreviewHomeRepair(response, httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", bytes.NewBufferString(body)).WithContext(operator))
-		var wire crmcontracts.HomeRepairReview
+		var wire identityapi.HomeRepairReview
 		if response.Code != http.StatusOK {
 			t.Fatalf("%s: status %d: %s", body, response.Code, response.Body.String())
 		}

@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -88,7 +88,7 @@ func TestAProductEditRestatesItsBillingPairWithANullInterval(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPatch, "/v1/products/"+created.Id.String(),
 				strings.NewReader(tc.body)).WithContext(editor)
 			req.Header.Set("If-Match", strconv.FormatInt(*created.Version, 10))
-			handlers.UpdateProduct(rec, req, created.Id, crmcontracts.UpdateProductParams{})
+			handlers.UpdateProduct(rec, req, created.Id, offersapi.UpdateProductParams{})
 
 			if rec.Code != tc.wantStatus {
 				t.Fatalf("PATCH %s answered %d, want %d: %s", tc.body, rec.Code, tc.wantStatus, rec.Body.String())
@@ -97,7 +97,7 @@ func TestAProductEditRestatesItsBillingPairWithANullInterval(t *testing.T) {
 				assertRefusalNames(t, rec.Body.Bytes(), tc.wantFault)
 				return
 			}
-			var product crmcontracts.Product
+			var product offersapi.Product
 			if err := json.Unmarshal(rec.Body.Bytes(), &product); err != nil {
 				t.Fatalf("decode the product: %v", err)
 			}
@@ -133,14 +133,14 @@ func assertRefusalNames(t *testing.T, body []byte, fault string) {
 	t.Errorf("the refusal %s does not carry %q", body, fault)
 }
 
-func billingModelOf(p crmcontracts.Product) string {
+func billingModelOf(p offersapi.Product) string {
 	if p.BillingModel == nil {
 		return ""
 	}
 	return string(*p.BillingModel)
 }
 
-func billingMonthsOf(p crmcontracts.Product) int {
+func billingMonthsOf(p offersapi.Product) int {
 	if p.BillingIntervalMonths == nil {
 		return 0
 	}

@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
@@ -79,21 +79,21 @@ func (s *Store) deleteMeetingLink(ctx context.Context, ref string) error {
 
 // The proposal remains a recipient capability after use, so reloading can recover
 // a booking whose response was lost without creating another invitation.
-func (s *Store) recoverProposalInvitation(ctx context.Context, proposal proposalRow) (crmcontracts.MeetingInvitation, error) {
+func (s *Store) recoverProposalInvitation(ctx context.Context, proposal proposalRow) (commonapi.MeetingInvitation, error) {
 	if proposal.Invitation == nil {
-		return crmcontracts.MeetingInvitation{}, apperrors.ErrNotFound
+		return commonapi.MeetingInvitation{}, apperrors.ErrNotFound
 	}
 	row, err := s.scopedInvitation(ctx, proposal.Host, *proposal.Invitation)
 	if err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	link, err := s.openMeetingLink(ctx, row.ManagementRef)
 	if err != nil {
-		return crmcontracts.MeetingInvitation{}, err
+		return commonapi.MeetingInvitation{}, err
 	}
 	_, token, ok := strings.Cut(link, "/#/book/manage-")
 	if !ok || len(token) != 43 {
-		return crmcontracts.MeetingInvitation{}, apperrors.ErrNotFound
+		return commonapi.MeetingInvitation{}, apperrors.ErrNotFound
 	}
 	out := guestInvitationView(invitationView(row))
 	out.ManagementToken = &token

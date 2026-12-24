@@ -8,7 +8,7 @@ package licenseentitlement
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/licensecheck"
 )
 
@@ -18,9 +18,9 @@ import (
 // installation's own configuration, and it quotes token content the module has
 // not verified. It belongs in the boot error and the process log, never in a
 // response.
-func Entitlement(posture licensecheck.Posture, used int) crmcontracts.LicenseEntitlement {
-	out := crmcontracts.LicenseEntitlement{
-		State:     crmcontracts.LicenseEntitlementState(posture.State),
+func Entitlement(posture licensecheck.Posture, used int) identityapi.LicenseEntitlement {
+	out := identityapi.LicenseEntitlement{
+		State:     identityapi.LicenseEntitlementState(posture.State),
 		SeatsUsed: used,
 		CheckedAt: posture.CheckedAt,
 	}
@@ -50,8 +50,8 @@ func Entitlement(posture licensecheck.Posture, used int) crmcontracts.LicenseEnt
 //
 // The token never appears here. It is a credential and this response reaches a
 // browser.
-func Holder(license licensecheck.License, now time.Time) crmcontracts.LicenseHolder {
-	holder := crmcontracts.LicenseHolder{
+func Holder(license licensecheck.License, now time.Time) identityapi.LicenseHolder {
+	holder := identityapi.LicenseHolder{
 		Id:      license.ID,
 		Subject: license.Subject,
 		Expiry:  license.Expiry,

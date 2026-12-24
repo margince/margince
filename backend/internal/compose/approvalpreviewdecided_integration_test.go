@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/approvalexpiry"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -64,7 +64,7 @@ func (s *promotionSight) requirePlanHidden(reader context.Context, id ids.Approv
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	at := slices.IndexFunc(listed, func(a crmcontracts.Approval) bool { return a.Id == approval.Id })
+	at := slices.IndexFunc(listed, func(a commonapi.Approval) bool { return a.Id == approval.Id })
 	if at < 0 {
 		s.t.Fatalf("the %s approval is not listed for its reader", approval.Status)
 	}
@@ -78,7 +78,7 @@ func (s *promotionSight) requirePlanHidden(reader context.Context, id ids.Approv
 	}
 }
 
-func requireCarriesNoPlan(t *testing.T, approval crmcontracts.Approval, secrets ...string) {
+func requireCarriesNoPlan(t *testing.T, approval commonapi.Approval, secrets ...string) {
 	t.Helper()
 	if approval.ProposedChange != nil || approval.Summary != nil || approval.SummaryParts != nil || approval.Evidence != nil {
 		t.Fatalf("a %s approval still carries its plan: change=%v summary=%v", approval.Status, approval.ProposedChange, approval.Summary)

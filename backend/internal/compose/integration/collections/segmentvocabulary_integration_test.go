@@ -26,7 +26,10 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
+	viewsapi "github.com/margince/margince/backend/internal/contracts/views"
 	collectionsmod "github.com/margince/margince/backend/internal/modules/collections"
 	contactsmod "github.com/margince/margince/backend/internal/modules/contacts"
 	customfieldsmod "github.com/margince/margince/backend/internal/modules/customfields"
@@ -567,8 +570,8 @@ func TestEveryEnumOverTheRecordVocabularyMatchesTheCheckConstraint(t *testing.T)
 	// of the same vocabulary, where the cost is a value refused instead.
 	for admitted := range got {
 		for name, valid := range map[string]bool{
-			"Taggable.entity_type":        crmcontracts.TaggableEntityType(admitted).Valid(),
-			"ApplyTagRequest.entity_type": crmcontracts.ApplyTagRequestEntityType(admitted).Valid(),
+			"Taggable.entity_type":        tagsapi.TaggableEntityType(admitted).Valid(),
+			"ApplyTagRequest.entity_type": tagsapi.ApplyTagRequestEntityType(admitted).Valid(),
 		} {
 			if !valid {
 				t.Errorf("%s refuses %q, which taggable's CHECK admits — the database stores it and the wire cannot name it", name, admitted)
@@ -587,9 +590,9 @@ func TestEveryEnumOverTheRecordVocabularyMatchesTheCheckConstraint(t *testing.T)
 		{
 			table: "activity_link",
 			enums: map[string]func(string) bool{
-				"ActivityLink.entity_type":                func(v string) bool { return crmcontracts.ActivityLinkEntityType(v).Valid() },
-				"CreateActivityRequest.links.entity_type": func(v string) bool { return crmcontracts.CreateActivityRequestLinksEntityType(v).Valid() },
-				"MeetingRecordLink.entity_type":           func(v string) bool { return crmcontracts.MeetingRecordLinkEntityType(v).Valid() },
+				"ActivityLink.entity_type":                func(v string) bool { return commonapi.ActivityLinkEntityType(v).Valid() },
+				"CreateActivityRequest.links.entity_type": func(v string) bool { return activitiesapi.CreateActivityRequestLinksEntityType(v).Valid() },
+				"MeetingRecordLink.entity_type":           func(v string) bool { return activitiesapi.MeetingRecordLinkEntityType(v).Valid() },
 			},
 		},
 	} {
@@ -610,7 +613,7 @@ func TestEveryEnumOverTheRecordVocabularyMatchesTheCheckConstraint(t *testing.T)
 	// every record type a segment can filter must be nameable as an export
 	// object, or a segment exists that no export of it can address.
 	for entity := range want {
-		if !crmcontracts.FilteredExportRequestObject(entity).Valid() {
+		if !viewsapi.FilteredExportRequestObject(entity).Valid() {
 			t.Errorf("FilteredExportRequest.object refuses %q, which carries a segment engine", entity)
 		}
 	}

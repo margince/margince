@@ -19,7 +19,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -37,9 +37,9 @@ const (
 // touchKinds are the kinds a colleague does with the buyer. A task is listed
 // apart.
 var touchKinds = []string{
-	string(crmcontracts.ActivityKindCall), string(crmcontracts.ActivityKindEmail),
-	string(crmcontracts.ActivityKindMeeting), string(crmcontracts.ActivityKindMessage),
-	string(crmcontracts.ActivityKindNote),
+	string(commonapi.ActivityKindCall), string(commonapi.ActivityKindEmail),
+	string(commonapi.ActivityKindMeeting), string(commonapi.ActivityKindMessage),
+	string(commonapi.ActivityKindNote),
 }
 
 // Reader implements deals.LegalReviewRecords.
@@ -102,7 +102,7 @@ func (r Reader) OpenableContracts(ctx context.Context, dealID ids.UUID, contract
 	return out, nil
 }
 
-func packetContract(c crmcontracts.Contract) deals.PacketContract {
+func packetContract(c commonapi.Contract) deals.PacketContract {
 	packed := deals.PacketContract{
 		ContractID: ids.UUID(c.Id), ContractNumber: c.ContractNumber, Title: c.Title,
 		StartsOn: dateOf(c.StartsOn), EndsOn: dateOf(c.EndsOn), RenewalOn: dateOf(c.RenewalOn),

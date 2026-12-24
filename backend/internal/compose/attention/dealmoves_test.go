@@ -17,12 +17,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type stubDealMoves struct {
-	moves map[ids.UUID]crmcontracts.DealStatusCardMove
+	moves map[ids.UUID]dealsapi.DealStatusCardMove
 	asked []ids.UUID
 	calls int
 	err   error
@@ -30,27 +32,27 @@ type stubDealMoves struct {
 
 func (s *stubDealMoves) CurrentMoves(
 	_ context.Context, dealIDs []ids.UUID,
-) (map[ids.UUID]crmcontracts.DealStatusCardMove, error) {
+) (map[ids.UUID]dealsapi.DealStatusCardMove, error) {
 	s.calls++
 	s.asked = append(s.asked, dealIDs...)
 	return s.moves, s.err
 }
 
-func riskRow(dealID ids.UUID) crmcontracts.WorklistItem {
-	return crmcontracts.WorklistItem{
+func riskRow(dealID ids.UUID) briefapi.WorklistItem {
+	return briefapi.WorklistItem{
 		Id:       dealID.String(),
 		Source:   "deal_at_risk",
 		Category: "deals_at_risk",
-		Actions:  []crmcontracts.WorklistItemActions{},
-		Subject: &crmcontracts.AttentionSubject{
+		Actions:  []briefapi.WorklistItemActions{},
+		Subject: &commonapi.AttentionSubject{
 			Type: subjectDeal,
 			Id:   openapi_types.UUID(dealID),
 		},
 	}
 }
 
-func cardMove(action string, args map[string]any) crmcontracts.DealStatusCardMove {
-	out := crmcontracts.DealStatusCardMove{Action: action}
+func cardMove(action string, args map[string]any) dealsapi.DealStatusCardMove {
+	out := dealsapi.DealStatusCardMove{Action: action}
 	if args != nil {
 		out.Arguments = &args
 	}
@@ -68,11 +70,11 @@ func TestADriftingDealCarriesTheCardsMove(t *testing.T) {
 	dealID := ids.NewV7()
 	booked := ids.NewV7()
 	svc := (&Service{}).WithDealMoves(&stubDealMoves{
-		moves: map[ids.UUID]crmcontracts.DealStatusCardMove{
+		moves: map[ids.UUID]dealsapi.DealStatusCardMove{
 			dealID: cardMove("open_meeting_brief", map[string]any{"activity_id": booked.String()}),
 		},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
@@ -82,7 +84,7 @@ func TestADriftingDealCarriesTheCardsMove(t *testing.T) {
 	if move == nil {
 		t.Fatal("the drifting deal still names no step — the row the whole pass exists for")
 	}
-	if move.Action != crmcontracts.WorklistMoveActionOpenMeetingBrief {
+	if move.Action != commonapi.WorklistMoveActionOpenMeetingBrief {
 		t.Fatalf("the row suggests %q, wanted the card's own verb open_meeting_brief", move.Action)
 	}
 	// The RECORD, not just the verb. "Read the brief" with nothing named is a
@@ -95,9 +97,9 @@ func TestADriftingDealCarriesTheCardsMove(t *testing.T) {
 // An owner that cannot verify a step leaves the underlying row available.
 func TestADealWithoutAVerifiedStepKeepsItsRowUnchanged(t *testing.T) {
 	dealID := ids.NewV7()
-	moves := &stubDealMoves{moves: map[ids.UUID]crmcontracts.DealStatusCardMove{}}
+	moves := &stubDealMoves{moves: map[ids.UUID]dealsapi.DealStatusCardMove{}}
 	svc := (&Service{}).WithDealMoves(moves)
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
@@ -116,11 +118,11 @@ func TestADealWithoutAVerifiedStepKeepsItsRowUnchanged(t *testing.T) {
 // ask is that shape half-arrived.
 func TestThePageIsReadOnceAndEachDealAskedForOnce(t *testing.T) {
 	first, second := ids.NewV7(), ids.NewV7()
-	moves := &stubDealMoves{moves: map[ids.UUID]crmcontracts.DealStatusCardMove{}}
+	moves := &stubDealMoves{moves: map[ids.UUID]dealsapi.DealStatusCardMove{}}
 	svc := (&Service{}).WithDealMoves(moves)
 	// The same deal twice: a queue can hold two rows about one deal, and asking
 	// for it twice would be a page-sized read that still grows per row.
-	queue := []crmcontracts.WorklistItem{riskRow(first), riskRow(second), riskRow(first)}
+	queue := []briefapi.WorklistItem{riskRow(first), riskRow(second), riskRow(first)}
 
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
@@ -149,23 +151,23 @@ func TestARowThatAlreadyNamesItsStepKeepsIt(t *testing.T) {
 	dealID := ids.NewV7()
 	waiting := ids.NewV7()
 	svc := (&Service{}).WithDealMoves(&stubDealMoves{
-		moves: map[ids.UUID]crmcontracts.DealStatusCardMove{
+		moves: map[ids.UUID]dealsapi.DealStatusCardMove{
 			dealID: cardMove("create_task", map[string]any{"subject": "Agree the next step"}),
 		},
 	})
 	row := riskRow(dealID)
 	answers := openapi_types.UUID(waiting)
-	row.Move = &crmcontracts.WorklistMove{
-		Action:     crmcontracts.WorklistMoveActionDraftReply,
+	row.Move = &commonapi.WorklistMove{
+		Action:     commonapi.WorklistMoveActionDraftReply,
 		ActivityId: &answers,
 	}
-	queue := []crmcontracts.WorklistItem{row}
+	queue := []briefapi.WorklistItem{row}
 
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
-	if queue[0].Move.Action != crmcontracts.WorklistMoveActionDraftReply {
+	if queue[0].Move.Action != commonapi.WorklistMoveActionDraftReply {
 		t.Fatalf("the card's general step overwrote the row's own: %q", queue[0].Move.Action)
 	}
 	if queue[0].Move.ActivityId == nil || ids.UUID(*queue[0].Move.ActivityId) != waiting {
@@ -179,21 +181,21 @@ func TestARowThatAlreadyNamesItsStepKeepsIt(t *testing.T) {
 func TestAStepWithNoRecordStillTravels(t *testing.T) {
 	dealID := ids.NewV7()
 	svc := (&Service{}).WithDealMoves(&stubDealMoves{
-		moves: map[ids.UUID]crmcontracts.DealStatusCardMove{
+		moves: map[ids.UUID]dealsapi.DealStatusCardMove{
 			dealID: cardMove("create_task", map[string]any{
 				"subject": "Agree the next step on Acme",
 				"source":  "manual",
 			}),
 		},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
 	move := queue[0].Move
-	if move == nil || move.Action != crmcontracts.WorklistMoveActionCreateTask {
+	if move == nil || move.Action != commonapi.WorklistMoveActionCreateTask {
 		t.Fatalf("the create_task step did not reach the row: %+v", move)
 	}
 	if move.ActivityId != nil {
@@ -222,19 +224,19 @@ func TestAnUnansweredMailReachesTheRowAsAReply(t *testing.T) {
 	dealID := ids.NewV7()
 	waiting := ids.NewV7()
 	svc := (&Service{}).WithDealMoves(&stubDealMoves{
-		moves: map[ids.UUID]crmcontracts.DealStatusCardMove{
+		moves: map[ids.UUID]dealsapi.DealStatusCardMove{
 			// Exactly what dealstatus/move.go's unansweredInbound arm builds.
 			dealID: cardMove("draft_email", map[string]any{"activity_id": waiting.String()}),
 		},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
 	move := queue[0].Move
-	if move.Action != crmcontracts.WorklistMoveActionDraftReply {
+	if move.Action != commonapi.WorklistMoveActionDraftReply {
 		t.Fatalf("an unanswered mail reached the row as %q — the reader is offered a fresh message "+
 			"where the card said to answer the one they are waiting on", move.Action)
 	}
@@ -246,7 +248,7 @@ func TestAnUnansweredMailReachesTheRowAsAReply(t *testing.T) {
 func TestAMeetingFollowUpReachesTheRowAsAFreshMessage(t *testing.T) {
 	dealID, meeting, attendee := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	svc := (&Service{}).WithDealMoves(&stubDealMoves{
-		moves: map[ids.UUID]crmcontracts.DealStatusCardMove{
+		moves: map[ids.UUID]dealsapi.DealStatusCardMove{
 			// The shape dealstatus/followup.go's followUpMove stores.
 			dealID: cardMove("draft_email", map[string]any{
 				"activity_id": meeting.String(),
@@ -254,12 +256,12 @@ func TestAMeetingFollowUpReachesTheRowAsAFreshMessage(t *testing.T) {
 			}),
 		},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 	move := queue[0].Move
-	if move.Action != crmcontracts.WorklistMoveActionDraftEmail || move.ActivityId != nil {
+	if move.Action != commonapi.WorklistMoveActionDraftEmail || move.ActivityId != nil {
 		t.Fatalf("the follow-up reached the row as %q naming %v — a reply to the meeting, where the card "+
 			"said to write to its attendees", move.Action, move.ActivityId)
 	}
@@ -273,18 +275,18 @@ func TestAMeetingFollowUpReachesTheRowAsAFreshMessage(t *testing.T) {
 func TestAnOpeningOutreachCarriesNoRecordAndStillDraws(t *testing.T) {
 	dealID := ids.NewV7()
 	svc := (&Service{}).WithDealMoves(&stubDealMoves{
-		moves: map[ids.UUID]crmcontracts.DealStatusCardMove{
+		moves: map[ids.UUID]dealsapi.DealStatusCardMove{
 			dealID: cardMove("draft_email", map[string]any{}),
 		},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
 	move := queue[0].Move
-	if move == nil || move.Action != crmcontracts.WorklistMoveActionDraftEmail {
+	if move == nil || move.Action != commonapi.WorklistMoveActionDraftEmail {
 		t.Fatalf("the opening outreach did not reach the row: %+v", move)
 	}
 	if move.ActivityId != nil {
@@ -298,11 +300,11 @@ func TestAnOpeningOutreachCarriesNoRecordAndStillDraws(t *testing.T) {
 func TestAnUnreadableRecordArgumentNamesNoRecord(t *testing.T) {
 	dealID := ids.NewV7()
 	svc := (&Service{}).WithDealMoves(&stubDealMoves{
-		moves: map[ids.UUID]crmcontracts.DealStatusCardMove{
+		moves: map[ids.UUID]dealsapi.DealStatusCardMove{
 			dealID: cardMove("draft_email", map[string]any{"activity_id": "not-a-uuid"}),
 		},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
@@ -316,11 +318,11 @@ func TestAnUnreadableRecordArgumentNamesNoRecord(t *testing.T) {
 // A row about a contact is not a deal row. Asking for it would send a contact's
 // id into a deal-keyed read, and the answer would be a miss dressed as one.
 func TestOnlyDealRowsAreAskedAbout(t *testing.T) {
-	moves := &stubDealMoves{moves: map[ids.UUID]crmcontracts.DealStatusCardMove{}}
+	moves := &stubDealMoves{moves: map[ids.UUID]dealsapi.DealStatusCardMove{}}
 	svc := (&Service{}).WithDealMoves(moves)
 	contact := riskRow(ids.NewV7())
 	contact.Subject.Type = "contact"
-	queue := []crmcontracts.WorklistItem{contact}
+	queue := []briefapi.WorklistItem{contact}
 
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
@@ -334,7 +336,7 @@ func TestOnlyDealRowsAreAskedAbout(t *testing.T) {
 // An installation with no card service is one whose deal rows say what they
 // said before this pass existed. Absent is not empty and it is not an error.
 func TestAnUnboundMoveReaderLeavesEveryRowAlone(t *testing.T) {
-	queue := []crmcontracts.WorklistItem{riskRow(ids.NewV7())}
+	queue := []briefapi.WorklistItem{riskRow(ids.NewV7())}
 
 	if err := (&Service{}).readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("an unbound reader failed the page: %v", err)
@@ -347,13 +349,13 @@ func TestAnUnboundMoveReaderLeavesEveryRowAlone(t *testing.T) {
 
 func TestLinkedTasksDoNotInheritDealRecommendations(t *testing.T) {
 	dealID := ids.NewV7()
-	reader := &stubDealMoves{moves: map[ids.UUID]crmcontracts.DealStatusCardMove{dealID: cardMove("open_task", nil)}}
+	reader := &stubDealMoves{moves: map[ids.UUID]dealsapi.DealStatusCardMove{dealID: cardMove("open_task", nil)}}
 	svc := (&Service{}).WithDealMoves(reader)
 	task := riskRow(dealID)
 	task.Source = "task"
 	notice := riskRow(dealID)
 	notice.Source = "notice"
-	queue := []crmcontracts.WorklistItem{task, notice, riskRow(dealID)}
+	queue := []briefapi.WorklistItem{task, notice, riskRow(dealID)}
 	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatal(err)
 	}
@@ -364,12 +366,12 @@ func TestLinkedTasksDoNotInheritDealRecommendations(t *testing.T) {
 
 func TestWorklistPreservesTheDealRecommendationsScopedBasis(t *testing.T) {
 	at := time.Date(2026, 8, 24, 12, 0, 0, 0, time.UTC)
-	basis := &crmcontracts.WorkEvidenceBasis{
+	basis := &commonapi.WorkEvidenceBasis{
 		Kind: "request_review", Scope: "deal", SourceActivityId: openapi_types.UUID(ids.NewV7()),
-		SourceAt: at.AddDate(0, 0, -200), SourceVersion: new(crmcontracts.RowVersion(1)), EvaluatedAt: at,
-		SourcePrecision: crmcontracts.OccurredPrecisionOccurredPrecisionInstant, PolicyVersion: "fixture",
+		SourceAt: at.AddDate(0, 0, -200), SourceVersion: new(commonapi.RowVersion(1)), EvaluatedAt: at,
+		SourcePrecision: commonapi.OccurredPrecisionOccurredPrecisionInstant, PolicyVersion: "fixture",
 	}
-	move := worklistMoveOf(crmcontracts.DealStatusCardMove{Action: "create_task", Basis: basis})
+	move := worklistMoveOf(dealsapi.DealStatusCardMove{Action: "create_task", Basis: basis})
 	if !reflect.DeepEqual(move.Basis, basis) {
 		t.Fatalf("Worklist lost the deal basis: %+v", move.Basis)
 	}
@@ -379,15 +381,15 @@ func TestABlockedConversationLeavesTheDealTaskAvailable(t *testing.T) {
 	t.Parallel()
 	task := ids.NewV7()
 	card := cardMove("open_task", map[string]any{"activity_id": task.String()})
-	card.FollowUpMove = &crmcontracts.WorklistMove{
-		Action:  crmcontracts.WorklistMoveActionNone,
-		Basis:   &crmcontracts.WorkEvidenceBasis{},
+	card.FollowUpMove = &commonapi.WorklistMove{
+		Action:  commonapi.WorklistMoveActionNone,
+		Basis:   &commonapi.WorkEvidenceBasis{},
 		Blocker: new("ambiguous_recipient"),
 	}
-	for _, action := range []crmcontracts.WorklistMoveAction{crmcontracts.WorklistMoveActionNone, crmcontracts.WorklistMoveActionDraftReply} {
+	for _, action := range []commonapi.WorklistMoveAction{commonapi.WorklistMoveActionNone, commonapi.WorklistMoveActionDraftReply} {
 		card.FollowUpMove.Action = action
 		move := worklistMoveOf(card)
-		if move.Action != crmcontracts.WorklistMoveActionOpenTask || move.ActivityId == nil || ids.UUID(*move.ActivityId) != task {
+		if move.Action != commonapi.WorklistMoveActionOpenTask || move.ActivityId == nil || ids.UUID(*move.ActivityId) != task {
 			t.Fatalf("blocked conversation hid the task: %+v", move)
 		}
 	}

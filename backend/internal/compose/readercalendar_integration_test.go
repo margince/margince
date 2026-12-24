@@ -17,29 +17,30 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
 // listCalendarAtBothDoors reads one activity list as Rep1 through GET
 // /activities and through list_records, and returns each door's `calendar`.
-func listCalendarAtBothDoors(t *testing.T, e *integration.Env, kind crmcontracts.ListActivitiesParamsKind) (rest, tool *crmcontracts.ReaderCalendar) {
+func listCalendarAtBothDoors(t *testing.T, e *integration.Env, kind activitiesapi.ListActivitiesParamsKind) (rest, tool *commonapi.ReaderCalendar) {
 	t.Helper()
 	ctx := horizonReader(e)
 
 	req := httptest.NewRequest(http.MethodGet, "/v1/activities?kind="+string(kind), nil).WithContext(ctx)
 	rec := httptest.NewRecorder()
-	newActivitiesHandlers(e.Pool).ListActivities(rec, req, crmcontracts.ListActivitiesParams{Kind: &[]crmcontracts.ListActivitiesParamsKind{kind}})
+	newActivitiesHandlers(e.Pool).ListActivities(rec, req, activitiesapi.ListActivitiesParams{Kind: &[]activitiesapi.ListActivitiesParamsKind{kind}})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET /activities answered %d: %s", rec.Code, rec.Body.String())
 	}
-	var page crmcontracts.ActivityListResponse
+	var page commonapi.ActivityListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decoding the REST page: %v", err)
 	}
 
 	var listed struct {
-		Calendar *crmcontracts.ReaderCalendar `json:"calendar"`
+		Calendar *commonapi.ReaderCalendar `json:"calendar"`
 	}
 	invokeAnswer(ctx, t, composedRegistry(e), "list_records",
 		`{"record_type":"activity","filters":{"kind":"`+string(kind)+`"}}`, &listed)
@@ -52,11 +53,11 @@ func TestBothDoorsSayWhetherTheReadersCalendarFeedsAMeetingList(t *testing.T) {
 		name    string
 		connect bool
 		failing bool
-		want    crmcontracts.ReaderCalendar
+		want    commonapi.ReaderCalendar
 	}{
-		{"none", false, false, crmcontracts.ReaderCalendarNotConnected},
-		{"connected", true, false, crmcontracts.ReaderCalendarConnected},
-		{"sync failing", true, true, crmcontracts.ReaderCalendarUnreadable},
+		{"none", false, false, commonapi.ReaderCalendarNotConnected},
+		{"connected", true, false, commonapi.ReaderCalendarConnected},
+		{"sync failing", true, true, commonapi.ReaderCalendarUnreadable},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := integration.Setup(t)
@@ -64,7 +65,7 @@ func TestBothDoorsSayWhetherTheReadersCalendarFeedsAMeetingList(t *testing.T) {
 				seedCalendar(t, e, "gcal", "connected", tc.failing)
 			}
 
-			rest, tool := listCalendarAtBothDoors(t, e, crmcontracts.ListActivitiesParamsKindMeeting)
+			rest, tool := listCalendarAtBothDoors(t, e, activitiesapi.ListActivitiesParamsKindMeeting)
 
 			if rest == nil || *rest != tc.want {
 				t.Errorf("GET /activities calendar = %v, want %q", rest, tc.want)
@@ -81,7 +82,7 @@ func TestAnEmailListCarriesNoCalendarAnswer(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 
-	rest, tool := listCalendarAtBothDoors(t, e, crmcontracts.ListActivitiesParamsKindEmail)
+	rest, tool := listCalendarAtBothDoors(t, e, activitiesapi.ListActivitiesParamsKindEmail)
 
 	if rest != nil || tool != nil {
 		t.Errorf("an email list answered calendar %v (REST) and %v (tool), want neither", rest, tool)

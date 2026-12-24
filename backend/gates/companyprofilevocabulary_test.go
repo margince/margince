@@ -120,7 +120,7 @@ func TestTheCompanyProfileVocabularyIsSpelledOnceEverywhere(t *testing.T) {
 		want[value] = true
 	}
 
-	contractNames := constValuesIn(t, "internal/contracts/api_gen.go")
+	contractNames := constValuesIn(t, contractDir)
 	for _, mirror := range profileVocabularyMirrors {
 		// An identifier in a mirror resolves against that file's own consts
 		// first, and against the generated contract constants for the
@@ -214,10 +214,7 @@ func stringValuesOfDecl(t *testing.T, file, decl string, known map[string]string
 // identifier used in a mirror resolves to what it stands for.
 func constValuesIn(t *testing.T, file string) map[string]string {
 	t.Helper()
-	parsed, err := gatekit.ParseFile(filepath.Clean(file), 0)
-	if err != nil {
-		t.Fatalf("parse %s: %v", file, err)
-	}
+	parsed := parsedSource(t, file, 0)
 	values := map[string]string{}
 	for _, node := range parsed.Decls {
 		general, isGeneral := node.(*ast.GenDecl)
@@ -282,7 +279,7 @@ func TestEveryContractEnumCarriesTheWholeProfileVocabulary(t *testing.T) {
 		wholeVocabulary[value] = true
 	}
 
-	byType := profileFieldEnums(t, "internal/contracts/api_gen.go")
+	byType := profileFieldEnums(t, contractDir)
 	if len(byType) == 0 {
 		t.Fatal("no enum constants parsed out of the generated contract — this gate reads nothing")
 	}
@@ -380,10 +377,7 @@ var profileFieldEnumRoster = map[string]string{
 // failing it.
 func profileFieldEnums(t *testing.T, file string) map[string]map[string]bool {
 	t.Helper()
-	parsed, err := gatekit.ParseFile(filepath.Clean(file), 0)
-	if err != nil {
-		t.Fatalf("parse %s: %v", file, err)
-	}
+	parsed := parsedSource(t, file, 0)
 
 	byType := map[string]map[string]bool{}
 	for _, node := range parsed.Decls {

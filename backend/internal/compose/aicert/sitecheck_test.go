@@ -354,16 +354,17 @@ func (x *sourceIndex) digestOf(t *testing.T, pkg *sourcePackage, typeName string
 // dependency it took as declared.
 func (x *sourceIndex) hashWalk(t *testing.T, walk *checkWalk) string {
 	t.Helper()
+	spelling := contractSpellingOf(t)
 	var material []string
 	for node, id := range walk.seen {
 		var src bytes.Buffer
 		if err := format.Node(&src, x.fset, node); err != nil {
 			t.Fatalf("formatting %s: %v", id, err)
 		}
-		material = append(material, id+"\n"+src.String())
+		material = append(material, spelling.id(id)+"\n"+spelling.source(id, src.String()))
 	}
 	for key, digest := range walk.declaredHit {
-		material = append(material, "declared "+key+"\n"+digest)
+		material = append(material, "declared "+spelling.id(key)+"\n"+digest)
 	}
 	slices.Sort(material)
 	sum := sha256.Sum256([]byte(strings.Join(material, "\n")))

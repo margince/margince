@@ -7,7 +7,8 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -17,15 +18,15 @@ import (
 // publish. With no report id, it is a new report only its author sees. It has
 // no audience, so no call through it changes who sees a report.
 type ReportDraftRequest struct {
-	ReportID    *ids.UUID                       `json:"report_id,omitempty"`
-	Name        string                          `json:"name,omitempty"`
-	Description *string                         `json:"description,omitempty"`
-	Selection   crmcontracts.ReportingSelection `json:"selection"`
+	ReportID    *ids.UUID                    `json:"report_id,omitempty"`
+	Name        string                       `json:"name,omitempty"`
+	Description *string                      `json:"description,omitempty"`
+	Selection   commonapi.ReportingSelection `json:"selection"`
 }
 
 // ReportDrafter saves the draft through the reporting service the Analytics
 // screen uses, so the tool and the screen accept the same selections.
-type ReportDrafter func(context.Context, ReportDraftRequest) (crmcontracts.ReportingReport, error)
+type ReportDrafter func(context.Context, ReportDraftRequest) (reportsapi.ReportingReport, error)
 
 // RegisterReportDraftTool adds draft_report and change_reports, the router
 // that fronts it.
@@ -48,7 +49,7 @@ func (t draftReport) Spec() mcp.ToolSpec {
 		Unlisted:     true,
 		OpenAPIOp:    "saveReportingReportDraft",
 		InputSchema:  reportDraftInput,
-		OutputSchema: schemaFor[crmcontracts.ReportingReport](),
+		OutputSchema: schemaFor[reportsapi.ReportingReport](),
 	}
 }
 

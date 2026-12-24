@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -43,14 +43,14 @@ func TestTheWireCarriesEveryInputThePreviewAsksWith(t *testing.T) {
 
 	out := ScheduledSendResponse(row)
 
-	wantLinks := []crmcontracts.ActivityLinkInput{{
-		EntityType: crmcontracts.ActivityLinkInputEntityType("company"),
+	wantLinks := []commonapi.ActivityLinkInput{{
+		EntityType: commonapi.ActivityLinkInputEntityType("company"),
 		EntityId:   openapi_types.UUID(company),
 	}}
 	if out.Links == nil || !reflect.DeepEqual(*out.Links, wantLinks) {
 		t.Errorf("links on the wire = %v, want %v", out.Links, wantLinks)
 	}
-	if out.CommunicationContext == nil || *out.CommunicationContext != crmcontracts.CommunicationContext("marketing") {
+	if out.CommunicationContext == nil || *out.CommunicationContext != commonapi.CommunicationContext("marketing") {
 		t.Errorf("claim on the wire = %v, want marketing", out.CommunicationContext)
 	}
 	if out.MarketingPurpose == nil || *out.MarketingPurpose != "newsletter" {
@@ -98,7 +98,7 @@ func TestTheWireCarriesWhatAnEditRebuildsTheMessageFrom(t *testing.T) {
 	if out.OperatorReason == nil || *out.OperatorReason != "they asked at the fair" {
 		t.Errorf("operator reason on the wire = %v, want the frozen reason", out.OperatorReason)
 	}
-	wantFiles := []crmcontracts.ApprovalPreviewFile{{
+	wantFiles := []commonapi.ApprovalPreviewFile{{
 		Id: openapi_types.UUID(file.AttachmentID), Filename: "quote.pdf", ContentType: "application/pdf", ByteSize: 2048,
 	}}
 	if out.Attachments == nil || !reflect.DeepEqual(*out.Attachments, wantFiles) {

@@ -9,6 +9,7 @@ import {
   modelCallsInFlight,
 } from "../api/model-inflight";
 import type { components } from "../api/schema";
+import { homeDealsKeyFor } from "../lib/homedeals";
 import { useAiActivity, watchStartedAiRun } from "./ai-activity";
 import { displayedKinds, speak } from "./ai-activity-speak";
 
@@ -133,6 +134,21 @@ afterEach(() => {
   // outlive its test.
   vi.restoreAllMocks();
   Reflect.deleteProperty(document, "hidden");
+});
+
+it("refreshes Home once when the feed first reports a completed review", async () => {
+  const key = homeDealsKeyFor("seller");
+  client.setQueryData(key, {});
+  const feed = activity([]);
+  mount(() => jsonResponse(feed));
+  await advance(10);
+  expect(client.getQueryState(key)?.isInvalidated).toBe(false);
+  feed.recent = [{ ...A_RUN, kind: "home_review", state: "done" }];
+  await advance(STALE_TIME_MS);
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  client.setQueryData(key, {});
+  await advance(STALE_TIME_MS);
+  expect(client.getQueryState(key)?.isInvalidated).toBe(false);
 });
 
 describe("the cadence", () => {

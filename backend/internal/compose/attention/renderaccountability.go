@@ -12,7 +12,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,21 +22,21 @@ import (
 // the reader when the failure was recorded. `open` is offered only when the
 // decision named a record the client can route to. `acknowledge` is always
 // offered; `retry` only where approving again would run the work.
-func failedItem(failed FailedEffect) crmcontracts.AttentionItem {
+func failedItem(failed FailedEffect) briefapi.AttentionItem {
 	kind := failed.Kind
 	sentence := failed.Sentence
 	occurred := failed.FailedAt
 	subject := subjectOf(failed.TargetType, failed.TargetID)
-	actions := []crmcontracts.AttentionItemActions{crmcontracts.AttentionItemActionsAcknowledge}
+	actions := []briefapi.AttentionItemActions{briefapi.AttentionItemActionsAcknowledge}
 	if failed.Retryable {
-		actions = append(actions, crmcontracts.AttentionItemActionsRetry)
+		actions = append(actions, briefapi.AttentionItemActionsRetry)
 	}
 	if openableSubject(subject) {
 		actions = append(actions, actionOpen)
 	}
-	return crmcontracts.AttentionItem{
+	return briefapi.AttentionItem{
 		Id:                failed.ID.String(),
-		Source:            crmcontracts.AttentionItemSource("failed_approval"),
+		Source:            briefapi.AttentionItemSource("failed_approval"),
 		Kind:              &kind,
 		Title:             failed.Summary,
 		Detail:            &sentence,
@@ -60,20 +60,20 @@ func failedItem(failed FailedEffect) crmcontracts.AttentionItem {
 // subject does not know we hold their data at all.
 func legalDeadlineItem(
 	id ids.UUID, kind string, due time.Time, source string, asOf time.Time,
-) crmcontracts.AttentionItem {
+) briefapi.AttentionItem {
 	past := deadline.Passed(&due, asOf)
-	return crmcontracts.AttentionItem{
+	return briefapi.AttentionItem{
 		Id:      id.String(),
-		Source:  crmcontracts.AttentionItemSource(source),
+		Source:  briefapi.AttentionItemSource(source),
 		Kind:    &kind,
 		DueAt:   &due,
 		Overdue: &past,
-		Actions: []crmcontracts.AttentionItemActions{},
+		Actions: []briefapi.AttentionItemActions{},
 	}
 }
 
 // dsrItem is one data-subject request whose clock is running.
-func dsrItem(request DSRCase, asOf time.Time) crmcontracts.AttentionItem {
+func dsrItem(request DSRCase, asOf time.Time) briefapi.AttentionItem {
 	return legalDeadlineItem(request.ID, request.Kind, request.DueAt, "dsr", asOf)
 }
 
@@ -89,7 +89,7 @@ func dsrItem(request DSRCase, asOf time.Time) crmcontracts.AttentionItem {
 // A BLOCKED case draws exactly like any other. A duty nobody can discharge is
 // the one most worth a reader's attention, and drawing it differently would
 // invite a client to filter it out; the obstacle is read on the contact's page.
-func noticeCaseItem(owed NoticeCase, asOf time.Time) crmcontracts.AttentionItem {
+func noticeCaseItem(owed NoticeCase, asOf time.Time) briefapi.AttentionItem {
 	item := legalDeadlineItem(owed.ID, owed.Rule, owed.DueAt, sourceNoticeCase, asOf)
 	if !owed.OpenedAt.IsZero() {
 		opened := owed.OpenedAt
@@ -102,7 +102,7 @@ func noticeCaseItem(owed NoticeCase, asOf time.Time) crmcontracts.AttentionItem 
 		item.AssigneeId = &owner
 	}
 	if openableSubject(item.Subject) {
-		item.Actions = []crmcontracts.AttentionItemActions{actionOpen}
+		item.Actions = []briefapi.AttentionItemActions{actionOpen}
 	}
 	return item
 }

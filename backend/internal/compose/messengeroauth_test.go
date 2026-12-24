@@ -14,7 +14,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
@@ -45,7 +46,7 @@ func TestMessengerCallbackRejectsForeignBrowserAndCrossProviderStateBeforeExchan
 				request.AddCookie(&http.Cookie{Name: "messenger_csrf_" + tc.provider, Value: tc.nonce})
 			}
 			reply := httptest.NewRecorder()
-			server.MessengerOAuthCallback(reply, request, crmcontracts.MessengerProvider(tc.provider), crmcontracts.MessengerOAuthCallbackParams{State: token})
+			server.MessengerOAuthCallback(reply, request, commonapi.MessengerProvider(tc.provider), connectorsapi.MessengerOAuthCallbackParams{State: token})
 			if reply.Code != http.StatusBadRequest {
 				t.Fatalf("untrusted callback status %d", reply.Code)
 			}
@@ -64,7 +65,7 @@ func TestMessengerConsentDenialReturnsToSettingsWithoutOpeningCredentials(t *tes
 	request.AddCookie(&http.Cookie{Name: "messenger_csrf_slack", Value: state.Nonce})
 	denied := "access_denied"
 	reply := httptest.NewRecorder()
-	server.MessengerOAuthCallback(reply, request, "slack", crmcontracts.MessengerOAuthCallbackParams{State: token, Error: &denied})
+	server.MessengerOAuthCallback(reply, request, "slack", connectorsapi.MessengerOAuthCallbackParams{State: token, Error: &denied})
 	if landing := reply.Header().Get("Location"); reply.Code != http.StatusFound || !strings.Contains(landing, "messenger=denied") || !strings.Contains(landing, messengerSignInPath+"?") {
 		t.Fatalf("denied callback: %d %s", reply.Code, reply.Header().Get("Location"))
 	}
@@ -160,7 +161,7 @@ func TestMessengerConsentPinsSlackWorkspaceAndReturnsToTheRecord(t *testing.T) {
 	request.AddCookie(&http.Cookie{Name: "messenger_csrf_slack", Value: st.Nonce})
 	denied := "access_denied"
 	result := httptest.NewRecorder()
-	server.MessengerOAuthCallback(result, request, "slack", crmcontracts.MessengerOAuthCallbackParams{State: target.Query().Get("state"), Error: &denied})
+	server.MessengerOAuthCallback(result, request, "slack", connectorsapi.MessengerOAuthCallbackParams{State: target.Query().Get("state"), Error: &denied})
 	landing := result.Header().Get("Location")
 	if result.Code != http.StatusFound || !strings.Contains(landing, "/#/deals/"+record.String()+"?messenger=denied") {
 		t.Fatalf("lost record return: %d %s", result.Code, landing)
@@ -189,7 +190,7 @@ func TestMessengerCallbackRefusesAnotherOrReplacedSlackWorkspaceBeforeSaving(t *
 			request.AddCookie(&http.Cookie{Name: "messenger_csrf_slack", Value: state.Nonce})
 			code := "synthetic-code"
 			reply := httptest.NewRecorder()
-			server.MessengerOAuthCallback(reply, request, "slack", crmcontracts.MessengerOAuthCallbackParams{State: token, Code: &code})
+			server.MessengerOAuthCallback(reply, request, "slack", connectorsapi.MessengerOAuthCallbackParams{State: token, Code: &code})
 			if !exchanged || reply.Code != http.StatusFound || !strings.Contains(reply.Header().Get("Location"), "messenger=failed") {
 				t.Fatalf("wrong workspace not refused before nil store: %d %s exchanged=%v", reply.Code, reply.Header().Get("Location"), exchanged)
 			}
@@ -215,7 +216,7 @@ func TestSlackInstallationHistoryProfileSurvivesTheSignedConsentRoundTrip(t *tes
 
 func TestEveryRequiredMessengerConnectBodyIDIsNamedWhenAbsent(t *testing.T) {
 	t.Parallel()
-	_, err := messengerReturnOf(crmcontracts.MessengerConnectRequest{RecordType: "deal"})
+	_, err := messengerReturnOf(connectorsapi.MessengerConnectRequest{RecordType: "deal"})
 	if err == nil || !strings.Contains(err.Error(), "record_id") {
 		t.Fatalf("missing record_id must be named before reading a record: %v", err)
 	}

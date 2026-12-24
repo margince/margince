@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -74,16 +75,16 @@ type CreateProjectInput struct {
 
 // CreateProject opens a project on a company, with its birth phase-history
 // row written in the same transaction.
-func (s *Store) CreateProject(ctx context.Context, in CreateProjectInput) (crmcontracts.Project, error) {
+func (s *Store) CreateProject(ctx context.Context, in CreateProjectInput) (projectsapi.Project, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionCreate); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 
-	var out crmcontracts.Project
+	var out projectsapi.Project
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -100,20 +101,20 @@ func (s *Store) CreateProject(ctx context.Context, in CreateProjectInput) (crmco
 func createProjectTx(
 	ctx context.Context, tx pgx.Tx, in CreateProjectInput, by string,
 	active []fieldcatalog.Column, seams createSeams,
-) (crmcontracts.Project, error) {
+) (projectsapi.Project, error) {
 	if err := refuseTargetEndBeforeStart(in.StartedAt, in.TargetEndDate, targetEndDateColumn); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	var err error
 	in, err = admitProjectCreation(ctx, tx, in, storekit.OwnerOrActor(ctx))
 	if err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 
 	id := ids.New[ids.ProjectKind]()
 	key, err := insertProjectRow(ctx, tx, id, in, by, active)
 	if err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	in.Key = &key
 
@@ -121,12 +122,12 @@ func createProjectTx(
 	// company edge failed to land cannot commit alone — a project no company
 	// page shows is a project a reader cannot find.
 	if err := seams.attachCompany(ctx, tx, id, in.CompanyID, CompanyRoleCustomer, by); err != nil {
-		return crmcontracts.Project{}, fmt.Errorf("put the project's company on it: %w", err)
+		return projectsapi.Project{}, fmt.Errorf("put the project's company on it: %w", err)
 	}
 
 	auditID, err := storekit.Audit(ctx, tx, "create", projectObject, id.UUID, nil, map[string]any{projectNameField: in.Name})
 	if err != nil {
-		return crmcontracts.Project{}, fmt.Errorf("audit project create: %w", err)
+		return projectsapi.Project{}, fmt.Errorf("audit project create: %w", err)
 	}
 	// The birth row has from_phase NULL, as deal_stage_history records a deal's
 	// first placement. A project's history is complete from row one. The row
@@ -136,9 +137,9 @@ func createProjectTx(
 		`INSERT INTO project_phase_history (project_id, from_phase, to_phase, audit_log_id)
 		 VALUES ($1, NULL, $2, $3)`,
 		id, in.StartPhase(), auditID); err != nil {
-		return crmcontracts.Project{}, fmt.Errorf("record project phase history: %w", err)
+		return projectsapi.Project{}, fmt.Errorf("record project phase history: %w", err)
 	}
-	created := crmcontracts.PublicEventProjectCreated{
+	created := eventsapi.PublicEventProjectCreated{
 		Name:      in.Name,
 		CompanyId: openapi_types.UUID(in.CompanyID.UUID),
 		Phase:     in.StartPhase(),
@@ -151,25 +152,25 @@ func createProjectTx(
 		created.OwnerId = &owner
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, created); err != nil {
-		return crmcontracts.Project{}, fmt.Errorf("emit project.created: %w", err)
+		return projectsapi.Project{}, fmt.Errorf("emit project.created: %w", err)
 	}
 	// After the project's own write shape, so the deal's update audit row
 	// names a project that already exists in this transaction.
 	if in.DealID != nil {
 		if err := seams.attachDeal(ctx, tx, *in.DealID, id, in.CompanyID, in.DealStatuses); err != nil {
-			return crmcontracts.Project{}, err
+			return projectsapi.Project{}, err
 		}
 	}
 	out, err := readProject(ctx, tx, id, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Project{}, fmt.Errorf("read created project: %w", err)
+		return projectsapi.Project{}, fmt.Errorf("read created project: %w", err)
 	}
 	// The created project answers with its companies like every other single
 	// read. The store-bound spelling is unavailable here because this runs
 	// inside a caller-opened transaction, so the seam is threaded in.
-	one := []crmcontracts.Project{out}
+	one := []projectsapi.Project{out}
 	if err := maskProjects(ctx, tx, one, seams.projectCustomers); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	return fillCompanies(ctx, tx, one[0], seams.projectCompanies)
 }
@@ -194,11 +195,11 @@ func (s *Store) RefuseArchiveProject(ctx context.Context, id ids.ProjectID) erro
 //
 // ifVersion pins the row where the caller's authority named a version. A guard
 // refuses the archive of a project a colleague worked on since the import.
-func (s *Store) ArchiveProject(ctx context.Context, id ids.ProjectID, ifVersion *int64, guards ...storekit.ArchiveGuard) (crmcontracts.Project, error) {
+func (s *Store) ArchiveProject(ctx context.Context, id ids.ProjectID, ifVersion *int64, guards ...storekit.ArchiveGuard) (projectsapi.Project, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionDelete); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
-	var out crmcontracts.Project
+	var out projectsapi.Project
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -264,7 +265,7 @@ func (s *Store) ArchiveProject(ctx context.Context, id ids.ProjectID, ifVersion 
 		if err != nil {
 			return fmt.Errorf("audit project archive: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventProjectArchived{}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventProjectArchived{}); err != nil {
 			return fmt.Errorf("emit project.archived: %w", err)
 		}
 		return s.readArchivedProject(ctx, tx, id, active, &out)
@@ -274,7 +275,7 @@ func (s *Store) ArchiveProject(ctx context.Context, id ids.ProjectID, ifVersion 
 
 // readArchivedProject reads the archived project back as the caller may see it.
 func (s *Store) readArchivedProject(
-	ctx context.Context, tx pgx.Tx, id ids.ProjectID, active []fieldcatalog.Column, out *crmcontracts.Project,
+	ctx context.Context, tx pgx.Tx, id ids.ProjectID, active []fieldcatalog.Column, out *projectsapi.Project,
 ) error {
 	archivedRow, err := readProject(ctx, tx, id, storekit.IncludeArchived, active)
 	if err != nil {

@@ -12,18 +12,18 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
-func lead(over func(*crmcontracts.Lead)) crmcontracts.Lead {
+func lead(over func(*commonapi.Lead)) commonapi.Lead {
 	name := "Dung Ly Nguyen"
 	company := "Newsky VN"
 	email := openapi_types.Email("dung.ly@newsky.example")
-	out := crmcontracts.Lead{
+	out := commonapi.Lead{
 		Id:          openapi_types.UUID(ids.MustParse("019fe7ae-0000-7000-8000-000000000001")),
 		FullName:    &name,
 		CompanyName: &company,
@@ -35,10 +35,10 @@ func lead(over func(*crmcontracts.Lead)) crmcontracts.Lead {
 	return out
 }
 
-func act(id string, at time.Time, direction crmcontracts.ActivityDirection, subject, body string) crmcontracts.Activity {
-	return crmcontracts.Activity{
+func act(id string, at time.Time, direction commonapi.ActivityDirection, subject, body string) commonapi.Activity {
+	return commonapi.Activity{
 		Id:         openapi_types.UUID(ids.MustParse(id)),
-		Kind:       crmcontracts.ActivityKindEmail,
+		Kind:       commonapi.ActivityKindEmail,
 		OccurredAt: at,
 		Direction:  &direction,
 		Subject:    &subject,
@@ -75,7 +75,7 @@ func TestTheLeadIsTheRecipient(t *testing.T) {
 // a formal opening addressed to half of one.
 func TestAOneWordNameGreetsAndHasNoSurname(t *testing.T) {
 	t.Parallel()
-	in := leaddraft.FromLead(lead(func(l *crmcontracts.Lead) {
+	in := leaddraft.FromLead(lead(func(l *commonapi.Lead) {
 		only := "Dung"
 		l.FullName = &only
 	}), nil, leaddraft.Request{}, draftfloor.Envelope{})
@@ -97,9 +97,9 @@ func TestAOneWordNameGreetsAndHasNoSurname(t *testing.T) {
 func TestALeadGroundsNoDealProjectOrClaim(t *testing.T) {
 	t.Parallel()
 	in := leaddraft.FromLead(lead(nil),
-		[]crmcontracts.Activity{
+		[]commonapi.Activity{
 			act("019fe7ae-0000-7000-8000-00000000000a", when.Add(-2*time.Hour),
-				crmcontracts.ActivityDirectionInbound, "Pricing?", "What would this cost for 40 seats?"),
+				commonapi.ActivityDirectionInbound, "Pricing?", "What would this cost for 40 seats?"),
 		}, leaddraft.Request{}, draftfloor.Envelope{})
 
 	if in.Deal != nil {
@@ -121,11 +121,11 @@ func TestALeadGroundsNoDealProjectOrClaim(t *testing.T) {
 func TestTheConversationReachesTheDraft(t *testing.T) {
 	t.Parallel()
 	in := leaddraft.FromLead(lead(nil),
-		[]crmcontracts.Activity{
+		[]commonapi.Activity{
 			act("019fe7ae-0000-7000-8000-00000000000a", when.Add(-2*time.Hour),
-				crmcontracts.ActivityDirectionInbound, "Pricing?", "What would this cost for 40 seats?"),
+				commonapi.ActivityDirectionInbound, "Pricing?", "What would this cost for 40 seats?"),
 			act("019fe7ae-0000-7000-8000-00000000000b", when.Add(-48*time.Hour),
-				crmcontracts.ActivityDirectionOutbound, "Intro", "Good to meet you at the fair."),
+				commonapi.ActivityDirectionOutbound, "Intro", "Good to meet you at the fair."),
 		}, leaddraft.Request{}, draftfloor.Envelope{})
 
 	if len(in.Recent) != 2 {
@@ -150,11 +150,11 @@ func TestTheConversationReachesTheDraft(t *testing.T) {
 func TestEachSidesLastMessageIsDerived(t *testing.T) {
 	t.Parallel()
 	in := leaddraft.FromLead(lead(nil),
-		[]crmcontracts.Activity{
+		[]commonapi.Activity{
 			act("019fe7ae-0000-7000-8000-00000000000a", when.Add(-2*time.Hour),
-				crmcontracts.ActivityDirectionInbound, "Pricing?", "What would this cost?"),
+				commonapi.ActivityDirectionInbound, "Pricing?", "What would this cost?"),
 			act("019fe7ae-0000-7000-8000-00000000000b", when.Add(-48*time.Hour),
-				crmcontracts.ActivityDirectionOutbound, "Intro", "Good to meet you."),
+				commonapi.ActivityDirectionOutbound, "Intro", "Good to meet you."),
 		}, leaddraft.Request{}, draftfloor.Envelope{})
 
 	wantIn := when.Add(-2 * time.Hour).Format(time.RFC3339)
@@ -172,9 +172,9 @@ func TestEachSidesLastMessageIsDerived(t *testing.T) {
 func TestADirectionThatNeverHappenedIsEmpty(t *testing.T) {
 	t.Parallel()
 	in := leaddraft.FromLead(lead(nil),
-		[]crmcontracts.Activity{
+		[]commonapi.Activity{
 			act("019fe7ae-0000-7000-8000-00000000000a", when.Add(-2*time.Hour),
-				crmcontracts.ActivityDirectionInbound, "Pricing?", "What would this cost?"),
+				commonapi.ActivityDirectionInbound, "Pricing?", "What would this cost?"),
 		}, leaddraft.Request{}, draftfloor.Envelope{})
 
 	if in.Recipient.LastOutbound != "" {
@@ -191,9 +191,9 @@ func TestADirectionThatNeverHappenedIsEmpty(t *testing.T) {
 // than against a state written down here.
 func TestTheConversationStateReadsTheSameTwoInstants(t *testing.T) {
 	t.Parallel()
-	activities := []crmcontracts.Activity{
+	activities := []commonapi.Activity{
 		act("019fe7ae-0000-7000-8000-00000000000a", when.Add(-2*time.Hour),
-			crmcontracts.ActivityDirectionInbound, "Pricing?", "What would this cost?"),
+			commonapi.ActivityDirectionInbound, "Pricing?", "What would this cost?"),
 	}
 	got := leaddraft.ConversationState(activities, when, time.UTC)
 	want := convstate.Classify(when, occurredday.Moment{At: when.Add(-2 * time.Hour)}, occurredday.Moment{}, time.UTC)
@@ -213,7 +213,7 @@ func TestALeadNobodyHasWrittenToIsAFirstTouch(t *testing.T) {
 // Two words keep the documented positional split.
 func TestATwoWordNameSplitsByPosition(t *testing.T) {
 	t.Parallel()
-	in := leaddraft.FromLead(lead(func(l *crmcontracts.Lead) {
+	in := leaddraft.FromLead(lead(func(l *commonapi.Lead) {
 		name := "Dung Nguyen"
 		l.FullName = &name
 	}), nil, leaddraft.Request{}, draftfloor.Envelope{})
@@ -238,14 +238,14 @@ func TestALeadRewriteCarriesTheDraftOnScreen(t *testing.T) {
 func TestAColleaguesInboundMailIsOurSideSpeaking(t *testing.T) {
 	t.Parallel()
 	ours := act("019fe7ae-0000-7000-8000-00000000000c", when.Add(-1*time.Hour),
-		crmcontracts.ActivityDirectionInbound, "Re: Pricing", "Sending this on.")
-	ours.Voice = &crmcontracts.ActivityVoice{
-		Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague},
+		commonapi.ActivityDirectionInbound, "Re: Pricing", "Sending this on.")
+	ours.Voice = &commonapi.ActivityVoice{
+		Author: &commonapi.ActivityAuthor{Kind: commonapi.ActivityAuthorKindColleague},
 	}
-	in := leaddraft.FromLead(lead(nil), []crmcontracts.Activity{
+	in := leaddraft.FromLead(lead(nil), []commonapi.Activity{
 		ours,
 		act("019fe7ae-0000-7000-8000-00000000000d", when.Add(-5*time.Hour),
-			crmcontracts.ActivityDirectionInbound, "Pricing?", "What would this cost?"),
+			commonapi.ActivityDirectionInbound, "Pricing?", "What would this cost?"),
 	}, leaddraft.Request{}, draftfloor.Envelope{})
 
 	wantIn := when.Add(-5 * time.Hour).Format(time.RFC3339)
@@ -263,40 +263,40 @@ func TestAColleaguesInboundMailIsOurSideSpeaking(t *testing.T) {
 func TestWhichSideAStampLandsOnFollowsTheVoiceThenTheTransport(t *testing.T) {
 	t.Parallel()
 	at := when.Add(-1 * time.Hour)
-	voiced := func(kind crmcontracts.ActivityAuthorKind, dir crmcontracts.ActivityDirection) crmcontracts.Activity {
+	voiced := func(kind commonapi.ActivityAuthorKind, dir commonapi.ActivityDirection) commonapi.Activity {
 		row := act("019fe7ae-0000-7000-8000-00000000000e", at, dir, "Re: Pricing", "A line.")
-		row.Voice = &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: kind}}
+		row.Voice = &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{Kind: kind}}
 		return row
 	}
-	noDirection := func() crmcontracts.Activity {
-		row := voiced(crmcontracts.ActivityAuthorKindColleague, crmcontracts.ActivityDirectionOutbound)
+	noDirection := func() commonapi.Activity {
+		row := voiced(commonapi.ActivityAuthorKindColleague, commonapi.ActivityDirectionOutbound)
 		row.Direction = nil
 		return row
 	}
 	stamp := at.Format(time.RFC3339)
 	for _, c := range []struct {
 		name            string
-		row             crmcontracts.Activity
+		row             commonapi.Activity
 		inbound, outbnd string
 	}{
 		{
 			"their word though it left here",
-			voiced(crmcontracts.ActivityAuthorKindContactRecord, crmcontracts.ActivityDirectionOutbound),
+			voiced(commonapi.ActivityAuthorKindContactRecord, commonapi.ActivityDirectionOutbound),
 			stamp, "",
 		},
 		{
 			"our word though it arrived",
-			voiced(crmcontracts.ActivityAuthorKindColleague, crmcontracts.ActivityDirectionInbound),
+			voiced(commonapi.ActivityAuthorKindColleague, commonapi.ActivityDirectionInbound),
 			"", stamp,
 		},
 		{
 			"a machine names no side, so the transport answers",
-			voiced(crmcontracts.ActivityAuthorKindMachine, crmcontracts.ActivityDirectionInbound),
+			voiced(commonapi.ActivityAuthorKindMachine, commonapi.ActivityDirectionInbound),
 			stamp, "",
 		},
 		{"a logged row is not a side speaking", noDirection(), "", ""},
 	} {
-		in := leaddraft.FromLead(lead(nil), []crmcontracts.Activity{c.row},
+		in := leaddraft.FromLead(lead(nil), []commonapi.Activity{c.row},
 			leaddraft.Request{}, draftfloor.Envelope{})
 		if in.Recipient.LastInbound != c.inbound || in.Recipient.LastOutbound != c.outbnd {
 			t.Errorf("%s: inbound %q outbound %q, want %q and %q", c.name,

@@ -8,7 +8,8 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -32,7 +33,7 @@ type CreateRoomInput struct {
 
 // createInput maps the create request onto the store's input, refusing what the
 // store should never have to re-check. cleared names the fields sent as null.
-func createInput(req crmcontracts.CreateDealRoomRequest, cleared []string) (CreateRoomInput, error) {
+func createInput(req dealsapi.CreateDealRoomRequest, cleared []string) (CreateRoomInput, error) {
 	if err := httperr.RequireBodyID("deal_id", ids.UUID(req.DealId)); err != nil {
 		return CreateRoomInput{}, err
 	}
@@ -87,7 +88,7 @@ func createInput(req crmcontracts.CreateDealRoomRequest, cleared []string) (Crea
 //
 // Only the mapping was missing the null case, so a cleared field arrived as a
 // nil request pointer and read as "leave it alone".
-func updateInput(req crmcontracts.UpdateDealRoomRequest, cleared []string, ifVersion *int64) (UpdateRoomInput, error) {
+func updateInput(req dealsapi.UpdateDealRoomRequest, cleared []string, ifVersion *int64) (UpdateRoomInput, error) {
 	if req.Title != nil {
 		if err := httperr.RequireWithin(columnTitle, *req.Title, values.TextLabelCharacters); err != nil {
 			return UpdateRoomInput{}, err
@@ -115,7 +116,7 @@ func updateInput(req crmcontracts.UpdateDealRoomRequest, cleared []string, ifVer
 
 // inviteInput maps the invite request, defaulting the capability to the least
 // that lets somebody read the room.
-func inviteInput(req crmcontracts.InviteDealRoomParticipantRequest) (InviteInput, error) {
+func inviteInput(req dealsapi.InviteDealRoomParticipantRequest) (InviteInput, error) {
 	source, err := httperr.RequireNonBlank("source", req.Source)
 	if err != nil {
 		return InviteInput{}, err
@@ -155,7 +156,7 @@ func inviteInput(req crmcontracts.InviteDealRoomParticipantRequest) (InviteInput
 // participantUpdateInput maps the correction request. Validation of the
 // capability happens in the store rather than here, because an omitted field and
 // an invalid one are different answers and only the store sees which arrived.
-func participantUpdateInput(req crmcontracts.UpdateDealRoomParticipantRequest) (UpdateParticipantInput, error) {
+func participantUpdateInput(req dealsapi.UpdateDealRoomParticipantRequest) (UpdateParticipantInput, error) {
 	in := UpdateParticipantInput{
 		FullName:   req.FullName,
 		Capability: req.Capability,
@@ -222,7 +223,7 @@ func refuseUnknownCapability(capability string) error {
 }
 
 // listInput maps the list query parameters.
-func listInput(params crmcontracts.ListDealRoomsParams) ListRoomsInput {
+func listInput(params dealsapi.ListDealRoomsParams) ListRoomsInput {
 	in := ListRoomsInput{
 		Limit:  limitArg(params.Limit),
 		Cursor: cursorArg(params.Cursor),
@@ -246,7 +247,7 @@ func listInput(params crmcontracts.ListDealRoomsParams) ListRoomsInput {
 	return in
 }
 
-func limitArg(l *crmcontracts.Limit) *int {
+func limitArg(l *commonapi.Limit) *int {
 	if l == nil {
 		return nil
 	}
@@ -254,7 +255,7 @@ func limitArg(l *crmcontracts.Limit) *int {
 	return &v
 }
 
-func cursorArg(c *crmcontracts.Cursor) *string {
+func cursorArg(c *commonapi.Cursor) *string {
 	if c == nil {
 		return nil
 	}
@@ -262,8 +263,8 @@ func cursorArg(c *crmcontracts.Cursor) *string {
 	return &v
 }
 
-func pageInfo(p storekit.Page) crmcontracts.PageInfo {
-	out := crmcontracts.PageInfo{HasMore: p.HasMore}
+func pageInfo(p storekit.Page) commonapi.PageInfo {
+	out := commonapi.PageInfo{HasMore: p.HasMore}
 	if p.NextCursor != "" {
 		out.NextCursor = &p.NextCursor
 	}

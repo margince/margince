@@ -9,7 +9,8 @@ import (
 	"log/slog"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -27,7 +28,7 @@ const (
 
 // WebsiteLeads reads the same scoped queue and personal review as Leads.
 type WebsiteLeads interface {
-	ListLeads(context.Context, contacts.ListLeadsInput) ([]crmcontracts.Lead, storekit.Page, error)
+	ListLeads(context.Context, contacts.ListLeadsInput) ([]commonapi.Lead, storekit.Page, error)
 }
 
 // WithWebsiteLeads supplies form submissions that have no handling task.
@@ -38,12 +39,12 @@ func (s *Service) WithWebsiteLeads(store WebsiteLeads) *Service {
 
 // Mail already has a waiting row. A form post is a note, and without a
 // handling plan there is no task to put in the queue. Home reads its own leads.
-func (s *Service) websiteReplies(ctx context.Context, at time.Time) ([]ranked, bool, *crmcontracts.WorklistSourceUnavailable) {
+func (s *Service) websiteReplies(ctx context.Context, at time.Time) ([]ranked, bool, *briefapi.WorklistSourceUnavailable) {
 	if s.websiteLeads == nil || s.homeAllRows || !auth.ReadGranted(ctx, "lead") {
 		return nil, false, nil
 	}
 	if !auth.ReadGranted(ctx, "activity") {
-		return nil, false, &crmcontracts.WorklistSourceUnavailable{Source: sourceLeadResponse, Reason: crmcontracts.WorklistSourceUnavailableReasonWithheld}
+		return nil, false, &briefapi.WorklistSourceUnavailable{Source: sourceLeadResponse, Reason: briefapi.WorklistSourceUnavailableReasonWithheld}
 	}
 	in := contacts.ListLeadsInput{UnplannedWebsiteReply: true, Limit: new(worklistMaxPage)}
 	switch s.taskScope {
@@ -76,38 +77,38 @@ func (s *Service) websiteReplies(ctx context.Context, at time.Time) ([]ranked, b
 		return nil
 	})
 	if err != nil {
-		why := crmcontracts.WorklistSourceUnavailableReasonFailed
+		why := briefapi.WorklistSourceUnavailableReasonFailed
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			why = crmcontracts.WorklistSourceUnavailableReasonWithheld
+			why = briefapi.WorklistSourceUnavailableReasonWithheld
 		} else {
 			slog.Log(ctx, laneFailureLevel(ctx), "website inquiries could not be checked", "error", err)
 		}
-		return nil, false, &crmcontracts.WorklistSourceUnavailable{Source: sourceLeadResponse, Reason: why}
+		return nil, false, &briefapi.WorklistSourceUnavailable{Source: sourceLeadResponse, Reason: why}
 	}
 	return rows, more, nil
 }
 
-func websiteReply(lead crmcontracts.Lead, at time.Time) ranked {
+func websiteReply(lead commonapi.Lead, at time.Time) ranked {
 	title := lead.FullName
 	if title == nil || *title == "" {
 		title = lead.CompanyName
 	}
-	item := crmcontracts.WorklistItem{
+	item := briefapi.WorklistItem{
 		Id: lead.Id.String(), Source: sourceLeadResponse, Category: categoryLeads,
-		Level: levelWaiting, Consequence: crmcontracts.WorklistItemConsequenceBuyerWaits, Title: title, DueAt: lead.SlaDeadlineAt, Detail: lead.AssessmentReason,
+		Level: levelWaiting, Consequence: briefapi.WorklistItemConsequenceBuyerWaits, Title: title, DueAt: lead.SlaDeadlineAt, Detail: lead.AssessmentReason,
 		Subject: subjectOf(string(subjectLead), ids.UUID(lead.Id)),
-		Because: []crmcontracts.WorklistReason{}, Actions: []crmcontracts.WorklistItemActions{crmcontracts.WorklistItemActions(actionOpen)},
+		Because: []briefapi.WorklistReason{}, Actions: []briefapi.WorklistItemActions{briefapi.WorklistItemActions(actionOpen)},
 	}
 	stampDeadline(&item, item.DueAt, at)
 	return ranked{item: item, ownerRef: ownerFromAssignee(lead.OwnerId), occurredAt: lead.CreatedAt, deadlineAt: deadlineOf(item.DueAt)}
 }
 
-func websiteInquiry(item crmcontracts.WorklistItem) bool {
+func websiteInquiry(item briefapi.WorklistItem) bool {
 	return item.Source == sourceLeadResponse || item.Source == sourceTask && item.Kind != nil && *item.Kind == provenance.WebsiteInquirySource
 }
 
-func leadEngagement(d homereview.Decision) *crmcontracts.LeadEngagement {
-	value := crmcontracts.LeadEngagement(d.Engagement)
+func leadEngagement(d homereview.Decision) *commonapi.LeadEngagement {
+	value := commonapi.LeadEngagement(d.Engagement)
 	if value.Valid() {
 		return &value
 	}
@@ -115,7 +116,10 @@ func leadEngagement(d homereview.Decision) *crmcontracts.LeadEngagement {
 }
 
 // ApplyLeadAdvice keeps a pitch visible without asking its owner to reply.
-func ApplyLeadAdvice(lead *crmcontracts.Lead, d homereview.Decision) {
+func ApplyLeadAdvice(lead *commonapi.Lead, d homereview.Decision) {
+	if d.PriorityOnly {
+		return
+	}
 	lead.LeadEngagement = leadEngagement(d)
 	if reason := d.LeadReason(); reason != "" {
 		lead.AssessmentReason = &reason
@@ -130,15 +134,15 @@ func ApplyLeadAdvice(lead *crmcontracts.Lead, d homereview.Decision) {
 }
 
 func leadDecisionExpired(lead contacts.HomeLead, asOf *time.Time) bool {
-	return contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) ||
+	return contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)) ||
 		asOf != nil && lead.LastCaptureAt != nil && lead.LastCaptureAt.After(*asOf)
 }
 
-func reviewDefersLead(lead contacts.HomeLead, d crmcontracts.HomeDecision, coverage crmcontracts.HomeReviewCoverage) bool {
+func reviewDefersLead(lead contacts.HomeLead, d briefapi.HomeDecision, coverage briefapi.HomeReviewCoverage) bool {
 	nonSales := outsideSales(d.LeadIntent)
-	if coverage == crmcontracts.HomeReviewCoveragePending || lead.OwesReply && !nonSales {
+	if coverage == briefapi.HomeReviewCoveragePending || lead.OwesReply && !nonSales {
 		return false
 	}
-	return d.Action == crmcontracts.HomeDecisionActionSkip || d.Action == crmcontracts.HomeDecisionActionWait ||
-		d.Action == crmcontracts.HomeDecisionActionRoutine && nonSales
+	return d.Action == briefapi.HomeDecisionActionSkip || d.Action == briefapi.HomeDecisionActionWait ||
+		d.Action == briefapi.HomeDecisionActionRoutine && nonSales
 }

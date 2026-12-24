@@ -6,16 +6,17 @@ package attention
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
-func classifyDecay(item crmcontracts.AttentionItem, asOf time.Time) ranked {
+func classifyDecay(item briefapi.AttentionItem, asOf time.Time) ranked {
 	row := base(item, levelRoutine, categoryRelationships, "data_drifts")
 	quiet := quietDaysOf(item)
 	if quiet > 0 {
 		row.Because = append(row.Because, reason("quiet_days", daysValue(quiet)))
 	}
-	row.Move = &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftEmail, Intent: new(crmcontracts.WorklistMoveIntentNewEmail), WorkId: new("contact:" + row.Id)}
+	row.Move = &commonapi.WorklistMove{Action: commonapi.WorklistMoveActionDraftEmail, Intent: new(commonapi.WorklistMoveIntentNewEmail), WorkId: new("contact:" + row.Id)}
 	return ranked{
 		item: row, ownerRef: decayOwner(item.Relationship),
 		waitingDays: quiet, waitingRank: orderingAge(quiet), occurredAt: occurredOf(item, asOf),
@@ -28,10 +29,10 @@ func classifyDecay(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 // typo here is silence: a suppressor comparing against a misspelt source simply
 // never matches, so it suppresses nothing and every test that does not plant the
 // duplicate row still passes.
-const sourceDecay = crmcontracts.WorklistItemSource("relationship_decay")
+const sourceDecay = briefapi.WorklistItemSource("relationship_decay")
 
 // hasReason reports whether a row already states one fact.
-func hasReason(item crmcontracts.WorklistItem, kind crmcontracts.WorklistReasonKind) bool {
+func hasReason(item briefapi.WorklistItem, kind briefapi.WorklistReasonKind) bool {
 	for _, because := range item.Because {
 		if because.Kind == kind {
 			return true
@@ -42,12 +43,12 @@ func hasReason(item crmcontracts.WorklistItem, kind crmcontracts.WorklistReasonK
 
 // categoryRelationships files quiet-relationship suggestions under their own
 // badge and filter, apart from the product's reports about itself.
-const categoryRelationships crmcontracts.WorklistItemCategory = "relationships"
+const categoryRelationships briefapi.WorklistItemCategory = "relationships"
 
 // decayOwner is the live owner the lane read for the record: the only seat
 // a quiet-relationship suggestion is for. No owner is unassigned, never the
 // reader, so a colleague copied on the mail is not handed the follow-up.
-func decayOwner(facts *crmcontracts.AttentionRelationshipFacts) ownerRef {
+func decayOwner(facts *briefapi.AttentionRelationshipFacts) ownerRef {
 	if facts == nil {
 		return unassigned()
 	}

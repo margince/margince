@@ -8,7 +8,8 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -48,7 +49,7 @@ func (h Handlers) formChanged(key string) {
 }
 
 // wireWithIntake is the form as its admin reads it, throttle state included.
-func (h Handlers) wireWithIntake(ctx context.Context, f Form) crmcontracts.WebForm {
+func (h Handlers) wireWithIntake(ctx context.Context, f Form) webformsapi.WebForm {
 	w := WireForm(f)
 	if h.throttle == nil {
 		return w
@@ -62,10 +63,10 @@ func (h Handlers) wireWithIntake(ctx context.Context, f Form) crmcontracts.WebFo
 		return w
 	}
 	w.Intake = &struct {
-		Since *time.Time                      `json:"since,omitempty"`
-		State crmcontracts.WebFormIntakeState `json:"state"`
-		Until *time.Time                      `json:"until,omitempty"`
-	}{Since: state.Since, State: crmcontracts.WebFormIntakeState(state.State), Until: state.Until}
+		Since *time.Time                     `json:"since,omitempty"`
+		State webformsapi.WebFormIntakeState `json:"state"`
+		Until *time.Time                     `json:"until,omitempty"`
+	}{Since: state.Since, State: webformsapi.WebFormIntakeState(state.State), Until: state.Until}
 	return w
 }
 
@@ -75,7 +76,7 @@ func NewHandlers(store *Store, intake *Intake, now func() time.Time) Handlers {
 }
 
 // ListWebForms lists the workspace's forms.
-func (h Handlers) ListWebForms(w http.ResponseWriter, r *http.Request, params crmcontracts.ListWebFormsParams) {
+func (h Handlers) ListWebForms(w http.ResponseWriter, r *http.Request, params webformsapi.ListWebFormsParams) {
 	archived := storekit.LiveOnly
 	if params.IncludeArchived != nil && *params.IncludeArchived {
 		archived = storekit.IncludeArchived
@@ -85,16 +86,20 @@ func (h Handlers) ListWebForms(w http.ResponseWriter, r *http.Request, params cr
 		writeErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.WebForm, 0, len(forms))
+	if err := h.store.MarkIdle(r.Context(), forms); err != nil {
+		writeErr(w, r, err)
+		return
+	}
+	data := make([]webformsapi.WebForm, 0, len(forms))
 	for _, f := range forms {
 		data = append(data, h.wireWithIntake(r.Context(), f))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WebFormListResponse{Data: data, SecretsAvailable: h.store.SecretsAvailable()})
+	httperr.WriteJSON(w, http.StatusOK, webformsapi.WebFormListResponse{Data: data, SecretsAvailable: h.store.SecretsAvailable()})
 }
 
 // CreateWebForm registers a form; a server form's secret is in the answer once.
 func (h Handlers) CreateWebForm(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateWebFormRequest
+	var req webformsapi.CreateWebFormRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -104,6 +109,9 @@ func (h Handlers) CreateWebForm(w http.ResponseWriter, r *http.Request) {
 		OwnerID: uuidOf(req.OwnerId), ClaimTeamID: uuidOf(req.ClaimTeamId), ProductID: uuidOf(req.ProductId), ConsentPolicyVersion: req.ConsentPolicyVersion,
 		ConsentWording: req.ConsentWording, PrivacyNotice: req.PrivacyNotice, PrivacyNoticeURL: req.PrivacyNoticeUrl,
 		RedirectURL: req.RedirectUrl, SuccessMessage: req.SuccessMessage,
+	}
+	if named := uuidsOf(req.ClaimantIds); named != nil {
+		in.ClaimantIDs = *named
 	}
 	if req.AllowedOrigins != nil {
 		in.AllowedOrigins = *req.AllowedOrigins
@@ -124,22 +132,27 @@ func (h Handlers) CreateWebForm(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetWebForm answers one form, or 404 when it is archived or absent.
-func (h Handlers) GetWebForm(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetWebForm(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	f, err := h.store.GetForm(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, h.wireWithIntake(r.Context(), f))
+	one := []Form{f}
+	if err := h.store.MarkIdle(r.Context(), one); err != nil {
+		writeErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, h.wireWithIntake(r.Context(), one[0]))
 }
 
 // UpdateWebForm changes a form under the If-Match version.
-func (h Handlers) UpdateWebForm(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateWebFormParams) {
+func (h Handlers) UpdateWebForm(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ webformsapi.UpdateWebFormParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateWebFormRequest
+	var req webformsapi.UpdateWebFormRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -150,7 +163,7 @@ func (h Handlers) UpdateWebForm(w http.ResponseWriter, r *http.Request, id crmco
 	in := UpdateInput{
 		NotifyOwner: req.NotifyOwner,
 		Name:        req.Name, AllowedOrigins: req.AllowedOrigins, SenderSecret: req.SenderSecret,
-		LeadOrigin: req.LeadOrigin, OwnerID: uuidOf(req.OwnerId), ClaimTeamID: uuidOf(req.ClaimTeamId), ProductID: uuidOf(req.ProductId), FieldMap: req.FieldMap,
+		LeadOrigin: req.LeadOrigin, OwnerID: uuidOf(req.OwnerId), ClaimTeamID: uuidOf(req.ClaimTeamId), ClaimantIDs: uuidsOf(req.ClaimantIds), ProductID: uuidOf(req.ProductId), FieldMap: req.FieldMap,
 		ConsentRequired: req.ConsentRequired, ConsentPolicyVersion: req.ConsentPolicyVersion,
 		ConsentWording: req.ConsentWording, PrivacyNotice: req.PrivacyNotice, PrivacyNoticeURL: req.PrivacyNoticeUrl,
 		RedirectURL: req.RedirectUrl, SuccessMessage: req.SuccessMessage,
@@ -167,11 +180,16 @@ func (h Handlers) UpdateWebForm(w http.ResponseWriter, r *http.Request, id crmco
 		return
 	}
 	h.formChanged(f.Key)
-	httperr.WriteJSON(w, http.StatusOK, WireForm(f))
+	one := []Form{f}
+	// The change is saved, so a failed read here must not answer it as refused.
+	if err := h.store.MarkIdle(r.Context(), one); err != nil {
+		h.store.log.WarnContext(r.Context(), "webforms: reading who can take no lead after a change", "form", f.ID, "error", err)
+	}
+	httperr.WriteJSON(w, http.StatusOK, WireForm(one[0]))
 }
 
 // ArchiveWebForm retires a form; its address answers 404 from then on.
-func (h Handlers) ArchiveWebForm(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ArchiveWebForm(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	f, err := h.store.ArchiveForm(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeErr(w, r, err)
@@ -182,7 +200,7 @@ func (h Handlers) ArchiveWebForm(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // RotateWebFormSecret mints a server form's new secret and answers it once.
-func (h Handlers) RotateWebFormSecret(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RotateWebFormSecret(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	f, secret, err := h.store.RotateSecret(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeErr(w, r, err)

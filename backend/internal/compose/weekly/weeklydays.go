@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,7 +27,7 @@ const daysInWeek = 7
 // countWeekDays counts the rep's own work on each local day of the week.
 // Authorship is the rule that decides who may edit an activity, so a received
 // email or a colleague's call never counts here.
-func countWeekDays(ctx context.Context, tx pgx.Tx, userID ids.UUID, start, end time.Time) ([]crmcontracts.WeeklyDayActivity, error) {
+func countWeekDays(ctx context.Context, tx pgx.Tx, userID ids.UUID, start, end time.Time) ([]briefapi.WeeklyDayActivity, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	// Each bound is a local midnight, so a DST day is 23 or 25 hours long.
@@ -61,7 +61,7 @@ func countWeekDays(ctx context.Context, tx pgx.Tx, userID ids.UUID, start, end t
 		return nil, fmt.Errorf("weekly: counting the week's days: %w", err)
 	}
 	defer rows.Close()
-	days := make([]crmcontracts.WeeklyDayActivity, daysInWeek)
+	days := make([]briefapi.WeeklyDayActivity, daysInWeek)
 	for i := range days {
 		local := bounds[i]
 		days[i].Day = openapi_types.Date{Time: time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)}

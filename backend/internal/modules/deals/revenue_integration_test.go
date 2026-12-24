@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -150,7 +150,7 @@ func TestSkippedBillingStillShowsTheContractTotalInTheRevenueReport(t *testing.T
 	}
 	actor.Permissions.Objects["forecast"] = principal.ObjectGrant{Read: true}
 	ctx = principal.WithActor(ctx, actor)
-	e.store.startDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID, string) error { return nil }
+	e.store.startDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID) error { return nil }
 	id, _, _ := twoStagePipeline(t, e.configEnv)
 	if _, err := e.store.UpdateDeal(ctx, id, UpdateDealInput{AmountMinor: new(int64(123456)), Currency: new("EUR")}); err != nil {
 		t.Fatal(err)
@@ -183,4 +183,4 @@ func TestSkippedBillingStillShowsTheContractTotalInTheRevenueReport(t *testing.T
 	}
 }
 
-func allowRevenuePrivacy(context.Context, pgx.Tx, crmcontracts.RevenueByMonth) error { return nil }
+func allowRevenuePrivacy(context.Context, pgx.Tx, reportsapi.RevenueByMonth) error { return nil }

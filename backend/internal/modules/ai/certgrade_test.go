@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -140,7 +140,7 @@ func verdictOfGrade(grade string) string {
 
 // leadDisagreement says how the task's grade and its lead candidate's verdict
 // disagree about the one model both describe, or "" when they agree.
-func leadDisagreement(row crmcontracts.AiFeatureRoute) string {
+func leadDisagreement(row aiapi.AiFeatureRoute) string {
 	if row.Task == string(TaskEmbeddings) || (row.Certification == nil && len(row.EffectiveCandidates) == 0) {
 		return ""
 	}
@@ -180,7 +180,7 @@ func TestEveryStockPresetGradesEachTaskAsItsLeadCandidate(t *testing.T) {
 			t.Fatalf("%s: %v", names[(i+1)%len(names)], err)
 		}
 		graded := 0
-		check := func(view string, rows []crmcontracts.AiFeatureRoute) {
+		check := func(view string, rows []aiapi.AiFeatureRoute) {
 			for _, row := range rows {
 				if row.Certification != nil {
 					graded++
@@ -254,7 +254,7 @@ func TestASwitchedModelIsGradedWithTheBindingItAnsweredFor(t *testing.T) {
 	})
 
 	got := switchedCertification(cfg, TaskSummarize, lead, "gemini-3.8-flash")
-	want := crmcontracts.AiRouteCertification{Verdict: "not_supported", Current: false}
+	want := aiapi.AiRouteCertification{Verdict: "not_supported", Current: false}
 	if got == nil || *got != want {
 		t.Errorf("a switch to a model measured with the binding's settings = %+v, want %+v", got, want)
 	}

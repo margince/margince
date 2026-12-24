@@ -23,7 +23,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -126,11 +126,11 @@ func TestTermStateTellsANotYetStartedAgreementFromAnEndedOne(t *testing.T) {
 		starts     int
 		ends       int
 		inContract bool
-		want       crmcontracts.ContractTermState
+		want       commonapi.ContractTermState
 	}{
-		{"Starts next month", 30, 400, false, crmcontracts.ContractTermStateNotStarted},
-		{"Runs today", -30, 300, true, crmcontracts.ContractTermStateInForce},
-		{"Ended last month", -400, -30, false, crmcontracts.ContractTermStateEnded},
+		{"Starts next month", 30, 400, false, commonapi.ContractTermStateNotStarted},
+		{"Runs today", -30, 300, true, commonapi.ContractTermStateInForce},
+		{"Ended last month", -400, -30, false, commonapi.ContractTermStateEnded},
 	}
 	for _, tc := range cases {
 		starts, ends := daysFromToday(tc.starts), daysFromToday(tc.ends)
@@ -432,7 +432,7 @@ func TestTwoConcurrentRenewalsLeaveOneSuccessor(t *testing.T) {
 	predecessorID := anActiveContract(t, e, company)
 
 	const racers = 2
-	results := make([]crmcontracts.Contract, racers)
+	results := make([]commonapi.Contract, racers)
 	errs := make([]error, racers)
 	var wg sync.WaitGroup
 	for i := range racers {

@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	ratesapi "github.com/margince/margince/backend/internal/contracts/rates"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -50,7 +50,7 @@ var (
 type KnownCountry func(code string) (bool, error)
 
 // TaxRate is one recorded rate.
-type TaxRate = crmcontracts.TaxRate
+type TaxRate = ratesapi.TaxRate
 
 // RecordTaxRateInput is one rate to add to the sheet.
 type RecordTaxRateInput struct {
@@ -95,7 +95,7 @@ func scanTaxRate(row pgx.CollectableRow) (TaxRate, error) {
 	var validFrom time.Time
 	err := row.Scan(&id, &r.Country, &category, &r.Rate, &validFrom, &r.CreatedAt)
 	r.Id = openapi_types.UUID(id)
-	r.Category = crmcontracts.TaxRateCategory(category)
+	r.Category = ratesapi.TaxRateCategory(category)
 	r.ValidFrom = openapi_types.Date{Time: validFrom}
 	return r, err
 }
@@ -257,18 +257,18 @@ func checkTaxCategory(category string) error {
 }
 
 // ListTaxRates implements GET /tax-rates.
-func (h Handlers) ListTaxRates(w http.ResponseWriter, r *http.Request, params crmcontracts.ListTaxRatesParams) {
+func (h Handlers) ListTaxRates(w http.ResponseWriter, r *http.Request, params ratesapi.ListTaxRatesParams) {
 	rates, err := h.store.ListTaxRates(r.Context(), params.Country)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.TaxRateListResponse{Data: rates})
+	httperr.WriteJSON(w, http.StatusOK, ratesapi.TaxRateListResponse{Data: rates})
 }
 
 // RecordTaxRate implements POST /tax-rates.
 func (h Handlers) RecordTaxRate(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.RecordTaxRateRequest
+	var req ratesapi.RecordTaxRateRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -279,5 +279,5 @@ func (h Handlers) RecordTaxRate(w http.ResponseWriter, r *http.Request) {
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusCreated, crmcontracts.TaxRateRecorded{Rate: rate, ClassifiedProducts: classified})
+	httperr.WriteJSON(w, http.StatusCreated, ratesapi.TaxRateRecorded{Rate: rate, ClassifiedProducts: classified})
 }

@@ -8,7 +8,7 @@ package activities
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -85,7 +85,7 @@ func seedPartiedEmail(t *testing.T, e *loadEnv, direction string, parties []part
 	return activity
 }
 
-func sameCounterparty(a, b crmcontracts.EmailSummary) bool {
+func sameCounterparty(a, b commonapi.EmailSummary) bool {
 	if (a.Counterparty == nil) != (b.Counterparty == nil) ||
 		(a.CounterpartyContactId == nil) != (b.CounterpartyContactId == nil) {
 		return false

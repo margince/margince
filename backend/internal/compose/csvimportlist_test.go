@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -19,7 +19,7 @@ func TestListingImportRunsTakesTheImportRunReadGrant(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/imports", nil)
 	ctx := principal.WithActor(req.Context(), principal.Principal{Type: principal.PrincipalHuman})
-	h.ListImportRuns(rec, req.WithContext(ctx), crmcontracts.ListImportRunsParams{})
+	h.ListImportRuns(rec, req.WithContext(ctx), importapi.ListImportRunsParams{})
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("status = %d, want 403", rec.Code)
 	}

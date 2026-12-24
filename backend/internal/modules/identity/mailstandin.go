@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -75,7 +75,7 @@ func recordMailStandIn(ctx context.Context, tx pgx.Tx, member ids.UUID, before, 
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, member, crmcontracts.PublicEventUserUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, member, eventsapi.PublicEventUserUpdated{
 		UserId: openapi_types.UUID(member), By: openapi_types.UUID(by),
 	})
 }

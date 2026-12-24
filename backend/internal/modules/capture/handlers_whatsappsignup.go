@@ -8,7 +8,7 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -55,16 +55,16 @@ func (h ChannelHandlers) ListWhatsAppSignupNumbers(w http.ResponseWriter, r *htt
 		writeChannelErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.WhatsAppSignupNumber, 0, len(numbers))
+	data := make([]connectorsapi.WhatsAppSignupNumber, 0, len(numbers))
 	for _, n := range numbers {
-		wired := crmcontracts.WhatsAppSignupNumber{WabaId: n.WABAID, Number: wirePhoneNumber(n.Number), ConnectionId: optionalUUID(n.Connection)}
+		wired := connectorsapi.WhatsAppSignupNumber{WabaId: n.WABAID, Number: wirePhoneNumber(n.Number), ConnectionId: optionalUUID(n.Connection)}
 		if n.Connection != nil {
-			renewal := crmcontracts.WhatsAppSignupNumberRenewal(n.Renewal)
+			renewal := connectorsapi.WhatsAppSignupNumberRenewal(n.Renewal)
 			wired.Renewal = &renewal
 		}
 		data = append(data, wired)
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppSignupNumberList{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, connectorsapi.WhatsAppSignupNumberList{Data: data})
 }
 
 // CompleteWhatsAppSignup connects the picked number, or renews it when it is
@@ -74,7 +74,7 @@ func (h ChannelHandlers) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.R
 	if !ok {
 		return
 	}
-	var req crmcontracts.CompleteWhatsAppSignupRequest
+	var req connectorsapi.CompleteWhatsAppSignupRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -95,7 +95,7 @@ func (h ChannelHandlers) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.R
 	}
 	h.signup.Clear(w)
 	wired := wireWhatsAppSetup(setup)
-	httperr.WriteJSON(w, signupStatus(setup), crmcontracts.WhatsAppConnectionCreated{
+	httperr.WriteJSON(w, signupStatus(setup), connectorsapi.WhatsAppConnectionCreated{
 		Connection: h.wireWhatsAppConnection(r.Context(), conn), VerifyToken: verifyToken, Setup: &wired,
 	})
 }

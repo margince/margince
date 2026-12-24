@@ -24,7 +24,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealcoverage"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -76,11 +78,11 @@ func (h marginceChangeHandlers) GetPendingMarginceChanges(w http.ResponseWriter,
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.MarginceChangeSummary{
+	out := dealsapi.MarginceChangeSummary{
 		AsOf: h.now(), Deals: summary.Deals, Closed: summary.Closed, Redated: summary.Redated,
 		Revalued: summary.Revalued, Probabilities: summary.Probabilities, Moved: summary.Moved, Opened: summary.Opened, Revived: summary.Revived,
 		BaseCurrency: summary.BaseCurrency, Truncated: summary.Truncated, UndoableDeals: &summary.UndoableDeals,
-		Bundles: make([]crmcontracts.MarginceChangeBundle, 0, len(summary.Bundles)),
+		Bundles: make([]dealsapi.MarginceChangeBundle, 0, len(summary.Bundles)),
 	}
 	for _, b := range summary.Bundles {
 		out.Bundles = append(out.Bundles, attention.WireChangeBundle(b))
@@ -90,7 +92,7 @@ func (h marginceChangeHandlers) GetPendingMarginceChanges(w http.ResponseWriter,
 
 // ListDealMarginceChanges answers one page of a deal's changes, drawn as the
 // receipts Home shows.
-func (h marginceChangeHandlers) ListDealMarginceChanges(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListDealMarginceChangesParams) {
+func (h marginceChangeHandlers) ListDealMarginceChanges(w http.ResponseWriter, r *http.Request, id commonapi.Id, params dealsapi.ListDealMarginceChangesParams) {
 	only, after, ok := dealChangeFilter(params)
 	if !ok {
 		httperr.Write(w, r, httperr.Validation("cursor", "invalid_cursor", "start again from the first page"))
@@ -106,7 +108,7 @@ func (h marginceChangeHandlers) ListDealMarginceChanges(w http.ResponseWriter, r
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.DealMarginceChanges{Changes: changes}
+	out := dealsapi.DealMarginceChanges{Changes: changes}
 	if after == nil {
 		if out.LastCheck, err = latestCheck(r.Context(), InstallationDB(h.pool), ids.UUID(id)); err != nil {
 			httperr.Write(w, r, err)
@@ -124,7 +126,7 @@ func (h marginceChangeHandlers) ListDealMarginceChanges(w http.ResponseWriter, r
 // dealChangeFilter reads the narrowing a client asked the deal's list for, and
 // the cursor the next page of that narrowed list starts after. It reports false
 // for a cursor this server did not mint.
-func dealChangeFilter(params crmcontracts.ListDealMarginceChangesParams) (deals.DealChangeFilter, *deals.ChangeCursor, bool) {
+func dealChangeFilter(params dealsapi.ListDealMarginceChangesParams) (deals.DealChangeFilter, *deals.ChangeCursor, bool) {
 	after, ok := decodeChangeCursor(params.Cursor)
 	var only deals.DealChangeFilter
 	if params.StageHistoryId != nil {
@@ -143,7 +145,7 @@ func dealChangeFilter(params crmcontracts.ListDealMarginceChangesParams) (deals.
 
 // GetTeamMarginceChanges answers what Margince changed on the caller's team's
 // deals, per teammate and kind.
-func (h marginceChangeHandlers) GetTeamMarginceChanges(w http.ResponseWriter, r *http.Request, params crmcontracts.GetTeamMarginceChangesParams) {
+func (h marginceChangeHandlers) GetTeamMarginceChanges(w http.ResponseWriter, r *http.Request, params briefapi.GetTeamMarginceChangesParams) {
 	ctx := r.Context()
 	if err := attention.RequireLeadTier(ctx); err != nil {
 		httperr.Write(w, r, err)
@@ -170,10 +172,10 @@ func (h marginceChangeHandlers) GetTeamMarginceChanges(w http.ResponseWriter, r 
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.TeamMarginceChanges{
+	out := briefapi.TeamMarginceChanges{
 		AsOf: asOf, Since: since, BaseCurrency: report.BaseCurrency, Truncated: report.Truncated || cut,
-		Groups: make([]crmcontracts.TeamMarginceChangeGroup, 0, len(report.Groups)),
-		Rows:   make([]crmcontracts.TeamMarginceChangeRow, 0, len(report.Rows)),
+		Groups: make([]briefapi.TeamMarginceChangeGroup, 0, len(report.Groups)),
+		Rows:   make([]briefapi.TeamMarginceChangeRow, 0, len(report.Rows)),
 	}
 	if out.Ownerless, out.OwnerlessTruncated, err = h.ownerless(ctx); err != nil {
 		httperr.Write(w, r, err)
@@ -182,7 +184,7 @@ func (h marginceChangeHandlers) GetTeamMarginceChanges(w http.ResponseWriter, r 
 	for _, g := range report.Groups {
 		gaps := dealcoverage.Counts{NoValue: int64(g.ValueNoAmount), NoRate: int64(g.ValueNoRate), Currencies: &g.ValueMissingCurrencies}
 		coverage := gaps.Wire("value_base_minor")
-		out.Groups = append(out.Groups, crmcontracts.TeamMarginceChangeGroup{
+		out.Groups = append(out.Groups, briefapi.TeamMarginceChangeGroup{
 			ValueCoverage: &coverage,
 			OwnerId:       openapi_types.UUID(g.OwnerID), OwnerName: names[g.OwnerID], Kind: g.Kind,
 			Deals: g.Deals, Undone: g.Undone, ValueBaseMinor: g.ValueBaseMinor, ValueMovedBaseMinor: g.ValueMovedBaseMinor,
@@ -198,7 +200,7 @@ func (h marginceChangeHandlers) GetTeamMarginceChanges(w http.ResponseWriter, r 
 		if row.OwnerID == nil {
 			continue
 		}
-		wired := crmcontracts.TeamMarginceChangeRow{OwnerId: openapi_types.UUID(*row.OwnerID), Change: changes[i]}
+		wired := briefapi.TeamMarginceChangeRow{OwnerId: openapi_types.UUID(*row.OwnerID), Change: changes[i]}
 		if moved, ok := report.Moved[row.AuditLogID]; ok {
 			wired.ValueMovedBaseMinor = &moved
 		}
@@ -209,7 +211,7 @@ func (h marginceChangeHandlers) GetTeamMarginceChanges(w http.ResponseWriter, r 
 
 // ownerless lists the open deals with no live owner the caller may read,
 // naming each owner who is no longer live.
-func (h marginceChangeHandlers) ownerless(ctx context.Context) ([]crmcontracts.TeamMarginceOwnerlessDeal, bool, error) {
+func (h marginceChangeHandlers) ownerless(ctx context.Context) ([]briefapi.TeamMarginceOwnerlessDeal, bool, error) {
 	found, cut, err := h.deals.OwnerlessDeals(ctx)
 	if err != nil {
 		return nil, false, err
@@ -224,11 +226,11 @@ func (h marginceChangeHandlers) ownerless(ctx context.Context) ([]crmcontracts.T
 	if err != nil {
 		return nil, false, err
 	}
-	out := make([]crmcontracts.TeamMarginceOwnerlessDeal, 0, len(found))
+	out := make([]briefapi.TeamMarginceOwnerlessDeal, 0, len(found))
 	for _, d := range found {
-		wired := crmcontracts.TeamMarginceOwnerlessDeal{
+		wired := briefapi.TeamMarginceOwnerlessDeal{
 			DealId: openapi_types.UUID(d.DealID.UUID), DealName: d.DealName,
-			Reason: crmcontracts.TeamMarginceOwnerlessDealReason(d.Reason), ValueBaseMinor: d.ValueBaseMinor,
+			Reason: briefapi.TeamMarginceOwnerlessDealReason(d.Reason), ValueBaseMinor: d.ValueBaseMinor,
 		}
 		if d.OwnerID != nil {
 			owner := openapi_types.UUID(*d.OwnerID)
@@ -245,7 +247,7 @@ func (h marginceChangeHandlers) ownerless(ctx context.Context) ([]crmcontracts.T
 // changeReceipts draws report rows as receipts with their review state. A
 // reviewed change keeps its Undo: marking it reviewed acknowledges it and
 // takes nothing back.
-func (h marginceChangeHandlers) changeReceipts(ctx context.Context, rows []deals.CorrectionReceipt) ([]crmcontracts.Receipt, error) {
+func (h marginceChangeHandlers) changeReceipts(ctx context.Context, rows []deals.CorrectionReceipt) ([]commonapi.Receipt, error) {
 	keys := make([]deals.AppliedChangeKey, 0, len(rows))
 	for _, row := range rows {
 		keys = append(keys, deals.AppliedChangeKey{DealID: row.DealID, ChangeID: row.AuditLogID})
@@ -272,11 +274,11 @@ func (h marginceChangeHandlers) UndoMarginceChanges(w http.ResponseWriter, r *ht
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.UndoMarginceChangesRequest
+	var req dealsapi.UndoMarginceChangesRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	out := crmcontracts.UndoMarginceChangesResult{Results: make([]crmcontracts.UndoMarginceChangeResult, 0, len(req.Items))}
+	out := dealsapi.UndoMarginceChangesResult{Results: make([]dealsapi.UndoMarginceChangeResult, 0, len(req.Items))}
 	for _, item := range req.Items {
 		result, err := h.undoBundle(r.Context(), item)
 		if err != nil {
@@ -291,10 +293,10 @@ func (h marginceChangeHandlers) UndoMarginceChanges(w http.ResponseWriter, r *ht
 // undoBundle takes back one deal's changes, newest first, in one transaction
 // through the reversal the single Undo uses. A change refused on its own is
 // kept with its reason; a refusal that holds the deal keeps every change.
-func (h marginceChangeHandlers) undoBundle(ctx context.Context, item crmcontracts.UndoMarginceChangeItem) (crmcontracts.UndoMarginceChangeResult, error) {
+func (h marginceChangeHandlers) undoBundle(ctx context.Context, item dealsapi.UndoMarginceChangeItem) (dealsapi.UndoMarginceChangeResult, error) {
 	dealID := ids.UUID(item.DealId)
-	result := crmcontracts.UndoMarginceChangeResult{
-		DealId: item.DealId, Undone: []string{}, Kept: []crmcontracts.UndoMarginceChangeKept{},
+	result := dealsapi.UndoMarginceChangeResult{
+		DealId: item.DealId, Undone: []string{}, Kept: []dealsapi.UndoMarginceChangeKept{},
 	}
 	corrections, err := h.bundleCorrections(ctx, dealID, item.AuditLogIds, &result)
 	if err != nil {
@@ -304,7 +306,7 @@ func (h marginceChangeHandlers) undoBundle(ctx context.Context, item crmcontract
 	undos := make([]deals.BundleUndo, 0, len(corrections))
 	for _, correction := range corrections {
 		if correction.Reversed() {
-			result.Kept = append(result.Kept, keptChange(correction, crmcontracts.UndoMarginceChangeKeptReasonAlreadyUndone))
+			result.Kept = append(result.Kept, keptChange(correction, dealsapi.UndoMarginceChangeKeptReasonAlreadyUndone))
 			continue
 		}
 		pending = append(pending, correction)
@@ -319,11 +321,11 @@ func (h marginceChangeHandlers) undoBundle(ctx context.Context, item crmcontract
 	}
 	switch {
 	case len(result.Kept) == 0:
-		result.Outcome = crmcontracts.UndoMarginceChangeResultOutcomeUndone
+		result.Outcome = dealsapi.UndoMarginceChangeResultOutcomeUndone
 	case len(result.Undone) == 0:
-		result.Outcome = crmcontracts.UndoMarginceChangeResultOutcomeRefused
+		result.Outcome = dealsapi.UndoMarginceChangeResultOutcomeRefused
 	default:
-		result.Outcome = crmcontracts.UndoMarginceChangeResultOutcomePartlyUndone
+		result.Outcome = dealsapi.UndoMarginceChangeResultOutcomePartlyUndone
 	}
 	return result, nil
 }
@@ -332,14 +334,14 @@ func (h marginceChangeHandlers) undoBundle(ctx context.Context, item crmcontract
 // kept. A change with a refusal of its own keeps that reason when the deal as
 // a whole was held; the others take the deal's.
 func (h marginceChangeHandlers) revertPending(
-	ctx context.Context, item crmcontracts.UndoMarginceChangeItem, pending []deals.DealCorrection,
-	undos []deals.BundleUndo, result *crmcontracts.UndoMarginceChangeResult,
+	ctx context.Context, item dealsapi.UndoMarginceChangeItem, pending []deals.DealCorrection,
+	undos []deals.BundleUndo, result *dealsapi.UndoMarginceChangeResult,
 ) error {
 	reversal, err := h.deals.RevertBundle(ctx, ids.UUID(item.DealId), item.Version, undos, derefString(item.ArchiveConfirmedFor))
 	if err == nil {
 		err = reversal.Abort
 	}
-	var dealReason crmcontracts.UndoMarginceChangeKeptReason
+	var dealReason dealsapi.UndoMarginceChangeKeptReason
 	if err != nil {
 		reason, refused := undoRefusal(err)
 		if !refused {
@@ -366,15 +368,15 @@ func (h marginceChangeHandlers) revertPending(
 }
 
 // ownRefusal names why one change was kept on its own account.
-func ownRefusal(correction deals.DealCorrection, refusal error) (crmcontracts.UndoMarginceChangeKept, error) {
+func ownRefusal(correction deals.DealCorrection, refusal error) (dealsapi.UndoMarginceChangeKept, error) {
 	if work, ok := errors.AsType[*deals.DealOpenUndoNeedsConfirmError](refusal); ok {
-		kept := keptChange(correction, crmcontracts.UndoMarginceChangeKeptReasonNeedsConfirmation)
+		kept := keptChange(correction, dealsapi.UndoMarginceChangeKeptReasonNeedsConfirmation)
 		kept.TeamNotes, kept.TeamTasks, kept.TeamWork = &work.Notes, &work.Tasks, &work.Work
 		return kept, nil
 	}
 	reason, refused := undoRefusal(refusal)
 	if !refused {
-		return crmcontracts.UndoMarginceChangeKept{}, refusal
+		return dealsapi.UndoMarginceChangeKept{}, refusal
 	}
 	return keptChange(correction, reason), nil
 }
@@ -382,7 +384,7 @@ func ownRefusal(correction deals.DealCorrection, refusal error) (crmcontracts.Un
 // bundleCorrections reads the named changes, newest first. A change the reader
 // may not see, or one on another deal, is kept as not found.
 func (h marginceChangeHandlers) bundleCorrections(
-	ctx context.Context, dealID ids.UUID, auditIDs []openapi_types.UUID, result *crmcontracts.UndoMarginceChangeResult,
+	ctx context.Context, dealID ids.UUID, auditIDs []openapi_types.UUID, result *dealsapi.UndoMarginceChangeResult,
 ) ([]deals.DealCorrection, error) {
 	var found []deals.DealCorrection
 	for _, auditID := range auditIDs {
@@ -398,9 +400,9 @@ func (h marginceChangeHandlers) bundleCorrections(
 		}
 		if refused || correction.DealID.UUID != dealID {
 			if !refused {
-				reason = crmcontracts.UndoMarginceChangeKeptReasonNotFound
+				reason = dealsapi.UndoMarginceChangeKeptReasonNotFound
 			}
-			result.Kept = append(result.Kept, crmcontracts.UndoMarginceChangeKept{AuditLogId: auditID, Reason: reason})
+			result.Kept = append(result.Kept, dealsapi.UndoMarginceChangeKept{AuditLogId: auditID, Reason: reason})
 			continue
 		}
 		found = append(found, correction)
@@ -416,27 +418,27 @@ func (h marginceChangeHandlers) bundleCorrections(
 
 // undoRefusal names a refusal the result reports per change. Any other error
 // is the request's and fails it.
-func undoRefusal(err error) (crmcontracts.UndoMarginceChangeKeptReason, bool) {
+func undoRefusal(err error) (dealsapi.UndoMarginceChangeKeptReason, bool) {
 	if err == nil {
 		return "", false
 	}
 	if _, ok := errors.AsType[*deals.CorrectionReversalError](err); ok {
-		return crmcontracts.UndoMarginceChangeKeptReasonChangedSince, true
+		return dealsapi.UndoMarginceChangeKeptReasonChangedSince, true
 	}
 	switch {
 	case errors.Is(err, apperrors.ErrVersionSkew):
-		return crmcontracts.UndoMarginceChangeKeptReasonVersionSkew, true
+		return dealsapi.UndoMarginceChangeKeptReasonVersionSkew, true
 	case errors.Is(err, apperrors.ErrNotFound):
-		return crmcontracts.UndoMarginceChangeKeptReasonNotFound, true
+		return dealsapi.UndoMarginceChangeKeptReasonNotFound, true
 	case errors.Is(err, apperrors.ErrPermissionDenied):
-		return crmcontracts.UndoMarginceChangeKeptReasonNotPermitted, true
+		return dealsapi.UndoMarginceChangeKeptReasonNotPermitted, true
 	}
 	return "", false
 }
 
-func keptChange(c deals.DealCorrection, reason crmcontracts.UndoMarginceChangeKeptReason) crmcontracts.UndoMarginceChangeKept {
+func keptChange(c deals.DealCorrection, reason dealsapi.UndoMarginceChangeKeptReason) dealsapi.UndoMarginceChangeKept {
 	kind := c.Correction
-	return crmcontracts.UndoMarginceChangeKept{AuditLogId: openapi_types.UUID(c.AuditLogID), Kind: &kind, Reason: reason}
+	return dealsapi.UndoMarginceChangeKept{AuditLogId: openapi_types.UUID(c.AuditLogID), Kind: &kind, Reason: reason}
 }
 
 func wireUUIDs(in []ids.UUID) []openapi_types.UUID {

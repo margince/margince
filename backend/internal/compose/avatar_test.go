@@ -19,7 +19,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/picturerefusal"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/webread"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -155,7 +156,7 @@ func TestEveryPictureRouteAnswers501WithNoObjectStore(t *testing.T) {
 	routes := map[string]func(*httptest.ResponseRecorder, *http.Request){
 		"upload": func(w *httptest.ResponseRecorder, r *http.Request) { h.UploadMyAvatar(w, r) },
 		"stream": func(w *httptest.ResponseRecorder, r *http.Request) {
-			h.GetUserAvatar(w, r, crmcontracts.Id(ids.NewV7()), crmcontracts.GetUserAvatarParams{})
+			h.GetUserAvatar(w, r, commonapi.Id(ids.NewV7()), identityapi.GetUserAvatarParams{})
 		},
 	}
 	for name, serve := range routes {

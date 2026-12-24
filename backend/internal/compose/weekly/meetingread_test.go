@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/weekly/learnings"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -30,7 +30,7 @@ func repWeekWithMeetings() Review {
 	narrated := time.Date(2026, 10, 26, 8, 0, 0, 0, time.UTC)
 	return Review{
 		Counts:        Counts{DealsWon: 2, MeetingsHeld: 5, MeetingsWithNextStep: 3},
-		DailyActivity: []crmcontracts.WeeklyDayActivity{{EmailsSent: 3, MeetingsHeld: 2}},
+		DailyActivity: []briefapi.WeeklyDayActivity{{EmailsSent: 3, MeetingsHeld: 2}},
 		Scorecard: &Scorecard{Lead: &LeadBlock{
 			Advanced: 4, Booked: 6, Held: 5, NoShow: 1, PartialHistory: 2, Canceled: new(3), Rescheduled: new(2),
 		}},

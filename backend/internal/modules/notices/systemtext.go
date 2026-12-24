@@ -6,12 +6,12 @@ package notices
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-func noticeSystemDisplay(ctx context.Context, message *systemtext.Message, subject, body string) *crmcontracts.SystemDisplay {
+func noticeSystemDisplay(ctx context.Context, message *systemtext.Message, subject, body string) *commonapi.SystemDisplay {
 	if message == nil {
 		return nil
 	}
@@ -20,7 +20,7 @@ func noticeSystemDisplay(ctx context.Context, message *systemtext.Message, subje
 	if title == nil && text == nil {
 		return nil
 	}
-	return &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(locale), Subject: title, Body: text, SubjectBySystem: new(systemtext.SubjectBySystem(title, nil))}
+	return &commonapi.SystemDisplay{Locale: commonapi.SystemDisplayLocale(locale), Subject: title, Body: text, SubjectBySystem: new(systemtext.SubjectBySystem(title, nil))}
 }
 
 // InLanguage renders an authorized recipient’s copy without changing stored text.

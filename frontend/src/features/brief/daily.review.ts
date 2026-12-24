@@ -27,7 +27,10 @@ export function reviewSummary(
   locale: Locale,
 ) {
   if (advice.state !== "reviewed" || !advice.first) return "";
-  const picks = [advice.first, ...advice.upNext];
+  const picks = [advice.first, ...advice.upNext].filter(
+    (rec) => !rec.priorityOnly,
+  );
+  if (!picks.length) return t("daily.review.saved");
   const actions = picks.filter((rec) => rec.action === "act").length;
   const checks = picks.length - actions;
   return [

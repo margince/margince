@@ -30,8 +30,8 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 378 |
-| Columns | 4630 |
+| Tables | 379 |
+| Columns | 4636 |
 | Foreign keys | 668 |
 | Owning areas | 40 |
 
@@ -99,7 +99,7 @@ erDiagram
 |---|--:|
 | [activities](activities.md) | 34 |
 | [agents](agents.md) | 3 |
-| [ai](ai.md) | 14 |
+| [ai](ai.md) | 15 |
 | [aiactivity](aiactivity.md) | 1 |
 | [approvals](approvals.md) | 3 |
 | [assignments](assignments.md) | 2 |
@@ -178,6 +178,7 @@ erDiagram
 | [`ai_task_instruction`](ai.md#ai_task_instruction) | ai | 5 | 0 |
 | [`ai_task_run`](aiactivity.md#ai_task_run) | aiactivity | 24 | 0 |
 | [`ai_usage`](ai.md#ai_usage) | ai | 7 | 0 |
+| [`ai_workspace_instruction`](ai.md#ai_workspace_instruction) | ai | 4 | 0 |
 | [`analytics_share`](compose.md#analytics_share) | compose | 14 | 0 |
 | [`app_user`](identity.md#app_user) | identity | 53 | 162 |
 | [`approval`](approvals.md#approval) | approvals | 38 | 6 |
@@ -501,7 +502,7 @@ erDiagram
 | [`voice_profile`](ai.md#voice_profile) | ai | 16 | 5 |
 | [`voice_profile_delta`](ai.md#voice_profile_delta) | ai | 10 | 0 |
 | [`voice_profile_version`](ai.md#voice_profile_version) | ai | 24 | 5 |
-| [`web_form`](webforms.md#web_form) | webforms | 27 | 1 |
+| [`web_form`](webforms.md#web_form) | webforms | 29 | 1 |
 | [`web_form_last_post`](webforms.md#web_form_last_post) | webforms | 2 | 0 |
 | [`webhook_delivery`](webhooks.md#webhook_delivery) | webhooks | 19 | 0 |
 | [`webhook_subscription`](webhooks.md#webhook_subscription) | webhooks | 13 | 1 |

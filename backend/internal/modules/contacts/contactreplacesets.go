@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,8 +22,8 @@ import (
 type replaceSetsChange struct {
 	any, emails, phones bool
 	social              *map[string]any
-	emailRows           *[]crmcontracts.ContactEmail
-	phoneRows           *[]crmcontracts.ContactPhone
+	emailRows           *[]commonapi.ContactEmail
+	phoneRows           *[]commonapi.ContactPhone
 }
 
 // applyContactReplaceSets lands the social merge and the email and phone
@@ -34,7 +34,7 @@ type replaceSetsChange struct {
 // the version alone. The comparison is of the rows read back, so it needs no
 // copy of the normalisation the replace applies.
 func applyContactReplaceSets(
-	ctx context.Context, tx pgx.Tx, id ids.ContactID, current crmcontracts.Contact, in UpdateContactInput,
+	ctx context.Context, tx pgx.Tx, id ids.ContactID, current commonapi.Contact, in UpdateContactInput,
 	active []fieldcatalog.Column,
 ) (replaceSetsChange, error) {
 	var change replaceSetsChange
@@ -54,7 +54,7 @@ func applyContactReplaceSets(
 
 // replaceContactSetsAndCompare runs the replaces and reads the contact back.
 func replaceContactSetsAndCompare(
-	ctx context.Context, tx pgx.Tx, id ids.ContactID, current crmcontracts.Contact, in UpdateContactInput,
+	ctx context.Context, tx pgx.Tx, id ids.ContactID, current commonapi.Contact, in UpdateContactInput,
 	active []fieldcatalog.Column,
 ) (replaceSetsChange, error) {
 	if err := replaceContactSets(ctx, tx, id, in); err != nil {
@@ -115,7 +115,7 @@ func replaceContactSets(ctx context.Context, tx pgx.Tx, id ids.ContactID, in Upd
 // stamps a retained row keeps or rewrites.
 //
 //craft:ignore naked-any the image is the schemaless column map storekit compares
-func contactSetsImage(c crmcontracts.Contact) map[string]any {
+func contactSetsImage(c commonapi.Contact) map[string]any {
 	type address struct {
 		Value   string
 		Type    string

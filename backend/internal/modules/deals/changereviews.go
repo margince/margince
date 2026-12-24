@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,14 +25,14 @@ type AppliedChangeKey struct {
 
 // AppliedChangeReviews re-gates records even when callers already read their
 // receipts. One scoped query supplies the whole panel's live review state.
-func (s *Store) AppliedChangeReviews(ctx context.Context, keys []AppliedChangeKey) (map[AppliedChangeKey]crmcontracts.AppliedDealChangeReview, error) {
+func (s *Store) AppliedChangeReviews(ctx context.Context, keys []AppliedChangeKey) (map[AppliedChangeKey]commonapi.AppliedDealChangeReview, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
 	if len(keys) == 0 {
-		return map[AppliedChangeKey]crmcontracts.AppliedDealChangeReview{}, nil
+		return map[AppliedChangeKey]commonapi.AppliedDealChangeReview{}, nil
 	}
-	var out map[AppliedChangeKey]crmcontracts.AppliedDealChangeReview
+	var out map[AppliedChangeKey]commonapi.AppliedDealChangeReview
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = readAppliedChangeReviews(ctx, tx, keys)
@@ -43,14 +43,14 @@ func (s *Store) AppliedChangeReviews(ctx context.Context, keys []AppliedChangeKe
 
 // AppliedChangeReviewsTx is AppliedChangeReviews inside the caller's
 // transaction, for a read that must not open a second connection.
-func (s *Store) AppliedChangeReviewsTx(ctx context.Context, tx pgx.Tx, keys []AppliedChangeKey) (map[AppliedChangeKey]crmcontracts.AppliedDealChangeReview, error) {
+func (s *Store) AppliedChangeReviewsTx(ctx context.Context, tx pgx.Tx, keys []AppliedChangeKey) (map[AppliedChangeKey]commonapi.AppliedDealChangeReview, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
 	return readAppliedChangeReviews(ctx, tx, keys)
 }
 
-func readAppliedChangeReviews(ctx context.Context, tx pgx.Tx, keys []AppliedChangeKey) (map[AppliedChangeKey]crmcontracts.AppliedDealChangeReview, error) {
+func readAppliedChangeReviews(ctx context.Context, tx pgx.Tx, keys []AppliedChangeKey) (map[AppliedChangeKey]commonapi.AppliedDealChangeReview, error) {
 	dealIDs, changeIDs := make([]ids.UUID, len(keys)), make([]ids.UUID, len(keys))
 	for i, key := range keys {
 		dealIDs[i], changeIDs[i] = key.DealID.UUID, key.ChangeID
@@ -91,10 +91,10 @@ func readAppliedChangeReviews(ctx context.Context, tx pgx.Tx, keys []AppliedChan
 		return nil, err
 	}
 	defer rows.Close()
-	out := make(map[AppliedChangeKey]crmcontracts.AppliedDealChangeReview, len(keys))
+	out := make(map[AppliedChangeKey]commonapi.AppliedDealChangeReview, len(keys))
 	for rows.Next() {
 		var key AppliedChangeKey
-		var review crmcontracts.AppliedDealChangeReview
+		var review commonapi.AppliedDealChangeReview
 		if err := rows.Scan(&key.DealID.UUID, &key.ChangeID, &review.Kind, &review.Accepted, &review.Reversed, &review.Version, &review.CanUndo, &review.CanAccept, &review.Writable, &review.NoteActivityId, &review.StageHistoryId); err != nil {
 			return nil, err
 		}

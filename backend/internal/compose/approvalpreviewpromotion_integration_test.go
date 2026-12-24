@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -231,7 +231,7 @@ func promotionReviewer(e *integration.Env) context.Context {
 
 // stagedPromotion stages a lead promotion through the composed approvals
 // service and reads it back the way the reviewer sees it.
-func stagedPromotion(ctx context.Context, t *testing.T, e *integration.Env, lead ids.UUID, payload []byte) crmcontracts.Approval {
+func stagedPromotion(ctx context.Context, t *testing.T, e *integration.Env, lead ids.UUID, payload []byte) commonapi.Approval {
 	t.Helper()
 	raw, hash, err := diffhash.Canonical(payload)
 	if err != nil {

@@ -9,28 +9,28 @@ package attention
 // page cut all read the value the row carries.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // The four screens a row can belong to.
 const (
 	// destinationToday is work a seller executes: a reply to write, a task to
 	// finish, a meeting to prepare, a deal to move.
-	destinationToday = crmcontracts.WorklistItemDestinationWorklistDestinationToday
+	destinationToday = briefapi.WorklistItemDestinationWorklistDestinationToday
 	// destinationReview is a judgement a human makes before work can continue —
 	// an approval, a duplicate pair, an introduction to accept.
-	destinationReview = crmcontracts.WorklistItemDestinationWorklistDestinationReview
+	destinationReview = briefapi.WorklistItemDestinationWorklistDestinationReview
 	// destinationSystemHealth is a source or an automation that stopped. An
 	// administrator restores most of them, so a seller can rarely act on one.
 	// A queue that asked them to act would spend their attention on somebody
 	// else's job.
-	destinationSystemHealth = crmcontracts.WorklistItemDestinationWorklistDestinationSystemHealth
+	destinationSystemHealth = briefapi.WorklistItemDestinationWorklistDestinationSystemHealth
 )
 
 // destinationOf answers for one row; a batch asks its members. A source with
 // no screen answers review: one row somebody looks at, never a claim of seller
 // work with a verb nobody wrote.
-func destinationOf(row ranked) crmcontracts.WorklistItemDestination {
+func destinationOf(row ranked) briefapi.WorklistItemDestination {
 	if row.item.Batch != nil {
 		return destinationOfBatch(row)
 	}
@@ -46,7 +46,7 @@ func destinationOf(row ranked) crmcontracts.WorklistItemDestination {
 // copies its members' destination onto it, and the fold refuses to group rows
 // that disagree. Reading the row's own field keeps the group and its members
 // saying one thing.
-func destinationOfBatch(row ranked) crmcontracts.WorklistItemDestination {
+func destinationOfBatch(row ranked) briefapi.WorklistItemDestination {
 	if row.item.Destination != nil {
 		return *row.item.Destination
 	}
@@ -56,8 +56,8 @@ func destinationOfBatch(row ranked) crmcontracts.WorklistItemDestination {
 // ClassifiedSources is which sources the catalog decides a screen for: every
 // kind but a fold. Exported for the gate that holds it exhaustive against the
 // contract's own enum, as the catalog's key set rather than a second list.
-func ClassifiedSources() []crmcontracts.WorklistItemSource {
-	out := make([]crmcontracts.WorklistItemSource, 0, len(worklistKinds))
+func ClassifiedSources() []briefapi.WorklistItemSource {
+	out := make([]briefapi.WorklistItemSource, 0, len(worklistKinds))
 	for source, kind := range worklistKinds {
 		if kind.destination != destinationNone {
 			out = append(out, source)
@@ -72,7 +72,7 @@ func ClassifiedSources() []crmcontracts.WorklistItemSource {
 // against the contract's declared vocabulary, so a destination spelled here
 // that the schema does not carry fails at the gate rather than as a validation
 // error on a reader's queue.
-func DestinationOfSource(source crmcontracts.WorklistItemSource) crmcontracts.WorklistItemDestination {
+func DestinationOfSource(source briefapi.WorklistItemSource) briefapi.WorklistItemDestination {
 	return worklistKinds[source].destination
 }
 
@@ -109,7 +109,7 @@ func sameDestination(members []ranked) bool {
 // Disagreement answers `review` for the reason the unmapped case does: an
 // unexpected group on the review screen is one row somebody looks at, while the
 // same group in Today claims to be executable seller work.
-func destinationOfGroup(members []ranked) crmcontracts.WorklistItemDestination {
+func destinationOfGroup(members []ranked) briefapi.WorklistItemDestination {
 	if len(members) == 0 || !sameDestination(members) {
 		return destinationReview
 	}

@@ -28,7 +28,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -106,8 +106,8 @@ func TestCompanyGraphOmitsAGroupTheCallerMayNotRead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("graph as a fully-granted rep: %v", err)
 	}
-	if kinds := graphNodeKinds(full); kinds[crmcontracts.CompanyGraphNodeKindContact] != 1 {
-		t.Errorf("contact nodes = %d for a granted rep, want 1", kinds[crmcontracts.CompanyGraphNodeKindContact])
+	if kinds := graphNodeKinds(full); kinds[companiesapi.CompanyGraphNodeKindContact] != 1 {
+		t.Errorf("contact nodes = %d for a granted rep, want 1", kinds[companiesapi.CompanyGraphNodeKindContact])
 	}
 
 	// Without the contact grant: no contacts, no stakeholder edges, and both
@@ -126,13 +126,13 @@ func TestCompanyGraphOmitsAGroupTheCallerMayNotRead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("graph without the contact grant: %v", err)
 	}
-	if kinds := graphNodeKinds(graph); kinds[crmcontracts.CompanyGraphNodeKindContact] != 0 {
-		t.Errorf("contact nodes = %d without the contact grant, want 0", kinds[crmcontracts.CompanyGraphNodeKindContact])
+	if kinds := graphNodeKinds(graph); kinds[companiesapi.CompanyGraphNodeKindContact] != 0 {
+		t.Errorf("contact nodes = %d without the contact grant, want 0", kinds[companiesapi.CompanyGraphNodeKindContact])
 	}
-	if edges := graphEdgeKinds(graph); edges[crmcontracts.CompanyGraphEdgeKindDealStakeholder] != 0 {
+	if edges := graphEdgeKinds(graph); edges[companiesapi.CompanyGraphEdgeKindDealStakeholder] != 0 {
 		t.Error("a stakeholder edge was drawn without the contact grant — an edge names two records")
 	}
-	for _, want := range []crmcontracts.CompanyGraphGroupsOmitted{"contacts", "signal_route"} {
+	for _, want := range []companiesapi.CompanyGraphGroupsOmitted{"contacts", "signal_route"} {
 		if !slices.Contains(graph.GroupsOmitted, want) {
 			t.Errorf("groups_omitted = %v, want it to name %q", graph.GroupsOmitted, want)
 		}
@@ -213,7 +213,7 @@ func TestCompanyGraphPrunesNodesToTheCallersReadScope(t *testing.T) {
 			t.Errorf("node %v was drawn — it is capture-private to another user", forbidden)
 		}
 	}
-	if edges := graphEdgeKinds(graph); edges[crmcontracts.CompanyGraphEdgeKindDealStakeholder] != 0 {
+	if edges := graphEdgeKinds(graph); edges[companiesapi.CompanyGraphEdgeKindDealStakeholder] != 0 {
 		t.Error("a stakeholder edge was drawn for a capture-private contact the caller cannot read")
 	}
 	// referred_by is recorded on the PARTNER's row, so the edge starts there.
@@ -221,7 +221,7 @@ func TestCompanyGraphPrunesNodesToTheCallersReadScope(t *testing.T) {
 	// passes just as happily when the edge went missing altogether.
 	referrals := 0
 	for _, edge := range graph.Edges {
-		if edge.Kind != crmcontracts.CompanyGraphEdgeKindReferredBy {
+		if edge.Kind != companiesapi.CompanyGraphEdgeKindReferredBy {
 			continue
 		}
 		referrals++

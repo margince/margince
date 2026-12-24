@@ -25,7 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -196,7 +196,7 @@ func (m *CallMeter) announceRail(ctx context.Context, tx pgx.Tx, terminal Call) 
 	// call lands.
 	started := finished.Add(-time.Duration(terminal.LatencyMS) * time.Millisecond)
 	task := string(terminal.Task)
-	payload := crmcontracts.InternalEventAiTaskStateChanged{
+	payload := eventsapi.InternalEventAiTaskStateChanged{
 		Source:        SourceRouter,
 		OccurrenceKey: key,
 		// The task's own name is the display kind. A router occurrence is not

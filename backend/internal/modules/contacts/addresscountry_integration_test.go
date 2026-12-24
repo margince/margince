@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -89,7 +89,7 @@ func TestALegacyCountryDoesNotBlockAnUnrelatedEditOrAnUndo(t *testing.T) {
 	}
 
 	city := "Berlin"
-	edited, err := e.store.UpdateCompany(ctx, companyID, UpdateCompanyInput{Address: &crmcontracts.Address{City: &city, Country: new("Germany")}})
+	edited, err := e.store.UpdateCompany(ctx, companyID, UpdateCompanyInput{Address: &commonapi.Address{City: &city, Country: new("Germany")}})
 	if err != nil || *edited.Address.Country != "Germany" || *edited.Address.City != "Berlin" {
 		t.Fatalf("an edit carrying the stored legacy country back: %v / %v, want it kept and the city saved", edited.Address, err)
 	}

@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -69,7 +69,7 @@ func (p *Provider) searchCatalog(ctx context.Context, t datasource.EntityType, t
 		if err != nil {
 			return nil, "", false, err
 		}
-		return catalogRecords(t, rows, page, func(v crmcontracts.Product) (openapi_types.UUID, *int64) { return v.Id, v.Version })
+		return catalogRecords(t, rows, page, func(v offersapi.Product) (openapi_types.UUID, *int64) { return v.Id, v.Version })
 	}
 	if text != nil {
 		return nil, "", false, httperr.Validation("q", "unsupported",
@@ -83,7 +83,7 @@ func (p *Provider) searchCatalog(ctx context.Context, t datasource.EntityType, t
 	if err != nil {
 		return nil, "", false, err
 	}
-	return catalogRecords(t, rows, page, func(v crmcontracts.OfferTemplate) (openapi_types.UUID, *int64) { return v.Id, v.Version })
+	return catalogRecords(t, rows, page, func(v offersapi.OfferTemplate) (openapi_types.UUID, *int64) { return v.Id, v.Version })
 }
 
 func catalogRecords[V any](t datasource.EntityType, rows []V, page storekit.Page, key func(V) (openapi_types.UUID, *int64)) ([]datasource.Record, string, bool, error) {
@@ -108,7 +108,7 @@ func (p *Provider) createCatalog(ctx context.Context, t datasource.EntityType, r
 		v, err := p.store.CreateProduct(ctx, in)
 		return ref(t, v.Id), err
 	}
-	var req crmcontracts.CreateOfferTemplateRequest
+	var req offersapi.CreateOfferTemplateRequest
 	if err := datasource.StrictDecode(raw, &req); err != nil {
 		return datasource.EntityRef{}, err
 	}
@@ -122,7 +122,7 @@ func (p *Provider) createCatalog(ctx context.Context, t datasource.EntityType, r
 
 func (p *Provider) updateCatalog(ctx context.Context, in datasource.UpdateInput, raw json.RawMessage) (datasource.EntityRef, error) {
 	if in.Ref.Type == datasource.EntityProduct {
-		var req crmcontracts.UpdateProductRequest
+		var req offersapi.UpdateProductRequest
 		if err := datasource.StrictDecode(raw, &req); err != nil {
 			return datasource.EntityRef{}, err
 		}
@@ -133,7 +133,7 @@ func (p *Provider) updateCatalog(ctx context.Context, in datasource.UpdateInput,
 		v, err := p.store.UpdateProduct(ctx, ids.From[ids.ProductKind](in.Ref.ID), update)
 		return ref(in.Ref.Type, v.Id), err
 	}
-	var req crmcontracts.UpdateOfferTemplateRequest
+	var req offersapi.UpdateOfferTemplateRequest
 	if err := datasource.StrictDecode(raw, &req); err != nil {
 		return datasource.EntityRef{}, err
 	}

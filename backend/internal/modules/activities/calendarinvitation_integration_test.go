@@ -17,7 +17,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -76,7 +77,7 @@ func openInvitationsFor(t *testing.T, e *loadEnv, reader ids.UUID, message ids.U
 }
 
 // answerOverHTTP sends the answer through the route a client calls.
-func answerOverHTTP(t *testing.T, handlers Handlers, e *loadEnv, reader, message ids.UUID, response string) crmcontracts.EmailCalendarInvitation {
+func answerOverHTTP(t *testing.T, handlers Handlers, e *loadEnv, reader, message ids.UUID, response string) commonapi.EmailCalendarInvitation {
 	t.Helper()
 	body, err := json.Marshal(map[string]string{"response": response})
 	if err != nil {
@@ -85,7 +86,7 @@ func answerOverHTTP(t *testing.T, handlers Handlers, e *loadEnv, reader, message
 	request := httptest.NewRequest(http.MethodPut, "/calendar-response", bytes.NewReader(body)).WithContext(e.asSeat(reader))
 	recorder := httptest.NewRecorder()
 	handlers.AnswerCalendarInvitation(recorder, request, openapi_types.UUID(message))
-	var answer crmcontracts.EmailCalendarInvitation
+	var answer commonapi.EmailCalendarInvitation
 	if recorder.Code != http.StatusOK || json.Unmarshal(recorder.Body.Bytes(), &answer) != nil {
 		t.Fatalf("answering: %d %s", recorder.Code, recorder.Body.String())
 	}
@@ -97,7 +98,7 @@ func TestAnInvitationIsOpenOnlyToTheSeatItWasSentTo(t *testing.T) {
 	e := setupLoad(t)
 	message, _, _ := emailedInvitation(t, e, 24*time.Hour)
 	mine := openInvitationsFor(t, e, e.rep, message)
-	if got, ok := mine[message]; !ok || got.response != crmcontracts.EmailCalendarInvitationResponseNeedsAction || got.startsAt == nil {
+	if got, ok := mine[message]; !ok || got.response != commonapi.EmailCalendarInvitationResponseNeedsAction || got.startsAt == nil {
 		t.Errorf("the invited rep reads %+v (found %v), want an unanswered invitation with its start", got, ok)
 	}
 	if _, ok := openInvitationsFor(t, e, e.other, message)[message]; ok {
@@ -122,7 +123,7 @@ func TestAnsweringAnInvitationRecordsItAndTakesItOffTheReadersList(t *testing.T)
 	store := handledStore(e).WithSchedulingCalendar(calendar).WithClock(func() time.Time { return clocktest.Now(t) })
 
 	got := answerOverHTTP(t, Handlers{store: store}, e, e.rep, message, "tentative")
-	if got.Response != crmcontracts.EmailCalendarInvitationResponseTentative {
+	if got.Response != commonapi.EmailCalendarInvitationResponseTentative {
 		t.Errorf("answered %q, want tentative", got.Response)
 	}
 	if calendar.uid != uid || calendar.response != "tentative" || calendar.host.UUID != e.rep {
@@ -173,7 +174,7 @@ func TestAColleagueCannotAnswerSomebodyElsesInvitation(t *testing.T) {
 	message, _, _ := emailedInvitation(t, e, 24*time.Hour)
 	calendar := &answeringCalendar{}
 	_, err := handledStore(e).WithSchedulingCalendar(calendar).WithClock(func() time.Time { return clocktest.Now(t) }).AnswerCalendarInvitation(e.asSeat(e.other),
-		ids.From[ids.ActivityKind](message), crmcontracts.AnswerCalendarInvitationRequestResponseAccepted)
+		ids.From[ids.ActivityKind](message), activitiesapi.AnswerCalendarInvitationRequestResponseAccepted)
 	var refusal *values.ParseError
 	if !errors.As(err, &refusal) || refusal.Code != "not_an_open_invitation" {
 		t.Errorf("a colleague's answer = %v, want not_an_open_invitation", err)
@@ -210,7 +211,7 @@ func TestARefusedAnswerTellsTheReaderWhyAndRecordsNothing(t *testing.T) {
 	t.Parallel()
 	cases := map[string]struct {
 		refusal  error
-		response crmcontracts.AnswerCalendarInvitationRequestResponse
+		response activitiesapi.AnswerCalendarInvitationRequestResponse
 		code     string
 	}{
 		"event on another calendar": {connector.ErrCalendarEventMissing, "accepted", "event_not_on_calendar"},

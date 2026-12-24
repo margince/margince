@@ -16,7 +16,7 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
@@ -50,7 +50,7 @@ type Delivery struct {
 // EventReceiver verifies one delivery and acts on it. compose implements it,
 // because the signature check and the queued read cross into other modules.
 type EventReceiver interface {
-	Receive(ctx context.Context, d Delivery) (crmcontracts.DispactChannelEventReceipt, error)
+	Receive(ctx context.Context, d Delivery) (connectorsapi.DispactChannelEventReceipt, error)
 }
 
 // EventHandlers is the push receiver's transport. A role that composes no
@@ -118,7 +118,7 @@ func (h EventHandlers) WithTeamsGraph(receiver EventReceiver) EventHandlers {
 }
 
 // ReceiveTeamsGraphNotification validates the notification binding before reading channel changes.
-func (h EventHandlers) ReceiveTeamsGraphNotification(w http.ResponseWriter, r *http.Request, params crmcontracts.ReceiveTeamsGraphNotificationParams) {
+func (h EventHandlers) ReceiveTeamsGraphNotification(w http.ResponseWriter, r *http.Request, params connectorsapi.ReceiveTeamsGraphNotificationParams) {
 	if params.ValidationToken != nil {
 		if len(*params.ValidationToken) == 0 || len(*params.ValidationToken) > 4096 {
 			writeEventErr(w, r, ErrEventMalformed)

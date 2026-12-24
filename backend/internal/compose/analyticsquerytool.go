@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -37,7 +37,7 @@ import (
 func analyticsQueryToolRunner(db *database.DB) agents.AnalyticsQueryRunner {
 	floor := analyticsquery.DefaultFloor
 	return func(ctx context.Context, raw json.RawMessage) (json.RawMessage, error) {
-		var body crmcontracts.AnalyticsQuery
+		var body commonapi.AnalyticsQuery
 		// STRICT for the reason the report runner's decode is: a key this
 		// engine does not serve is refused by name, not dropped — a lenient
 		// decode would answer a request for something else with the wrong

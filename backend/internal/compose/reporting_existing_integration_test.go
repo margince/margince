@@ -12,7 +12,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -28,10 +29,10 @@ func TestReportingExistingWinsMatchTheDealOwnerAndTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	selection := f.selection()
-	selection.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}
-	selection.Metrics = []crmcontracts.ReportingMetricID{"bookings_won", "closed_win_rate"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"owner_attainment", "target_progress"}
-	_, err := f.service.CreateTarget(f.human, crmcontracts.ReportingTargetInput{Metric: "bookings_won", PipelineId: ptrUUID(f.env.pipeline), Scope: selection.Scope, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 10800000, Reason: "Monthly sales target"})
+	selection.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}
+	selection.Metrics = []commonapi.ReportingMetricID{"bookings_won", "closed_win_rate"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"owner_attainment", "target_progress"}
+	_, err := f.service.CreateTarget(f.human, reportsapi.ReportingTargetInput{Metric: "bookings_won", PipelineId: ptrUUID(f.env.pipeline), Scope: selection.Scope, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 10800000, Reason: "Monthly sales target"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +86,7 @@ func reportingUnassignedLanguage(t *testing.T, language, label string) {
 	}
 	at := time.Date(2026, 9, 25, 12, 0, 0, 0, time.UTC)
 	service := newReportingService(e.Pool, func() time.Time { return at })
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won"}, Blocks: []crmcontracts.ReportingBlockKind{"owner_attainment"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won"}, Blocks: []commonapi.ReportingBlockKind{"owner_attainment"}}
 	result, err := service.Evaluate(reportingActor(e), selection)
 	if err != nil {
 		t.Fatal(err)
@@ -138,9 +139,9 @@ func TestReportingOlderHeldMeetingsUseKnownHostAndCustomerLinks(t *testing.T) {
 			}
 			selection := f.selection()
 			selection.PipelineId = nil
-			selection.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}
-			selection.Metrics = []crmcontracts.ReportingMetricID{"meetings_held"}
-			selection.Blocks = []crmcontracts.ReportingBlockKind{"sdr_outcomes"}
+			selection.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}
+			selection.Metrics = []commonapi.ReportingMetricID{"meetings_held"}
+			selection.Blocks = []commonapi.ReportingBlockKind{"sdr_outcomes"}
 			result, err := f.service.Evaluate(f.human, selection)
 			if err != nil {
 				t.Fatal(err)
@@ -173,8 +174,8 @@ func TestReportingFutureHeldTransitionDoesNotBorrowCurrentStatus(t *testing.T) {
 	}
 	selection := f.selection()
 	selection.PipelineId = nil
-	selection.Metrics = []crmcontracts.ReportingMetricID{"meetings_held"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"sdr_outcomes"}
+	selection.Metrics = []commonapi.ReportingMetricID{"meetings_held"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"sdr_outcomes"}
 	result, err := f.service.Evaluate(f.human, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -192,8 +193,8 @@ func TestReportingSavedSalesKeepTheirCapturedOwnerAfterReassignment(t *testing.T
 	at := time.Date(2026, 9, 25, 12, 0, 0, 0, time.UTC)
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	human := reportingActor(e)
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won"}, Blocks: []crmcontracts.ReportingBlockKind{"owner_attainment"}}
-	report, err := service.CreateReport(human, crmcontracts.ReportingReportInput{Name: "Sales review", Audience: "workspace", Selection: selection})
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won"}, Blocks: []commonapi.ReportingBlockKind{"owner_attainment"}}
+	report, err := service.CreateReport(human, reportsapi.ReportingReportInput{Name: "Sales review", Audience: "workspace", Selection: selection})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +220,7 @@ func TestReportingSavedSalesKeepTheirCapturedOwnerAfterReassignment(t *testing.T
 	if len(frozen.Rows) != 1 || frozen.Rows[0].OwnerId == nil || ids.UUID(*frozen.Rows[0].OwnerId) != e.Rep1 {
 		t.Fatalf("snapshot owner changed: %+v", frozen.Rows)
 	}
-	selection.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}
+	selection.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}
 	live, err := service.Evaluate(human, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -251,10 +252,10 @@ func TestReportingTransferredWinsAndLossesMoveTargetsAndWinRateTogether(t *testi
 		actual, rate float64
 	}{{f.env.Rep1, 9000000, 50}, {f.env.Rep3, 12600000, 70}} {
 		selection := f.selection()
-		selection.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(tc.owner)}
-		selection.Metrics = []crmcontracts.ReportingMetricID{"bookings_won", "closed_win_rate"}
-		selection.Blocks = []crmcontracts.ReportingBlockKind{"owner_attainment", "target_progress"}
-		if _, err := f.service.CreateTarget(f.human, crmcontracts.ReportingTargetInput{Metric: "bookings_won", PipelineId: ptrUUID(f.env.pipeline), Scope: selection.Scope, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: int64(tc.actual), Reason: "Owner target"}); err != nil {
+		selection.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(tc.owner)}
+		selection.Metrics = []commonapi.ReportingMetricID{"bookings_won", "closed_win_rate"}
+		selection.Blocks = []commonapi.ReportingBlockKind{"owner_attainment", "target_progress"}
+		if _, err := f.service.CreateTarget(f.human, reportsapi.ReportingTargetInput{Metric: "bookings_won", PipelineId: ptrUUID(f.env.pipeline), Scope: selection.Scope, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: int64(tc.actual), Reason: "Owner target"}); err != nil {
 			t.Fatal(err)
 		}
 		result, err := f.service.Evaluate(f.human, selection)
@@ -267,9 +268,9 @@ func TestReportingTransferredWinsAndLossesMoveTargetsAndWinRateTogether(t *testi
 		}
 	}
 	selection := f.selection()
-	selection.Scope = crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team1)}
-	selection.Metrics = []crmcontracts.ReportingMetricID{"bookings_won", "closed_win_rate"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"metric_reading"}
+	selection.Scope = commonapi.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team1)}
+	selection.Metrics = []commonapi.ReportingMetricID{"bookings_won", "closed_win_rate"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"metric_reading"}
 	result, err := f.service.Evaluate(f.human, selection)
 	if err != nil {
 		t.Fatal(err)

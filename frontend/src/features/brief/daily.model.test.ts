@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { browserZone } from "../../format/timezone";
-import { type Translator, translate } from "../../i18n";
+import { type Translator, translate, translatePlural } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
 import { homeWithoutRows } from "../../lib/homerows";
 import { taskRow } from "../../testing/brief.fixtures";
@@ -28,6 +28,7 @@ import {
   ROUND_ROWS,
   recommendations,
 } from "./daily.model";
+import { reviewSummary } from "./daily.review";
 import { buildQueue } from "./home.queue";
 
 const t: Translator = (key, params) => translate("en", key, params);
@@ -299,6 +300,32 @@ describe("the front page's recommendations", () => {
     });
   });
 
+  it("counts genuine explanations separately from the saved order", () => {
+    const saved: Decision = {
+      obligation: `activity:${id(3)}`,
+      action: "check",
+      why: "Withheld",
+      priority_only: true,
+    };
+    const summarize = (items: Decision[]) => {
+      const data = morning(items);
+      data.plan = { mode: "dated", as_of: data.as_of, items };
+      const front = frontOf(data);
+      const summary = reviewSummary(
+        front.advice,
+        t,
+        (key, count, params) => translatePlural("en", key, count, params),
+        "en",
+      );
+      return { summary, rows: nextRows(front, t, "en") };
+    };
+    expect(summarize([saved]).summary).toBe("Previous priorities");
+    const mixed = summarize([act(`sent:${id(1)}`, "Confirm the price"), saved]);
+    expect(mixed.summary).toBe("AI review · 1 action");
+    expect(mixed.rows[0]?.title).toContain("Signature request");
+    expect(mixed.rows[0]?.more).not.toContain("Withheld");
+  });
+
   it("titles a pick with its short headline and keeps the rest of the reason", () => {
     const data = morning(
       [
@@ -461,6 +488,7 @@ it("asks for a lead by the name after a title, or the whole name of a title alon
       "en",
     ).text;
   expect(headlineOf("Dr. Anne Weiss")).toBe("Reply to Anne");
+  expect(headlineOf("Dr. van Dijk")).toBe("Reply to van Dijk");
   expect(headlineOf("Prof. Dr.")).toBe("Reply to Prof. Dr.");
   expect(headlineOf(" Dr. ")).toBe("Reply to Dr.");
   expect(headlineOf("anne@example.test")).toBe("Reply to anne@example.test");

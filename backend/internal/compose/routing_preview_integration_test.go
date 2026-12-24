@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -93,14 +93,14 @@ func (h previewHarness) documentWithTier(t *testing.T, tier, raw string) (body, 
 	return string(out), got.Header().Get("ETag")
 }
 
-func (h previewHarness) preview(t *testing.T, body string) crmcontracts.AiRoutingPreview {
+func (h previewHarness) preview(t *testing.T, body string) aiapi.AiRoutingPreview {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	h.admin.PreviewAiRouting(rec, httptest.NewRequest(http.MethodPost, "/v1/ai/routing/preview", strings.NewReader(body)).WithContext(h.ctx))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("preview = %d: %s", rec.Code, rec.Body)
 	}
-	var out crmcontracts.AiRoutingPreview
+	var out aiapi.AiRoutingPreview
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}

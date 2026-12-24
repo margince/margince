@@ -35,7 +35,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -107,8 +107,8 @@ func stageQuotingProposal(t *testing.T, e *integration.Env, activityID ids.UUID,
 		TargetType: transcriptTargetType,
 		TargetID:   activityID,
 		Summary:    summary,
-		SummaryParts: &crmcontracts.ApprovalSummaryParts{
-			Sentence: summary, Fields: []crmcontracts.ApprovalSummaryField{{Field: "activity_id", Value: activityID.String()}},
+		SummaryParts: &commonapi.ApprovalSummaryParts{
+			Sentence: summary, Fields: []commonapi.ApprovalSummaryField{{Field: "activity_id", Value: activityID.String()}},
 		},
 		Evidence: []approvals.Evidence{{
 			Snippet:     snippet,

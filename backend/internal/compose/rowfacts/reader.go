@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/contact360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -35,7 +35,7 @@ func Reader(pool *pgxpool.Pool, now attention.Clock) attention.RowBatch {
 
 func readPage(ctx context.Context, pool *pgxpool.Pool, now time.Time, want attention.RowRequest) (attention.RowFacts, error) {
 	var batch pgx.Batch
-	out := attention.RowFacts{Labels: map[ids.UUID]string{}, Owners: map[ids.UUID]string{}, Rooms: map[ids.UUID]crmcontracts.WorklistMeetingRoom{}}
+	out := attention.RowFacts{Labels: map[ids.UUID]string{}, Owners: map[ids.UUID]string{}, Rooms: map[ids.UUID]briefapi.WorklistMeetingRoom{}}
 	if err := contacts.QueueContactLabels(ctx, &batch, want.Unnamed, out.Labels); err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
 		return out, err
 	}

@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -46,7 +46,7 @@ func checkPipelineScope(pipeline ids.PipelineID, columns []fieldcatalog.Column, 
 // pipeline is the one the values land on.
 //
 //craft:ignore naked-any values is a request body's extension map
-func checkStoredDealPipelineScope(current crmcontracts.Deal, columns []fieldcatalog.Column, values map[string]any) error {
+func checkStoredDealPipelineScope(current commonapi.Deal, columns []fieldcatalog.Column, values map[string]any) error {
 	if current.PipelineId == nil {
 		return nil
 	}

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarmethod"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -91,7 +91,7 @@ func badgeNeedsReply(t *testing.T, e *loadEnv, id ids.UUID) bool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return summaries[id].Move == crmcontracts.EmailSummaryMoveNeedsReply
+	return summaries[id].Move == commonapi.EmailSummaryMoveNeedsReply
 }
 
 func TestADeclinedInvitationIsOwedNothingUnlessItAsks(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -38,7 +38,7 @@ type parkedRow struct {
 	attempts int
 }
 
-func (f *invitationFixture) parked(t *testing.T, id crmcontracts.Id) parkedRow {
+func (f *invitationFixture) parked(t *testing.T, id commonapi.Id) parkedRow {
 	t.Helper()
 	var row parkedRow
 	if err := f.env.owner.QueryRow(f.ctx, `SELECT status, attention_reason, attention_episode, attempts FROM meeting_invitation WHERE activity_id=$1`, id).Scan(&row.status, &row.reason, &row.episode, &row.attempts); err != nil {
@@ -47,9 +47,9 @@ func (f *invitationFixture) parked(t *testing.T, id crmcontracts.Id) parkedRow {
 	return row
 }
 
-func (f *invitationFixture) queue(t *testing.T, hours ...int) []crmcontracts.Id {
+func (f *invitationFixture) queue(t *testing.T, hours ...int) []commonapi.Id {
 	t.Helper()
-	var out []crmcontracts.Id
+	var out []commonapi.Id
 	for _, hour := range hours {
 		f.request.Start, f.request.End = monday(hour), monday(hour+1)
 		meeting, err := f.store.CreateInvitation(f.ctx, f.request)
@@ -141,10 +141,10 @@ func TestTheFifthOrdinaryFailureSaysWhyAndARetryClearsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if meeting.AttentionReason == nil || *meeting.AttentionReason != crmcontracts.MeetingInvitationAttentionReasonDeliveryFailed {
+	if meeting.AttentionReason == nil || *meeting.AttentionReason != commonapi.MeetingInvitationAttentionReasonDeliveryFailed {
 		t.Errorf("the invitation view reads reason %v", meeting.AttentionReason)
 	}
-	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(queued[0]), crmcontracts.MeetingInvitationChange{Action: "retry", Version: meeting.Version}); err != nil {
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(queued[0]), commonapi.MeetingInvitationChange{Action: "retry", Version: meeting.Version}); err != nil {
 		t.Fatal(err)
 	}
 	if row := f.parked(t, queued[0]); row.status != invitationPending || row.reason != nil || row.episode != nil {
@@ -185,7 +185,7 @@ func TestAStaleRefusalParksNothingAndANewOneIsANewEpisode(t *testing.T) {
 	if err := f.store.finishInvitation(f.ctx, held, nil, connector.ErrAuthRejected); err != nil {
 		t.Fatal(err)
 	}
-	if row := f.parked(t, crmcontracts.Id(held.ID)); row.status != invitationPending || row.reason != nil {
+	if row := f.parked(t, commonapi.Id(held.ID)); row.status != invitationPending || row.reason != nil {
 		t.Errorf("a refusal from before the reconnect parked its row: %+v", row)
 	}
 	if len(told.episodes) != 1 {
@@ -208,7 +208,7 @@ func TestARefusedMoveAndCancelParkAndResumeAsThemselves(t *testing.T) {
 		t.Run(action, func(t *testing.T) {
 			f := newInvitationFixture(t)
 			meeting := f.book(t)
-			change := crmcontracts.MeetingInvitationChange{Action: crmcontracts.MeetingInvitationChangeAction(action), Version: meeting.Version}
+			change := commonapi.MeetingInvitationChange{Action: commonapi.MeetingInvitationChangeAction(action), Version: meeting.Version}
 			if action == "reschedule" {
 				start, end := monday(14), monday(15)
 				change.Start, change.End = &start, &end
@@ -293,7 +293,7 @@ func TestARetryAnswersWithoutTheReason(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	retried, err := f.store.ChangeInvitation(f.ctx, ids.UUID(id), crmcontracts.MeetingInvitationChange{Action: "retry", Version: meeting.Version})
+	retried, err := f.store.ChangeInvitation(f.ctx, ids.UUID(id), commonapi.MeetingInvitationChange{Action: "retry", Version: meeting.Version})
 	if err != nil {
 		t.Fatal(err)
 	}

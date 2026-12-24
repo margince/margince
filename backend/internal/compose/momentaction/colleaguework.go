@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
@@ -50,8 +50,8 @@ func WhoseFor(ctx context.Context, recordOwner *openapi_types.UUID) owedwork.Who
 // list; it never headlines a colleague's task as if the reader owed it.
 func ColleagueWork(
 	ctx context.Context, tx pgx.Tx, said langcopy.Spoken, theirs owedwork.Colleagues,
-	record crmcontracts.ContactMomentDestinationEntityType, recordID openapi_types.UUID,
-	moment *crmcontracts.ContactMoment,
+	record commonapi.ContactMomentDestinationEntityType, recordID openapi_types.UUID,
+	moment *commonapi.ContactMoment,
 ) error {
 	if len(theirs.Work) == 0 {
 		return nil
@@ -62,12 +62,12 @@ func ColleagueWork(
 	}
 	moment.Headline = headline
 	moment.WhyNow = said.Say(colleagueWords.TheirsNow)
-	moment.RecommendedAction = crmcontracts.ContactMomentAction{
-		Kind:  crmcontracts.ContactMomentActionKindOpenRecord,
+	moment.RecommendedAction = commonapi.ContactMomentAction{
+		Kind:  commonapi.ContactMomentActionKindOpenRecord,
 		Label: said.Say(colleagueWords.OpenTasks),
-		State: crmcontracts.ContactMomentActionStateAvailable,
-		Destination: &crmcontracts.ContactMomentDestination{
-			Surface:    crmcontracts.ContactMomentDestinationSurfaceTaskList,
+		State: commonapi.ContactMomentActionStateAvailable,
+		Destination: &commonapi.ContactMomentDestination{
+			Surface:    commonapi.ContactMomentDestinationSurfaceTaskList,
 			EntityType: &record,
 			EntityId:   &recordID,
 		},

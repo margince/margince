@@ -14,7 +14,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -40,12 +40,12 @@ const signalResolutionColumns = `r.outcome, r.note, r.resolved_by, r.created_at`
 //
 // The four columns arrive NULL together — the lateral join found no answer —
 // and an object of zero values would read as an answer somebody gave.
-func resolutionFrom(outcome, note *string, by *ids.UUID, at *time.Time) *crmcontracts.SignalResolution {
+func resolutionFrom(outcome, note *string, by *ids.UUID, at *time.Time) *signalsapi.SignalResolution {
 	if outcome == nil || at == nil {
 		return nil
 	}
-	resolution := &crmcontracts.SignalResolution{
-		Outcome:    crmcontracts.SignalResolutionOutcome(*outcome),
+	resolution := &signalsapi.SignalResolution{
+		Outcome:    signalsapi.SignalResolutionOutcome(*outcome),
 		Note:       note,
 		ResolvedAt: *at,
 	}

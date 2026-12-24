@@ -10,7 +10,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -73,8 +75,8 @@ func (s *ChannelStore) RetryChatEvents(ctx context.Context, id ids.UUID, retry C
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventChannelConnectionChanged{
-			Change: crmcontracts.InternalEventChannelConnectionChangedChangeUpdated,
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.InternalEventChannelConnectionChanged{
+			Change: eventsapi.InternalEventChannelConnectionChangedChangeUpdated,
 		})
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -96,7 +98,7 @@ func retryableChatOriginalTx(ctx context.Context, tx pgx.Tx, selected, raw ids.U
 }
 
 // RetryChatConnectionEvents refuses recovery when the queue owner is not wired.
-func (h ChannelHandlers) RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
@@ -109,5 +111,5 @@ func (h ChannelHandlers) RetryChatConnectionEvents(w http.ResponseWriter, r *htt
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ChatCaptureRetryResponse{Retried: count})
+	httperr.WriteJSON(w, http.StatusOK, connectorsapi.ChatCaptureRetryResponse{Retried: count})
 }

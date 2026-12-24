@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -83,7 +83,7 @@ func TestStageNotificationsAgreeAcrossDeliveryHistoryAndPreview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if preview.Kind != crmcontracts.AutomationPreviewKindEvent || preview.HistoricalPreviewAvailable || preview.WouldHaveFired != nil {
+	if preview.Kind != automationsapi.AutomationPreviewKindEvent || preview.HistoricalPreviewAvailable || preview.WouldHaveFired != nil {
 		t.Fatalf("an event rule's preview claimed a history count: %+v", preview)
 	}
 }

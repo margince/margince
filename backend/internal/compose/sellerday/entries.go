@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
@@ -60,7 +60,7 @@ const (
 )
 
 // roleIn lists an open task apart, because its subject has a fact of its own.
-func roleIn(openTasks map[string]bool, a crmcontracts.Activity, role touchRole) touchRole {
+func roleIn(openTasks map[string]bool, a commonapi.Activity, role touchRole) touchRole {
 	if openTasks[a.Id.String()] {
 		return touchListed
 	}
@@ -70,9 +70,9 @@ func roleIn(openTasks map[string]bool, a crmcontracts.Activity, role touchRole) 
 // entryLabel says what a touch is from recorded fields only, never from words
 // in its text, so it holds in every language. RECEIVED claims no customer: a
 // partner or a colleague can write in too, and the head names the writer.
-func entryLabel(a crmcontracts.Activity) string {
+func entryLabel(a commonapi.Activity) string {
 	switch a.Kind {
-	case crmcontracts.ActivityKindNote:
+	case commonapi.ActivityKindNote:
 		switch derefString(a.SourceSystem) {
 		case provenance.DealRoomSource:
 			return entryDealRoom
@@ -80,15 +80,15 @@ func entryLabel(a crmcontracts.Activity) string {
 			return entryReceived
 		}
 		return entryNote
-	case crmcontracts.ActivityKindEmail, crmcontracts.ActivityKindMessage:
+	case commonapi.ActivityKindEmail, commonapi.ActivityKindMessage:
 		switch activities.WriterSide(a) {
-		case string(crmcontracts.ActivityDirectionInbound):
+		case string(commonapi.ActivityDirectionInbound):
 			return entryReceived
-		case string(crmcontracts.ActivityDirectionOutbound):
+		case string(commonapi.ActivityDirectionOutbound):
 			return sentLabel(deliveryOf(a))
 		}
 		return "SENDER SIDE UNKNOWN"
-	case crmcontracts.ActivityKindCall, crmcontracts.ActivityKindMeeting:
+	case commonapi.ActivityKindCall, commonapi.ActivityKindMeeting:
 		// The writer of a call is the seat that logged it, so only its side
 		// says who called whom.
 		if side := activities.WriterSide(a); side != "" {
@@ -98,7 +98,7 @@ func entryLabel(a crmcontracts.Activity) string {
 	return strings.ToUpper(string(a.Kind))
 }
 
-func deliveryOf(a crmcontracts.Activity) *crmcontracts.EmailDelivery {
+func deliveryOf(a commonapi.Activity) *commonapi.EmailDelivery {
 	if a.EmailSummary != nil && a.EmailSummary.Delivery != nil {
 		return a.EmailSummary.Delivery
 	}
@@ -106,19 +106,19 @@ func deliveryOf(a crmcontracts.Activity) *crmcontracts.EmailDelivery {
 }
 
 // A failed send cannot start a wait for a reply or fulfil a promise.
-func sentLabel(delivery *crmcontracts.EmailDelivery) string {
-	if delivery == nil || delivery.State == crmcontracts.EmailDeliveryStateSent {
+func sentLabel(delivery *commonapi.EmailDelivery) string {
+	if delivery == nil || delivery.State == commonapi.EmailDeliveryStateSent {
 		return entrySent
 	}
 	switch delivery.State {
-	case crmcontracts.EmailDeliveryStateBounced:
+	case commonapi.EmailDeliveryStateBounced:
 		return "SENT, BOUNCED"
-	case crmcontracts.EmailDeliveryStateParked:
+	case commonapi.EmailDeliveryStateParked:
 		if derefString(delivery.ReasonCode) == deliveryreason.SentByHand {
 			return entryByHand
 		}
 		return "NOT SENT, STOPPED"
-	case crmcontracts.EmailDeliveryStatePending:
+	case commonapi.EmailDeliveryStatePending:
 		return "NOT SENT YET"
 	}
 	return "DELIVERY UNKNOWN"
@@ -127,12 +127,12 @@ func sentLabel(delivery *crmcontracts.EmailDelivery) string {
 // exchangeOf keeps the newest exchanges, and the newest entry of each label
 // when later ones would hide it. Notes and tasks have places of their own, so
 // a run of them cannot push out a mail. Newest first.
-func exchangeOf(history []crmcontracts.Activity) []crmcontracts.Activity {
+func exchangeOf(history []commonapi.Activity) []commonapi.Activity {
 	rows := slices.Clone(history)
-	slices.SortStableFunc(rows, func(a, b crmcontracts.Activity) int { return b.OccurredAt.Compare(a.OccurredAt) })
+	slices.SortStableFunc(rows, func(a, b commonapi.Activity) int { return b.OccurredAt.Compare(a.OccurredAt) })
 	seen := map[string]int{}
 	exchanges := 0
-	return slices.DeleteFunc(rows, func(a crmcontracts.Activity) bool {
+	return slices.DeleteFunc(rows, func(a commonapi.Activity) bool {
 		label := entryLabel(a)
 		seen[label]++
 		switch label {
@@ -150,7 +150,7 @@ func exchangeOf(history []crmcontracts.Activity) []crmcontracts.Activity {
 // lastExchange states when a message last came in and went out, as dates the
 // model need not work out from the entries. The read is bounded, so an older
 // message can exist when none is seen.
-func lastExchange(chosen []crmcontracts.Activity, loc *time.Location) string {
+func lastExchange(chosen []commonapi.Activity, loc *time.Location) string {
 	last := func(labels ...string) string {
 		for _, a := range chosen {
 			if slices.Contains(labels, entryLabel(a)) {
@@ -166,11 +166,11 @@ func lastExchange(chosen []crmcontracts.Activity, loc *time.Location) string {
 // mail and the signature that the stored body keeps. A buyer's inbound words are
 // read from the body instead: a flattened preview cannot tell their quote from
 // ours. An open task keeps only its body here.
-func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc *time.Location) homereview.Entry {
+func touchEntry(f *homereview.Fact, a commonapi.Activity, role touchRole, loc *time.Location) homereview.Entry {
 	e := entryHead(a, loc)
 	detail, subject := derefString(a.Body), derefString(a.Subject)
 	if mail := a.EmailSummary; mail != nil {
-		if mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+		if mail.DisplayStatus == commonapi.EmailAccessStatusWithheld {
 			e.Text = "withheld"
 			return e
 		}
@@ -196,7 +196,7 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
 }
 
 // entryHead names the touch, its time, its writer and the state it was left in.
-func entryHead(a crmcontracts.Activity, loc *time.Location) homereview.Entry {
+func entryHead(a commonapi.Activity, loc *time.Location) homereview.Entry {
 	label := entryLabel(a)
 	e := homereview.Entry{
 		Record: a.Id.String(), Head: label + " " + entryTime(a, loc) + ", " + string(a.Kind) + writerName(a),
@@ -213,7 +213,7 @@ func entryHead(a crmcontracts.Activity, loc *time.Location) homereview.Entry {
 
 // readMail takes a mail's words from its preview, except a buyer's, names the
 // other party, and files the fact under the mail's thread.
-func readMail(f *homereview.Fact, e *homereview.Entry, a crmcontracts.Activity, role touchRole, detail string) string {
+func readMail(f *homereview.Fact, e *homereview.Entry, a commonapi.Activity, role touchRole, detail string) string {
 	mail := a.EmailSummary
 	if preview := derefString(mail.Preview); preview != "" && role != touchBuyer {
 		detail = preview
@@ -228,9 +228,9 @@ func readMail(f *homereview.Fact, e *homereview.Entry, a crmcontracts.Activity, 
 }
 
 // ownWords drops what a message quotes from earlier ones.
-func ownWords(a crmcontracts.Activity, detail string) string {
+func ownWords(a commonapi.Activity, detail string) string {
 	switch {
-	case a.Kind == crmcontracts.ActivityKindEmail || a.Kind == crmcontracts.ActivityKindMessage:
+	case a.Kind == commonapi.ActivityKindEmail || a.Kind == commonapi.ActivityKindMessage:
 		return textlang.OwnWords(detail)
 	case derefString(a.SourceSystem) == provenance.WebFormSource:
 		// The form marks each line of the visitor's text as quoted, so the
@@ -251,13 +251,13 @@ func entryText(detail, subject string) string {
 
 // justHeld says a meeting or call took place in the last week. Its recap lists
 // who does what next, often after the part about the talk itself.
-func justHeld(a crmcontracts.Activity, now time.Time) bool {
+func justHeld(a commonapi.Activity, now time.Time) bool {
 	switch a.Kind {
-	case crmcontracts.ActivityKindMeeting:
-		if a.MeetingStatus == nil || *a.MeetingStatus != crmcontracts.ActivityMeetingStatusHeld {
+	case commonapi.ActivityKindMeeting:
+		if a.MeetingStatus == nil || *a.MeetingStatus != commonapi.ActivityMeetingStatusHeld {
 			return false
 		}
-	case crmcontracts.ActivityKindCall:
+	case commonapi.ActivityKindCall:
 	default:
 		return false
 	}
@@ -266,7 +266,7 @@ func justHeld(a crmcontracts.Activity, now time.Time) bool {
 
 // entryTime states a timed touch on the reader's clock; a day entry names only
 // its date.
-func entryTime(a crmcontracts.Activity, loc *time.Location) string {
+func entryTime(a commonapi.Activity, loc *time.Location) string {
 	if delivery := deliveryOf(a); delivery != nil && delivery.SentByHandAt != nil {
 		a.OccurredAt = *delivery.SentByHandAt
 	}
@@ -277,7 +277,7 @@ func entryTime(a crmcontracts.Activity, loc *time.Location) string {
 }
 
 // authorName is the display name of whoever wrote the activity, if known.
-func authorName(a crmcontracts.Activity) string {
+func authorName(a commonapi.Activity) string {
 	if a.Voice == nil || a.Voice.Author == nil {
 		return ""
 	}
@@ -286,7 +286,7 @@ func authorName(a crmcontracts.Activity) string {
 
 // writerName names who wrote a touch from its recorded author, never from the
 // words of the text.
-func writerName(a crmcontracts.Activity) string {
+func writerName(a commonapi.Activity) string {
 	if a.RecordedByAgent != nil && *a.RecordedByAgent {
 		return " recorded by an AI assistant"
 	}
@@ -300,9 +300,9 @@ func writerName(a crmcontracts.Activity) string {
 		return " by you"
 	case name == "":
 		return ""
-	case author.Kind == crmcontracts.ActivityAuthorKindColleague:
+	case author.Kind == commonapi.ActivityAuthorKindColleague:
 		return " by " + name + " (colleague)"
-	case author.Kind == crmcontracts.ActivityAuthorKindUnresolved:
+	case author.Kind == commonapi.ActivityAuthorKindUnresolved:
 		return " by " + name + " (not a known contact)"
 	}
 	return " by " + name

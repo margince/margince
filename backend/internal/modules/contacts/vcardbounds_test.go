@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/textbounds"
 )
 
@@ -71,7 +71,7 @@ func TestOverlongContactNameRefusesPartsThatJoinPastTheBound(t *testing.T) {
 func TestAnUpdateJoiningPastTheBoundIsRefused(t *testing.T) {
 	part := ContactNameLimit * 2 / 3
 	last := strings.Repeat("b", part)
-	current := crmcontracts.Contact{FullName: "Ada " + last, FirstName: new("Ada"), LastName: &last}
+	current := commonapi.Contact{FullName: "Ada " + last, FirstName: new("Ada"), LastName: &last}
 	in := updateAsWritten(current, UpdateContactInput{FirstName: new(strings.Repeat("a", part))}, nil)
 	err := checkChangedContactNames(current, in)
 	refusal, ok := errors.AsType[*ContactNameTooLongError](err)

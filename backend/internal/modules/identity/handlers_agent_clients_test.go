@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,7 +22,7 @@ func TestEveryAgentClientRouteRefusesARequestWithNoHuman(t *testing.T) {
 	id := openapi_types.UUID(ids.NewV7())
 	for name, call := range map[string]func(http.ResponseWriter, *http.Request){
 		"list": func(w http.ResponseWriter, r *http.Request) {
-			h.ListAgentClients(w, r, crmcontracts.ListAgentClientsParams{})
+			h.ListAgentClients(w, r, identityapi.ListAgentClientsParams{})
 		},
 		"register": h.RegisterAgentClient,
 		"update":   func(w http.ResponseWriter, r *http.Request) { h.UpdateAgentClient(w, r, id) },
@@ -67,7 +67,7 @@ func TestAFieldRefusalNamesTheField(t *testing.T) {
 
 func TestTheWireClientCarriesNoSecretField(t *testing.T) {
 	wire := wireAgentClient(AgentClient{ClientID: "c1", RegisteredBy: createdViaAdmin, Confidential: true, ConnectedUsers: 2})
-	if wire.ClientId != "c1" || wire.RegisteredBy != crmcontracts.AgentClientRegisteredByAdmin || !wire.Confidential || wire.ConnectedUsers != 2 {
+	if wire.ClientId != "c1" || wire.RegisteredBy != identityapi.AgentClientRegisteredByAdmin || !wire.Confidential || wire.ConnectedUsers != 2 {
 		t.Errorf("wire = %+v", wire)
 	}
 }

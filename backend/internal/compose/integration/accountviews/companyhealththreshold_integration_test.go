@@ -18,7 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -39,7 +39,7 @@ func TestTheCompanyPageFollowsThePublishedThreadingThreshold(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("log the held meeting: %v", err)
 	}
-	health := func() *crmcontracts.Company360Health {
+	health := func() *companiesapi.Company360Health {
 		t.Helper()
 		page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).AssembleScoped(e.Admin(), companyID, company360.AssembleOptions{})
 		if err != nil || page.Health == nil || page.Health.ActiveContacts == nil || page.Health.SingleThreaded == nil {

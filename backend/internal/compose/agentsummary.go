@@ -35,7 +35,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -57,11 +57,11 @@ var uuidText = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-
 // stagedParts is what an approver reads: the resolver's sentence, which names
 // the records, plus every body field it leaves out. A resolver with no line, or
 // one that names a record by an id the reader cannot open, gives way to restParts.
-func stagedParts(info agents.StageInfo, said approvalSummaryCopy, pol agentPolicy, r *http.Request, body []byte) crmcontracts.ApprovalSummaryParts {
+func stagedParts(info agents.StageInfo, said approvalSummaryCopy, pol agentPolicy, r *http.Request, body []byte) commonapi.ApprovalSummaryParts {
 	if info.Summary == "" || uuidText.MatchString(info.Summary) {
 		return restParts(said, pol, r, body)
 	}
-	parts := crmcontracts.ApprovalSummaryParts{Sentence: info.Summary}
+	parts := commonapi.ApprovalSummaryParts{Sentence: info.Summary}
 	parts.Fields, parts.MoreFields = summaryFieldsWhere(said, body, func(key string, raw json.RawMessage) bool {
 		return !sentenceShows(info.Summary, key, raw)
 	})
@@ -70,7 +70,7 @@ func stagedParts(info agents.StageInfo, said approvalSummaryCopy, pol agentPolic
 
 // summaryLine joins the parts into approval.summary: the sentence, then each
 // field as key=value. It is the only joiner, so the line and the parts agree.
-func summaryLine(said approvalSummaryCopy, parts crmcontracts.ApprovalSummaryParts) string {
+func summaryLine(said approvalSummaryCopy, parts commonapi.ApprovalSummaryParts) string {
 	pairs := make([]string, 0, len(parts.Fields)+1)
 	for _, field := range parts.Fields {
 		pairs = append(pairs, field.Field+"="+field.Value)
@@ -86,7 +86,7 @@ func summaryLine(said approvalSummaryCopy, parts crmcontracts.ApprovalSummaryPar
 
 // stagedSummaryParts is the parts as approval.summary_parts stores them: nil
 // for a sentence alone, which has nothing to show apart.
-func stagedSummaryParts(parts crmcontracts.ApprovalSummaryParts) *crmcontracts.ApprovalSummaryParts {
+func stagedSummaryParts(parts commonapi.ApprovalSummaryParts) *commonapi.ApprovalSummaryParts {
 	if len(parts.Fields) == 0 && parts.MoreFields == 0 {
 		return nil
 	}
@@ -123,8 +123,8 @@ func sentenceShows(sentence, key string, raw json.RawMessage) bool {
 // from it, and the operationId is the contract's word, not theirs. The tool
 // verb and the record type are already on the policy, and together they are the
 // sentence.
-func restParts(said approvalSummaryCopy, pol agentPolicy, r *http.Request, body []byte) crmcontracts.ApprovalSummaryParts {
-	parts := crmcontracts.ApprovalSummaryParts{Sentence: actPhrase(said, pol, r.Method, r.URL.Path)}
+func restParts(said approvalSummaryCopy, pol agentPolicy, r *http.Request, body []byte) commonapi.ApprovalSummaryParts {
+	parts := commonapi.ApprovalSummaryParts{Sentence: actPhrase(said, pol, r.Method, r.URL.Path)}
 	parts.Fields, parts.MoreFields = summaryFieldsWhere(said, body, nil)
 	// A CREATE is routed by its parent — createOffer posts under the deal the
 	// offer would belong to — and the parent appears nowhere in the body. The
@@ -132,8 +132,8 @@ func restParts(said approvalSummaryCopy, pol agentPolicy, r *http.Request, body 
 	// an approver able to tell which deal they are pricing.
 	if pol.Tool == toolCreateRecord {
 		if parent := createdUnder(r); parent != "" {
-			parent := crmcontracts.ApprovalSummaryField{Field: said.createdUnder, Value: parent}
-			parts.Fields = append([]crmcontracts.ApprovalSummaryField{parent}, parts.Fields...)
+			parent := commonapi.ApprovalSummaryField{Field: said.createdUnder, Value: parent}
+			parts.Fields = append([]commonapi.ApprovalSummaryField{parent}, parts.Fields...)
 		}
 	}
 	return parts
@@ -249,7 +249,7 @@ func upperFirst(phrase string) string {
 // alike. It returns at most summaryFieldLimit of them and the count left out.
 // A nested object or array is counted rather than expanded: proposed_change
 // carries the whole envelope for anyone who wants it.
-func summaryFieldsWhere(said approvalSummaryCopy, body []byte, keep func(string, json.RawMessage) bool) ([]crmcontracts.ApprovalSummaryField, int) {
+func summaryFieldsWhere(said approvalSummaryCopy, body []byte, keep func(string, json.RawMessage) bool) ([]commonapi.ApprovalSummaryField, int) {
 	var payload map[string]json.RawMessage
 	if len(strings.TrimSpace(string(body))) == 0 || json.Unmarshal(body, &payload) != nil {
 		return nil, 0
@@ -263,9 +263,9 @@ func summaryFieldsWhere(said approvalSummaryCopy, body []byte, keep func(string,
 	sort.Strings(keys)
 
 	shown := min(len(keys), summaryFieldLimit)
-	rendered := make([]crmcontracts.ApprovalSummaryField, 0, shown)
+	rendered := make([]commonapi.ApprovalSummaryField, 0, shown)
 	for _, key := range keys[:shown] {
-		rendered = append(rendered, crmcontracts.ApprovalSummaryField{Field: key, Value: summaryValue(said, payload[key])})
+		rendered = append(rendered, commonapi.ApprovalSummaryField{Field: key, Value: summaryValue(said, payload[key])})
 	}
 	return rendered, len(keys) - shown
 }
@@ -301,7 +301,7 @@ func truncateValue(s string) string {
 	return textcut.BytesMarked(s, summaryValueLimit, "…")
 }
 
-func stagedSentenceMetadata(info agents.StageInfo, parts crmcontracts.ApprovalSummaryParts, said approvalSummaryCopy, pol agentPolicy, r *http.Request) *systemtext.Message {
+func stagedSentenceMetadata(info agents.StageInfo, parts commonapi.ApprovalSummaryParts, said approvalSummaryCopy, pol agentPolicy, r *http.Request) *systemtext.Message {
 	if parts.Sentence != info.Summary {
 		_, component := actParts(said, pol, r.Method, r.URL.Path)
 		if component == nil {

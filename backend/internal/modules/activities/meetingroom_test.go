@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func roomOf(t *testing.T, entries []roomEntry, leftOut int) MeetingRoom {
@@ -78,7 +78,7 @@ func TestOthersKeepTheirKindOnTheWire(t *testing.T) {
 	if others == nil || len(*others) != 2 {
 		t.Fatalf("others = %+v, want two", others)
 	}
-	if (*others)[0].Kind != crmcontracts.MeetingOtherParticipantKindColleague || (*others)[1].Kind != crmcontracts.MeetingOtherParticipantKindAddress {
+	if (*others)[0].Kind != commonapi.MeetingOtherParticipantKindColleague || (*others)[1].Kind != commonapi.MeetingOtherParticipantKindAddress {
 		t.Errorf("kinds = %s, %s, want colleague then address", (*others)[0].Kind, (*others)[1].Kind)
 	}
 }

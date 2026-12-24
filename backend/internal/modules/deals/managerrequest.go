@@ -18,7 +18,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -147,7 +149,7 @@ func (s *Store) writeManagerRequest(ctx context.Context, tx pgx.Tx, id ids.DealI
 	if err != nil {
 		return fmt.Errorf("audit the manager request: %w", err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventDealUpdated{ChangedFields: p.After()})
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventDealUpdated{ChangedFields: p.After()})
 }
 
 func noRowIsNotFound(err error) error {
@@ -257,8 +259,8 @@ func dropManagerRequest(ctx context.Context, tx pgx.Tx, p *storekit.Patch, id id
 }
 
 // RequestDealManager implements POST /deals/{id}/manager-request.
-func (h Handlers) RequestDealManager(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.RequestDealManagerRequest
+func (h Handlers) RequestDealManager(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body dealsapi.RequestDealManagerRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -274,7 +276,7 @@ func (h Handlers) RequestDealManager(w http.ResponseWriter, r *http.Request, id 
 }
 
 // ClearDealManagerRequest implements DELETE /deals/{id}/manager-request.
-func (h Handlers) ClearDealManagerRequest(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ClearDealManagerRequest(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.ClearManagerRequest(r.Context(), pathID[ids.DealKind](id)); err != nil {
 		writeStoreErr(w, r, err)
 		return

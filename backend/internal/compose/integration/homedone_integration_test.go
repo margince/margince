@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -34,7 +34,7 @@ func doneService(t *testing.T, e *integration.Env) *attention.Service {
 	return compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return clocktest.Now(t) })
 }
 
-func homeDoneFor(t *testing.T, e *integration.Env, perms principal.Permissions) crmcontracts.HomeDone {
+func homeDoneFor(t *testing.T, e *integration.Env, perms principal.Permissions) briefapi.HomeDone {
 	t.Helper()
 	out, err := doneService(t, e).HomeDone(e.As(e.Rep1, []ids.UUID{e.Team1}, perms))
 	if err != nil {
@@ -80,7 +80,7 @@ func seedMaintenance(t *testing.T, e *integration.Env, f dealFixture, owner ids.
 		VALUES ('agent', 'agent:job-' || $1::text, 'advance_stage', 'deal', $1::uuid, now())`, id)
 }
 
-func doneDealIDs(out crmcontracts.HomeDone) []ids.UUID {
+func doneDealIDs(out briefapi.HomeDone) []ids.UUID {
 	var got []ids.UUID
 	for _, d := range out.Deals {
 		got = append(got, ids.UUID(d.DealId))
@@ -223,7 +223,7 @@ func TestHomeDoneNamesASourceThatFailedAndKeepsTheOtherPart(t *testing.T) {
 	}
 	failed := false
 	for _, missing := range out.SourcesUnavailable {
-		failed = failed || (missing.Source == "deal_changes" && missing.Reason == crmcontracts.WorklistSourceUnavailableReasonFailed)
+		failed = failed || (missing.Source == "deal_changes" && missing.Reason == briefapi.WorklistSourceUnavailableReasonFailed)
 	}
 	if !failed {
 		t.Errorf("sources_unavailable = %+v, want the deal changes named as failed", out.SourcesUnavailable)
@@ -251,7 +251,7 @@ func TestHomeDoneMakesTheMaintenanceCountAFloorWhenASourceIsWithheld(t *testing.
 	out := homeDoneFor(t, e, perms)
 	withheld := false
 	for _, missing := range out.SourcesUnavailable {
-		withheld = withheld || missing.Reason == crmcontracts.WorklistSourceUnavailableReasonWithheld
+		withheld = withheld || missing.Reason == briefapi.WorklistSourceUnavailableReasonWithheld
 	}
 	if !withheld {
 		t.Fatalf("sources_unavailable = %+v, want a withheld source for the missing company grant", out.SourcesUnavailable)
@@ -317,7 +317,7 @@ func TestSystemIssuesCountEqualsTheListAndWorkspaceRowsNeedTheRight(t *testing.T
 		t.Fatalf("count %d, list %d: want the two failed runs in both, so the same number", entitled.Counts.SystemIssues, len(entitled.System.Issues))
 	}
 	for _, issue := range entitled.System.Issues {
-		if issue.Kind != crmcontracts.HomeSystemIssueKindAiWork || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenAiActivity {
+		if issue.Kind != briefapi.HomeSystemIssueKindAiWork || issue.Fix.Screen != briefapi.HomeSystemFixScreenAiActivity {
 			t.Errorf("issue %+v, want an AI work issue fixed on the AI activity screen", issue)
 		}
 	}

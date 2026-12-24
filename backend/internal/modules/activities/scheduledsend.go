@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/heldreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -276,7 +276,7 @@ func (e *InvalidScheduleError) FieldFault() (field, code, message string) {
 // SendOutcome is what a send returned: an activity when it went now, a
 // scheduled record when it will go later. Exactly one is populated.
 type SendOutcome struct {
-	Activity  *crmcontracts.Activity
+	Activity  *commonapi.Activity
 	Scheduled *ScheduledSend
 }
 

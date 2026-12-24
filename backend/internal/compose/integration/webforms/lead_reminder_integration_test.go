@@ -18,7 +18,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/webformlead"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -49,7 +51,7 @@ func setupReminder(t *testing.T) reminderFixture {
 	if _, err := f.admin.Owner.Exec(t.Context(), `UPDATE app_user SET timezone = $1`, reminderZone); err != nil {
 		t.Fatal(err)
 	}
-	var saved crmcontracts.LeadSettings
+	var saved leadsapi.LeadSettings
 	if status := f.admin.Call(t, "PATCH", "/v1/leads/settings", integration.AnyMap{
 		"first_response_enabled": true, "first_response_target_minutes": 240,
 		"first_response_business_hours": true, "unassigned_escalation_user_id": f.tID,
@@ -118,7 +120,7 @@ func (f reminderFixture) wantReminders(t *testing.T, want ...string) {
 }
 
 // reminderOf is the one reminder in a colleague's bell.
-func reminderOf(t *testing.T, seat *apptest.AppEnv) crmcontracts.NotificationItem {
+func reminderOf(t *testing.T, seat *apptest.AppEnv) noticesapi.NotificationItem {
 	t.Helper()
 	lines := bellOf(t, seat, notices.KindLeadSLA)
 	if len(lines) != 1 {
@@ -223,7 +225,7 @@ func TestALeadNobodyHandsOutRemindsTheTeamAndTheBackupOnce(t *testing.T) {
 	f.wantReminders(t, "Mia read: Rita has this lead now: Vera Visitor", "Tom read: Rita has this lead now: Vera Visitor")
 	f.wantListed(t, "assigned", lead, map[*apptest.AppEnv]bool{f.mia: false, f.tom: false, f.ritaSeat: true})
 
-	var row crmcontracts.Lead
+	var row commonapi.Lead
 	if status := f.ritaSeat.Call(t, "GET", "/v1/leads/"+lead, nil, nil, &row); status != http.StatusOK || row.SlaDeadlineAt == nil || !row.SlaDeadlineAt.Equal(due) {
 		t.Fatalf("Rita's lead is due %v (%d), want it still due %s", row.SlaDeadlineAt, status, due)
 	}
@@ -346,7 +348,7 @@ func TestATakenLeadForgetsTheVisitorWithItsReadersAccess(t *testing.T) {
 		t.Fatalf("assign: %d", status)
 	}
 	f.deliver(t, "lead.updated", lead)
-	lines := func() []crmcontracts.NotificationItem {
+	lines := func() []noticesapi.NotificationItem {
 		return append(bellOf(t, f.mia, notices.KindLeadSLA), bellOf(t, f.mia, notices.KindWebsiteLead)...)
 	}
 	for _, line := range lines() {
@@ -478,9 +480,15 @@ func TestTheBackupsMailStaysBackOnceTheLeadIsInHand(t *testing.T) {
 // wantMail asks whether the one reminder's mail would leave now.
 func (f reminderFixture) wantMail(t *testing.T, when string, want bool) {
 	t.Helper()
+	f.wantMailTo(t, "", when, want)
+}
+
+// wantMailTo is wantMail for one of several readers.
+func (f reminderFixture) wantMailTo(t *testing.T, reader, when string, want bool) {
+	t.Helper()
 	var recipient, target ids.UUID
 	var text systemtext.Message
-	if err := f.admin.Owner.QueryRow(t.Context(), `SELECT recipient_user_id, target_id, system_text FROM notice WHERE kind = $1 AND retracted_at IS NULL`, notices.KindLeadSLA).Scan(&recipient, &target, &text); err != nil {
+	if err := f.admin.Owner.QueryRow(t.Context(), `SELECT recipient_user_id, target_id, system_text FROM notice WHERE kind = $1 AND retracted_at IS NULL AND $2 IN ('', recipient_user_id::text)`, notices.KindLeadSLA, reader).Scan(&recipient, &target, &text); err != nil {
 		t.Fatal(err)
 	}
 	attempt := notices.EmailAttempt{Recipient: ids.From[ids.UserKind](recipient), Notice: notices.Notice{
@@ -506,7 +514,7 @@ func TestBusinessHoursLeaveOutATeamMemberWhoMayNotClaim(t *testing.T) {
 	if late := f.scan(t, due.Add(-time.Minute)); late != 0 {
 		t.Fatalf("%d leads late by the hours of a colleague who may not claim them", late)
 	}
-	var row crmcontracts.Lead
+	var row commonapi.Lead
 	if status := f.mia.Call(t, "GET", "/v1/leads/"+lead, nil, nil, &row); status != http.StatusOK || row.SlaDeadlineAt == nil || !row.SlaDeadlineAt.Equal(due) {
 		t.Fatalf("the lead is due %v (%d), want %s", row.SlaDeadlineAt, status, due)
 	}

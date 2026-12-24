@@ -14,7 +14,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -45,11 +45,11 @@ func decodeActionArgs[T any](args json.RawMessage) (T, error) {
 // itself read (a deal's owner, an escalation target), never from anything
 // a counterparty typed.
 type notifyArgs struct {
-	DedupeKey string                     `json:"dedupe_key,omitempty"`
-	Origin    *crmcontracts.NoticeOrigin `json:"origin,omitempty"`
-	Recipient ids.UUID                   `json:"recipient"`
-	Subject   string                     `json:"subject"`
-	Body      string                     `json:"body"`
+	DedupeKey string                  `json:"dedupe_key,omitempty"`
+	Origin    *commonapi.NoticeOrigin `json:"origin,omitempty"`
+	Recipient ids.UUID                `json:"recipient"`
+	Subject   string                  `json:"subject"`
+	Body      string                  `json:"body"`
 }
 
 // applyNotify is notify's executor: a nil Notifier answers

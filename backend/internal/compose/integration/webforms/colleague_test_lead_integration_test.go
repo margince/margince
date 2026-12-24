@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -64,7 +64,7 @@ func TestAFormPostFromAColleaguesAddressBecomesAMarkedTestLead(t *testing.T) {
 	}
 	test, outside := leadIDWithEmail(t, e, "ada@example.com"), leadIDWithEmail(t, e, "outsider@visitor.example")
 
-	var lead crmcontracts.Lead
+	var lead commonapi.Lead
 	if status := e.Call(t, "GET", "/v1/leads/"+test.String(), nil, nil, &lead); status != http.StatusOK || lead.ColleagueTestAt == nil {
 		t.Fatalf("the lead page answered %d with colleague_test_at %v; the list must show the mark", status, lead.ColleagueTestAt)
 	}
@@ -142,7 +142,7 @@ func TestAColleaguesPostOnAnExistingLeadNeverNotifiesAndMarksOnlyAFormLead(t *te
 					t.Fatal(err)
 				}
 			}
-			var created crmcontracts.Lead
+			var created commonapi.Lead
 			if status := e.Call(t, "POST", "/v1/leads", integration.AnyMap{"email": tc.address, "full_name": "Existing"}, nil, &created); status != http.StatusCreated {
 				t.Fatalf("creating the existing lead: %d", status)
 			}
@@ -181,7 +181,7 @@ func TestAColleaguesPostOnAnExistingLeadStartsNoInquiryAutomation(t *testing.T) 
 			e := setupFormsApp(t)
 			form := createForm(t, e, integration.AnyMap{"name": "Inquiries", "sender": "browser", "allowed_origins": []string{siteOrigin}})
 			setupInquiryPolicy(t, e, form, "one_colleague")
-			var existing crmcontracts.Lead
+			var existing commonapi.Lead
 			if status := e.Call(t, "POST", "/v1/leads", integration.AnyMap{"email": tc.address, "full_name": "Existing"}, nil, &existing); status != http.StatusCreated {
 				t.Fatalf("creating the existing lead: %d", status)
 			}

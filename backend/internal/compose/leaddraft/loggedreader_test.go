@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -21,7 +21,7 @@ type askedLogged struct {
 	err error
 }
 
-func (a *askedLogged) NewestLoggedTouch(_ context.Context, on draftcore.LoggedOn, _ time.Time) ([]crmcontracts.Activity, error) {
+func (a *askedLogged) NewestLoggedTouch(_ context.Context, on draftcore.LoggedOn, _ time.Time) ([]commonapi.Activity, error) {
 	a.on = on
 	return nil, a.err
 }
@@ -44,9 +44,9 @@ func TestALeadDraftReadsTheNewestLoggedTouchOfItsLead(t *testing.T) {
 	}
 }
 
-type returnsLogged struct{ rows []crmcontracts.Activity }
+type returnsLogged struct{ rows []commonapi.Activity }
 
-func (r returnsLogged) NewestLoggedTouch(context.Context, draftcore.LoggedOn, time.Time) ([]crmcontracts.Activity, error) {
+func (r returnsLogged) NewestLoggedTouch(context.Context, draftcore.LoggedOn, time.Time) ([]commonapi.Activity, error) {
 	return r.rows, nil
 }
 
@@ -54,18 +54,18 @@ func (r returnsLogged) NewestLoggedTouch(context.Context, draftcore.LoggedOn, ti
 // The same lead with a past meeting is followed up.
 func TestANoteOnlyLeadIsStillAFirstTouch(t *testing.T) {
 	now := clocktest.Now(t)
-	bodyFor := func(kind crmcontracts.ActivityKind) string {
+	bodyFor := func(kind commonapi.ActivityKind) string {
 		t.Helper()
-		row := crmcontracts.Activity{Kind: kind, OccurredAt: now.Add(-48 * time.Hour), OccurredPrecision: "instant"}
-		svc := leaddraft.NewService(&leadReader{lead: lead(nil)}, &correspondence{rows: []crmcontracts.Activity{row}}, nil).
-			WithLoggedTouches(returnsLogged{rows: []crmcontracts.Activity{row}})
+		row := commonapi.Activity{Kind: kind, OccurredAt: now.Add(-48 * time.Hour), OccurredPrecision: "instant"}
+		svc := leaddraft.NewService(&leadReader{lead: lead(nil)}, &correspondence{rows: []commonapi.Activity{row}}, nil).
+			WithLoggedTouches(returnsLogged{rows: []commonapi.Activity{row}})
 		draft, _, err := svc.Draft(humanCtx(), someLead, leaddraft.Request{})
 		if err != nil {
 			t.Fatalf("drafting: %v", err)
 		}
 		return draft.Body
 	}
-	note, meeting := bodyFor(crmcontracts.ActivityKindNote), bodyFor(crmcontracts.ActivityKindMeeting)
+	note, meeting := bodyFor(commonapi.ActivityKindNote), bodyFor(commonapi.ActivityKindMeeting)
 	const firstTouch = "for the first time"
 	if !strings.Contains(note, firstTouch) {
 		t.Errorf("a note-only lead's draft = %q, want the first-touch opener", note)

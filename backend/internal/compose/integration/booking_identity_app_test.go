@@ -11,7 +11,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -22,7 +23,7 @@ func TestBookingPageUsesTheCurrentAccountName(t *testing.T) {
 	if status := e.Call(t, "PUT", "/v1/me/display-name", AnyMap{"display_name": "Account name"}, nil, nil); status != http.StatusOK {
 		t.Fatalf("name save: %d", status)
 	}
-	var profile crmcontracts.SchedulingProfile
+	var profile activitiesapi.SchedulingProfile
 	if status := e.Call(t, "GET", "/v1/scheduling/profile", nil, nil, &profile); status != http.StatusOK || profile.HostName == nil || *profile.HostName != "Account name" {
 		t.Fatalf("initial profile: %d %+v", status, profile)
 	}
@@ -40,7 +41,7 @@ func TestBookingPageUsesTheCurrentAccountName(t *testing.T) {
 		if status := e.Call(t, "PUT", "/v1/me/display-name", AnyMap{"display_name": tc.name}, nil, nil); status != http.StatusOK {
 			t.Fatalf("rename: %d", status)
 		}
-		var public crmcontracts.PublicSchedulingProfile
+		var public publicapi.PublicSchedulingProfile
 		if status := publicCall(t, e, "GET", "/v1/public/booking/"+*profile.Slug+"/profile", nil, nil, &public); status != http.StatusOK || public.HostName != tc.expected {
 			t.Fatalf("public profile: %d %+v", status, public)
 		}

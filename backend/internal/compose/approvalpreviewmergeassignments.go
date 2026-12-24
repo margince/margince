@@ -8,19 +8,20 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (r approvalPreviewReader) companyMergeAssignmentDetails(ctx context.Context, source, target ids.UUID) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) companyMergeAssignmentDetails(ctx context.Context, source, target ids.UUID) ([]commonapi.ApprovalPreviewDetail, error) {
 	store := assignments.NewStore(r.db)
-	from, err := store.ListForRecord(ctx, crmcontracts.AssignmentRecordTypeCompany, source)
+	from, err := store.ListForRecord(ctx, assignmentsapi.AssignmentRecordTypeCompany, source)
 	if err != nil {
 		return nil, err
 	}
-	to, err := store.ListForRecord(ctx, crmcontracts.AssignmentRecordTypeCompany, target)
+	to, err := store.ListForRecord(ctx, assignmentsapi.AssignmentRecordTypeCompany, target)
 	if err != nil {
 		return nil, err
 	}
@@ -29,13 +30,13 @@ func (r approvalPreviewReader) companyMergeAssignmentDetails(ctx context.Context
 	}
 	type assignmentKey struct {
 		role, subject openapi_types.UUID
-		kind          crmcontracts.AssignmentSubjectKind
+		kind          assignmentsapi.AssignmentSubjectKind
 	}
 	kept := map[assignmentKey]bool{}
 	for _, assignment := range to {
 		kept[assignmentKey{assignment.RoleId, assignment.SubjectId, assignment.SubjectKind}] = true
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{}
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, assignment := range from {
 		if assignment.SubjectName == nil || assignment.RoleLabel == nil {
 			return nil, apperrors.ErrInvalidArgument

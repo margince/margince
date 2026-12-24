@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
@@ -43,7 +43,7 @@ func draftStore(e *sendEnv) *Store {
 }
 
 func replyAnchor(id ids.ActivityID) MailDraftAnchor {
-	return MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeActivity, ID: id.UUID}
+	return MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeActivity, ID: id.UUID}
 }
 
 func typedDraft() MailDraftContent {
@@ -133,7 +133,7 @@ func TestASavedDraftReadsBackToItsAuthorAsTyped(t *testing.T) {
 func TestNoDraftForAnAnchorIsNotFound(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 
 	_, err := draftStore(e).GetMailDraft(e.as(principal.RowScopeAll), anchor)
 	if !errors.Is(err, apperrors.ErrNotFound) {
@@ -148,7 +148,7 @@ func TestADraftIsReplacedOnlyAtTheVersionTheComposerRead(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	saved := saveDraft(ctx, t, e, anchor)
 	store := draftStore(e)
 
@@ -359,7 +359,7 @@ func TestASendDiscardsOnlyItsOwnAnchorsDraftAndOnlyForAHuman(t *testing.T) {
 	ctx := e.as(principal.RowScopeAll)
 	anchor := e.seedAnchor(t, "", "")
 	elsewhere := saveDraft(ctx, t, e, MailDraftAnchor{
-		Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Somebody else"),
+		Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Somebody else"),
 	})
 	in := sendInput("transactional")
 	in.MailDraftID = elsewhere.ID
@@ -488,7 +488,7 @@ func TestDraftEditorStateSurvivesSaveReadAndReplacement(t *testing.T) {
 	ctx := e.as(principal.RowScopeAll)
 	anchor := replyAnchor(e.seedAnchor(t, "", ""))
 	content := typedDraft()
-	content.EditorState = crmcontracts.MailDraftEditorState{
+	content.EditorState = activitiesapi.MailDraftEditorState{
 		Intent: new("Ask about the revised scope"), AiGenerated: new(true),
 		AiDisclosure: new(draftfloor.AIProvenanceNotice("en")), VoiceProfileVersion: new(3),
 		ServedBody: new(content.Body),
@@ -506,7 +506,7 @@ func TestDraftEditorStateSurvivesSaveReadAndReplacement(t *testing.T) {
 		got.Content.EditorState.ServedBody == nil || *got.Content.EditorState.ServedBody != content.Body {
 		t.Fatalf("draft lost its editor state: %+v", got.Content.EditorState)
 	}
-	content.EditorState = crmcontracts.MailDraftEditorState{Intent: new("A different purpose")}
+	content.EditorState = activitiesapi.MailDraftEditorState{Intent: new("A different purpose")}
 	replaced, err := draftStore(e).SaveMailDraft(ctx, anchor, content, &saved.Version)
 	if err != nil {
 		t.Fatal(err)
@@ -573,7 +573,7 @@ func TestTheRetentionSweepLeavesADraftSavedWhileItWaited(t *testing.T) {
 }
 
 func forwardAnchor(id ids.ActivityID) MailDraftAnchor {
-	return MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeForward, ID: id.UUID}
+	return MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeForward, ID: id.UUID}
 }
 
 // A reply and a forward of one message are two messages, so each keeps its own

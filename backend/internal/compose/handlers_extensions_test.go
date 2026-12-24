@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -67,7 +67,7 @@ func TestExtensionInventoryGroupsEveryContributionUnderItsDeclaringUnit(t *testi
 	}
 	// Sorted by path, then by method — so one path's verbs stay adjacent rather
 	// than scattering across the unit.
-	wantRoutes := []crmcontracts.ComposedExtensionRoute{
+	wantRoutes := []extensionsapi.ComposedExtensionRoute{
 		{Method: "POST", Path: "/ext/notes/add"},
 		{Method: "DELETE", Path: "/ext/notes/list"},
 		{Method: "GET", Path: "/ext/notes/list"},
@@ -126,7 +126,7 @@ func TestExtensionInventoryNeverAttributesAnotherUnitsContribution(t *testing.T)
 	if !slices.Equal(got[1].RbacObjects, []string{"ext_crm_demo_gadget", "ext_crm_demo_thing"}) {
 		t.Errorf("crm-demo's objects = %v, want only its own", got[1].RbacObjects)
 	}
-	if !slices.Equal(got[0].Routes, []crmcontracts.ComposedExtensionRoute{{Method: "GET", Path: "/ext/crm/a"}}) {
+	if !slices.Equal(got[0].Routes, []extensionsapi.ComposedExtensionRoute{{Method: "GET", Path: "/ext/crm/a"}}) {
 		t.Errorf("crm's routes = %v, want only its own", got[0].Routes)
 	}
 }
@@ -188,7 +188,7 @@ func TestExtensionInventoryListsWhatAUnitBorrowsFromTheCore(t *testing.T) {
 	if got[0].Name != "plain" || got[0].Needs != nil {
 		t.Errorf("a unit declaring no need = %+v, want Needs absent", got[0])
 	}
-	want := []crmcontracts.ComposedExtensionNeed{{Capability: "models", Reason: "Writes."}, {Capability: "objects", Reason: "Keeps."}}
+	want := []extensionsapi.ComposedExtensionNeed{{Capability: "models", Reason: "Writes."}, {Capability: "objects", Reason: "Keeps."}}
 	if got[1].Needs == nil || !slices.Equal(*got[1].Needs, want) {
 		t.Errorf("needs = %+v, want %+v sorted by capability", got[1].Needs, want)
 	}
@@ -207,9 +207,9 @@ func TestASetupItemIsMissingUntilItsValueIsStored(t *testing.T) {
 	}
 	all := setupVisibility{secrets: true, apps: true}
 	got := unitSetupMissing(unit, all, map[string]bool{"signing": true}, map[string]bool{})
-	want := []crmcontracts.ComposedExtensionSetupItem{
-		{Kind: crmcontracts.ComposedExtensionSetupItemKindWorkspaceSecret, Name: "api-key"},
-		{Kind: crmcontracts.ComposedExtensionSetupItemKindOauthApp, Name: "Acme CRM"},
+	want := []extensionsapi.ComposedExtensionSetupItem{
+		{Kind: extensionsapi.ComposedExtensionSetupItemKindWorkspaceSecret, Name: "api-key"},
+		{Kind: extensionsapi.ComposedExtensionSetupItemKindOauthApp, Name: "Acme CRM"},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("missing = %+v, want the unset workspace key and the unstored app, not the user's own token", got)
@@ -243,12 +243,12 @@ func TestASetupPartTheCallerMayNotReadIsLeftOut(t *testing.T) {
 	}
 	appsOnly := setupVisibility{apps: true}
 	got := unitSetupMissing(unit, appsOnly, nil, nil)
-	if len(got) != 1 || got[0].Kind != crmcontracts.ComposedExtensionSetupItemKindOauthApp {
+	if len(got) != 1 || got[0].Kind != extensionsapi.ComposedExtensionSetupItemKindOauthApp {
 		t.Errorf("a capture_settings reader who is no admin sees %+v, want the app only", got)
 	}
 	secretsOnly := setupVisibility{secrets: true}
 	got = unitSetupMissing(unit, secretsOnly, nil, nil)
-	if len(got) != 1 || got[0].Kind != crmcontracts.ComposedExtensionSetupItemKindWorkspaceSecret {
+	if len(got) != 1 || got[0].Kind != extensionsapi.ComposedExtensionSetupItemKindWorkspaceSecret {
 		t.Errorf("an admin without capture_settings.read sees %+v, want the secret only", got)
 	}
 	if !appsOnly.hides(unit) || !secretsOnly.hides(unit) || (setupVisibility{secrets: true, apps: true}).hides(unit) {
@@ -347,7 +347,7 @@ func TestUnitSiteOverridesListsOnlyTheUnitsOwn(t *testing.T) {
 		t.Fatalf("overrides = %v, want the unit's two", got)
 	}
 	first := (*got)[0]
-	if first.Task != "capture" || first.Site != "a" || first.Mode != crmcontracts.ComposedExtensionAiTaskOverrideModeAppend ||
+	if first.Task != "capture" || first.Site != "a" || first.Mode != extensionsapi.ComposedExtensionAiTaskOverrideModeAppend ||
 		first.Reason != "Fits German mail." || first.Hash != all[0].ContentHash() {
 		t.Errorf("first override = %+v, want the task, site, mode, reason and hash of the declaration", first)
 	}

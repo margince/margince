@@ -23,7 +23,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -35,8 +35,8 @@ import (
 // record they may not open is itself a disclosure (DOSS-AC-11).
 func EvidenceFor(ctx context.Context, facts Facts, companyID ids.CompanyID,
 	entityType string, entityID openapi_types.UUID, lang string,
-) (crmcontracts.ClaimEvidence, error) {
-	var zero crmcontracts.ClaimEvidence
+) (companiesapi.ClaimEvidence, error) {
+	var zero companiesapi.ClaimEvidence
 	in, err := BuildInput(ctx, facts, companyID)
 	if err != nil {
 		return zero, err
@@ -55,7 +55,7 @@ func EvidenceFor(ctx context.Context, facts Facts, companyID ids.CompanyID,
 	return zero, apperrors.ErrNotFound
 }
 
-func profileFieldEvidence(in Input, entityID openapi_types.UUID, lang string) (crmcontracts.ClaimEvidence, error) {
+func profileFieldEvidence(in Input, entityID openapi_types.UUID, lang string) (companiesapi.ClaimEvidence, error) {
 	for _, field := range in.ProfileFields {
 		if field.Id == nil || *field.Id != entityID {
 			continue
@@ -77,10 +77,10 @@ func profileFieldEvidence(in Input, entityID openapi_types.UUID, lang string) (c
 	}
 	// Not in the caller's own input means either no such row or one they may
 	// not see, and the two answer alike on purpose.
-	return crmcontracts.ClaimEvidence{}, apperrors.ErrNotFound
+	return companiesapi.ClaimEvidence{}, apperrors.ErrNotFound
 }
 
-func factEvidence(in Input, entityID openapi_types.UUID) (crmcontracts.ClaimEvidence, error) {
+func factEvidence(in Input, entityID openapi_types.UUID) (companiesapi.ClaimEvidence, error) {
 	for _, fact := range in.Facts {
 		if fact.Id == nil || *fact.Id != entityID {
 			continue
@@ -100,7 +100,7 @@ func factEvidence(in Input, entityID openapi_types.UUID) (crmcontracts.ClaimEvid
 			version:     fact.Version,
 		}), nil
 	}
-	return crmcontracts.ClaimEvidence{}, apperrors.ErrNotFound
+	return companiesapi.ClaimEvidence{}, apperrors.ErrNotFound
 }
 
 // receiptRow is one stored value's provenance, flattened out of the two row
@@ -121,7 +121,7 @@ type receiptRow struct {
 	version     *int64
 }
 
-func receipt(row receiptRow) crmcontracts.ClaimEvidence {
+func receipt(row receiptRow) companiesapi.ClaimEvidence {
 	kind := sourceKind(row.source)
 	// Every stored value is stamped with its capturer from the authenticated
 	// principal, so an absent one is a defect rather than a shape. It is named
@@ -135,8 +135,8 @@ func receipt(row receiptRow) crmcontracts.ClaimEvidence {
 	if producedBy == "" {
 		gaps = append(gaps, "produced_by")
 	}
-	out := crmcontracts.ClaimEvidence{
-		EntityType:     crmcontracts.ClaimEvidenceEntityType(row.entityType),
+	out := companiesapi.ClaimEvidence{
+		EntityType:     companiesapi.ClaimEvidenceEntityType(row.entityType),
 		EntityId:       row.entityID,
 		SourceKind:     kind,
 		Label:          &row.label,
@@ -154,7 +154,7 @@ func receipt(row receiptRow) crmcontracts.ClaimEvidence {
 	// A model confidence exists only where a model read something. Printing one
 	// beside a contact's own answer or an imported row would fabricate a number
 	// nobody computed (DOSS-AC-16).
-	if kind == crmcontracts.ClaimEvidenceSourceKindSiteRead {
+	if kind == companiesapi.ClaimEvidenceSourceKindSiteRead {
 		out.Confidence = row.confidence
 	}
 	return out
@@ -174,18 +174,18 @@ func quoted(excerpt *string) *string {
 // receipt's. An unrecognized value reports as a rule rather than guessing at a
 // contact or a connector: attributing a value to the wrong origin is a worse
 // answer than a vague one.
-func sourceKind(source string) crmcontracts.ClaimEvidenceSourceKind {
+func sourceKind(source string) companiesapi.ClaimEvidenceSourceKind {
 	switch source {
-	case string(crmcontracts.CompanyProfileFieldSourceSiteRead):
-		return crmcontracts.ClaimEvidenceSourceKindSiteRead
-	case string(crmcontracts.CompanyProfileFieldSourceHuman):
-		return crmcontracts.ClaimEvidenceSourceKindHuman
-	case string(crmcontracts.CompanyProfileFieldSourceConnector):
-		return crmcontracts.ClaimEvidenceSourceKindConnector
-	case string(crmcontracts.CompanyProfileFieldSourceMigration):
-		return crmcontracts.ClaimEvidenceSourceKindMigration
+	case string(companiesapi.CompanyProfileFieldSourceSiteRead):
+		return companiesapi.ClaimEvidenceSourceKindSiteRead
+	case string(companiesapi.CompanyProfileFieldSourceHuman):
+		return companiesapi.ClaimEvidenceSourceKindHuman
+	case string(companiesapi.CompanyProfileFieldSourceConnector):
+		return companiesapi.ClaimEvidenceSourceKindConnector
+	case string(companiesapi.CompanyProfileFieldSourceMigration):
+		return companiesapi.ClaimEvidenceSourceKindMigration
 	}
-	return crmcontracts.ClaimEvidenceSourceKindRule
+	return companiesapi.ClaimEvidenceSourceKindRule
 }
 
 // identityFor fills the fields THIS kind owes, and names the ones it cannot.
@@ -193,7 +193,7 @@ func sourceKind(source string) crmcontracts.ClaimEvidenceSourceKind {
 // The gaps list is the point. A site-read receipt with no canonical URL leaves
 // the reader with a claim they were told is checkable and no way to check it,
 // and saying so is the only honest rendering of that.
-func identityFor(kind crmcontracts.ClaimEvidenceSourceKind, row receiptRow, producedBy string) (map[string]any, []string) {
+func identityFor(kind companiesapi.ClaimEvidenceSourceKind, row receiptRow, producedBy string) (map[string]any, []string) {
 	identity := map[string]any{}
 	var gaps []string
 	need := func(name string, value *string) {
@@ -213,10 +213,10 @@ func identityFor(kind crmcontracts.ClaimEvidenceSourceKind, row receiptRow, prod
 		}
 	}
 	switch kind {
-	case crmcontracts.ClaimEvidenceSourceKindSiteRead:
+	case companiesapi.ClaimEvidenceSourceKindSiteRead:
 		need("source_url", row.sourceURL)
 		need("excerpt", row.excerpt)
-	case crmcontracts.ClaimEvidenceSourceKindHuman:
+	case companiesapi.ClaimEvidenceSourceKindHuman:
 		// Who said so, and when they confirmed it. The actor is always present
 		// — it is stamped from the authenticated principal, never a request —
 		// so only the confirmation can be missing.
@@ -224,12 +224,12 @@ func identityFor(kind crmcontracts.ClaimEvidenceSourceKind, row receiptRow, prod
 		if row.verifiedAt == nil {
 			gaps = append(gaps, "verified_at")
 		}
-	case crmcontracts.ClaimEvidenceSourceKindConnector:
+	case companiesapi.ClaimEvidenceSourceKindConnector:
 		nameCapturer("connector")
 		need("source_url", row.sourceURL)
-	case crmcontracts.ClaimEvidenceSourceKindMigration:
+	case companiesapi.ClaimEvidenceSourceKindMigration:
 		nameCapturer("import")
-	case crmcontracts.ClaimEvidenceSourceKindRule:
+	case companiesapi.ClaimEvidenceSourceKindRule:
 		nameCapturer("produced_by")
 	}
 	return identity, gaps

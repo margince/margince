@@ -18,7 +18,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -26,7 +26,7 @@ import (
 
 // uploadTo posts one file to the record through the real handler, asking for
 // an identical file instead of a copy when reuse is set.
-func uploadTo(ctx context.Context, t *testing.T, h activities.Handlers, record documentHolder, filename string, data []byte, reuse bool) (int, crmcontracts.Attachment) {
+func uploadTo(ctx context.Context, t *testing.T, h activities.Handlers, record documentHolder, filename string, data []byte, reuse bool) (int, commonapi.Attachment) {
 	t.Helper()
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
@@ -53,7 +53,7 @@ func uploadTo(ctx context.Context, t *testing.T, h activities.Handlers, record d
 	req.Header.Set("Content-Type", form.FormDataContentType())
 	rec := httptest.NewRecorder()
 	h.UploadAttachment(rec, req)
-	var att crmcontracts.Attachment
+	var att commonapi.Attachment
 	if rec.Code < 300 {
 		if err := json.Unmarshal(rec.Body.Bytes(), &att); err != nil {
 			t.Fatalf("decode upload response: %v", err)

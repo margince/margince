@@ -22,10 +22,10 @@ import (
 // recursive member is published as a bare object; the surface reads no $ref.
 const maxBodyDepth = 6
 
-// proseMembers are left out of a published schema. A body field's own
-// description goes back on the field: the contract states there what a caller
-// may send (refWalk.fieldDocs).
-var proseMembers = map[string]bool{"description": true, "example": true, "examples": true, "x-go-type": true}
+// proseMembers are left out of a published schema: prose, and the hints only
+// the Go generators read. A body field's own description goes back on the
+// field: the contract states there what a caller may send (refWalk.fieldDocs).
+var proseMembers = map[string]bool{"description": true, "example": true, "examples": true, "x-go-type": true, "x-shared-model": true}
 
 // bodySchema is a route's JSON request body schema, $refs resolved, as one
 // compact JSON document; empty when the route takes no JSON body. The schema is

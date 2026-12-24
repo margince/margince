@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -343,7 +343,7 @@ func TestAnImportedInboundIsNeverOwedAReply(t *testing.T) {
 	e.exec(t, `INSERT INTO contact (id, full_name, source, captured_by)
 		VALUES ($1, 'Buyer Contact', 'seed', 'system')`, contact)
 	activity := e.seedWait(t, "Can you send the quote?", "contact_id", contact)
-	move := func() crmcontracts.EmailSummaryMove {
+	move := func() commonapi.EmailSummaryMove {
 		tx, err := e.owner.Begin(context.Background())
 		if err != nil {
 			t.Fatal(err)
@@ -357,11 +357,11 @@ func TestAnImportedInboundIsNeverOwedAReply(t *testing.T) {
 		}
 		return states[activity].Move
 	}
-	if got := move(); got != crmcontracts.EmailSummaryMoveNeedsReply {
+	if got := move(); got != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatalf("a live inbound's move = %q, want needs_reply", got)
 	}
 	e.exec(t, `UPDATE activity SET source_system = 'mirror:csv:old-crm' WHERE id = $1`, activity)
-	if got := move(); got != crmcontracts.EmailSummaryMoveNone {
+	if got := move(); got != commonapi.EmailSummaryMoveNone {
 		t.Fatalf("an imported inbound's move = %q, want none", got)
 	}
 }
@@ -382,7 +382,7 @@ func TestTheFollowUpLaneAndTheBadgeAgreeOnASentMessage(t *testing.T) {
 		calendar = append(calendar, id)
 	}
 
-	moves := func() map[ids.UUID]crmcontracts.EmailSummaryMove {
+	moves := func() map[ids.UUID]commonapi.EmailSummaryMove {
 		tx, err := e.owner.Begin(context.Background())
 		if err != nil {
 			t.Fatal(err)
@@ -396,25 +396,25 @@ func TestTheFollowUpLaneAndTheBadgeAgreeOnASentMessage(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		out := map[ids.UUID]crmcontracts.EmailSummaryMove{plain: states[plain].Move}
+		out := map[ids.UUID]commonapi.EmailSummaryMove{plain: states[plain].Move}
 		for _, id := range calendar {
 			out[id] = states[id].Move
 		}
 		return out
 	}
 	got := moves()
-	if !awaited(t, s, e, plain) || got[plain] != crmcontracts.EmailSummaryMoveWaitingForThem {
+	if !awaited(t, s, e, plain) || got[plain] != commonapi.EmailSummaryMoveWaitingForThem {
 		t.Errorf("an unanswered plain mail: lane %v, move %q; want on the lane and waiting_for_them",
 			awaited(t, s, e, plain), got[plain])
 	}
 	for _, id := range calendar {
-		if awaited(t, s, e, id) || got[id] != crmcontracts.EmailSummaryMoveNone {
+		if awaited(t, s, e, id) || got[id] != commonapi.EmailSummaryMoveNone {
 			t.Errorf("calendar invitation, RSVP or reminder reached ordinary reply tracking: %v %q", id, got[id])
 		}
 	}
 
 	e.afterwards(t, customer, "email", "inbound", thread)
-	if awaited(t, s, e, plain) || moves()[plain] != crmcontracts.EmailSummaryMoveNone {
+	if awaited(t, s, e, plain) || moves()[plain] != commonapi.EmailSummaryMoveNone {
 		t.Error("the customer answered on the thread, yet the lane or the badge still waits on them")
 	}
 }
@@ -510,7 +510,7 @@ func TestATieOffTheThreadIsContactSinceOnlyBetweenTwoInstants(t *testing.T) {
 	s := storeAddressing(e, readerAddress)
 	now := clocktest.Now(t)
 	sent := occurredday.Anchor(now.Add(-3 * 24 * time.Hour))
-	in, out := string(crmcontracts.ActivityDirectionInbound), string(crmcontracts.ActivityDirectionOutbound)
+	in, out := string(commonapi.ActivityDirectionInbound), string(commonapi.ActivityDirectionOutbound)
 	for _, c := range []struct {
 		name      string
 		kind      string

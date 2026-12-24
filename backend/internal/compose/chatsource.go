@@ -16,7 +16,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/chatsync"
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
@@ -49,7 +51,7 @@ func (h chatSourceHandlers) liveReader(ctx context.Context) (context.Context, er
 	return out, err
 }
 
-func (h chatSourceHandlers) GetChatSummarySource(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h chatSourceHandlers) GetChatSummarySource(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.notes == nil || h.links == nil || h.now == nil {
 		httperr.ServiceUnavailable(w, r, "Source verification is unavailable.")
 		return
@@ -70,7 +72,7 @@ func (h chatSourceHandlers) GetChatSummarySource(w http.ResponseWriter, r *http.
 		httperr.Write(w, r, apperrors.ErrPermissionDenied)
 		return
 	}
-	out := crmcontracts.ChatSourceAccess{UserId: openapi_types.UUID(actor.UserID)}
+	out := activitiesapi.ChatSourceAccess{UserId: openapi_types.UUID(actor.UserID)}
 	link, proofErr := h.links.VerifySource(ctx, binding.Provider, binding.Connection, binding.Channel, binding.Root)
 	if proofErr != nil && !chatSourceUnavailable(proofErr) {
 		httperr.Write(w, r, proofErr)
@@ -90,7 +92,7 @@ func (h chatSourceHandlers) GetChatSummarySource(w http.ResponseWriter, r *http.
 		until := h.now().Add(30 * time.Second)
 		out.Available, out.Url, out.ValidUntil = true, &link, &until
 	} else {
-		reason := crmcontracts.ChatSourceAccessUnavailableReason("source_changed")
+		reason := activitiesapi.ChatSourceAccessUnavailableReason("source_changed")
 		if current == binding {
 			reason = chatSourceReason(proofErr)
 		}
@@ -99,7 +101,7 @@ func (h chatSourceHandlers) GetChatSummarySource(w http.ResponseWriter, r *http.
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func chatSourceReason(err error) crmcontracts.ChatSourceAccessUnavailableReason {
+func chatSourceReason(err error) activitiesapi.ChatSourceAccessUnavailableReason {
 	switch {
 	case errors.Is(err, chatlinks.ErrSourceAccountDisconnected):
 		return "connect_account"
@@ -115,7 +117,7 @@ func chatSourceUnavailable(err error) bool {
 }
 
 // DraftMessengerOutcome requires an attended selection before private content reaches the summary lane.
-func (s Server) DraftMessengerOutcome(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider, recordType crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+func (s Server) DraftMessengerOutcome(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider, recordType connectorsapi.ChannelLinkRecordType, id commonapi.Id) {
 	if _, ok := signedInHuman(w, r); !ok {
 		return
 	}
@@ -131,7 +133,7 @@ func (s Server) DraftMessengerOutcome(w http.ResponseWriter, r *http.Request, pr
 		httperr.ServiceUnavailable(w, r, "Messaging outcome drafting is unavailable.")
 		return
 	}
-	var in crmcontracts.DraftMessengerOutcomeJSONRequestBody
+	var in connectorsapi.DraftMessengerOutcomeJSONRequestBody
 	if !httperr.Decode(w, r, &in) {
 		return
 	}

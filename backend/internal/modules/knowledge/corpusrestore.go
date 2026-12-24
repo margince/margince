@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -24,11 +24,11 @@ import (
 // It does not make the corpus the default again. The flag moved elsewhere when
 // it was archived, and a restore says nothing about which set to ask first.
 // Restoring a live corpus answers it unchanged, with no second audit row.
-func (s *Store) RestoreCorpus(ctx context.Context, id ids.UUID) (crmcontracts.KnowledgeCorpus, error) {
+func (s *Store) RestoreCorpus(ctx context.Context, id ids.UUID) (knowledgeapi.KnowledgeCorpus, error) {
 	if err := auth.Require(ctx, "knowledge_corpus", principal.ActionDelete); err != nil {
-		return crmcontracts.KnowledgeCorpus{}, err
+		return knowledgeapi.KnowledgeCorpus{}, err
 	}
-	var out crmcontracts.KnowledgeCorpus
+	var out knowledgeapi.KnowledgeCorpus
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// Held first, so two retries of one restore cannot both see it archived.
 		if _, err := storekit.LockRow(ctx, tx, "knowledge_corpus", id, storekit.IncludeArchived); err != nil {

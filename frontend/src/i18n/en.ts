@@ -13965,6 +13965,7 @@ export const en = {
   "heldThreads.sub": "Hidden from your team",
   "hiddenMail.title": "Hidden mail",
   "hiddenMail.sub": "Left out of lists, search and every AI step",
+  "hiddenMail.badge": "Hidden",
   "hiddenMail.action": "Hide as not relevant",
   "hiddenMail.hidden": "Thread hidden.",
   "hiddenMail.restore": "Restore",
@@ -16973,6 +16974,7 @@ export const en = {
   "audit.kind.ai_team_rules": "Team rules",
   "audit.kind.ai_call_payload": "AI call content",
   "audit.kind.ai_routing": "AI model routing",
+  "audit.kind.ai_task_instruction": "Mail decision instructions",
   "audit.kind.authentication_policy": "Sign-in policy",
   "audit.kind.channel_connection": "Chat channel connection",
   "audit.kind.company_fact": "Fact about a company",
@@ -20740,7 +20742,7 @@ export const en = {
   "webForms.field.notifyOwner": "Tell the owner about each new post",
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
-    "An accepted website form post on a lead or contact you own, one your team hands out, or one a colleague assigned to you.",
+    "An accepted website form post on a lead or contact you own, one you hand out, or one a colleague assigned to you.",
   "notifications.class.customer_chat.label": "Customer chats handed to you",
   "notifications.class.customer_chat.help":
     "A conversation plan gave you a WhatsApp, Zalo or Telegram chat to answer.",
@@ -20913,16 +20915,47 @@ export const en = {
   "inquiry.back": "Back to settings",
   "webForms.handlingBusy": "This form is busy. Try again.",
   "webForms.field.ownerHint":
-    "Each new lead from this form goes to this colleague. Leave it unassigned for anyone on the team to pick up.",
-  "webForms.field.claimTeam": "{team}, hands out the leads",
+    "Each new lead from this form belongs to this colleague right away. Add more colleagues to let them share the leads out.",
+  "webForms.field.ownerNone": "Unassigned",
+  "webForms.field.ownerNoneHint":
+    "New leads arrive unassigned, and any colleague can pick them up. Add one colleague or several.",
+  "webForms.field.ownerKept": "Saved owner (not listed)",
+  "webForms.field.ownerIdle": "{name} (may not edit leads)",
+  "webForms.field.claimantsHint":
+    "Each of them is told about every new lead. The first to keep it or assign it to a colleague decides, and the others see who has it.",
+  "webForms.field.claimantsSomeGone":
+    "{gone} can no longer take new leads. {live} can still keep each lead or assign it to a colleague.",
+  "webForms.field.claimantsAllGone":
+    "Nobody here can take leads any more, so new leads arrive unassigned. Add a colleague.",
+  "webForms.field.ownerPlanned":
+    "The handling plan decides who gets the work. New leads go to this colleague again once the plan is off.",
+  "webForms.field.claimantsPlanned":
+    "The handling plan decides who gets the work. These colleagues hand out the leads again once the plan is off.",
+  "webForms.field.claimantsAdd": "Add colleagues",
+  "webForms.field.claimantsSearch": "Search colleagues",
+  "webForms.field.claimantsNoMatch": "No colleague matches.",
+  "webForms.field.claimantsDone": "Done",
+  "webForms.field.claimantsRemove": "Remove {name}",
+  "webForms.field.claimTeam": "{team} (team)",
   "webForms.field.claimTeamKept": "Saved team (not listed)",
   "webForms.field.claimTeamHint":
-    "Everyone on this team who may edit leads and read activities is told about each new lead. They keep it or assign it to a colleague.",
+    "Everyone on this team is told about each new lead, as before. Teams can no longer be added here: once you pick colleagues, they replace the team.",
   "webForms.row.claimTeam": "hands out the leads",
-  "webForms.field.ownerNone": "Unassigned",
-  "webForms.field.ownerGone": "{name} (left, so new leads arrive unassigned)",
-  "webForms.field.ownerKept": "Saved owner (not listed)",
-  "webForms.row.ownerLeft": "{name} left, so new leads arrive unassigned",
+  "webForms.row.claimants_one": "hands out the leads",
+  "webForms.row.claimants_other": "hand out the leads",
+  "webForms.row.claimantsMore_one": "{name} and {count} more",
+  "webForms.row.claimantsMore_other": "{name} and {count} more",
+  "webForms.row.claimantsCount_one": "{count} colleague",
+  "webForms.row.claimantsCount_other": "{count} colleagues",
+  "webForms.row.ownerLeft": "{name} left",
+  "webForms.row.ownerIdle": "{name} may not edit leads",
+  "webForms.row.ownerNobody": "{reasons}, so new leads arrive unassigned",
+  "webForms.row.nobodyLeft": "New leads arrive unassigned",
+  "webForms.refused.notActive":
+    "{name} has not signed in yet or has left. Choose somebody else.",
+  "webForms.refused.tooMany": "A form can have up to {limit} colleagues.",
+  "webForms.refused.leadRights":
+    "{name} may not edit leads. Choose somebody else, or change their role under Members.",
   "webForms.field.successMessage": "Success message",
   "webForms.field.successMessageHint": "Shown to the visitor after sending.",
   "webForms.setup.title": "Connect {name}",
@@ -27757,6 +27790,9 @@ export const en = {
   "daily.clear.title": "Your day is clear.",
   "daily.clear.note": "Nothing needs your attention right now.",
   "daily.clear.calendar": "No external meetings today.",
+  "daily.review.saved": "Previous priorities",
+  "daily.review.savedAt":
+    "Priorities from {when}. Details come from the current records.",
   "daily.review.title": "AI review",
   "daily.review.actions_one": "{count} action",
   "daily.review.actions_other": "{count} actions",

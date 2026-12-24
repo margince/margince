@@ -30,7 +30,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -504,7 +504,7 @@ func contentSurvivingOnTheCreateRow(t *testing.T, page AuditPage) []string {
 			t.Fatalf("the create image is not an object: %s", entry.After)
 		}
 		state, marked := fields["content_state"]
-		if !marked || string(state) != strconv.Quote(string(crmcontracts.ActivityContentStateWithheld)) {
+		if !marked || string(state) != strconv.Quote(string(commonapi.ActivityContentStateWithheld)) {
 			t.Errorf("the create image carries no withheld marker: %s", entry.After)
 		}
 		var survivors []string

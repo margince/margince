@@ -40,7 +40,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -315,7 +315,7 @@ func readsContent(ctx context.Context, t *testing.T, e *Env, id ids.UUID) bool {
 		// a harness that is not exercising the gate at all.
 		t.Fatalf("reading the activity back: %v", err)
 	}
-	return got.ContentState != nil && *got.ContentState == crmcontracts.ActivityContentStateAvailable
+	return got.ContentState != nil && *got.ContentState == commonapi.ActivityContentStateAvailable
 }
 
 // TestTheOrphanRefusalAgreesWithTheAudienceGateArmForArm is the parity claim.

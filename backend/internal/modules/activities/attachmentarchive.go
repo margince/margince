@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -71,7 +71,7 @@ func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 		// subscriber keeping its own index of a record's files needs to know
 		// which parent lost one without reading back a row it can no longer
 		// list.
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventAttachmentArchived{
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventAttachmentArchived{
 			ParentType:  entityType,
 			ParentId:    openapi_types.UUID(before.EntityId),
 			ContentType: before.ContentType,

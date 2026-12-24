@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -148,7 +148,7 @@ func TestAnActivatedContractKeepsTheCurrencyItsRateWasFrozenFor(t *testing.T) {
 	}
 
 	eur := "EUR"
-	_, err := e.Contracts.UpdateContract(e.Admin(), id, crmcontracts.UpdateContractRequest{Currency: &eur}, nil, nil)
+	_, err := e.Contracts.UpdateContract(e.Admin(), id, contractsapi.UpdateContractRequest{Currency: &eur}, nil, nil)
 	var refused *contracts.ContractCheckError
 	if !errors.As(err, &refused) || refused.Field != "currency" {
 		t.Fatalf("swapping an activated contract's currency answered %v, want a refusal on currency", err)
@@ -163,7 +163,7 @@ func TestAnActivatedContractKeepsTheCurrencyItsRateWasFrozenFor(t *testing.T) {
 
 	// Restating the SAME currency is not a swap.
 	usd := "USD"
-	if _, err := e.Contracts.UpdateContract(e.Admin(), id, crmcontracts.UpdateContractRequest{Currency: &usd}, nil, nil); err != nil {
+	if _, err := e.Contracts.UpdateContract(e.Admin(), id, contractsapi.UpdateContractRequest{Currency: &usd}, nil, nil); err != nil {
 		t.Errorf("restating the currency the rate was frozen for: %v", err)
 	}
 
@@ -184,7 +184,7 @@ func TestAnActivatedContractKeepsTheCurrencyItsRateWasFrozenFor(t *testing.T) {
 	}
 	value := int64(5_000_000)
 	_, err = e.Contracts.UpdateContract(e.Admin(), bareID,
-		crmcontracts.UpdateContractRequest{ValueMinor: &value, Currency: &usd}, nil, nil)
+		contractsapi.UpdateContractRequest{ValueMinor: &value, Currency: &usd}, nil, nil)
 	if !errors.As(err, &refused) || refused.Field != "currency" {
 		t.Fatalf("pricing an active contract that froze no rate answered %v, want a refusal on currency", err)
 	}
@@ -196,7 +196,7 @@ func TestAnActivatedContractKeepsTheCurrencyItsRateWasFrozenFor(t *testing.T) {
 	draft := draftInCurrency(t, e, company, "USD")
 	restated := draftValueMinor
 	moved, err := e.Contracts.UpdateContract(e.Admin(), draft,
-		crmcontracts.UpdateContractRequest{Currency: &eur, ValueMinor: &restated}, nil, nil)
+		contractsapi.UpdateContractRequest{Currency: &eur, ValueMinor: &restated}, nil, nil)
 	if err != nil {
 		t.Fatalf("correcting a draft's currency: %v", err)
 	}
@@ -276,7 +276,7 @@ func TestReturningAContractToDraftClearsTheFrozenConversion(t *testing.T) {
 	jpy := "JPY"
 	restated := int64(30_000_000)
 	moved, err := e.Contracts.UpdateContract(e.Admin(), id,
-		crmcontracts.UpdateContractRequest{Currency: &jpy, ValueMinor: &restated}, nil, nil)
+		contractsapi.UpdateContractRequest{Currency: &jpy, ValueMinor: &restated}, nil, nil)
 	if err != nil {
 		t.Fatalf("restating the draft in another currency: %v", err)
 	}

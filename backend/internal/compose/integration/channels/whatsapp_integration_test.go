@@ -31,7 +31,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -273,7 +274,7 @@ func TestAWhatsAppCustomerMessageAndTheBusinessAppEchoFileInOneThreadOnOneContac
 		c.count(t, `SELECT count(*) FROM river_job WHERE kind = 'whatsapp_ingest'`); a != 2 || r != 2 || j != 2 {
 		t.Errorf("after a redelivery %d activities, %d raw rows and %d jobs, want 2 of each", a, r, j)
 	}
-	var customer crmcontracts.Contact
+	var customer commonapi.Contact
 	if status := c.Call(t, "GET", "/v1/contacts/"+in.contact, nil, nil, &customer); status != http.StatusOK {
 		t.Fatalf("read customer: %d", status)
 	}
@@ -535,7 +536,7 @@ func TestAReactionCountsAsProcessed(t *testing.T) {
 	n := c.connectNumber(t, "7106")
 	c.deliverWA(t, n, waReaction(n.phoneID, "wamid.C2", "wamid.GONE"))
 	awaitWA(t, sub)
-	var connections crmcontracts.WhatsAppConnectionListResponse
+	var connections connectorsapi.WhatsAppConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &connections); status != http.StatusOK || len(connections.Data) != 1 {
 		t.Fatalf("list accounts = %d, %d rows", status, len(connections.Data))
 	}
@@ -555,7 +556,7 @@ func TestAReactionOnAPausedNumberIsNotProcessed(t *testing.T) {
 	}
 	startTelegramWorker(t, runner)
 	awaitWA(t, sub)
-	var connections crmcontracts.WhatsAppConnectionListResponse
+	var connections connectorsapi.WhatsAppConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &connections); status != http.StatusOK || len(connections.Data) != 1 {
 		t.Fatalf("list accounts = %d, %d rows", status, len(connections.Data))
 	}

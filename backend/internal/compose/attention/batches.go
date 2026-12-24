@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // batchFloor is how many alike decisions it takes before a group reads better
@@ -41,7 +41,7 @@ const (
 	// categorySystem is the badge a broken pipe wears. A constant because the
 	// grouper asks about it three times and a typo would silently stop an
 	// incident grouping while every half still compiled.
-	categorySystem = crmcontracts.WorklistItemCategory("system")
+	categorySystem = briefapi.WorklistItemCategory("system")
 
 	kindHeldDraft     = "held_draft"
 	kindScheduledSend = "scheduled_send_held"
@@ -64,14 +64,14 @@ func foldRoutineDecisions(rows []ranked) []ranked {
 // keySystemIncident groups repeated failures of ONE broken thing. It is the one
 // batch key whose members are system trouble rather than routine tidying, and
 // several rules read it to tell the two apart.
-const keySystemIncident = crmcontracts.WorklistBatchKey("system_incident")
+const keySystemIncident = briefapi.WorklistBatchKey("system_incident")
 
-func foldRoutineDecisionsBounded(rows []ranked, bounds map[crmcontracts.WorklistItemSource]bool) []ranked {
+func foldRoutineDecisionsBounded(rows []ranked, bounds map[briefapi.WorklistItemSource]bool) []ranked {
 	// Keyed by the group AND its cause: every contact question shares one cause
 	// (there is none to name), while two failing rules are two incidents that
 	// must not read as one.
 	type groupKey struct {
-		key   crmcontracts.WorklistBatchKey
+		key   briefapi.WorklistBatchKey
 		cause string
 	}
 	groups := map[groupKey][]ranked{}
@@ -118,7 +118,7 @@ func foldRoutineDecisionsBounded(rows []ranked, bounds map[crmcontracts.Worklist
 
 // anyBounded reports whether any member came from a source read short of its
 // total.
-func anyBounded(members []ranked, bounds map[crmcontracts.WorklistItemSource]bool) bool {
+func anyBounded(members []ranked, bounds map[briefapi.WorklistItemSource]bool) bool {
 	for _, member := range members {
 		if bounds[member.item.Source] {
 			return true
@@ -183,7 +183,7 @@ func causeLabelOf(members []ranked) string {
 // Only LEVEL 6 decisions are foldable. A decision that blocks a customer sits
 // at level 5 and stays its own row however many of it there are: the reader has
 // to see each one, because each holds up somebody different.
-func batchKeyOf(row ranked) (crmcontracts.WorklistBatchKey, bool) {
+func batchKeyOf(row ranked) (briefapi.WorklistBatchKey, bool) {
 	if row.item.Category == categorySystem {
 		if _, ok := systemCause(row); ok {
 			return keySystemIncident, true
@@ -196,7 +196,7 @@ func batchKeyOf(row ranked) (crmcontracts.WorklistBatchKey, bool) {
 	if row.item.Source == sourceDuplicate || row.item.Source == sourceContactCase {
 		return "duplicates", true
 	}
-	if row.item.Source == crmcontracts.WorklistItemSource(sourceDomainQuestion) {
+	if row.item.Source == briefapi.WorklistItemSource(sourceDomainQuestion) {
 		return domainQuestionsBatchKey, true
 	}
 	if row.item.Kind == nil {
@@ -218,7 +218,7 @@ func batchKeyOf(row ranked) (crmcontracts.WorklistBatchKey, bool) {
 // sender is rejected without thought, an address whose company we already know
 // is usually accepted, and the remainder is the part that actually needs a
 // contact. One group of a hundred and fifty would still be a pile.
-func contactBatchKey(row ranked) crmcontracts.WorklistBatchKey {
+func contactBatchKey(row ranked) briefapi.WorklistBatchKey {
 	switch {
 	case row.machineSender:
 		return "likely_automated"
@@ -231,7 +231,7 @@ func contactBatchKey(row ranked) crmcontracts.WorklistBatchKey {
 
 // batchID names one group. Two causes under one key are two groups, so the
 // cause is part of the identity rather than only its description.
-func batchID(key crmcontracts.WorklistBatchKey, cause string) string {
+func batchID(key briefapi.WorklistBatchKey, cause string) string {
 	if cause == "" {
 		return string(key)
 	}
@@ -253,14 +253,15 @@ const batchSample = 3
 // groupReason says why these rows are one row. An incident is not tidying: it
 // reports that one thing broke repeatedly, and calling that "routine" tells the
 // reader to leave a dead mailbox for later.
-func groupReason(key crmcontracts.WorklistBatchKey) crmcontracts.WorklistReasonKind {
+func groupReason(key briefapi.WorklistBatchKey) briefapi.WorklistReasonKind {
 	if key == keySystemIncident {
 		return "repeated_failure"
 	}
 	return "routine"
 }
 
-func batchRow(key crmcontracts.WorklistBatchKey, cause string, members []ranked, bounded bool) ranked {
+// batchSampleTitles names up to batchSample of the members, skipping any without a title.
+func batchSampleTitles(members []ranked) []string {
 	sample := make([]string, 0, batchSample)
 	for _, member := range members {
 		if len(sample) == batchSample {
@@ -270,14 +271,19 @@ func batchRow(key crmcontracts.WorklistBatchKey, cause string, members []ranked,
 			sample = append(sample, *member.item.Title)
 		}
 	}
+	return sample
+}
+
+func batchRow(key briefapi.WorklistBatchKey, cause string, members []ranked, bounded bool) ranked {
+	sample := batchSampleTitles(members)
 	// An incident is not hygiene. It says something is BROKEN, and while it is
 	// broken every quiet claim on this page is suspect — a mailbox that stopped
 	// makes "nobody is waiting" a sentence the product cannot support. So it
 	// keeps its members' own band and their own consequence rather than being
 	// filed with the routine tidying.
 	level, category, consequence := levelRoutine,
-		crmcontracts.WorklistItemCategory("decisions"),
-		crmcontracts.WorklistItemConsequence("data_drifts")
+		briefapi.WorklistItemCategory("decisions"),
+		briefapi.WorklistItemConsequence("data_drifts")
 	if key == keySystemIncident {
 		// The MOST urgent member's band, not the first one read. The members
 		// arrive in the lane's own order, which is not urgency, so taking the
@@ -299,11 +305,11 @@ func batchRow(key crmcontracts.WorklistBatchKey, cause string, members []ranked,
 		category = categorySystem
 	}
 	count := len(members)
-	from := make([]crmcontracts.WorklistItemSource, 0, count)
+	from := make([]briefapi.WorklistItemSource, 0, count)
 	for _, member := range members {
 		from = append(from, member.item.Source)
 	}
-	row := crmcontracts.WorklistItem{
+	row := briefapi.WorklistItem{
 		// The key and its cause ARE the id: one row per kind per cause per read,
 		// so a client that re-reads finds the same row rather than a new one,
 		// and two failing rules stay two rows.
@@ -313,13 +319,13 @@ func batchRow(key crmcontracts.WorklistBatchKey, cause string, members []ranked,
 		Category:    category,
 		Level:       level,
 		Consequence: consequence,
-		Because:     []crmcontracts.WorklistReason{reason(groupReason(key), nil)},
-		Batch: &crmcontracts.WorklistBatch{
+		Because:     []briefapi.WorklistReason{reason(groupReason(key), nil)},
+		Batch: &briefapi.WorklistBatch{
 			Key:    key,
 			Count:  count,
 			Sample: &sample,
 		},
-		Actions: []crmcontracts.WorklistItemActions{},
+		Actions: []briefapi.WorklistItemActions{},
 		// The members' own screen, carried onto the row that stands for them.
 		// Deriving it from the word `batch` instead would put a pile of
 		// approvals wherever `batch` was mapped rather than where its members

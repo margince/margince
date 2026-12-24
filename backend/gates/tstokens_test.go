@@ -10,11 +10,12 @@ package gates
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
 
-type tsTokenKind int
+type tsTokenKind uint8
 
 const (
 	tkIdent tsTokenKind = iota
@@ -26,13 +27,16 @@ const (
 
 // tsToken is one token. A template's text is its value only when it holds no
 // substitution; computed reports one that does.
+//
+// The frontend reader holds every token of the tree at once, so the two small
+// fields sit last, where they share one word.
 type tsToken struct {
-	kind     tsTokenKind
-	text     string
-	computed bool
-	pos      int
+	text string
 	// raw is a regular expression's own source, flags included.
-	raw string
+	raw      string
+	pos      int
+	kind     tsTokenKind
+	computed bool
 }
 
 // tsNote is one comment: its text after the opener, and whether it is a
@@ -65,7 +69,9 @@ func tokenizeTS(source string, jsx bool) ([]tsToken, []tsNote, error) {
 	if err := lexer.code(false); err != nil {
 		return nil, nil, fmt.Errorf("line %d: %w", lineAt(source, lexer.pos), err)
 	}
-	return lexer.tokens, lexer.comments, nil
+	// A copy at the exact length, since the reader keeps these for the whole run.
+	// The lexer's slice carries the spare room append left in it.
+	return slices.Clone(lexer.tokens), lexer.comments, nil
 }
 
 func lineAt(source string, pos int) int {

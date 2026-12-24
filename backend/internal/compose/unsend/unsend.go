@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -143,7 +143,7 @@ func (s Service) stop(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error {
 type Handlers struct{ Unsend *Service }
 
 // RetryScheduledSendDelivery runs a fired message's delivery attempt now.
-func (h Handlers) RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.Unsend == nil {
 		httperr.NotImplemented(w, r, "RetryScheduledSendDelivery")
 		return
@@ -157,7 +157,7 @@ func (h Handlers) RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Requ
 }
 
 // CancelScheduledSendDelivery stops a fired message that has not reached the provider.
-func (h Handlers) CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.Unsend == nil {
 		httperr.NotImplemented(w, r, "CancelScheduledSendDelivery")
 		return

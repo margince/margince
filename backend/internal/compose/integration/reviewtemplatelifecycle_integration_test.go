@@ -15,7 +15,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -75,7 +77,7 @@ func keepReviewTemplates(t *testing.T) {
 	})
 }
 
-func liveTemplate(ctx context.Context, t *testing.T, e *Env, outcome string) crmcontracts.ActivityReviewTemplate {
+func liveTemplate(ctx context.Context, t *testing.T, e *Env, outcome string) activitiesapi.ActivityReviewTemplate {
 	t.Helper()
 	templates, err := e.Activities.ListReviewTemplates(ctx)
 	if err != nil {
@@ -87,10 +89,10 @@ func liveTemplate(ctx context.Context, t *testing.T, e *Env, outcome string) crm
 		}
 	}
 	t.Fatalf("no active %s template", outcome)
-	return crmcontracts.ActivityReviewTemplate{}
+	return activitiesapi.ActivityReviewTemplate{}
 }
 
-func reviewTemplateByID(ctx context.Context, t *testing.T, e *Env, id openapi_types.UUID) crmcontracts.ActivityReviewTemplate {
+func reviewTemplateByID(ctx context.Context, t *testing.T, e *Env, id openapi_types.UUID) activitiesapi.ActivityReviewTemplate {
 	t.Helper()
 	templates, err := e.Activities.ListReviewTemplates(ctx)
 	if err != nil {
@@ -102,11 +104,11 @@ func reviewTemplateByID(ctx context.Context, t *testing.T, e *Env, id openapi_ty
 		}
 	}
 	t.Fatalf("template %s is no longer listed", id)
-	return crmcontracts.ActivityReviewTemplate{}
+	return activitiesapi.ActivityReviewTemplate{}
 }
 
-func writeWinReview(ctx context.Context, e *Env, deal ids.DealID, closing ids.UUID, answers map[string]string) (crmcontracts.OutcomeReview, error) {
-	return compose.NewOutcomeReviews(e.Pool).Write(ctx, deal, crmcontracts.CreateOutcomeReviewRequest{
+func writeWinReview(ctx context.Context, e *Env, deal ids.DealID, closing ids.UUID, answers map[string]string) (dealsapi.OutcomeReview, error) {
+	return compose.NewOutcomeReviews(e.Pool).Write(ctx, deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(closing), SubmissionId: openapi_types.UUID(ids.NewV7()), Answers: answers,
 	})
 }
@@ -120,9 +122,9 @@ func TestAnAddedReviewTemplateIsAskedAndRetiresTheOneBefore(t *testing.T) {
 	retiredAudits := reviewTemplateAudits(t, e, before.Id, "update")
 	retiredEvents := reviewTemplateEvents(t, e, before.Id)
 
-	added, err := e.Activities.CreateReviewTemplate(ctx, crmcontracts.CreateActivityReviewTemplateRequest{
+	added, err := e.Activities.CreateReviewTemplate(ctx, activitiesapi.CreateActivityReviewTemplateRequest{
 		Label: "Win review", Outcome: "won",
-		Questions: []crmcontracts.ReviewQuestion{{Key: "champion", Label: "Who championed us?", Type: "text", Required: true}},
+		Questions: []commonapi.ReviewQuestion{{Key: "champion", Label: "Who championed us?", Type: "text", Required: true}},
 	})
 	if err != nil {
 		t.Fatalf("adding a template: %v", err)
@@ -172,7 +174,7 @@ func TestARetiredReviewTemplateIsNotAskedAndItsReviewsStillRead(t *testing.T) {
 
 	off := false
 	retired, err := e.Activities.UpdateReviewTemplate(ctx, ids.UUID(template.Id),
-		crmcontracts.UpdateActivityReviewTemplateRequest{Version: *template.Version, Active: &off})
+		activitiesapi.UpdateActivityReviewTemplateRequest{Version: *template.Version, Active: &off})
 	if err != nil {
 		t.Fatalf("retiring the template: %v", err)
 	}
@@ -180,7 +182,7 @@ func TestARetiredReviewTemplateIsNotAskedAndItsReviewsStillRead(t *testing.T) {
 		t.Fatalf("retiring changed more than active: %+v", retired)
 	}
 	if _, err := e.Activities.UpdateReviewTemplate(ctx, ids.UUID(template.Id),
-		crmcontracts.UpdateActivityReviewTemplateRequest{Version: *template.Version, Active: &off}); !errors.Is(err, apperrors.ErrConflict) {
+		activitiesapi.UpdateActivityReviewTemplateRequest{Version: *template.Version, Active: &off}); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("a retirement on a stale version = %v, want a conflict", err)
 	}
 
@@ -195,16 +197,16 @@ func TestARetiredReviewTemplateIsNotAskedAndItsReviewsStillRead(t *testing.T) {
 	}
 
 	// Turning a retired template back on retires the one added meanwhile.
-	added, err := e.Activities.CreateReviewTemplate(ctx, crmcontracts.CreateActivityReviewTemplateRequest{
+	added, err := e.Activities.CreateReviewTemplate(ctx, activitiesapi.CreateActivityReviewTemplateRequest{
 		Label: "Short win review", Outcome: "won",
-		Questions: []crmcontracts.ReviewQuestion{{Key: "why", Label: "Why?", Type: "text", Required: true}},
+		Questions: []commonapi.ReviewQuestion{{Key: "why", Label: "Why?", Type: "text", Required: true}},
 	})
 	if err != nil {
 		t.Fatalf("adding a template: %v", err)
 	}
 	on := true
 	if _, err := e.Activities.UpdateReviewTemplate(ctx, ids.UUID(template.Id),
-		crmcontracts.UpdateActivityReviewTemplateRequest{Version: *retired.Version, Active: &on}); err != nil {
+		activitiesapi.UpdateActivityReviewTemplateRequest{Version: *retired.Version, Active: &on}); err != nil {
 		t.Fatalf("restoring the template: %v", err)
 	}
 	if reviewTemplateByID(ctx, t, e, added.Id).Active {
@@ -219,16 +221,16 @@ func TestOnlyAGrantedSeatAddsOrRetiresAReviewTemplate(t *testing.T) {
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, RepPerms)
 	template := liveTemplate(reviewTemplateAdmin(e), t, e, "lost")
 
-	_, err := e.Activities.CreateReviewTemplate(rep, crmcontracts.CreateActivityReviewTemplateRequest{
+	_, err := e.Activities.CreateReviewTemplate(rep, activitiesapi.CreateActivityReviewTemplateRequest{
 		Label: "Rep loss review", Outcome: "lost",
-		Questions: []crmcontracts.ReviewQuestion{{Key: "why", Label: "Why?", Type: "text", Required: true}},
+		Questions: []commonapi.ReviewQuestion{{Key: "why", Label: "Why?", Type: "text", Required: true}},
 	})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a rep adding a template = %v, want permission denied", err)
 	}
 	off := false
 	_, err = e.Activities.UpdateReviewTemplate(rep, ids.UUID(template.Id),
-		crmcontracts.UpdateActivityReviewTemplateRequest{Version: *template.Version, Active: &off})
+		activitiesapi.UpdateActivityReviewTemplateRequest{Version: *template.Version, Active: &off})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a rep retiring a template = %v, want permission denied", err)
 	}
@@ -237,13 +239,13 @@ func TestOnlyAGrantedSeatAddsOrRetiresAReviewTemplate(t *testing.T) {
 	}
 
 	retired, err := e.Activities.UpdateReviewTemplate(reviewTemplateAdmin(e), ids.UUID(template.Id),
-		crmcontracts.UpdateActivityReviewTemplateRequest{Version: *template.Version, Active: &off})
+		activitiesapi.UpdateActivityReviewTemplateRequest{Version: *template.Version, Active: &off})
 	if err != nil {
 		t.Fatalf("an admin retiring the template: %v", err)
 	}
 	on := true
 	_, err = e.Activities.UpdateReviewTemplate(rep, ids.UUID(template.Id),
-		crmcontracts.UpdateActivityReviewTemplateRequest{Version: *retired.Version, Active: &on})
+		activitiesapi.UpdateActivityReviewTemplateRequest{Version: *retired.Version, Active: &on})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a rep restoring a template = %v, want permission denied", err)
 	}
@@ -270,14 +272,14 @@ func TestAReviewOpenedOnOneTemplateIsRefusedOnTheNext(t *testing.T) {
 	e := Setup(t)
 	keepReviewTemplates(t)
 	ctx := reviewTemplateAdmin(e)
-	question := []crmcontracts.ReviewQuestion{{Key: "why", Label: "Why?", Type: "text", Required: true}}
-	opened, err := e.Activities.CreateReviewTemplate(ctx, crmcontracts.CreateActivityReviewTemplateRequest{
+	question := []commonapi.ReviewQuestion{{Key: "why", Label: "Why?", Type: "text", Required: true}}
+	opened, err := e.Activities.CreateReviewTemplate(ctx, activitiesapi.CreateActivityReviewTemplateRequest{
 		Label: "First win review", Outcome: "won", Questions: question,
 	})
 	if err != nil {
 		t.Fatalf("adding the template the form opens on: %v", err)
 	}
-	next, err := e.Activities.CreateReviewTemplate(ctx, crmcontracts.CreateActivityReviewTemplateRequest{
+	next, err := e.Activities.CreateReviewTemplate(ctx, activitiesapi.CreateActivityReviewTemplateRequest{
 		Label: "Second win review", Outcome: "won", Questions: question,
 	})
 	if err != nil {
@@ -287,7 +289,7 @@ func TestAReviewOpenedOnOneTemplateIsRefusedOnTheNext(t *testing.T) {
 		t.Fatalf("versions %d and %d differ, so the version check alone would catch the swap", *opened.Version, *next.Version)
 	}
 	deal, closing := closedDeal(t, e, "Reviewed across a swap")
-	_, err = compose.NewOutcomeReviews(e.Pool).Write(ctx, deal, crmcontracts.CreateOutcomeReviewRequest{
+	_, err = compose.NewOutcomeReviews(e.Pool).Write(ctx, deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(closing), SubmissionId: openapi_types.UUID(ids.NewV7()),
 		Answers: map[string]string{"why": "Fit"}, TemplateVersion: opened.Version, TemplateKey: &opened.Key,
 	})
@@ -311,9 +313,9 @@ func TestTwoConcurrentAddsForOneOutcomeLeaveOneActiveTemplate(t *testing.T) {
 		returned := make(chan struct{})
 		go func() {
 			defer close(returned)
-			_, err := e.Activities.CreateReviewTemplate(ctx, crmcontracts.CreateActivityReviewTemplateRequest{
+			_, err := e.Activities.CreateReviewTemplate(ctx, activitiesapi.CreateActivityReviewTemplateRequest{
 				Label: label, Outcome: "won",
-				Questions: []crmcontracts.ReviewQuestion{{Key: "why", Label: "Why?", Type: "text", Required: true}},
+				Questions: []commonapi.ReviewQuestion{{Key: "why", Label: "Why?", Type: "text", Required: true}},
 			})
 			results <- err
 		}()

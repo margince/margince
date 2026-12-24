@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -73,9 +73,9 @@ func TestReportingMixedMeetingHistoryPreservesRecordedCredit(t *testing.T) {
 	for _, tc := range []struct {
 		owner    ids.UUID
 		want     float64
-		coverage crmcontracts.ReportingStatus
+		coverage commonapi.ReportingStatus
 	}{{e.Rep1, 1, "ok"}, {e.Rep3, 2, "partial"}} {
-		selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(tc.owner)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"meetings_held"}, Blocks: []crmcontracts.ReportingBlockKind{"sdr_outcomes"}}
+		selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(tc.owner)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"meetings_held"}, Blocks: []commonapi.ReportingBlockKind{"sdr_outcomes"}}
 		result, err := service.Evaluate(human, selection)
 		if err != nil {
 			t.Fatal(err)
@@ -153,18 +153,18 @@ func TestReportingMeetingsHeldCreditsEveryAttendeeAndCountsATeamOnce(t *testing.
 	service := newReportingService(e.Pool, clock)
 	for _, tc := range []struct {
 		name  string
-		scope crmcontracts.ReportingScope
+		scope commonapi.ReportingScope
 		want  float64
 	}{
-		{"the organizer", crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, 1},
-		{"the guest who accepted", crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(rep2)}, 1},
-		{"the importer who never answered", crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}, 0},
-		{"the two attendees' team", crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, 1},
-		{"the importer's team", crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team2)}, 0},
+		{"the organizer", commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, 1},
+		{"the guest who accepted", commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(rep2)}, 1},
+		{"the importer who never answered", commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}, 0},
+		{"the two attendees' team", commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, 1},
+		{"the importer's team", commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team2)}, 0},
 	} {
 		// The meeting is on a Friday, so this week and this month both hold it.
-		for _, period := range []crmcontracts.ReportingSelectionPeriod{"this_month", "this_week"} {
-			selection := crmcontracts.ReportingSelection{Scope: tc.scope, Period: period, TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"meetings_held"}, Blocks: []crmcontracts.ReportingBlockKind{"sdr_outcomes"}}
+		for _, period := range []commonapi.ReportingSelectionPeriod{"this_month", "this_week"} {
+			selection := commonapi.ReportingSelection{Scope: tc.scope, Period: period, TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"meetings_held"}, Blocks: []commonapi.ReportingBlockKind{"sdr_outcomes"}}
 			result, err := service.Evaluate(human, selection)
 			if err != nil {
 				t.Fatalf("%s, %s: %v", tc.name, period, err)

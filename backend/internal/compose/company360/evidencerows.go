@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -47,7 +47,7 @@ func (a *assembly) decorate() error {
 func (a *assembly) attachEmailSummaries() error {
 	return briefevidence.Attach(
 		a.ctx,
-		briefevidence.InTx(a.tx, func(ctx context.Context, tx pgx.Tx, wanted []ids.UUID) (map[ids.UUID]crmcontracts.EmailSummary, error) {
+		briefevidence.InTx(a.tx, func(ctx context.Context, tx pgx.Tx, wanted []ids.UUID) (map[ids.UUID]commonapi.EmailSummary, error) {
 			return activities.EmailSummariesByIDBatch(ctx, tx, wanted, a.now)
 		}),
 		a.evidenceRows(),
@@ -78,7 +78,7 @@ func (a *assembly) evidenceRows() []briefevidence.Target {
 
 // attentionReceipt is the one receipt a work-attention card carries, when it
 // carries one.
-func attentionReceipt(attention *crmcontracts.Company360WorkAttention) []briefevidence.Target {
+func attentionReceipt(attention *commonapi.Company360WorkAttention) []briefevidence.Target {
 	if attention == nil {
 		return nil
 	}

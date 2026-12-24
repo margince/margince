@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -65,10 +65,10 @@ func TestTheNoticeQueueNamesOnlyContactsItsReaderMayOpen(t *testing.T) {
 	foreign := homeNotice(t, e, e.Rep3, true, due)
 
 	h := newConsentHandlers(e.Pool)
-	rows := listOverHTTP[crmcontracts.NoticeCase](ownScopeOfficer(e), t, func(w http.ResponseWriter, r *http.Request) {
-		h.ListNoticeCases(w, r, crmcontracts.ListNoticeCasesParams{})
+	rows := listOverHTTP[complianceapi.NoticeCase](ownScopeOfficer(e), t, func(w http.ResponseWriter, r *http.Request) {
+		h.ListNoticeCases(w, r, complianceapi.ListNoticeCasesParams{})
 	})
-	byID := map[ids.UUID]crmcontracts.NoticeCase{}
+	byID := map[ids.UUID]complianceapi.NoticeCase{}
 	for _, row := range rows {
 		byID[ids.UUID(row.Id)] = row
 	}
@@ -105,8 +105,8 @@ func TestAnArchivedMembersAcquisitionNamesNobody(t *testing.T) {
 	e.WsExec(t, storekit.SQLf("UPDATE app_user SET archived_at = now() WHERE id = $%d", len(args)), args...)
 
 	h := newConsentHandlers(e.Pool)
-	rows := listOverHTTP[crmcontracts.NoticeCase](e.Admin(), t, func(w http.ResponseWriter, r *http.Request) {
-		h.ListNoticeCases(w, r, crmcontracts.ListNoticeCasesParams{})
+	rows := listOverHTTP[complianceapi.NoticeCase](e.Admin(), t, func(w http.ResponseWriter, r *http.Request) {
+		h.ListNoticeCases(w, r, complianceapi.ListNoticeCasesParams{})
 	})
 	for _, row := range rows {
 		if ids.UUID(row.Id) != duty.ID {
@@ -165,12 +165,12 @@ func TestTheSubjectQueueNamesOnlyRecordsItsReaderMayOpen(t *testing.T) {
 	// A nil label and kind mean withheld or unresolved.
 	type named struct {
 		label *string
-		kind  crmcontracts.DataSubjectRequestSubjectKind
+		kind  complianceapi.DataSubjectRequestSubjectKind
 	}
 	refs := map[string]named{
-		contactAs(e.Rep1, ownName):                                    {&ownName, crmcontracts.DataSubjectRequestSubjectKindContact},
+		contactAs(e.Rep1, ownName):                                    {&ownName, complianceapi.DataSubjectRequestSubjectKindContact},
 		homeNotice(t, e, e.Rep3, true, time.Now()).ContactID.String(): {},
-		ids.UUID(lead.Id).String():                                    {&leadName, crmcontracts.DataSubjectRequestSubjectKindLead},
+		ids.UUID(lead.Id).String():                                    {&leadName, complianceapi.DataSubjectRequestSubjectKindLead},
 		"someone@example.test":                                        {},
 	}
 	store := consent.NewStore(e.DB())
@@ -183,8 +183,8 @@ func TestTheSubjectQueueNamesOnlyRecordsItsReaderMayOpen(t *testing.T) {
 	}
 
 	h := newConsentHandlers(e.Pool)
-	rows := listOverHTTP[crmcontracts.DataSubjectRequest](ownScopeOfficer(e), t, func(w http.ResponseWriter, r *http.Request) {
-		h.ListDataSubjectRequests(w, r, crmcontracts.ListDataSubjectRequestsParams{})
+	rows := listOverHTTP[complianceapi.DataSubjectRequest](ownScopeOfficer(e), t, func(w http.ResponseWriter, r *http.Request) {
+		h.ListDataSubjectRequests(w, r, complianceapi.ListDataSubjectRequestsParams{})
 	})
 	if len(rows) != len(refs) {
 		t.Fatalf("the queue holds %d requests, want %d", len(rows), len(refs))
@@ -211,8 +211,8 @@ func TestAnOfficerWithoutTheContactGrantSeesNoNames(t *testing.T) {
 	})
 
 	h := newConsentHandlers(e.Pool)
-	rows := listOverHTTP[crmcontracts.NoticeCase](officer, t, func(w http.ResponseWriter, r *http.Request) {
-		h.ListNoticeCases(w, r, crmcontracts.ListNoticeCasesParams{})
+	rows := listOverHTTP[complianceapi.NoticeCase](officer, t, func(w http.ResponseWriter, r *http.Request) {
+		h.ListNoticeCases(w, r, complianceapi.ListNoticeCasesParams{})
 	})
 	if len(rows) != 1 {
 		t.Fatalf("the queue holds %d duties, want the one seeded", len(rows))

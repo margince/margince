@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -25,7 +25,7 @@ func (h Handlers) GetMyBriefDelivery(w http.ResponseWriter, r *http.Request) {
 
 // SaveMyBriefDelivery records the caller's choice.
 func (h Handlers) SaveMyBriefDelivery(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.BriefDelivery
+	var body identityapi.BriefDelivery
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -43,8 +43,8 @@ func (h Handlers) SaveMyBriefDelivery(w http.ResponseWriter, r *http.Request) {
 // distinction between "never chose" and "chose none" is the whole point of the
 // column being nullable, and a wire shape that filled one in would throw it
 // away at the last step.
-func deliveryToWire(d Delivery) crmcontracts.BriefDelivery {
-	out := crmcontracts.BriefDelivery{
+func deliveryToWire(d Delivery) identityapi.BriefDelivery {
+	out := identityapi.BriefDelivery{
 		QuietDayNotice:      d.QuietDay,
 		RoutineDeliveryTime: d.RoutineTime,
 		DeliveryHourLocal:   d.HourLocal,
@@ -52,7 +52,7 @@ func deliveryToWire(d Delivery) crmcontracts.BriefDelivery {
 		CombineRoutineEmail: d.CombineRoutine,
 	}
 	if d.Scope != nil {
-		scope := crmcontracts.BriefDeliveryRoutineMailScope(*d.Scope)
+		scope := identityapi.BriefDeliveryRoutineMailScope(*d.Scope)
 		out.RoutineMailScope = &scope
 	}
 	if d.TeamID != nil {
@@ -60,11 +60,11 @@ func deliveryToWire(d Delivery) crmcontracts.BriefDelivery {
 		out.RoutineMailTeamId = &team
 	}
 	if d.MorningBrief != nil {
-		choice := crmcontracts.BriefDeliveryMorningBriefDelivery(*d.MorningBrief)
+		choice := identityapi.BriefDeliveryMorningBriefDelivery(*d.MorningBrief)
 		out.MorningBriefDelivery = &choice
 	}
 	if d.Weekly != nil {
-		choice := crmcontracts.BriefDeliveryWeeklyDelivery(*d.Weekly)
+		choice := identityapi.BriefDeliveryWeeklyDelivery(*d.Weekly)
 		out.WeeklyDelivery = &choice
 	}
 	return out
@@ -75,7 +75,7 @@ func deliveryToWire(d Delivery) crmcontracts.BriefDelivery {
 // An omitted field stays nil and the service leaves it alone. The generated
 // type is all pointers, so "not sent" and "sent as empty" are already distinct
 // before this is reached.
-func deliveryFromWire(body crmcontracts.BriefDelivery) Delivery {
+func deliveryFromWire(body identityapi.BriefDelivery) Delivery {
 	out := Delivery{RoutineTime: body.RoutineDeliveryTime, QuietDay: body.QuietDayNotice, HourLocal: body.DeliveryHourLocal, WeeklyDay: body.WeeklyDeliveryDay, CombineRoutine: body.CombineRoutineEmail}
 	out.ClearTeam = body.ClearRoutineMailTeam != nil && *body.ClearRoutineMailTeam
 	if body.RoutineMailScope != nil {

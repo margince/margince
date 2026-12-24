@@ -8,7 +8,7 @@ package integration
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,11 +24,11 @@ func TestAPromiseFiledFromACallLeadsTheMomentWithTheCall(t *testing.T) {
 	cases := []struct {
 		name, sourceKind string
 		phone            bool
-		wantKind         crmcontracts.ContactMomentActionKind
+		wantKind         commonapi.ContactMomentActionKind
 	}{
-		{"a call, number on file", "call", true, crmcontracts.ContactMomentActionKindCall},
-		{"a call, no number", "call", false, crmcontracts.ContactMomentActionKindDraftReply},
-		{"a note, number on file", "note", true, crmcontracts.ContactMomentActionKindDraftReply},
+		{"a call, number on file", "call", true, commonapi.ContactMomentActionKindCall},
+		{"a call, no number", "call", false, commonapi.ContactMomentActionKindDraftReply},
+		{"a note, number on file", "note", true, commonapi.ContactMomentActionKindDraftReply},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -47,7 +47,7 @@ func TestAPromiseFiledFromACallLeadsTheMomentWithTheCall(t *testing.T) {
 			if err != nil {
 				t.Fatalf("logging the %s: %v", tc.sourceKind, err)
 			}
-			taskType := crmcontracts.TaskTypeReachOut
+			taskType := commonapi.TaskTypeReachOut
 			if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 				Kind: "task", Subject: new("Call Dana back on Monday"), TaskType: &taskType,
 				SourceActivityID: new(ids.UUID(source.Id)), Source: provenance.RecordSourceManual, Links: link,
@@ -59,7 +59,7 @@ func TestAPromiseFiledFromACallLeadsTheMomentWithTheCall(t *testing.T) {
 			if err != nil {
 				t.Fatalf("assembling the page: %v", err)
 			}
-			if page.Moment == nil || page.Moment.Rule != crmcontracts.ContactMomentRuleOpenPromise {
+			if page.Moment == nil || page.Moment.Rule != commonapi.ContactMomentRuleOpenPromise {
 				t.Fatalf("moment = %+v, want the open promise", page.Moment)
 			}
 			if got := page.Moment.RecommendedAction.Kind; got != tc.wantKind {

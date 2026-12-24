@@ -11,7 +11,7 @@ package contacts
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
@@ -33,7 +33,7 @@ func (e *InvalidCountryError) FieldFault() (field, code, message string) {
 // hold it on both contacts and companies. A stated country is an assigned
 // alpha-2 code, stored upper-case so "de" and "DE" are one country. The input
 // is not changed, and a nil address or one with no country passes.
-func checkedAddress(a *crmcontracts.Address) (*crmcontracts.Address, error) {
+func checkedAddress(a *commonapi.Address) (*commonapi.Address, error) {
 	if a == nil || a.Country == nil {
 		return a, nil
 	}
@@ -63,7 +63,7 @@ func NormalizeCountryCode(raw string) (string, error) {
 // stored country back, as an edit form or a CSV update does, is not new input.
 // A row written before the rule keeps its country and stays editable. An undo
 // replays a value the row held itself, so it is exempt too.
-func setAddress(p *storekit.Patch, current, edit *crmcontracts.Address, trail storekit.AuditTrail) error {
+func setAddress(p *storekit.Patch, current, edit *commonapi.Address, trail storekit.AuditTrail) error {
 	if edit == nil {
 		return nil
 	}
@@ -90,16 +90,16 @@ func sameCountry(stored, edited *string) bool {
 
 // addressColumns destructures the contract's Address into the six
 // contact/company columns; a nil address is six NULLs.
-func addressColumns(a *crmcontracts.Address) crmcontracts.Address {
+func addressColumns(a *commonapi.Address) commonapi.Address {
 	if a == nil {
-		return crmcontracts.Address{}
+		return commonapi.Address{}
 	}
 	return *a
 }
 
 // addressOrNil collapses six all-NULL columns back to "no address" so
 // the wire shape stays a null, not an empty object.
-func addressOrNil(a crmcontracts.Address) *crmcontracts.Address {
+func addressOrNil(a commonapi.Address) *commonapi.Address {
 	if a.Line1 == nil && a.Line2 == nil && a.City == nil && a.Region == nil &&
 		a.PostalCode == nil && a.Country == nil {
 		return nil

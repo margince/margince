@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -50,7 +50,7 @@ func refuseMessageFileEdit(ctx context.Context, tx pgx.Tx, id ids.UUID, entityTy
 // only its category. UpdateAttachmentMetadata stays the system's write.
 func (s *Store) UpdateAttachmentMetadataByUser(
 	ctx context.Context, id ids.UUID, in DocumentMetadata,
-) (crmcontracts.Attachment, error) {
+) (commonapi.Attachment, error) {
 	return s.writeAttachmentMetadata(ctx, id, in, true)
 }
 
@@ -58,6 +58,6 @@ func (s *Store) UpdateAttachmentMetadataByUser(
 // Authority comes from the parent: a parent out of scope answers not-found, so the file stays hidden.
 func (s *Store) UpdateAttachmentMetadata(
 	ctx context.Context, id ids.UUID, in DocumentMetadata,
-) (crmcontracts.Attachment, error) {
+) (commonapi.Attachment, error) {
 	return s.writeAttachmentMetadata(ctx, id, in, false)
 }

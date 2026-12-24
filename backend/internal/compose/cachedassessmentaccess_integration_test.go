@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -54,7 +54,7 @@ func TestAnEarlierAssessmentRequiresItsUncitedInputToRemainReadable(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !sawUncited || card.GeneratedBy != crmcontracts.WrittenByModel || card.Verdict == nil {
+	if !sawUncited || card.GeneratedBy != commonapi.WrittenByModel || card.Verdict == nil {
 		t.Fatalf("the actual model boundary was not exercised: input=%t card=%+v", sawUncited, card)
 	}
 	before, err := service.CachedCards(reader, []ids.UUID{deal})
@@ -109,7 +109,7 @@ func TestAnEarlierAssessmentRequiresItsStakeholderContextToRemainReadable(t *tes
 			service := newDealStatusService(e.Pool, func() time.Time { return at }).WithLane(lane, func() string { return "test" })
 			reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 			card, err := service.Get(reader, deal, true)
-			if err != nil || card.GeneratedBy != crmcontracts.WrittenByModel || card.Verdict == nil {
+			if err != nil || card.GeneratedBy != commonapi.WrittenByModel || card.Verdict == nil {
 				t.Fatalf("actual model card missing: %+v, %v", card, err)
 			}
 			before, err := service.CachedCards(reader, []ids.UUID{deal.UUID})

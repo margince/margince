@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 )
@@ -103,10 +103,10 @@ func TestTheSquareBadgeIsStoredWithoutDisturbingTheWideMark(t *testing.T) {
 	// compared against each other rather than merely inspected.
 	serve := contacts.NewHandlers(e.DB()).WithBlobstore(blob)
 	badge := streamedMark(ctx, t, func(recorder *httptest.ResponseRecorder, request *http.Request) {
-		serve.GetCompanyLogoIcon(recorder, request, crmcontracts.Id(company.CompanyID.UUID))
+		serve.GetCompanyLogoIcon(recorder, request, commonapi.Id(company.CompanyID.UUID))
 	}, "/v1/companies/"+company.CompanyID.String()+"/logo/icon")
 	wordmark := streamedMark(ctx, t, func(recorder *httptest.ResponseRecorder, request *http.Request) {
-		serve.GetCompanyLogo(recorder, request, crmcontracts.Id(company.CompanyID.UUID))
+		serve.GetCompanyLogo(recorder, request, commonapi.Id(company.CompanyID.UUID))
 	}, "/v1/companies/"+company.CompanyID.String()+"/logo")
 	if bytes.Equal(badge, wordmark) {
 		t.Fatal("the two endpoints stream identical bytes — one of them is reading the other's column")

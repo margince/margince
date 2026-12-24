@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -143,8 +143,8 @@ func TestTheStepHangsOnTheDealOnlyWhenThereIsOne(t *testing.T) {
 // other shape: a body with no link appears on no timeline, and one with two
 // would put the same step on two records.
 func soleLink(
-	t *testing.T, body crmcontracts.CreateTaskRequest,
-) (crmcontracts.CreateTaskRequestLinksEntityType, ids.UUID) {
+	t *testing.T, body commonapi.CreateTaskRequest,
+) (commonapi.CreateTaskRequestLinksEntityType, ids.UUID) {
 	t.Helper()
 	if body.Links == nil || len(*body.Links) != 1 {
 		t.Fatalf("links = %v, want exactly one record", body.Links)

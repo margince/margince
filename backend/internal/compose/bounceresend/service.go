@@ -19,7 +19,8 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -54,39 +55,39 @@ func (f *bounceAddressFault) FieldFault() (field, code, message string) {
 
 // SendAgain replaces the bounced address on the contact and sends the same
 // message to the new one.
-func (s Service) SendAgain(ctx context.Context, bounceID ids.UUID, address string) (crmcontracts.Activity, error) {
+func (s Service) SendAgain(ctx context.Context, bounceID ids.UUID, address string) (commonapi.Activity, error) {
 	// A signed-in user's act: it changes a contact's address and sends a
 	// message the user wrote. The contract refuses an agent first; this is the same rule
 	// for a caller that did not come through the contract's transport.
 	if actor, ok := principal.Actor(ctx); !ok || actor.Type != principal.PrincipalHuman {
-		return crmcontracts.Activity{}, apperrors.ErrPermissionDenied
+		return commonapi.Activity{}, apperrors.ErrPermissionDenied
 	}
 	source, err := s.Bounces.ResendSource(ctx, bounceID)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	corrected, err := usableAddress(address, source.BounceRecipient)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// Before the contact is touched. A caller who may change the contact and
 	// not send would otherwise leave the address changed behind a refusal.
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	in, err := resendInput(source, corrected)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	restore, err := s.putAddressOnContact(ctx, source, corrected)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	sent, err := s.Sends.SendEmail(ctx, activities.FromActivity(ids.From[ids.ActivityKind](source.ActivityID)), in, s.Gate, s.Delivery)
 	if err != nil {
 		// The consent gate reads the address from the contact, so it is written
 		// first. A refusal puts the contact back as it was.
-		return crmcontracts.Activity{}, errors.Join(err, restore(ctx))
+		return commonapi.Activity{}, errors.Join(err, restore(ctx))
 	}
 	return sent, nil
 }
@@ -143,8 +144,8 @@ func (s Service) putAddressOnContact(
 }
 
 // heldAddresses is the contact's live addresses as a write carries them.
-func heldAddresses(contact crmcontracts.Contact) []contacts.ContactEmailInput {
-	var held []crmcontracts.ContactEmail
+func heldAddresses(contact commonapi.Contact) []contacts.ContactEmailInput {
+	var held []commonapi.ContactEmail
 	if contact.Emails != nil {
 		held = *contact.Emails
 	}
@@ -158,7 +159,7 @@ func heldAddresses(contact crmcontracts.Contact) []contacts.ContactEmailInput {
 	return out
 }
 
-func replaceAddress(contact crmcontracts.Contact, bounced, corrected string) ([]contacts.ContactEmailInput, bool) {
+func replaceAddress(contact commonapi.Contact, bounced, corrected string) ([]contacts.ContactEmailInput, bool) {
 	held := heldAddresses(contact)
 	bounced = correspondence.Fold(bounced)
 	replaced := false
@@ -237,12 +238,12 @@ type Handlers struct {
 }
 
 // SendBouncedMessageAgain sends a bounced email again to its corrected address.
-func (h Handlers) SendBouncedMessageAgain(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) SendBouncedMessageAgain(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.Resend == nil {
 		httperr.NotImplemented(w, r, "SendBouncedMessageAgain")
 		return
 	}
-	var body crmcontracts.BounceSendAgainRequest
+	var body briefapi.BounceSendAgainRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

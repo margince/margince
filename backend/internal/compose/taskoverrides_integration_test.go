@@ -17,7 +17,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -96,7 +96,7 @@ func TestTheTaskOverridePreviewWritesNothingAndNamesStaleTasks(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("preview = %d %s", rec.Code, rec.Body)
 	}
-	var got crmcontracts.AiTaskOverridesPreview
+	var got aiapi.AiTaskOverridesPreview
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}

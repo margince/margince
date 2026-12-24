@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,7 +21,7 @@ import (
 // set the thread's own audience. Only a mailbox that imported the conversation
 // can decide that, so a shared mailbox's colleague is offered the decline alone.
 // Everyone but the holder is offered none.
-func WithHeldAnswers(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func WithHeldAnswers(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.HumanOrItsAgent() || actor.UserID == ids.Nil {
 		return nil
@@ -41,15 +41,15 @@ func WithHeldAnswers(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activit
 	return nil
 }
 
-func heldAnswersOf(ctx context.Context, tx pgx.Tx, row crmcontracts.Activity, actor principal.Principal) ([]crmcontracts.ActivityHeldConversationAnswers, error) {
-	answers := []crmcontracts.ActivityHeldConversationAnswers{}
+func heldAnswersOf(ctx context.Context, tx pgx.Tx, row commonapi.Activity, actor principal.Principal) ([]commonapi.ActivityHeldConversationAnswers, error) {
+	answers := []commonapi.ActivityHeldConversationAnswers{}
 	source := ids.UUID(*row.SourceActivityId)
 	_, imported, err := ConversationAnchorTx(ctx, tx, source, actor.UserID)
 	if err != nil {
 		return nil, err
 	}
 	if imported && actor.SeatType.CanMutate() && auth.Allows(ctx, "activity", principal.ActionUpdate) {
-		answers = append(answers, crmcontracts.ActivityHeldConversationAnswersShare, crmcontracts.ActivityHeldConversationAnswersKeepPrivate)
+		answers = append(answers, commonapi.ActivityHeldConversationAnswersShare, commonapi.ActivityHeldConversationAnswersKeepPrivate)
 	}
 	deal, found := heldDeal(row)
 	if !found || !auth.Allows(ctx, "activity", principal.ActionUpdate) {
@@ -57,19 +57,19 @@ func heldAnswersOf(ctx context.Context, tx pgx.Tx, row crmcontracts.Activity, ac
 	}
 	switch err := auth.EnsureChangeable(ctx, tx, linkEntityDeal, deal); {
 	case err == nil:
-		answers = append(answers, crmcontracts.ActivityHeldConversationAnswersNotAboutDeal)
+		answers = append(answers, commonapi.ActivityHeldConversationAnswersNotAboutDeal)
 	case !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound):
 		return nil, err
 	}
 	return answers, nil
 }
 
-func heldDeal(row crmcontracts.Activity) (ids.UUID, bool) {
+func heldDeal(row commonapi.Activity) (ids.UUID, bool) {
 	if row.Links == nil {
 		return ids.Nil, false
 	}
 	for _, link := range *row.Links {
-		if link.EntityType == crmcontracts.ActivityLinkEntityTypeDeal {
+		if link.EntityType == commonapi.ActivityLinkEntityTypeDeal {
 			return ids.UUID(link.EntityId), true
 		}
 	}

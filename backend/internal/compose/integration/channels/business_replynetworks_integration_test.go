@@ -27,7 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
@@ -94,7 +94,7 @@ func (c *telegramEnv) replyRegistry(api *networkSendAPI) *capture.Registry {
 }
 
 // sendReply posts replyText as a reader's reply to the message and waits for its send job.
-func (c *telegramEnv) sendReply(t *testing.T, anchor string, awaitSend func()) crmcontracts.Activity {
+func (c *telegramEnv) sendReply(t *testing.T, anchor string, awaitSend func()) commonapi.Activity {
 	t.Helper()
 	var answer json.RawMessage
 	if status := c.Call(t, http.MethodPost, "/v1/activities/"+anchor+"/send-message", integration.AnyMap{
@@ -102,7 +102,7 @@ func (c *telegramEnv) sendReply(t *testing.T, anchor string, awaitSend func()) c
 	}, nil, &answer); status != http.StatusAccepted {
 		t.Fatalf("a reader's reply into the business chat → %d %s, want 202", status, answer)
 	}
-	var sent crmcontracts.Activity
+	var sent commonapi.Activity
 	if err := json.Unmarshal(answer, &sent); err != nil {
 		t.Fatalf("decoding the staged reply: %v", err)
 	}
@@ -110,13 +110,16 @@ func (c *telegramEnv) sendReply(t *testing.T, anchor string, awaitSend func()) c
 	return sent
 }
 
+// firstNetworkSendID is the message id the stub network answers its first send with.
+const firstNetworkSendID = "out-1"
+
 // assertReplySent checks the delivery is sent under the provider's id, and
 // that the reply task of the message it answers is done.
-func (c *telegramEnv) assertReplySent(t *testing.T, sent crmcontracts.Activity, asked, providerID string) {
+func (c *telegramEnv) assertReplySent(t *testing.T, sent commonapi.Activity, asked string) {
 	t.Helper()
 	if n := c.count(t, `SELECT count(*) FROM comms_outbound WHERE activity_id = $1 AND status = 'sent' AND provider_message_id = $2`,
-		sent.Id, providerID); n != 1 {
-		t.Errorf("%d sent deliveries carry the network's id %s, want 1", n, providerID)
+		sent.Id, firstNetworkSendID); n != 1 {
+		t.Errorf("%d sent deliveries carry the network's id %s, want 1", n, firstNetworkSendID)
 	}
 	if n := c.count(t, `SELECT count(*) FROM activity WHERE source_system = 'business_chat_reply'
 		AND source_activity_id = $1 AND done_at IS NOT NULL`, asked); n != 1 {
@@ -157,7 +160,7 @@ func TestAReadersReplyGoesOutFromTheWhatsAppNumber(t *testing.T) {
 		wire[0].body["to"] != "491701234567" || text["body"] != replyText {
 		t.Fatalf("transmitted %+v, want a text from number 7101 to the customer", wire[0])
 	}
-	c.assertReplySent(t, sent, asked.id, "out-1")
+	c.assertReplySent(t, sent, asked.id)
 
 	c.deliverWA(t, n, waEcho(n.phoneID, "out-1", replyText))
 	awaitWA(t, sub)
@@ -183,7 +186,7 @@ func TestAWhatsAppReplyMetaReportsFailedReadsAsNotDelivered(t *testing.T) {
 	asked, _ := c.waFiled(t, "wamid.F1")
 	c.grantConsent(t, asked.contact, "transactional")
 	sent := c.sendReply(t, asked.id, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
-	c.assertReplySent(t, sent, asked.id, "out-1")
+	c.assertReplySent(t, sent, asked.id)
 
 	failed := waChange("messages", n.phoneID, "", "statuses",
 		`{"id":"out-1","status":"failed","timestamp":"1764000500","recipient_id":"491701234567","errors":[{"code":131026}]}`)
@@ -212,7 +215,7 @@ func TestAWhatsAppReplyPastTheDayWindowIsRefusedWithItsReason(t *testing.T) {
 	filed, _ := c.waFiled(t, "wamid.Q2")
 	c.grantConsent(t, filed.contact, "transactional")
 
-	closed := crmcontracts.ActivityBusinessReplyRefusalWindowClosed
+	closed := commonapi.ActivityBusinessReplyRefusalWindowClosed
 	if offer := c.businessReplyOffer(t, filed.id); offer == nil || offer.Refusal == nil || *offer.Refusal != closed {
 		t.Errorf("the row offers %+v, want Reply disabled because the window closed", offer)
 	}
@@ -254,7 +257,7 @@ func TestAMessageFromBeforeAReconnectIsRepliedToThroughTheLiveLink(t *testing.T)
 	if wire := api.messages(); len(wire) != 1 || wire[0].path != "/v23.0/7103/messages" {
 		t.Fatalf("transmitted %+v, want one message from number 7103", wire)
 	}
-	c.assertReplySent(t, sent, asked.id, "out-1")
+	c.assertReplySent(t, sent, asked.id)
 	if n := c.count(t, `SELECT count(*) FROM activity WHERE id = $1 AND business_chat_link_id = $2`, sent.Id, again.id); n != 1 {
 		t.Errorf("the reply names the live link in %d rows, want 1", n)
 	}
@@ -334,7 +337,7 @@ func TestAReadersReplyGoesOutFromTheZaloOAWithinTwoDays(t *testing.T) {
 		recipient["user_id"] != zaloCustomer || message["text"] != replyText {
 		t.Fatalf("transmitted %+v, want a consultation message from the OA to the customer", wire[0])
 	}
-	c.assertReplySent(t, sent, asked.id, "out-1")
+	c.assertReplySent(t, sent, asked.id)
 
 	c.deliverZalo(t, oa, zaloOutbound(oa.oaID, "out-1", replyText))
 	awaitZalo(t, sub)
@@ -376,7 +379,7 @@ func TestABSUIDThreadTakesAReplyWhileTheCustomerWritesByPhone(t *testing.T) {
 		t.Fatalf("transmitted %+v, want one message from number 7106", wire)
 	}
 	// The customer's one reply task follows their latest message; the reply settles it.
-	c.assertReplySent(t, sent, newer.id, "out-1")
+	c.assertReplySent(t, sent, newer.id)
 }
 
 // The phone thread is linked to the BSUID thread by its one message that
@@ -428,7 +431,7 @@ func TestAPhoneMessageToAnotherNumberLeavesTheWindowClosed(t *testing.T) {
 	filed, _ := c.waFiled(t, "wamid.Z1")
 	c.grantConsent(t, filed.contact, "transactional")
 
-	closed := crmcontracts.ActivityBusinessReplyRefusalWindowClosed
+	closed := commonapi.ActivityBusinessReplyRefusalWindowClosed
 	if offer := c.businessReplyOffer(t, filed.id); offer == nil || offer.Refusal == nil || *offer.Refusal != closed {
 		t.Errorf("number 7107 offers %+v, want Reply disabled: the customer wrote to 7108 only", offer)
 	}

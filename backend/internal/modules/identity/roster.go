@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -77,7 +77,7 @@ type userRow struct {
 	// InviteMailState is nil unless the read asked and an invitation was mailed.
 	InviteMailState *string
 	UpdatedAt       time.Time
-	MergedFrom      []crmcontracts.SeatName
+	MergedFrom      []identityapi.SeatName
 	// ServiceExtension names the extension unit a service member serves; nil
 	// for every other seat.
 	ServiceExtension *string

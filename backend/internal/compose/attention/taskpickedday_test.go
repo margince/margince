@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -50,7 +50,7 @@ func TestADateOnlyTaskIsGroupedByThePickedDate(t *testing.T) {
 		due := wall.UTC()
 		item := taskItem(Task{
 			ID: ids.NewV7(), Subject: "Send the contract", DueAt: &due,
-			DueIntent: &crmcontracts.IntentTime{WallClock: tc.wall, Timezone: tc.pickedIn},
+			DueIntent: &commonapi.IntentTime{WallClock: tc.wall, Timezone: tc.pickedIn},
 		}, asOf, until, berlin)
 		if got := string(*item.DueGroup); got != tc.want {
 			t.Errorf("%s: group = %q, want %q", tc.name, got, tc.want)
@@ -73,7 +73,7 @@ func TestATimedTaskIsStillGroupedByItsInstant(t *testing.T) {
 	due := time.Date(2026, 11, 16, 23, 30, 0, 0, time.UTC)
 	item := taskItem(Task{
 		ID: ids.NewV7(), DueAt: &due, DueHasTime: true,
-		DueIntent: &crmcontracts.IntentTime{WallClock: "2026-11-16T23:30", Timezone: "UTC"},
+		DueIntent: &commonapi.IntentTime{WallClock: "2026-11-16T23:30", Timezone: "UTC"},
 	}, asOf, until, berlin)
 	if got := string(*item.DueGroup); got != dueGroupTomorrow {
 		t.Fatalf("group = %q, want %q", got, dueGroupTomorrow)
@@ -84,9 +84,9 @@ func TestATimedTaskIsStillGroupedByItsInstant(t *testing.T) {
 func TestATaskRowCarriesItsType(t *testing.T) {
 	asOf := time.Date(2026, 11, 16, 9, 0, 0, 0, time.UTC)
 	until := storekit.StartOfNextDay(asOf, time.UTC)
-	item := taskItem(Task{ID: ids.NewV7(), TaskType: new(crmcontracts.TaskTypeMeet)}, asOf, until, time.UTC)
+	item := taskItem(Task{ID: ids.NewV7(), TaskType: new(commonapi.TaskTypeMeet)}, asOf, until, time.UTC)
 	row := classifyTask(item, asOf).item
-	if row.TaskType == nil || *row.TaskType != crmcontracts.TaskTypeMeet {
+	if row.TaskType == nil || *row.TaskType != commonapi.TaskTypeMeet {
 		t.Fatalf("the queue row's type is %v, want meet", row.TaskType)
 	}
 }

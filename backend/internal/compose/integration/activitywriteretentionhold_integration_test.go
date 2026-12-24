@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -139,7 +139,7 @@ func TestARelinkAlreadyPresentOnAHeldRowStillReadsBack(t *testing.T) {
 	if out.ContentState != nil {
 		state = string(*out.ContentState)
 	}
-	if state != string(crmcontracts.ActivityContentStateWithheld) {
+	if state != string(commonapi.ActivityContentStateWithheld) {
 		t.Errorf("the held row read back content state %q, want withheld", state)
 	}
 	for name, got := range map[string]*string{

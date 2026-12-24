@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/namematch"
 )
@@ -165,7 +165,7 @@ func TestAnUpdateOwesTheNameLockThroughEitherChannelThatWritesAName(t *testing.T
 
 	t.Run("a cleared name", func(t *testing.T) {
 		names := 0
-		for field, clearable := range clearableCompanyColumns(crmcontracts.Company{}) {
+		for field, clearable := range clearableCompanyColumns(companiesapi.Company{}) {
 			owes := renamesACompany(UpdateCompanyInput{Clear: []string{field}})
 			if !companyNameColumns[clearable.Column] {
 				// The other end: the lock is workspace-wide, so a clear that

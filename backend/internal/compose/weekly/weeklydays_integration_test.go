@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // The week under review is Monday 1 June to Sunday 7 June 2026 (weekClock).
@@ -52,14 +52,14 @@ func TestTheWeekChartsOnlyTheRepsOwnWorkPerDay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, days := range [][]crmcontracts.WeeklyDayActivity{review.DailyActivity, read.DailyActivity} {
+	for _, days := range [][]briefapi.WeeklyDayActivity{review.DailyActivity, read.DailyActivity} {
 		if len(days) != daysInWeek {
 			t.Fatalf("charted %d days, want %d", len(days), daysInWeek)
 		}
 		if got := days[0].Day.Format(time.DateOnly); got != "2026-06-01" {
 			t.Errorf("the chart starts on %s, want Monday 2026-06-01", got)
 		}
-		want := map[int]crmcontracts.WeeklyDayActivity{
+		want := map[int]briefapi.WeeklyDayActivity{
 			1: {EmailsSent: 2},
 			3: {CallsLogged: 1, MeetingsHeld: 1},
 		}

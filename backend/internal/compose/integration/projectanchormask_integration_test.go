@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -24,7 +24,7 @@ type projectAnchorExpectation struct {
 	writable  bool
 }
 
-func checkProjectAnchor(t *testing.T, got crmcontracts.Project, want projectAnchorExpectation) {
+func checkProjectAnchor(t *testing.T, got projectsapi.Project, want projectAnchorExpectation) {
 	t.Helper()
 	customer := ""
 	if got.CompanyId != nil {

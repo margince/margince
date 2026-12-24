@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,11 +31,11 @@ import (
 // citing is one brief sentence resting on one activity — the shape every
 // producer emits, built here rather than run through a model lane so the test
 // is about the enrichment and not about what a writer chose to cite.
-func citing(id ids.UUID) []crmcontracts.CompanyBriefSentence {
-	return []crmcontracts.CompanyBriefSentence{{
+func citing(id ids.UUID) []commonapi.CompanyBriefSentence {
+	return []commonapi.CompanyBriefSentence{{
 		Text: "They asked which locale wins and nobody has answered.",
-		Evidence: []crmcontracts.CompanyBriefEvidence{{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+		Evidence: []commonapi.CompanyBriefEvidence{{
+			EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 			EntityId:   openapi_types.UUID(id),
 		}},
 	}}
@@ -77,7 +77,7 @@ func TestACitedMessageCarriesItsRowForAReaderWhoMayReadIt(t *testing.T) {
 	// `workspace` and not `team`: the mail is filed against a shared contact, so
 	// a seat with no standing of any kind can find it, and that is what the two
 	// words tell apart. `team` here would be the badge understating the audience.
-	if got.DisplayStatus != crmcontracts.EmailAccessStatusWorkspace {
+	if got.DisplayStatus != commonapi.EmailAccessStatusWorkspace {
 		t.Errorf("display_status = %q, want workspace for a mail every seat can reach", got.DisplayStatus)
 	}
 }

@@ -20,7 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/bounceresend"
 	"github.com/margince/margince/backend/internal/compose/sendlater"
 	"github.com/margince/margince/backend/internal/compose/sendmetrics"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	communicationapi "github.com/margince/margince/backend/internal/contracts/communication"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -36,12 +37,12 @@ type directedSendHandlers struct {
 	bounceresend.Handlers
 }
 
-func (h directedSendHandlers) CorrectCommunicationWording(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h directedSendHandlers) CorrectCommunicationWording(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.directed == nil {
 		httperr.NotImplemented(w, r, "CorrectCommunicationWording")
 		return
 	}
-	var body crmcontracts.CorrectCommunicationWordingRequest
+	var body communicationapi.CorrectCommunicationWordingRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -53,19 +54,19 @@ func (h directedSendHandlers) CorrectCommunicationWording(w http.ResponseWriter,
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WordingCorrectionResult{Version: version})
+	httperr.WriteJSON(w, http.StatusOK, communicationapi.WordingCorrectionResult{Version: version})
 }
 
 // DirectCommunicationSend records the decision and sends the message it was
 // about.
 func (h directedSendHandlers) DirectCommunicationSend(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.DirectCommunicationSendParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, _ communicationapi.DirectCommunicationSendParams,
 ) {
 	if h.directed == nil {
 		httperr.NotImplemented(w, r, "DirectCommunicationSend")
 		return
 	}
-	var body crmcontracts.DirectCommunicationSendRequest
+	var body communicationapi.DirectCommunicationSendRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

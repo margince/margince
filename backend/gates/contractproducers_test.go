@@ -81,11 +81,7 @@ func TestEveryContractPropertyOnAPageCompositeHasAProducer(t *testing.T) {
 // package stays free of parser dependencies (the arch-lint boundary).
 func generatedFieldsOf(t *testing.T, schema string) []string {
 	t.Helper()
-	const path = "internal/contracts/api_gen.go"
-	raw, err := gatekit.ReadText(path)
-	if err != nil {
-		t.Fatalf("read the generated contract: %v", err)
-	}
+	raw := contractText(t)
 	lines := strings.Split(raw, "\n")
 	open := "type " + schema + " struct {"
 	var fields []string

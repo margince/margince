@@ -18,7 +18,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -52,7 +53,7 @@ func usageWindowRefusal(from, to time.Time) *httperr.DetailedError {
 }
 
 // GetAiUsage reports calls, tokens and costs on the same UTC dates.
-func (h Handlers) GetAiUsage(w http.ResponseWriter, r *http.Request, params crmcontracts.GetAiUsageParams) {
+func (h Handlers) GetAiUsage(w http.ResponseWriter, r *http.Request, params aiapi.GetAiUsageParams) {
 	from, to := h.meter.UsageWindow()
 	if params.From != nil {
 		from = params.From.Time
@@ -82,10 +83,10 @@ func (h Handlers) GetAiUsage(w http.ResponseWriter, r *http.Request, params crmc
 // wireDecisionSummaries maps the decision summary onto the wire, always as a
 // present list: a window with no consultation is an empty one, never an absent
 // field a reader would take for a server that predates it.
-func wireDecisionSummaries(summaries []DecisionSummary) *[]crmcontracts.AiDecisionSummary {
-	out := make([]crmcontracts.AiDecisionSummary, 0, len(summaries))
+func wireDecisionSummaries(summaries []DecisionSummary) *[]aiapi.AiDecisionSummary {
+	out := make([]aiapi.AiDecisionSummary, 0, len(summaries))
 	for _, s := range summaries {
-		out = append(out, crmcontracts.AiDecisionSummary{
+		out = append(out, aiapi.AiDecisionSummary{
 			Task: s.Task, Asked: s.Asked, Decided: s.Decided, Fallbacks: s.Fallbacks,
 		})
 	}
@@ -122,8 +123,8 @@ type aiUsageTask = struct {
 // minor units (USD cents): 1 cent = $0.01 = 1e4 micro-USD.
 const microUSDPerMinor = 10_000
 
-func wireAiUsage(days []DayUsage, budget BudgetStatus) crmcontracts.AiUsage {
-	out := crmcontracts.AiUsage{Days: make([]aiUsageDay, 0, len(days))}
+func wireAiUsage(days []DayUsage, budget BudgetStatus) aiapi.AiUsage {
+	out := aiapi.AiUsage{Days: make([]aiUsageDay, 0, len(days))}
 	for _, day := range days {
 		wireDay := aiUsageDay{
 			Date:  openapi_types.Date{Time: day.Day},
@@ -163,7 +164,7 @@ func wireAiUsage(days []DayUsage, budget BudgetStatus) crmcontracts.AiUsage {
 	}
 	out.Budget.MonthlyTokens = int(budget.MonthlyTokens)
 	out.Budget.SpentTokens = int(budget.SpentTokens)
-	out.Budget.Band = crmcontracts.AiUsageBudgetBand(budget.Band)
+	out.Budget.Band = aiapi.AiUsageBudgetBand(budget.Band)
 	currency := usageCurrency
 	out.Budget.Currency = &currency
 	return out
@@ -190,7 +191,7 @@ func lineCostMinor(line TaskUsage) (int, bool) {
 //
 // So the figure a surface shows beside a named month totals that month.
 func (h Handlers) GetAiUsageSummary(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetAiUsageSummaryParams,
+	w http.ResponseWriter, r *http.Request, params aiapi.GetAiUsageSummaryParams,
 ) {
 	from, to := h.meter.UsageWindow()
 	if params.From != nil {
@@ -208,7 +209,7 @@ func (h Handlers) GetAiUsageSummary(
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.AiUsageSummary{Currency: usageCurrency, ComputedAt: spend.ComputedAt}
+	out := aiapi.AiUsageSummary{Currency: usageCurrency, ComputedAt: spend.ComputedAt}
 	if spend.Priced {
 		minor := spend.Minor
 		out.CostEstMinor = &minor
@@ -231,9 +232,9 @@ func (h Handlers) GetAiHealth(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.AiHealth{
+	out := aiapi.AiHealth{
 		WindowHours: int(HealthWindow / time.Hour),
-		Rungs:       make([]crmcontracts.AiRungHealth, 0, len(rungs)),
+		Rungs:       make([]aiapi.AiRungHealth, 0, len(rungs)),
 	}
 	for _, rung := range rungs {
 		out.Rungs = append(out.Rungs, toContractRungHealth(rung))
@@ -290,19 +291,19 @@ func (h Handlers) GetAiProviderHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 // ReadProviderHealth shares recorded provider faults without testing credentials or calling providers.
-func (h Handlers) ReadProviderHealth(ctx context.Context) (crmcontracts.AiProviderHealth, error) {
+func (h Handlers) ReadProviderHealth(ctx context.Context) (aiapi.AiProviderHealth, error) {
 	if err := auth.Require(ctx, "ai_diagnostics", principal.ActionRead); err != nil {
-		return crmcontracts.AiProviderHealth{}, err
+		return aiapi.AiProviderHealth{}, err
 	}
 	entries := h.providers.report(ctx)
-	out := crmcontracts.AiProviderHealth{
-		Providers:  make([]crmcontracts.AiProviderHealthEntry, 0, len(entries)),
+	out := aiapi.AiProviderHealth{
+		Providers:  make([]aiapi.AiProviderHealthEntry, 0, len(entries)),
 		Configured: h.configuredProviders(),
 	}
 	for _, e := range entries {
-		wire := crmcontracts.AiProviderHealthEntry{
+		wire := aiapi.AiProviderHealthEntry{
 			Provider: e.Provider,
-			Health:   crmcontracts.AiProviderHealthEntryHealth(e.Status.Health),
+			Health:   aiapi.AiProviderHealthEntryHealth(e.Status.Health),
 			Since:    e.Status.Since,
 		}
 		if !e.Status.RetryAfter.IsZero() {
@@ -316,7 +317,7 @@ func (h Handlers) ReadProviderHealth(ctx context.Context) (crmcontracts.AiProvid
 
 // PassIfAnswered marks the System health source as passing when a model bound
 // now has answered recently. Otherwise it leaves the source as it is.
-func (h Handlers) PassIfAnswered(ctx context.Context, source *crmcontracts.HealthSource) error {
+func (h Handlers) PassIfAnswered(ctx context.Context, source *identityapi.HealthSource) error {
 	if h.meter == nil || h.boundModels == nil {
 		return nil
 	}
@@ -324,8 +325,8 @@ func (h Handlers) PassIfAnswered(ctx context.Context, source *crmcontracts.Healt
 	if err != nil || answered.IsZero() {
 		return err
 	}
-	source.Availability = crmcontracts.HealthSourceAvailabilityAvailable
-	source.Condition = crmcontracts.HealthSourceConditionClear
+	source.Availability = identityapi.HealthSourceAvailabilityAvailable
+	source.Condition = identityapi.HealthSourceConditionClear
 	source.Code, source.ObservedAt = "providers_answered", &answered
 	return nil
 }
@@ -346,8 +347,8 @@ func (h Handlers) configuredProviders() []string {
 //
 // The empty sentinel becomes an absent field rather than an empty string: a
 // rung that reported no error is not a rung whose error was blank.
-func toContractRungHealth(r RungHealth) crmcontracts.AiRungHealth {
-	out := crmcontracts.AiRungHealth{
+func toContractRungHealth(r RungHealth) aiapi.AiRungHealth {
+	out := aiapi.AiRungHealth{
 		Tier:            r.Tier,
 		Healthy:         r.Healthy(),
 		Calls:           r.Calls,

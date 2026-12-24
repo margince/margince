@@ -7,13 +7,14 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 func TestChartTargetsMatchTheirActualPeriod(t *testing.T) {
 	start := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
 	now := start.AddDate(0, 0, 7)
-	month := crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)}
+	month := commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)}
 	for _, tc := range []struct {
 		name, period string
 		end          time.Time
@@ -27,10 +28,10 @@ func TestChartTargetsMatchTheirActualPeriod(t *testing.T) {
 		{"stale prefix", "this_month", now.Add(-time.Hour), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			frame := crmcontracts.ReportingContext{PeriodKind: tc.period, EvaluatedAt: now, TargetInterval: &month}
-			chart := crmcontracts.ReportingChart{Kind: "bookings_trend", Metric: "bookings_won", Interval: &crmcontracts.ReportingWindow{StartAt: start, EndAt: tc.end}, Points: []crmcontracts.ReportingPoint{{}}}
+			frame := commonapi.ReportingContext{PeriodKind: tc.period, EvaluatedAt: now, TargetInterval: &month}
+			chart := commonapi.ReportingChart{Kind: "bookings_trend", Metric: "bookings_won", Interval: &commonapi.ReportingWindow{StartAt: start, EndAt: tc.end}, Points: []commonapi.ReportingPoint{{}}}
 			quota := float64(100)
-			applyChartTarget(frame, []crmcontracts.ReportingMetric{{Id: "bookings_won", Target: &quota}}, &chart)
+			applyChartTarget(frame, []commonapi.ReportingMetric{{Id: "bookings_won", Target: &quota}}, &chart)
 			if got := chart.Points[0].Target != nil; got != tc.want {
 				t.Fatalf("target present: %v, want %v", got, tc.want)
 			}
@@ -41,7 +42,7 @@ func TestChartTargetsMatchTheirActualPeriod(t *testing.T) {
 // The server states how far a figure stands from its target, both ways and at
 // a zero target. No client then works it out with its own rounding.
 func TestAHeadlineFigureCarriesItsDeltaAndAttainmentAgainstItsTarget(t *testing.T) {
-	scope := crmcontracts.ReportingScope{Kind: reportingOwner}
+	scope := commonapi.ReportingScope{Kind: reportingOwner}
 	for _, tc := range []struct {
 		name                  string
 		target, actual, delta float64
@@ -53,11 +54,11 @@ func TestAHeadlineFigureCarriesItsDeltaAndAttainmentAgainstItsTarget(t *testing.
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			actual := tc.actual
-			out := crmcontracts.ReportingEvaluation{
-				Context: crmcontracts.ReportingContext{Scope: scope},
-				Metrics: []crmcontracts.ReportingMetric{{Id: "bookings_won", TargetActual: &actual}},
+			out := commonapi.ReportingEvaluation{
+				Context: commonapi.ReportingContext{Scope: scope},
+				Metrics: []commonapi.ReportingMetric{{Id: "bookings_won", TargetActual: &actual}},
 			}
-			held := heldTargets{keyFor(scope, "bookings_won"): {Revision: 1, Definition: crmcontracts.ReportingTargetInput{Value: int64(tc.target)}}}
+			held := heldTargets{keyFor(scope, "bookings_won"): {Revision: 1, Definition: reportsapi.ReportingTargetInput{Value: int64(tc.target)}}}
 			applyMetricTargets(t.Context(), &out, nil, held)
 			got := out.Metrics[0]
 			if got.TargetDelta == nil || *got.TargetDelta != tc.delta {

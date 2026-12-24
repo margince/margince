@@ -17,7 +17,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/pstfile"
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
@@ -32,13 +33,13 @@ func quietLog() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, n
 
 // bothOperations runs one request through each operation of the handler and
 // reports the status each one answered.
-func bothOperations(h Handler, provider crmcontracts.CaptureProvider) map[string]int {
+func bothOperations(h Handler, provider commonapi.CaptureProvider) map[string]int {
 	out := map[string]int{}
 	up := httptest.NewRecorder()
-	h.UploadConnectorHistoryFile(up, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("")), provider, crmcontracts.UploadConnectorHistoryFileParams{})
+	h.UploadConnectorHistoryFile(up, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("")), provider, captureapi.UploadConnectorHistoryFileParams{})
 	out["upload"] = up.Code
 	st := httptest.NewRecorder()
-	h.StartConnectorHistoryFile(st, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}")), provider, crmcontracts.StartConnectorHistoryFileParams{})
+	h.StartConnectorHistoryFile(st, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}")), provider, captureapi.StartConnectorHistoryFileParams{})
 	out["start"] = st.Code
 	return out
 }
@@ -97,7 +98,7 @@ func TestAReaderRefusalAndAnAnswerAlreadyShapedAreWrittenAsTheyAre(t *testing.T)
 	eq(t, http.StatusUnprocessableEntity, w.Code)
 	isTrue(t, strings.Contains(w.Body.String(), "pst_ansi"), w.Body.String())
 
-	_, _, err := Source(context.Background(), blobstore.NewMemory(), "p/", crmcontracts.StartHistoryFileRequest{FileRef: "../x"})
+	_, _, err := Source(context.Background(), blobstore.NewMemory(), "p/", commonapi.StartHistoryFileRequest{FileRef: "../x"})
 	w = httptest.NewRecorder()
 	WriteError(w, httptest.NewRequest(http.MethodPost, "/", nil), quietLog(), err)
 	eq(t, http.StatusUnprocessableEntity, w.Code)
@@ -149,9 +150,9 @@ func newSeamed() *seamed {
 			s.scheduled = true
 			return capture.BackfillRun{}, s.schedErr
 		},
-		Status: func(*capture.BackfillRun) crmcontracts.BackfillStatus {
+		Status: func(*capture.BackfillRun) commonapi.BackfillStatus {
 			s.statusSeen = true
-			return crmcontracts.BackfillStatus{}
+			return commonapi.BackfillStatus{}
 		},
 	}
 	return s
@@ -186,7 +187,7 @@ func TestAnUploadWithoutAFileFieldIsRefusedAndStoresNothing(t *testing.T) {
 	s := newSeamed()
 	body, ct := upload(t, "other", []byte("x"))
 	w := httptest.NewRecorder()
-	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, captureapi.UploadConnectorHistoryFileParams{})
 	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
 	eq(t, 0, s.stored(t))
 }
@@ -195,7 +196,7 @@ func TestAnUploadThatIsNoDataFileIsRefusedBeforeItIsStored(t *testing.T) {
 	s := newSeamed()
 	body, ct := upload(t, "file", bytes.Repeat([]byte("not a data file "), 200))
 	w := httptest.NewRecorder()
-	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, captureapi.UploadConnectorHistoryFileParams{})
 	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
 	isTrue(t, strings.Contains(w.Body.String(), "pst_not_a_pst"), w.Body.String())
 	eq(t, 0, s.stored(t))
@@ -209,11 +210,11 @@ func TestAnUploadIsRefusedForAnAgentAndForABodyThatIsNotAForm(t *testing.T) {
 	r.Header.Set("Content-Type", ct)
 	agent := r.WithContext(principal.WithActor(r.Context(), principal.Principal{Type: principal.PrincipalAgent}))
 	w := httptest.NewRecorder()
-	s.UploadConnectorHistoryFile(w, agent, Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	s.UploadConnectorHistoryFile(w, agent, Mailbox, captureapi.UploadConnectorHistoryFileParams{})
 	eq(t, http.StatusForbidden, w.Code)
 
 	w = httptest.NewRecorder()
-	s.UploadConnectorHistoryFile(w, humanRequest(strings.NewReader("plain"), "text/plain"), Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	s.UploadConnectorHistoryFile(w, humanRequest(strings.NewReader("plain"), "text/plain"), Mailbox, captureapi.UploadConnectorHistoryFileParams{})
 	isTrue(t, w.Code >= 400 && w.Code < 500, w.Code)
 }
 
@@ -222,7 +223,7 @@ func TestAnUploadIsRefusedWhileARunIsLive(t *testing.T) {
 	s.seatErrAt = 1
 	body, ct := upload(t, "file", []byte("x"))
 	w := httptest.NewRecorder()
-	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, captureapi.UploadConnectorHistoryFileParams{})
 	eq(t, http.StatusConflict, w.Code)
 	eq(t, []error{s.seatErr}, s.failed)
 	eq(t, 0, s.stored(t))
@@ -258,7 +259,7 @@ func TestAnUploadLeavesNoTemporaryFilesBehind(t *testing.T) {
 	s := newSeamed()
 	body, ct := upload(t, "file", bytes.Repeat([]byte("p"), 2*Spill))
 	w := httptest.NewRecorder()
-	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, captureapi.UploadConnectorHistoryFileParams{})
 	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
 	left, err := os.ReadDir(dir)
 	noErr(t, err)
@@ -277,13 +278,13 @@ func TestAStartOverAStoredFileSchedulesTheRunAndAnswersItsStatus(t *testing.T) {
 	ref := ids.NewV7().String()
 	noErr(t, s.blob.Put(t.Context(), prefix+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"))
 	w := httptest.NewRecorder()
-	s.StartConnectorHistoryFile(w, humanRequest(startBody(ref), "application/json"), Mailbox, crmcontracts.StartConnectorHistoryFileParams{})
+	s.StartConnectorHistoryFile(w, humanRequest(startBody(ref), "application/json"), Mailbox, captureapi.StartConnectorHistoryFileParams{})
 	eq(t, http.StatusAccepted, w.Code, w.Body.String())
 	isTrue(t, s.scheduled && s.statusSeen)
 
 	s.schedErr = errors.New("queue is down")
 	w = httptest.NewRecorder()
-	s.StartConnectorHistoryFile(w, humanRequest(startBody(ref), "application/json"), Mailbox, crmcontracts.StartConnectorHistoryFileParams{})
+	s.StartConnectorHistoryFile(w, humanRequest(startBody(ref), "application/json"), Mailbox, captureapi.StartConnectorHistoryFileParams{})
 	eq(t, http.StatusConflict, w.Code)
 	eq(t, []error{s.schedErr}, s.failed)
 }
@@ -291,10 +292,10 @@ func TestAStartOverAStoredFileSchedulesTheRunAndAnswersItsStatus(t *testing.T) {
 func TestAStartRefusesABodyItCannotReadAndAFileNobodyUploaded(t *testing.T) {
 	s := newSeamed()
 	w := httptest.NewRecorder()
-	s.StartConnectorHistoryFile(w, humanRequest(strings.NewReader("{"), "application/json"), Mailbox, crmcontracts.StartConnectorHistoryFileParams{})
+	s.StartConnectorHistoryFile(w, humanRequest(strings.NewReader("{"), "application/json"), Mailbox, captureapi.StartConnectorHistoryFileParams{})
 	isTrue(t, w.Code >= 400 && w.Code < 500, w.Code)
 	w = httptest.NewRecorder()
-	s.StartConnectorHistoryFile(w, humanRequest(startBody(ids.NewV7().String()), "application/json"), Mailbox, crmcontracts.StartConnectorHistoryFileParams{})
+	s.StartConnectorHistoryFile(w, humanRequest(startBody(ids.NewV7().String()), "application/json"), Mailbox, captureapi.StartConnectorHistoryFileParams{})
 	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
 	isTrue(t, !s.scheduled, "nothing may be scheduled for a file that is not there")
 }
@@ -302,8 +303,8 @@ func TestAStartRefusesABodyItCannotReadAndAFileNobodyUploaded(t *testing.T) {
 func TestSharedMailboxOperationsShareTheEntryChecks(t *testing.T) {
 	run := func(h Handler) map[string]int {
 		up, st := httptest.NewRecorder(), httptest.NewRecorder()
-		h.UploadSharedMailboxHistoryFile(up, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("")), crmcontracts.Id{})
-		h.StartSharedMailboxHistoryFile(st, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}")), crmcontracts.Id{})
+		h.UploadSharedMailboxHistoryFile(up, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("")), commonapi.Id{})
+		h.StartSharedMailboxHistoryFile(st, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}")), commonapi.Id{})
 		return map[string]int{"upload": up.Code, "start": st.Code}
 	}
 	eq(t, map[string]int{"upload": http.StatusNotImplemented, "start": http.StatusNotImplemented}, run(Handler{Log: quietLog()}))
@@ -336,7 +337,7 @@ func TestASharedMailboxUploadIsReadByTheSameReader(t *testing.T) {
 	s := sharedSeamed()
 	body, ct := upload(t, "file", bytes.Repeat([]byte("not a data file "), 200))
 	w := httptest.NewRecorder()
-	s.UploadSharedMailboxHistoryFile(w, humanRequest(body, ct), crmcontracts.Id{})
+	s.UploadSharedMailboxHistoryFile(w, humanRequest(body, ct), commonapi.Id{})
 	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
 	isTrue(t, strings.Contains(w.Body.String(), "pst_not_a_pst"), w.Body.String())
 	eq(t, 1, s.seats, "the shared seat is asked before the body; the replace asks again only for a readable file")
@@ -350,7 +351,7 @@ func TestASharedMailboxStartSchedulesTheRunOverAStoredFile(t *testing.T) {
 	ref := ids.NewV7().String()
 	noErr(t, s.blob.Put(t.Context(), Prefix(s.seat.Workspace, s.user)+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"))
 	w := httptest.NewRecorder()
-	s.StartSharedMailboxHistoryFile(w, humanRequest(startBody(ref), "application/json"), crmcontracts.Id{})
+	s.StartSharedMailboxHistoryFile(w, humanRequest(startBody(ref), "application/json"), commonapi.Id{})
 	eq(t, http.StatusAccepted, w.Code, w.Body.String())
 	isTrue(t, s.scheduled && s.statusSeen)
 }
@@ -360,7 +361,7 @@ func TestASharedMailboxThatIsNotOutlookTakesNoFile(t *testing.T) {
 	s.SharedProvider = func(context.Context, ids.UUID) (string, error) { return "gmail", nil }
 	body, ct := upload(t, "file", []byte("x"))
 	w := httptest.NewRecorder()
-	s.UploadSharedMailboxHistoryFile(w, humanRequest(body, ct), crmcontracts.Id{})
+	s.UploadSharedMailboxHistoryFile(w, humanRequest(body, ct), commonapi.Id{})
 	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
 	isTrue(t, strings.Contains(w.Body.String(), "connector_unsupported"), w.Body.String())
 	eq(t, 0, s.seats, "the provider is checked before the seat")
@@ -381,7 +382,7 @@ func TestASharedMailboxRefusalIsTheCallersAnswer(t *testing.T) {
 		refusal := errors.New("not an admin")
 		set(s, refusal)
 		w := httptest.NewRecorder()
-		s.StartSharedMailboxHistoryFile(w, humanRequest(startBody(ids.NewV7().String()), "application/json"), crmcontracts.Id{})
+		s.StartSharedMailboxHistoryFile(w, humanRequest(startBody(ids.NewV7().String()), "application/json"), commonapi.Id{})
 		eq(t, []error{refusal}, s.failed, name)
 		isTrue(t, !s.scheduled, name)
 	}
@@ -395,7 +396,7 @@ func TestAStartOverAFileReplacedMeanwhileAnswersItAsMissing(t *testing.T) {
 	noErr(t, s.blob.Put(t.Context(), Prefix(s.seat.Workspace, s.user)+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"))
 	s.schedErr = ErrFileGone
 	w := httptest.NewRecorder()
-	s.StartConnectorHistoryFile(w, humanRequest(startBody(ref), "application/json"), Mailbox, crmcontracts.StartConnectorHistoryFileParams{})
+	s.StartConnectorHistoryFile(w, humanRequest(startBody(ref), "application/json"), Mailbox, captureapi.StartConnectorHistoryFileParams{})
 	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
 	eq(t, 0, len(s.failed))
 }

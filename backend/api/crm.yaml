@@ -9977,6 +9977,7 @@ paths:
             `copies`. Off by default, so an export or sync client still reads every row. With
             `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer
             whose meeting is on the same page set is folded onto that meeting's `invitation`.
+            Hidden mail is never folded onto a meeting.
         - name: include_hidden
           x-agent-hidden: true
           in: query
@@ -29273,6 +29274,65 @@ paths:
           description: The configuration changed; reload before saving.
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /ai/task-instructions/{task}:
+    parameters:
+      - name: task
+        in: path
+        required: true
+        description: The AI task the workspace instructions are for. Only `mail_assessment` takes them.
+        schema: { type: string, maxLength: 80 }
+    get:
+      tags: [AI]
+      operationId: getAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge every member's mail
+      summary: The workspace's own decision instructions for a task (ai_routing read).
+      description: |
+        The layer between the core rules and each member's own instructions. A workspace that
+        has saved none gets empty text and no kinds, which is not an error. `configuration`
+        names what the task runs under with this layer alone: `core` when nothing is added,
+        otherwise a fingerprint that changes with every change of text or kinds.
+      responses:
+        '200':
+          description: The workspace instructions and the configuration they make.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    put:
+      tags: [AI]
+      operationId: saveAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge every member's mail
+      summary: Write or clear the workspace's decision instructions for a task (ai_routing update).
+      description: |
+        Applies to every member's own mailbox, before that member's own instructions, so the
+        member's words win on the same point. The core rules, the answer format and the
+        safety rules stay fixed: the text is read as data about the readers' preferences.
+        A member's configuration changes with it, so a reviewed re-run made before the change
+        cannot be activated after it.
+
+        Empty text and no kinds clear the instructions. Each change is recorded with who
+        and when. A save that changes nothing writes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveMyAiTaskInstructionRequest' }
+      responses:
+        '200':
+          description: The workspace instructions as stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /ai/task-overrides:
     get:
       tags: [AI]
@@ -42470,8 +42530,9 @@ paths:
         which ("Maria Sofia Meier"). This is the word a colleague's greeting uses
         instead. Empty or null clears it, and the greeting falls back to the
         given name of the display name, titles skipped: the last word after a
-        Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), else the
-        first word.
+        Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), a surname
+        alone whole ("Dr. van Dijk" is greeted as "van Dijk"), else the first
+        word.
 
         The first sign-in through a login provider fills it from the provider's
         given name, but only while it is empty, so a value saved here is never
@@ -46835,6 +46896,22 @@ components:
             may take it is told through their notification preference, and keeps it or assigns it to a colleague.
             Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
             is named. A handling plan decides instead of it.
+            Deprecated: name the colleagues in `claimant_ids`.
+          deprecated: true
+        claimant_ids:
+          type: array
+          items: { type: string, format: uuid }
+          description: |
+            The colleagues who hand out this form's new leads, in the order they were named. Each lead arrives
+            unassigned. Every one of them who may take it is told through their notification preference, and the
+            first to keep it or assign it to a colleague settles it. When none of them may take it, lead routing
+            applies, and without a matching rule the lead stays unassigned. Empty when an owner, a team or nobody is named. A handling plan decides
+            instead of them.
+        idle_owner_ids:
+          type: array
+          readOnly: true
+          items: { type: string, format: uuid }
+          description: The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads or read activities.
         handling_automation_id: { type: [string, 'null'], format: uuid, description: 'Reviewed inquiry policy. Null retains legacy handling; a paused policy never reactivates legacy handling.' }
         handling_cutover_at: { type: [string, 'null'], format: date-time, description: 'When the handling reference last changed; completed submissions retain their original handling.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in; null captures leads with no product.' }
@@ -46908,7 +46985,8 @@ components:
           description: Required, and only allowed, for a `browser` form.
         lead_origin: { type: [string, 'null'] }
         owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
-        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that hands out this form''s new leads. Refused beside an owner_id.' }
+        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, deprecated: true, description: 'The team that hands out this form''s new leads. Refused beside an owner_id. Deprecated: name the colleagues in claimant_ids.' }
+        claimant_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, x-names-record: false, description: 'Two or more colleagues who hand out this form''s new leads. Refused beside an owner_id or a claim_team_id. Name one colleague alone as owner_id.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.', x-names-record: archiveProduct }
         field_map:
           type: object
@@ -46939,7 +47017,8 @@ components:
           items: { type: string, maxLength: 300 }
         lead_origin: { type: [string, 'null'] }
         owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
-        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that hands out this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.' }
+        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that hands out this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back. Deprecated: name the colleagues in claimant_ids.', deprecated: true }
+        claimant_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, x-names-record: false, description: 'Two or more colleagues who hand out this form''s new leads, replacing the ones it names. Refused beside an owner_id or a claim_team_id. Send owner_id null with it to move from an owner to several colleagues, and an empty list with an owner_id to move back.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Send null to stop naming one.', x-names-record: archiveProduct }
         field_map:
           type: object
@@ -55896,6 +55975,7 @@ components:
 
     # ---- pagination envelope ----
     HiddenRecords:
+      x-shared-model: true
       type: object
       description: >-
         What the caller's row scope withheld from one list on a record page, so a short list
@@ -57285,10 +57365,9 @@ components:
           enum: [created, updated, needs_review, proposed, skipped]
           x-extensible-enum: true
           # Pins the generated Go constant names. Unpinned, the generator names
-          # these bare whenever nothing else in api_gen.go happens to claim the
-          # word — and `Created` is already declared by publicevents_gen.go in
-          # this same package, so the package stops compiling the moment an
-          # unrelated schema shifts that coincidence.
+          # these bare whenever nothing else in its package claims the word, so a
+          # bare `Created` stops the package compiling the moment an unrelated
+          # schema in it claims the word too.
           x-enum-varnames:
             [
               VCardImportResultOutcomeCreated,
@@ -67660,6 +67739,7 @@ components:
       additionalProperties: false
 
     OptionTranslations:
+      x-shared-model: true
       type: object
       description: |
         Each picklist option's name in further UI languages, keyed by the option as stored. The
@@ -68973,6 +69053,14 @@ components:
             The other copies this row stands for, each readable by the caller through
             `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they
             agree on Message-ID, sender, subject, body, direction and the second they occurred.
+            A hidden copy and a visible one never join. On a row with `mail_hidden`, that read
+            answers 404 for every copy until the thread is restored.
+        mail_hidden:
+          type: boolean
+          readOnly: true
+          description: >-
+            True on an email hidden as not relevant. Set only on a list asked with
+            `include_hidden`; absent otherwise.
         offers_email:
           type: boolean
           description: >-
@@ -77710,7 +77798,8 @@ components:
           description: >
             The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said.
             Read through one rule on both sides: this when set, else the given name of
-            `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
+            `display_name`, titles skipped (the last word after a Vietnamese family name, a surname alone
+            whole, else the first word). Present on the caller's own seat; absent on the roster.
         timezone:
           type: string
           description: >
@@ -77880,6 +77969,7 @@ components:
         archived_at: { type: [string, 'null'], format: date-time }
 
     RecordReference:
+      x-shared-model: true
       type: object
       required: [id, name, archived]
       properties:
@@ -80756,6 +80846,7 @@ components:
             on the same terms as `logo_url`. A client without one draws the wide mark.
 
     CoreFeature:
+      x-shared-model: true
       type: string
       enum: [home, contacts, companies, leads, deals, projects, filters, analytics]
       x-extensible-enum: true
@@ -92826,6 +92917,7 @@ components:
       description: The record and reason to review, in priority order. The reason never supplies executable arguments.
       required: [obligation, action, why]
       properties:
+        priority_only: { type: boolean, readOnly: true, description: Only the priority survived. Use current record details without attributing them to AI. }
         lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }

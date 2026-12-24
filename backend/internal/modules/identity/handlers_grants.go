@@ -6,12 +6,14 @@ package identity
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	accessapi "github.com/margince/margince/backend/internal/contracts/access"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (h Handlers) ListRecordGrants(w http.ResponseWriter, r *http.Request, params crmcontracts.ListRecordGrantsParams) {
+// ListRecordGrants implements GET /record-grants.
+func (h Handlers) ListRecordGrants(w http.ResponseWriter, r *http.Request, params accessapi.ListRecordGrantsParams) {
 	in := ListGrantsInput{}
 	if params.RecordType != nil {
 		v := string(*params.RecordType)
@@ -35,19 +37,20 @@ func (h Handlers) ListRecordGrants(w http.ResponseWriter, r *http.Request, param
 		httperr.Write(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.RecordGrant, 0, len(grants))
+	data := make([]accessapi.RecordGrant, 0, len(grants))
 	for _, g := range grants {
 		data = append(data, wireGrant(g))
 	}
-	wire := crmcontracts.PageInfo{HasMore: page.HasMore}
+	wire := commonapi.PageInfo{HasMore: page.HasMore}
 	if page.NextCursor != "" {
 		wire.NextCursor = &page.NextCursor
 	}
 	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": data, "page": wire})
 }
 
-func (h Handlers) CreateRecordGrant(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateRecordGrantParams) {
-	var req crmcontracts.CreateRecordGrantRequest
+// CreateRecordGrant implements POST /record-grants.
+func (h Handlers) CreateRecordGrant(w http.ResponseWriter, r *http.Request, _ accessapi.CreateRecordGrantParams) {
+	var req accessapi.CreateRecordGrantRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -69,7 +72,8 @@ func (h Handlers) CreateRecordGrant(w http.ResponseWriter, r *http.Request, _ cr
 	httperr.WriteJSON(w, http.StatusCreated, out)
 }
 
-func (h Handlers) RevokeRecordGrant(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RevokeRecordGrantParams) {
+// RevokeRecordGrant implements DELETE /record-grants/{id}.
+func (h Handlers) RevokeRecordGrant(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ accessapi.RevokeRecordGrantParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return

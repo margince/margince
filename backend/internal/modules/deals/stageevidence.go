@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -101,14 +101,14 @@ type EvidenceInput struct {
 // surfacing a 23505.
 func (s *Store) RecordStageEvidence(
 	ctx context.Context, in EvidenceInput,
-) (crmcontracts.StageEvidence, error) {
+) (dealsapi.StageEvidence, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
-		return crmcontracts.StageEvidence{}, err
+		return dealsapi.StageEvidence{}, err
 	}
 	if err := validEvidence(in); err != nil {
-		return crmcontracts.StageEvidence{}, err
+		return dealsapi.StageEvidence{}, err
 	}
-	var out crmcontracts.StageEvidence
+	var out dealsapi.StageEvidence
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		// EnsureWritableLive, not EnsureVisibleLive: a manual grant widens
 		// VISIBILITY at either access level, so the weaker probe would let a
@@ -148,15 +148,15 @@ func (s *Store) RecordStageEvidence(
 // accepting every fact under it, so the two verbs are separate.
 func (s *Store) RefuteStageEvidence(
 	ctx context.Context, dealID ids.DealID, id ids.UUID,
-) (crmcontracts.StageEvidence, error) {
+) (dealsapi.StageEvidence, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
-		return crmcontracts.StageEvidence{}, err
+		return dealsapi.StageEvidence{}, err
 	}
 	actor, ok := principal.Actor(ctx)
 	if !ok {
-		return crmcontracts.StageEvidence{}, apperrors.ErrPermissionDenied
+		return dealsapi.StageEvidence{}, apperrors.ErrPermissionDenied
 	}
-	var out crmcontracts.StageEvidence
+	var out dealsapi.StageEvidence
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		// A refutation changes the ledger, so it takes the write probe too: a
 		// read share must not be able to strike out somebody else's evidence.
@@ -206,11 +206,11 @@ func (s *Store) RefuteStageEvidence(
 // refuted_at column is what tells them apart.
 func (s *Store) ListStageEvidence(
 	ctx context.Context, dealID ids.DealID,
-) ([]crmcontracts.StageEvidence, error) {
+) ([]dealsapi.StageEvidence, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.StageEvidence
+	var out []dealsapi.StageEvidence
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		// Anything that returns a record is a read, so the deal carries the
 		// row-scope gate before its evidence is handed back.

@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/heldreason"
@@ -29,7 +29,7 @@ import (
 type FireOutcome struct {
 	// Released is the activity a successful fire produced. Zero when the
 	// message was held or was no longer due to fire.
-	Released crmcontracts.Activity
+	Released commonapi.Activity
 	// Sent reports whether this call actually transmitted anything.
 	Sent bool
 	// Held names why a human now has to look at it; empty when nothing was
@@ -194,7 +194,7 @@ func (s *Store) holdForContextTx(
 
 // finishFireTx releases a fired row and ends a review a reschedule left live,
 // since this send has answered the refusal it describes.
-func (s *Store) finishFireTx(ctx context.Context, tx pgx.Tx, id ids.UUID, sent crmcontracts.Activity, out *FireOutcome) error {
+func (s *Store) finishFireTx(ctx context.Context, tx pgx.Tx, id ids.UUID, sent commonapi.Activity, out *FireOutcome) error {
 	if err := s.releaseInTx(ctx, tx, id, ids.UUID(sent.Id), ScheduledStatusScheduled); err != nil {
 		return err
 	}

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auditattribution"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
@@ -53,14 +53,14 @@ func choseProbabilitySQL(alias string) string {
 // colleague set it, for a reader auditattribution.ReaderMayKnowWhoActed
 // admits. A deal that follows its stage, or whose probability Margince set,
 // names nobody.
-func stampProbabilitySetters(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal) error {
+func stampProbabilitySetters(ctx context.Context, tx pgx.Tx, deals []commonapi.Deal) error {
 	if !auditattribution.ReaderMayKnowWhoActed(ctx) {
 		return nil
 	}
 	var named []ids.UUID
 	for i := range deals {
 		source := deals[i].WinProbabilitySource
-		if source != nil && *source == crmcontracts.DealWinProbabilitySource(SourceHuman) {
+		if source != nil && *source == commonapi.DealWinProbabilitySource(SourceHuman) {
 			named = append(named, ids.UUID(deals[i].Id))
 		}
 	}

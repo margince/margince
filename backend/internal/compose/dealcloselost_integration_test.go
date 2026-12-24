@@ -26,7 +26,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -731,12 +732,12 @@ func TestTheDealsChangesNameTheNoteAndTheCloseWhileUndoIsOpen(t *testing.T) {
 		t.Fatalf("reading the closed deal: %v, closing occurrence %v", err, deal.ClosingOccurrenceId)
 	}
 	closing := deal.ClosingOccurrenceId.String()
-	review := func() crmcontracts.AppliedDealChangeReview {
+	review := func() commonapi.AppliedDealChangeReview {
 		t.Helper()
 		w := httptest.NewRecorder()
 		newMarginceChangeHandlers(c.Pool).ListDealMarginceChanges(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(c.owner(t)),
-			openapi_types.UUID(c.silent), crmcontracts.ListDealMarginceChangesParams{StageHistoryId: deal.ClosingOccurrenceId})
-		var page crmcontracts.DealMarginceChanges
+			openapi_types.UUID(c.silent), dealsapi.ListDealMarginceChangesParams{StageHistoryId: deal.ClosingOccurrenceId})
+		var page dealsapi.DealMarginceChanges
 		if err := json.Unmarshal(w.Body.Bytes(), &page); err != nil || len(page.Changes) != 1 || page.Changes[0].Review == nil {
 			t.Fatalf("the deal's changes for its closing = %s (%v), want the close with its review", w.Body.String(), err)
 		}

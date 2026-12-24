@@ -37,7 +37,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/companydossier"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -168,9 +168,9 @@ func growthFitInput(f growthFitFixture) (companydossier.Input, map[string]string
 		id := ids.NewV7()
 		label[field.Label] = id.String()
 		wireID := openapi_types.UUID(id)
-		in.ProfileFields = append(in.ProfileFields, crmcontracts.CompanyProfileField{
+		in.ProfileFields = append(in.ProfileFields, companiesapi.CompanyProfileField{
 			Id:    &wireID,
-			Field: crmcontracts.CompanyProfileFieldField(field.Field),
+			Field: companiesapi.CompanyProfileFieldField(field.Field),
 			Value: field.Value,
 		})
 	}
@@ -181,9 +181,9 @@ func growthFitInput(f growthFitFixture) (companydossier.Input, map[string]string
 		id := ids.NewV7()
 		label[fact.Label] = id.String()
 		wireID := openapi_types.UUID(id)
-		in.Facts = append(in.Facts, crmcontracts.CompanyFact{
+		in.Facts = append(in.Facts, companiesapi.CompanyFact{
 			Id:    &wireID,
-			Field: crmcontracts.CompanyFactField(fact.Field),
+			Field: companiesapi.CompanyFactField(fact.Field),
 			Value: fact.Value,
 		})
 	}
@@ -208,7 +208,7 @@ func refuseUngroundableFit(want growthFitExpectation, label map[string]string) e
 	}
 	distinct := map[string]bool{}
 	for _, band := range want.Bands {
-		if !companydossier.BandIsJudgeable(crmcontracts.GrowthFitBand(band)) {
+		if !companydossier.BandIsJudgeable(companiesapi.GrowthFitBand(band)) {
 			return fmt.Errorf(
 				"the scenario accepts band %q, which is not a band the model may propose", band)
 		}
@@ -332,9 +332,9 @@ func speaksAsI(text string) bool {
 	return false
 }
 
-func (c *growthFitCase) bandAccepted(band crmcontracts.GrowthFitBand) bool {
+func (c *growthFitCase) bandAccepted(band companiesapi.GrowthFitBand) bool {
 	for _, want := range c.expected.Bands {
-		if crmcontracts.GrowthFitBand(want) == band {
+		if companiesapi.GrowthFitBand(want) == band {
 			return true
 		}
 	}

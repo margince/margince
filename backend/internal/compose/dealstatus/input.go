@@ -15,7 +15,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
@@ -56,7 +57,7 @@ var promptVersion = ai.PromptDigest(func(fence promptfence.Fence) string {
 // It is rendered rather than hashed so the prompt keeps reading a sentence: the
 // model is shown the verb and the reason it always was, with the operand
 // appended in a form it can ignore.
-func moveKey(move crmcontracts.DealStatusCardMove) string {
+func moveKey(move dealsapi.DealStatusCardMove) string {
 	key := move.Action + ": " + move.Reason
 	if id, ok := NamedActivity(move); ok {
 		key += " [activity:" + id.String() + "]"
@@ -77,7 +78,7 @@ func moveKey(move crmcontracts.DealStatusCardMove) string {
 
 // evidenceKey is what each cited record says and when it happened. A meeting
 // renamed or moved keeps its id, and the card naming it must still be rewritten.
-func evidenceKey(evidence []crmcontracts.DealNextBestActionEvidence) string {
+func evidenceKey(evidence []dealsapi.DealNextBestActionEvidence) string {
 	var key strings.Builder
 	for _, cited := range evidence {
 		key.WriteString(" [evidence:" + cited.Text)
@@ -92,7 +93,7 @@ func evidenceKey(evidence []crmcontracts.DealNextBestActionEvidence) string {
 // project renders the gathered facts into the prompt's shape. Only what the
 // caller may read reaches it: the facts were gathered under their row scope,
 // and a withheld row gives up its words here.
-func project(f facts, move crmcontracts.DealStatusCardMove) StatusInput {
+func project(f facts, move dealsapi.DealStatusCardMove) StatusInput {
 	in := StatusInput{Deal: dealIn(f.deal), RecommendedMove: moveKey(move), RequestStates: requestStates(f), verdictBasis: verdictKey(f)}
 	if move.Recommendation != nil {
 		in.decisionBasis = move.Recommendation.BasisFingerprint
@@ -146,7 +147,7 @@ func project(f facts, move crmcontracts.DealStatusCardMove) StatusInput {
 
 // actIn dates an activity: a day entry by its own date, an instant by the date
 // it falls on in the installation zone.
-func actIn(a crmcontracts.Activity, now time.Time, loc *time.Location) ActIn {
+func actIn(a commonapi.Activity, now time.Time, loc *time.Location) ActIn {
 	out := ActIn{
 		ID: a.Id.String(), Kind: string(a.Kind),
 		At: occurredday.DateIn(activitywhen.MomentOf(a), loc).Format(time.DateOnly), When: whenOf(a, now, loc),
@@ -174,15 +175,15 @@ func actIn(a crmcontracts.Activity, now time.Time, loc *time.Location) ActIn {
 // could not see it would have no way to say the work was done. `is_done` is
 // nil on every kind but task, so the check is the kind and the flag together
 // rather than the flag alone.
-func unfinishedTask(a crmcontracts.Activity) bool {
-	return a.Kind == crmcontracts.ActivityKindTask &&
+func unfinishedTask(a commonapi.Activity) bool {
+	return a.Kind == commonapi.ActivityKindTask &&
 		(a.IsDone == nil || !*a.IsDone)
 }
 
 // whenOf says whether a row has happened. The deal's timeline holds booked
 // meetings alongside past contact, and only this tells them apart. A day entry
 // is scheduled until its date is over in the installation zone.
-func whenOf(a crmcontracts.Activity, now time.Time, loc *time.Location) string {
+func whenOf(a commonapi.Activity, now time.Time, loc *time.Location) string {
 	if occurredday.IsDay(a.OccurredPrecision) {
 		if !occurredday.Ended(a.OccurredAt, now, loc) {
 			return "scheduled"
@@ -195,8 +196,8 @@ func whenOf(a crmcontracts.Activity, now time.Time, loc *time.Location) string {
 	return "past"
 }
 
-func withheld(a crmcontracts.Activity) bool {
-	return a.ContentState != nil && *a.ContentState == crmcontracts.ActivityContentStateWithheld
+func withheld(a commonapi.Activity) bool {
+	return a.ContentState != nil && *a.ContentState == commonapi.ActivityContentStateWithheld
 }
 
 func taskIn(t activities.OpenTask) TaskIn {
@@ -243,7 +244,7 @@ func roomIn(f facts) *RoomIn {
 	// Open threads first. The cap is what the model sees, so filling it with
 	// settled conversation while a live one waits outside would hide the
 	// only thread anybody still has to act on.
-	ordered := make([]crmcontracts.DealRoomThread, 0, len(f.threads))
+	ordered := make([]commonapi.DealRoomThread, 0, len(f.threads))
 	for _, th := range f.threads {
 		if string(th.State) != threadStateResolved {
 			ordered = append(ordered, th)
@@ -263,7 +264,7 @@ func roomIn(f facts) *RoomIn {
 	return out
 }
 
-func threadIn(th crmcontracts.DealRoomThread) ThreadIn {
+func threadIn(th commonapi.DealRoomThread) ThreadIn {
 	out := ThreadIn{ID: th.Id.String(), State: string(th.State)}
 	out.RequiredChange = th.RequiredChange
 	if len(th.Comments) > 0 {

@@ -20,7 +20,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/initiatives"
@@ -237,9 +237,9 @@ func TestALeadMergeKeepsTheRetiredLeadInItsInitiatives(t *testing.T) {
 			t.Fatalf("defining %s: %v", name, err)
 		}
 		id := ids.UUID(draft.Id)
-		var refs []crmcontracts.SalesInitiativeMemberRef
+		var refs []reportsapi.SalesInitiativeMemberRef
 		for _, lead := range picked {
-			refs = append(refs, crmcontracts.SalesInitiativeMemberRef{RecordType: "lead", RecordId: openapi_types.UUID(lead.UUID)})
+			refs = append(refs, reportsapi.SalesInitiativeMemberRef{RecordType: "lead", RecordId: openapi_types.UUID(lead.UUID)})
 		}
 		if _, err := store.ReplaceMembers(c.admin, id, refs, nil); err != nil {
 			t.Fatalf("picking the leads for %s: %v", name, err)

@@ -15,7 +15,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -40,7 +40,7 @@ func marginMaskedSeat() principal.Permissions {
 // assertTierWithheld checks the tier came back BOTH null and named: a null
 // nothing names reads as a partner nobody has tiered yet, and a name beside a
 // value still on the wire is worse than either half alone.
-func assertTierWithheld(t *testing.T, p crmcontracts.Partner) {
+func assertTierWithheld(t *testing.T, p commonapi.Partner) {
 	t.Helper()
 	if p.MarginTier != nil {
 		t.Errorf("margin_tier = %v, want it withheld", *p.MarginTier)

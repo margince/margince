@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,7 +21,7 @@ type relinkPreviewRequest struct {
 	Replace     bool       `json:"replace_existing_of_type"`
 }
 
-func relinkApprovalInput(approval crmcontracts.Approval) ([]ids.UUID, activities.RelinkActivityInput, error) {
+func relinkApprovalInput(approval commonapi.Approval) ([]ids.UUID, activities.RelinkActivityInput, error) {
 	var in activities.RelinkActivityInput
 	req, err := commercialRequest[relinkPreviewRequest](approval)
 	if err != nil {
@@ -49,7 +49,7 @@ func relinkApprovalInput(approval crmcontracts.Approval) ([]ids.UUID, activities
 	return req.ActivityIDs, in, nil
 }
 
-func (r approvalPreviewReader) relinkPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) relinkPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	activityIDs, in, err := relinkApprovalInput(approval)
 	if previewUnavailable(err) {
@@ -87,12 +87,12 @@ func (r approvalPreviewReader) relinkPreview(ctx context.Context, approval crmco
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) relinkDetails(ctx context.Context, in activities.RelinkActivityInput, plans []activities.ActivityRelinkPreview) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) relinkDetails(ctx context.Context, in activities.RelinkActivityInput, plans []activities.ActivityRelinkPreview) ([]commonapi.ApprovalPreviewDetail, error) {
 	target, err := r.referenceValue(ctx, in.EntityType+"_id", in.EntityID.String())
 	if err != nil {
 		return nil, err
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{{Field: "relink_destination", Value: target}}
+	details := []commonapi.ApprovalPreviewDetail{{Field: "relink_destination", Value: target}}
 	for _, plan := range plans {
 		activity, err := r.referenceValue(ctx, "activity_id", plan.Activity.Id.String())
 		if err != nil {
@@ -102,13 +102,13 @@ func (r approvalPreviewReader) relinkDetails(ctx context.Context, in activities.
 		if plan.AddsLink {
 			field = singleRelinkTool
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: field, Value: activity})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: field, Value: activity})
 		for _, removed := range plan.Removed {
 			value, err := r.referenceValue(ctx, in.EntityType+"_id", removed.String())
 			if err != nil {
 				return nil, err
 			}
-			details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "relink_removed_link", Value: value})
+			details = append(details, commonapi.ApprovalPreviewDetail{Field: "relink_removed_link", Value: value})
 		}
 		participants, err := r.relinkParticipantDetails(ctx, plan.Participants)
 		if err != nil {
@@ -119,8 +119,8 @@ func (r approvalPreviewReader) relinkDetails(ctx context.Context, in activities.
 	return details, nil
 }
 
-func (r approvalPreviewReader) relinkParticipantDetails(ctx context.Context, participants []activities.RelinkParticipantChange) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	var details []crmcontracts.ApprovalPreviewDetail
+func (r approvalPreviewReader) relinkParticipantDetails(ctx context.Context, participants []activities.RelinkParticipantChange) ([]commonapi.ApprovalPreviewDetail, error) {
+	var details []commonapi.ApprovalPreviewDetail
 	for _, participant := range participants {
 		contact, err := r.referenceValue(ctx, companionContactField, participant.ContactID.String())
 		if err != nil {
@@ -130,7 +130,7 @@ func (r approvalPreviewReader) relinkParticipantDetails(ctx context.Context, par
 		if participant.Move {
 			field = "relink_participant_move"
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: field, Value: contact}, previewDetail("relink_participant_role", participant.Role))
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: field, Value: contact}, previewDetail("relink_participant_role", participant.Role))
 		if participant.Address != nil {
 			details = append(details, previewDetail("relink_participant_address", *participant.Address))
 		}
@@ -142,7 +142,7 @@ func (r approvalPreviewReader) relinkParticipantDetails(ctx context.Context, par
 			if err != nil {
 				return nil, err
 			}
-			details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "relink_participant_user", Value: user})
+			details = append(details, commonapi.ApprovalPreviewDetail{Field: "relink_participant_user", Value: user})
 		}
 	}
 	return details, nil

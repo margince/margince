@@ -18,7 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/importwire"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -47,7 +47,7 @@ func statusOf(t *testing.T, e *integration.Env, id migration.RunID) string {
 
 // leadSourceHandlers stores a small lead file the way an upload does, opening
 // its draft run. Its test runs queue on the real inserter.
-func leadSourceHandlers(t *testing.T, e *integration.Env) (importHandlers, crmcontracts.ImportSourceProfile) {
+func leadSourceHandlers(t *testing.T, e *integration.Env) (importHandlers, importapi.ImportSourceProfile) {
 	t.Helper()
 	inserter, err := jobs.NewInserter(e.Pool, slog.New(slog.DiscardHandler))
 	if err != nil {
@@ -64,14 +64,14 @@ func leadSourceHandlers(t *testing.T, e *integration.Env) (importHandlers, crmco
 
 // queuedLeadTest starts the test run of the lead file as the handler does, and
 // answers the job's args.
-func queuedLeadTest(t *testing.T, e *integration.Env, h importHandlers, profile crmcontracts.ImportSourceProfile) ImportValidateArgs {
+func queuedLeadTest(t *testing.T, e *integration.Env, h importHandlers, profile importapi.ImportSourceProfile) ImportValidateArgs {
 	t.Helper()
-	object := crmcontracts.ImportObject(migration.ObjectLead)
+	object := importapi.ImportObject(migration.ObjectLead)
 	mapping := map[string]string{"Email": "email", "Full Name": "full_name"}
-	queued, err := h.stageRun(importAdmin(e), crmcontracts.CreateImportRunRequest{
-		Connector: crmcontracts.CreateImportRunRequestConnectorCsv, Object: &object, SourceRef: profile.SourceRef, Mapping: &mapping,
+	queued, err := h.stageRun(importAdmin(e), importapi.CreateImportRunRequest{
+		Connector: importapi.CreateImportRunRequestConnectorCsv, Object: &object, SourceRef: profile.SourceRef, Mapping: &mapping,
 	})
-	if err != nil || queued.Status != crmcontracts.ImportRunStatusValidating {
+	if err != nil || queued.Status != importapi.ImportRunStatusValidating {
 		t.Fatalf("starting the test run: %s (%v), want validating", queued.Status, err)
 	}
 	run, err := migration.NewRunStore(e.DB()).GetStaged(importAdmin(e), migration.RunID(profile.RunId))

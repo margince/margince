@@ -20,7 +20,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -70,7 +71,7 @@ type companyHandlers struct {
 
 // profileFields is the profile a save writes, keyed by the wire name of each
 // field.
-func profileFields(req crmcontracts.CompanyProfileInput) map[string]*string {
+func profileFields(req companiesapi.CompanyProfileInput) map[string]*string {
 	return map[string]*string{
 		fieldOfferSummary:      trimOptional(req.OfferSummary),
 		fieldLegalName:         trimOptional(req.LegalName),
@@ -111,19 +112,19 @@ func (h companyHandlers) GetAnchorCompanyContextCapabilities(w http.ResponseWrit
 	httperr.WriteJSON(w, http.StatusOK, h.contextCapabilities())
 }
 
-func (h companyHandlers) contextCapabilities() crmcontracts.CompanyContextCapabilities {
+func (h companyHandlers) contextCapabilities() commonapi.CompanyContextCapabilities {
 	rollout := h.rollout
 	if rollout == "" {
 		rollout = companyContextRolloutOnboarding
 	}
-	return crmcontracts.CompanyContextCapabilities{
-		Rollout:     crmcontracts.CompanyContextCapabilitiesRollout(rollout),
+	return commonapi.CompanyContextCapabilities{
+		Rollout:     commonapi.CompanyContextCapabilitiesRollout(rollout),
 		ReadEnabled: companyContextReadEnabled(rollout), TasksEnabled: companyContextTasksEnabled(rollout),
 		OnboardingEnabled: companyContextOnboardingEnabled(rollout),
 	}
 }
 
-func (h companyHandlers) GetAnchorCompany(w http.ResponseWriter, r *http.Request, _ crmcontracts.GetAnchorCompanyParams) {
+func (h companyHandlers) GetAnchorCompany(w http.ResponseWriter, r *http.Request, _ companiesapi.GetAnchorCompanyParams) {
 	if h.store == nil {
 		httperr.NotImplemented(w, r, "getAnchorCompany")
 		return
@@ -143,7 +144,7 @@ func (h companyHandlers) PutAnchorCompany(w http.ResponseWriter, r *http.Request
 		httperr.NotImplemented(w, r, "putAnchorCompany")
 		return
 	}
-	var req crmcontracts.CompanyProfileInput
+	var req companiesapi.CompanyProfileInput
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -205,7 +206,7 @@ func (h companyHandlers) PutAnchorCompany(w http.ResponseWriter, r *http.Request
 	httperr.WriteJSON(w, http.StatusOK, toContractCompany(company))
 }
 
-func (h companyHandlers) GetAnchorCompanyContext(w http.ResponseWriter, r *http.Request, params crmcontracts.GetAnchorCompanyContextParams) {
+func (h companyHandlers) GetAnchorCompanyContext(w http.ResponseWriter, r *http.Request, params companiesapi.GetAnchorCompanyContextParams) {
 	if !companyContextReadEnabled(h.rollout) {
 		httperr.NotImplemented(w, r, "getAnchorCompanyContext (company context rollout is off)")
 		return
@@ -259,8 +260,8 @@ func trimOptional(value *string) *string {
 // toContractCompany maps the store's view onto the wire shape. A field nobody
 // has filled is absent, never an empty string — the form renders a blank, not
 // a value someone chose.
-func toContractCompany(c contacts.Company) crmcontracts.CompanyProfile {
-	out := crmcontracts.CompanyProfile{
+func toContractCompany(c contacts.Company) companiesapi.CompanyProfile {
+	out := companiesapi.CompanyProfile{
 		CompanyId:   openapi_types.UUID(c.CompanyID.UUID),
 		DisplayName: c.DisplayName,
 		Website:     c.Website,
@@ -273,22 +274,22 @@ func toContractCompany(c contacts.Company) crmcontracts.CompanyProfile {
 		LogoIconUrl: contacts.LogoURL(c.CompanyID.UUID, c.LogoIconObjectKey, contacts.LogoIcon),
 		UpdatedAt:   &c.UpdatedAt,
 	}
-	profileFields := make([]crmcontracts.CompanyProfileField, 0, len(c.ProfileFields))
+	profileFields := make([]companiesapi.CompanyProfileField, 0, len(c.ProfileFields))
 	for _, field := range c.ProfileFields {
-		profileFields = append(profileFields, crmcontracts.CompanyProfileField{
-			Field: crmcontracts.CompanyProfileFieldField(field.Field), Value: field.Value,
-			Source: crmcontracts.CompanyProfileFieldSource(field.Source), CapturedBy: &field.CapturedBy,
+		profileFields = append(profileFields, companiesapi.CompanyProfileField{
+			Field: companiesapi.CompanyProfileFieldField(field.Field), Value: field.Value,
+			Source: companiesapi.CompanyProfileFieldSource(field.Source), CapturedBy: &field.CapturedBy,
 			EvidenceSnippet: nonEmptyString(field.EvidenceSnippet), SourceUrl: nonEmptyString(field.SourceURL),
 			Confidence: field.Confidence, UpdatedAt: field.UpdatedAt,
 		})
 	}
-	facts := make([]crmcontracts.CompanyFact, 0, len(c.Facts))
+	facts := make([]companiesapi.CompanyFact, 0, len(c.Facts))
 	for _, fact := range c.Facts {
-		version := crmcontracts.RowVersion(fact.Version)
-		facts = append(facts, crmcontracts.CompanyFact{
-			Category: crmcontracts.CompanyFactCategory(fact.Category),
-			Field:    crmcontracts.CompanyFactField(fact.Field), Value: fact.Value, ValueKey: fact.ValueKey,
-			Source: crmcontracts.CompanyFactSource(fact.Source), CapturedBy: &fact.CapturedBy,
+		version := commonapi.RowVersion(fact.Version)
+		facts = append(facts, companiesapi.CompanyFact{
+			Category: companiesapi.CompanyFactCategory(fact.Category),
+			Field:    companiesapi.CompanyFactField(fact.Field), Value: fact.Value, ValueKey: fact.ValueKey,
+			Source: companiesapi.CompanyFactSource(fact.Source), CapturedBy: &fact.CapturedBy,
 			EvidenceSnippet: nonEmptyString(fact.EvidenceSnippet), SourceUrl: nonEmptyString(fact.SourceURL),
 			Confidence: fact.Confidence, UpdatedAt: fact.UpdatedAt, Version: &version,
 		})
@@ -323,23 +324,23 @@ func toContractCompany(c contacts.Company) crmcontracts.CompanyProfile {
 	return out
 }
 
-func toContractCompanyContext(c contacts.CompanyContext) crmcontracts.CompanyContext {
-	scopes := make([]crmcontracts.CompanyContextScope, 0, len(c.Scopes))
+func toContractCompanyContext(c contacts.CompanyContext) companiesapi.CompanyContext {
+	scopes := make([]companiesapi.CompanyContextScope, 0, len(c.Scopes))
 	for _, section := range c.Scopes {
-		items := make([]crmcontracts.CompanyContextItem, 0, len(section.Items))
+		items := make([]companiesapi.CompanyContextItem, 0, len(section.Items))
 		for _, item := range section.Items {
-			items = append(items, crmcontracts.CompanyContextItem{
+			items = append(items, companiesapi.CompanyContextItem{
 				Key: item.Key, Value: item.Value,
-				Source: crmcontracts.CompanyContextItemSource(item.Source), CapturedBy: &item.CapturedBy,
+				Source: companiesapi.CompanyContextItemSource(item.Source), CapturedBy: &item.CapturedBy,
 				SourceUrl: nonEmptyString(item.SourceURL), Confidence: item.Confidence,
 			})
 		}
-		scopes = append(scopes, crmcontracts.CompanyContextScope{
-			Scope: crmcontracts.CompanyContextScopeScope(section.Scope), Items: items,
+		scopes = append(scopes, companiesapi.CompanyContextScope{
+			Scope: companiesapi.CompanyContextScopeScope(section.Scope), Items: items,
 		})
 	}
-	return crmcontracts.CompanyContext{
-		CompanyId: openapi_types.UUID(c.CompanyID.UUID), SchemaVersion: crmcontracts.CompanyContextSchemaVersionN1,
+	return companiesapi.CompanyContext{
+		CompanyId: openapi_types.UUID(c.CompanyID.UUID), SchemaVersion: companiesapi.CompanyContextSchemaVersionN1,
 		Scopes: scopes, Fingerprint: c.Fingerprint, GeneratedAt: c.GeneratedAt,
 	}
 }
