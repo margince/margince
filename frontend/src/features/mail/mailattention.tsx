@@ -70,6 +70,14 @@ export function MailAttention({
         onSave={save}
       />
       <div>{reason}</div>
+      {attention.layers && attention.layers.length > 0 && (
+        <div>
+          {t("mailAttention.layers")}{" "}
+          {attention.layers
+            .map((name) => t(`mailAttention.layer.${name}`))
+            .join(", ")}
+        </div>
+      )}
       {attention.requests > 0 && <span> {t("mailAttention.request")}</span>}
       {attention.promises > 0 && <span> {t("mailAttention.promise")}</span>}
     </div>

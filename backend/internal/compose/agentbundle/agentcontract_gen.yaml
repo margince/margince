@@ -30956,6 +30956,11 @@ components:
         can_correct: {type: boolean}
         requests: {type: integer, minimum: 0, maximum: 16}
         promises: {type: integer, minimum: 0, maximum: 16}
+        layers:
+          type: array
+          items: {type: string, enum: [core, workspace, member]}
+          description: The instruction layers a machine decision ran under, core first. Names only, never their text. Absent for a choice a person made and for a decision stored before this was recorded.
+        configuration: {type: string, maxLength: 64, description: Opaque name of the exact instructions behind `layers`; equal values mean the same instructions. Present with `layers`.}
     EmailPresentation:
       type: object
       description: |-

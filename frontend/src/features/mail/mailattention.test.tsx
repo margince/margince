@@ -17,7 +17,10 @@ afterEach(() => {
   put.mockReset();
 });
 
-function show(canCorrect: boolean) {
+function show(
+  canCorrect: boolean,
+  layers?: ("core" | "workspace" | "member")[],
+) {
   const client = new QueryClient();
   render(
     <QueryClientProvider client={client}>
@@ -34,6 +37,7 @@ function show(canCorrect: boolean) {
             fresh: true,
             requests: 0,
             promises: 0,
+            layers,
           }}
         />
       </LocaleProvider>
@@ -46,6 +50,20 @@ it("shows the suppression reason without an edit button to a reader", () => {
   expect(screen.getByText(en["mailAttention.automation"])).toBeTruthy();
   expect(screen.getByText(en["mailAttention.notice"])).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("names the layers a decision ran under, and nothing when none was stored", () => {
+  show(false, ["core", "workspace"]);
+  expect(
+    screen.getByText(
+      `${en["mailAttention.layers"]} ${en["mailAttention.layer.core"]}, ${en["mailAttention.layer.workspace"]}`,
+    ),
+  ).toBeTruthy();
+  cleanup();
+  show(false);
+  expect(
+    screen.queryByText(en["mailAttention.layers"], { exact: false }),
+  ).toBeNull();
 });
 
 it("can correct a suppressed notice from the keyboard under the version that was read", async () => {

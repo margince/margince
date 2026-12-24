@@ -196,6 +196,7 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 		}
 		return mailFailed, err
 	}
+	decision.Assessment.Configuration, decision.Assessment.Layers = guidance.Fingerprint(), guidance.Sources()
 	return saveOwnerResult(call, store, l, s, decision)
 }
 
