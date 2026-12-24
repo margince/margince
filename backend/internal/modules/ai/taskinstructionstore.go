@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -31,10 +32,13 @@ type InstructionStore struct{ db *database.DB }
 // NewInstructionStore binds the store to the installation's database.
 func NewInstructionStore(db *database.DB) *InstructionStore { return &InstructionStore{db: db} }
 
-// SavedInstruction is a member's stored instruction and when it last changed.
+// SavedInstruction is a stored instruction and when it last changed. For a
+// member it also holds the workspace instruction in force beside it. That one
+// only names the configuration the member runs under and is never shown.
 type SavedInstruction struct {
 	Instruction
 	UpdatedAt *time.Time
+	Workspace Instruction
 }
 
 // memberTasks are the tasks a member may add instructions to.
@@ -47,7 +51,7 @@ type storedKinds struct {
 
 func checkMemberTask(task Task) error {
 	if !memberTasks[task] {
-		return &values.ParseError{Field: "task", Code: codeUnknown, Message: "this task takes no personal instructions"}
+		return &values.ParseError{Field: "task", Code: codeUnknown, Message: "this task takes no added instructions"}
 	}
 	return nil
 }
@@ -62,17 +66,19 @@ func ownReader(ctx context.Context) (ids.UUID, error) {
 	return a.UserID, nil
 }
 
-// Layers answers the member layer for the caller's own mail. It needs the same
-// standing the assessment itself needs, so no one reads it who may not read the mail.
+// Layers answers the layers above core for the caller's own mail: the workspace
+// layer, then the member's, so the member's words come last and win. It needs
+// the same standing the assessment itself needs, so no one reads it who may not
+// read the mail.
 func (s *InstructionStore) Layers(ctx context.Context, task Task) ([]Layer, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
 	saved, err := s.read(ctx, task)
-	if err != nil || saved.Empty() {
+	if err != nil {
 		return nil, err
 	}
-	return []Layer{saved.Layer()}, nil
+	return slices.DeleteFunc([]Layer{saved.Workspace.WorkspaceLayer(), saved.Layer()}, func(l Layer) bool { return l.empty() }), nil
 }
 
 // GetMine answers the caller's own saved instruction, empty when they saved none.
@@ -103,10 +109,25 @@ func (s *InstructionStore) read(ctx context.Context, task Task) (SavedInstructio
 }
 
 func readInstructionTx(ctx context.Context, tx pgx.Tx, user ids.UUID, task Task) (SavedInstruction, error) {
+	out, err := scanInstruction(tx.QueryRow(ctx, `SELECT instruction, kinds, updated_at FROM ai_task_instruction WHERE user_id = $1 AND task = $2`, user, string(task)))
+	if err != nil {
+		return SavedInstruction{}, err
+	}
+	workspace, err := readWorkspaceTx(ctx, tx, task)
+	out.Workspace = workspace.Instruction
+	return out, err
+}
+
+func readWorkspaceTx(ctx context.Context, tx pgx.Tx, task Task) (SavedInstruction, error) {
+	return scanInstruction(tx.QueryRow(ctx, `SELECT instruction, kinds, updated_at FROM ai_workspace_instruction WHERE task = $1`, string(task)))
+}
+
+// scanInstruction reads one stored row, and answers an empty instruction when there is none.
+func scanInstruction(row pgx.Row) (SavedInstruction, error) {
 	var out SavedInstruction
 	var raw []byte
 	var at time.Time
-	err := tx.QueryRow(ctx, `SELECT instruction, kinds, updated_at FROM ai_task_instruction WHERE user_id = $1 AND task = $2`, user, string(task)).Scan(&out.Text, &raw, &at)
+	err := row.Scan(&out.Text, &raw, &at)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SavedInstruction{}, nil
 	}

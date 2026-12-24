@@ -37032,7 +37032,7 @@ type Activity struct {
 	// Copies How many colleagues' mailboxes hold a copy of this email that the caller may read, this one included. Set only on a timeline that shows one row per email (the 360 pages, or `collapse_copies=true`); absent when there is one copy. `links` is the union over those copies.
 	Copies *int `json:"copies,omitempty" minimum:"2"`
 
-	// CopyIds The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred.
+	// CopyIds The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred. A hidden copy and a visible one never join. On a row with `mail_hidden`, that read answers 404 for every copy until the thread is restored.
 	CopyIds   *[]openapi_types.UUID `json:"copy_ids,omitempty"`
 	CreatedAt time.Time             `json:"created_at"`
 
@@ -37110,6 +37110,9 @@ type Activity struct {
 
 	// Links Every record this activity is filed under that the caller may read; a link to a record they cannot read is left out. One activity may link to several, a contact and a deal say. Every read that returns an activity answers the same links: the list, one activity, and a contact's 360.
 	Links *[]ActivityLink `json:"links,omitempty"`
+
+	// MailHidden True on an email hidden as not relevant. Set only on a list asked with `include_hidden`; absent otherwise.
+	MailHidden *bool `json:"mail_hidden,omitempty"`
 
 	// MailboxImported Whether an import brought this in; the per-message audience write refuses it.
 	MailboxImported *bool `json:"mailbox_imported,omitempty"`
@@ -84265,7 +84268,7 @@ type ListActivitiesParams struct {
 	// ReminderDue Restrict the list to the caller's own due reminders: open, live tasks assigned to the caller whose `remind_at` has passed, at most 30 days ago. The latest reminder comes first. It reads content, so a task whose content the caller may not read is left out.
 	ReminderDue *bool `form:"reminder_due,omitempty" json:"reminder_due,omitempty"`
 
-	// CollapseCopies Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`.
+	// CollapseCopies Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. Hidden mail is never folded onto a meeting.
 	CollapseCopies *bool `form:"collapse_copies,omitempty" json:"collapse_copies,omitempty"`
 
 	// IncludeHidden Also list mail threads hidden as not relevant, when the caller may restore them: the one who hid the thread, the owner of the mailbox it came through, or an operator who may change data tasks. Other hidden mail stays out. Only a signed-in human is served this.
@@ -94498,6 +94501,9 @@ type ReplaceAiRoutingJSONRequestBody = AiRouting
 // PreviewAiRoutingJSONRequestBody defines body for PreviewAiRouting for application/json ContentType.
 type PreviewAiRoutingJSONRequestBody = AiRouting
 
+// SaveAiTaskInstructionJSONRequestBody defines body for SaveAiTaskInstruction for application/json ContentType.
+type SaveAiTaskInstructionJSONRequestBody = SaveMyAiTaskInstructionRequest
+
 // ReplaceAiTaskOverridesJSONRequestBody defines body for ReplaceAiTaskOverrides for application/json ContentType.
 type ReplaceAiTaskOverridesJSONRequestBody = AiTaskOverrides
 
@@ -96364,6 +96370,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "links")
 	}
 
+	if raw, found := object["mail_hidden"]; found {
+		err = json.Unmarshal(raw, &a.MailHidden)
+		if err != nil {
+			return fmt.Errorf("error reading 'mail_hidden': %w", err)
+		}
+		delete(object, "mail_hidden")
+	}
+
 	if raw, found := object["mailbox_imported"]; found {
 		err = json.Unmarshal(raw, &a.MailboxImported)
 		if err != nil {
@@ -96984,6 +96998,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["links"], err = json.Marshal(a.Links)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'links': %w", err)
+		}
+	}
+
+	if a.MailHidden != nil {
+		object["mail_hidden"], err = json.Marshal(a.MailHidden)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'mail_hidden': %w", err)
 		}
 	}
 
@@ -110889,6 +110910,12 @@ type ServerInterface interface {
 	// Read AI administration status (ai_diagnostics and ai_budget read).
 	// (GET /ai/status)
 	GetAiStatus(w http.ResponseWriter, r *http.Request)
+	// The workspace's own decision instructions for a task (ai_routing read).
+	// (GET /ai/task-instructions/{task})
+	GetAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string)
+	// Write or clear the workspace's decision instructions for a task (ai_routing update).
+	// (PUT /ai/task-instructions/{task})
+	SaveAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string)
 	// Read the per-task thinking level and timeouts (ai_routing read).
 	// (GET /ai/task-overrides)
 	GetAiTaskOverrides(w http.ResponseWriter, r *http.Request)
@@ -114999,6 +115026,18 @@ func (_ Unimplemented) GetAiRoutingSchema(w http.ResponseWriter, r *http.Request
 // Read AI administration status (ai_diagnostics and ai_budget read).
 // (GET /ai/status)
 func (_ Unimplemented) GetAiStatus(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// The workspace's own decision instructions for a task (ai_routing read).
+// (GET /ai/task-instructions/{task})
+func (_ Unimplemented) GetAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Write or clear the workspace's decision instructions for a task (ai_routing update).
+// (PUT /ai/task-instructions/{task})
+func (_ Unimplemented) SaveAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -126150,6 +126189,70 @@ func (siw *ServerInterfaceWrapper) GetAiStatus(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAiStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAiTaskInstruction operation middleware
+func (siw *ServerInterfaceWrapper) GetAiTaskInstruction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task" -------------
+	var task string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task", chi.URLParam(r, "task"), &task, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAiTaskInstruction(w, r, task)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveAiTaskInstruction operation middleware
+func (siw *ServerInterfaceWrapper) SaveAiTaskInstruction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task" -------------
+	var task string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task", chi.URLParam(r, "task"), &task, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveAiTaskInstruction(w, r, task)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -177733,6 +177836,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/ai/status", wrapper.GetAiStatus)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ai/task-instructions/{task}", wrapper.GetAiTaskInstruction)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/ai/task-instructions/{task}", wrapper.SaveAiTaskInstruction)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/ai/task-overrides", wrapper.GetAiTaskOverrides)

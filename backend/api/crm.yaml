@@ -9977,6 +9977,7 @@ paths:
             `copies`. Off by default, so an export or sync client still reads every row. With
             `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer
             whose meeting is on the same page set is folded onto that meeting's `invitation`.
+            Hidden mail is never folded onto a meeting.
         - name: include_hidden
           x-agent-hidden: true
           in: query
@@ -29271,6 +29272,65 @@ paths:
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '409':
           description: The configuration changed; reload before saving.
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /ai/task-instructions/{task}:
+    parameters:
+      - name: task
+        in: path
+        required: true
+        description: The AI task the workspace instructions are for. Only `mail_assessment` takes them.
+        schema: { type: string, maxLength: 80 }
+    get:
+      tags: [AI]
+      operationId: getAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge every member's mail
+      summary: The workspace's own decision instructions for a task (ai_routing read).
+      description: |
+        The layer between the core rules and each member's own instructions. A workspace that
+        has saved none gets empty text and no kinds, which is not an error. `configuration`
+        names what the task runs under with this layer alone: `core` when nothing is added,
+        otherwise a fingerprint that changes with every change of text or kinds.
+      responses:
+        '200':
+          description: The workspace instructions and the configuration they make.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    put:
+      tags: [AI]
+      operationId: saveAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge every member's mail
+      summary: Write or clear the workspace's decision instructions for a task (ai_routing update).
+      description: |
+        Applies to every member's own mailbox, before that member's own instructions, so the
+        member's words win on the same point. The core rules, the answer format and the
+        safety rules stay fixed: the text is read as data about the readers' preferences.
+        A member's configuration changes with it, so a reviewed re-run made before the change
+        cannot be activated after it.
+
+        Empty text and no kinds clear the instructions. Each change is recorded with who
+        and when. A save that changes nothing writes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveMyAiTaskInstructionRequest' }
+      responses:
+        '200':
+          description: The workspace instructions as stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /ai/task-overrides:
@@ -68974,6 +69034,14 @@ components:
             The other copies this row stands for, each readable by the caller through
             `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they
             agree on Message-ID, sender, subject, body, direction and the second they occurred.
+            A hidden copy and a visible one never join. On a row with `mail_hidden`, that read
+            answers 404 for every copy until the thread is restored.
+        mail_hidden:
+          type: boolean
+          readOnly: true
+          description: >-
+            True on an email hidden as not relevant. Set only on a list asked with
+            `include_hidden`; absent otherwise.
         offers_email:
           type: boolean
           description: >-

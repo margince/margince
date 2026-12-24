@@ -1475,6 +1475,18 @@ public.ai_usage.tier text NOT NULL gen=- def=-
 public.ai_usage.tokens_in bigint NOT NULL gen=- def=0
 public.ai_usage.tokens_out bigint NOT NULL gen=- def=0
 public.ai_usage_pkey CREATE UNIQUE INDEX ai_usage_pkey ON public.ai_usage USING btree (day, task, tier)
+public.ai_workspace_instruction acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.ai_workspace_instruction.ai_workspace_instruction_instruction_check CHECK ((length(instruction) <= 600))
+public.ai_workspace_instruction.ai_workspace_instruction_kinds_check CHECK (((jsonb_typeof(kinds) = 'object'::text) AND (octet_length((kinds)::text) <= 2048)))
+public.ai_workspace_instruction.ai_workspace_instruction_pkey PRIMARY KEY (task)
+public.ai_workspace_instruction.ai_workspace_instruction_task_check CHECK (((length(task) >= 1) AND (length(task) <= 80)))
+public.ai_workspace_instruction.instruction text NOT NULL gen=- def=-
+public.ai_workspace_instruction.kinds jsonb NOT NULL gen=- def='{}'::jsonb
+public.ai_workspace_instruction.task text NOT NULL gen=- def=-
+public.ai_workspace_instruction.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.ai_workspace_instruction FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"task": 120, "instruction": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"instruction":2000,"task":120}')
+public.ai_workspace_instruction.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.ai_workspace_instruction FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"task": 120, "instruction": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"instruction":2000,"task":120}')
+public.ai_workspace_instruction.updated_at timestamp with time zone NOT NULL gen=- def=now()
+public.ai_workspace_instruction_pkey CREATE UNIQUE INDEX ai_workspace_instruction_pkey ON public.ai_workspace_instruction USING btree (task)
 public.analytics_share acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.analytics_share.analytics_share_created_by_fkey FOREIGN KEY (created_by) REFERENCES app_user(id) ON DELETE CASCADE
 public.analytics_share.analytics_share_expires_after_creation CHECK ((expires_at > created_at))

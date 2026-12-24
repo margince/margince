@@ -4,6 +4,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
+import { hiddenThread } from "../src/testing/hiddenmail.testkit";
 import { meFixture } from "../src/testing/mefixture";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
 import {
@@ -630,3 +631,49 @@ test.describe("Authorize access on the sign-in surface", () => {
     });
   }
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`a hidden mail on a contact's History says so, keeps Restore in view and meets AA (${colorScheme})`, async ({
+    page,
+  }) => {
+    test.skip(!!process.env.BASE_URL, "The hidden thread is a mock fixture.");
+    await page.route(/\/v1\/activities\?/, (route) => {
+      const asked = new URL(route.request().url()).searchParams;
+      if (asked.get("include_hidden") !== "true") return route.fallback();
+      return route.fulfill({
+        json: {
+          data: hiddenThread,
+          page: { next_cursor: null, has_more: false },
+        },
+      });
+    });
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/#/contacts/${CALLED_CONTACT}/timeline`);
+    await expectShellRendered(page);
+    await page
+      .getByRole("switch", { name: de["timeline.filters.showHidden"] })
+      .click();
+
+    const badge = page.getByText(de["hiddenMail.badge"], { exact: true });
+    const restore = page.getByRole("button", {
+      name: de["hiddenMail.restoreNamed"].replace(
+        "{subject}",
+        "Re: Renewal terms",
+      ),
+    });
+    await expect(badge).toBeVisible();
+    // Under 700px every row's verbs are in view. A wide list shows them on hover
+    // or focus alone, so both are kept off this row.
+    await page.mouse.move(0, 0);
+    const row = page.locator("li").filter({ has: restore });
+    await expect(row.and(page.locator(":hover, :focus-within"))).toHaveCount(0);
+    await expect(restore.locator("..")).toHaveCSS("opacity", "1");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(restore).toBeVisible();
+    expect(await pageOverflow(page)).toEqual([]);
+    await settleAnimations(page);
+    await expectNoAaViolations(page, `a hidden mail row (${colorScheme})`);
+  });
+}
