@@ -15,6 +15,7 @@ import {
 import { HomeRepairControls } from "./homerepair";
 import {
   classificationRepairReview,
+  dealRepairReview,
   proposalRepairReview,
   provenanceRepairReview,
   repairReview,
@@ -35,7 +36,7 @@ function example(
       }),
       ...Object.fromEntries(
         preview.tasks.map((task) => [
-          `GET /${task.source === "suggestion" ? "deal-suggestions" : task.source === "approval" ? "approvals" : "activities"}/${task.id}`,
+          `GET /${task.source === "suggestion" ? "deal-suggestions" : task.source === "approval" ? "approvals" : task.source === "deal" ? "deals" : "activities"}/${task.id}`,
           () =>
             jsonResponse(
               task.source === "suggestion"
@@ -171,4 +172,23 @@ export const SourceAndGeneratedDate: Story = {
 export const SourceAndGeneratedDateDark: Story = {
   ...SourceAndGeneratedDate,
   globals: { theme: "dark" },
+};
+
+export const DealCorrections: Story = {
+  render: example(true, false, dealRepairReview),
+  play: async ({ canvasElement }) => {
+    // state: the review list appears only after a day is chosen and Preview is pressed
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: englishCopy["homeRepair.deals"] }),
+    );
+    await userEvent.type(
+      canvas.getByLabelText(englishCopy["homeRepair.dealSince"]),
+      "2026-05-01{Enter}",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
+    );
+    await canvas.findByText(englishCopy["homeRepair.correction.closeDate"]);
+  },
 };

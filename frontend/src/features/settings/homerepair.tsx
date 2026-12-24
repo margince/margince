@@ -20,6 +20,7 @@ import { useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { useReviewActions } from "../../lib/reviewactions";
 import { useViewerZone } from "../../lib/viewerzone";
+import { DealSinceField, RepairDeal } from "./homerepair.deal";
 
 type Review = components["schemas"]["HomeRepairReview"];
 type Task = components["schemas"]["HomeRepairTask"];
@@ -233,6 +234,7 @@ export function HomeRepairControls({
   const mayReclassify = useCanWrite("activity", "update");
   const mayArchiveTasks = useCanWrite("activity", "delete");
   const [source, setSource] = useState<RepairSource>("task");
+  const [since, setSince] = useState("");
   const preview = useMutation({
     mutationFn: async ({
       after,
@@ -243,7 +245,13 @@ export function HomeRepairControls({
     }) =>
       unwrap(
         await api.POST("/admin/home-repair/preview", {
-          body: { limit: 25, after, source },
+          body: {
+            limit: 25,
+            after,
+            source,
+            // A deal review reads only mail from the chosen day on.
+            ...(source === "deal" && { occurred_from: `${since}T00:00:00Z` }),
+          },
         }),
       ),
   });
@@ -287,6 +295,7 @@ export function HomeRepairControls({
         review.counts.reclassify,
         review.counts.revalidate,
         review.counts.normalize,
+        review.counts.correct,
       ].reduce<number>((total, count) => total + (count ?? 0), 0)
     : 0;
   return (
@@ -300,6 +309,7 @@ export function HomeRepairControls({
           { value: "suggestion", label: t("homeRepair.suggestions") },
           { value: "verdict", label: t("homeRepair.classifications") },
           { value: "settlement", label: t("homeRepair.settlements") },
+          { value: "deal", label: t("homeRepair.deals") },
         ]}
         label={t("homeRepair.kind")}
         onChange={(next) => {
@@ -308,12 +318,15 @@ export function HomeRepairControls({
           activate.reset();
         }}
       />
+      {source === "deal" && (
+        <DealSinceField value={since} onChange={setSince} />
+      )}
       {version < 1 && <p>{t("dataTasks.blocked.waiting_for_worker")}</p>}
       <ActionRow>
         <Button
           variant="ghost"
           pending={preview.isPending}
-          disabled={activate.isPending}
+          disabled={activate.isPending || (source === "deal" && !since)}
           onClick={() => {
             activate.reset();
             preview.mutate({ source });
@@ -355,12 +368,27 @@ export function HomeRepairControls({
             count={review.counts.normalize}
             label="homeRepair.normalizeSummary"
           />
+          {review.configuration && (
+            <p>{t("homeRepair.configuration", review.configuration)}</p>
+          )}
           <SettingList>
             {review.tasks.map((task) =>
               task.source === "suggestion" ? (
                 <RepairSuggestion key={task.id} task={task} />
               ) : task.source === "approval" ? (
                 <RepairApproval key={task.id} task={task} />
+              ) : task.source === "deal" ? (
+                <RepairDeal
+                  key={task.id}
+                  task={task}
+                  reason={t(
+                    HOME_REPAIR_REASON_LABELS[task.reason] ??
+                      "homeRepair.reason.unverified",
+                  )}
+                  action={t(
+                    actionLabels[task.action] ?? "homeRepair.keepReview",
+                  )}
+                />
               ) : (
                 <RepairTask key={task.id} task={task} />
               ),

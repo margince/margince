@@ -649,6 +649,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeRepair.apply_other": "{count} geprüfte Änderungen anwenden",
   "homeRepair.settlements": "Beantwortete Anfragen",
   "homeRepair.correctDeal": "Deal korrigieren",
+  "homeRepair.deals": "Deal-Termine",
+  "homeRepair.dealSince": "E-Mails empfangen ab (UTC)",
+  "homeRepair.dealSinceHint":
+    "Die Prüfung liest Ihre eigenen E-Mails zu Ihren offenen Deals ab diesem Tag.",
+  "homeRepair.configuration":
+    "Beurteilt mit den Anweisungen {name}, Version {version}. Eine Änderung daran lehnt diese Prüfung ab.",
+  "homeRepair.correction.closeDate": "Abschlussdatum",
+  "homeRepair.correction.probability": "Gewinnwahrscheinlichkeit (%)",
+  "homeRepair.correction.amount": "Betrag",
+  "homeRepair.correction.stage": "Phase",
+  "homeRepair.correction.stageValue": "Wechsel vorgeschlagen",
+  "homeRepair.correction.applies": "Die Prüfung schreibt dies.",
+  "homeRepair.correction.shown":
+    "Nur zur Ansicht. Die Besitzerin oder der Besitzer entscheidet.",
   "homeRepair.revalidate": "Anfrage neu beurteilen",
   "homeRepair.revalidateSummary_one": "{count} Anfrage wird neu beurteilt.",
   "homeRepair.revalidateSummary_other":
