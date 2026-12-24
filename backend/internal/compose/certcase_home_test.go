@@ -260,9 +260,11 @@ func TestHomeRecordsHowEachRunEndedItsCorrection(t *testing.T) {
 		want    string
 		result  string
 	}{
-		"accepted at once":      {[]string{right}, aitasks.CorrectionNone, aitasks.OutcomeAccepted},
-		"patched in one reply":  {[]string{refused, patch}, aitasks.CorrectionCorrected, aitasks.OutcomeAccepted},
-		"refused a second time": {[]string{refused, refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid},
+		"accepted at once":       {[]string{right}, aitasks.CorrectionNone, aitasks.OutcomeAccepted},
+		"patched in one reply":   {[]string{refused, patch}, aitasks.CorrectionCorrected, aitasks.OutcomeAccepted},
+		"refused a second time":  {[]string{refused, refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid},
+		"retried a broken reply": {[]string{"not a step", right}, aitasks.CorrectionNone, aitasks.OutcomeAccepted},
+		"stopped before the fix": {[]string{refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

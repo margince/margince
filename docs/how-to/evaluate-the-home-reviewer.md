@@ -66,21 +66,29 @@ the mean tokens in and out, cached and cache-write tokens, time and cost.
 ## Read the corrections
 
 When the validator refuses some decisions of a review, the loop asks once more for only those
-decisions. Each run records the result in its `correction` field. It is `none` when no reply was
-refused, `corrected` when a later reply fixed it, and `gave_up` when the run ended without a fix. The
-`corrections` block of the record and of each scenario counts the runs:
+decisions. A run records the result in its `correction` field:
+
+- `none`: the loop never asked for a correction.
+- `corrected`: the reply to that request fixed the decisions.
+- `gave_up`: the run ended without a fix.
+
+A reply that was not valid JSON gets a plain retry, which is not a correction. A run the lane
+withheld or stopped has no `correction` field, and that is not `none`.
+
+The `corrections` block of the record and of each scenario counts only the runs with a field. A
+record with no such run has no block:
 
 | Key | Means |
 |---|---|
-| `runs` | the runs the validator read |
-| `needed` | the runs with a refused reply |
-| `corrected` | the runs a later reply fixed |
+| `runs` | the runs with a `correction` field |
+| `needed` | the runs the loop asked for a correction |
+| `corrected` | the runs whose correction fixed the decisions |
 | `gave_up` | the runs that ended without a fix |
 
 A run that passes only after a correction shows as `accepted` and also as `corrected`. The report
-prints one `CORRECTION RECORD` line for each record. When `needed` is 0, no run reached the
-correction prompt, and the line says that only the scripted tests in
-`backend/internal/compose/certcase_home_test.go` cover that prompt.
+prints one `CORRECTION RECORD` line for each record with a block. When `needed` is 0, no measured
+run recorded the correction prompt. The line then says that, for those runs, only the scripted tests
+in `backend/internal/compose/certcase_home_test.go` cover it.
 
 ## Compare a morning review with an update
 

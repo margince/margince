@@ -504,10 +504,10 @@
           "band": "not_supported",
           "state": "current",
           "abandoned": 0,
-          "runs": 111,
-          "passed": 79,
-          "cases_failing_often": 5,
-          "cases_below_quality_bar": 2,
+          "runs": 138,
+          "passed": 104,
+          "cases_failing_often": 3,
+          "cases_below_quality_bar": 3,
           "scope": "full_invocation",
           "judge": "claude-sonnet-5-5"
         },
@@ -1763,10 +1763,10 @@
           "band": "not_supported",
           "state": "current",
           "abandoned": 0,
-          "runs": 111,
-          "passed": 79,
-          "cases_failing_often": 5,
-          "cases_below_quality_bar": 2,
+          "runs": 138,
+          "passed": 104,
+          "cases_failing_often": 3,
+          "cases_below_quality_bar": 3,
           "measured_on": {
             "provider": "gemini",
             "model": "gemini-3.8-flash",
@@ -9544,14 +9544,14 @@
           "sites_current": 30,
           "sites_partial": 0,
           "sites_stale": 25,
-          "runs": 1218,
-          "passed": 1183,
-          "reliability": 0.9712643678160919,
+          "runs": 1245,
+          "passed": 1208,
+          "reliability": 0.970281124497992,
           "reliability_interval": {
-            "lower": 0.964466,
-            "upper": 0.976793
+            "lower": 0.963467,
+            "upper": 0.975856
           },
-          "slowest_p95_ms": 36704,
+          "slowest_p95_ms": 49448,
           "bands": {
             "certified": 34,
             "supported_degraded": 3,
@@ -10002,8 +10002,8 @@
           },
           "band": "not_supported",
           "state": "current",
-          "runs": 111,
-          "passed": 79,
+          "runs": 138,
+          "passed": 104,
           "records": 1,
           "judge": "claude-sonnet-5-5"
         },
@@ -15842,14 +15842,14 @@
       "sites_current": 36,
       "sites_partial": 0,
       "sites_stale": 25,
-      "runs": 1350,
-      "passed": 1315,
-      "reliability": 0.9740740740740741,
+      "runs": 1377,
+      "passed": 1340,
+      "reliability": 0.9731299927378358,
       "reliability_interval": {
-        "lower": 0.967928,
-        "upper": 0.979068
+        "lower": 0.966956,
+        "upper": 0.978176
       },
-      "slowest_p95_ms": 36704,
+      "slowest_p95_ms": 49448,
       "bands": {
         "certified": 40,
         "supported_degraded": 3,
@@ -30309,12 +30309,12 @@
           "thinking_level": "low"
         },
         "band": "not_supported",
-        "runs": 111,
-        "passed": 79,
-        "reliability": 0.7117117117117117,
+        "runs": 138,
+        "passed": 104,
+        "reliability": 0.7536231884057971,
         "reliability_interval": {
-          "lower": 0.65384,
-          "upper": 0.763409
+          "lower": 0.703812,
+          "upper": 0.797468
         },
         "state": "current"
       },
@@ -30453,19 +30453,19 @@
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 20,
           "scenarios_total": 20,
-          "runs": 111,
-          "passed": 79,
-          "reliability": 0.7117117117117117,
+          "runs": 138,
+          "passed": 104,
+          "reliability": 0.7536231884057971,
           "reliability_interval": {
-            "lower": 0.65384,
-            "upper": 0.763409
+            "lower": 0.703812,
+            "upper": 0.797468
           },
-          "latency_p50_ms": 18173,
-          "latency_p95_ms": 36704,
+          "latency_p50_ms": 8741,
+          "latency_p95_ms": 49448,
           "reported": {
-            "accepted": 79,
-            "wrong_answer": 30,
-            "invalid": 2,
+            "accepted": 105,
+            "wrong_answer": 32,
+            "invalid": 1,
             "abstained": 0
           },
           "stale_reason": ""

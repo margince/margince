@@ -9,30 +9,43 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-// CorrectionOutcome replays a recorded Home run and says how it ended its correction
-// turn. The loop asks again only after it refused an answer, so a second answer
-// means the first was refused. It is apart from Evaluate, so the grade and the
-// site-check stamp stay as they are. Off Home it reports nothing.
+// CorrectionOutcome replays a recorded Home run and says how its correction turn
+// ended. It is apart from Evaluate, so the grade and the site-check stamp stay as
+// they are. Off Home it reports nothing.
 func (c *agentLoopCase) CorrectionOutcome(trace aitasks.Trace) string {
 	var recorded agentLoopRun
 	if c.job.Home == nil || json.Unmarshal([]byte(trace.Output), &recorded) != nil {
 		return ""
 	}
-	next := 0
-	res, err := runner.New(c.tools, agentLoopReplay{replies: recorded.Replies, next: &next}).Run(context.Background(), c.job)
-	if err != nil {
-		return ""
-	}
-	// Each read has a trace step of its own; every other call was an answer.
-	answers := res.StepsUsed - len(res.Steps)
-	switch completed := res.Outcome == runner.OutcomeCompleted; {
-	case completed && answers > 1:
-		return aitasks.CorrectionCorrected
-	case !completed && answers > 0:
-		return aitasks.CorrectionGaveUp
-	default:
+	job, next := c.runJob(), 0
+	watch := &correctionWatch{replay: agentLoopReplay{replies: recorded.Replies, next: &next}, pending: job.HomeDraft.Pending}
+	res, err := runner.New(c.tools, watch).Run(context.Background(), job)
+	switch {
+	case !watch.asked:
 		return aitasks.CorrectionNone
+	case err == nil && res.Outcome == runner.OutcomeCompleted:
+		return aitasks.CorrectionCorrected
+	default:
+		// The recording keeps reply text only, so a live run its output budget
+		// stopped replays as a request it never sent. Both leave the decisions unfixed.
+		return aitasks.CorrectionGaveUp
 	}
 }
+
+// correctionWatch notes whether the loop sent the correction prompt: the runner
+// sends it only while the draft still holds refused decisions.
+type correctionWatch struct {
+	replay  agentLoopReplay
+	pending func() bool
+	asked   bool
+}
+
+func (w *correctionWatch) Complete(ctx context.Context, req model.Request) (model.Response, runner.Meta, error) {
+	w.asked = w.asked || w.pending()
+	return w.replay.Complete(ctx, req)
+}
+
+func (w *correctionWatch) PromptWindow() int { return w.replay.PromptWindow() }
