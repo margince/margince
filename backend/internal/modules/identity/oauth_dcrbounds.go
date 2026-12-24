@@ -35,10 +35,14 @@ const DefaultUnusedDynamicClientRetention = 24 * time.Hour
 const unusedSelfMadeClient = `c.created_via IN ('dcr', 'cimd') AND c.disabled_at IS NULL
 	AND NOT EXISTS (SELECT 1 FROM oauth_grant g WHERE g.client_id = c.client_id)`
 
-// selfMadeClientSignInWindow is how long a new client is left alone to finish
+// SelfMadeClientSignInWindow is how long a new client is left alone to finish
 // its first sign-in. Its grant appears only at the token exchange, so a
 // younger client may be mid-consent; evicting it would fail that sign-in.
-const selfMadeClientSignInWindow = time.Hour
+//
+// It is short so that one caller cannot fill the ceiling: what the edge's
+// per-peer registration limit admits inside the window stays below it, and
+// older unused clients are always there to evict.
+const SelfMadeClientSignInWindow = 15 * time.Minute
 
 // unusedSelfMadeClientLock serialises the count and the insert of a self-made
 // client, so two registrations racing at the cap cannot both pass it.
@@ -62,10 +66,10 @@ func (h Handlers) unusedDynamicClientLimit() int {
 	return DefaultUnusedDynamicClientCap
 }
 
-// selfMadeClientCeiling is how many times the cap the unused self-made clients
+// SelfMadeClientCeiling is how many times the cap the unused self-made clients
 // may reach while they are all inside their sign-in window. It leaves room for
 // real tools during a burst and still bounds the table at every moment.
-const selfMadeClientCeiling = 2
+const SelfMadeClientCeiling = 2
 
 // errSelfMadeClientsFull refuses a new self-made client while the unused ones
 // stand at the ceiling and none is old enough to evict.
@@ -73,14 +77,14 @@ var errSelfMadeClientsFull = errors.New("identity: too many new clients wait for
 
 // makeRoomForSelfMadeClient admits one more self-made client. At the cap it
 // deletes the oldest never-used ones past the sign-in window, so a real tool
-// can register. Younger ones are admitted up to selfMadeClientCeiling times the
+// can register. Younger ones are admitted up to SelfMadeClientCeiling times the
 // cap, and past that the registration is refused with errSelfMadeClientsFull.
 // A client a consent holds locked is skipped, so the consent wins.
 func makeRoomForSelfMadeClient(ctx context.Context, tx pgx.Tx, limit int) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, unusedSelfMadeClientLock); err != nil {
 		return err
 	}
-	ceiling := selfMadeClientCeiling * limit
+	ceiling := SelfMadeClientCeiling * limit
 	var unused int
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM (SELECT 1 FROM oauth_client c WHERE `+unusedSelfMadeClient+`
 		LIMIT @reach) reached`, pgx.NamedArgs{"reach": ceiling + evictionReach}).Scan(&unused); err != nil {
@@ -89,7 +93,7 @@ func makeRoomForSelfMadeClient(ctx context.Context, tx pgx.Tx, limit int) error 
 	if unused < limit {
 		return nil
 	}
-	deleted, err := deleteUnusedSelfMadeClients(ctx, tx, unused-limit+1, selfMadeClientSignInWindow)
+	deleted, err := deleteUnusedSelfMadeClients(ctx, tx, unused-limit+1, SelfMadeClientSignInWindow)
 	if err != nil {
 		return err
 	}
