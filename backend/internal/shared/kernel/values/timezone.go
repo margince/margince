@@ -4,6 +4,7 @@
 package values
 
 import (
+	"path"
 	"strings"
 	"time"
 )
@@ -26,6 +27,14 @@ func ParseTimezone(name string) (Timezone, error) {
 		return Timezone{}, &ParseError{
 			Field: zoneField, Code: "timezone_malformed",
 			Message: "an IANA zone name is required (for example Europe/Berlin)",
+		}
+	}
+	// A zoneinfo directory also loads "Europe//Berlin" and "./Europe/Berlin",
+	// which the database does not know.
+	if trimmed != path.Clean(trimmed) {
+		return Timezone{}, &ParseError{
+			Field: zoneField, Code: "timezone_malformed",
+			Message: "an IANA zone name has no empty or dot segments, such as Europe/Berlin",
 		}
 	}
 	if _, err := time.LoadLocation(trimmed); err != nil {
