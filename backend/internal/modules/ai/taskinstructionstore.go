@@ -41,8 +41,14 @@ type SavedInstruction struct {
 	Workspace Instruction
 }
 
-// memberTasks are the tasks a member may add instructions to.
-var memberTasks = map[Task]bool{TaskMailAssessment: true}
+// memberTasks are the tasks a member may add instructions to. A task joins only
+// with its own prompt placement, where the text reaches the model as data.
+// Mail assessment also takes kinds of mail. Reply drafting takes text alone,
+// because a draft in the member's own voice is no decision about access or privacy.
+var memberTasks = map[Task]bool{TaskMailAssessment: true, TaskDraftReply: true}
+
+// TakesInstructions says whether a member may add instructions to a task.
+func TakesInstructions(task Task) bool { return memberTasks[task] }
 
 type storedKinds struct {
 	Business    []string `json:"business"`
@@ -56,6 +62,15 @@ func checkMemberTask(task Task) error {
 	return nil
 }
 
+// checkedFor is Checked for one task: only the mail decision knows kinds of mail.
+func (i Instruction) checkedFor(task Task) (Instruction, error) {
+	i, err := i.Checked()
+	if err == nil && task != TaskMailAssessment && len(i.CountAsBusiness)+len(i.CountAsNotBusiness) > 0 {
+		return Instruction{}, &values.ParseError{Field: "count_as_business", Code: "invalid", Message: "this task takes text only"}
+	}
+	return i, err
+}
+
 // ownReader is the member whose mail is being judged: a signed-in human, or the
 // product's own job acting for that one colleague.
 func ownReader(ctx context.Context) (ids.UUID, error) {
@@ -67,12 +82,14 @@ func ownReader(ctx context.Context) (ids.UUID, error) {
 }
 
 // Layers answers the layers above core for the caller's own mail: the workspace
-// layer, then the member's, so the member's words come last and win. It needs
-// the same standing the assessment itself needs, so no one reads it who may not
-// read the mail.
+// layer, then the member's, so the member's words come last and win. For mail it
+// needs the same standing the assessment itself needs, so no one reads it who
+// may not read the mail.
 func (s *InstructionStore) Layers(ctx context.Context, task Task) ([]Layer, error) {
-	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return nil, err
+	if task == TaskMailAssessment {
+		if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+			return nil, err
+		}
 	}
 	saved, err := s.read(ctx, task)
 	if err != nil {
@@ -152,7 +169,7 @@ func (s *InstructionStore) SaveMine(ctx context.Context, task Task, in Instructi
 	if err := checkMemberTask(task); err != nil {
 		return SavedInstruction{}, err
 	}
-	in, err := in.Checked()
+	in, err := in.checkedFor(task)
 	if err != nil {
 		return SavedInstruction{}, err
 	}

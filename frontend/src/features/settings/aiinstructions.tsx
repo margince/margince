@@ -18,9 +18,10 @@ import { useViewerZone } from "../../lib/viewerzone";
 
 type Saved = components["schemas"]["MyAiTaskInstruction"];
 
-const TASK = "mail_assessment";
-const QUERY_KEY = ["me", "ai-task-instructions", TASK];
+const MAIL_TASK = "mail_assessment";
+const DRAFT_TASK = "draft_reply";
 const MAX_LENGTH = 600;
+const queryKey = (task: string) => ["me", "ai-task-instructions", task];
 
 // The kinds a member may count as business or not, in the order the assessment names them.
 const KINDS: readonly { kind: string; label: MessageKey }[] = [
@@ -40,7 +41,7 @@ const KINDS: readonly { kind: string; label: MessageKey }[] = [
   { kind: "other", label: "aiInstructions.kind.other" },
 ];
 
-function useSave(toast: Toast) {
+function useSave(toast: Toast, task: string) {
   const t = useT();
   const client = useQueryClient();
   return useMutation({
@@ -49,7 +50,7 @@ function useSave(toast: Toast) {
     ) =>
       unwrap(
         await api.PUT("/me/ai-task-instructions/{task}", {
-          params: { path: { task: TASK } },
+          params: { path: { task } },
           body,
         }),
       ),
@@ -64,7 +65,7 @@ function useSave(toast: Toast) {
             : "aiInstructions.saved",
         ),
       );
-      await client.invalidateQueries({ queryKey: QUERY_KEY });
+      await client.invalidateQueries({ queryKey: queryKey(task) });
     },
   });
 }
@@ -104,11 +105,13 @@ function KindList({
 function InstructionForm({
   saved,
   toast,
-}: Readonly<{ saved: Saved; toast: Toast }>) {
+  task,
+}: Readonly<{ saved: Saved; toast: Toast; task: string }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const save = useSave(toast);
+  const save = useSave(toast, task);
+  const withKinds = task === MAIL_TASK;
   const [text, setText] = useState(saved.instruction);
   const [business, setBusiness] = useState(saved.count_as_business);
   const [notBusiness, setNotBusiness] = useState(saved.count_as_not_business);
@@ -116,7 +119,9 @@ function InstructionForm({
     <form className="form-stack" onSubmit={(e) => e.preventDefault()}>
       <Field
         label={t("aiInstructions.textLabel")}
-        hint={t("aiInstructions.textHint")}
+        hint={t(
+          withKinds ? "aiInstructions.textHint" : "aiInstructions.draftHint",
+        )}
       >
         {(control) => (
           <Textarea
@@ -127,20 +132,26 @@ function InstructionForm({
           />
         )}
       </Field>
-      <KindList
-        legend="aiInstructions.businessLegend"
-        chosen={business}
-        blocked={notBusiness}
-        onChange={(kind, on) => setBusiness((list) => toggled(list, kind, on))}
-      />
-      <KindList
-        legend="aiInstructions.notBusinessLegend"
-        chosen={notBusiness}
-        blocked={business}
-        onChange={(kind, on) =>
-          setNotBusiness((list) => toggled(list, kind, on))
-        }
-      />
+      {withKinds && (
+        <>
+          <KindList
+            legend="aiInstructions.businessLegend"
+            chosen={business}
+            blocked={notBusiness}
+            onChange={(kind, on) =>
+              setBusiness((list) => toggled(list, kind, on))
+            }
+          />
+          <KindList
+            legend="aiInstructions.notBusinessLegend"
+            chosen={notBusiness}
+            blocked={business}
+            onChange={(kind, on) =>
+              setNotBusiness((list) => toggled(list, kind, on))
+            }
+          />
+        </>
+      )}
       <p>
         {t("aiInstructions.configuration", {
           configuration: saved.configuration,
@@ -179,33 +190,68 @@ function InstructionForm({
   );
 }
 
-/** Account page card: your own words added on top of the mail decision. They apply to your
- *  mailbox only and never change the answer format or a safety rule. */
-export function AiInstructionsPanel({ toast }: Readonly<{ toast: Toast }>) {
+function InstructionCard({
+  toast,
+  task,
+  title,
+  help,
+}: Readonly<{
+  toast: Toast;
+  task: string;
+  title: MessageKey;
+  help: MessageKey;
+}>) {
   const t = useT();
   const query = useQuery({
-    queryKey: QUERY_KEY,
+    queryKey: queryKey(task),
     queryFn: async () =>
       unwrap(
         await api.GET("/me/ai-task-instructions/{task}", {
-          params: { path: { task: TASK } },
+          params: { path: { task } },
         }),
       ),
   });
   return (
-    <Panel title={t("aiInstructions.title")}>
+    <Panel title={t(title)}>
       <PanelBody>
-        <PanelIntro>{t("aiInstructions.help")}</PanelIntro>
-        <QueryStates query={query} pendingLabel={t("aiInstructions.title")}>
+        <PanelIntro>{t(help)}</PanelIntro>
+        <QueryStates query={query} pendingLabel={t(title)}>
           {query.data?.configuration && (
             <InstructionForm
               key={`${query.data.configuration}${query.data.updated_at ?? ""}`}
               saved={query.data}
               toast={toast}
+              task={task}
             />
           )}
         </QueryStates>
       </PanelBody>
     </Panel>
+  );
+}
+
+/** Account page card: your own words added on top of the mail decision. They apply to your
+ *  mailbox only and never change the answer format or a safety rule. */
+export function AiInstructionsPanel({ toast }: Readonly<{ toast: Toast }>) {
+  return (
+    <InstructionCard
+      toast={toast}
+      task={MAIL_TASK}
+      title="aiInstructions.title"
+      help="aiInstructions.help"
+    />
+  );
+}
+
+/** Account page card: your own words added on top of the reply drafter. They apply to your
+ *  drafts only and never change the answer format or a safety rule. */
+export function AiDraftNotesPanel({ toast }: Readonly<{ toast: Toast }>) {
+  return (
+    <InstructionCard
+      toast={toast}
+      task={DRAFT_TASK}
+      title="aiInstructions.draftTitle"
+      help="aiInstructions.draftHelp"
+    />
   );
 }

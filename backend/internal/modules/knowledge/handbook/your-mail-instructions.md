@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/aiinstructions.tsx backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/handlers_taskinstruction.go -->
+<!-- describes: frontend/src/features/settings/aiinstructions.tsx backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/handlers_taskinstruction.go backend/internal/compose/ownerinstructionprompt.go -->
 # Your own mail notes
 
 Margince decides for each mail in your mailbox whether it is work for you. You can add your own notes on top of that one decision.
@@ -26,3 +26,13 @@ Your notes apply to your own mailbox only. A colleague who reads the same mail k
 
 Mail Margince already decided stays as it is until it is read again.
 Also called: my own rules for mail, what counts as work.
+
+## Your notes for drafts
+<!-- opens: settings/account -->
+Open Settings → **Account** and find the **Your notes for drafts** card. It works like the mail card, with text only and no kinds of mail.
+
+Write up to 600 characters on how you like the drafts Margince writes for you, for example "greet by first name and sign off with Best". Press **Save**. **Clear my notes** removes them again.
+
+Your notes apply to the reply drafts and the other drafts written in your name. A colleague's drafts keep their own notes. If your workspace added notes of its own, they come first and yours come after them.
+
+Your note only says what you want. It never changes the answer format, the language rules or a safety check, so a sentence that tries to give Margince orders has no effect. A draft you already have stays as it is until you ask for a new one.

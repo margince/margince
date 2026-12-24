@@ -40,6 +40,7 @@ export const SETTINGS_SECTIONS = {
     "account.chatTelegram",
     "account.chatZalo",
     "aiInstructions.title",
+    "aiInstructions.draftTitle",
     "password.title",
     "auth.signOut",
     "mfa.title",
