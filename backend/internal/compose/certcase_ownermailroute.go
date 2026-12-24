@@ -36,9 +36,9 @@ func (r *routeCalls) DecideMail(ctx context.Context, site string, q decision.Req
 // RunRoute grades what the reader is shown: the assessment the chain stores,
 // and for the privacy site the protection answer the chain reached. A decision
 // or answer the chain cannot use leaves the mail open, so the run abstained.
-// A decision call that failed in transport voids the run. The worker answers
-// from the mail alone before it asks any model, and so does the route, under
-// the reader's own guidance as the worker loads it.
+// A decision call that failed in transport voids the run. Like the worker, the
+// route answers from the mail alone before it asks any model. It applies the
+// reader's own guidance as the worker loads it.
 func (c *ownerMailCase) RunRoute(ctx context.Context, client aitasks.MailClient) (aitasks.RouteRun, error) {
 	now := c.snapshot.Evidence.At.Add(time.Hour)
 	guidance := c.pass.input.guidance
