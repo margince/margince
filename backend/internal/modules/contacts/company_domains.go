@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
@@ -189,6 +190,11 @@ func ensureCompanyDomainsUnclaimed(ctx context.Context, tx pgx.Tx, domains []Com
 // companies named after its domain, and the holders of the domain it is a
 // subdomain of, for review.
 func insertCompanyDomains(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, source, by string, domains []CompanyDomainInput) error {
+	if len(domains) > 0 {
+		if err := requireOwnDomainAuthority(ctx, tx, companyID); err != nil {
+			return err
+		}
+	}
 	for _, d := range domains {
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO company_domain (company_id, domain, is_primary, source, captured_by, domain_folded)
@@ -375,14 +381,6 @@ func reconcileCompanyDomains(ctx context.Context, tx pgx.Tx, companyID ids.Compa
 	// The primary only moves when it actually changes — a no-op re-submit
 	// must not touch the row. Clearing before setting keeps the transient
 	// state from racing uq_company_domain_primary against a still-primary row.
-	if primary != currentPrimary {
-		if _, err := tx.Exec(ctx,
-			`UPDATE company_domain SET is_primary = false
-			 WHERE company_id = $1 AND archived_at IS NULL AND is_primary`, companyID); err != nil {
-			return nil, fmt.Errorf("clear domain primaries: %w", err)
-		}
-	}
-
 	desiredSet := map[string]bool{}
 	var adds []CompanyDomainInput
 	for _, d := range desired {
@@ -391,6 +389,21 @@ func reconcileCompanyDomains(ctx context.Context, tx pgx.Tx, companyID ids.Compa
 			adds = append(adds, CompanyDomainInput{Domain: d.Domain, IsPrimary: false})
 		}
 	}
+	// Removing or re-electing is a change too; re-submitting the same set is not.
+	removes := slices.ContainsFunc(slices.Collect(maps.Keys(live)), func(d string) bool { return !desiredSet[d] })
+	if primary != currentPrimary || len(adds) > 0 || removes {
+		if err := requireOwnDomainAuthority(ctx, tx, companyID); err != nil {
+			return nil, err
+		}
+	}
+	if primary != currentPrimary {
+		if _, err := tx.Exec(ctx,
+			`UPDATE company_domain SET is_primary = false
+			 WHERE company_id = $1 AND archived_at IS NULL AND is_primary`, companyID); err != nil {
+			return nil, fmt.Errorf("clear domain primaries: %w", err)
+		}
+	}
+
 	if err := archiveRemovedDomains(ctx, tx, companyID, live, desiredSet); err != nil {
 		return nil, err
 	}
