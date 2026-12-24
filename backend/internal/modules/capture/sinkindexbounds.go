@@ -28,7 +28,7 @@ package capture
 // remedy, applied to size rather than encoding.
 //
 // The activities module writes the same three columns and does NOT repeat this
-// bound, which is deliberate rather than an oversight: every value that arrives
+// bound (it does bound a meeting identity, which this door never sees), which is deliberate rather than an oversight: every value that arrives
 // from outside reaches the row through this sink. Mail and calendar come through
 // the connectors, and an extension's inbound webhook builds a NormalizedRecord
 // and enters by this same door. What the activities path receives is either
@@ -44,18 +44,8 @@ import (
 )
 
 const (
-	// maxIndexedHeaderChars bounds a header that becomes an indexed identity:
-	// the thread key and the natural key's source id. RFC 5322 §2.1.1 caps a
-	// header line at 998 octets, so a longer single value is malformed rather
-	// than merely large — no legitimate Message-ID or References root reaches
-	// it, and the observed maxima in real traffic are under 200.
-	maxIndexedHeaderChars = 998
-
-	// maxIndexedAddressChars bounds the counterparty address, which carries two
-	// btree indexes of its own. RFC 5321 §4.5.3.1.3 caps a forward path at 320
-	// octets; the trace ledger already holds the same number for the same
-	// reason.
-	maxIndexedAddressChars = 320
+	maxIndexedHeaderChars  = connector.MaxIndexedKeyBytes
+	maxIndexedAddressChars = connector.MaxIndexedAddressBytes
 )
 
 // admitIndexableKeys refuses a record whose sender-controlled identity values

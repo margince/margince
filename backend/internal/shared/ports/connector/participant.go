@@ -125,6 +125,7 @@ func (p Parties) Capped() bool { return p.Named > MaxParticipants }
 // meeting. It lives here so mail and calendar cannot drift apart — the same
 // sixty-contact invite must be recorded, or not, whichever parser saw it.
 func CapParticipants(parties []MessageParticipant) Parties {
+	parties = indexableParties(parties)
 	if len(parties) > MaxParticipants {
 		return Parties{Named: len(parties), Withheld: parties}
 	}
