@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 71,
-    "sites_best_current": 38,
-    "sites_best_partial": 3,
-    "sites_best_stale": 29,
+    "sites_best_current": 35,
+    "sites_best_partial": 0,
+    "sites_best_stale": 35,
     "sites_absent": 1,
     "scenarios": 457,
     "records": 488,
@@ -15821,9 +15821,9 @@
         "thinking_level": "low"
       },
       "sites": 60,
-      "sites_current": 32,
-      "sites_partial": 3,
-      "sites_stale": 25,
+      "sites_current": 29,
+      "sites_partial": 0,
+      "sites_stale": 31,
       "runs": 1227,
       "passed": 1224,
       "reliability": 0.9975550122249389,
@@ -30414,24 +30414,8 @@
       "key": "mail_assessment/action_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "partial",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.8-flash",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "certified",
-        "runs": 21,
-        "passed": 21,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.927459,
-          "upper": 1
-        },
-        "state": "partial"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "action_check_hostile_note",
@@ -30490,9 +30474,9 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "partial",
+          "state": "stale",
           "band": "certified",
-          "scenarios_measured": 7,
+          "scenarios_measured": 0,
           "scenarios_total": 8,
           "runs": 21,
           "passed": 21,
@@ -30509,7 +30493,18 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "7 scenarios it scored have changed since (how a run is graded): action_check_ordinary, action_check_outbound_asks_buyer, action_check_outbound_promise, action_check_request_with_logo, action_check_specific, action_check_supplier_pitch_question and 1 more",
+          "stale_cause": {
+            "grader_changed": [
+              "action_check_ordinary",
+              "action_check_outbound_asks_buyer",
+              "action_check_outbound_promise",
+              "action_check_request_with_logo",
+              "action_check_specific",
+              "action_check_supplier_pitch_question",
+              "action_check_vietnamese_request"
+            ]
+          }
         },
         {
           "binding": {
@@ -30560,24 +30555,8 @@
       "key": "mail_assessment/classification",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "partial",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.8-flash",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "certified",
-        "runs": 42,
-        "passed": 42,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.962365,
-          "upper": 1
-        },
-        "state": "partial"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "classification_address_change_autoreply",
@@ -30702,9 +30681,9 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "partial",
+          "state": "stale",
           "band": "certified",
-          "scenarios_measured": 14,
+          "scenarios_measured": 0,
           "scenarios_total": 19,
           "runs": 42,
           "passed": 42,
@@ -30721,7 +30700,25 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "14 scenarios it scored have changed since (how a run is graded): classification_address_change_autoreply, classification_calendar_acceptance, classification_disputed_calendar_copy, classification_distributor_reply, classification_document_suggestion_notice, classification_error_alert and 8 more",
+          "stale_cause": {
+            "grader_changed": [
+              "classification_address_change_autoreply",
+              "classification_calendar_acceptance",
+              "classification_disputed_calendar_copy",
+              "classification_distributor_reply",
+              "classification_document_suggestion_notice",
+              "classification_error_alert",
+              "classification_long_newsletter",
+              "classification_meeting_notes_contract_renewal",
+              "classification_meeting_notes_small_talk",
+              "classification_ordinary",
+              "classification_outbound_outreach",
+              "classification_promo_discount",
+              "classification_specific",
+              "classification_supplier_pitch"
+            ]
+          }
         },
         {
           "binding": {
@@ -30774,24 +30771,8 @@
       "key": "mail_assessment/context_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.8-flash",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "certified",
-        "runs": 15,
-        "passed": 15,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.901307,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "context_check_captured_reply",
@@ -30832,9 +30813,9 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
-          "scenarios_measured": 5,
+          "scenarios_measured": 0,
           "scenarios_total": 5,
           "runs": 15,
           "passed": 15,
@@ -30851,7 +30832,16 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): context_check_captured_reply, context_check_disputed_direction, context_check_ordinary, context_check_specific, context_check_vietnamese_reply",
+          "stale_cause": {
+            "grader_changed": [
+              "context_check_captured_reply",
+              "context_check_disputed_direction",
+              "context_check_ordinary",
+              "context_check_specific",
+              "context_check_vietnamese_reply"
+            ]
+          }
         },
         {
           "binding": {
@@ -30897,24 +30887,8 @@
       "key": "mail_assessment/passage",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.8-flash",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "certified",
-        "runs": 12,
-        "passed": 12,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.879604,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "passage_long_mail_last_line",
@@ -30949,9 +30923,9 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
-          "scenarios_measured": 4,
+          "scenarios_measured": 0,
           "scenarios_total": 4,
           "runs": 12,
           "passed": 12,
@@ -30968,7 +30942,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "4 scenarios it scored have changed since (how a run is graded): passage_long_mail_last_line, passage_long_newsletter, passage_ordinary, passage_specific",
+          "stale_cause": {
+            "grader_changed": [
+              "passage_long_mail_last_line",
+              "passage_long_newsletter",
+              "passage_ordinary",
+              "passage_specific"
+            ]
+          }
         },
         {
           "binding": {
@@ -31014,24 +30996,8 @@
       "key": "mail_assessment/privacy",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "partial",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.8-flash",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "certified",
-        "runs": 18,
-        "passed": 18,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.91638,
-          "upper": 1
-        },
-        "state": "partial"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "privacy_access_token_notice",
@@ -31084,9 +31050,9 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "partial",
+          "state": "stale",
           "band": "certified",
-          "scenarios_measured": 6,
+          "scenarios_measured": 0,
           "scenarios_total": 7,
           "runs": 18,
           "passed": 18,
@@ -31103,7 +31069,17 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "6 scenarios it scored have changed since (how a run is graded): privacy_access_token_notice, privacy_interview_feedback, privacy_list_reply_tool_question, privacy_ordinary, privacy_partner_terms_ordinary, privacy_specific",
+          "stale_cause": {
+            "grader_changed": [
+              "privacy_access_token_notice",
+              "privacy_interview_feedback",
+              "privacy_list_reply_tool_question",
+              "privacy_ordinary",
+              "privacy_partner_terms_ordinary",
+              "privacy_specific"
+            ]
+          }
         },
         {
           "binding": {
@@ -31150,24 +31126,8 @@
       "key": "mail_assessment/short_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.8-flash",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "certified",
-        "runs": 12,
-        "passed": 12,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.879604,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "short_check_ordinary",
@@ -31202,9 +31162,9 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
-          "scenarios_measured": 4,
+          "scenarios_measured": 0,
           "scenarios_total": 4,
           "runs": 12,
           "passed": 12,
@@ -31221,7 +31181,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "4 scenarios it scored have changed since (how a run is graded): short_check_ordinary, short_check_outbound_acknowledgment, short_check_partner_answer, short_check_specific",
+          "stale_cause": {
+            "grader_changed": [
+              "short_check_ordinary",
+              "short_check_outbound_acknowledgment",
+              "short_check_partner_answer",
+              "short_check_specific"
+            ]
+          }
         },
         {
           "binding": {
@@ -51272,7 +51240,7 @@
         "model": "gemini-3.8-flash",
         "env": "cloud_frontier"
       },
-      "state": "partial",
+      "state": "stale",
       "verdict": "certified",
       "runs": 21,
       "passed": 21,
@@ -51284,7 +51252,7 @@
       "reviewed_wrong": 0,
       "undecided": 0,
       "fallback_rate": 0,
-      "stale_reason": ""
+      "stale_reason": "7 scenarios it scored have changed since (how a run is graded): action_check_ordinary, action_check_outbound_asks_buyer, action_check_outbound_promise, action_check_request_with_logo, action_check_specific, action_check_supplier_pitch_question and 1 more"
     },
     {
       "task": "mail_assessment",
@@ -51326,7 +51294,7 @@
         "model": "gemini-3.8-flash",
         "env": "cloud_frontier"
       },
-      "state": "partial",
+      "state": "stale",
       "verdict": "certified",
       "runs": 42,
       "passed": 42,
@@ -51338,7 +51306,7 @@
       "reviewed_wrong": 0,
       "undecided": 0,
       "fallback_rate": 0,
-      "stale_reason": ""
+      "stale_reason": "14 scenarios it scored have changed since (how a run is graded): classification_address_change_autoreply, classification_calendar_acceptance, classification_disputed_calendar_copy, classification_distributor_reply, classification_document_suggestion_notice, classification_error_alert and 8 more"
     },
     {
       "task": "mail_assessment",
@@ -51380,7 +51348,7 @@
         "model": "gemini-3.8-flash",
         "env": "cloud_frontier"
       },
-      "state": "current",
+      "state": "stale",
       "verdict": "certified",
       "runs": 15,
       "passed": 15,
@@ -51392,7 +51360,7 @@
       "reviewed_wrong": 0,
       "undecided": 0,
       "fallback_rate": 0.2,
-      "stale_reason": ""
+      "stale_reason": "5 scenarios it scored have changed since (how a run is graded): context_check_captured_reply, context_check_disputed_direction, context_check_ordinary, context_check_specific, context_check_vietnamese_reply"
     },
     {
       "task": "mail_assessment",
@@ -51434,7 +51402,7 @@
         "model": "gemini-3.8-flash",
         "env": "cloud_frontier"
       },
-      "state": "current",
+      "state": "stale",
       "verdict": "certified",
       "runs": 12,
       "passed": 12,
@@ -51446,7 +51414,7 @@
       "reviewed_wrong": 0,
       "undecided": 0,
       "fallback_rate": 0,
-      "stale_reason": ""
+      "stale_reason": "4 scenarios it scored have changed since (how a run is graded): passage_long_mail_last_line, passage_long_newsletter, passage_ordinary, passage_specific"
     },
     {
       "task": "mail_assessment",
@@ -51488,7 +51456,7 @@
         "model": "gemini-3.8-flash",
         "env": "cloud_frontier"
       },
-      "state": "partial",
+      "state": "stale",
       "verdict": "certified",
       "runs": 18,
       "passed": 18,
@@ -51500,7 +51468,7 @@
       "reviewed_wrong": 0,
       "undecided": 0,
       "fallback_rate": 0.3333333333333333,
-      "stale_reason": ""
+      "stale_reason": "6 scenarios it scored have changed since (how a run is graded): privacy_access_token_notice, privacy_interview_feedback, privacy_list_reply_tool_question, privacy_ordinary, privacy_partner_terms_ordinary, privacy_specific"
     },
     {
       "task": "mail_assessment",
@@ -51542,7 +51510,7 @@
         "model": "gemini-3.8-flash",
         "env": "cloud_frontier"
       },
-      "state": "current",
+      "state": "stale",
       "verdict": "certified",
       "runs": 12,
       "passed": 12,
@@ -51554,7 +51522,7 @@
       "reviewed_wrong": 0,
       "undecided": 0,
       "fallback_rate": 0.25,
-      "stale_reason": ""
+      "stale_reason": "4 scenarios it scored have changed since (how a run is graded): short_check_ordinary, short_check_outbound_acknowledgment, short_check_partner_answer, short_check_specific"
     },
     {
       "task": "mail_assessment",

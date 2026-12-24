@@ -95,7 +95,7 @@ func mailPreference(g *ai.Guidance, answers map[string]decision.Answer) string {
 
 func applicableGuidance(s activities.MailSnapshot, g *ai.Guidance) *ai.Guidance {
 	e := s.Evidence
-	if s.ReviewedOwed || e.PartialMail() || e.Wrapper != "" || e.ProviderNotice || e.MeetingNotes() || e.Delivery.Calendar {
+	if s.ReviewedOwed || e.PartialMail() || e.Wrapper != "" || maileval.VerifiedNotice(e) || e.MeetingNotes() {
 		return nil
 	}
 	return g

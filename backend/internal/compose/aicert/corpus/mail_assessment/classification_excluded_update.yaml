@@ -4,6 +4,7 @@ site: classification
 source: hand_authored
 sanitized_by: hand_authored/codex
 fixture:
+  ReviewWork: "yes"
   body: "The warehouse installation is complete. We delivered the signed handover record this morning."
   member:
     text: "Exclude warehouse handover updates."

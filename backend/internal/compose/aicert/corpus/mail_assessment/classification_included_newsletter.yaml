@@ -4,6 +4,7 @@ site: classification
 source: hand_authored
 sanitized_by: hand_authored/codex
 fixture:
+  ReviewWork: "no"
   body: "Enjoy our December discounts. Browse the catalog for this week’s featured offers."
   member:
     text: "Count our vendor discount newsletters as work."

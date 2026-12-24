@@ -57,7 +57,7 @@ type OwnerVote struct {
 // OwnerEvidence describes one private projection. Context adds document and
 // conversation evidence for work and sensitivity, never an assignment.
 type OwnerEvidence struct {
-	Partial                              bool
+	Partial, VerifiedNotice              bool
 	Readable, LocalWork, LocalAssignment bool
 	Role, Direction                      string
 	Flags                                Signals

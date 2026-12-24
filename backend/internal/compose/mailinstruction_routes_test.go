@@ -168,3 +168,55 @@ func TestAnInclusionCannotClearConfidentialityOrInventWorkForTheReader(t *testin
 		t.Fatalf("rank %+v assessment %+v calls=%d", rank, d, client.calls)
 	}
 }
+
+func TestStandaloneReviewGradesTheUnguidedAnswer(t *testing.T) {
+	t.Parallel()
+	const fixture = `{"body":"Weekly vendor newsletter","ReviewWork":"no","member":{"text":"Include vendor newsletters."}}`
+	c, ok := routeCase(t, ownerClassify, fixture).(*ownerMailCase)
+	if !ok {
+		t.Fatal("expected a mail case")
+	}
+	client := instructionScript("no", "no", "none", "yes")
+	trace, err := c.Run(t.Context(), client)
+	if err != nil || c.Evaluate(trace).Result != aitasks.OutcomeAccepted {
+		t.Fatalf("standalone review %+v, %v", trace, err)
+	}
+	trace.Output = strings.Replace(trace.Output, `"Work":"no"`, `"Work":"yes"`, 1)
+	if c.Evaluate(trace).Result != aitasks.OutcomeWrongAnswer {
+		t.Fatal("the independent review was graded against the reader preference")
+	}
+	resp, err := client.DecideMail(t.Context(), c.site, c.DecisionRequest(), nil)
+	if err != nil || c.EvaluateGroup(resp).Result != aitasks.OutcomeAccepted {
+		t.Fatalf("guided decision %+v, %v", resp, err)
+	}
+	run, err := c.RunRoute(t.Context(), client)
+	if err != nil || run.Outcome.Result != aitasks.OutcomeAccepted || run.DecisionCalls != 1 || run.ReviewCalls != 0 {
+		t.Fatalf("guided route %+v, %v", run, err)
+	}
+}
+
+func TestInvitationSubjectDoesNotVerifyACalendarCopy(t *testing.T) {
+	t.Parallel()
+	s := guidedSnapshot(time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC))
+	s.Evidence.Subject, s.Evidence.Authored, s.Evidence.Origin = "Invitation: trade fair", "Exhibitor registration is open.", mailMachine
+	g := ai.NewGuidance(ai.Layer{Source: ai.LayerMember, Instruction: "Include trade fair invitations."})
+	one := int64(1)
+	vote := maileval.OwnerVote{Work: "no", Protection: "no", Action: "no"}
+	for _, tc := range []struct {
+		calendar, notice bool
+		want             string
+	}{{false, false, "yes"}, {true, false, "no"}, {false, true, "no"}} {
+		s.Evidence.Delivery.Calendar, s.Evidence.ProviderNotice = tc.calendar, tc.notice
+		local, _ := maileval.ObserveOwnerMail(s.Evidence, false)
+		if !local.Flags["calendar"] || (applicableGuidance(s, g) != nil) != (tc.want == "yes") {
+			t.Fatalf("live applicability %+v", tc)
+		}
+		row := maileval.RouteRecord{Local: local, Preference: "yes", Calls: map[maileval.OwnerStage]maileval.RecordedCall{
+			maileval.DecisionStage: {Vote: &vote, Attempts: []maileval.Attempt{{CostMicros: &one}}},
+		}}
+		got, err := maileval.ReplayOwnerRoutes(maileval.RouteSample{RetainedMicros: 20, Rows: []maileval.RouteRecord{row}})
+		if err != nil || len(got.Rankings) != 1 || got.Rankings[0].Work != tc.want || got.Attempts != 1 {
+			t.Fatalf("replay %+v: %+v, %v", tc, got, err)
+		}
+	}
+}

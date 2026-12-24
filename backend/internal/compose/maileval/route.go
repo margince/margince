@@ -328,7 +328,7 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 		if err != nil {
 			return RouteReport{}, err
 		}
-		if len(stages) > 0 && stages[0] == DecisionStage && !row.Local.Partial && !row.Local.LocalWork && !row.Local.Flags.has("calendar", "service", meetingNotesCue) {
+		if len(stages) > 0 && stages[0] == DecisionStage && !row.Local.Partial && !row.Local.LocalWork && !row.Local.VerifiedNotice && !row.Local.Flags.has("service", meetingNotesCue) {
 			ranking.Work = PreferredWork(ranking.Work, ranking.ActionCandidate, ranking.Protection, row.Preference)
 		}
 		report.Routes = append(report.Routes, stages)
