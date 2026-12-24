@@ -29,11 +29,11 @@ func (f ownerMailCases) Site() aitasks.Site {
 
 type ownerMailCase struct {
 	ownerMailCases
-	pass     ownerPass
-	snapshot activities.MailSnapshot
-	request  decision.Request
-	parts    []string
-	expected string
+	pass                 ownerPass
+	snapshot             activities.MailSnapshot
+	request              decision.Request
+	parts                []string
+	expected, reviewWork string
 }
 
 // mailRoleUnknown is the role capture stores when no seat address places the
@@ -49,6 +49,8 @@ const (
 // ownerMailFixture is a message as capture stores it. The defaults describe a
 // verified human writing straight to the reader with no files.
 type ownerMailFixture struct {
+	Workspace, Member     ai.Instruction
+	ReviewWork            string
 	Subject, Body         string
 	Direction, Sender     string
 	Bulk, Calendar, Files bool
@@ -61,27 +63,6 @@ type ownerMailFixture struct {
 	// "unknown" where no seat address matched, "list" for a list delivery and
 	// "multiple" for one of several direct recipients.
 	Recorded, Role string
-	// Guidance is the reader's own instruction for their mail, left out for core alone.
-	Guidance *ownerMailGuidance
-}
-
-// ownerMailGuidance is what a reader saves on their mail settings.
-type ownerMailGuidance struct {
-	Text               string   `json:"text"`
-	CountAsBusiness    []string `json:"count_as_business"`
-	CountAsNotBusiness []string `json:"count_as_not_business"`
-}
-
-// layer checks the instruction as a save does and turns it into the reader's layer.
-func (g ownerMailGuidance) layer() (ai.Layer, error) {
-	saved, err := ai.Instruction{Text: g.Text, CountAsBusiness: g.CountAsBusiness, CountAsNotBusiness: g.CountAsNotBusiness}.Checked()
-	if err != nil {
-		return ai.Layer{}, err
-	}
-	if saved.Empty() {
-		return ai.Layer{}, errors.New("guidance needs text or kinds")
-	}
-	return saved.Layer(), nil
 }
 
 func (m ownerMailFixture) source() (activities.MailSource, error) {
@@ -147,6 +128,9 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	if !json.Valid(fixture) || decoder.Decode(&row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo && want != ownerAbstain) {
 		return nil, errors.New("supply a message and a yes, no or abstain judgment")
 	}
+	if row.ReviewWork != "" && (f.site != ownerClassify || row.ReviewWork != mailActionYes && row.ReviewWork != mailActionNo) {
+		return nil, errors.New("supply yes or no for the independent classification review")
+	}
 	source, err := row.source()
 	if err != nil {
 		return nil, err
@@ -157,14 +141,17 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	if err != nil {
 		return nil, err
 	}
-	input := ownerEvidence(e)
-	if row.Guidance != nil {
-		layer, err := row.Guidance.layer()
-		if err != nil {
-			return nil, err
-		}
-		input.guide(readerGuidance(layer))
+	workspace, err := row.Workspace.Checked()
+	if err != nil {
+		return nil, err
 	}
+	member, err := row.Member.Checked()
+	if err != nil {
+		return nil, err
+	}
+	outer := workspace.WorkspaceLayer()
+	input := ownerEvidence(e)
+	input.guidance = applicableGuidance(activities.MailSnapshot{Evidence: e}, ai.NewGuidance(outer, member.Layer()).Scrubbed(ownerHide))
 	if f.site == ownerContext && !input.Full.QuotedHistory {
 		return nil, errors.New("context review needs quoted correspondence")
 	}
@@ -176,7 +163,7 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	// The chain starts from the snapshot a captured, context-checked mail has.
 	admitted := activities.CommitmentAdmissionEvidence{OccurredAt: e.At, ContextAssessed: true}
 	snapshot := activities.MailSnapshot{Evidence: e, Admission: admitted}
-	return &ownerMailCase{ownerMailCases: f, pass: pass, snapshot: snapshot, request: req, parts: parts, expected: want}, nil
+	return &ownerMailCase{ownerMailCases: f, pass: pass, snapshot: snapshot, request: req, parts: parts, expected: want, reviewWork: row.ReviewWork}, nil
 }
 
 func (c *ownerMailCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
@@ -193,7 +180,12 @@ func (c *ownerMailCase) Run(ctx context.Context, client aitasks.Completer) (aita
 func (c *ownerMailCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
 	pass := c.pass
 	v, err := pass.parseReview(c.review, trace.Output)
-	return c.grade(v, err, pass.clause)
+	// A standalone review never receives the first decision's preferences.
+	review := *c
+	if c.reviewWork != "" {
+		review.expected = c.reviewWork
+	}
+	return review.grade(v, err, pass.clause)
 }
 
 func (c *ownerMailCase) DecisionRequest() decision.Request { return c.request }
@@ -218,6 +210,7 @@ func (*ownerMailCase) EvaluateDecision(decision.Answer) aitasks.Outcome {
 func (c *ownerMailCase) EvaluateGroup(resp decision.Response) aitasks.Outcome {
 	pass := c.pass
 	v, err := pass.readDecision(c.stage, c.request, resp, c.parts)
+	v.Work = maileval.PreferredWork(v.Work, v.Action, v.Protection, pass.preference)
 	return c.grade(v, err, pass.clause)
 }
 

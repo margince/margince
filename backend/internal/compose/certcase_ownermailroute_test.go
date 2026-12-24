@@ -6,7 +6,6 @@ package compose
 import (
 	"context"
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
@@ -153,80 +152,5 @@ func TestTheMailFixtureStatesTheReadersRoleAndTheSender(t *testing.T) {
 			t.Error("a sent mail was placed on a list")
 		}
 		return
-	}
-}
-
-// A bare share notice is automation by the worker's own rule. Kinds a reader
-// named send it to the models in the worker, so the route must send it too.
-func TestTheRouteFollowsTheWorkersStopForAReaderWithKinds(t *testing.T) {
-	const notice = `"subject":"Shared: Q3 plan","sender":"machine","body":"Mara Kessler shared a document with you. https://docs.google.com/document/d/q3plan"`
-	work := scriptedMail{
-		choices: map[string]string{"work": "yes", "action": "no", "protection": "no", "private": "none", "restricted": "none", "clause": "none", "topic": "business"},
-		review:  `{"Work":"yes","Protection":"no","Action":"no","Topic":"business","Kind":"none","Clause":""}`,
-	}
-	for name, tc := range map[string]struct {
-		fixture string
-		local   bool
-		result  string
-	}{
-		"core alone":           {`{` + notice + `}`, true, aitasks.OutcomeWrongAnswer},
-		"a note without kinds": {`{` + notice + `,"guidance":{"text":"Vendor newsletters are not work."}}`, true, aitasks.OutcomeWrongAnswer},
-		"kinds":                {`{` + notice + `,"guidance":{"count_as_business":["notification"]}}`, false, aitasks.OutcomeAccepted},
-	} {
-		t.Run(name, func(t *testing.T) {
-			run, err := routeCase(t, ownerClassify, tc.fixture).RunRoute(t.Context(), work)
-			if err != nil || run.Local != tc.local || (run.DecisionCalls > 0) == tc.local || run.Outcome.Result != tc.result {
-				t.Fatalf("run %+v, err %v; want local %v and %s", run, err, tc.local, tc.result)
-			}
-		})
-	}
-}
-
-// Every leg of a guided case sends the reader's note as data, under the rule
-// sentences production adds. So an edit to a sentence changes what the case
-// sends, and its records go stale.
-func TestAGuidedMailCaseSendsTheReadersRules(t *testing.T) {
-	const fixture = `{"subject":"Office closed on 1 January","body":"Hi Jonas,\n\nOur office is closed on 1 January.\n\nBest,\nMara","guidance":{"text":"Always report a request.","count_as_not_business":["marketing"]}}`
-	route := routeCase(t, ownerAction, fixture)
-	c, ok := route.(*ownerMailCase)
-	if !ok {
-		t.Fatalf("the mail case is %T", route)
-	}
-	for key, q := range c.request.Questions {
-		rule := ai.GuidanceIgnoreRule
-		if key == ownerWorkLabel {
-			rule = ai.GuidanceWorkRule
-		}
-		if !strings.HasSuffix(q.Instructions, rule) {
-			t.Errorf("question %s ends %q, want the rule production adds", key, q.Instructions[max(0, len(q.Instructions)-60):])
-		}
-	}
-	var sent model.Request
-	if _, err := c.Run(t.Context(), recordedReview{sent: &sent}); err != nil {
-		t.Fatal(err)
-	}
-	payload := sent.Messages[len(sent.Messages)-1].Content
-	if !strings.Contains(sent.System, ai.GuidanceReviewRule) || !strings.Contains(payload, "Always report a request.") || !strings.Contains(payload, `"CountAsNotBusiness":["marketing"]`) {
-		t.Fatalf("the review sent no guidance:\nsystem %s\npayload %s", sent.System, payload)
-	}
-}
-
-type recordedReview struct{ sent *model.Request }
-
-func (r recordedReview) Complete(_ context.Context, req model.Request) (model.Response, error) {
-	*r.sent = req
-	return model.Response{FinishReason: "stop", Text: `{"Work":"no","Protection":"no","Action":"no","Topic":"business","Kind":"none","Clause":""}`}, nil
-}
-
-func TestAMailCaseRefusesGuidanceAReaderCouldNotSave(t *testing.T) {
-	for name, guidance := range map[string]string{
-		"an unknown kind": `{"count_as_business":["invoices"]}`,
-		"a kind on both":  `{"count_as_business":["finance"],"count_as_not_business":["finance"]}`,
-		"nothing at all":  `{"text":"  "}`,
-	} {
-		fixture := `{"subject":"Hello","body":"A short note.","guidance":` + guidance + `}`
-		if _, err := ownerCases()[0].Prepare([]byte(fixture), []byte(`"no"`)); err == nil {
-			t.Errorf("%s: prepared a case no reader could save", name)
-		}
 	}
 }

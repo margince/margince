@@ -73,15 +73,7 @@ func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Serv
 		if itemErr != nil {
 			return itemErr
 		}
-		var guidance func() (*ai.Guidance, error)
-		if owner != nil {
-			guidance = func() (*ai.Guidance, error) { return ownGuidance(held, db) }
-		}
-		decision, err := readerMail(snapshot, start, guidance)
-		if err != nil {
-			itemErr = err
-			return err
-		}
+		decision := localMail(snapshot, start)
 		if decision.Stop == mailDisabled && owner != nil {
 			if snapshot.Evidence.Delivery.Original {
 				claimed = true
