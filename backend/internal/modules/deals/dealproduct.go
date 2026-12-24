@@ -130,7 +130,11 @@ func (s *Store) ReplaceDealProducts(ctx context.Context, dealID ids.DealID, expe
 		if err != nil {
 			return fmt.Errorf("audit deal products: %w", err)
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, dealID.UUID, eventsapi.PublicEventDealUpdated{ChangedFields: map[string]any{productsField: allocationImage(out)}})
+		if err := storekit.EmitEvent(ctx, tx, auditID, dealID.UUID, eventsapi.PublicEventDealUpdated{ChangedFields: map[string]any{productsField: allocationImage(out)}}); err != nil {
+			return err
+		}
+		// Last, so the trail and the event above keep the amounts.
+		return maskDealProducts(ctx, tx, dealID, out)
 	})
 	return out, err
 }
@@ -277,26 +281,31 @@ func (s *Store) ListDealProducts(ctx context.Context, dealID ids.DealID) ([]deal
 		if out, err = readDealProducts(ctx, tx, dealID); err != nil {
 			return err
 		}
-		readable, err := dealAmountReadable(ctx, tx, dealID)
-		if err != nil {
-			return err
-		}
-		currencyReadable, err := dealCurrencyReadable(ctx, tx, dealID)
-		if err != nil {
-			return err
-		}
-		// The allocations add up to the deal's amount, so its mask withholds them.
-		for i := range out {
-			if !readable {
-				out[i].AmountMinor, out[i].KnownAmountMinor = nil, nil
-			}
-			if !currencyReadable {
-				out[i].Currency = nil
-			}
-		}
-		return nil
+		return maskDealProducts(ctx, tx, dealID, out)
 	})
 	return out, err
+}
+
+// maskDealProducts withholds what the caller's mask hides on the deal. The
+// allocations add up to its amount, so its mask covers them.
+func maskDealProducts(ctx context.Context, tx pgx.Tx, dealID ids.DealID, products []dealsapi.DealProduct) error {
+	readable, err := dealAmountReadable(ctx, tx, dealID)
+	if err != nil {
+		return err
+	}
+	currencyReadable, err := dealCurrencyReadable(ctx, tx, dealID)
+	if err != nil {
+		return err
+	}
+	for i := range products {
+		if !readable {
+			products[i].AmountMinor, products[i].KnownAmountMinor = nil, nil
+		}
+		if !currencyReadable {
+			products[i].Currency = nil
+		}
+	}
+	return nil
 }
 
 func readDealProducts(ctx context.Context, tx pgx.Tx, dealID ids.DealID) ([]dealsapi.DealProduct, error) {

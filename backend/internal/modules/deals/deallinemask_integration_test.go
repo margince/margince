@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -263,5 +264,37 @@ func TestACurrencyMaskWithholdsTheCodeFromACorrectionReceipt(t *testing.T) {
 	masked, err := e.store.RecentCorrectionsOwnedBy(e.maskedCurrencySeller(), since, 20)
 	if err != nil || len(masked) != 1 || masked[0].Currency != nil || masked[0].AfterAmount == nil {
 		t.Fatalf("the currency-masked owner: %+v, %v; want the receipt with its amount and no currency", masked, err)
+	}
+}
+
+// Replacing a deal's products answers under the same mask as reading them.
+func TestReplacingProductsAnswersUnderTheMoneyMask(t *testing.T) {
+	t.Parallel()
+	e := setupReviewEnv(t)
+	dealID, _, _ := twoStagePipeline(t, e.configEnv)
+	bananas := seedPricedProduct(t, e, "Bananas", 200, "EUR")
+	amount := int64(100)
+	set := []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(bananas.UUID), AmountMinor: &amount}}
+	replace := func(ctx context.Context) crmcontracts.DealProduct {
+		t.Helper()
+		held, err := e.store.ListDealProducts(ctx, dealID)
+		if err != nil {
+			t.Fatalf("reading the set: %v", err)
+		}
+		out, err := e.store.ReplaceDealProducts(ctx, dealID, ProductSetTag(held), set)
+		if err != nil || len(out) != 1 {
+			t.Fatalf("replacing the set answered %+v, %v", out, err)
+		}
+		return out[0]
+	}
+
+	if got := replace(e.productCtx()); got.AmountMinor == nil || *got.AmountMinor != amount {
+		t.Fatalf("an unmasked writer was answered %+v, want the amount", got)
+	}
+	if got := replace(e.maskedSeller()); got.AmountMinor != nil || got.KnownAmountMinor != nil {
+		t.Fatalf("a masked writer was answered %+v, want no amount", got)
+	}
+	if got := replace(e.maskedCurrencySeller()); got.Currency != nil {
+		t.Fatalf("a currency-masked writer was answered %+v, want no currency", got)
 	}
 }
