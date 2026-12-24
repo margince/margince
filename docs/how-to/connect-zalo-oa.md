@@ -30,7 +30,7 @@ each group before its calls answer, so wait for the approval before the connect:
 |---|---|
 | `GET /v2.0/oa/getoa` | Checks that the tokens open this OA, at the connect and at a credential replacement. |
 | `GET /v3.0/oa/user/detail` | Reads a new customer's name. It is in **Quản lý người dùng** (user management), with the call "Lấy thông tin cơ bản của người dùng". |
-| `POST /v3.0/oa/message/cs` | Sends the question to a member who forwarded messages that name no author. |
+| `POST /v3.0/oa/message/cs` | Sends a reader's reply to a customer, and the question, notes and short answers to members. |
 
 Without user management, Zalo refuses the profile read, and a new customer's contact is named `zalo_oa:<user id>`.
 The message is still filed. A customer Margince already knows keeps the name their first message gave them, because
