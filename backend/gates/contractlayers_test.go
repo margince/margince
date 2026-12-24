@@ -15,14 +15,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-// platformContractPackages are the contract packages production platform and
-// shared code may import. Every module imports a store kit, so a tag package
-// imported here would make a change to that tag recompile every module.
-var platformContractPackages = map[string]bool{
-	contractImportPath + "/common": true,
-	contractImportPath + "/events": true,
-}
-
 // Platform and shared code import no contract package but common and events.
 func TestPlatformCodeImportsOnlyTheSharedContractPackages(t *testing.T) {
 	t.Parallel()
@@ -48,6 +40,14 @@ func TestPlatformCodeImportsOnlyTheSharedContractPackages(t *testing.T) {
 	if imports == 0 {
 		t.Fatal("no platform file imports a contract package; the walk or the import path is broken")
 	}
+}
+
+// platformContractPackages are the contract packages production platform and
+// shared code may import. Every module imports a store kit, so a tag package
+// imported here would make a change to that tag recompile every module.
+var platformContractPackages = map[string]bool{
+	contractImportPath + "/common": true,
+	contractImportPath + "/events": true,
 }
 
 func contractImportsOf(t *testing.T, path string) []string {
