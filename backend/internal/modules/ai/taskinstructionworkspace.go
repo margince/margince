@@ -16,8 +16,8 @@ import (
 )
 
 // GetWorkspace answers the workspace's own instruction for a task, empty when
-// none is saved. Only a signed-in admin of the AI settings reads it: the layer
-// reaches the model for every member, so who may write it decides how mail is judged.
+// none is saved. Only a signed-in admin of the AI settings reads it. The layer
+// reaches the model for every member, so its writer decides how mail is judged.
 func (s *InstructionStore) GetWorkspace(ctx context.Context, task Task) (SavedInstruction, error) {
 	if err := auth.RequireHuman(ctx); err != nil {
 		return SavedInstruction{}, err

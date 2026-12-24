@@ -33,8 +33,8 @@ type InstructionStore struct{ db *database.DB }
 func NewInstructionStore(db *database.DB) *InstructionStore { return &InstructionStore{db: db} }
 
 // SavedInstruction is a stored instruction and when it last changed. For a
-// member it also holds the workspace instruction in force beside it, which only
-// names the configuration the member runs under and is never shown as text.
+// member it also holds the workspace instruction in force beside it. That one
+// only names the configuration the member runs under and is never shown.
 type SavedInstruction struct {
 	Instruction
 	UpdatedAt *time.Time

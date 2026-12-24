@@ -58,8 +58,8 @@ func (h Handlers) SaveAiTaskInstruction(w http.ResponseWriter, r *http.Request, 
 	httperr.WriteJSON(w, http.StatusOK, workspaceWire(Task(task), saved))
 }
 
-// decodeInstruction reads the one body both save routes take, and refuses a
-// body that does not send the text, so a clear is always spelled out.
+// decodeInstruction reads the body both save routes take. It refuses a body
+// that leaves out the text, so a clear is always spelled out.
 func decodeInstruction(w http.ResponseWriter, r *http.Request) (Instruction, bool) {
 	var body crmcontracts.SaveMyAiTaskInstructionRequest
 	if !httperr.Decode(w, r, &body) {
@@ -92,7 +92,7 @@ func instructionWire(task Task, s SavedInstruction) crmcontracts.MyAiTaskInstruc
 // workspaceWire is what an admin sees: the workspace's text and the
 // configuration it makes on its own.
 func workspaceWire(task Task, s SavedInstruction) crmcontracts.MyAiTaskInstruction {
-	return wireOf(task, s, NewGuidance(s.Instruction.WorkspaceLayer()))
+	return wireOf(task, s, NewGuidance(s.WorkspaceLayer()))
 }
 
 func wireOf(task Task, s SavedInstruction, g *Guidance) crmcontracts.MyAiTaskInstruction {
