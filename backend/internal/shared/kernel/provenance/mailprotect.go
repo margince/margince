@@ -24,9 +24,10 @@ func MailProtectedSQL(alias string) string {
 	return `(` + MailFiledSQL(alias) + ` OR ` + MailBusinessSenderSQL(alias) + `)`
 }
 
-// MailKeepsThreadShownSQL is protected mail of one importer that is still
-// visible. A hide by hand reaches all of its mail, so a thread it hid has none.
-func MailKeepsThreadShownSQL(alias, importedSQL string) string {
+// MailKeepsThreadShownSQL is visible protected mail of the importer that
+// importerSQL names on ci. A mail first imported now is not protected by its sender.
+func MailKeepsThreadShownSQL(alias, importerSQL string) string {
 	return alias + `.kind = 'email' AND ` + alias + `.archived_at IS NULL AND ` + alias + `.hidden_at IS NULL
-	   AND ` + importedSQL + ` AND ` + MailProtectedSQL(alias)
+	   AND EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = ` + alias + `.id AND ` + importerSQL + `
+	                  AND (` + MailFiledSQL(alias) + ` OR (ci.imported_at <> now() AND ` + MailBusinessSenderSQL(alias) + `)))`
 }

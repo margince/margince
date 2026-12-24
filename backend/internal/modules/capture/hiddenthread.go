@@ -24,13 +24,16 @@ func hiddenSiblingSQL(shared bool) string {
 	return `(s.hidden_by = $2 OR ` + importedMailSQL("s", shared) + `)`
 }
 
-// importedMailSQL is "the importer named by $2 imported this mail".
-func importedMailSQL(alias string, shared bool) string {
-	importer := `ci.user_id = $2`
+// importerSQL is "the importer named by $2 wrote the import row ci".
+func importerSQL(shared bool) string {
 	if shared {
-		importer = `ci.connection_id = $2 AND ci.user_id IS NULL`
+		return `ci.connection_id = $2 AND ci.user_id IS NULL`
 	}
-	return `EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = ` + alias + `.id AND ` + importer + `)`
+	return `ci.user_id = $2`
+}
+
+func importedMailSQL(alias string, shared bool) string {
+	return `EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = ` + alias + `.id AND ` + importerSQL(shared) + `)`
 }
 
 // inheritHiddenThread hides a captured email that joins a thread this importer
@@ -48,13 +51,10 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, crea
 	}
 	// Mail stored before inherits only when this importer first imports it in this
 	// transaction. A replay then keeps a colleague's restore.
-	column, gate := "user_id", ""
-	if shared {
-		column = detailConnectionID
-	}
+	gate := ""
 	if !created {
 		gate = ` AND EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = n.id
-	           AND ci.` + column + ` = $2 AND ci.imported_at = now())`
+	           AND ` + importerSQL(shared) + ` AND ci.imported_at = now())`
 	}
 	tag, err := tx.Exec(ctx, `UPDATE activity n SET hidden_at = h.hidden_at, hidden_by = NULL
 	  FROM (SELECT s.hidden_at FROM activity s
@@ -63,8 +63,8 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, crea
 	           AND `+hiddenSiblingSQL(shared)+`
 	         ORDER BY s.hidden_at LIMIT 1) h
 	 WHERE n.id = $1 AND n.kind = 'email' AND n.archived_at IS NULL AND n.hidden_at IS NULL
-	   AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = n.thread_key AND p.id <> n.id
-	                      AND `+provenance.MailKeepsThreadShownSQL("p", importedMailSQL("p", shared))+`)`+gate,
+	   AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = n.thread_key
+	                      AND `+provenance.MailKeepsThreadShownSQL("p", importerSQL(shared))+`)`+gate,
 		id, importer)
 	if err != nil {
 		return err

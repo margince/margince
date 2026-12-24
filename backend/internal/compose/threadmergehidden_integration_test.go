@@ -292,7 +292,12 @@ func TestAMergeWaitsForAnOpenHideAndHidesTheMailThatJoinsIt(t *testing.T) {
 
 func fileMail(t *testing.T, e *integration.Env, messageID string) {
 	t.Helper()
-	ctx := hiderCtx(e, e.Rep1)
+	fileMailAs(t, e, e.Rep1, messageID)
+}
+
+func fileMailAs(t *testing.T, e *integration.Env, seat ids.UUID, messageID string) {
+	t.Helper()
+	ctx := hiderCtx(e, seat)
 	contact, err := e.Contacts.CreateContact(ctx, contacts.CreateContactInput{FullName: "Filed Contact", Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
@@ -376,6 +381,30 @@ func TestAReplyToAThreadHiddenByHandIsHiddenAlthoughItsMailIsProtected(t *testin
 			captureThreadMail(t, e, e.Rep1, bridgeMail(addr))
 
 			wantHidden(t, e, map[string]bool{joinOpener: true, joinAnswer: true, joinBridge: true})
+		})
+	}
+}
+
+func TestAReplyAColleaguesMailboxStoredFirstProtectsItselfOnlyWhenFiled(t *testing.T) {
+	t.Parallel()
+	const next = "next@counterparty.example"
+	for name, filed := range map[string]bool{"its sender is marked as business": false, "a colleague filed it": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := integration.Setup(t)
+			both := angebotThread(t, e) + ", " + seatAddress(t, e, e.Rep2)
+			hideThreadOf(t, e, e.Rep1, joinOpener)
+			setDecision(t, e, e.Rep1, holdCustomer, capture.OverrideBusiness)
+			captureThreadMail(t, e, e.Rep2, bridgeMail(both))
+			if filed {
+				fileMailAs(t, e, e.Rep2, joinBridge)
+			}
+
+			captureThreadMail(t, e, e.Rep1, bridgeMail(both))
+			captureThreadMail(t, e, e.Rep1, subjectMail("Re: Angebot", both, next, "Thu, 04 Jun 2026 08:00:00 +0000", joinBridge, joinBridge))
+
+			wantOneThread(t, e, joinAnswer, joinBridge, next)
+			wantHidden(t, e, map[string]bool{joinOpener: true, joinAnswer: true, joinBridge: !filed, next: !filed})
 		})
 	}
 }

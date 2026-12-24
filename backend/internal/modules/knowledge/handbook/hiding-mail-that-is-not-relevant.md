@@ -12,7 +12,7 @@ Open the email and choose **Hide as not relevant**. The thread leaves the lists 
 
 A new message can show that two threads are one conversation. If one of them is hidden, your mail in the other is hidden too. Mail that was in a thread when you or a colleague restored it stays visible.
 
-Visible mail that a colleague filed, or whose sender a colleague marked as business, stops this. Then nothing more is hidden, and later replies stay visible.
+Visible mail that a colleague filed, or whose sender a colleague marked as business, stops this. The new message then hides nothing, and later replies stay visible.
 
 ## Bring a thread back
 

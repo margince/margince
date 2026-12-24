@@ -28,8 +28,8 @@ var hideJoinedMailSQL = `UPDATE activity n SET hidden_at = h.hidden_at, hidden_b
 	 WHERE n.thread_key = h.key AND n.kind = 'email' AND n.archived_at IS NULL AND n.hidden_at IS NULL
 	   AND n.created_at <> now() AND (h.restored_at IS NULL OR n.created_at > h.restored_at)
 	   AND ` + mailOwnerSQL("n", "@seat") + `
-	   AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = ANY(@keys::text[]) AND p.created_at <> now()
-	                      AND ` + provenance.MailKeepsThreadShownSQL("p", mailOwnerSQL("p", "@seat")) + `)
+	   AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = ANY(@keys::text[])
+	                      AND ` + provenance.MailKeepsThreadShownSQL("p", "ci.user_id = @seat") + `)
 	RETURNING n.thread_key, n.id`
 
 // HideJoinedMailTx hides the seat's stored mail that joins a thread it hid, unless

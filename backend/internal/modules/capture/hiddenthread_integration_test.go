@@ -33,7 +33,7 @@ func (c inheritCase) mail(ctx context.Context, t *testing.T, from string, by imp
 	id := ids.NewV7()
 	c.exec(ctx, t, `INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, counterparty_email, thread_key)
 		VALUES ($1, 'email', 'Offer', 'Text', 'inbound', 'gmail', $2, 'gmail:'||$2, 'connector:gmail', $3, $4)`, id, id.String(), from, c.thread)
-	c.exec(ctx, t, `INSERT INTO capture_import (activity_id, `+by.column+`) VALUES ($1, $2)`, id, by.id)
+	c.exec(ctx, t, `INSERT INTO capture_import (activity_id, `+by.column+`, imported_at) VALUES ($1, $2, now() - interval '1 hour')`, id, by.id)
 	return ids.From[ids.ActivityKind](id)
 }
 
@@ -44,6 +44,7 @@ func TestAReplyStaysShownOnlyBesideProtectedMailOfTheSameImporter(t *testing.T) 
 	ctx, pool := meetingTenureEnv(t)
 	for name, tc := range map[string]struct {
 		shared, protectedIsTheirs, created bool
+		fromBoss, filed                    bool
 	}{
 		"a new mail, own protected mail":                     {created: true},
 		"a new mail, a colleague's protected mail":           {created: true, protectedIsTheirs: true},
@@ -52,6 +53,8 @@ func TestAReplyStaysShownOnlyBesideProtectedMailOfTheSameImporter(t *testing.T) 
 		"a shared mailbox, its own protected mail":           {shared: true, created: true},
 		"a shared mailbox, protected mail of a seat":         {shared: true, created: true, protectedIsTheirs: true},
 		"a shared mailbox's first import, its own protected": {shared: true},
+		"a first import, itself from a business sender":      {protectedIsTheirs: true, fromBoss: true},
+		"a first import, itself filed by a colleague":        {protectedIsTheirs: true, filed: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
@@ -77,7 +80,16 @@ func TestAReplyStaysShownOnlyBesideProtectedMailOfTheSameImporter(t *testing.T) 
 				hidden := c.mail(ctx, t, "news@counterparty.example", mine)
 				c.exec(ctx, t, `UPDATE activity SET hidden_at = now() WHERE id = $1`, hidden)
 				c.mail(ctx, t, boss, holder)
-				reply := c.mail(ctx, t, "news@counterparty.example", mine)
+				from := "news@counterparty.example"
+				if tc.fromBoss {
+					from = boss
+				}
+				reply := c.mail(ctx, t, from, mine)
+				c.exec(ctx, t, `UPDATE capture_import SET imported_at = now() WHERE activity_id = $1`, reply)
+				if tc.filed {
+					c.exec(ctx, t, `INSERT INTO audit_log (actor_type, actor_id, action, entity_type, entity_id) VALUES ('human', $1, 'activity_relink', 'activity', $2)`,
+						"human:"+colleague.String(), reply)
+				}
 
 				if err := inheritHiddenThread(as, tx, reply, tc.created); err != nil {
 					return err
@@ -87,8 +99,8 @@ func TestAReplyStaysShownOnlyBesideProtectedMailOfTheSameImporter(t *testing.T) 
 				if err := tx.QueryRow(ctx, `SELECT hidden_at IS NOT NULL FROM activity WHERE id = $1`, reply).Scan(&got); err != nil {
 					return err
 				}
-				if got != tc.protectedIsTheirs {
-					t.Errorf("the reply is hidden = %v, want %v", got, tc.protectedIsTheirs)
+				if want := tc.protectedIsTheirs && !tc.filed; got != want {
+					t.Errorf("the reply is hidden = %v, want %v", got, want)
 				}
 				return nil
 			}); err != nil {

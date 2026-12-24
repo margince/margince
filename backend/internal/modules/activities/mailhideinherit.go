@@ -18,9 +18,8 @@ import (
 
 // waitForLoggedThreadTx queues an email log behind a hide of its thread, before
 // it locks a row. A caller's own transaction may hold rows, so it never waits.
-// An accepted suggestion is serializable: only a retry gives it a new snapshot.
 func waitForLoggedThreadTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) error {
-	if in.Kind != kindEmail || in.Recommendation != nil || database.InTransaction(ctx) {
+	if in.Kind != kindEmail || database.InTransaction(ctx) {
 		return nil
 	}
 	if in.InReplyTo != nil {
@@ -46,8 +45,8 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in L
 	           AND (s.hidden_by = $3 OR `+mailOwnerSQL("s", "$3")+`)
 	         ORDER BY s.hidden_at LIMIT 1) h
 	 WHERE n.id = $1 AND n.archived_at IS NULL
-	   AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = $2 AND p.id <> $1
-	                      AND `+provenance.MailKeepsThreadShownSQL("p", mailOwnerSQL("p", "$3"))+`)`, id, in.ThreadKey, actor.UserID)
+	   AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = $2
+	                      AND `+provenance.MailKeepsThreadShownSQL("p", "ci.user_id = $3")+`)`, id, in.ThreadKey, actor.UserID)
 	if err != nil {
 		return err
 	}
