@@ -225,3 +225,12 @@ func TestAGermanCompoundNumberKeepsItsValue(t *testing.T) {
 		}
 	}
 }
+
+// Every "may" is judged by the words beside it. Judging each by the whole text
+// before it would not finish here.
+func TestALongRunOfMonthWordsIsReadOnce(t *testing.T) {
+	text := strings.Repeat("may ", 1<<18)
+	if got := maskBareMonths(text); strings.TrimSpace(got) != "" {
+		t.Error("a may beside no day was read as a month")
+	}
+}

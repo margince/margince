@@ -68,12 +68,18 @@ var (
 	dayAfter     = regexp.MustCompile(`^\.?\s+\d`)
 )
 
+// monthNeighborhood is how many bytes beside "may" or "jan" can make it a
+// month: the longest such word and its spaces. Reading on to the end of the text
+// would cost the square of its length.
+const monthNeighborhood = 32
+
 // maskBareMonths blanks every "may" and "jan" that is no month, where it
 // stands. So "I may visit in Jan" reads one month, January.
 func maskBareMonths(text string) string {
 	masked := []byte(text)
 	for _, at := range monthOrName.FindAllStringIndex(text, -1) {
-		before, after := text[:at[0]], text[at[1]:]
+		before := text[max(0, at[0]-monthNeighborhood):at[0]]
+		after := text[at[1]:min(len(text), at[1]+monthNeighborhood)]
 		if monthContext.MatchString(before) || dayBefore.MatchString(before) || dayAfter.MatchString(after) {
 			continue
 		}

@@ -6,6 +6,7 @@ package mailmap
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -298,5 +299,29 @@ func TestParseBounceProvesOnlyAnAuthorWhoCanSpeakForTheFailure(t *testing.T) {
 		if report.AuthorProven != tc.want {
 			t.Errorf("%s: AuthorProven = %v, want %v", tc.name, report.AuthorProven, tc.want)
 		}
+	}
+}
+
+// The sender chooses the nesting, and each level reads through those above it. A
+// report below the bound is therefore not looked for.
+func TestParseBounceStopsAtABoundedNesting(t *testing.T) {
+	nestedReport := func(levels int) []byte {
+		lines := []string{"From: mailer-daemon@mail.example.com", "Content-Type: multipart/report; report-type=delivery-status; boundary=\"B0\"", "", "--B0"}
+		for level := 1; level <= levels; level++ {
+			lines = append(lines, fmt.Sprintf("Content-Type: multipart/mixed; boundary=\"B%d\"", level), "", fmt.Sprintf("--B%d", level))
+		}
+		return crlf(append(lines,
+			"Content-Type: message/delivery-status", "",
+			"Reporting-MTA: dns; mail.example.com", "",
+			"Final-Recipient: rfc822; gone@customer.example", "Action: failed", "Status: 5.1.1", "",
+			fmt.Sprintf("--B%d", levels),
+			"Content-Type: text/rfc822-headers", "", "Message-ID: <sent-42@myco.com>", "",
+			fmt.Sprintf("--B%d--", levels), "")...)
+	}
+	if _, ok := ParseBounce(nestedReport(3), BounceAuthority{}); !ok {
+		t.Error("a report a few levels down was not read")
+	}
+	if _, ok := ParseBounce(nestedReport(maxPartsExamined), BounceAuthority{}); ok {
+		t.Error("a report below the bound was read, so nothing bounds the walk")
 	}
 }
