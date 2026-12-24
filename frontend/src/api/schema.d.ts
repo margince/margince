@@ -15736,6 +15736,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/capture/hide-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your standing rules that hide later mail from a sender or a domain.
+         * @description The rules you made, oldest first. A seat keeps at most 200, and all of them are listed. Lift a
+         *     rule with `deleteHideRule`.
+         */
+        get: operations["listHideRules"];
+        put?: never;
+        /**
+         * Hide later mail from one sender or one domain as not relevant.
+         * @description A message that arrives later in your own mailbox from the sender, or from any address of the
+         *     domain, is hidden as `hideMailThread` hides a thread. A thread a colleague filed to a record, or
+         *     whose sender was marked as business, is left alone. Mail stored before the rule is not changed;
+         *     `previewMailHide` covers it. Asking for a rule you already have answers that rule. The change is
+         *     recorded in the audit trail.
+         */
+        post: operations["createHideRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/capture/hide-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Lift one of your standing hide rules.
+         * @description Later mail from the sender or domain is no longer hidden. Mail the rule already hid stays hidden
+         *     until it is restored. The change is recorded in the audit trail.
+         */
+        delete: operations["deleteHideRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capture/held-threads": {
         parameters: {
             query?: never;
@@ -28538,8 +28590,9 @@ export interface paths {
          *     which ("Maria Sofia Meier"). This is the word a colleague's greeting uses
          *     instead. Empty or null clears it, and the greeting falls back to the
          *     given name of the display name, titles skipped: the last word after a
-         *     Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), else the
-         *     first word.
+         *     Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), a surname
+         *     alone whole ("Dr. van Dijk" is greeted as "van Dijk"), else the first
+         *     word.
          *
          *     The first sign-in through a login provider fills it from the provider's
          *     given name, but only while it is empty, so a value saved here is never
@@ -34751,6 +34804,20 @@ export interface components {
             /** @description Protected threads left alone. */
             skipped: string[];
         };
+        /** @description One standing rule that hides later mail from a sender or a domain. */
+        HideRule: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            scope: "sender" | "domain";
+            /** @description The folded sender address or mail domain. */
+            value: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        HideRuleList: {
+            data: components["schemas"]["HideRule"][];
+        };
         /** @description What a batch decision reached, thread by thread. */
         ThreadAudienceBatchOutcome: {
             decided: components["schemas"]["ThreadAudienceDecided"][];
@@ -36804,6 +36871,15 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description The unit override of a site that was in force when the call was made. It lets a bad answer trace to the text that was sent. */
+        AiCallSiteOverride: {
+            /** @description The unit that declared the override. */
+            unit: string;
+            /** @description The content hash of the mode, system text and answer schema patch that were in force. */
+            hash: string;
+            /** @description Why the unit changes the site, as it declared. */
+            reason: string;
+        };
         /** @description One attempt (terminal or not) within a logical call. */
         AiCallAttempt: {
             attempt: number;
@@ -36864,6 +36940,8 @@ export interface components {
              *     question a diagnostics reader is actually asking.
              */
             config?: components["schemas"]["AiCallConfig"];
+            /** @description Present only when a unit override changed the site this call went to. */
+            site_override?: components["schemas"]["AiCallSiteOverride"];
             /** @description Company-context scopes injected into the request. */
             context_scopes: string[];
             context_fingerprint: string;
@@ -56415,7 +56493,7 @@ export interface components {
             display_name: string;
             /** @description Where the client fetches this seat's profile picture, absent when the seat has none and the client draws initials. The URL changes whenever the picture does. */
             avatar_url?: string;
-            /** @description The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster. */
+            /** @description The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, a surname alone whole, else the first word). Present on the caller's own seat; absent on the roster. */
             greeting_name?: string | null;
             /** @description The IANA zone this user's own times are shown in. Absent when no zone is stored; UTC is a zone somebody can pick, so absent is not UTC. */
             timezone?: string;
@@ -99044,6 +99122,84 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listHideRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Your rules. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HideRuleList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createHideRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    scope: "sender" | "domain";
+                    /** @description One sender address, or one mail domain. */
+                    value: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The rule, new or already there. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HideRule"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    deleteHideRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rule is lifted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };

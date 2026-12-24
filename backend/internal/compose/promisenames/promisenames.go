@@ -6,9 +6,11 @@
 package promisenames
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 )
 
@@ -56,12 +58,13 @@ func SentenceWords(sentence string) []string {
 // NamesColleague says whether the words hold a colleague's full name, first
 // name or chosen greeting name, written with its capital as a name is.
 func NamesColleague(words []string, display, greeting string) bool {
+	surnameAlone := draftfloor.FirstName(display) == ""
 	for _, name := range append(writtenNames(display), strings.Fields(greeting)) {
-		if len(name) == 0 || len([]rune(name[0])) < 2 || !unicode.IsUpper([]rune(name[0])[0]) {
+		if !writtenAsName(name) {
 			continue
 		}
 		for i := 0; i+len(name) <= len(words); i++ {
-			if equalWords(words[i:i+len(name)], name) {
+			if equalWords(words[i:i+len(name)], name) && (!surnameAlone || !somebodyElses(words[:i], name)) {
 				return true
 			}
 		}
@@ -69,14 +72,40 @@ func NamesColleague(words []string, display, greeting string) bool {
 	return false
 }
 
+// somebodyElses reports a bare "van Dijk" after another first name: "Jan van Dijk".
+// A capitalised "Al Gore" follows words such as "Ask" as well, so it stays the colleague's.
+func somebodyElses(before, surname []string) bool {
+	particle := surname[0]
+	if len(before) == 0 || !draftfloor.IsSurnameParticle(particle) || particle != strings.ToLower(particle) {
+		return false
+	}
+	last := before[len(before)-1]
+	_, name := draftfloor.SplitTitles([]string{"Dr.", last})
+	return unicode.IsUpper([]rune(last)[0]) && len(name) > 0 && !salutation.IsAddressForm(last)
+}
+
+// writtenAsName looks for the capital past any surname particle, because the
+// "van" of "van Dijk" has none. A particle alone needs its own.
+func writtenAsName(name []string) bool {
+	if len(name) == 0 {
+		return false
+	}
+	at := max(0, slices.IndexFunc(name, func(word string) bool { return !draftfloor.IsSurnameParticle(word) }))
+	letters := []rune(name[at])
+	return len(letters) > 1 && unicode.IsUpper(letters[0])
+}
+
 // writtenNames are the forms of a display name a sentence may hold. A surname
-// that is the whole name after a title needs the title before it: "Winter" by
-// itself may be the season.
+// alone of a single word needs its title before it, because "Winter" by itself
+// may be the season. The "Van" of "Mr. Van Nguyen" may be the first name.
 func writtenNames(display string) [][]string {
 	titles, first, last := draftfloor.SplitName(display)
 	switch {
 	case first != "":
 		return [][]string{strings.Fields(first + " " + last), {first}}
+	case strings.Contains(last, " "):
+		surname := strings.Fields(last)
+		return [][]string{SentenceWords(titles + " " + last), surname, surname[:1]}
 	case last != "":
 		return [][]string{SentenceWords(titles + " " + last)}
 	default:
