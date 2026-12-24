@@ -537,13 +537,15 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity_mail_assessment
 
-14 columns · primary key `(activity_id, reader_id)` · referenced by 0 foreign keys
+16 columns · primary key `(activity_id, reader_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `activity_id` | `uuid` | yes |  |
 | `confidence` | `numeric(4,3)` | yes |  |
+| `configuration` | `character varying(64)` |  |  |
 | `evidence_digest` | `text` | yes |  |
+| `layers` | `text[]` |  |  |
 | `model_contract` | `text` | yes | At most 80 characters. |
 | `policy` | `text` | yes | At most 80 characters. |
 | `promises` | `integer` | yes |  |
@@ -566,7 +568,9 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 - `activity_mail_assessment_check`: `CHECK (((work_origin = 'machine') OR ((requests = 0) AND (promises = 0))))`
 - `activity_mail_assessment_confidence_check`: `CHECK (((confidence >= (0)::numeric) AND (confidence <= (1)::numeric)))`
+- `activity_mail_assessment_configuration_check`: `CHECK ((((configuration) = 'core') OR ((configuration) ~ '^[0-9a-f]{64}$')))`
 - `activity_mail_assessment_evidence_digest_check`: `CHECK ((evidence_digest ~ '^[0-9a-f]{64}$'))`
+- `activity_mail_assessment_layers_check`: `CHECK ((layers <@ ARRAY['core', 'workspace', 'member']))`
 - `activity_mail_assessment_model_contract_check`: `CHECK (((length(model_contract) >= 1) AND (length(model_contract) <= 80)))`
 - `activity_mail_assessment_policy_check`: `CHECK (((length(policy) >= 1) AND (length(policy) <= 80)))`
 - `activity_mail_assessment_promises_check`: `CHECK (((promises >= 0) AND (promises <= 16)))`

@@ -51270,6 +51270,11 @@ components:
         can_correct: { type: boolean }
         requests: { type: integer, minimum: 0, maximum: 16 }
         promises: { type: integer, minimum: 0, maximum: 16 }
+        layers:
+          type: array
+          items: { type: string, enum: [core, workspace, member], x-extensible-enum: true }
+          description: The instruction layers a machine decision ran under, core first. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded.
+        configuration: { type: string, maxLength: 64, description: 'Opaque name of the layer content behind `layers`. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`.' }
     EmailPresentation:
       type: object
       x-email-presentation: entry
