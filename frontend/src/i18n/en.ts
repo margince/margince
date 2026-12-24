@@ -16973,6 +16973,7 @@ export const en = {
   "audit.kind.ai_team_rules": "Team rules",
   "audit.kind.ai_call_payload": "AI call content",
   "audit.kind.ai_routing": "AI model routing",
+  "audit.kind.ai_task_instruction": "Mail decision instructions",
   "audit.kind.authentication_policy": "Sign-in policy",
   "audit.kind.channel_connection": "Chat channel connection",
   "audit.kind.company_fact": "Fact about a company",

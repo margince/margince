@@ -16669,6 +16669,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "audit.kind.ai_team_rules": "Quy tắc của nhóm",
   "audit.kind.ai_call_payload": "Nội dung lượt gọi AI",
   "audit.kind.ai_routing": "Định tuyến mô hình AI",
+  "audit.kind.ai_task_instruction": "Hướng dẫn quyết định thư",
   "audit.kind.authentication_policy": "Chính sách đăng nhập",
   "audit.kind.channel_connection": "Kết nối kênh trò chuyện",
   "audit.kind.company_fact": "Thông tin về một công ty",

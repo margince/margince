@@ -175,6 +175,8 @@ public.ai_task_run.subject_type document
 public.ai_task_run.summary line
 public.ai_usage.task document
 public.ai_usage.tier document
+public.ai_workspace_instruction.instruction note
+public.ai_workspace_instruction.task label
 public.analytics_share.captured_by document
 public.analytics_share.kind document
 public.analytics_share.scope_kind document

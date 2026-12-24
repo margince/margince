@@ -94530,6 +94530,9 @@ type ReplaceAiRoutingJSONRequestBody = AiRouting
 // PreviewAiRoutingJSONRequestBody defines body for PreviewAiRouting for application/json ContentType.
 type PreviewAiRoutingJSONRequestBody = AiRouting
 
+// SaveAiTaskInstructionJSONRequestBody defines body for SaveAiTaskInstruction for application/json ContentType.
+type SaveAiTaskInstructionJSONRequestBody = SaveMyAiTaskInstructionRequest
+
 // ReplaceAiTaskOverridesJSONRequestBody defines body for ReplaceAiTaskOverrides for application/json ContentType.
 type ReplaceAiTaskOverridesJSONRequestBody = AiTaskOverrides
 
@@ -110921,6 +110924,12 @@ type ServerInterface interface {
 	// Read AI administration status (ai_diagnostics and ai_budget read).
 	// (GET /ai/status)
 	GetAiStatus(w http.ResponseWriter, r *http.Request)
+	// The workspace's own decision instructions for a task (ai_routing read).
+	// (GET /ai/task-instructions/{task})
+	GetAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string)
+	// Write or clear the workspace's decision instructions for a task (ai_routing update).
+	// (PUT /ai/task-instructions/{task})
+	SaveAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string)
 	// Read the per-task thinking level and timeouts (ai_routing read).
 	// (GET /ai/task-overrides)
 	GetAiTaskOverrides(w http.ResponseWriter, r *http.Request)
@@ -115031,6 +115040,18 @@ func (_ Unimplemented) GetAiRoutingSchema(w http.ResponseWriter, r *http.Request
 // Read AI administration status (ai_diagnostics and ai_budget read).
 // (GET /ai/status)
 func (_ Unimplemented) GetAiStatus(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// The workspace's own decision instructions for a task (ai_routing read).
+// (GET /ai/task-instructions/{task})
+func (_ Unimplemented) GetAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Write or clear the workspace's decision instructions for a task (ai_routing update).
+// (PUT /ai/task-instructions/{task})
+func (_ Unimplemented) SaveAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -126182,6 +126203,70 @@ func (siw *ServerInterfaceWrapper) GetAiStatus(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAiStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAiTaskInstruction operation middleware
+func (siw *ServerInterfaceWrapper) GetAiTaskInstruction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task" -------------
+	var task string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task", chi.URLParam(r, "task"), &task, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAiTaskInstruction(w, r, task)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveAiTaskInstruction operation middleware
+func (siw *ServerInterfaceWrapper) SaveAiTaskInstruction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task" -------------
+	var task string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task", chi.URLParam(r, "task"), &task, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveAiTaskInstruction(w, r, task)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -177765,6 +177850,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/ai/status", wrapper.GetAiStatus)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ai/task-instructions/{task}", wrapper.GetAiTaskInstruction)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/ai/task-instructions/{task}", wrapper.SaveAiTaskInstruction)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/ai/task-overrides", wrapper.GetAiTaskOverrides)

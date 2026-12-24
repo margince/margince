@@ -19467,6 +19467,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/task-instructions/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's own decision instructions for a task (ai_routing read).
+         * @description The layer between the core rules and each member's own instructions. A workspace that
+         *     has saved none gets empty text and no kinds, which is not an error. `configuration`
+         *     names what the task runs under with this layer alone: `core` when nothing is added,
+         *     otherwise a fingerprint that changes with every change of text or kinds.
+         */
+        get: operations["getAiTaskInstruction"];
+        /**
+         * Write or clear the workspace's decision instructions for a task (ai_routing update).
+         * @description Applies to every member's own mailbox, before that member's own instructions, so the
+         *     member's words win on the same point. The core rules, the answer format and the
+         *     safety rules stay fixed: the text is read as data about the readers' preferences.
+         *     A member's configuration changes with it, so a reviewed re-run made before the change
+         *     cannot be activated after it.
+         *
+         *     Empty text and no kinds clear the instructions. Each change is recorded with who
+         *     and when. A save that changes nothing writes nothing.
+         */
+        put: operations["saveAiTaskInstruction"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/task-overrides": {
         parameters: {
             query?: never;
@@ -103333,6 +103370,62 @@ export interface operations {
                 };
                 content?: never;
             };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace instructions and the configuration they make. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    saveAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMyAiTaskInstructionRequest"];
+            };
+        };
+        responses: {
+            /** @description The workspace instructions as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
         };
     };
