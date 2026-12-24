@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/webforms"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -54,8 +55,9 @@ func (a *Announcer) Tell(ctx context.Context, formID, source ids.UUID, target no
 	if err != nil {
 		return err
 	}
-	if !form.NotifyOwner && !form.HandsOut() {
-		return nil
+	waits, err := a.waitsForForm(ctx, form, source)
+	if err != nil || !waits && !form.NotifyOwner {
+		return err
 	}
 	return database.WithWriteTx(ctx, a.db.Pool(), func(bound context.Context) error {
 		owner, err := recordOwner(bound, a.db, target)
@@ -67,7 +69,7 @@ func (a *Announcer) Tell(ctx context.Context, formID, source ids.UUID, target no
 			_, err := a.notify(bound, post, *owner)
 			return err
 		}
-		if !form.HandsOut() {
+		if !waits {
 			return nil
 		}
 		claimants, err := a.forms.Claimants(bound, form)
@@ -89,7 +91,10 @@ func (a *Announcer) LeaveToTeam(ctx context.Context, formID, source ids.UUID, ta
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return false, nil
 	}
-	if err != nil || !form.HandsOut() {
+	if err != nil {
+		return false, err
+	}
+	if waits, err := a.waitsForForm(ctx, form, source); err != nil || !waits {
 		return false, err
 	}
 	var left bool
@@ -107,6 +112,19 @@ func (a *Announcer) LeaveToTeam(ctx context.Context, formID, source ids.UUID, ta
 		return err
 	})
 	return left, err
+}
+
+// waitsForForm says an unowned record of this post waits for whoever hands out
+// the form's leads. The form may have gone to one owner since.
+func (a *Announcer) waitsForForm(ctx context.Context, form webforms.Form, source ids.UUID) (bool, error) {
+	if form.HandsOut() || form.HandedOutUntil == nil {
+		return form.HandsOut(), nil
+	}
+	note, err := activities.NewStore(a.db).GetActivity(ctx, ids.From[ids.ActivityKind](source), storekit.LiveOnly)
+	if recordGone(err) {
+		return false, nil
+	}
+	return err == nil && form.HandsOutPost(note.CreatedAt), err
 }
 
 // offer tells each claimant about a record nobody owns, and
@@ -188,8 +206,8 @@ func (a *Announcer) write(ctx context.Context, tx pgx.Tx, post websitePost, line
 	return store.TellAgainTx(ctx, tx, line, post.changedAt)
 }
 
-// NoticeStands keeps a queued email from a former owner, and from a team once
-// somebody else has the record.
+// NoticeStands keeps a queued email from a former owner, from the form's
+// colleagues once somebody has the record, and from one who left the form.
 func NoticeStands(ctx context.Context, db *database.DB, attempt notices.EmailAttempt) (bool, error) {
 	owner, err := recordOwner(ctx, db, attempt.Notice.Target)
 	if hiddenFromSeat(err) {
@@ -199,9 +217,24 @@ func NoticeStands(ctx context.Context, db *database.DB, attempt notices.EmailAtt
 		return false, err
 	}
 	if owner == nil {
-		return attempt.WebsiteClaim, nil
+		if !attempt.WebsiteClaim {
+			return false, nil
+		}
+		return stillOffered(ctx, db, attempt.Notice.Target, attempt.Recipient.UUID)
 	}
 	return *owner == attempt.Recipient.UUID, nil
+}
+
+// stillOffered says the form behind an unowned lead still leaves it to reader. A
+// contact has no such read, so its offer stands.
+func stillOffered(ctx context.Context, db *database.DB, target notices.Target, reader ids.UUID) (offered bool, err error) {
+	if target.Type != leadType {
+		return true, nil
+	}
+	err = db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM lead WHERE id = $1 AND "+auth.OfferedWebsiteLeadSQL("lead", "$2")+")", target.ID, reader).Scan(&offered)
+	})
+	return offered, err
 }
 
 // recordOwner reads ownership through the same scoped record readers used by

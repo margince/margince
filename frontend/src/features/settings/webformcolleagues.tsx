@@ -21,12 +21,15 @@ import { useMemberSeats } from "../../lib/membernames";
 export function ColleaguesField({
   colleagues,
   claimTeamId,
+  planned = false,
   idle,
   error,
   onChange,
 }: Readonly<{
   colleagues: readonly string[];
   claimTeamId: string;
+  /** A handling plan decides who gets the work, and nobody named here is told. */
+  planned?: boolean;
   /** The saved colleagues who can take no lead now, as the server says. */
   idle: readonly string[];
   error?: string;
@@ -69,6 +72,18 @@ export function ColleaguesField({
     team && "name" in team
       ? t("webForms.field.claimTeam", { team: team.name })
       : t("webForms.field.claimTeamKept");
+  const hint = () => {
+    if (claimTeamId !== "") return t("webForms.field.claimTeamHint");
+    if (planned && colleagues.length > 1) {
+      return t("webForms.field.claimantsPlanned");
+    }
+    return colleaguesHint(
+      colleagues.filter((id) => !isGone(id)),
+      colleagues.filter(isGone),
+      named,
+      t,
+    );
+  };
   return (
     <div className="form-stack webform-part">
       <SetPicker
@@ -88,16 +103,7 @@ export function ColleaguesField({
         removeLabel={({ label }) =>
           t("webForms.field.claimantsRemove", { name: label })
         }
-        hint={
-          claimTeamId === ""
-            ? colleaguesHint(
-                colleagues.filter((id) => !isGone(id)),
-                colleagues.filter(isGone),
-                named,
-                t,
-              )
-            : t("webForms.field.claimTeamHint")
-        }
+        hint={hint()}
         error={error}
       />
       {claimTeamId !== "" && <RosterFailedLine kind="team" roster={teams} />}

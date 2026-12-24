@@ -25,6 +25,7 @@ const (
 	referenceHandover    = "handover"
 	referenceResolve     = "resolve"
 	memberLiveRows       = "archived_at IS NULL"
+	memberActiveRows     = "archived_at IS NULL AND state = 'active'"
 )
 
 type memberReference struct {
@@ -188,9 +189,9 @@ var memberReferences = map[string]memberReference{
 	"user_record_view.user_id":                 {disposition: referenceRetain},
 	"voice_build.requested_by":                 {disposition: referenceRetain},
 	"voice_profile.owner_id":                   {disposition: referenceResolve, live: memberLiveRows, remedy: "voice_profiles"},
-	"web_form.claimant_ids":                    {disposition: referenceResolve, live: `archived_at IS NULL AND state = 'active'`, remedy: "web_forms", list: true},
-	"web_form.owner_id":                        {disposition: referenceResolve, live: `archived_at IS NULL AND state = 'active'`, remedy: "web_forms"},
-	"webhook_subscription.owner_id":            {disposition: referenceResolve, live: `archived_at IS NULL AND state = 'active'`, remedy: "webhooks"},
+	"web_form.claimant_ids":                    {disposition: referenceResolve, live: memberActiveRows, remedy: "web_forms", list: true},
+	"web_form.owner_id":                        {disposition: referenceResolve, live: memberActiveRows, remedy: "web_forms"},
+	"webhook_subscription.owner_id":            {disposition: referenceResolve, live: memberActiveRows, remedy: "webhooks"},
 	"weekly_plan.owner_id":                     {disposition: referenceResolve, live: `status = 'open'`, remedy: "weekly_plans"},
 	"weekly_plan_commitment.manager_user_id":   {disposition: referenceRetain},
 	"weekly_review.user_id":                    {disposition: referenceRetain},

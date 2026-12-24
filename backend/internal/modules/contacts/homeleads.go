@@ -155,7 +155,7 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 	if scope != "" {
 		where = "(" + scope + ")"
 	}
-	pool := homeLeadPool{policy: policy, isBackup: policy.backup == reader.String(), mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), onTeam: onTeam, scope: where}
+	pool := homeLeadPool{policy: policy, isBackup: policy.backup == reader.String(), mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), readsPosts: auth.Allows(ctx, "activity", principal.ActionRead), onTeam: onTeam, scope: where}
 	if !includeDormant {
 		where += " AND NOT (" + dormantLeadSQL(ctx, arg) + ")"
 	}
@@ -264,7 +264,7 @@ func withholdHomeLeadFields(ctx context.Context, tx pgx.Tx, leads []HomeLead) er
 type homeLeadPool struct {
 	policy leadSLAPolicy
 	// isBackup holds for the colleague who also hears of leads nobody has.
-	isBackup, mayTake bool
+	isBackup, mayTake, readsPosts bool
 	// onTeam holds for a reader on the SDR team, scope is the reader's row scope.
 	onTeam, scope string
 }
@@ -283,7 +283,11 @@ func (p homeLeadPool) where(ctx context.Context, arg func(any) int) string {
 	if !p.mayTake {
 		return `(` + open + ` AND owner_id = $1)`
 	}
-	offered := auth.OfferedWebsiteLeadSQL(leadEntity, "$1")
+	// A website lead is shared out among those who may read its post.
+	offered := "FALSE"
+	if p.readsPosts {
+		offered = auth.OfferedWebsiteLeadSQL(leadEntity, "$1")
+	}
 	if p.isBackup {
 		offered += " OR " + auth.WaitingForBackupSQL(leadEntity)
 	}

@@ -138,7 +138,7 @@ func refusal(err error) error {
 	}
 	if errors.Is(err, errTooManyClaimants) {
 		return httperr.Validation(colClaimantIDs, codeTooManyClaimants, fmt.Sprintf("may name at most %d colleagues", maxClaimants)).
-			WithParams(map[string]string{"count": strconv.Itoa(maxClaimants)})
+			WithParams(map[string]string{"limit": strconv.Itoa(maxClaimants)})
 	}
 	if throttled, ok := errors.AsType[*throttledError](err); ok {
 		return &httperr.DetailedError{

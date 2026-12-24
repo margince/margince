@@ -18,9 +18,10 @@ export type LeadDestination = Readonly<{
 }>;
 
 // The drawer's part on where new leads go. A handling plan decides who gets the
-// work, so the colleagues field goes. A team still named stays on show, because its
-// archive waits for this form. Whoever hands leads out is always told, so only
-// a single owner can be told or not.
+// work, so the colleagues field goes. Several colleagues or a team still named
+// stay on show, because removing a colleague or archiving the team waits for this
+// form. Whoever hands leads out is always told, so only a single owner can be
+// told or not.
 export function DestinationFields({
   form,
   draft,
@@ -56,10 +57,11 @@ export function DestinationFields({
     });
   return (
     <>
-      {(!planned || form?.claim_team_id) && (
+      {(!planned || form?.claim_team_id || form?.claimant_ids?.length) && (
         <ColleaguesField
           colleagues={draft.colleagues}
           claimTeamId={draft.claimTeamId}
+          planned={planned}
           idle={form?.idle_owner_ids ?? []}
           error={
             errors.get("claimant_ids") ??
@@ -174,11 +176,11 @@ function ColleaguesCell({
   let shown = and.format(names);
   if (names.length < live.length) {
     // Names still on their way, or a read that failed.
-    shown = t("webForms.row.claimantsCount", {
+    shown = plural("webForms.row.claimantsCount", live.length, {
       count: formatNumber(live.length, locale),
     });
   } else if (live.length > 2) {
-    shown = t("webForms.row.claimantsMore", {
+    shown = plural("webForms.row.claimantsMore", live.length - 1, {
       name: names[0] ?? "",
       count: formatNumber(live.length - 1, locale),
     });

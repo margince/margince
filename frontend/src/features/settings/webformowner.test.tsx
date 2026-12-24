@@ -174,6 +174,31 @@ describe("who gets a form's new leads", () => {
     ]);
   });
 
+  it("keeps several colleagues removable under a handling plan", async () => {
+    const user = userEvent.setup();
+    render(
+      <Drawer
+        colleagues={["u-anna", "u-tom"]}
+        form={{
+          claimant_ids: ["u-anna", "u-tom"],
+          handling_automation_id: "p-1",
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(en["webForms.field.claimantsPlanned"]),
+    ).toBeTruthy();
+    await user.click(await remove("Tom Becker"));
+    expect(screen.queryByText("Tom Becker")).toBeNull();
+  });
+
+  it("hides the field under a handling plan with nobody to remove", () => {
+    render(<Drawer form={{ handling_automation_id: "p-1" }} />);
+    expect(
+      screen.queryByRole("group", { name: en["webForms.field.owner"] }),
+    ).toBeNull();
+  });
+
   it("shows a saved team until colleagues replace it", async () => {
     const user = userEvent.setup();
     render(<Drawer claimTeamId="t-desk" form={{ claim_team_id: "t-desk" }} />);
@@ -214,6 +239,14 @@ describe("the forms list", () => {
     expect(
       screen.getByText("hands out the leads · Lena Hoffmann left"),
     ).toBeTruthy();
+  });
+
+  it("counts everybody while names cannot be read", async () => {
+    installFetchStub({
+      "GET /users/names": () => jsonResponse({ code: "internal" }, 500),
+    });
+    cell({ claimant_ids: ["u-tom", "u-anna"] });
+    expect(await screen.findByText("2 colleagues")).toBeTruthy();
   });
 
   it("says so without names when they cannot be read", async () => {

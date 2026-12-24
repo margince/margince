@@ -21231,6 +21231,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Keine neuen Leads mehr für {gone}. Für {live} bleibt es dabei: jeden Lead behalten oder jemandem zuweisen.",
   "webForms.field.claimantsAllGone":
     "Hier kann niemand mehr Leads übernehmen, neue Leads kommen ohne Zuweisung an. Füge ein Teammitglied hinzu.",
+  "webForms.field.claimantsPlanned":
+    "Der Bearbeitungsplan entscheidet, wer die Arbeit bekommt. Diese Teammitglieder verteilen die Leads wieder, sobald der Plan aus ist.",
   "webForms.field.claimantsAdd": "Teammitglieder hinzufügen",
   "webForms.field.claimantsSearch": "Teammitglieder suchen",
   "webForms.field.claimantsNoMatch": "Kein Teammitglied gefunden.",
@@ -21243,8 +21245,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webForms.row.claimTeam": "verteilt die Leads",
   "webForms.row.claimants_one": "verteilt die Leads",
   "webForms.row.claimants_other": "verteilen die Leads",
-  "webForms.row.claimantsMore": "{name} und {count} weitere",
-  "webForms.row.claimantsCount": "{count} Teammitglieder",
+  "webForms.row.claimantsMore_one": "{name} und {count} weiteres",
+  "webForms.row.claimantsMore_other": "{name} und {count} weitere",
+  "webForms.row.claimantsCount_one": "{count} Teammitglied",
+  "webForms.row.claimantsCount_other": "{count} Teammitglieder",
   "webForms.row.ownerLeft": "{name} ist ausgeschieden",
   "webForms.row.ownerIdle": "{name} darf keine Leads bearbeiten",
   "webForms.row.ownerNobody": "{reasons}, neue Leads kommen ohne Zuweisung an",
@@ -21252,7 +21256,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webForms.refused.notActive":
     "{name} hat sich noch nicht angemeldet oder ist ausgeschieden. Wähle jemand anderen.",
   "webForms.refused.tooMany":
-    "Ein Formular kann bis zu {count} Teammitglieder haben.",
+    "Ein Formular kann bis zu {limit} Teammitglieder haben.",
   "webForms.refused.leadRights":
     "{name} darf keine Leads bearbeiten. Wähle jemand anderen oder ändere die Rolle unter „Mitglieder“.",
   "webForms.field.successMessage": "Erfolgsmeldung",

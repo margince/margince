@@ -20643,6 +20643,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{gone} không còn nhận được lead mới. {live} vẫn có thể giữ từng lead hoặc giao cho đồng nghiệp.",
   "webForms.field.claimantsAllGone":
     "Không còn ai ở đây có thể nhận lead, nên lead mới sẽ chưa được giao. Hãy thêm một thành viên.",
+  "webForms.field.claimantsPlanned":
+    "Kế hoạch xử lý quyết định ai nhận việc. Các thành viên này lại phân chia lead khi kế hoạch được tắt.",
   "webForms.field.claimantsAdd": "Thêm thành viên",
   "webForms.field.claimantsSearch": "Tìm thành viên",
   "webForms.field.claimantsNoMatch": "Không tìm thấy thành viên nào.",
@@ -20655,8 +20657,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webForms.row.claimTeam": "phân chia lead",
   "webForms.row.claimants_one": "phân chia lead",
   "webForms.row.claimants_other": "phân chia lead",
-  "webForms.row.claimantsMore": "{name} và {count} người khác",
-  "webForms.row.claimantsCount": "{count} thành viên",
+  "webForms.row.claimantsMore_one": "{name} và {count} người khác",
+  "webForms.row.claimantsMore_other": "{name} và {count} người khác",
+  "webForms.row.claimantsCount_one": "{count} thành viên",
+  "webForms.row.claimantsCount_other": "{count} thành viên",
   "webForms.row.ownerLeft": "{name} đã nghỉ",
   "webForms.row.ownerIdle": "{name} không được phép sửa lead",
   "webForms.row.ownerNobody": "{reasons}, nên lead mới sẽ chưa được giao",
@@ -20664,7 +20668,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webForms.refused.notActive":
     "{name} chưa đăng nhập lần nào hoặc đã nghỉ. Hãy chọn người khác.",
   "webForms.refused.tooMany":
-    "Một biểu mẫu có thể có tối đa {count} thành viên.",
+    "Một biểu mẫu có thể có tối đa {limit} thành viên.",
   "webForms.refused.leadRights":
     "{name} không được phép sửa lead. Hãy chọn người khác hoặc đổi vai trò trong mục Thành viên.",
   "webForms.field.successMessage": "Thông báo thành công",

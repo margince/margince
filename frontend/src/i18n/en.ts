@@ -20921,6 +20921,8 @@ export const en = {
     "{gone} can no longer take new leads. {live} can still keep each lead or assign it to a colleague.",
   "webForms.field.claimantsAllGone":
     "Nobody here can take leads any more, so new leads arrive unassigned. Add a colleague.",
+  "webForms.field.claimantsPlanned":
+    "The handling plan decides who gets the work. These colleagues hand out the leads again once the plan is off.",
   "webForms.field.claimantsAdd": "Add colleagues",
   "webForms.field.claimantsSearch": "Search colleagues",
   "webForms.field.claimantsNoMatch": "No colleague matches.",
@@ -20933,15 +20935,17 @@ export const en = {
   "webForms.row.claimTeam": "hands out the leads",
   "webForms.row.claimants_one": "hands out the leads",
   "webForms.row.claimants_other": "hand out the leads",
-  "webForms.row.claimantsMore": "{name} and {count} more",
-  "webForms.row.claimantsCount": "{count} colleagues",
+  "webForms.row.claimantsMore_one": "{name} and {count} more",
+  "webForms.row.claimantsMore_other": "{name} and {count} more",
+  "webForms.row.claimantsCount_one": "{count} colleague",
+  "webForms.row.claimantsCount_other": "{count} colleagues",
   "webForms.row.ownerLeft": "{name} left",
   "webForms.row.ownerIdle": "{name} may not edit leads",
   "webForms.row.ownerNobody": "{reasons}, so new leads arrive unassigned",
   "webForms.row.nobodyLeft": "New leads arrive unassigned",
   "webForms.refused.notActive":
     "{name} has not signed in yet or has left. Choose somebody else.",
-  "webForms.refused.tooMany": "A form can have up to {count} colleagues.",
+  "webForms.refused.tooMany": "A form can have up to {limit} colleagues.",
   "webForms.refused.leadRights":
     "{name} may not edit leads. Choose somebody else, or change their role under Members.",
   "webForms.field.successMessage": "Success message",

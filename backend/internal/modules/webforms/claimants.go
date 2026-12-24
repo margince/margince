@@ -157,11 +157,13 @@ func (s *Store) checkLeadRights(ctx context.Context, tx pgx.Tx, current, next Fo
 			return refuseColleague(ctx, tx, colClaimantIDs, id, !slices.Contains(active, id))
 		}
 	}
-	// An invited colleague may be named as the owner before they first sign in.
-	if s.mayClaim != nil && next.OwnerID != nil && slices.Contains(active, *next.OwnerID) && !slices.Contains(able, *next.OwnerID) {
-		return refuseColleague(ctx, tx, colOwnerID, *next.OwnerID, false)
+	if next.OwnerID == nil || !slices.Contains(added, *next.OwnerID) {
+		return nil
 	}
-	return nil
+	if unable, err := s.ownerLacksRights(ctx, tx, *next.OwnerID); err != nil || !unable {
+		return err
+	}
+	return refuseColleague(ctx, tx, colOwnerID, *next.OwnerID, false)
 }
 
 func refuseColleague(ctx context.Context, tx pgx.Tx, field string, colleague ids.UUID, inactive bool) error {
@@ -184,17 +186,26 @@ func (s *Store) ownerWithRights(ctx context.Context, form Form) (*ids.UUID, erro
 	}
 	owner := form.OwnerID
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		active, err := activeColleagues(ctx, tx, form.named(), "")
-		if err != nil || len(active) == 0 {
-			return err
-		}
-		able, err := s.withLeadRights(ctx, tx, active)
-		if len(able) == 0 {
+		unable, err := s.ownerLacksRights(ctx, tx, *form.OwnerID)
+		if unable {
 			owner = nil
 		}
 		return err
 	})
 	return owner, err
+}
+
+// ownerLacksRights says a colleague who may own a new lead has a role that could
+// not work it. That covers one who was invited and has not signed in yet.
+func (s *Store) ownerLacksRights(ctx context.Context, tx pgx.Tx, owner ids.UUID) (bool, error) {
+	if s.mayClaim == nil {
+		return false, nil
+	}
+	if may, err := mayOwnNewLead(ctx, tx, owner); err != nil || !may {
+		return false, err
+	}
+	able, err := s.withLeadRights(ctx, tx, []ids.UUID{owner})
+	return len(able) == 0, err
 }
 
 // MarkIdle notes on each form which of its named colleagues can take no lead now.
@@ -224,7 +235,12 @@ func (s *Store) MarkIdle(ctx context.Context, forms []Form) error {
 			if err != nil {
 				return err
 			}
-			if invited {
+			if !invited {
+				continue
+			}
+			if unable, err := s.ownerLacksRights(ctx, tx, *form.OwnerID); err != nil {
+				return err
+			} else if !unable {
 				forms[i].IdleIDs = nil
 			}
 		}

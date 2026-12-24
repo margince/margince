@@ -306,6 +306,11 @@ func OverdueMail(ctx context.Context, db *database.DB, attempt notices.EmailAtte
 	}); err != nil {
 		return body, false, "who answers for the overdue lead could not be read"
 	}
+	if stands && reasonOf(attempt) == nobodyHasIt {
+		if stands, err = stillOffered(ctx, db, attempt.Notice.Target, attempt.Recipient.UUID); err != nil {
+			return body, false, "who answers for the overdue lead could not be read"
+		}
+	}
 	if !stands {
 		return body, false, ""
 	}
@@ -339,13 +344,18 @@ func reminderStands(ctx context.Context, tx pgx.Tx, attempt notices.EmailAttempt
 	return standsForBackup(ctx, tx, lead, attempt.Recipient.UUID)
 }
 
+// reasonOf is the sentence that says why the reader got a reminder, or empty.
+func reasonOf(attempt notices.EmailAttempt) string {
+	if text := attempt.Notice.SystemText; text != nil && text.Body != nil && len(text.Body.Following) > 0 {
+		return text.Body.Following[0].Code
+	}
+	return ""
+}
+
 // writtenFor says the lead has an owner, or none, as when the reminder was
 // written, and whether its reader got it as the backup.
 func writtenFor(attempt notices.EmailAttempt, lead crmcontracts.Lead) (same, backup bool) {
-	why := ""
-	if text := attempt.Notice.SystemText; text != nil && text.Body != nil && len(text.Body.Following) > 0 {
-		why = text.Body.Following[0].Code
-	}
+	why := reasonOf(attempt)
 	switch why {
 	case nobodyHasIt, nobodyHasItBackup:
 		return lead.OwnerId == nil, why == nobodyHasItBackup

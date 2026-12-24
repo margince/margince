@@ -16,7 +16,11 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/webformlead"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/notices"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // setupColleagues is setupClaimTeam with Mia and Tom named on the form itself.
@@ -90,10 +94,10 @@ func (f claimFixture) deactivate(t *testing.T, user string) {
 }
 
 // invite adds Nora, who has not signed in yet.
-func (f claimFixture) invite(t *testing.T) string {
+func (f claimFixture) invite(t *testing.T, role string) string {
 	t.Helper()
 	var invited crmcontracts.User
-	if status := f.admin.Call(t, "POST", "/v1/users", integration.AnyMap{"email": "new@claims.example", "display_name": "Nora", "role": "rep"}, nil, &invited); status != http.StatusCreated {
+	if status := f.admin.Call(t, "POST", "/v1/users", integration.AnyMap{"email": "new@claims.example", "display_name": "Nora", "role": role}, nil, &invited); status != http.StatusCreated {
 		t.Fatalf("invite Nora: %d", status)
 	}
 	return invited.Id.String()
@@ -186,7 +190,16 @@ func TestSavingRefusesAnInvitedColleagueAmongSeveral(t *testing.T) {
 	t.Parallel()
 	f := setupColleagues(t)
 	want := refusedField{field: "claimant_ids", code: "colleague_not_active", name: "Nora"}
-	if _, refused := f.change(t, integration.AnyMap{"claimant_ids": []string{f.miaID, f.invite(t)}}, http.StatusUnprocessableEntity); refused != want {
+	if _, refused := f.change(t, integration.AnyMap{"claimant_ids": []string{f.miaID, f.invite(t, "rep")}}, http.StatusUnprocessableEntity); refused != want {
+		t.Fatalf("refused as %+v, want %+v", refused, want)
+	}
+}
+
+func TestSavingRefusesAnInvitedOwnerWhoMayNotEditLeads(t *testing.T) {
+	t.Parallel()
+	f := setupColleagues(t)
+	want := refusedField{field: "owner_id", code: "colleague_may_not_edit_leads", name: "Nora"}
+	if _, refused := f.change(t, integration.AnyMap{"claimant_ids": []string{}, "owner_id": f.invite(t, "read_only")}, http.StatusUnprocessableEntity); refused != want {
 		t.Fatalf("refused as %+v, want %+v", refused, want)
 	}
 }
@@ -270,6 +283,63 @@ func TestLeadsThatWaitStayWithTheOneColleagueAFormIsLeftTo(t *testing.T) {
 	}
 }
 
+// The routing event can still be on its way when the form changes.
+func TestALeadStillWaitsWhenItsFormWentToOneColleagueBeforeRouting(t *testing.T) {
+	t.Parallel()
+	f := setupColleagues(t)
+	enableWebsiteLeadRouting(t, f.admin, apptest.SessionUserID(t, f.admin))
+	f.post(t, "vera@visitor.example", "Hello")
+	lead, _, _ := f.lead(t, "vera@visitor.example")
+	f.change(t, integration.AnyMap{"claimant_ids": []string{}, "owner_id": f.tID}, http.StatusOK)
+	f.deliver(t, "lead.created", lead)
+	if _, _, owner := f.lead(t, "vera@visitor.example"); owner != nil {
+		t.Fatalf("routing gave the lead to %s, want it to wait for Tom", *owner)
+	}
+	f.wantListed(t, "after routing", lead, map[*apptest.AppEnv]bool{f.mia: false, f.tom: true})
+}
+
+func TestAQueuedMailStaysBackFromAColleagueTheFormDropped(t *testing.T) {
+	t.Parallel()
+	f := setupColleagues(t)
+	_, ritaID := f.rita(t)
+	f.post(t, "vera@visitor.example", "Hello")
+	lead, _, _ := f.lead(t, "vera@visitor.example")
+	stands := func(recipient string) bool {
+		attempt := notices.EmailAttempt{WebsiteClaim: true, Recipient: ids.From[ids.UserKind](mustParseForm(t, recipient)), Notice: notices.Notice{
+			Kind: notices.KindWebsiteLead, Target: notices.Target{Type: "lead", ID: mustParseForm(t, lead)},
+		}}
+		stands, err := webformlead.NoticeStands(principal.SystemActing(t.Context(), "system:test-mail"), f.admin.DB(), attempt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stands
+	}
+	if !stands(f.miaID) || !stands(f.tID) {
+		t.Fatal("a mail to a colleague on the form stays back")
+	}
+	f.change(t, integration.AnyMap{"claimant_ids": []string{f.tID, ritaID}}, http.StatusOK)
+	if stands(f.miaID) || !stands(f.tID) {
+		t.Fatalf("mail to Mia leaves: %v, to Tom: %v, want only Tom's", stands(f.miaID), stands(f.tID))
+	}
+}
+
+func TestAColleagueWhoMayNoLongerReadPostsIsOfferedNoLead(t *testing.T) {
+	t.Parallel()
+	f := setupColleagues(t)
+	f.post(t, "vera@visitor.example", "Hello")
+	lead, _, _ := f.lead(t, "vera@visitor.example")
+	var role struct{ Key string }
+	if status := f.admin.Call(t, "POST", "/v1/roles", integration.AnyMap{"copy_from": "rep", "name": "No posts"}, nil, &role); status != http.StatusCreated {
+		t.Fatalf("copy the role: %d", status)
+	}
+	grant := integration.AnyMap{"create": false, "read": false, "update": false, "delete": false}
+	if status := f.admin.Call(t, "PATCH", "/v1/roles/"+role.Key+"/objects/activity", grant, nil, nil); status != http.StatusOK {
+		t.Fatalf("take the posts away: %d", status)
+	}
+	f.role(t, f.tID, role.Key)
+	f.wantListed(t, "once Tom may not read posts", lead, map[*apptest.AppEnv]bool{f.mia: true, f.tom: false})
+}
+
 func TestALeadASingleOwnerGaveBackIsNotOfferedToThemAgain(t *testing.T) {
 	t.Parallel()
 	f := setupColleagues(t)
@@ -297,6 +367,10 @@ func TestTheReminderGoesToEveryColleagueNamedAndOnceToABackupAmongThem(t *testin
 	}
 	const line = " unread: Vera Visitor is waiting for a first reply | The first reply was due on 2026-01-12. Nobody has this lead yet."
 	f.wantReminders(t, "Mia"+line, "Tom"+line)
+	f.wantMailTo(t, f.miaID, "Mia is on the form", true)
+	f.change(t, integration.AnyMap{"claimant_ids": []string{f.tID, f.ritaID}}, http.StatusOK)
+	f.wantMailTo(t, f.miaID, "the form dropped Mia", false)
+	f.wantMailTo(t, f.tID, "Tom is still on it", true)
 }
 
 func TestTheReminderStillReachesTheOneColleagueAFormIsLeftTo(t *testing.T) {
@@ -315,7 +389,7 @@ func TestTheReminderStillReachesTheOneColleagueAFormIsLeftTo(t *testing.T) {
 func TestAnInvitedOwnerIsNotReadAsUnableToTakeLeads(t *testing.T) {
 	t.Parallel()
 	f := setupColleagues(t)
-	nora := f.invite(t)
+	nora := f.invite(t, "rep")
 	f.change(t, integration.AnyMap{"claimant_ids": []string{}, "owner_id": nora}, http.StatusOK)
 	if got := named(f.read(t).IdleOwnerIds); len(got) != 0 {
 		t.Fatalf("idle colleagues %v, want none", got)

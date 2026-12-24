@@ -239,7 +239,10 @@ func (s *Store) writeFormUpdate(ctx context.Context, id ids.UUID, in UpdateInput
 			p.Set(colHandlingCutoverAt, current.HandlingCutoverAt, next.HandlingCutoverAt)
 		}
 		if current.HandsOut() && !next.HandsOut() {
-			next.HandedOutUntil = new(s.now().UTC())
+			// The posts it is compared with carry the database's clock.
+			if err := tx.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&next.HandedOutUntil); err != nil {
+				return err
+			}
 			p.Set(colHandedOutUntil, current.HandedOutUntil, next.HandedOutUntil)
 		}
 		if err := storekit.ApplyClears(p, in.Clear, clearableColumns(current)); err != nil {

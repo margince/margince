@@ -301,6 +301,14 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "settings.resetDataDesc",
     // Everyone in the installation is meant, which is a count of human beings.
     "firstRun.platform.sub",
+    // These name the colleagues who get a website form's new leads.
+    "webForms.field.ownerHint",
+    "webForms.field.claimantsHint",
+    "webForms.field.claimTeamHint",
+    "webForms.row.claimantsMore_one",
+    "webForms.row.claimantsMore_other",
+    "webForms.refused.notActive",
+    "webForms.refused.leadRights",
     // The sender of a web form is a human being who ticks the consent box.
     "webForms.field.consentWordingHint",
     "share.rosterErrorUsers",
