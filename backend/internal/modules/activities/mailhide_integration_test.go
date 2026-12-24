@@ -211,7 +211,8 @@ func TestAHideWaitsForACaptureHoldingTheThreadAndThenHidesItsReply(t *testing.T)
 	}
 }
 
-// A reviewed page over the limit is refused before any thread lock is queued.
+// A reviewed page over the limit is refused before any thread lock is queued,
+// even when a capture holds one of its threads.
 func TestAnOversizedActivationIsRefusedBeforeItWaitsForThreadLocks(t *testing.T) {
 	t.Parallel()
 	e := setupFacts(t)
@@ -227,8 +228,35 @@ func TestAnOversizedActivationIsRefusedBeforeItWaitsForThreadLocks(t *testing.T)
 	for i := range keys {
 		keys[i] = "oversized-" + strconv.Itoa(i)
 	}
-	if _, err := e.store.ActivateMailHide(ctx, false, MailHideScopeThread, keys, "stale", ""); !errors.Is(err, apperrors.ErrInvalidArgument) {
-		t.Fatalf("an oversized activation: got %v, want an invalid argument", err)
+	locked, release, workerDone := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	held := make(chan error, 1)
+	var once sync.Once
+	letGo := func() { once.Do(func() { close(release) }) }
+	t.Cleanup(func() {
+		letGo()
+		<-workerDone
+	})
+	go func() {
+		defer close(workerDone)
+		held <- e.store.tx(ctx, func(tx pgx.Tx) error {
+			if err := storekit.WaitThreadKeysTx(ctx, tx, keys[:1]); err != nil {
+				return err
+			}
+			close(locked)
+			<-release
+			return nil
+		})
+	}()
+	select {
+	case <-locked:
+	case err := <-held:
+		t.Fatalf("the holder failed before it held the thread: %v", err)
+	}
+	bounded, cancel := context.WithTimeout(ctx, testdb.ProbeBudget)
+	defer cancel()
+	_, err := e.store.ActivateMailHide(bounded, false, MailHideScopeThread, keys, "stale", "")
+	if !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("an oversized activation while a thread is held: got %v, want an invalid argument before any wait", err)
 	}
 }
 
