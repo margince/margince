@@ -277,7 +277,7 @@ func TestOidcGroupRoleMapRoundTripAndValidation(t *testing.T) {
 		"installation_settings": {Read: true, Update: true},
 		"authentication_policy": {Read: true, Update: true},
 	})
-	admin = withAdminRole(t, admin)
+	admin = withAdminRole(admin, t)
 	policyReader := e.authPolicyCtx(map[string]principal.ObjectGrant{
 		"authentication_policy": {Read: true},
 	})
@@ -770,7 +770,7 @@ func TestARateSheetWithNoStoredBaseLocksWithoutNamingOne(t *testing.T) {
 
 // withAdminRole names the acting principal an Admin, which the grants alone do
 // not make them.
-func withAdminRole(t *testing.T, ctx context.Context) context.Context {
+func withAdminRole(ctx context.Context, t *testing.T) context.Context {
 	t.Helper()
 	actor, ok := principal.Actor(ctx)
 	if !ok {
@@ -790,7 +790,7 @@ func TestTheGroupRoleMapHandsOutOnlyRolesItsWriterMayAssign(t *testing.T) {
 		"installation_settings": {Read: true, Update: true},
 		"authentication_policy": {Read: true, Update: true},
 	})
-	admin := withAdminRole(t, delegate)
+	admin := withAdminRole(delegate, t)
 
 	toAdmin := map[string]string{"crm-users": "admin"}
 	if _, err := store.UpdateInstallation(delegate, identity.InstallationPatch{OidcGroupRoleMap: &toAdmin}); !errors.Is(err, apperrors.ErrPermissionDenied) {

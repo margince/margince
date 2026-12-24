@@ -32,7 +32,7 @@ func TestAHeldCompanyOrContactIsNotMergedAway(t *testing.T) {
 			},
 		},
 		"contact": {
-			e.SeedContact(t, "Held Person", nil), e.SeedContact(t, "Other Person", nil),
+			e.SeedContact(t, "Held Contact", nil), e.SeedContact(t, "Other Contact", nil),
 			func(s, to ids.UUID) error {
 				_, err := e.Contacts.MergeContact(admin, ids.From[ids.ContactKind](s), ids.From[ids.ContactKind](to), nil)
 				return err

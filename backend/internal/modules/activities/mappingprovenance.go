@@ -21,6 +21,8 @@ func (a provenanceAdmission) admits(sourceSystem string) bool {
 	return a.importer && provenance.ImporterNamespace(sourceSystem)
 }
 
+const sourceSystemField = "source_system"
+
 // refuseReservedProvenance guards the two provenance fields on a create wire,
 // and holds source to the channel list. The store keys its replay on
 // (source_system, source_id). A caller spelling the importer's prefix could
@@ -29,7 +31,7 @@ func (a provenanceAdmission) admits(sourceSystem string) bool {
 func refuseReservedProvenance(req activitiesapi.CreateActivityRequest, adm provenanceAdmission) error {
 	if req.SourceSystem != nil {
 		if !adm.admits(*req.SourceSystem) {
-			if err := provenance.Refuse("source_system", *req.SourceSystem); err != nil {
+			if err := provenance.Refuse(sourceSystemField, *req.SourceSystem); err != nil {
 				return err
 			}
 		}
@@ -61,5 +63,5 @@ func (e *ReservedCaptureIdentityError) Error() string {
 
 // FieldFault states the refusal as caller-fixable.
 func (e *ReservedCaptureIdentityError) FieldFault() (field, code, message string) {
-	return "source_system", "reserved_source_system", e.Error()
+	return sourceSystemField, "reserved_source_system", e.Error()
 }

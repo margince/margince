@@ -52,10 +52,10 @@ func listsFilteringOn(ctx context.Context, tx pgx.Tx, listIDs []ids.ListID, fiel
 		return out, nil
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT r.list_id, r.definition FROM list_revision r WHERE r.list_id = ANY(@ids) AND r.definition IS NOT NULL
+		SELECT r.list_id, r.definition FROM list_revision r WHERE r.list_id = ANY(@list_ids) AND r.definition IS NOT NULL
 		UNION
-		SELECT l.id, l.definition FROM list l WHERE l.id = ANY(@ids) AND l.definition IS NOT NULL`,
-		pgx.StrictNamedArgs{"ids": listIDs})
+		SELECT l.id, l.definition FROM list l WHERE l.id = ANY(@list_ids) AND l.definition IS NOT NULL`,
+		pgx.StrictNamedArgs{"list_ids": listIDs})
 	if err != nil {
 		return nil, fmt.Errorf("read the filters a list has had: %w", err)
 	}

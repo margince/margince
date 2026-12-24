@@ -21,6 +21,7 @@ import (
 	collectionsmod "github.com/margince/margince/backend/internal/modules/collections"
 	contactsmod "github.com/margince/margince/backend/internal/modules/contacts"
 	customfieldsmod "github.com/margince/margince/backend/internal/modules/customfields"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -263,7 +264,7 @@ func TestMembershipEventsAreWithheldUnderAFieldMaskOnTheFilter(t *testing.T) {
 	secret := f.defineField(t, customfieldsmod.FieldSpec{Label: "Masked Event Margin", Type: customfieldsmod.TypeText})
 	target, _ := f.seedTwoContacts(t, "Masked event")
 	list := f.liveList(t, "Thin margin events", map[string]any{"field": secret, "op": "eq", "value": "thin"})
-	first := time.Now().UTC().Truncate(time.Microsecond)
+	first := clocktest.Now(t).UTC().Truncate(time.Microsecond)
 	if _, err := f.lists.CheckLiveLists(f.ctx, func() time.Time { return first }); err != nil {
 		t.Fatal(err)
 	}

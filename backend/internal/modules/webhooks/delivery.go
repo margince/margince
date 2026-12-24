@@ -473,8 +473,7 @@ const (
 // transportCause is a send error without the address. A *url.Error carries the
 // whole target URL, whose path or query can be the receiver's credential.
 func transportCause(err error) string {
-	var addressed *url.Error
-	if errors.As(err, &addressed) {
+	if addressed, ok := errors.AsType[*url.Error](err); ok {
 		return addressed.Err.Error()
 	}
 	return err.Error()
