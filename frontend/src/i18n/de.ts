@@ -6046,6 +6046,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "mailAttention.request":
     "Eine Anfrage wartet möglicherweise auf deine Antwort.",
   "mailAttention.promise": "Eine Zusage von dir ist möglicherweise noch offen.",
+  "mailAttention.layers": "Entschieden mit:",
+  "mailAttention.layer.core": "Kernregeln",
+  "mailAttention.layer.workspace": "Anweisungen des Unternehmens",
+  "mailAttention.layer.member": "deine Anweisungen",
   "email.thread.replied": "Antwort gesendet und zum Thread hinzugefügt",
   "email.forward": "Weiterleiten",
   "email.forwardHeader": "Weitergeleitete Nachricht",
@@ -20053,6 +20057,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.saved": "Anweisungen gespeichert",
   "aiInstructions.cleared": "Anweisungen gelöscht",
   "aiInstructions.failed": "Deine Anweisungen konnten nicht gespeichert werden",
+  "aiInstructions.draftTitle": "Deine Anweisungen für Entwürfe",
+  "aiInstructions.draftHelp":
+    "Ergänze den Standard-Antwortentwurf um eigene Worte. Diese gelten nur für die Entwürfe, die für dich entstehen. Diese ändern nie das Antwortformat, die Sprachregeln oder eine Sicherheitsregel.",
+  "aiInstructions.draftHint":
+    "Bis zu 600 Zeichen. Schreibe, wie deine Entwürfe klingen sollen, zum Beispiel Anrede oder Grußformel.",
   "aiInstructions.kind.business": "Geschäftlich",
   "aiInstructions.kind.schedule": "Termin",
   "aiInstructions.kind.delivered": "Gelieferte Ergebnisse",

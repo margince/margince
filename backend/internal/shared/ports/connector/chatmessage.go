@@ -236,13 +236,6 @@ type ChatMemberFinder interface {
 	ChatMember(ctx context.Context, provider, scope, channelUserID string) (ids.UUID, bool, error)
 }
 
-// ChatCodeRedeemer is implemented by a Sink that verifies a member's chat
-// account from a one-time code sent as a message. A code that
-// redeems also destroys the stored original named by original.
-type ChatCodeRedeemer interface {
-	RedeemChatCode(ctx context.Context, provider, scope, channelUserID, text string, original ids.UUID) (bool, error)
-}
-
 // CaptureOnlyThreadScope is the thread scope of a conversation that is read and
 // never answered through the workspace's own connector, such as a Telegram
 // Business chat. Sending for that account needs the account's own connection.

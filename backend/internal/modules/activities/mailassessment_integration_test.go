@@ -7,6 +7,8 @@ package activities
 
 import (
 	"errors"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,13 +46,15 @@ func TestMailAssessmentOwnerIsolation(t *testing.T) {
 	}
 	start := read()
 	key := MailDecisionKey{Digest: start.Evidence.Digest}
-	predicted := MailAssessment{Work: "work", Origin: "machine", Reason: "decision", Confidence: 95}
+	fingerprint := strings.Repeat("c", 64)
+	predicted := MailAssessment{Work: "work", Origin: "machine", Reason: "decision", Confidence: 95, Configuration: fingerprint, Layers: []string{"core", "workspace"}}
 	for range 2 {
 		if err := store.SaveMailPrediction(owner, id, key, predicted); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got := read(); got.Version != 1 || !got.Decision.Fresh || got.Decision.Work != "work" {
+	if got := read(); got.Version != 1 || !got.Decision.Fresh || got.Decision.Work != "work" ||
+		got.Decision.Configuration != fingerprint || !slices.Equal(got.Decision.Layers, predicted.Layers) {
 		t.Fatalf("redelivery: %+v", got.Decision)
 	}
 	var events int

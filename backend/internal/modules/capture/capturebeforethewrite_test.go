@@ -29,8 +29,9 @@ func joiningSink(t *testing.T) *Sink {
 			t.Error("the neighbour probe ran for a record that cannot merge — it costs a query per capture")
 			return nil, nil
 		},
-		Earliest: func(context.Context, pgx.Tx, []string) (string, error) { return "", nil },
-		Merge:    func(context.Context, pgx.Tx, string, string) error { return nil },
+		Earliest:   func(context.Context, pgx.Tx, []string) (string, error) { return "", nil },
+		HideJoined: func(context.Context, pgx.Tx, ids.UUID, []string, string) error { return nil },
+		Merge:      func(context.Context, pgx.Tx, string, string) error { return nil },
 	})
 }
 
@@ -141,8 +142,9 @@ func probingSink(links []ids.ActivityID, probeErr error) *Sink {
 		Neighbours: func(context.Context, pgx.Tx, ids.ActivityID, string, []string) ([]ids.ActivityID, error) {
 			return links, probeErr
 		},
-		Earliest: func(context.Context, pgx.Tx, []string) (string, error) { return "", nil },
-		Merge:    func(context.Context, pgx.Tx, string, string) error { return nil },
+		Earliest:   func(context.Context, pgx.Tx, []string) (string, error) { return "", nil },
+		HideJoined: func(context.Context, pgx.Tx, ids.UUID, []string, string) error { return nil },
+		Merge:      func(context.Context, pgx.Tx, string, string) error { return nil },
 	})
 }
 

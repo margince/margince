@@ -65,14 +65,7 @@ func (a *ChatAsker) sendHint(ctx context.Context, t *hintTarget) error {
 		a.Log.WarnContext(ctx, "capture: the hint about answering was not delivered", "err", err)
 		return nil
 	}
-	if receipt.ProviderMessageID == "" {
-		return nil
-	}
-	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_message_ids = array_append(ask_message_ids, $2) WHERE id = ANY($1)`,
-			t.raws, clarifyMessageKey(t.provider, t.thread, receipt.ProviderMessageID))
-		return err
-	})
+	return a.rememberSent(ctx, t.raws, t.provider, t.thread, receipt)
 }
 
 // hintsOwedTx reads the held forwards flagged for a hint, grouped by colleague

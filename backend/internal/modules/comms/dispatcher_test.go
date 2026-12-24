@@ -109,6 +109,20 @@ func TestDispatchParksAReplyWhoseWindowClosedUnderItsOwnReason(t *testing.T) {
 	}
 }
 
+// The reason names the chat, never a connection that somebody would try to repair.
+func TestDispatchParksAReplyIntoAColleaguesChatUnderItsOwnReason(t *testing.T) {
+	store := &fakeStore{delivery: liveDelivery()}
+	d := newTestDispatcher(store, fakeResolver{err: ErrColleaguesChat}, &stubConsent{})
+
+	got, _ := dispatch(context.Background(), d, store.delivery.ID)
+	if got != OutcomeParked {
+		t.Errorf("outcome = %v, want OutcomeParked", got)
+	}
+	if code := deliveryreason.Code(store.parked); code != deliveryreason.ChatWithColleague {
+		t.Errorf("parked as %q (%s), want %s", store.parked, code, deliveryreason.ChatWithColleague)
+	}
+}
+
 // A provider this installation has no integration for is a fact, not an
 // outage. Read as transient it fails identically on every rung, and the
 // exhaustion guard sits AFTER the resolve — so the row would outlive its job

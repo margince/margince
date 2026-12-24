@@ -35,7 +35,7 @@ func (r approvalPreviewReader) companyCreationPreview(ctx context.Context, appro
 		return nil, err
 	}
 	return r.creationPreviewDetails(ctx, approval, out, func(creator principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error) {
-		store := contacts.NewStore(r.db).WithFieldCatalog(customfields.NewService(r.db.Pool(), nil))
+		store := newContactsStore(r.db).WithFieldCatalog(customfields.NewService(r.db.Pool(), nil))
 		plan, err := store.PreviewCompanyCreationForActor(ctx, in, creator)
 		if err != nil {
 			return nil, nil, err
