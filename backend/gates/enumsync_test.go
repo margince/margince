@@ -149,6 +149,7 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 	"activity.audience":                       {"internal/contracts", "ActivityAudience"},
 	"activity.task_type":                      {"internal/contracts", "TaskType"},
 	"capture_counterparty_hold.kind":          {"internal/contracts", "CaptureCounterpartyHoldKind"},
+	"capture_hide_rule.scope":                 {"internal/contracts", "HideRuleScope"},
 	"capture_exclusion.kind":                  {"internal/contracts", "CaptureExclusionKind"},
 	"capture_exclusion.scope":                 {"internal/contracts", "CaptureExclusionScope"},
 	"capture_owner_identity.kind":             {"internal/contracts", "CaptureOwnerIdentityKind"},

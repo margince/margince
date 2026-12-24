@@ -463,6 +463,27 @@ func (e CreateCaptureCounterpartyHoldRequestKind) Valid() bool {
 // CreateCaptureCounterpartyHoldRequestKind defines model for CreateCaptureCounterpartyHoldRequest.Kind.
 type CreateCaptureCounterpartyHoldRequestKind string
 
+// Defines values for HideRuleScope.
+const (
+	HideRuleScopeDomain HideRuleScope = "domain"
+	HideRuleScopeSender HideRuleScope = "sender"
+)
+
+// Valid indicates whether the value is a known member of the HideRuleScope enum.
+func (e HideRuleScope) Valid() bool {
+	switch e {
+	case HideRuleScopeDomain:
+		return true
+	case HideRuleScopeSender:
+		return true
+	default:
+		return false
+	}
+}
+
+// HideRuleScope defines model for HideRule.Scope.
+type HideRuleScope string
+
 // Defines values for MorningDigestConnectorsProvider.
 const (
 	MorningDigestConnectorsProviderGcal        MorningDigestConnectorsProvider = "gcal"
@@ -700,6 +721,27 @@ func (e ListHeldThreadsParamsStatus) Valid() bool {
 
 // ListHeldThreadsParamsStatus defines parameters for ListHeldThreads.
 type ListHeldThreadsParamsStatus string
+
+// Defines values for CreateHideRuleJSONBodyScope.
+const (
+	CreateHideRuleJSONBodyScopeDomain CreateHideRuleJSONBodyScope = "domain"
+	CreateHideRuleJSONBodyScopeSender CreateHideRuleJSONBodyScope = "sender"
+)
+
+// Valid indicates whether the value is a known member of the CreateHideRuleJSONBodyScope enum.
+func (e CreateHideRuleJSONBodyScope) Valid() bool {
+	switch e {
+	case CreateHideRuleJSONBodyScopeDomain:
+		return true
+	case CreateHideRuleJSONBodyScopeSender:
+		return true
+	default:
+		return false
+	}
+}
+
+// CreateHideRuleJSONBodyScope defines parameters for CreateHideRule.
+type CreateHideRuleJSONBodyScope string
 
 // Defines values for SetCaptureSenderDecisionJSONBodyDecision.
 const (
@@ -1435,6 +1477,21 @@ type HeldThreadStandIn struct {
 	UserId      openapi_types.UUID `json:"user_id"`
 }
 
+// HideRule One standing rule that hides later mail from a sender or a domain.
+type HideRule struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+	Scope     HideRuleScope      `json:"scope"`
+
+	// Value The folded sender address or mail domain.
+	Value string `json:"value"`
+}
+
+// HideRuleList defines model for HideRuleList.
+type HideRuleList struct {
+	Data []HideRule `json:"data"`
+}
+
 // InternalMailSelection defines model for InternalMailSelection.
 type InternalMailSelection struct {
 	ConnectionId openapi_types.UUID `json:"connection_id"`
@@ -1854,6 +1911,14 @@ type ListHiddenMailParams struct {
 	Limit *int    `form:"limit,omitempty" json:"limit,omitempty" maximum:"50" minimum:"1"`
 }
 
+// CreateHideRuleJSONBody defines parameters for CreateHideRule.
+type CreateHideRuleJSONBody struct {
+	Scope CreateHideRuleJSONBodyScope `json:"scope"`
+
+	// Value One sender address, or one mail domain.
+	Value string `json:"value"`
+}
+
 // ListCaptureSendersParams defines parameters for ListCaptureSenders.
 type ListCaptureSendersParams struct {
 	Q         *string `form:"q,omitempty" json:"q,omitempty"`
@@ -1962,6 +2027,9 @@ type CreateWorkspaceEmailDomainJSONRequestBody = CreateWorkspaceEmailDomainReque
 
 // CreateCaptureExclusionJSONRequestBody defines body for CreateCaptureExclusion for application/json ContentType.
 type CreateCaptureExclusionJSONRequestBody = CreateCaptureExclusionRequest
+
+// CreateHideRuleJSONRequestBody defines body for CreateHideRule for application/json ContentType.
+type CreateHideRuleJSONRequestBody CreateHideRuleJSONBody
 
 // CreateCaptureOwnerIdentityJSONRequestBody defines body for CreateCaptureOwnerIdentity for application/json ContentType.
 type CreateCaptureOwnerIdentityJSONRequestBody = CreateCaptureOwnerIdentityRequest
