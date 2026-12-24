@@ -9,9 +9,9 @@ package datasource
 // Split from fieldshape.go, which answers a different question: that file finds
 // WHICH field failed, this one says what to tell the caller about it. The rule
 // every function here keeps is that a phrase names the WIRE shape and never the
-// Go type — the type name is the leak the refusal exists to avoid, and `int64`,
-// `uuid.UUID` and `companiesapi.CompanyDomainInput` all describe this
-// program rather than the request.
+// Go type. The type name is the leak the refusal exists to avoid: `int64`,
+// `uuid.UUID` and `companiesapi.CompanyDomainInput` all describe this program
+// rather than the request.
 
 import (
 	"encoding/json"

@@ -143,8 +143,8 @@ func (s *Store) advanceOnTx(
 
 	var out AdvancedDeal
 	// A closure rather than the body inline: fourteen early returns below say
-	// `return err`, and unwrapping them into `return commonapi.Deal{}, err`
-	// would be fourteen chances to return a half-built deal beside an error.
+	// `return err`. Unwrapped into `return commonapi.Deal{}, err`, each would be
+	// a chance to return a half-built deal beside an error.
 	err = func() error {
 		if err := lockThenEnsureWritable(ctx, tx, id); err != nil {
 			return err
