@@ -14115,6 +14115,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "heldThreads.sub": "Für dein Team nicht sichtbar",
   "hiddenMail.title": "Ausgeblendete E-Mails",
   "hiddenMail.sub": "Aus Listen, Suche und jedem KI-Schritt ausgenommen",
+  "hiddenMail.badge": "Ausgeblendet",
   "hiddenMail.action": "Als nicht relevant ausblenden",
   "hiddenMail.hidden": "Thread ausgeblendet.",
   "hiddenMail.restore": "Wiederherstellen",

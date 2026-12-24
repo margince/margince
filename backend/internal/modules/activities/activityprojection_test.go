@@ -284,6 +284,7 @@ func assertProjection(t *testing.T, got crmcontracts.Activity, index map[string]
 	// therefore the easiest to transpose undetected.
 	assertBool(t, "a.is_done", got.IsDone, boolFor(index["a.is_done"]) != flip)
 	assertBool(t, "a.bulk_mail_attested", got.BulkMailAttested, boolFor(index["a.bulk_mail_attested"]) != flip)
+	assertBool(t, "a.hidden_at IS NOT NULL", new(got.MailHidden != nil), boolFor(index["a.hidden_at IS NOT NULL"]) != flip)
 	// Answered on a task alone, and the sentinel row is no task.
 	if got.DueHasTime != nil {
 		t.Errorf("a.due_has_time served on a %q row", got.Kind)
@@ -497,6 +498,9 @@ func TestAWithheldRowCarriesNoAudienceReason(t *testing.T) {
 	}
 	if got.BodyCompleteness != nil {
 		t.Errorf("a withheld row said how much of its body could be read")
+	}
+	if got.MailHidden != nil {
+		t.Errorf("a withheld row said the mail is hidden")
 	}
 	if got.ThreadKey != nil {
 		t.Errorf("a withheld row carried a thread key — it identifies the message at the provider")

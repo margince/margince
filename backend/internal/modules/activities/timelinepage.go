@@ -53,7 +53,12 @@ func timelinePageAt(ctx context.Context, in ListActivitiesInput, limit, foldRows
 	if in.CollapseSeatCopies {
 		candidates, without := strings.Join(where, " AND "), sqlTrue
 		if in.canFoldCalendarMail() {
-			candidates += " AND " + InvitationFoldSQL(candidates, content)
+			shown := InvitationFoldSQL(candidates, content)
+			if in.IncludeHidden {
+				// A hidden mail folded onto its meeting would have no row to restore it from.
+				shown = "(a.hidden_at IS NOT NULL OR " + shown + ")"
+			}
+			candidates += " AND " + shown
 		}
 		if in.WithoutCopiesOf != nil {
 			// The activity joins the candidates so its copies group with it; the
@@ -70,6 +75,7 @@ func timelinePageAt(ctx context.Context, in ListActivitiesInput, limit, foldRows
 		if err != nil {
 			return timelinePage{}, err
 		}
+		bound.HiddenApart = in.IncludeHidden
 		from = SeatCopyFrom(ctx, candidates, content, bound, arg)
 		content, trailing, where = SeatCopyReadable, SeatCopyColumns, []string{without}
 		if keyset != "" {

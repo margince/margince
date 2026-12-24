@@ -83,6 +83,7 @@ type activityScan struct {
 	// passed, exactly like the subject and body.
 	raw              map[string]any
 	bulkMailAttested bool
+	mailHidden       bool
 	bodyCompleteness string
 	// The seat the row's own columns name as its writer (writerSeatSQL), and
 	// its name. Read here, so the author projection costs no query of its own.
@@ -164,6 +165,7 @@ var activityProjection = []activityColumn{
 	{"a.thread_key", func(s *activityScan) any { return &s.threadKey }},
 	{capturekind.SQL("a.capture_label"), func(s *activityScan) any { return &s.captureLabel }},
 	{"a.bulk_mail_attested", func(s *activityScan) any { return &s.bulkMailAttested }},
+	{"a.hidden_at IS NOT NULL", func(s *activityScan) any { return &s.mailHidden }},
 	{"a.body_completeness", func(s *activityScan) any { return &s.bodyCompleteness }},
 	{"a.origin", func(s *activityScan) any { return &s.origin }},
 	{"a.calendar_method", func(s *activityScan) any { return &s.calendarMethod }},
@@ -374,6 +376,11 @@ func (s *activityScan) record(ctx context.Context) crmcontracts.Activity {
 	}
 	bulk := s.bulkMailAttested
 	a.BulkMailAttested = &bulk
+	// Only a list asked with hidden mail serves a hidden row's content. A write
+	// that answers with one withholds it, so the row stays unmarked.
+	if s.contentAvailable && s.mailHidden {
+		a.MailHidden = new(true)
+	}
 	// The calendar method, the sender stamp and the bulk stamp describe what a
 	// message is, so they travel with its content. The origin is the product's
 	// own fact.
