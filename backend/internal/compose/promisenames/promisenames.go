@@ -6,6 +6,7 @@
 package promisenames
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
@@ -57,7 +58,7 @@ func SentenceWords(sentence string) []string {
 // name or chosen greeting name, written with its capital as a name is.
 func NamesColleague(words []string, display, greeting string) bool {
 	for _, name := range append(writtenNames(display), strings.Fields(greeting)) {
-		if len(name) == 0 || len([]rune(name[0])) < 2 || !unicode.IsUpper([]rune(name[0])[0]) {
+		if !writtenAsName(name) {
 			continue
 		}
 		for i := 0; i+len(name) <= len(words); i++ {
@@ -67,6 +68,17 @@ func NamesColleague(words []string, display, greeting string) bool {
 		}
 	}
 	return false
+}
+
+// writtenAsName looks for the capital past any surname particle, because the
+// "van" of "van Dijk" has none. A particle alone needs its own.
+func writtenAsName(name []string) bool {
+	if len(name) == 0 {
+		return false
+	}
+	at := max(0, slices.IndexFunc(name, func(word string) bool { return !draftfloor.IsSurnameParticle(word) }))
+	letters := []rune(name[at])
+	return len(letters) > 1 && unicode.IsUpper(letters[0])
 }
 
 // writtenNames are the forms of a display name a sentence may hold. A surname

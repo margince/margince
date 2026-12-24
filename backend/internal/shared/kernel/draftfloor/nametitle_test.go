@@ -6,7 +6,7 @@ package draftfloor
 import "testing"
 
 // first differs from given for a Vietnamese name, whose given name comes last.
-// It is empty for one word after a title, which a customer reads as a surname.
+// It is empty for titles alone or a surname alone.
 func TestAGreetingSkipsTheTitlesBeforeAName(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ display, given, first string }{
@@ -101,6 +101,22 @@ func TestASurnameAfterATitleOrOpeningWithAParticleIsNoFirstName(t *testing.T) {
 		{"Dipl-Ing Anna Weber", "Dipl-Ing", "Anna", "Weber", "Anna"},
 		{"PGS TS Nguyễn Văn An", "PGS TS", "Nguyễn", "Văn An", "An"},
 		{"Dr. Mag Olsen", "Dr. Mag", "", "Olsen", "Olsen"},
+		{"Ms Mag Olsen", "Ms", "Mag", "Olsen", "Mag"},
+		{"Mr. Ing Verhoeven", "Mr.", "Ing", "Verhoeven", "Ing"},
+		{"Mr phil Collins", "Mr", "phil", "Collins", "phil"},
+		{"Mr Dr med Weiss", "Mr Dr med", "", "Weiss", "Weiss"},
+		{"Dipl Kfm Weber", "Dipl Kfm", "", "Weber", "Weber"},
+		{"Dipl Ing FH Weber", "Dipl Ing FH", "", "Weber", "Weber"},
+		{"Prof Dr Ir Jansen", "Prof Dr Ir", "", "Jansen", "Jansen"},
+		{"Prof Dr PD Weiss", "Prof Dr PD", "", "Weiss", "Weiss"},
+		{"PD Weber", "", "PD", "Weber", "PD"},
+		{"Dr. med.univ. Anna Huber", "Dr. med.univ.", "Anna", "Huber", "Anna"},
+		{"Dr. theol.habil. Weiss", "Dr. theol.habil.", "", "Weiss", "Weiss"},
+		{"Ir. Jansen", "Ir.", "", "Jansen", "Jansen"},
+		{"Drs Jansen", "Drs", "", "Jansen", "Jansen"},
+		{"Univ.-Prof. Dr. Weiss", "Univ.-Prof. Dr.", "", "Weiss", "Weiss"},
+		{"Dr med univ Anna Huber", "Dr med univ", "Anna", "Huber", "Anna"},
+		{"Prof Dr theol mult Weiss", "Prof Dr theol mult", "", "Weiss", "Weiss"},
 	} {
 		want := [3]string{tc.titles, tc.first, tc.last}
 		if titles, first, last := SplitName(tc.full); [3]string{titles, first, last} != want {

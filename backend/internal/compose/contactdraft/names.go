@@ -15,7 +15,7 @@ import (
 // uses. A name whose order the string does not state is the first name whole,
 // because its first word may be the family name.
 //
-// Not draftfloor.SplitName: that takes the first word of any name.
+// Not draftfloor.SplitName: that splits a name whose word order is unknown.
 func NamesForGreeting(full string) (titles, first, last string) {
 	titles, name := partTitles(full)
 	if draftfloor.SurnameAlone(titles != "", strings.Fields(name)) {

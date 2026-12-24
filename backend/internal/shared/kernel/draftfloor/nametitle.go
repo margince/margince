@@ -15,12 +15,18 @@ import (
 // added there would change who a greeting names.
 var (
 	// nameTitles count as a title when written with a dot.
-	nameTitles = []string{"dr", "prof", "mag", "ing", "dipl", "mr", "mrs", "ms", "ths", "ts", "pgs", "gs"}
+	nameTitles = []string{
+		"dr", "prof", "mag", "ing", "dipl", "mr", "mrs", "ms", "ths", "ts", "pgs", "gs",
+		"kfm", "kffr", "inf", "psych", "wirt", "ir", "drs", "univ", "theol", "fh", "pd",
+	}
 	// undottedTitles count without one too. "Mag" and "Ing" are also first names.
-	undottedTitles = []string{"dr", "prof", "dipl", "mr", "mrs", "ms", "ths", "pgs"}
+	undottedTitles = []string{"dr", "drs", "prof", "dipl", "mr", "mrs", "ms", "ths", "pgs"}
+	// addressForms are titles no degree follows: "Mr Phil Collins" has the first name Phil.
+	addressForms = []string{"mr", "mrs", "ms"}
 	// degreeParts may follow a title, in lower case: "C." is an initial.
 	degreeParts = []string{
 		"med", "dent", "vet", "rer", "nat", "phil", "jur", "iur", "oec", "pol", "techn", "habil", "h", "c",
+		"theol", "univ", "sc", "mult",
 	}
 	// surnameParticles open a surname of several words: "van" in "van Dijk".
 	surnameParticles = []string{
@@ -34,6 +40,9 @@ func NameTitles() []string { return slices.Clone(nameTitles) }
 
 // UndottedTitles lists the titles that need no dot, for the parity gate.
 func UndottedTitles() []string { return slices.Clone(undottedTitles) }
+
+// AddressForms lists the titles no degree follows, for the parity gate.
+func AddressForms() []string { return slices.Clone(addressForms) }
 
 // DegreeParts lists the words that may follow a title, for the parity gate.
 func DegreeParts() []string { return slices.Clone(degreeParts) }
@@ -72,19 +81,23 @@ func SplitName(full string) (titles, first, last string) {
 
 // SplitTitles parts the leading titles of a name from the words after them.
 func SplitTitles(words []string) (titles, name []string) {
+	academic := false
 	for i, word := range words {
-		if !isTitle(word, i > 0) && (i == 0 || !isDegree(word)) {
+		switch {
+		case isTitle(word, academic):
+			academic = academic || !slices.Contains(addressForms, strings.ToLower(strings.Trim(word, ".")))
+		case !academic || !isDegree(word):
 			return words[:i], words[i:]
 		}
 	}
 	return words, nil
 }
 
-// isTitle reads "Ing" without its dot only after another title, as in "Dipl Ing" or "Dipl-Ing".
-func isTitle(word string, afterTitle bool) bool {
+// isTitle reads "Ing" without its dot only after an academic title, as in "Dipl Ing" or "Dipl-Ing".
+func isTitle(word string, afterAcademic bool) bool {
 	lower := strings.ToLower(word)
 	first, _, _ := strings.Cut(lower, "-")
-	if !afterTitle && !strings.Contains(lower, ".") && !slices.Contains(undottedTitles, first) {
+	if !afterAcademic && !strings.Contains(lower, ".") && !slices.Contains(undottedTitles, first) {
 		return false
 	}
 	return strings.Trim(lower, "-") != "" && everyPartIn(lower, ".-", nameTitles)

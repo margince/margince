@@ -24,6 +24,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/platform/mailrole"
 	"github.com/margince/margince/backend/internal/platform/namematch"
@@ -45,9 +46,11 @@ type ParsedName struct {
 	Confident bool
 }
 
-// salutationWords address a contact and carry no title. They stay out of
-// draftfloor's titles, because a word added there would change who a greeting names.
-var salutationWords = map[string]bool{"herr": true, "frau": true, "mx": true}
+// salutationWords address a contact and carry no title; true marks the German ones.
+// They stay out of draftfloor's titles, because a word added there would change who a greeting names.
+var salutationWords = map[string]bool{
+	"herr": true, "frau": true, "hr": true, "fr": true, "mx": false, "miss": false,
+}
 
 // ParseContactName reads the best name available from a header display name and
 // an address, in that order of authority: what the sender calls themselves
@@ -118,11 +121,14 @@ func parseDisplayName(displayName string) (ParsedName, bool) {
 		return ParsedName{}, false
 	}
 	name = uncommaName(name)
-	tokens := withoutTitles(strings.Fields(name))
+	words := strings.Fields(name)
+	tokens := withoutTitles(words, false)
 	if len(tokens) == 0 {
-		// The display name was titles alone — "Dr." names nobody. Keep the
-		// original as the display string rather than storing an empty full_name.
+		// Titles alone name nobody, and full_name must not be empty.
 		return ParsedName{Full: name}, true
+	}
+	if unknownTitleFollows(words[:len(words)-len(tokens)], tokens) {
+		return ParsedName{Full: strings.Join(tokens, " ")}, true
 	}
 	tokens = unshout(tokens)
 	full := strings.Join(tokens, " ")
@@ -166,7 +172,7 @@ func parseLocalPart(email string) ParsedName {
 		return ParsedName{Full: local}
 	}
 	// Letter case says nothing in a mailbox, so "Med" is a degree there too.
-	tokens = tokens[nameStart(lowered(tokens)):]
+	tokens = withoutTitles(tokens, true)
 	// "dr@" is a title and "dv@" and "d.v@" are initials, not a word anyone is
 	// called. The local part is shown as it is and no name is claimed from it.
 	if len(tokens) == 0 || readsAsInitials(tokens) {
@@ -275,22 +281,23 @@ func uncommaName(name string) string {
 		return before
 	}
 	// The surname stands before the comma, so a "Dent" closing the tail is a degree.
-	given := strings.Fields(after)
-	given = given[leadingTitles(readableTitles(given)):]
-	surname := withoutTitles(strings.Fields(before))
-	if isSalutation(before) {
-		// "Herr, Michael": before the comma stands a surname, not a salutation.
-		surname = []string{before}
+	tail, surname := strings.Fields(after), strings.Fields(before)
+	titles := leadingTitles(tail, false)
+	given := tail[titles:]
+	// "Herr, Michael": a salutation alone before the comma is a surname.
+	if !isSalutation(before) {
+		surname = withoutTitles(surname, false)
 	}
 	if len(surname) == 0 {
 		return after
 	}
-	// A tail of several words is a given name at most ("Anna Maria"); more than
-	// that is a department the reversal would file as a contact's first name.
-	if len(given) > 2 {
+	reversed := slices.Concat(given, surname)
+	// A tail of several words is a given name at most ("Anna Maria"). More than that
+	// is a department the reversal would file as a contact's first name.
+	if len(given) > 2 || len(given) > 0 && unknownTitleFollows(tail[:titles], reversed) {
 		return name
 	}
-	return strings.Join(slices.Concat(given, surname), " ")
+	return strings.Join(reversed, " ")
 }
 
 // isCredentialTail reports whether every word after the comma is a post-nominal.
@@ -311,63 +318,78 @@ func isCredentialTail(tail string) bool {
 // degreesAlsoGivenNames are first names when capitalised: "Dr. Phil Weiss".
 var degreesAlsoGivenNames = map[string]bool{"phil": true, "nat": true, "pol": true}
 
-// degreesAlsoSurnames are the name when nothing follows them: "Dr. Dent".
-var degreesAlsoSurnames = map[string]bool{"dent": true, "vet": true}
+// titlesAlsoSurnames are the name when nothing follows them: "Dr. Dent".
+var titlesAlsoSurnames = map[string]bool{"dent": true, "vet": true, "herr": true}
 
-// withoutTitles drops the leading titles and salutations of a display name.
-func withoutTitles(words []string) []string {
-	return words[nameStart(readableTitles(words)):]
+// withoutTitles drops the leading titles and salutations of a name. In a mailbox
+// the letter case says nothing.
+func withoutTitles(words []string, mailbox bool) []string {
+	start := leadingTitles(words, mailbox)
+	if start > 1 && start == len(words) && titlesAlsoSurnames[strings.ToLower(words[start-1])] {
+		start--
+	}
+	return words[start:]
 }
 
-// readableTitles puts words in lower case, as SplitTitles reads a degree. Outside
-// a name typed in capitals, a capitalised "Phil" or "H.C." may be the given name.
-func readableTitles(words []string) []string {
-	lower := lowered(words)
-	if isShouted(words) {
-		return lower
-	}
+// leadingTitles counts the titles and salutations before a name.
+func leadingTitles(words []string, mailbox bool) int {
+	titles, _ := draftfloor.SplitTitles(foldedForTitles(words, mailbox))
+	return len(titles)
+}
+
+// foldedForTitles spells every word as draftfloor.SplitTitles reads titles: a
+// salutation as "mr", and a degree in lower case unless it may be a given name.
+func foldedForTitles(words []string, mailbox bool) []string {
+	folded := make([]string, len(words))
+	shouted := isShouted(words)
 	for i, word := range words {
-		if degreesAlsoGivenNames[lower[i]] || readsAsInitials([]string{word}) {
-			lower[i] = word
+		lower := strings.ToLower(word)
+		switch {
+		case isSalutation(word):
+			folded[i] = "mr"
+		case (lower == "mag" || lower == "ing") && i > 0 && salutationWords[bareWord(words[i-1])]:
+			folded[i] = lower + "."
+		case len(bareWord(word)) == 1,
+			!mailbox && isGivenNameNotDegree(words[:i], lower),
+			!mailbox && !shouted && isInitials(word):
+			folded[i] = word
+		default:
+			folded[i] = lower
 		}
 	}
-	return lower
+	return folded
 }
 
-// nameStart is where the name begins after its titles, or len(words) for titles alone.
-func nameStart(words []string) int {
-	start := leadingTitles(words)
-	if start > 0 && start == len(words) && degreesAlsoSurnames[words[start-1]] {
-		return start - 1
-	}
-	return start
+// isGivenNameNotDegree reports an undotted "phil" that follows no other degree.
+func isGivenNameNotDegree(before []string, lower string) bool {
+	return degreesAlsoGivenNames[lower] &&
+		(len(before) == 0 || !slices.Contains(draftfloor.DegreeParts(), bareWord(before[len(before)-1])))
 }
 
-// leadingTitles counts the titles and salutations before a name, in any order.
-func leadingTitles(words []string) int {
-	for count := 0; ; count++ {
-		titles, name := draftfloor.SplitTitles(words[count:])
-		count += len(titles)
-		if len(name) == 0 || !isSalutation(name[0]) {
-			return count
-		}
-	}
+// isInitials reports single letters with dots: "H.C.".
+func isInitials(word string) bool {
+	return !slices.ContainsFunc(strings.Split(word, "."), func(part string) bool { return len(part) > 1 })
+}
+
+// unknownTitleFollows reports a lower-case word between an academic title and a
+// capitalised surname. It is most likely a degree no list holds: "Dr oek Weber".
+func unknownTitleFollows(titles, name []string) bool {
+	first, _ := utf8.DecodeRuneInString(name[0])
+	last, _ := utf8.DecodeRuneInString(name[len(name)-1])
+	return unicode.IsLower(first) && unicode.IsUpper(last) && !draftfloor.IsSurnameParticle(name[0]) &&
+		slices.ContainsFunc(titles, isAcademic)
+}
+
+func isAcademic(title string) bool {
+	return !isSalutation(title) && !slices.Contains(draftfloor.AddressForms(), bareWord(title))
 }
 
 func isSalutation(word string) bool {
-	return salutationWords[strings.TrimSuffix(strings.ToLower(word), ".")]
+	_, ok := salutationWords[bareWord(word)]
+	return ok
 }
 
-// lowered puts words in lower case, except an initial: "C." is a name part, "c." a degree.
-func lowered(words []string) []string {
-	lower := slices.Clone(words)
-	for i, word := range lower {
-		if len(strings.TrimSuffix(word, ".")) > 1 {
-			lower[i] = strings.ToLower(word)
-		}
-	}
-	return lower
-}
+func bareWord(word string) string { return strings.TrimSuffix(strings.ToLower(word), ".") }
 
 // stripQuotes removes the quoting a header's own syntax left in the value —
 // `"Lienesch, André"` is a quoted-string because it contains a comma, and the

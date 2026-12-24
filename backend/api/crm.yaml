@@ -42392,8 +42392,9 @@ paths:
         which ("Maria Sofia Meier"). This is the word a colleague's greeting uses
         instead. Empty or null clears it, and the greeting falls back to the
         given name of the display name, titles skipped: the last word after a
-        Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), else the
-        first word.
+        Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), a surname
+        alone whole ("Dr. van Dijk" is greeted as "van Dijk"), else the first
+        word.
 
         The first sign-in through a login provider fills it from the provider's
         given name, but only while it is empty, so a value saved here is never

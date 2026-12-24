@@ -39,9 +39,8 @@ func VietnameseFamilyNames() []string {
 	return out
 }
 
-// GivenName is the part of a display name a greeting uses, titles skipped.
-// That is the last word after a Vietnamese family name, a surname alone whole, else the first word.
-// A name that also ends with a family name is written in Western order already.
+// GivenName is what a greeting uses: a surname alone whole, else the first word after the titles.
+// A Vietnamese family name first means the last word, unless that is a family name too.
 func GivenName(display string) string {
 	titles, fields := SplitTitles(slices.DeleteFunc(strings.Fields(NameLine(display)), func(word string) bool {
 		return strings.Contains(word, "@")

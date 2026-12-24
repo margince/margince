@@ -36,6 +36,7 @@ func TestTheFrontendNameTitleListsMatchTheGoOnes(t *testing.T) {
 	for constant, inGo := range map[string][]string{
 		"NAME_TITLES":       draftfloor.NameTitles(),
 		"UNDOTTED_TITLES":   draftfloor.UndottedTitles(),
+		"ADDRESS_FORMS":     draftfloor.AddressForms(),
 		"DEGREE_PARTS":      draftfloor.DegreeParts(),
 		"SURNAME_PARTICLES": draftfloor.SurnameParticles(),
 	} {

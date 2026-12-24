@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The server keeps the same four lists in
+// The server keeps the same lists in
 // `backend/internal/shared/kernel/draftfloor/nametitle.go`.
 
 /** Titles that count when written with a dot, lower-cased, without the dot. */
@@ -18,11 +18,23 @@ export const NAME_TITLES: ReadonlySet<string> = new Set([
   "ts",
   "pgs",
   "gs",
+  "kfm",
+  "kffr",
+  "inf",
+  "psych",
+  "wirt",
+  "ir",
+  "drs",
+  "univ",
+  "theol",
+  "fh",
+  "pd",
 ]);
 
 /** Titles that count without a dot too. "Mag" and "Ing" are also first names. */
 export const UNDOTTED_TITLES: ReadonlySet<string> = new Set([
   "dr",
+  "drs",
   "prof",
   "dipl",
   "mr",
@@ -31,6 +43,9 @@ export const UNDOTTED_TITLES: ReadonlySet<string> = new Set([
   "ths",
   "pgs",
 ]);
+
+/** Titles no degree follows: "Mr Phil Collins" has the first name Phil. */
+export const ADDRESS_FORMS: ReadonlySet<string> = new Set(["mr", "mrs", "ms"]);
 
 /** What may follow a title ("Dr. rer. nat.", "Dr med"), in lower case: "C." is an initial. */
 export const DEGREE_PARTS: ReadonlySet<string> = new Set([
@@ -48,6 +63,10 @@ export const DEGREE_PARTS: ReadonlySet<string> = new Set([
   "habil",
   "h",
   "c",
+  "theol",
+  "univ",
+  "sc",
+  "mult",
 ]);
 
 /** Words that open a surname ("van Dijk"), lower-cased. */
@@ -82,11 +101,11 @@ const everyPartIn = (
   list: ReadonlySet<string>,
 ) => word.split(separator).every((part) => part === "" || list.has(part));
 
-// "Ing" needs no dot after another title, as in "Dipl Ing" or "Dipl-Ing".
-function isTitle(word: string, afterTitle: boolean): boolean {
+// "Ing" needs no dot after an academic title, as in "Dipl Ing" or "Dipl-Ing".
+function isTitle(word: string, afterAcademic: boolean): boolean {
   const lower = word.toLowerCase();
   const [first = ""] = lower.split("-");
-  if (!afterTitle && !lower.includes(".") && !UNDOTTED_TITLES.has(first)) {
+  if (!afterAcademic && !lower.includes(".") && !UNDOTTED_TITLES.has(first)) {
     return false;
   }
   return /[^-]/.test(lower) && everyPartIn(lower, /[.-]/, NAME_TITLES);
@@ -100,10 +119,17 @@ const isDegree = (word: string) =>
 
 /** The words of a name after its leading titles; empty for a title alone. */
 export function withoutTitles(words: readonly string[]): readonly string[] {
-  const start = words.findIndex(
-    (word, index) => !isTitle(word, index > 0) && !(index > 0 && isDegree(word)),
-  );
-  return start < 0 ? [] : words.slice(start);
+  let academic = false;
+  for (const [index, word] of words.entries()) {
+    if (isTitle(word, academic)) {
+      academic ||= !ADDRESS_FORMS.has(
+        word.toLowerCase().replace(/^\.+|\.+$/g, ""),
+      );
+    } else if (!academic || !isDegree(word)) {
+      return words.slice(index);
+    }
+  }
+  return [];
 }
 
 /**
