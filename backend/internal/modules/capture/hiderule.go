@@ -73,11 +73,11 @@ func foldHideRule(scope, raw string) (string, error) {
 		return folded, nil
 	case HideRuleDomain:
 		domain := strings.TrimPrefix(strings.TrimSpace(raw), "@")
-		parsed, err := owndomain.ParseDomain(domain)
-		if err != nil || strings.ContainsAny(domain, "@ \t/") || !strings.Contains(parsed.String(), ".") {
+		// ParseDomain only judges the value; it drops a leading www, which ingest keeps.
+		if _, err := owndomain.ParseDomain(domain); err != nil || strings.ContainsAny(domain, "@ \t/") || !strings.Contains(domain, ".") {
 			return "", &InvalidHideRuleError{Field: fieldValue, Reason: "give one mail domain such as example.com"}
 		}
-		return parsed.String(), nil
+		return owndomain.Fold(domain), nil
 	}
 	return "", &InvalidHideRuleError{Field: fieldScope, Reason: "scope is sender or domain"}
 }
