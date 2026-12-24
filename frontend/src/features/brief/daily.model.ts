@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { formatNumber } from "../../format/format";
-import { firstWordOfName } from "../../format/nametitle";
+import { shortNameOf } from "../../format/nametitle";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
 import { actionText, dealSentence } from "../../lib/homedealrow";
@@ -317,8 +317,8 @@ export function dealGroups(deals: readonly HomeDealRow[]) {
 /** A line of words and whether Margince wrote them, so the page can set them in its voice. */
 export type Said = Readonly<{ text: string; voice: boolean }>;
 
-const firstWord = (name: string) =>
-  looksLikeEmail(name) ? name : firstWordOfName(name) || name.trim();
+const writtenAs = (name: string) =>
+  looksLikeEmail(name) ? name : shortNameOf(name) || name.trim();
 
 /**
  * What an entry asks, as a headline. A call or a mail is the rule's own
@@ -343,7 +343,7 @@ export function entryHeadline(
   }
   if (entry.kind === "lead") {
     const { lead } = entry;
-    const name = firstWord(lead.name);
+    const name = writtenAs(lead.name);
     const kind = leadActionKind(lead);
     if (kind === "email")
       return {
