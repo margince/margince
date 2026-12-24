@@ -128,12 +128,15 @@ export type FieldGrounding = Omit<
 // website is always the human's to give.
 type Grounded = Partial<Record<ColdField["field"], FieldGrounding>>;
 
-// One state object, because the three parts move together: typing a value
+// One state object, because its parts move together: typing a value
 // drops its site grounding (the value is the human's now) and marks it typed.
 export type CompanyDraft = {
   values: CompanyForm;
   grounded: Grounded;
   edited: ReadonlySet<CompanyFieldName>;
+  /** The entity the reader last picked. Two picks can leave the same values,
+   *  so the values alone do not say which. */
+  pickedEntity?: components["schemas"]["CompanySiteReadLegalEntity"];
 };
 
 const EMPTY_FORM: CompanyForm = {
@@ -221,6 +224,7 @@ export function prefill(
     values[f.field] = f.value;
     grounded[f.field] = f;
   }
+  // No `pickedEntity`: the values that pick wrote were cleared above.
   return { values, grounded, edited: draft.edited };
 }
 
@@ -234,6 +238,7 @@ export function changeDraftField(
     delete grounded[field as ColdField["field"]];
   }
   return {
+    ...draft,
     values: { ...draft.values, [field]: value },
     grounded,
     edited: new Set(draft.edited).add(field),

@@ -18,7 +18,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
-var handoffWords = struct{ Check, Refusal, Thread, FollowUp langcopy.Phrase }{Thread: langcopy.Phrase{
+var handoffWords = struct{ Check, Refusal, Thread, FollowUp, Unreviewed langcopy.Phrase }{Unreviewed: langcopy.Phrase{
+	En: "This item could not be reviewed. Check the latest activity before acting.",
+	De: "Dieser Eintrag konnte nicht geprüft werden. Prüfe zuerst die letzten Aktivitäten.",
+	Vi: "Mục này chưa được đánh giá. Hãy xem hoạt động mới nhất trước khi hành động.",
+}, Thread: langcopy.Phrase{
 	En: "this email thread", De: "diesem E-Mail-Verlauf", Vi: "chuỗi email này",
 }, Check: langcopy.Phrase{
 	En: "Check the task assignment before asking a colleague to take over.",

@@ -26,10 +26,12 @@ import (
 // This single-caller registry lives only in a test. A submission can fill one in-memory
 // result for a demo seller. It has no store, background jobs or public routes.
 type writerTrial struct {
-	seller   ids.UUID
-	snapshot *agentLoopCase
-	result   *homereview.Result
-	attempts int
+	draft        homereview.Draft
+	draftVersion string
+	seller       ids.UUID
+	snapshot     *agentLoopCase
+	result       *homereview.Result
+	attempts     int
 }
 
 type writerTool struct {
@@ -102,7 +104,15 @@ func (tool writerTool) Handle(ctx context.Context, raw json.RawMessage) (json.Ra
 		return nil, errors.New("correction limit reached")
 	}
 	w.attempts++
-	result, err := job.Home.Accept(in.Answer)
+	if w.draftVersion != "" && w.draftVersion != version {
+		return nil, apperrors.ErrConflict
+	}
+	w.draftVersion = version
+	merged, err := w.draft.Submit(job.Home, in.Answer)
+	if err != nil {
+		return nil, err
+	}
+	result, err := job.Home.Accept(merged)
 	if err != nil {
 		return nil, err
 	}

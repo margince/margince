@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { StoryProviders } from "../../testing/story-utils";
 import { PageHeadVerbs } from "./analytics.headverbs";
+import "./analytics.css";
 
 // The verbs beside the analytics page's name. Setup lists places, so its menu
 // draws words only.
@@ -43,4 +44,21 @@ export const SetupOpen: Story = {
       name: "Sales goals",
     });
   },
+};
+
+// Reports while its page is open, beside Setup, which marks no page.
+export const ReportsOpen: Story = {
+  render: () => (
+    <PageHeadVerbs
+      library="reports"
+      setup={["targets", "definitions", "coverage"]}
+      section="reports"
+      viewsSlot={noSlot}
+    />
+  ),
+};
+
+export const ReportsOpenDark: Story = {
+  ...ReportsOpen,
+  globals: { theme: "dark" },
 };

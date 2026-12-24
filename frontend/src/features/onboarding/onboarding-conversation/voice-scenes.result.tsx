@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Voiceprint } from "../../../components/voiceprint";
-import { Button } from "../../../design-system/atoms";
+import { Button, Card } from "../../../design-system/atoms";
 import { formatNumber } from "../../../format/format";
 import { type Locale, useLocale, useT } from "../../../i18n";
 import type { VoiceInsightsData } from "../../voice-knowledge/voice-insights";
@@ -114,7 +114,7 @@ function VoiceSampleCard({
 }>) {
   const t = useT();
   return (
-    <section className="ob-voice-result-card">
+    <Card inset>
       <p className="ob-voice-result-label t-eyebrow">
         {t("ob.conv.voice.sampleEyebrow")}
       </p>
@@ -125,7 +125,7 @@ function VoiceSampleCard({
         </span>
         {why}
       </p>
-    </section>
+    </Card>
   );
 }
 
@@ -233,7 +233,7 @@ function VoiceDimensionsCard({
   const t = useT();
   const { locale } = useLocale();
   return (
-    <div className="ob-voice-result-card">
+    <Card as="div" inset>
       <div className="ob-voice-dims-head">
         <span className="ob-voice-result-label t-eyebrow">
           {t("ob.conv.voice.dimensionsTitle")}
@@ -262,7 +262,7 @@ function VoiceDimensionsCard({
           <VoiceDimensionGauge key={dim.key} dim={dim} />
         ))}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -314,12 +314,12 @@ function VoiceResultBoard({
             />
           )}
           {hasTraits && (
-            <section className="ob-voice-result-card">
+            <Card inset>
               <p className="ob-voice-result-label t-eyebrow">
                 {t("voice.insights.movesLabel")}
               </p>
               <VoiceTraits data={data} />
-            </section>
+            </Card>
           )}
           {data.nextBest !== null && (
             <p className="ob-voice-result-next">

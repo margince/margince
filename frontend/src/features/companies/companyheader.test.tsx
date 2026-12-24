@@ -457,8 +457,8 @@ describe("merging an account into another", () => {
       await screen.findByRole("button", { name: en["record.moreActions"] }),
     );
     await user.click(await screen.findByTestId("merge-record"));
-    await user.type(screen.getByRole("searchbox"), "Brandt");
-    await user.click(await screen.findByRole("button", { name: /Brandt AG/ }));
+    await user.type(screen.getByRole("combobox"), "Brandt");
+    await user.click(await screen.findByRole("option", { name: /Brandt AG/ }));
     await user.click(screen.getByTestId("merge-confirm"));
 
     const stale = (id: string) =>
@@ -500,9 +500,9 @@ describe("merging an account into another", () => {
       await screen.findByRole("button", { name: en["record.moreActions"] }),
     );
     await user.click(await screen.findByTestId("merge-record"));
-    await user.type(screen.getByRole("searchbox"), "Brandt");
+    await user.type(screen.getByRole("combobox"), "Brandt");
     await user.click(
-      await screen.findByRole("button", { name: /brandt\.example/ }),
+      await screen.findByRole("option", { name: /brandt\.example/ }),
     );
 
     expect(

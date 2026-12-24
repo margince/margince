@@ -39,6 +39,7 @@ func (b Budget) withDefaults() Budget {
 // budget. Authority is NOT here — it rides the context principal, the
 // same way every other surface carries it.
 type Job struct {
+	HomeDraft  *homereview.Draft
 	Home       *homereview.Review
 	Goal       string
 	TriggerRef string

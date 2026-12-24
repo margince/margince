@@ -53,11 +53,28 @@
 .suggest-option-hint {
   min-width: 0;
 }
+/* A record's name with its captions under it, all of it readable. */
+.suggest-option.is-captioned {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.suggest-option-lines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.suggest-option-check {
+  flex: none;
+}
 /* Where the keyboard is, and what a pointer is hovering — one state, because
    the popup tracks one active option through `aria-activedescendant` whichever
    input moved it. */
 .suggest-option.is-active {
   background: var(--groundHover);
+  /* Forced colours drop the ground, and draw this outline instead. */
+  outline: var(--focus-ring-forced);
+  outline-offset: -2px;
 }
 /* The row the field holds, by weight in the primary ink, neutral like
    Select's chosen option. */
@@ -81,4 +98,18 @@
 .suggest-group {
   display: flex;
   flex-direction: column;
+}
+/* Under a thumb a list floors its rows at 44px; a group's first is its label. */
+@media (pointer: coarse) {
+  :has(> .suggest-option) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(max(var(--controlHeight), 44px), auto);
+  }
+  .suggest-group {
+    grid-template-rows: auto;
+  }
+  .suggest-option {
+    align-content: center;
+  }
 }
