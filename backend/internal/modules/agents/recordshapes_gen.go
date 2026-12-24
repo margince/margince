@@ -827,6 +827,7 @@ var contractFieldEnums = map[string]contractFieldEnum{
 	"HeldRecord.entity_type":                                            {Values: []string{"contact", "company", "deal", "lead", "project"}, ResponseOnly: []string{}, Description: ""},
 	"HeldThread.occurred_precision":                                     {Values: []string{"instant", "day"}, ResponseOnly: []string{}, Description: "How to read `occurred_at`, present beside it. `day` means only its date is known, its UTC date, so a client draws no time."},
 	"HiddenBacklogRows.rule":                                            {Values: []string{"set_aside", "not_sales", "past_horizon", "unlinked", "colleagues", "informs_us"}, ResponseOnly: []string{}, Description: "Which rule these rows are behind, echoed so a client holding several reads cannot mix them up."},
+	"HideRule.scope":                                                    {Values: []string{"sender", "domain"}, ResponseOnly: []string{}, Description: ""},
 	"HistoryEdge.other_entity_type":                                     {Values: []string{"contact", "company", "deal", "project"}, ResponseOnly: []string{}, Description: ""},
 	"HomeChannelPermission.verdict":                                     {Values: []string{"allowed", "blocked", "unknown"}, ResponseOnly: []string{}, Description: ""},
 	"HomeDealAction.kind":                                               {Values: []string{"call", "email", "open_task", "create_task", "open_meeting_brief", "bring_in_manager"}, ResponseOnly: []string{}, Description: ""},

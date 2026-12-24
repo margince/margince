@@ -9,8 +9,8 @@ Counting what another tool covers, it is 79.5%. Once every pending operation ope
 
 | Counted over | Operations | Open to an agent | Parity |
 |---|---:|---:|---:|
-| Every operation in the contract | 1264 | 899 | 71.1% |
-| Operations a signed-in user reaches | 1209 | 899 | 74.3% |
+| Every operation in the contract | 1267 | 899 | 70.9% |
+| Operations a signed-in user reaches | 1212 | 899 | 74.1% |
 | Operations the web app calls for a signed-in user | 1071 | 800 | 74.6% |
 
 The last count answers the question of parity with the web app, so it leads this page. The first adds pages for visitors with no account, where no agent acts because no signed-in user does. The second adds routes where the scan found no web app call: 99 of those are open, so an agent can do them.
@@ -48,7 +48,7 @@ Each operation is in one group. Ask first is a part of Open, so leave it out of 
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | [Business operations](#business-operations) | Sales work | 652 | 570 | 45 | 0 | 47 | 35 | 561 | 87.7% | 87.4% |
 | [Compliance and privacy](#compliance-and-privacy) | Compliance and privacy | 77 | 51 | 22 | 0 | 26 | 0 | 67 | 64.1% | 66.2% |
-| [Capture and connectors](#capture-and-connectors) | Email and calendar capture | 130 | 48 | 12 | 0 | 58 | 24 | 120 | 38.3% | 36.9% |
+| [Capture and connectors](#capture-and-connectors) | Email and calendar capture | 133 | 48 | 12 | 0 | 61 | 24 | 120 | 38.3% | 36.0% |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | Company settings | 89 | 69 | 5 | 0 | 13 | 7 | 76 | 82.8% | 77.5% |
 | [Admin settings](#admin-settings) | Admin settings | 167 | 118 | 33 | 0 | 48 | 1 | 159 | 72.9% | 70.6% |
 | [The user's own account and security](#the-users-own-account-and-security) | My account | 38 | 18 | 5 | 0 | 17 | 2 | 37 | 45.9% | 47.3% |
@@ -116,7 +116,7 @@ Passport area: Email and calendar capture.
 
 | Area | Operations | Open | Ask first | Pending | Security | Covered | Web app calls | Parity (web app) | Parity (signed-in) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Capture review | 23 | 18 | 3 | 0 | 5 | 0 | 21 | 80.9% | 78.2% |
+| Capture review | 26 | 18 | 3 | 0 | 8 | 0 | 21 | 80.9% | 69.2% |
 | Connectors and provider connections | 96 | 21 | 7 | 0 | 52 | 23 | 88 | 22.7% | 21.8% |
 | Accounting source | 11 | 9 | 2 | 0 | 1 | 1 | 11 | 81.8% | 81.8% |
 

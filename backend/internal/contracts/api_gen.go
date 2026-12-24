@@ -15943,6 +15943,24 @@ func (e HiddenBacklogRowsRule) Valid() bool {
 	}
 }
 
+// Defines values for HideRuleScope.
+const (
+	HideRuleScopeDomain HideRuleScope = "domain"
+	HideRuleScopeSender HideRuleScope = "sender"
+)
+
+// Valid indicates whether the value is a known member of the HideRuleScope enum.
+func (e HideRuleScope) Valid() bool {
+	switch e {
+	case HideRuleScopeDomain:
+		return true
+	case HideRuleScopeSender:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HistoryEdgeOtherEntityType.
 const (
 	HistoryEdgeOtherEntityTypeCompany HistoryEdgeOtherEntityType = "company"
@@ -34066,6 +34084,24 @@ func (e ListHeldThreadsParamsStatus) Valid() bool {
 	case ListHeldThreadsParamsStatusPending:
 		return true
 	case ListHeldThreadsParamsStatusUnsure:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateHideRuleJSONBodyScope.
+const (
+	CreateHideRuleJSONBodyScopeDomain CreateHideRuleJSONBodyScope = "domain"
+	CreateHideRuleJSONBodyScopeSender CreateHideRuleJSONBodyScope = "sender"
+)
+
+// Valid indicates whether the value is a known member of the CreateHideRuleJSONBodyScope enum.
+func (e CreateHideRuleJSONBodyScope) Valid() bool {
+	switch e {
+	case CreateHideRuleJSONBodyScopeDomain:
+		return true
+	case CreateHideRuleJSONBodyScopeSender:
 		return true
 	default:
 		return false
@@ -58731,6 +58767,24 @@ type HiddenRecords struct {
 
 	// Holders The live colleagues who own at least one withheld entry, each once, by name.
 	Holders []HiddenRecordHolder `json:"holders"`
+}
+
+// HideRule One standing rule that hides later mail from a sender or a domain.
+type HideRule struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+	Scope     HideRuleScope      `json:"scope"`
+
+	// Value The folded sender address or mail domain.
+	Value string `json:"value"`
+}
+
+// HideRuleScope defines model for HideRule.Scope.
+type HideRuleScope string
+
+// HideRuleList defines model for HideRuleList.
+type HideRuleList struct {
+	Data []HideRule `json:"data"`
 }
 
 // HistoryEdge Set when this history entry changed a LINK between two records rather than a field
@@ -86038,6 +86092,17 @@ type ListHiddenMailParams struct {
 	Limit *int    `form:"limit,omitempty" json:"limit,omitempty" maximum:"50" minimum:"1"`
 }
 
+// CreateHideRuleJSONBody defines parameters for CreateHideRule.
+type CreateHideRuleJSONBody struct {
+	Scope CreateHideRuleJSONBodyScope `json:"scope"`
+
+	// Value One sender address, or one mail domain.
+	Value string `json:"value"`
+}
+
+// CreateHideRuleJSONBodyScope defines parameters for CreateHideRule.
+type CreateHideRuleJSONBodyScope string
+
 // ListCaptureSendersParams defines parameters for ListCaptureSenders.
 type ListCaptureSendersParams struct {
 	Q         *string `form:"q,omitempty" json:"q,omitempty"`
@@ -94627,6 +94692,9 @@ type CreateWorkspaceEmailDomainJSONRequestBody = CreateWorkspaceEmailDomainReque
 
 // CreateCaptureExclusionJSONRequestBody defines body for CreateCaptureExclusion for application/json ContentType.
 type CreateCaptureExclusionJSONRequestBody = CreateCaptureExclusionRequest
+
+// CreateHideRuleJSONRequestBody defines body for CreateHideRule for application/json ContentType.
+type CreateHideRuleJSONRequestBody CreateHideRuleJSONBody
 
 // CreateCaptureOwnerIdentityJSONRequestBody defines body for CreateCaptureOwnerIdentity for application/json ContentType.
 type CreateCaptureOwnerIdentityJSONRequestBody = CreateCaptureOwnerIdentityRequest
@@ -111361,6 +111429,15 @@ type ServerInterface interface {
 	// The hidden mail threads you may restore.
 	// (GET /capture/hidden-mail)
 	ListHiddenMail(w http.ResponseWriter, r *http.Request, params ListHiddenMailParams)
+	// Your standing rules that hide later mail from a sender or a domain.
+	// (GET /capture/hide-rules)
+	ListHideRules(w http.ResponseWriter, r *http.Request)
+	// Hide later mail from one sender or one domain as not relevant.
+	// (POST /capture/hide-rules)
+	CreateHideRule(w http.ResponseWriter, r *http.Request)
+	// Lift one of your standing hide rules.
+	// (DELETE /capture/hide-rules/{rule_id})
+	DeleteHideRule(w http.ResponseWriter, r *http.Request, ruleId openapi_types.UUID)
 	// The caller's own other email addresses.
 	// (GET /capture/owner-identities)
 	ListCaptureOwnerIdentities(w http.ResponseWriter, r *http.Request)
@@ -115999,6 +116076,24 @@ func (_ Unimplemented) ListHeldThreads(w http.ResponseWriter, r *http.Request, p
 // The hidden mail threads you may restore.
 // (GET /capture/hidden-mail)
 func (_ Unimplemented) ListHiddenMail(w http.ResponseWriter, r *http.Request, params ListHiddenMailParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Your standing rules that hide later mail from a sender or a domain.
+// (GET /capture/hide-rules)
+func (_ Unimplemented) ListHideRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Hide later mail from one sender or one domain as not relevant.
+// (POST /capture/hide-rules)
+func (_ Unimplemented) CreateHideRule(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Lift one of your standing hide rules.
+// (DELETE /capture/hide-rules/{rule_id})
+func (_ Unimplemented) DeleteHideRule(w http.ResponseWriter, r *http.Request, ruleId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -134518,6 +134613,78 @@ func (siw *ServerInterfaceWrapper) ListHiddenMail(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListHiddenMail(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListHideRules operation middleware
+func (siw *ServerInterfaceWrapper) ListHideRules(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListHideRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateHideRule operation middleware
+func (siw *ServerInterfaceWrapper) CreateHideRule(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateHideRule(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteHideRule operation middleware
+func (siw *ServerInterfaceWrapper) DeleteHideRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "rule_id" -------------
+	var ruleId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rule_id", chi.URLParam(r, "rule_id"), &ruleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rule_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteHideRule(w, r, ruleId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -178106,6 +178273,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/capture/hidden-mail", wrapper.ListHiddenMail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/capture/hide-rules", wrapper.ListHideRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/capture/hide-rules", wrapper.CreateHideRule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/capture/hide-rules/{rule_id}", wrapper.DeleteHideRule)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/capture/owner-identities", wrapper.ListCaptureOwnerIdentities)
