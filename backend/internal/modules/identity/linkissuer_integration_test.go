@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestASetPasswordLinkDiesWithItsIssuersAuthorityOverTheTarget(t *testing.T) {
@@ -34,7 +36,10 @@ func TestASetPasswordLinkDiesWithItsIssuersAuthorityOverTheTarget(t *testing.T) 
 		}
 		return issuer, target, raw
 	}
-	redeem := func(raw string) error { return e.svc.RedeemPasswordReset(e.wsOnlyCtx(), raw, next) }
+	// Redeeming is audited, so it needs the correlation id the HTTP layer mints.
+	redeem := func(raw string) error {
+		return e.svc.RedeemPasswordReset(principal.WithCorrelationID(e.wsOnlyCtx(), ids.NewV7()), raw, next)
+	}
 
 	_, _, raw := link(t, "unchanged")
 	if err := redeem(raw); err != nil {

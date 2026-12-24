@@ -281,6 +281,7 @@ func TestReplacingProductsAnswersUnderTheMoneyMask(t *testing.T) {
 	set := []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(bananas.UUID), AmountMinor: &amount}}
 	replace := func(ctx context.Context) crmcontracts.DealProduct {
 		t.Helper()
+		ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 		held, err := e.store.ListDealProducts(ctx, dealID)
 		if err != nil {
 			t.Fatalf("reading the set: %v", err)
