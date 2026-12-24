@@ -51,7 +51,7 @@ import { sheetRules } from "../tree";
 
 // A rule outside surfaces.css that names a rung or paints a member overrules
 // the ladder. The ledger lists the ones still standing; the ceiling only falls.
-const LEDGER_CEILING = { spellings: 0, states: 6 };
+const LEDGER_CEILING = { spellings: 0, states: 5 };
 
 const FLOOR = 900;
 

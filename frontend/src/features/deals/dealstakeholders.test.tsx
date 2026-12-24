@@ -176,9 +176,9 @@ describe("the stakeholders on a deal", () => {
     await user.click(await screen.findByTestId("add-relationship"));
     const dialog = within(screen.getByRole("dialog"));
     await user.type(dialog.getByLabelText("Role"), "economic_buyer");
-    await user.type(dialog.getByRole("searchbox", { name: "Contact" }), "mai");
+    await user.type(dialog.getByRole("combobox", { name: "Contact" }), "mai");
     settleSearch();
-    await user.click(await dialog.findByRole("button", { name: "Mai Trần" }));
+    await user.click(await dialog.findByRole("option", { name: "Mai Trần" }));
     await user.click(screen.getByTestId("add-relationship-submit"));
 
     await waitFor(() => expect(posted.length).toBe(1));
@@ -227,9 +227,9 @@ describe("the stakeholders on a deal", () => {
 
     await user.click(await screen.findByTestId("add-relationship"));
     const dialog = within(screen.getByRole("dialog"));
-    await user.type(dialog.getByRole("searchbox", { name: "Contact" }), "mai");
+    await user.type(dialog.getByRole("combobox", { name: "Contact" }), "mai");
     settleSearch();
-    await user.click(await dialog.findByRole("button", { name: "Mai Trần" }));
+    await user.click(await dialog.findByRole("option", { name: "Mai Trần" }));
     await user.click(screen.getByTestId("add-relationship-submit"));
 
     await waitFor(() =>

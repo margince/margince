@@ -335,21 +335,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--padCard);
-  border: 1px solid var(--groundEdge);
-  border-radius: var(--r-md);
-  transition:
-    border-color var(--dur-state) ease,
-    background var(--dur-state) var(--ease-in-out);
+  transition: border-color var(--dur-state) ease;
 }
 
 .ob-decision-card:hover {
   border-color: var(--borderStrong);
 }
 
-.ob-decision-card.is-picked {
+/* The chosen plate as a `ChoiceList` card draws it. */
+.ob-decision-card:has(input:checked) {
   border-color: var(--accent);
-  background-image: linear-gradient(var(--accentLight), var(--accentLight));
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 /* The choice row: disc + the read's lines on the left, the evidence
@@ -359,6 +355,14 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
+}
+
+/* On a phone the three parts do not fit side by side without the name running
+   into what it writes, so what does not fit takes the next line. */
+@container ob-scene (max-width: 32rem) {
+  .ob-decision-row {
+    flex-wrap: wrap;
+  }
 }
 
 /* The tick and the read's lines, with the words free to take what is left and
@@ -397,6 +401,19 @@
   text-underline-offset: 3px;
 }
 
+/* Under a thumb the press reaches the touch target through a layer, so the
+   row keeps its height. */
+@media (pointer: coarse) {
+  .ob-decision-toggle {
+    position: relative;
+  }
+  .ob-decision-toggle::before {
+    content: "";
+    position: absolute;
+    inset: calc((100% - max(44px, 100%)) / 2);
+  }
+}
+
 .ob-decision-toggle:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--textPrimary);
 }
@@ -428,6 +445,7 @@
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ob-decision-body b {
@@ -436,7 +454,6 @@
 
 .ob-decision-body small {
   font-family: var(--fontFamilyBody);
-  overflow-wrap: anywhere;
 }
 
 /* The candidate's verbatim signal, in its own recess under the choice
@@ -997,12 +1014,6 @@
   max-width: 34rem;
 }
 
-.ob-voice-result-card {
-  padding: var(--padPanel);
-  border: 1px solid var(--groundEdge);
-  border-radius: var(--r-lg);
-}
-
 .ob-voice-result-label {
   display: flex;
   align-items: center;
@@ -1298,9 +1309,6 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
-  padding: var(--padCard);
-  border: 1px solid var(--groundEdge);
-  border-radius: var(--r-lg);
 }
 
 /* `min-width: 0`: the avatar beside this is `flex: none`, so without this
@@ -1327,14 +1335,11 @@
   margin: var(--space-1) 0 0;
 }
 
-.ob-company-card-facts > div {
+.ob-company-fact {
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--groundEdge);
-  border-radius: var(--r-md);
 }
 
 .ob-company-card-facts dt {

@@ -124,7 +124,7 @@ describe("ProjectLinks", () => {
       screen.getByRole("button", { name: englishCopy["projectLinks.attach"] }),
     );
     await user.type(
-      screen.getByRole("searchbox", { name: /Search projects/ }),
+      screen.getByRole("combobox", { name: /Search projects/ }),
       "ware",
     );
     await user.click(await screen.findByText("Warehouse rollout · WR-1"));
@@ -139,7 +139,7 @@ describe("ProjectLinks", () => {
     await waitFor(() => expect(attach).toHaveBeenCalledWith("p9", "customer"));
     await waitFor(() =>
       expect(
-        screen.queryByRole("searchbox", { name: /Search projects/ }),
+        screen.queryByRole("combobox", { name: /Search projects/ }),
       ).toBeNull(),
     );
   });
@@ -161,7 +161,7 @@ describe("ProjectLinks", () => {
     );
     expect(confirmAttach().hasAttribute("disabled")).toBe(true);
     await user.type(
-      screen.getByRole("searchbox", { name: /Search projects/ }),
+      screen.getByRole("combobox", { name: /Search projects/ }),
       "ware",
     );
     await user.click(await screen.findByText("Warehouse rollout"));
@@ -195,7 +195,7 @@ describe("ProjectLinks", () => {
       screen.getByRole("button", { name: englishCopy["projectLinks.attach"] }),
     );
     await user.type(
-      screen.getByRole("searchbox", { name: /Search projects/ }),
+      screen.getByRole("combobox", { name: /Search projects/ }),
       "ware",
     );
     await user.click(await screen.findByText("Warehouse rollout"));
@@ -205,7 +205,7 @@ describe("ProjectLinks", () => {
     // asked for, so the dialog stays.
     expect(await screen.findByText("not found")).toBeTruthy();
     expect(
-      screen.getByRole("searchbox", { name: /Search projects/ }),
+      screen.getByRole("combobox", { name: /Search projects/ }),
     ).toBeTruthy();
   });
 
@@ -231,7 +231,7 @@ describe("ProjectLinks", () => {
       screen.getByRole("button", { name: englishCopy["projectLinks.attach"] }),
     );
     await user.type(
-      screen.getByRole("searchbox", { name: /Search projects/ }),
+      screen.getByRole("combobox", { name: /Search projects/ }),
       "ware",
     );
     await user.click(await screen.findByText("Warehouse rollout"));
@@ -256,7 +256,7 @@ describe("ProjectLinks", () => {
       screen.getByRole("button", { name: englishCopy["projectLinks.attach"] }),
     );
     expect(
-      screen.getByRole("searchbox", { name: /Search projects/ }),
+      screen.getByRole("combobox", { name: /Search projects/ }),
     ).toBeTruthy();
     expect(screen.queryByText("not found")).toBeNull();
   });
@@ -318,7 +318,7 @@ describe("ProjectLinks", () => {
       screen.getByRole("button", { name: englishCopy["projectLinks.attach"] }),
     );
     await user.type(
-      screen.getByRole("searchbox", { name: /Search projects/ }),
+      screen.getByRole("combobox", { name: /Search projects/ }),
       "ware",
     );
     await user.click(await screen.findByText("Warehouse rollout"));
@@ -328,13 +328,13 @@ describe("ProjectLinks", () => {
     // to return, and the reader would see nothing at all.
     await user.keyboard("{Escape}");
     expect(
-      screen.getByRole("searchbox", { name: /Search projects/ }),
+      screen.getByRole("combobox", { name: /Search projects/ }),
     ).toBeTruthy();
 
     release?.();
     await waitFor(() =>
       expect(
-        screen.queryByRole("searchbox", { name: /Search projects/ }),
+        screen.queryByRole("combobox", { name: /Search projects/ }),
       ).toBeNull(),
     );
   });
@@ -409,7 +409,7 @@ describe("ProjectLinks", () => {
       screen.getByRole("button", { name: englishCopy["projectLinks.attach"] }),
     );
     await user.type(
-      screen.getByRole("searchbox", { name: /Search projects/ }),
+      screen.getByRole("combobox", { name: /Search projects/ }),
       "ware",
     );
     await user.click(await screen.findByText("Warehouse rollout"));

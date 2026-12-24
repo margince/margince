@@ -254,11 +254,11 @@ describe("DealScreen: the Contacts tab", () => {
       "champion",
     );
     await userEvent.type(
-      dialog.getByRole("searchbox", { name: en["search.kind.contact"] }),
+      dialog.getByRole("combobox", { name: en["search.kind.contact"] }),
       "mai",
     );
     await userEvent.click(
-      await dialog.findByRole("button", { name: "Mai Trần" }),
+      await dialog.findByRole("option", { name: "Mai Trần" }),
     );
     await userEvent.click(screen.getByTestId("add-relationship-submit"));
 

@@ -4,7 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +14,7 @@ import { rulesIn } from "../testing/css";
 import { steppedClock } from "../testing/steppedclock";
 import { Field } from "./atoms";
 import type { SelectOption, SelectProps } from "./select";
-import { Select } from "./select";
+import { MultiSelect, Select } from "./select";
 import { renderSelect, STAGES } from "./select.testkit";
 import { pickOption } from "./select-testing";
 
@@ -463,6 +463,47 @@ describe("an option written in a language of its own", () => {
 });
 
 describe("the keyboard", () => {
+  it.each([
+    [
+      "Select",
+      <Select
+        key="one"
+        aria-label="Stage"
+        options={STAGES}
+        value="qualify"
+        onChange={() => {}}
+      />,
+    ],
+    [
+      "MultiSelect",
+      <MultiSelect
+        key="many"
+        aria-label="Stage"
+        options={STAGES}
+        values={["qualify"]}
+        onChange={() => {}}
+      />,
+    ],
+  ])("keeps %s's active option until the pointer moves", async (_, control) => {
+    const user = userEvent.setup();
+    render(control);
+    const trigger = screen.getByRole("combobox", { name: "Stage" });
+    const activeName = () =>
+      document.getElementById(
+        trigger.getAttribute("aria-activedescendant") ?? "",
+      )?.textContent;
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    expect(activeName()).toBe("Qualify");
+
+    // The list opened under a resting pointer.
+    const won = screen.getByRole("option", { name: "Won" });
+    fireEvent.mouseEnter(won);
+    expect(activeName()).toBe("Qualify");
+    fireEvent.mouseMove(won);
+    expect(activeName()).toBe("Won");
+  });
+
   it("opens on Enter, Space, ArrowDown and ArrowUp", async () => {
     const user = userEvent.setup();
     const { trigger } = renderSelect();

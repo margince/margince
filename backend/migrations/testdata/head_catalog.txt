@@ -7733,6 +7733,21 @@ public.home_review_pkey CREATE UNIQUE INDEX home_review_pkey ON public.home_revi
 public.home_review_proof(review jsonb) secdef=false cfg=- acl=- 
     SELECT jsonb_build_object('Access',review->'Access','Advice',jsonb_typeof(review->'Decisions'->0)='object')
 
+public.home_review_validation acl=margince_owner=arwdDxt/margince_owner,margince_app=ard/margince_owner rls=false force=false
+public.home_review_validation.ai_call_id uuid NOT NULL gen=- def=-
+public.home_review_validation.fact_kind character varying(24) NOT NULL gen=- def=-
+public.home_review_validation.fact_number integer NOT NULL gen=- def=-
+public.home_review_validation.happened_chars integer NOT NULL gen=- def=-
+public.home_review_validation.home_review_validation_ai_call_id_fkey FOREIGN KEY (ai_call_id) REFERENCES ai_call(id) ON DELETE CASCADE
+public.home_review_validation.home_review_validation_outcome_check CHECK (((outcome)::text = ANY ((ARRAY['repaired'::character varying, 'requested'::character varying, 'corrected'::character varying, 'gave_up'::character varying])::text[])))
+public.home_review_validation.home_review_validation_pkey PRIMARY KEY (ai_call_id, ordinal)
+public.home_review_validation.next_chars integer NOT NULL gen=- def=-
+public.home_review_validation.ordinal integer NOT NULL gen=- def=-
+public.home_review_validation.outcome character varying(16) NOT NULL gen=- def=-
+public.home_review_validation.reason_chars integer NOT NULL gen=- def=-
+public.home_review_validation.rule character varying(48) NOT NULL gen=- def=-
+public.home_review_validation.turn integer NOT NULL gen=- def=-
+public.home_review_validation_pkey CREATE UNIQUE INDEX home_review_validation_pkey ON public.home_review_validation USING btree (ai_call_id, ordinal)
 public.idempotency_key acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.idempotency_key storage=autovacuum_vacuum_scale_factor=0.02,autovacuum_analyze_scale_factor=0.02 toast=autovacuum_vacuum_scale_factor=0.02
 public.idempotency_key.attempt_id uuid NOT NULL gen=- def=uuidv7()

@@ -249,7 +249,7 @@ describe("adding a relationship", () => {
     await user.click(screen.getByTestId("add-relationship"));
     const dialog = within(screen.getByRole("dialog"));
     await user.type(
-      dialog.getByRole("searchbox", {
+      dialog.getByRole("combobox", {
         name: translate("en", "search.kind.company"),
       }),
       "acme",
@@ -257,7 +257,7 @@ describe("adding a relationship", () => {
     act(() => {
       vi.advanceTimersByTime(250);
     });
-    await user.click(await dialog.findByRole("button", { name: "Acme Corp" }));
+    await user.click(await dialog.findByRole("option", { name: "Acme Corp" }));
     expect(
       dialog.getByText("Add an employment link to Acme Corp."),
     ).toBeTruthy();
@@ -323,7 +323,7 @@ describe("adding a relationship", () => {
       await user.type(role, retype);
     }
     await user.type(
-      dialog.getByRole("searchbox", {
+      dialog.getByRole("combobox", {
         name: translate(locale, "search.kind.contact"),
       }),
       "mai",
@@ -331,7 +331,7 @@ describe("adding a relationship", () => {
     act(() => {
       vi.advanceTimersByTime(250);
     });
-    await user.click(await dialog.findByRole("button", { name: "Mai Trần" }));
+    await user.click(await dialog.findByRole("option", { name: "Mai Trần" }));
     await user.click(screen.getByTestId("add-relationship-submit"));
     await waitFor(() => expect(posted).toHaveLength(1));
     return posted;
@@ -386,13 +386,13 @@ describe("adding a relationship", () => {
 
     await user.click(await screen.findByTestId("add-relationship"));
     const dialog = within(screen.getByRole("dialog"));
-    await user.type(dialog.getByRole("searchbox"), "Renewal");
+    await user.type(dialog.getByRole("combobox"), "Renewal");
     act(() => {
       vi.advanceTimersByTime(250);
     });
 
     expect(
-      await dialog.findByRole("button", { name: "Renewal paperwork Won" }),
+      await dialog.findByRole("option", { name: "Renewal paperwork Won" }),
     ).toBeVisible();
   });
 
@@ -425,7 +425,7 @@ describe("adding a relationship", () => {
     const user = userEvent.setup();
     renderWithQueryClient(<AddRelationshipAction scope={dealScope} />);
     await user.click(screen.getByTestId("add-relationship"));
-    const search = within(screen.getByRole("dialog")).getByRole("searchbox", {
+    const search = within(screen.getByRole("dialog")).getByRole("combobox", {
       name: /^Contact/,
     });
     expect(search.getAttribute("aria-required")).toBe("true");
