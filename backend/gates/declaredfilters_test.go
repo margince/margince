@@ -48,7 +48,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
@@ -411,16 +410,6 @@ func pointedToTypeName(expr ast.Expr) string {
 		return named.Name
 	}
 	return ""
-}
-
-// parseGoFile parses one source of the backend module, relative to its root.
-func parseGoFile(t *testing.T, rel string) gatekit.ParsedFile {
-	t.Helper()
-	file, err := gatekit.ParseFile(filepath.FromSlash(rel), parser.SkipObjectResolution)
-	if err != nil {
-		t.Fatalf("parsing %s: %v", rel, err)
-	}
-	return gatekit.ParsedFile{Path: rel, File: file}
 }
 
 // parseGoSource parses source written for the walk's own defect test.

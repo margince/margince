@@ -57,14 +57,6 @@ func contractSpellingOf(t *testing.T) contractSpelling {
 	return spelling
 }
 
-// path answers pkgPath with every contract package spelled as the root.
-func (contractSpelling) path(pkgPath string) string {
-	if strings.HasPrefix(pkgPath, contractRoot+"/") {
-		return contractRoot
-	}
-	return pkgPath
-}
-
 // id answers a walk's "package.name" id with its package spelled as the root.
 func (s contractSpelling) id(id string) string {
 	if rest, ok := strings.CutPrefix(id, contractRoot+"/"); ok {

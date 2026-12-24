@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+// Package dealsapi holds the deals tag's contract models.
 package dealsapi
 
 import (
