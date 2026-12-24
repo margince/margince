@@ -241,13 +241,31 @@ func claimBurstTx(ctx context.Context, tx pgx.Tx, row PendingThread) (PendingThr
 	if err := rows.Err(); err != nil {
 		return row, 0, fmt.Errorf("capture: reading the messages of a chat burst: %w", err)
 	}
+	rows.Close()
 	if len(members) == 0 {
 		return row, 0, nil
+	}
+	if err := readBurstFilesTx(ctx, tx, &row, members); err != nil {
+		return row, 0, err
 	}
 	row.BurstMembers = members
 	row.Subject = chatBurstSubject
 	row.Body = transcript.String()
 	return row, quietIn, nil
+}
+
+// readBurstFilesTx gives the question the files of every message it covers, not
+// only the first's. The verdict stamps them all, so it must have read them all.
+func readBurstFilesTx(ctx context.Context, tx pgx.Tx, row *PendingThread, members []ids.UUID) error {
+	var files []ThreadDocument
+	if err := tx.QueryRow(ctx, `
+		SELECT coalesce((SELECT array_agg(at.filename ORDER BY at.filename) FROM attachment at
+		                  WHERE at.entity_type = 'activity' AND at.entity_id = ANY($1) AND at.archived_at IS NULL), '{}'),
+		       `+storedFilesSQL("ANY($1)", "$2"), members, maxStoredFiles+1).Scan(&row.Attachments, &files); err != nil {
+		return fmt.Errorf("capture: reading the files of a chat burst: %w", err)
+	}
+	row.Documents, row.DocumentsOmitted = threadDocuments(files, row.HasMailRevision())
+	return nil
 }
 
 // chatSpeaker names who spoke, by the side of the connection the message came

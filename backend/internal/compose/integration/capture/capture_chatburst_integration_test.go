@@ -210,6 +210,28 @@ func TestEachChatBurstIsJudgedOnItsOwnAndNoVerdictReachesAnotherBurst(t *testing
 	f.wantReaders("the confidential burst after a later one was judged", four, 1)
 }
 
+// A file on a later message of the burst is read with it: an unreadable one
+// named as private keeps the burst held.
+func TestAFileOnALaterBurstMessageKeepsTheBurstHeld(t *testing.T) {
+	t.Parallel()
+	f := newBurstFiling(t, "classified", false)
+	one := f.file("1", 0, "Danke fuer das Angebot, wir melden uns.")
+	two := f.file("2", 5*time.Minute, "Anbei die Datei.")
+	f.share()
+	if err := database.WithTx(f.fx.e.Admin(), f.fx.e.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(context.Background(), `INSERT INTO attachment (id, entity_type, entity_id, filename, storage_key, source, captured_by)
+			VALUES ($1, 'activity', $2, 'salaries.xlsx', 'seed/salaries', 'telegram', 'connector:telegram')`, ids.NewV7(), two)
+		return err
+	}); err != nil {
+		t.Fatalf("attaching the file: %v", err)
+	}
+
+	f.judge(&burstBrain{})
+
+	f.wantReaders("the first message of a burst with an unread file", one, 1)
+	f.wantReaders("the message that carries the file", two, 1)
+}
+
 func TestAMessageJoinsTheBurstWhenTheGapIsUnderFifteenMinutes(t *testing.T) {
 	t.Parallel()
 	f := newBurstFiling(t, "classified", false)
