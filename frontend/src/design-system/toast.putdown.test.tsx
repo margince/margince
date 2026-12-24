@@ -1,10 +1,16 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { Button } from "./atoms";
-import { ToastProvider, ToastRegion, useToast } from "./toast";
+import {
+  ACTION_TOAST_MS,
+  type Toast,
+  ToastProvider,
+  ToastRegion,
+  useToast,
+} from "./toast";
 
 afterEach(cleanup);
 
@@ -52,5 +58,42 @@ describe("focus after the reader puts a message down", () => {
     await user.keyboard(key);
     expect(screen.getByRole("status").textContent).toContain("Hidden");
     await waitFor(() => expect(document.activeElement).toBe(hide));
+  });
+});
+
+// Taking a focused node off the page fires no blur the region hears.
+describe("a message withdrawn with focus still in it", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("leaves the next one on its own clock", () => {
+    vi.useFakeTimers();
+    const held: { toast?: Toast } = {};
+    function Capture() {
+      held.toast = useToast();
+      return null;
+    }
+    render(
+      <LocaleProvider initial="en">
+        <ToastProvider>
+          <Capture />
+          <ToastRegion />
+        </ToastProvider>
+      </LocaleProvider>,
+    );
+    act(() => {
+      held.toast?.show("Not sent.", { tone: "danger", sticky: true });
+      held.toast?.show("Hidden", {
+        action: { kind: "undo", label: "Undo", onAct: () => undefined },
+      });
+    });
+    act(() => screen.getByRole("button", { name: "Close" }).focus());
+    act(() => held.toast?.dismiss());
+    expect(screen.getByRole("status").textContent).toContain("Hidden");
+    act(() => {
+      vi.advanceTimersByTime(ACTION_TOAST_MS);
+    });
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

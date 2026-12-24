@@ -446,6 +446,58 @@ describe("reopening the drawer after access was withdrawn", () => {
   });
 });
 
+describe("a drawer mounted open beside a closed one for the same message", () => {
+  it("reads once per mount and never paints the answer an earlier mount had", async () => {
+    let answered = 0;
+    const read = vi.fn(() => {
+      answered += 1;
+      return answered === 1
+        ? Promise.resolve(
+            new Response(JSON.stringify(presentation()), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }),
+          )
+        : new Promise<Response>(() => undefined);
+    });
+    vi.stubGlobal("fetch", read);
+    const page = (shown: boolean) => (
+      <>
+        <EmailDetail
+          activityId={ACTIVITY}
+          open={false}
+          onClose={() => {}}
+          formatWhen={(iso) => iso}
+        />
+        {shown && open()}
+      </>
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const tree = (shown: boolean) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">{page(shown)}</LocaleProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(tree(true));
+    expect(await screen.findByText("The signed contract")).toBeTruthy();
+    expect(read).toHaveBeenCalledTimes(1);
+
+    rerender(tree(false));
+    const unheld = () =>
+      client
+        .getQueryCache()
+        .getAll()
+        .filter((query) => query.getObserversCount() === 0);
+    await waitFor(() => expect(unheld()).toEqual([]));
+    rerender(tree(true));
+    expect(screen.queryByText("The signed contract")).toBeNull();
+    expect(screen.getByText(englishCopy["email.detail.loading"])).toBeTruthy();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+});
+
 // A mail whose text the server could not decode still has a body: the From and
 // To lines. The drawer says the rest is missing, so the mail does not read as
 // complete.

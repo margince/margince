@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type RefObject, useMemo, useSyncExternalStore } from "react";
 
 type ScrollAxis = "inline" | "block";
 
@@ -119,19 +112,29 @@ function watchEdges(box: RefObject<HTMLElement | null>) {
       return () => undefined;
     }
     element.addEventListener("scroll", changed, { passive: true });
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? undefined
-        : new ResizeObserver(changed);
-    observer?.observe(element);
-    for (const child of element.children) {
-      observer?.observe(child);
-    }
+    const unwatch = watchSize(element, changed);
     return () => {
       element.removeEventListener("scroll", changed);
-      observer?.disconnect();
+      unwatch();
     };
   };
+}
+
+// The box and everything in it: a sidebar, a rail or a row that grew moves the
+// edge with no window resize.
+function watchSize(
+  element: HTMLElement | null,
+  changed: () => void,
+): () => void {
+  if (!element || typeof ResizeObserver === "undefined") {
+    return () => undefined;
+  }
+  const observer = new ResizeObserver(changed);
+  observer.observe(element);
+  for (const child of element.children) {
+    observer.observe(child);
+  }
+  return () => observer.disconnect();
 }
 
 /**
@@ -150,41 +153,13 @@ export function useScrollRegion(
   name: ScrollRegionName,
   axis: ScrollAxis = "inline",
 ): ScrollRegion {
-  const [scrolls, setScrolls] = useState(false);
-  const [watched, setWatched] = useState<HTMLElement | null>(null);
-  // Measured after every render rather than when the rows change: the answer
-  // moves for reasons this hook never sees — a column the reader dragged, a
-  // cell whose badge arrived — and re-reading it is two property reads. Setting
-  // either answer twice is a no-op, so this cannot loop. The element goes into
-  // state as well, so a box that unmounts and comes back (a list switching
-  // between a board and a table) is re-watched rather than leaving the observer
-  // below holding a node that is no longer on the page.
-  useLayoutEffect(() => {
-    setScrolls(overflows(box.current, axis));
-    setWatched(box.current);
-  });
-  // A window resize is only one of the ways the box changes size, and the least
-  // interesting one: the sidebar collapsing, a rail opening beside the table,
-  // a settings card that is 720px on one route and full width on the next all
-  // move the edge without the window moving at all. So the BOX is watched, and
-  // everything inside it too — a table or a row that grew is the other half of
-  // the same question.
-  useEffect(() => {
-    // Measured once wherever the observer is unavailable (jsdom): the answer is
-    // still right for the render that just happened, it simply stops following
-    // a resize.
-    if (!watched || typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const observer = new ResizeObserver(() =>
-      setScrolls(overflows(watched, axis)),
-    );
-    observer.observe(watched);
-    for (const child of watched.children) {
-      observer.observe(child);
-    }
-    return () => observer.disconnect();
-  }, [watched, axis]);
+  // Subscribed anew on every render, so a box that unmounts and comes back (a
+  // list switching between a board and a table) is the one being watched.
+  const scrolls = useSyncExternalStore(
+    (changed) => watchSize(box.current, changed),
+    () => overflows(box.current, axis),
+    () => false,
+  );
   if (!scrolls) {
     return {};
   }

@@ -83,7 +83,7 @@ export function RelationshipMap({
   // the moment a lane expands, and one that survives into a different list
   // silently points at somebody else.
   const order = placement.placed.map((node) => node.id);
-  const [cursorId, setCursorId] = useState<string | null>(null);
+  const [cursorId, setCursorId] = useState<string | null>(focusId);
   const focused = cursorId && order.includes(cursorId) ? cursorId : order[0];
   const svgRef = useRef<SVGSVGElement>(null);
   const measures = useMapTextMeasures(svgRef);
@@ -93,14 +93,15 @@ export function RelationshipMap({
 
   // The selection follows the caller: a focus set from outside (a row pressed
   // in the list beside this map) puts the cursor on that node. It does NOT run
-  // on every render — `order` is a new array each time, and an effect keyed on
-  // it snapped the cursor back to the selection on every arrow press, so a
-  // reader could never walk away from what was selected.
-  useEffect(() => {
+  // on every render: that would snap the cursor back to the selection on every
+  // arrow press, and a reader could never walk away from what was selected.
+  const [followed, setFollowed] = useState(focusId);
+  if (focusId !== followed) {
+    setFollowed(focusId);
     if (focusId) {
       setCursorId(focusId);
     }
-  }, [focusId]);
+  }
 
   // Focus FOLLOWS the cursor. Moving only the tabindex leaves the ring, the
   // screen reader and Enter all pointing at the node the reader walked away

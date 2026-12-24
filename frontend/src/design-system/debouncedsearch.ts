@@ -53,6 +53,15 @@ export type DebouncedSearch<R extends SearchResult = SearchResult> = Readonly<{
   failed: boolean;
 }>;
 
+// `to` is the ask this answers: the same query asked twice is two asks.
+type Answer<R extends SearchResult> = Readonly<{
+  to: object | null;
+  results: readonly R[];
+  failed: boolean;
+}>;
+
+const NO_ANSWER: Answer<never> = { to: null, results: [], failed: false };
+
 /**
  * Runs `search` for `query` on a debounce, reporting which state the answer is
  * in.
@@ -77,46 +86,43 @@ export function useDebouncedSearch<R extends SearchResult = SearchResult>(
   search: ((query: string) => Promise<readonly R[]>) | undefined,
   query: string,
 ): DebouncedSearch<R> {
-  const [results, setResults] = useState<readonly R[]>([]);
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState({ search, query });
+  const [answer, setAnswer] = useState<Answer<R>>(NO_ANSWER);
+  if (asked.search !== search || asked.query !== query) {
+    setAsked({ search, query });
+  }
+  if (search && !query && answer !== NO_ANSWER) {
+    setAnswer(NO_ANSWER);
+  }
 
   useEffect(() => {
-    if (!search) {
-      return;
-    }
-    if (!query) {
-      setResults([]);
-      setPending(false);
-      setFailed(false);
+    if (!asked.search || !asked.query) {
       return;
     }
     let cancelled = false;
-    setPending(true);
+    const run = asked.search;
     const timer = setTimeout(() => {
-      search(query)
-        .then((next) => {
-          if (cancelled) {
-            return;
+      run(asked.query)
+        .then((results) => {
+          if (!cancelled) {
+            setAnswer({ to: asked, results, failed: false });
           }
-          setResults(next);
-          setFailed(false);
-          setPending(false);
         })
         .catch(() => {
-          if (cancelled) {
-            return;
+          if (!cancelled) {
+            setAnswer({ to: asked, results: [], failed: true });
           }
-          setResults([]);
-          setFailed(true);
-          setPending(false);
         });
     }, SEARCH_DEBOUNCE_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, search]);
+  }, [asked]);
 
-  return { results, pending, failed };
+  return {
+    results: answer.results,
+    pending: Boolean(search && query) && answer.to !== asked,
+    failed: answer.failed,
+  };
 }

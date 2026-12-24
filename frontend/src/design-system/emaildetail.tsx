@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import type { components } from "../api/schema";
 import type { ActivityWhenFormatter } from "../format/activitywhen";
@@ -82,14 +82,16 @@ export function EmailDetail({
   const titleId = useId();
   const [span, setSpan] = useState<DrawerSpan>("intent");
   // A FRESH KEY PER OPEN, which is what makes each open a fresh ask.
-  const opens = useRef(0);
-  const wasOpen = useRef(false);
-  if (open && !wasOpen.current) {
-    opens.current += 1;
+  const [opens, setOpens] = useState(0);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setOpens(opens + 1);
+    }
   }
-  wasOpen.current = open;
   const read = useQuery({
-    queryKey: [...emailDetailKey(activityId), opens.current],
+    queryKey: [...emailDetailKey(activityId), opens],
     // A message's content is an authorization result, so ask on every open
     // and keep nothing. The per-open segment stops the next open painting this
     // answer; it is last, so `emailDetailKey`'s prefix still invalidates it.

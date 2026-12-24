@@ -43,6 +43,9 @@ export function CountUp({
 }>) {
   const reduced = usePrefersReducedMotion();
   const [shown, setShown] = useState(reduced ? value : 0);
+  if (reduced && !Object.is(shown, value)) {
+    setShown(value);
+  }
   // What the last run ENDED on, which is where the next one starts. A ref
   // rather than state: it is read inside the frame loop and changing it must
   // not itself schedule a render.
@@ -51,7 +54,6 @@ export function CountUp({
   useEffect(() => {
     if (reduced) {
       from.current = value;
-      setShown(value);
       return;
     }
     const start = from.current;
