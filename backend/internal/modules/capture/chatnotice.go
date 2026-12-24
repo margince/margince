@@ -120,8 +120,8 @@ func answerOwnTextTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBindi
 	return err
 }
 
-// noteUnusableAnswerTx answers a card or number no record may be made for: with
-// the set's one hint, and with the guide once that hint is spent.
+// noteUnusableAnswerTx answers a card or number no record may be made for. The
+// set's one hint goes first, and the guide once that hint is spent.
 func noteUnusableAnswerTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
 	hinted, err := noteHintOwedTx(ctx, tx, member, binding.Connection)
 	if err != nil || hinted {
