@@ -197,6 +197,7 @@ func TestAPatchedPrecisionAloneAnchorsTheStoredDate(t *testing.T) {
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	zone := zoneNamed(t, "Pacific/Auckland")
+	setInstallationZone(t, e, zone.String())
 	store := e.zonedStore(zone)
 	note := loggedNote(ctx, t, e)
 	day := PrecisionDay
