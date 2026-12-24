@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { INQUIRY_FIRST_SOURCE } from "../../components/websiteinquiry.fixtures";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
@@ -80,6 +81,21 @@ it("shows the original enquiry before the first assessment", async () => {
   });
   render(<BriefScreen />);
   expect(await screen.findByText(`${request}🇩🇪…`)).toBeVisible();
+});
+
+it("uses the complete form message even when the note is shorter", async () => {
+  const { id } = INQUIRY_FIRST_SOURCE;
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeWith(leadRow("new", { last_inbound_id: id }))),
+    [`GET /activities/${id}`]: () => jsonResponse(INQUIRY_FIRST_SOURCE),
+  });
+  render(<BriefScreen />);
+  expect(
+    await screen.findByText(
+      "Please call me about a quote. We need it by Friday.",
+    ),
+  ).toBeVisible();
 });
 
 it("keeps the reply status when the incoming message is withheld", async () => {

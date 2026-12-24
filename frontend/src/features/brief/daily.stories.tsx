@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { INQUIRY_FIRST_SOURCE } from "../../components/websiteinquiry.fixtures";
 import { browserZone } from "../../format/timezone";
 import type { HomeDeals } from "../../lib/homedeals";
 import {
@@ -18,8 +19,10 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
+import { systemTask } from "../../testing/systemtext.fixture";
 import { NewTask } from "./brief.newtask";
 import { DailyEdition } from "./daily";
+import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { DailyPlate } from "./daily.art";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyCity } from "./daily.city";
@@ -103,17 +106,37 @@ export const CachedLeadWithoutArrival: Story = {
   },
 };
 
+export const TaskExcerpt: Story = {
+  beforeEach: () => {
+    installFetchStub({
+      "GET /me": meRoute({}),
+      [`GET /activities/${systemTask.id}`]: () =>
+        jsonResponse({
+          ...systemTask,
+          subject: "Re: Agreement",
+          body: "Include all subsidiaries in the agreement.",
+          system_display: undefined,
+        }),
+    });
+  },
+  render: () => (
+    <div className="daily">
+      <ActivityExcerpt
+        id={systemTask.id}
+        title="Re: Agreement"
+        className="daily-lead-dek"
+      />
+    </div>
+  ),
+};
+
 /** New website leads nobody has yet: each card offers its two choices. */
 export const UnassignedWebsiteLeads: Story = {
   beforeEach: ({ args }) => {
     installFetchStub({
       "GET /me": meRoute({ lead: ["read", "update"] }),
-      "GET /activities/new-request": () =>
-        jsonResponse({
-          id: "new-request",
-          kind: "email",
-          body: "Can you price the installation for six sites before Friday?",
-        }),
+      [`GET /activities/${INQUIRY_FIRST_SOURCE.id}`]: () =>
+        jsonResponse(INQUIRY_FIRST_SOURCE),
       "GET /home/deals": () => jsonResponse(args.day),
     });
   },
@@ -122,8 +145,8 @@ export const UnassignedWebsiteLeads: Story = {
       <DailyLeads
         data={withLeads(day, [
           leadRow("lead-1", {
-            name: "Vera Lindqvist",
-            last_inbound_id: "new-request",
+            name: "Lena Vogel",
+            last_inbound_id: INQUIRY_FIRST_SOURCE.id,
             company: "Alpenrad GmbH",
             unassigned: true,
           }),

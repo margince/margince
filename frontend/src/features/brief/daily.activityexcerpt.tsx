@@ -23,7 +23,7 @@ export function ActivityExcerpt({
   const t = useT();
   const { data } = useActivity(id);
   if (!data || data.content_state === "withheld") return fallback ?? null;
-  const body = displayedBody(data) ?? "";
+  const body = data.web_form?.message?.trim() || displayedBody(data) || "";
   const subject = displayedSubject(data)?.trim();
   const excerpt =
     data.kind === "task"

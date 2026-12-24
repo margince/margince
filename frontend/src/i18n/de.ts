@@ -28310,7 +28310,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.clear.title": "Dein Tag ist frei.",
   "daily.clear.note": "Gerade braucht nichts deine Aufmerksamkeit.",
   "daily.clear.calendar": "Heute keine externen Termine.",
-  "daily.review.title": "KI-Prüfung",
+  "daily.review.title": "KI-Einschätzung",
   "daily.review.actions_one": "{count} Aktion",
   "daily.review.actions_other": "{count} Aktionen",
   "daily.review.checks_one": "{count} Prüfung",
