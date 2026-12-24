@@ -177,8 +177,8 @@ func coreBoundary(system string) string {
 	return ""
 }
 
-// SiteOverrideInfo is what a call row records of the override in force: who
-// declared it, which text it was and why the unit changed the site.
+// SiteOverrideInfo is what a call row records of the override in force. It names
+// the declaring unit, the text by hash, and the reason the unit gave.
 type SiteOverrideInfo struct {
 	Unit, Hash, Reason string
 }
