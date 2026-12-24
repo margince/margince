@@ -8,10 +8,12 @@ package activities
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -134,5 +136,52 @@ func TestARestrictedMessageOnAHiddenThreadIsNeitherListedNorRestored(t *testing.
 	}
 	if _, err := e.store.RestoreMailThread(ctx, "hide-t4"); err == nil {
 		t.Fatal("the owner restored a restricted message")
+	}
+}
+
+// A hide queues behind a capture that holds the thread's lock, then sees the
+// reply that capture committed, so the reply cannot stay visible on a hidden thread.
+func TestAHideWaitsForACaptureHoldingTheThreadAndThenHidesItsReply(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	ctx := e.hider()
+	first := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-race' WHERE id = $1`, first)
+	e.ownedBy(t, first, e.user)
+	reply := e.seed(t, capturedRow{kind: "email"})
+	e.ownedBy(t, reply, e.user)
+
+	locked, release, captured := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	go func() {
+		captured <- e.store.tx(ctx, func(tx pgx.Tx) error {
+			if err := storekit.WaitThreadKeysTx(ctx, tx, []string{"hide-race"}); err != nil {
+				return err
+			}
+			close(locked)
+			<-release
+			_, err := tx.Exec(ctx, `UPDATE activity SET thread_key = 'hide-race' WHERE id = $1`, reply)
+			return err
+		})
+	}()
+	<-locked
+	hidden := make(chan error, 1)
+	go func() {
+		_, err := e.store.HideMailThread(ctx, "hide-race", "")
+		hidden <- err
+	}()
+	select {
+	case err := <-hidden:
+		t.Fatalf("the hide did not wait for the capture (err %v)", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+	close(release)
+	if err := <-captured; err != nil {
+		t.Fatalf("the capture: %v", err)
+	}
+	if err := <-hidden; err != nil {
+		t.Fatalf("the hide: %v", err)
+	}
+	if isHidden, _ := e.hiddenAt(t, reply); !isHidden {
+		t.Error("the reply captured while the hide waited stayed visible on a hidden thread")
 	}
 }
