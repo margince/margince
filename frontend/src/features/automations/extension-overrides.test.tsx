@@ -14,6 +14,7 @@ const overrides = [
     task: "capture_deal_topic",
     site: "mail",
     mode: "prepend" as const,
+    changes_text: true,
     reason: "Names the order numbers.",
     hash: "3f1c",
   },
@@ -21,6 +22,7 @@ const overrides = [
     task: "summarize_thread",
     site: "chat",
     mode: "replace" as const,
+    changes_text: false,
     reason: "Uses the formal register.",
     hash: "9a2e",
   },
@@ -47,7 +49,7 @@ describe("a unit's AI site overrides", () => {
       `capture_deal_topic / mail (${en["extAccess.override.prepend"]}) — Names the order numbers.`,
     );
     expect(items).toContain(
-      `summarize_thread / chat (${en["extAccess.override.replace"]}) — Uses the formal register.`,
+      `summarize_thread / chat (${en["extAccess.override.schemaOnly"]}) — Uses the formal register.`,
     );
   });
 

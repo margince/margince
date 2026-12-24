@@ -302,6 +302,9 @@ type ComposedExtension struct {
 
 // ComposedExtensionAiTaskOverride One override a unit makes to the system text of a core AI site.
 type ComposedExtensionAiTaskOverride struct {
+	// ChangesText True when the unit gives system text. False when it only adds optional fields to the site's answer and leaves the core text as it is.
+	ChangesText bool `json:"changes_text"`
+
 	// Hash The hash of the text in force. The same hash is on each call log row the override touched.
 	Hash string `json:"hash"`
 

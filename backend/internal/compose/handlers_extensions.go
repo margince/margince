@@ -215,7 +215,7 @@ func unitSiteOverrides(unit string, all []extension.AITaskOverride) *[]extension
 			continue
 		}
 		out = append(out, extensionsapi.ComposedExtensionAiTaskOverride{
-			Task: o.Task, Site: o.Site, Reason: o.Reason, Hash: o.ContentHash(),
+			Task: o.Task, Site: o.Site, Reason: o.Reason, Hash: o.ContentHash(), ChangesText: o.System != "",
 			Mode: extensionsapi.ComposedExtensionAiTaskOverrideMode(o.Mode),
 		})
 	}

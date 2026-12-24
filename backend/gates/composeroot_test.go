@@ -557,8 +557,8 @@ const (
 	// Raised by 123 for the narrowed classification review cases. Raised by 13 for the signature phone link test.
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
 	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 31 for repair visibility, queue and citation tests. Raised by 14 for the route test of a failed decision call. Raised by 13 to verify a review request survives a second question.
-	// Raised by 50 for the cases of the Home boot check. Raised by 87 for the stakeholder-mail cases and the synced-source fixtures of calls and notes logged ahead. Raised by 106 to test Home corrections, allowances and publication. Raised by 591 for mail worker, replay and certification tests. Raised by 182 for the import lines of the per-tag contract packages. Raised by 128 test lines for those mail rule cases, which drive the unexported mail assessment. Raised by 45 for the Home correction outcome cases. Raised by 23 for the site override case of the extension inventory.
-	composeRootTestLines = 377_676
+	// Raised by 50 for the cases of the Home boot check. Raised by 87 for the stakeholder-mail cases and the synced-source fixtures of calls and notes logged ahead. Raised by 106 to test Home corrections, allowances and publication. Raised by 591 for mail worker, replay and certification tests. Raised by 182 for the import lines of the per-tag contract packages. Raised by 128 test lines for those mail rule cases, which drive the unexported mail assessment. Raised by 45 for the Home correction outcome cases. Raised by 26 for the site override cases of the extension inventory.
+	composeRootTestLines = 377_679
 )
 
 // A read under these floors stopped early or read the wrong place, and would

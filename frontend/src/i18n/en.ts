@@ -18284,6 +18284,8 @@ export const en = {
   "extAccess.override.append": "adds to the core text",
   "extAccess.override.prepend": "goes before the core text",
   "extAccess.override.replace": "replaces the core text",
+  "extAccess.override.schemaOnly":
+    "adds answer fields and leaves the core text",
   "extAccess.need.models": "AI models",
   "extAccess.need.objects": "File storage",
   "extAccess.brings.none": "None",

@@ -337,7 +337,7 @@ func TestUnitSiteOverridesListsOnlyTheUnitsOwn(t *testing.T) {
 	all := []extension.AITaskOverride{
 		{Unit: "de", Task: "capture", Site: "a", Mode: extension.OverrideModeAppend, System: "x", Reason: "Fits German mail."},
 		{Unit: "other", Task: "capture", Site: "b", Mode: extension.OverrideModeReplace, System: "y", Reason: "Not this unit."},
-		{Unit: "de", Task: "summary", Site: "c", Mode: extension.OverrideModePrepend, System: "z", Reason: "Fits German notes."},
+		{Unit: "de", Task: "summary", Site: "c", Mode: extension.OverrideModePrepend, AnswerSchema: "{}", Reason: "Fits German notes."},
 	}
 	if got := unitSiteOverrides("plain", all); got != nil {
 		t.Errorf("a unit with none = %+v, want nil", *got)
@@ -350,5 +350,8 @@ func TestUnitSiteOverridesListsOnlyTheUnitsOwn(t *testing.T) {
 	if first.Task != "capture" || first.Site != "a" || first.Mode != extensionsapi.ComposedExtensionAiTaskOverrideModeAppend ||
 		first.Reason != "Fits German mail." || first.Hash != all[0].ContentHash() {
 		t.Errorf("first override = %+v, want the task, site, mode, reason and hash of the declaration", first)
+	}
+	if !first.ChangesText || (*got)[1].ChangesText {
+		t.Errorf("changes_text = %v and %v, want true for system text and false for a schema-only override", first.ChangesText, (*got)[1].ChangesText)
 	}
 }

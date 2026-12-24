@@ -18509,6 +18509,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extAccess.override.append": "ergänzt den Kerntext",
   "extAccess.override.prepend": "steht vor dem Kerntext",
   "extAccess.override.replace": "ersetzt den Kerntext",
+  "extAccess.override.schemaOnly":
+    "ergänzt Antwortfelder und lässt den Kerntext",
   "extAccess.need.models": "KI-Modelle",
   "extAccess.need.objects": "Dateispeicher",
   "extAccess.brings.none": "Keine",

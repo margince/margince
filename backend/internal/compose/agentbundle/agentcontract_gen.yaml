@@ -52731,7 +52731,7 @@ components:
     ComposedExtensionAiTaskOverride:
       type: object
       additionalProperties: false
-      required: [task, site, mode, reason, hash]
+      required: [task, site, mode, changes_text, reason, hash]
       description: One override a unit makes to the system text of a core AI site.
       properties:
         task:
@@ -52744,6 +52744,9 @@ components:
           type: string
           enum: [append, prepend, replace]
           description: How the unit's text meets the core text. `replace` puts it in place of the core text.
+        changes_text:
+          type: boolean
+          description: True when the unit gives system text. False when it only adds optional fields to the site's answer and leaves the core text as it is.
         reason:
           type: string
           description: Why the unit changes the site, in its author's words.

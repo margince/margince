@@ -157,8 +157,11 @@ function UnitSiteOverrides({
   overrides,
 }: Readonly<{ overrides: readonly SiteOverride[] }>) {
   const t = useT();
-  const mode = (m: SiteOverride["mode"]) => {
-    switch (m) {
+  const mode = (o: SiteOverride) => {
+    if (!o.changes_text) {
+      return t("extAccess.override.schemaOnly");
+    }
+    switch (o.mode) {
       case "prepend":
         return t("extAccess.override.prepend");
       case "replace":
@@ -172,7 +175,7 @@ function UnitSiteOverrides({
       {overrides.map((o) => (
         <li key={`${o.task}/${o.site}`}>
           <strong>{`${o.task} / ${o.site}`}</strong>
-          {` (${mode(o.mode)}) — ${o.reason}`}
+          {` (${mode(o)}) — ${o.reason}`}
         </li>
       ))}
     </ul>

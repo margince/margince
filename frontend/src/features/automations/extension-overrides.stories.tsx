@@ -16,14 +16,16 @@ function Facts() {
       task: "capture_deal_topic",
       site: "mail",
       mode: "append" as const,
+      changes_text: true,
       reason: "Names the vendor's order numbers as the deal topic.",
       hash: "3f1c",
     },
     {
       task: "summarize_thread",
       site: "chat",
-      mode: "replace" as const,
-      reason: "Writes the summary in the formal register this team uses.",
+      mode: "append" as const,
+      changes_text: false,
+      reason: "Adds a field for the vendor code to the answer.",
       hash: "9a2e",
     },
   ];

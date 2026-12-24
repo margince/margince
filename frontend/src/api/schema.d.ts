@@ -58555,6 +58555,8 @@ export interface components {
              * @enum {string}
              */
             mode: "append" | "prepend" | "replace";
+            /** @description True when the unit gives system text. False when it only adds optional fields to the site's answer and leaves the core text as it is. */
+            changes_text: boolean;
             /** @description Why the unit changes the site, in its author's words. */
             reason: string;
             /** @description The hash of the text in force. The same hash is on each call log row the override touched. */
