@@ -251,7 +251,7 @@ func TestAFirstWordThatNamesNobodyIsNoNameWhateverFollowsIt(t *testing.T) {
 		{"an indefinite pronoun before a comma", "Someone, please call the office.", "", "", textlang.English},
 	} {
 		text := tc.sentence + " " + tc.rest
-		names := nameStems(tc.lang, tc.sentence, text, text, true)
+		names := nameStems(tc.lang, tc.sentence, spellingsOf(text), spellingsOf(text), true)
 		if len(names) > 1 || len(names) == 1 && !names[tc.wantName] || len(names) == 0 && tc.wantName != "" {
 			t.Errorf("%s: %q names %v, want only %q", tc.name, tc.sentence, names, tc.wantName)
 		}

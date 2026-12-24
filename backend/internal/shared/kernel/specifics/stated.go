@@ -63,18 +63,25 @@ func Stated(text string, lang textlang.Lang) []Specific {
 // after a word that makes it one ("in May", "every May", "im Jan") or beside a day ("May 3").
 var (
 	monthOrName  = regexp.MustCompile(`(?i)\b(?:may|jan)\b`)
-	monthContext = regexp.MustCompile(`(?i)\b(?:in|by|until|till|through|since|during|early|late|mid|next|last|every|each|im|bis|seit|ab|anfang|mitte|ende)\s+$`)
-	dayBefore    = regexp.MustCompile(`\d\.?\s+$`)
+	monthContext = regexp.MustCompile(`(?i)\b(?:in|by|until|till|through|since|during|early|late|mid|next|last|every|each|im|bis|seit|ab|anfang|mitte|ende)$`)
+	dayBefore    = regexp.MustCompile(`\d\.?$`)
 	dayAfter     = regexp.MustCompile(`^\.?\s+\d`)
 )
+
+// monthNeighborhood is more bytes than the longest word before "may" or "jan"
+// that makes it a month. Matching all the text before each one would cost the
+// square of its length.
+const monthNeighborhood = 32
 
 // maskBareMonths blanks every "may" and "jan" that is no month, where it
 // stands. So "I may visit in Jan" reads one month, January.
 func maskBareMonths(text string) string {
 	masked := []byte(text)
 	for _, at := range monthOrName.FindAllStringIndex(text, -1) {
-		before, after := text[:at[0]], text[at[1]:]
-		if monthContext.MatchString(before) || dayBefore.MatchString(before) || dayAfter.MatchString(after) {
+		before := strings.TrimRight(text[:at[0]], " \t\n\f\r")
+		spaced := len(before) < at[0]
+		before = before[max(0, len(before)-monthNeighborhood):]
+		if spaced && (monthContext.MatchString(before) || dayBefore.MatchString(before)) || dayAfter.MatchString(text[at[1]:]) {
 			continue
 		}
 		copy(masked[at[0]:at[1]], strings.Repeat(" ", at[1]-at[0]))

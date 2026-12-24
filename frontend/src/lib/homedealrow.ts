@@ -9,7 +9,7 @@ import {
   formatTimeOfDay,
 } from "../format/format";
 import { relativeTimeFormat } from "../format/formatters";
-import { firstWordOfName } from "../format/nametitle";
+import { shortNameOf } from "../format/nametitle";
 import { formatRelativeTime } from "../format/relativetime";
 import type { Locale, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -68,8 +68,8 @@ function labelName(label?: string | null) {
   return label && !looksLikeEmail(label) ? label.trim() : undefined;
 }
 
-const firstName = (name: string | undefined) =>
-  labelName(firstWordOfName(labelName(name) ?? "")) ?? "";
+const shortName = (name: string | undefined) =>
+  labelName(shortNameOf(labelName(name) ?? "")) ?? "";
 
 function sourceName(row: HomeDealRow) {
   const party = row.source.party;
@@ -110,7 +110,7 @@ export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
   const when = whenText(due.at, due.has_time, words);
   const { t } = words;
   if (due.owner === "buyer") {
-    const who = firstName(sourceName(row));
+    const who = shortName(sourceName(row));
     if (due.window_passed) {
       return who
         ? t("home.due.windowPassed", { name: who, when })
@@ -414,7 +414,7 @@ export function actionText(
   }
   const key = ACTION_WORD[action.kind];
   if (!key) return action.label.verb;
-  const name = firstName(action.label.object?.trim() || row.contact?.name);
+  const name = shortName(action.label.object?.trim() || row.contact?.name);
   if (row.due?.window_passed && action.kind === "email") {
     return name
       ? t("home.action.newTime", { name })
