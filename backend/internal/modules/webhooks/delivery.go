@@ -143,7 +143,8 @@ func (d *Deliverer) HandleEvent(ctx context.Context, env kevents.Envelope) error
 			return fmt.Errorf("webhooks: marshaling envelope %s: %w", env.EventID, err)
 		}
 	}
-	rows := renderFor(visible, body)
+	rows, maskErr := d.rowsForOwners(wsCtx, wire, body, visible)
+	visErr = errors.Join(visErr, maskErr)
 	for _, r := range rows {
 		if r.renderError != "" {
 			d.log.Warn("webhooks: parking a delivery whose body could not be rendered",

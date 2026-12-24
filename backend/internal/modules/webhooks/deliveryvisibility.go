@@ -7,11 +7,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/fieldmask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -408,8 +410,51 @@ func (s *Store) commissionVisibleTo(ctx context.Context, entryID ids.UUID) (bool
 		if err := auth.EnsureVisible(c, tx, "deal", dealID); err != nil {
 			return err
 		}
+		if err := commissionUnmasked(c, tx, entryID, dealID); err != nil {
+			return err
+		}
 		return dealWorkedBy(c, tx, dealID)
 	})
+}
+
+// commissionUnmasked refuses a subscriber whose masks take the entry out of the
+// ledger read: its own, or one on the deal amount it restates.
+func commissionUnmasked(ctx context.Context, tx pgx.Tx, entryID, dealID ids.UUID) error {
+	var entryArgs []any
+	clauses, err := auth.MaskExclusionClauses(ctx, tx, "commission", "", func(v any) int {
+		entryArgs = append(entryArgs, v)
+		return len(entryArgs)
+	})
+	if err != nil {
+		return err
+	}
+	if len(clauses) > 0 {
+		entryArgs = append(entryArgs, entryID)
+		if err := requireRow(ctx, tx, fmt.Sprintf(`SELECT EXISTS (SELECT 1 FROM commission_entry WHERE id = $%d AND %s)`,
+			len(entryArgs), strings.Join(clauses, " AND ")), entryArgs); err != nil {
+			return err
+		}
+	}
+	args := []any{dealID}
+	clause, masked, err := auth.MaskExcludedClause(ctx, tx, "deal", fieldmask.DealAmountMinor, "d", func(v any) int {
+		args = append(args, v)
+		return len(args)
+	})
+	if err != nil || !masked {
+		return err
+	}
+	return requireRow(ctx, tx, `SELECT EXISTS (SELECT 1 FROM deal d WHERE d.id = $1 AND `+clause+`)`, args)
+}
+
+func requireRow(ctx context.Context, tx pgx.Tx, query string, args []any) error {
+	var found bool
+	if err := tx.QueryRow(ctx, query, args...).Scan(&found); err != nil {
+		return err
+	}
+	if !found {
+		return apperrors.ErrNotFound
+	}
+	return nil
 }
 
 // dealWorkedBy is the owner arm of a commission's visibility: the deal must be
