@@ -165,7 +165,7 @@ describe("the contact's employer in More details", () => {
     mount(viewWith([brandt]));
     const user = driver();
     await changeEmployer(user);
-    await user.type(screen.getByRole("searchbox"), "emp");
+    await user.type(screen.getByRole("combobox"), "emp");
     await user.click(await screen.findByText("Employer GmbH"));
     expect(
       screen.getByRole("radio", { name: /They left Brandt Automotive GmbH/ }),
@@ -227,7 +227,7 @@ describe("the contact's employer in More details", () => {
     mount(viewWith([brandt]), [other]);
     const user = driver();
     await changeEmployer(user);
-    await user.type(screen.getByRole("searchbox"), "emp");
+    await user.type(screen.getByRole("combobox"), "emp");
     await user.click(await screen.findByText("Employer GmbH"));
     await user.click(screen.getByRole("button", { name: "Save" }));
 

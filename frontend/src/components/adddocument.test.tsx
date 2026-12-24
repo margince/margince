@@ -293,29 +293,17 @@ function uploadedForm(calls: Recorded[]): FormData {
   return upload.body;
 }
 
-/**
- * Press Upload once it is actually offered.
- *
- * The button is refused until /me has answered, so a click sent the moment the
- * file is chosen lands on a disabled control and does nothing — a test that
- * skipped this wait would assert against an upload that was never attempted.
- */
-/**
- * Choose "A deal", search for one by name, and pick it.
- *
- * The candidate is awaited rather than assumed: RecordPicker debounces the
- * typed term, and every page the walk reads is a request — so the button only
- * exists once the walk that found it has come back.
- */
+/** Choose "A deal", search for one by name and pick it once its row arrives. */
 async function pickDeal(user: UserEvent, term: string, name: RegExp) {
   await user.click(screen.getByRole("radio", { name: /A deal/ }));
   await user.type(
-    screen.getByRole("searchbox", { name: /Search company deals/ }),
+    screen.getByRole("combobox", { name: /Search company deals/ }),
     term,
   );
-  await user.click(await screen.findByRole("button", { name }));
+  await user.click(await screen.findByRole("option", { name }));
 }
 
+/** Press Upload once /me has answered: until then a click does nothing. */
 async function pressUpload(user: UserEvent) {
   const submit = screen.getByRole("button", { name: "Upload" });
   await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(false));
@@ -440,7 +428,7 @@ describe("adding a document from the account", () => {
 
     await user.click(screen.getByRole("radio", { name: /A deal/ }));
     await user.type(
-      screen.getByRole("searchbox", { name: /Search company deals/ }),
+      screen.getByRole("combobox", { name: /Search company deals/ }),
       "graz",
     );
 

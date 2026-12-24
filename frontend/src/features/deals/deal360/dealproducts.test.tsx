@@ -174,13 +174,13 @@ describe("the deal's products", () => {
       within(dialog).getByRole("button", { name: "Remove ERP licence" }),
     );
     await user.type(
-      within(dialog).getByRole("searchbox", {
+      within(dialog).getByRole("combobox", {
         name: englishCopy["deal.products.add"],
       }),
       "Impl",
     );
     await user.click(
-      await within(dialog).findByRole("button", { name: /Implementation/ }),
+      await within(dialog).findByRole("option", { name: /Implementation/ }),
     );
     await user.type(
       within(dialog).getByRole("textbox", {

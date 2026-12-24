@@ -237,7 +237,7 @@ func TestLeadReasonProtectsEveryPartOfTheExplanation(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, field := range []string{"next_step", "what_happened"} {
-		for _, value := range []string{"Call f1", strings.Repeat("x", longestReason)} {
+		for _, value := range []string{"Call f1", strings.Repeat("x", longestReason) + " f1"} {
 			raw := fmt.Sprintf(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"They met.",%q:%q}]}`, field, value)
 			if _, err := review.Accept(json.RawMessage(raw)); err == nil {
 				t.Errorf("accepted invalid %s", field)
@@ -280,6 +280,7 @@ func TestAnExpiredLeadWaitReplacesItsNextStepWithoutAnotherModelCall(t *testing.
 		t.Fatal(err)
 	}
 	tomorrow := now.AddDate(0, 0, 1)
+	saved.Decisions[0].Why = "Casey " + strings.Repeat("x", longestReason-34)
 	in.Prior, in.Day = &saved, tomorrow.Format(time.DateOnly)
 	review, err := Prepare(in, tomorrow)
 	if err != nil || review.NeedsModel() {

@@ -119,10 +119,10 @@ describe("filing a logged call from its contact", () => {
     const { urls } = mount({ choice_required: true, company_id: "o1" });
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("searchbox", { name: en["log.dealFiling"] }),
+      await screen.findByRole("combobox", { name: en["log.dealFiling"] }),
     );
     expect(
-      await screen.findByRole("button", { name: "Chosen renewal" }),
+      await screen.findByRole("option", { name: "Chosen renewal" }),
     ).toBeTruthy();
     const request = urls.find(
       (url) =>
@@ -203,7 +203,7 @@ describe("filing a logged call from its contact", () => {
       await screen.findByLabelText(en["log.subject"]),
       "Renewal call",
     );
-    const search = await screen.findByRole("searchbox", {
+    const search = await screen.findByRole("combobox", {
       name: en["log.dealFiling"],
     });
     vi.useFakeTimers();
@@ -214,7 +214,7 @@ describe("filing a logged call from its contact", () => {
       vi.useRealTimers();
     }
     await user.click(
-      await screen.findByRole("button", { name: "Chosen renewal" }),
+      await screen.findByRole("option", { name: "Chosen renewal" }),
     );
     await save(user);
     await waitFor(() => expect(posted).toHaveLength(1));

@@ -160,7 +160,7 @@ describe("the stakeholders on a project", () => {
       "mai",
     );
     settleSearch();
-    await user.click(await dialog.findByRole("button", { name: "Mai Trần" }));
+    await user.click(await dialog.findByRole("option", { name: "Mai Trần" }));
     await user.click(dialog.getByLabelText("Role"));
     await user.click(
       within(screen.getByRole("listbox")).getByRole("option", {
@@ -292,7 +292,7 @@ describe("the stakeholders on a project", () => {
       "mai",
     );
     settleSearch();
-    await user.click(await dialog.findByRole("button", { name: "Mai Trần" }));
+    await user.click(await dialog.findByRole("option", { name: "Mai Trần" }));
     await user.click(dialog.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(writes.length).toBe(1));

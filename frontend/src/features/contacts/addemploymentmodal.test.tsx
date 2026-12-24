@@ -84,7 +84,7 @@ async function chooseStatus(
 it("offers a company already on the list for a former role only", async () => {
   const user = openAddCompany();
   await user.click(await screen.findByRole("button", { name: "Add company" }));
-  await user.type(screen.getByRole("searchbox"), "emp");
+  await user.type(screen.getByRole("combobox", { name: /^Employer/ }), "emp");
   expect(
     await screen.findByText(en["contact.rail.allCompaniesConnected"]),
   ).toBeTruthy();
@@ -100,13 +100,15 @@ it("lets go of that company when the role turns current again", async () => {
   const user = openAddCompany();
   await user.click(await screen.findByRole("button", { name: "Add company" }));
   await chooseStatus(user, "Former");
-  await user.type(screen.getByRole("searchbox"), "emp");
+  await user.type(screen.getByRole("combobox", { name: /^Employer/ }), "emp");
   const dialog = screen.getByRole("dialog");
   await user.click(await within(dialog).findByText("Employer GmbH"));
   await chooseStatus(user, "Current");
   await user.click(within(dialog).getByRole("button", { name: "Create" }));
   expect(within(dialog).getByText("Employer is required.")).toBeTruthy();
-  expect(document.activeElement).toBe(within(dialog).getByRole("searchbox"));
+  expect(document.activeElement).toBe(
+    within(dialog).getByRole("combobox", { name: /^Employer/ }),
+  );
 });
 
 // A role there that has ended does not keep the company off a current role:
@@ -114,7 +116,7 @@ it("lets go of that company when the role turns current again", async () => {
 it("offers a former employer for a new current role", async () => {
   const user = openAddCompany("2024-06-30T00:00:00Z");
   await user.click(await screen.findByRole("button", { name: "Add company" }));
-  await user.type(screen.getByRole("searchbox"), "emp");
+  await user.type(screen.getByRole("combobox", { name: /^Employer/ }), "emp");
   const dialog = screen.getByRole("dialog");
   expect(await within(dialog).findByText("Employer GmbH")).toBeTruthy();
   expect(
@@ -132,7 +134,7 @@ it("adds a past job as former, with the end date it was given", async () => {
   });
   await user.click(await screen.findByRole("button", { name: "Add company" }));
   await chooseStatus(user, "Former");
-  await user.type(screen.getByRole("searchbox"), "emp");
+  await user.type(screen.getByRole("combobox", { name: /^Employer/ }), "emp");
   const dialog = screen.getByRole("dialog");
   await user.click(await within(dialog).findByText("Employer GmbH"));
   await user.type(within(dialog).getByLabelText("End date"), "2019-03");
