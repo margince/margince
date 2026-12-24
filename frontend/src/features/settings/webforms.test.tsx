@@ -309,7 +309,7 @@ describe("WebFormsCard", () => {
     await user.type(screen.getByLabelText(/^Name/), "Demo request");
     await user.type(screen.getByLabelText(/^Websites/), "https://acme.test");
     await user.type(screen.getByLabelText(/^Product/), "Sui");
-    await user.click(await screen.findByRole("button", { name: /Suite/ }));
+    await user.click(await screen.findByRole("option", { name: /Suite/ }));
     await user.click(screen.getByTestId("save-web-form"));
 
     // The product search is a GET the backend records too.

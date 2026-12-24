@@ -580,8 +580,8 @@ export const Default: Story = {
   play: async () => {
     // state: the candidates list only once the reader types a query
     const dialog = within(await screen.findByRole("dialog"));
-    await userEvent.type(dialog.getByRole("searchbox"), "Acme");
-    await dialog.findByRole("button", { name: "Acme renewal" });
+    await userEvent.type(dialog.getByRole("combobox"), "Acme");
+    await dialog.findByRole("option", { name: "Acme renewal" });
   },
 };
 
