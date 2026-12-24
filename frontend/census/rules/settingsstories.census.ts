@@ -54,8 +54,8 @@ const ACROSS_PAGE_STORIES = new Set([
 // Pinned rather than floored: a story retitled away from `Settings/` drops out
 // of the corpus, and only an exact count notices it go. A move rewrites the
 // line directly below this one (pinned-count.ts says why).
-// Moved by the waiting lead settings story, after the Home changes story.
-export const SETTINGS_STORY_COUNT = 335;
+// Moved by the hide rules story, after the waiting lead settings story.
+export const SETTINGS_STORY_COUNT = 336;
 
 // Read off Storybook's own globs, so a new kind of story file joins the corpus.
 const mainPath = join(frontendRoot, ".storybook", "main.ts");
