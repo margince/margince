@@ -9,7 +9,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -37,12 +36,8 @@ func HideJoinedMailTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, keys []stri
 	if err != nil {
 		return fmt.Errorf("activities: hiding the mail that joins a hidden thread: %w", err)
 	}
-	for key, id := range first {
-		evidence := map[string]any{"thread_key": key, "merged_into": into, "messages": count[key], "hidden": true}
-		if _, err := storekit.AuditEventWithEvidence(ctx, tx, auditUpdate, linkEntityActivity, id,
-			map[string]any{"hidden": true}, evidence); err != nil {
-			return fmt.Errorf("activities: auditing the mail that joins a hidden thread: %w", err)
-		}
+	if err := auditMailHidden(ctx, tx, false, first, count, map[string]any{"merged_into": into}); err != nil {
+		return fmt.Errorf("activities: auditing the mail that joins a hidden thread: %w", err)
 	}
 	return nil
 }

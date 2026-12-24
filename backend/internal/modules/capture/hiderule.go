@@ -218,12 +218,18 @@ const hideRuleMatchSQL = `SELECT r.id, r.scope FROM capture_hide_rule r WHERE r.
 	  AND ((r.scope = 'sender' AND r.value = $3) OR (r.scope = 'domain' AND r.value = $4))
 	ORDER BY r.created_at DESC, r.id LIMIT 1`
 
+// mailProtectedSQL is the test that an email is out of reach of a rule and of a
+// thread merge. alias is a compile-time SQL alias of activity.
+func mailProtectedSQL(alias string) string {
+	return `(` + provenance.MailFiledSQL(alias) + ` OR ` + provenance.MailBusinessSenderSQL(alias) + `)`
+}
+
 // hideRuleProtectedSQL is a message or thread a colleague filed, or whose
 // sender they marked as business. A rule leaves it alone, as a bulk sender or
 // domain hide does.
 var hideRuleProtectedSQL = `EXISTS (SELECT 1 FROM activity p
 	 WHERE p.kind = 'email' AND p.archived_at IS NULL AND (p.id = n.id OR p.thread_key = n.thread_key)
-	   AND (` + provenance.MailFiledSQL("p") + ` OR ` + provenance.MailBusinessSenderSQL("p") + `))`
+	   AND ` + mailProtectedSQL("p") + `)`
 
 // foldedSenderDomain is the folded domain after the last at sign of an
 // address, the spelling a domain rule stores. A quoted local part may hold

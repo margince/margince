@@ -357,10 +357,6 @@ func applyMailHidden(ctx context.Context, tx pgx.Tx, restore bool, keys []string
 	if err != nil {
 		return nil, err
 	}
-	verb := auditUpdate
-	if restore {
-		verb = auditRestore
-	}
 	first, count, err := scanChanged(ctx, tx, update, args)
 	if err != nil {
 		return nil, err
@@ -374,16 +370,28 @@ func applyMailHidden(ctx context.Context, tx pgx.Tx, restore bool, keys []string
 			return nil, err
 		}
 	}
+	extra := map[string]any{}
+	if reason != "" {
+		extra["reason"] = reason
+	}
+	return reached, auditMailHidden(ctx, tx, restore, first, count, extra)
+}
+
+// auditMailHidden writes one audit row per changed thread, on its first message.
+// A later thread merge recognises a restore by these rows.
+func auditMailHidden(ctx context.Context, tx pgx.Tx, restore bool, first map[string]ids.UUID, count map[string]int, extra map[string]any) error {
+	verb := auditUpdate
+	if restore {
+		verb = auditRestore
+	}
 	for key, id := range first {
 		evidence := map[string]any{"thread_key": key, "messages": count[key], "hidden": !restore}
-		if reason != "" {
-			evidence["reason"] = reason
-		}
+		maps.Copy(evidence, extra)
 		if _, err := storekit.AuditEventWithEvidence(ctx, tx, verb, linkEntityActivity, id, map[string]any{"hidden": !restore}, evidence); err != nil {
-			return nil, err
+			return err
 		}
 	}
-	return reached, nil
+	return nil
 }
 
 // mailUpdateSQL builds the hide or restore UPDATE and its arguments. Every

@@ -39,13 +39,8 @@ var threadMergedTables = []string{
 	"signal_thread_scan",
 }
 
-// mergeThreadsTx moves thread `from` into thread `to`.
-//
-// Nothing here changes who may read a message that is already stored: a
-// message's audience derives from its own capture_import rows, which carry the
-// verdict it was imported under, and no thread key. What moves is what the NEXT
-// message of the conversation inherits, and capture.ThreadVerdictMergeTx keeps
-// that at least as closed as either half was.
+// mergeThreadsTx moves thread `from` into thread `to`. A stored message keeps its
+// audience. The next message inherits the more closed of the two verdicts.
 //
 // Hiding stored mail is the capturing seat's own step before this one. The other
 // caller, sentIdentity, renames a message just sent and runs for no mailbox.

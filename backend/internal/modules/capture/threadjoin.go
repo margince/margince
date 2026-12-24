@@ -122,18 +122,26 @@ func (s *Sink) mergeLinkedThreads(
 	ctx context.Context, tx pgx.Tx, seat ids.UUID, id ids.ActivityID, neighbours []ids.ActivityID, created bool,
 ) error {
 	// Most messages already belong to one component and require no rewrite.
-	keys, err := s.keysToMerge(ctx, tx, seat, id, neighbours, created)
-	if err != nil || len(keys) < 2 {
+	linked, err := s.keysToMerge(ctx, tx, seat, id, neighbours, created)
+	if err != nil {
 		return err
+	}
+	if created {
+		if err := carryRefusedHoldTx(ctx, tx, seat, linked); err != nil {
+			return err
+		}
+	}
+	keys := linked.merge
+	if len(keys) < 2 {
+		return nil
 	}
 	if err := storekit.LockThreadKeysTx(ctx, tx, keys...); err != nil {
 		return err
 	}
-	lockedKeys := keys
-	if keys, err = s.keysToMerge(ctx, tx, seat, id, neighbours, created); err != nil || len(keys) < 2 {
+	if linked, err = s.keysToMerge(ctx, tx, seat, id, neighbours, created); err != nil || len(linked.merge) < 2 {
 		return err
 	}
-	if !slices.Equal(lockedKeys, keys) {
+	if !slices.Equal(keys, linked.merge) {
 		return storekit.RetryThreadTransaction(ctx, tx)
 	}
 	into, err := s.threadJoin.Earliest(ctx, tx, keys)
@@ -156,13 +164,13 @@ func (s *Sink) mergeLinkedThreads(
 
 // keysToMerge answers the thread keys this email joins, sorted. These are the
 // keys of the neighbours the seat holds, and the email's own key when the rules
-// in joinThread let it count.
+// in joinThread let it count. Protected threads stay apart from hidden ones.
 func (s *Sink) keysToMerge(
 	ctx context.Context, tx pgx.Tx, seat ids.UUID, id ids.ActivityID, neighbours []ids.ActivityID, created bool,
-) ([]string, error) {
+) (linkedThreads, error) {
 	own, sole, live, err := ownThreadKeyTx(ctx, tx, id)
 	if err != nil {
-		return nil, err
+		return linkedThreads{}, err
 	}
 	// An archived message joins nothing. Capture itself archives mail (the
 	// counterparty verdict does), and a later backfill or sync that meets the
@@ -170,24 +178,30 @@ func (s *Sink) keysToMerge(
 	// the row is neither revived nor duplicated, and it does not bridge the
 	// threads of the live messages it links.
 	if !live {
-		return nil, nil
+		return linkedThreads{}, nil
 	}
 	var sent []ids.ActivityID
 	if s.threadJoin.SentBySeat != nil {
 		sent, err = s.threadJoin.SentBySeat(ctx, tx, seat, neighbours)
 		if err != nil {
-			return nil, err
+			return linkedThreads{}, err
 		}
 	}
 	keys, err := heldNeighbourKeysTx(ctx, tx, seat, id, neighbours, sent)
 	if err != nil {
-		return nil, err
+		return linkedThreads{}, err
 	}
-	if own != "" && (!created || sole) && !slices.Contains(keys, own) {
+	if slices.Contains(keys, own) || (created && !sole) {
+		own = ""
+	}
+	if own != "" {
 		keys = append(keys, own)
 		slices.Sort(keys)
 	}
-	return s.seatClaimsThreadKeysTx(ctx, tx, seat, keys)
+	if keys, err = s.seatClaimsThreadKeysTx(ctx, tx, seat, keys); err != nil {
+		return linkedThreads{}, err
+	}
+	return keepProtectedApartTx(ctx, tx, keys, own)
 }
 
 // seatHoldsTx answers whether this seat's own mailbox delivered the message:
