@@ -13,8 +13,10 @@ import {
 
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { undoAction, useOwnToast, useToast } from "../design-system/toast";
+import { useT } from "../i18n";
 import { showsAMessage } from "./activitykeys";
-import { unwrap } from "./problem";
+import { problemMessageOf, unwrap } from "./problem";
 
 export type HiddenThread = components["schemas"]["MailHideThread"];
 
@@ -68,4 +70,39 @@ export function useHideThread() {
       await queryClient.invalidateQueries({ queryKey: HIDDEN_MAIL_KEY });
     },
   });
+}
+
+/**
+ * Restores one thread and reports a refusal as a toast whose Retry asks again.
+ * `confirmed` is said when the thread is back, and outlives the caller.
+ */
+export function useRestoreThread({
+  confirmed,
+  refusalLeavesWithCaller = false,
+}: Readonly<{
+  confirmed?: string;
+  refusalLeavesWithCaller?: boolean;
+}> = {}) {
+  const t = useT();
+  const toast = useToast();
+  const refusal = useOwnToast({ leavesWithCaller: refusalLeavesWithCaller });
+  const mutation = useHideThread();
+  // Awaited: callbacks passed to `mutate()` are dropped once the caller unmounts.
+  const restore = async (threadKey: string) => {
+    refusal.withdraw();
+    try {
+      await mutation.mutateAsync({ threadKey, restore: true });
+      if (confirmed) toast.show(confirmed);
+    } catch (error) {
+      refusal.show(problemMessageOf(error, t), {
+        tone: "danger",
+        action: undoAction(t("common.retry"), () => void restore(threadKey)),
+      });
+    }
+  };
+  return {
+    restore: (threadKey: string) => void restore(threadKey),
+    isPending: mutation.isPending,
+    isSuccess: mutation.isSuccess,
+  };
 }

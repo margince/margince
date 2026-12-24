@@ -7030,7 +7030,7 @@ paths:
           in: query
           schema: {type: boolean, default: false}
           description: >-
-            Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`.
+            Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. Hidden mail is never folded onto a meeting.
       responses:
         '200':
           description: A page of activities (newest first by default).
@@ -43650,7 +43650,12 @@ components:
           readOnly: true
           items: {type: string, format: uuid}
           description: >-
-            The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred.
+            The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred. A hidden copy and a visible one never join. On a row with `mail_hidden`, that read answers 404 for every copy until the thread is restored.
+        mail_hidden:
+          type: boolean
+          readOnly: true
+          description: >-
+            True on an email hidden as not relevant. Set only on a list asked with `include_hidden`; absent otherwise.
         offers_email:
           type: boolean
           description: >-
@@ -50477,7 +50482,7 @@ components:
           type: [string, 'null']
           maxLength: 120
           description: >-
-            The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
+            The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, a surname alone whole, else the first word). Present on the caller's own seat; absent on the roster.
         timezone:
           type: string
           description: >-

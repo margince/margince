@@ -88,7 +88,7 @@ func (d *Draft) Submit(r *Review, raw json.RawMessage) (json.RawMessage, error) 
 		return nil, err
 	}
 	if len(r.LeftOut(result)) > 0 {
-		return nil, violation{"missing", "supply the missing decisions"}
+		return nil, violation{"missing", "supply the missing decisions"} //nolint:goconst // a constant moves the certified check hash
 	}
 	return merged, nil
 }
