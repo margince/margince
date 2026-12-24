@@ -374,6 +374,9 @@ func TestTheNoteTemplateSurvivesItsOwnParse(t *testing.T) {
 		"a titled contact":      {contact: "Dr. Anne Weiss", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
 		"a title and a surname": {contact: "Dr. Weiss", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
 		"a title and no name":   {contact: "Dr.", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
+		"German, surname alone": {contact: "Dr. van Dijk", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.German},
+		"Vietnamese, surname":   {contact: "Dr. van Dijk", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.Vietnamese},
+		"no language, surname":  {contact: "Dr. van Dijk", colleague: "Sofia Meier", requester: "Lena Fischer"},
 		"through a middleman":   {contact: "Philipp Königs", colleague: "Sofia Meier", requester: "Lena Fischer", through: "Marek Janetzke", lang: textlang.English},
 	} {
 		floor := noteFloor(facts)
@@ -400,6 +403,49 @@ func TestTheNoteGreetsATitledContactByNameNotByTitle(t *testing.T) {
 	}
 	if _, err := parseIntroNote(strings.Replace(reply, "%s", "Dr.", 1), facts); err == nil {
 		t.Error("a reply greeting only the title was accepted")
+	}
+}
+
+func TestANoteToASurnameAloneGreetsThatSurnameOrNobody(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		contact, greeting string
+		lang              textlang.Lang
+		accepted          bool
+	}{
+		{"Dr. van Dijk", "Dear Dr. van Dijk,", textlang.English, true},
+		{"Dr. van Dijk", "Dear Dr. Van Dijk,", textlang.English, true},
+		{"Dr. van Dijk", "Hello,", textlang.English, true},
+		{"Dr. van Dijk", "Sehr geehrter Herr Dr. van Dijk,", textlang.German, true},
+		{"Dr. van Dijk", "Guten Tag,", textlang.German, true},
+		{"Dr. van Dijk", "Xin chào,", textlang.Vietnamese, true},
+		{"Mag. Huber", "Guten Tag Mag. Huber,", textlang.German, true},
+		{"van Dijk", "Hi van Dijk,", textlang.English, true},
+		{"Dr. van Dijk", "Hi van,", textlang.English, false},
+		{"Dr. van Dijk", "Hi Dijk,", textlang.English, false},
+		{"Dr. van Dijk", "Hi Peter,", textlang.English, false},
+		{"Dr. van Dijk", "Hi Peter van Dijk,", textlang.English, false},
+		{"Dr. van Dijk", "Hi Peter, greetings from Dr. van Dijk,", textlang.English, false},
+		{"Dr. van Dijk", "Hello, Peter,", textlang.English, false},
+		{"Dr. van Dijk", "Hello,", textlang.German, false},
+		{"Dr. van Dijk", "I hope you are well.", textlang.English, false},
+		{"Dr. Weiss", "Dear Dr. Weiss,", textlang.English, true},
+		{"Dr. Weiss", "Dear Dr. Weissmann,", textlang.English, false},
+		{"Dr. Weiss", "Hi Peter,", textlang.English, false},
+		{"Dr.", "Hi Peter,", textlang.English, true},
+		{"", "Hi Peter,", textlang.English, true},
+	} {
+		facts := warmNote()
+		facts.contact, facts.lang = tc.contact, tc.lang
+		raw, err := json.Marshal(map[string]string{
+			"subject": "Introducing Lena Fischer", "body": tc.greeting + "\n\nmeet Lena Fischer.",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := parseIntroNote(string(raw), facts); (err == nil) != tc.accepted {
+			t.Errorf("%q opening %q: accepted %t, want %t (%v)", tc.contact, tc.greeting, err == nil, tc.accepted, err)
+		}
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 )
 
@@ -57,17 +58,28 @@ func SentenceWords(sentence string) []string {
 // NamesColleague says whether the words hold a colleague's full name, first
 // name or chosen greeting name, written with its capital as a name is.
 func NamesColleague(words []string, display, greeting string) bool {
+	surnameAlone := draftfloor.FirstName(display) == ""
 	for _, name := range append(writtenNames(display), strings.Fields(greeting)) {
 		if !writtenAsName(name) {
 			continue
 		}
 		for i := 0; i+len(name) <= len(words); i++ {
-			if equalWords(words[i:i+len(name)], name) {
+			if equalWords(words[i:i+len(name)], name) && (!surnameAlone || !somebodyElses(words[:i], name)) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// somebodyElses reports a bare "van Dijk" after another first name: "Jan van Dijk".
+func somebodyElses(before, surname []string) bool {
+	if len(before) == 0 || !draftfloor.IsSurnameParticle(surname[0]) {
+		return false
+	}
+	last := before[len(before)-1]
+	_, name := draftfloor.SplitTitles([]string{"Dr.", last})
+	return unicode.IsUpper([]rune(last)[0]) && len(name) > 0 && !salutation.IsAddressForm(last)
 }
 
 // writtenAsName looks for the capital past any surname particle, because the
