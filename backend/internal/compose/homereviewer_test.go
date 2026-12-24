@@ -15,7 +15,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 const (
@@ -204,5 +206,75 @@ func TestHomeReplaysARecordVisibleOnlyInAReusedLead(t *testing.T) {
 	same, err := runHome(t, now.Add(time.Hour), in)
 	if err != nil || !same.At.Equal(updated.At) {
 		t.Fatalf("unchanged portfolio triggered another assessment: %+v %v", same, err)
+	}
+}
+
+func TestHomeKeepsTheOrderWhenTheOtherCorrectionFails(t *testing.T) {
+	t.Parallel()
+	now, in := reviewMorning()
+	const bad = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Deliver the signed order today."},{"id":"f2","action":"skip","why":"Discard this"}]}}`
+	for _, reply := range []string{bad, orderReview, "{}"} {
+		out, err := runHome(t, now, in, bad, reply)
+		if err != nil || !out.Partial || !in.CanPublish(out) || out.First != "order" || len(out.Decisions) != 2 {
+			t.Fatalf("lost valid work: %+v %v", out, err)
+		}
+		if out.Decisions[0].Why != "Deliver the signed order today." || out.Decisions[1].Action != "check" || out.Decisions[1].Why == "Discard this" {
+			t.Fatalf("bad fallback: %+v", out.Decisions)
+		}
+	}
+}
+
+func TestHomeKeepsVerifiedWorkOnProviderFailureOnlyWithLiveAccess(t *testing.T) {
+	t.Parallel()
+	now, in := reviewMorning()
+	const one = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send the order."}]}}`
+	out, err := runHome(t, now, in, one)
+	if err != nil || !in.CanPublish(out) || !out.Partial || out.First != "order" {
+		t.Fatalf("lost decision on provider failure: %+v %v", out, err)
+	}
+	revoked := errors.New("access revoked")
+	checks := 0
+	in.Check = func(context.Context) error {
+		checks++
+		if checks >= 3 {
+			return revoked
+		}
+		return nil
+	}
+	out, err = runHome(t, now, in, one)
+	if !errors.Is(err, revoked) || len(out.Decisions) > 0 {
+		t.Fatalf("access change exposed a draft: %+v %v", out, err)
+	}
+}
+
+type blockedHomeCorrection struct {
+	agentLoopReplay
+	failure error
+}
+
+func (b blockedHomeCorrection) Complete(ctx context.Context, req model.Request) (model.Response, runner.Meta, error) {
+	if *b.next > 0 {
+		return model.Response{}, runner.Meta{}, b.failure
+	}
+	return b.agentLoopReplay.Complete(ctx, req)
+}
+
+func TestNoAllowanceForTheCorrectionStillLeavesTheVerifiedOrder(t *testing.T) {
+	t.Parallel()
+	now, in := reviewMorning()
+	for _, failure := range []error{runner.ErrAllowanceUsedUp, runner.ErrProviderBlocked, apperrors.ErrConflict} {
+		brain := blockedHomeCorrection{agentLoopReplay{next: new(int), replies: []string{`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send the order."}]}}`}}, failure}
+		surface := agentLoopToolSurface{answers: []agentLoopToolAnswer{{Tool: "read_record", Result: json.RawMessage(`{}`)}}}
+		service := RunnerService{home: runner.New(surface, brain)}
+		out, err := service.reviewHome(t.Context(), now, in)
+		if errors.Is(failure, apperrors.ErrConflict) {
+			if !errors.Is(err, apperrors.ErrConflict) || len(out.Decisions) != 0 {
+				t.Fatalf("superseded result: %+v %v", out, err)
+			}
+			continue
+		}
+		if err != nil || !out.Partial || out.First != "order" || !in.CanPublish(out) {
+			t.Fatalf("lost verified order on %v: %+v %v", failure, out, err)
+		}
 	}
 }
