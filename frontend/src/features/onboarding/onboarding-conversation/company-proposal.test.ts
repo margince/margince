@@ -3,7 +3,6 @@ import type { components } from "../../../api/schema";
 import type { CompanyDraft } from "../onboarding";
 import { changeDraftField, EMPTY_DRAFT } from "../onboarding";
 import {
-  draftedLegalEntity,
   draftWithLegalEntity,
   draftWithSoleLegalEntity,
   legalEntityForOption,
@@ -501,107 +500,5 @@ describe("legalFieldGap", () => {
         secondEntity,
       ]),
     ).toBe("unpicked");
-  });
-});
-
-describe("draftedLegalEntity", () => {
-  const PAGE = "https://hafen.test/impressum";
-  const entity = (own: Partial<LegalEntity>): LegalEntity => ({
-    name: "Hafen GmbH",
-    source_url: PAGE,
-    ...own,
-  });
-  const hafenkai = entity({
-    registered_address: "Hafenkai 3",
-    register_number: "HRB 1",
-  });
-  const amWall = entity({
-    registered_address: "Am Wall 1",
-    register_number: "HRB 2",
-  });
-  const noAddress = entity({ register_number: "HRB 3" });
-  const vatOnly = entity({ vat_number: "DE 4" });
-  const picks = (...picked: LegalEntity[]) =>
-    picked.reduce(draftWithLegalEntity, EMPTY_DRAFT);
-
-  it("names the last pick, in whatever order the candidates were picked", () => {
-    const all = [hafenkai, amWall, noAddress];
-    const wrong: string[] = [];
-    for (const one of all) {
-      for (const two of all) {
-        for (const last of all) {
-          const picked = picks(one, two, last);
-          for (const draft of [
-            picked,
-            changeDraftField(picked, "registered_address", "Am Wall 1a"),
-          ]) {
-            if (draftedLegalEntity(draft, all) !== last) {
-              wrong.push(
-                [one, two, last].map((p) => p.register_number).join(" > "),
-              );
-            }
-          }
-        }
-      }
-    }
-    expect(wrong).toEqual([]);
-  });
-
-  it("lets a number the last pick wrote outrule one an earlier pick left behind", () => {
-    const both = { ...hafenkai, vat_number: "DE 1" };
-    expect(draftedLegalEntity(picks(both, vatOnly), [both, vatOnly])).toBe(
-      vatOnly,
-    );
-  });
-
-  it("names a pick that prints a name alone, unless it followed one with details", () => {
-    const nameAlone = entity({});
-    const both = [hafenkai, nameAlone];
-    expect(draftedLegalEntity(picks(nameAlone), both)).toBe(nameAlone);
-    // The second pick wrote nothing, so the draft names the first.
-    expect(picks(hafenkai, nameAlone)).toEqual(picks(hafenkai));
-    expect(draftedLegalEntity(picks(hafenkai, nameAlone), both)).toBe(hafenkai);
-    const quoted = { ...nameAlone, evidence_snippet: "Hafen GmbH, Bremen" };
-    expect(
-      draftedLegalEntity(picks(hafenkai, quoted), [hafenkai, quoted]),
-    ).toBe(quoted);
-  });
-
-  it("names none when the reader edited the only field that told two apart", () => {
-    const north = entity({ registered_address: "Nordtor 1" });
-    const south = entity({ registered_address: "Suedtor 2" });
-    const edited = changeDraftField(
-      picks(south),
-      "registered_address",
-      "Suedtor 2a",
-    );
-    expect(draftedLegalEntity(edited, [north, south])).toBeUndefined();
-  });
-
-  it("matches a block no pick wrote by its register number before its address", () => {
-    const profile: CompanyDraft = {
-      ...EMPTY_DRAFT,
-      values: {
-        ...EMPTY_DRAFT.values,
-        legal_name: "Hafen GmbH",
-        registered_address: "Hafenkai 3",
-        register_number: "HRB 2",
-      },
-    };
-    expect(draftedLegalEntity(profile, [hafenkai, amWall])).toBe(amWall);
-    expect(
-      draftedLegalEntity(
-        changeDraftField(profile, "register_number", "HRB 9"),
-        [noAddress, hafenkai],
-      ),
-    ).toBe(hafenkai);
-  });
-
-  it("names none for a shared name with nothing else to go by", () => {
-    const name = { ...EMPTY_DRAFT.values, legal_name: "Hafen GmbH" };
-    expect(
-      draftedLegalEntity({ ...EMPTY_DRAFT, values: name }, [hafenkai, amWall]),
-    ).toBeUndefined();
-    expect(draftedLegalEntity(EMPTY_DRAFT, [hafenkai])).toBeUndefined();
   });
 });

@@ -390,6 +390,169 @@ describe("the legal entity picker", () => {
     expect(plateOf(/HRB 2/)).toBeChecked();
   });
 
+  const NAME = "Hafen GmbH";
+  const PAGE = "https://hafen.test/impressum";
+  const NUMBER_ONLY = {
+    name: NAME,
+    source_url: PAGE,
+    register_number: "HRB 1",
+  };
+  const ADDRESS_ONLY = {
+    name: NAME,
+    source_url: PAGE,
+    registered_address: "Am Wall 1",
+  };
+  const VAT_ONLY = { name: NAME, source_url: PAGE, vat_number: "DE 4" };
+  const ALL_DETAILS = {
+    name: NAME,
+    source_url: PAGE,
+    registered_address: "Hafenkai 3",
+    register_number: "HRB 2",
+    vat_number: "DE 5",
+  };
+  const SHARED = [NUMBER_ONLY, ADDRESS_ONLY, VAT_ONLY, ALL_DETAILS];
+  const plateAt = (at: number) => {
+    const plate = screen.getAllByRole("radio")[at];
+    if (plate === undefined) {
+      throw new Error(`the picker draws no plate ${at}`);
+    }
+    return plate;
+  };
+  const checkedPlates = () =>
+    screen
+      .getAllByRole("radio")
+      .flatMap((radio, at) => (radio.matches(":checked") ? [at] : []));
+  const fieldOf = (
+    key: "legal_name" | "registered_address" | "register_number",
+  ) =>
+    screen.getByLabelText(translate("en", `ob.field.${key}`), { exact: false });
+
+  const orders = (left: readonly number[]): number[][] =>
+    left.length === 0
+      ? [[]]
+      : left.flatMap((first) =>
+          orders(left.filter((one) => one !== first)).map((rest) => [
+            first,
+            ...rest,
+          ]),
+        );
+
+  it.each(orders([0, 1, 2, 3]).map((order) => [order.join(" > "), order]))(
+    "shows the last plate pressed at every step of %s",
+    async (_, order) => {
+      const user = userEvent.setup();
+      picker(...SHARED);
+      for (const at of order) {
+        await user.click(plateAt(at));
+        expect(checkedPlates()).toEqual([at]);
+      }
+    },
+  );
+
+  it("keeps the pick while its address and number are edited", async () => {
+    const user = userEvent.setup();
+    picker(...SHARED);
+    await user.click(plateOf(/Am Wall 1/));
+
+    await user.clear(fieldOf("registered_address"));
+    await user.type(fieldOf("registered_address"), "Hafenkai 3");
+    await user.type(fieldOf("register_number"), "HRB 2");
+
+    expect(checkedPlates()).toEqual([1]);
+  });
+
+  it("drops the pick with its name, and gives the same plate back with it", async () => {
+    const user = userEvent.setup();
+    picker(...SHARED);
+    await user.click(plateOf(/Am Wall 1/));
+
+    await user.type(fieldOf("legal_name"), "x");
+    expect(checkedPlates()).toEqual([]);
+
+    await user.type(fieldOf("legal_name"), "{Backspace}");
+    expect(checkedPlates()).toEqual([1]);
+  });
+
+  it("keeps the pick when a later read adds an entity before it", async () => {
+    const user = userEvent.setup();
+    const readOf = (...entities: CompanySiteReadLegalEntity[]) => ({
+      ...siteRead(1),
+      legal_entities: entities.map((entity) => ({ ...entity })),
+    });
+    const { rerender } = render(
+      <LiveForm read={readOf(NUMBER_ONLY, ADDRESS_ONLY)} />,
+    );
+    await user.click(plateOf(/Am Wall 1/));
+
+    rerender(
+      <LocaleProvider initial="en">
+        <LiveForm read={readOf(ALL_DETAILS, NUMBER_ONLY, ADDRESS_ONLY)} />
+      </LocaleProvider>,
+    );
+
+    expect(checkedPlates()).toEqual([2]);
+  });
+
+  it("shows only the pressed one of two entities that print the same words", async () => {
+    const user = userEvent.setup();
+    picker(ADDRESS_ONLY, { ...ADDRESS_ONLY });
+    await user.click(plateAt(1));
+    expect(checkedPlates()).toEqual([1]);
+  });
+
+  it.each([
+    ["the one its values match", { register_number: "HRB 2" }, [3]],
+    [
+      "none where two match",
+      { register_number: "HRB 1", registered_address: "Am Wall 1" },
+      [],
+    ],
+    ["none where nothing matches", { register_number: "HRB 9" }, []],
+    [
+      "none that contradicts another value",
+      { register_number: "HRB 2", register_vat: "DE 9" },
+      [],
+    ],
+    ["none for the name alone", {}, []],
+  ])(
+    "resumes a draft on %s, and a press still takes",
+    async (_, held, plates) => {
+      const user = userEvent.setup();
+      render(
+        <LiveForm
+          read={{ ...siteRead(1), legal_entities: SHARED }}
+          initialDraft={{
+            ...EMPTY_DRAFT,
+            values: { ...EMPTY_DRAFT.values, legal_name: NAME, ...held },
+          }}
+        />,
+      );
+      expect(checkedPlates()).toEqual(plates);
+
+      await user.click(plateOf(/DE 4/));
+      expect(checkedPlates()).toEqual([2]);
+    },
+  );
+
+  it("reads a doubled space in a printed name as one", async () => {
+    const user = userEvent.setup();
+    const doubled = { ...ADDRESS_ONLY, name: "Hafen  GmbH" };
+    render(
+      <LiveForm
+        read={{ ...siteRead(1), legal_entities: [HAMBURG, doubled] }}
+        initialDraft={{
+          ...EMPTY_DRAFT,
+          values: { ...EMPTY_DRAFT.values, legal_name: NAME },
+        }}
+      />,
+    );
+    expect(checkedPlates()).toEqual([1]);
+
+    await user.click(plateOf(/Hafenkai 3/));
+    await user.click(plateOf(/Am Wall 1/));
+    expect(checkedPlates()).toEqual([1]);
+  });
+
   it("asks nothing when the notice names one entity", () => {
     picker(STUTTGART);
     expect(screen.queryAllByRole("radio")).toHaveLength(0);

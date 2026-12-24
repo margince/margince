@@ -1,8 +1,10 @@
 import { Bot, Circle, ShieldCheck } from "lucide-react";
+import { useState } from "react";
 import type { components } from "../../api/schema";
 import { Field, Textarea, TextInput } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { Heading } from "../../design-system/heading";
+import { collapseSpace } from "../../design-system/markdown-highlight";
 import {
   ConfidenceMeter,
   confidenceLevel,
@@ -24,7 +26,6 @@ import {
   provenanceOf,
   SALES_FIELDS,
 } from "./onboarding";
-import { draftedLegalEntity } from "./onboarding-conversation/company-proposal";
 import {
   CapNotice,
   type FactSelection,
@@ -281,6 +282,8 @@ function LegalEntityChoice({
   onPick: (entity: CompanySiteReadLegalEntity) => void;
 }>) {
   const t = useT();
+  // Remembered, not read off the draft: two picks can leave one same draft.
+  const [pressed, setPressed] = useState<CompanySiteReadLegalEntity>();
   const entities = read?.legal_entities ?? [];
   if (entities.length < 2) {
     return null;
@@ -290,7 +293,8 @@ function LegalEntityChoice({
     entity,
     id: `entity-${position}`,
   }));
-  const chosen = draftedLegalEntity(draft, entities);
+  const chosen =
+    pressedEntity(entities, pressed, draft) ?? heldEntity(entities, draft);
   return (
     <ChoiceList
       className="legal-choice"
@@ -308,14 +312,70 @@ function LegalEntityChoice({
           entity.vat_number,
         ]),
       }))}
-      onChange={(pressed) => {
-        const picked = plates.find(({ id }) => id === pressed);
+      onChange={(plate) => {
+        const picked = plates.find(({ id }) => id === plate);
         if (picked !== undefined) {
+          setPressed(picked.entity);
           onPick(picked.entity);
         }
       }}
     />
   );
+}
+
+const isNamed = (entity: CompanySiteReadLegalEntity, draft: CompanyDraft) =>
+  collapseSpace(entity.name) === collapseSpace(draft.values.legal_name);
+
+const printedDetails = (entity: CompanySiteReadLegalEntity) =>
+  [entity.registered_address, entity.register_number, entity.vat_number].map(
+    (detail) => collapseSpace(detail ?? ""),
+  );
+
+// The pressed entity as this read holds it. A poll hands over new objects, so
+// one that prints the same words on the same page stands in for it.
+function pressedEntity(
+  entities: readonly CompanySiteReadLegalEntity[],
+  pressed: CompanySiteReadLegalEntity | undefined,
+  draft: CompanyDraft,
+): CompanySiteReadLegalEntity | undefined {
+  if (pressed === undefined || !isNamed(pressed, draft)) {
+    return undefined;
+  }
+  const wordsOf = (entity: CompanySiteReadLegalEntity) =>
+    JSON.stringify([
+      collapseSpace(entity.name),
+      entity.source_url,
+      ...printedDetails(entity),
+    ]);
+  return (
+    entities.find((entity) => entity === pressed) ??
+    entities.find((entity) => wordsOf(entity) === wordsOf(pressed))
+  );
+}
+
+// With no press to go by, the entity the draft's own values single out.
+function heldEntity(
+  entities: readonly CompanySiteReadLegalEntity[],
+  draft: CompanyDraft,
+): CompanySiteReadLegalEntity | undefined {
+  const { registered_address, register_number, register_vat } = draft.values;
+  const held = [registered_address, register_number, register_vat].map(
+    collapseSpace,
+  );
+  const named = entities.filter(
+    (entity) => entity.name.trim() !== "" && isNamed(entity, draft),
+  );
+  const matching = named.filter((entity) => {
+    // Only a detail both sides state can agree or contradict.
+    const stated = printedDetails(entity)
+      .map((detail, at) => [detail, held[at]])
+      .filter(([detail, value]) => detail && value);
+    return (
+      stated.length > 0 && stated.every(([detail, value]) => detail === value)
+    );
+  });
+  const left = named.length > 1 ? matching : named;
+  return left.length === 1 ? left[0] : undefined;
 }
 
 function CompanyFormField({
