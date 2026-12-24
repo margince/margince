@@ -263,7 +263,7 @@ func TestNoAllowanceForTheCorrectionStillLeavesTheVerifiedOrder(t *testing.T) {
 	t.Parallel()
 	now, in := reviewMorning()
 	for _, failure := range []error{runner.ErrAllowanceUsedUp, runner.ErrProviderBlocked, apperrors.ErrConflict} {
-		brain := blockedHomeCorrection{agentLoopReplay: agentLoopReplay{next: new(int), replies: []string{`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send the order."}]}}`}}, failure: failure}
+		brain := blockedHomeCorrection{agentLoopReplay{next: new(int), replies: []string{`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send the order."}]}}`}}, failure}
 		surface := agentLoopToolSurface{answers: []agentLoopToolAnswer{{Tool: "read_record", Result: json.RawMessage(`{}`)}}}
 		service := RunnerService{home: runner.New(surface, brain)}
 		out, err := service.reviewHome(t.Context(), now, in)
