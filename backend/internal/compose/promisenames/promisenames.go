@@ -73,8 +73,10 @@ func NamesColleague(words []string, display, greeting string) bool {
 }
 
 // somebodyElses reports a bare "van Dijk" after another first name: "Jan van Dijk".
+// A capitalised "Al Gore" follows words such as "Ask" as well, so it stays the colleague's.
 func somebodyElses(before, surname []string) bool {
-	if len(before) == 0 || !draftfloor.IsSurnameParticle(surname[0]) {
+	particle := surname[0]
+	if len(before) == 0 || !draftfloor.IsSurnameParticle(particle) || particle != strings.ToLower(particle) {
 		return false
 	}
 	last := before[len(before)-1]

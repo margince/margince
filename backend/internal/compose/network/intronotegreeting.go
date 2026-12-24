@@ -37,10 +37,12 @@ func greetsBySurname(line, titles, surname string) bool {
 	if titles != "" {
 		name = `(?:` + regexp.QuoteMeta(titles) + `\s+)?` + name
 	}
-	at := regexp.MustCompile(`(?i)` + name).FindStringIndex(line)
+	// Not \b: that knows ASCII letters only, and "Li" also stands in "Liebe".
+	at := regexp.MustCompile(`(?i)(?:^|\P{L})(` + name + `)(?:\P{L}|$)`).FindStringSubmatchIndex(line)
 	if at == nil {
 		return false
 	}
-	greeting, ok := salutation.Opening(line[:at[0]] + line[at[1]:])
-	return ok && greeting.Closed && greeting.End >= at[0] && len(greeting.Names) == 0
+	start, end := at[2], at[3]
+	greeting, ok := salutation.Opening(line[:start] + line[end:])
+	return ok && greeting.Closed && greeting.End >= start && len(greeting.Names) == 0
 }
