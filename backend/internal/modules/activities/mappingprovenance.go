@@ -33,10 +33,13 @@ func refuseReservedProvenance(req activitiesapi.CreateActivityRequest, adm prove
 				return err
 			}
 		}
-		// Outside the admission: `email` is the identity every mail transport
-		// shares, and no writer on this wire may claim it, the importer included.
+		// Outside the admission: capture keys on these, and no writer on this
+		// wire may claim one, the importer included.
 		if *req.SourceSystem == connector.EmailSourceSystem {
 			return &ReservedMailIdentityError{}
+		}
+		if connector.IsCaptureSourceSystem(*req.SourceSystem) {
+			return &ReservedCaptureIdentityError{System: *req.SourceSystem}
 		}
 	}
 	// `source` is nobody's to forge, and the admission says nothing about it.
