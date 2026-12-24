@@ -305,16 +305,14 @@ func (s *PendingStore) PurgeRawCaptureTx(ctx context.Context, tx pgx.Tx, activit
 // From turning a model's verdict into authority, and neither has anything to
 // answer when the authority is a seat that typed the address itself.
 //
-// Not narrowed to the deciding seat, which is the shape the immediate effect
-// already takes: hideNoise reaches the address rather than the seat, on the
-// reasoning that the scope below has already excluded anything a colleague
-// linked, corresponds with or holds a contact for. What is left is mail no
-// colleague has a claim on.
+// Hiding reaches the address whoever decided, because it is reversible.
+// Destroying on a human's authority reaches only the deciding seat's own mail,
+// so the human arm names that seat.
 const disownedSenders = `(
-	  SELECT email, resolved_at, true AS machine, kind
+	  SELECT email, resolved_at, true AS machine, kind, NULL::uuid AS decided_by
 	    FROM capture_pending_counterparty WHERE status = 'noise'
 	  UNION ALL
-	  SELECT address AS email, NULL::timestamptz, false, NULL
+	  SELECT address AS email, NULL::timestamptz, false, NULL, user_id
 	    FROM capture_sender_override WHERE decision = 'keep_out'
 	) p`
 

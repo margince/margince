@@ -108,7 +108,8 @@ func (s *PendingStore) ClaimNoiseMailForRedactionTx(
 //
 // The protections are the ones the purge selectors apply, through the same
 // fragments. withheldReason covers a legal hold, the floor and an open request.
-// importersOfActivity covers a colleague's copy.
+// importersOfActivity covers a colleague's copy, and a human decision destroys
+// only what no other seat imported.
 func noiseMailDestroyable(window time.Duration, floor StatutoryFloor, args []any) (string, []any) {
 	shielded, args := floor.column(len(args), args)
 	return `a.restricted_at IS NULL
@@ -122,5 +123,7 @@ func noiseMailDestroyable(window time.Duration, floor StatutoryFloor, args []any
 		          SELECT 1 FROM raw_capture r
 		           WHERE r.source_system = a.source_system AND r.source_id = a.source_id))
 		   AND (` + withheldReason(shielded, floor.shieldedAs()) + `) = ''
-		   AND ` + importersOfActivity + ` <= 1`, args
+		   AND ` + importersOfActivity + ` <= 1
+		   AND (p.machine OR NOT EXISTS (SELECT 1 FROM capture_import o
+		        WHERE o.activity_id = a.id AND o.user_id IS DISTINCT FROM p.decided_by))`, args
 }
