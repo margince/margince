@@ -68,7 +68,7 @@ func noteNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding,
 		       WHERE told.member_id = @member AND told.connection_id IS NOT DISTINCT FROM @connection AND told.kind = @kind
 		         AND told.created_at > now() - make_interval(secs => @repeat_window))
 		ON CONFLICT (connection_id, event_hash) DO NOTHING`, pgx.StrictNamedArgs{
-		"member": owed.member, sqlArgConnection: nullable(binding.Connection), "provider": binding.Provider, auditKeyKind: owed.kind,
+		"member": owed.member, sqlArgConnection: nullable(binding.Connection), sqlArgProvider: binding.Provider, auditKeyKind: owed.kind,
 		"forward": nullable(owed.forward), sqlArgChat: hashChatKey(keys.ThreadKey), "event": hashChatKey(binding.Provider + ":" + keys.SourceID),
 		"written": msg.OccurredAt, "pick": noticePick, "repeatable": slices.Contains(repeatableNotices, owed.kind),
 		"repeat_limit": repeatLimit, "repeat_window": repeatWindow.Seconds(),
