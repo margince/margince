@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/api/crm.yaml backend/api/ai-tasks.yaml backend/tools/contract-overlay backend/tools/gen-stubs backend/tools/gen-agentpolicy backend/tools/gen-aitasks backend/tools/gen-queryenums backend/Makefile -->
+<!-- describes: backend/api/crm.yaml backend/api/ai-tasks.yaml backend/tools/contract-overlay backend/tools/gen-stubs backend/tools/gen-agentpolicy backend/tools/gen-aitasks backend/tools/gen-queryenums backend/tools/split-contract backend/tools/contract-imports backend/Makefile -->
 # Contract-first
 
 What the product exposes is set by `backend/api/crm.yaml` and the Go code
@@ -16,7 +16,8 @@ runtime from the first day:
 1. `make gen` turns the 3.1 contract into a 3.0 copy (`tools/contract-overlay`)
    and runs `oapi-codegen` over it.
    That builds the request and response types and the `chi` `ServerInterface`.
-   They live in `internal/contracts/`, generated and never edited by hand.
+   `tools/split-contract` then splits that output by tag, as the next section says.
+   All of it lives in `internal/contracts/`, generated and never edited by hand.
 2. `tools/gen-stubs` derives one **501 stub** per contract operation
    (`internal/compose/stubs_gen.go`). Nothing embeds it. `Server` implements
    the whole interface itself, so an operation with no handler fails the build.
@@ -37,6 +38,23 @@ runtime from the first day:
    for a value outside the enum or below that floor. It also lists every parameter an
    operation declares (`internal/compose/queryguard/declared_gen.go`), and the server
    answers 422 for a key outside that list. No handler needs its own check.
+
+## One package per tag
+
+The generated code is split so that a change to one tag recompiles only the code
+that uses it. `internal/contracts` keeps the router and the `ServerInterface`, and only
+`internal/compose` imports it. Each tag's models go in their own package below it:
+Deals in `internal/contracts/deals` as `dealsapi`. A model that more than one tag
+uses goes in `internal/contracts/common`, with everything it uses.
+
+Platform code may import only `common` and `events`, because every module imports a
+store kit. A schema platform code needs carries `x-shared-model: true`, which pins it
+to `common`. `go-arch-lint` keeps modules off the server package, and
+`gates/contractlayers_test.go` keeps platform code off the tag packages.
+
+A contract change can move a model, for example when a second tag starts to use it.
+So `make gen` runs `tools/contract-imports` after it generates the contract, and the
+callers follow the model to its new package.
 
 ## Drift is merge-blocking
 

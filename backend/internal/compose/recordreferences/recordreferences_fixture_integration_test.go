@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	linksapi "github.com/margince/margince/backend/internal/contracts/links"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -20,9 +20,9 @@ import (
 
 type referenceFixture struct {
 	id      ids.UUID
-	read    func(context.Context, []ids.UUID) ([]linksapi.RecordReference, error)
+	read    func(context.Context, []ids.UUID) ([]commonapi.RecordReference, error)
 	labels  func(context.Context, []ids.UUID) (map[ids.UUID]string, error)
-	detail  func(context.Context) (linksapi.RecordReference, error)
+	detail  func(context.Context) (commonapi.RecordReference, error)
 	archive func() error
 }
 
@@ -38,9 +38,9 @@ func makeReferenceFixture(t *testing.T, e *integration.Env, kind, name string) r
 		id := ids.From[ids.ContactKind](ids.UUID(row.Id))
 		return referenceFixture{
 			id.UUID, e.Contacts.ContactReferences, e.Contacts.ContactLabels,
-			func(ctx context.Context) (linksapi.RecordReference, error) {
+			func(ctx context.Context) (commonapi.RecordReference, error) {
 				row, err := e.Contacts.GetContact(ctx, id, storekit.IncludeArchived)
-				return linksapi.RecordReference{Id: row.Id, Name: &row.FullName, Archived: row.ArchivedAt != nil}, err
+				return commonapi.RecordReference{Id: row.Id, Name: &row.FullName, Archived: row.ArchivedAt != nil}, err
 			}, func() error {
 				_, err := e.Contacts.ArchiveContact(ctx, id, nil)
 				return err
@@ -57,9 +57,9 @@ func makeReferenceFixture(t *testing.T, e *integration.Env, kind, name string) r
 		}
 		return referenceFixture{
 			id.UUID, e.Contacts.CompanyReferences, e.Contacts.CompanyLabels,
-			func(ctx context.Context) (linksapi.RecordReference, error) {
+			func(ctx context.Context) (commonapi.RecordReference, error) {
 				row, err := e.Contacts.GetCompany(ctx, id, storekit.IncludeArchived)
-				return linksapi.RecordReference{Id: row.Id, Name: &row.DisplayName, Archived: row.ArchivedAt != nil, Logo: row.LogoUrl}, err
+				return commonapi.RecordReference{Id: row.Id, Name: &row.DisplayName, Archived: row.ArchivedAt != nil, Logo: row.LogoUrl}, err
 			}, func() error {
 				_, err := e.Contacts.ArchiveCompany(ctx, id, nil)
 				return err
@@ -74,9 +74,9 @@ func makeReferenceFixture(t *testing.T, e *integration.Env, kind, name string) r
 		id := ids.From[ids.LeadKind](ids.UUID(row.Id))
 		return referenceFixture{
 			id.UUID, e.Contacts.LeadReferences, e.Contacts.LeadLabels,
-			func(ctx context.Context) (linksapi.RecordReference, error) {
+			func(ctx context.Context) (commonapi.RecordReference, error) {
 				row, err := e.Contacts.GetLead(ctx, id, storekit.IncludeArchived)
-				return linksapi.RecordReference{Id: row.Id, Name: row.FullName, Archived: row.ArchivedAt != nil}, err
+				return commonapi.RecordReference{Id: row.Id, Name: row.FullName, Archived: row.ArchivedAt != nil}, err
 			}, func() error {
 				_, err := e.Contacts.DisqualifyLead(ctx, id, contacts.DisqualifyLeadInput{})
 				return err
@@ -100,9 +100,9 @@ func makeReferenceFixture(t *testing.T, e *integration.Env, kind, name string) r
 		id := ids.From[ids.DealKind](ids.UUID(row.Id))
 		return referenceFixture{
 			id.UUID, e.Deals.DealReferences, e.Deals.DealLabels,
-			func(ctx context.Context) (linksapi.RecordReference, error) {
+			func(ctx context.Context) (commonapi.RecordReference, error) {
 				row, err := e.Deals.GetDeal(ctx, id, storekit.IncludeArchived)
-				return linksapi.RecordReference{Id: row.Id, Name: &row.Name, Archived: row.ArchivedAt != nil}, err
+				return commonapi.RecordReference{Id: row.Id, Name: &row.Name, Archived: row.ArchivedAt != nil}, err
 			}, func() error {
 				_, err := e.Deals.ArchiveDeal(ctx, id, nil)
 				return err
@@ -120,9 +120,9 @@ func makeReferenceFixture(t *testing.T, e *integration.Env, kind, name string) r
 		id := ids.From[ids.ProjectKind](ids.UUID(row.Id))
 		return referenceFixture{
 			id.UUID, e.Projects.ProjectReferences, e.Projects.ProjectLabels,
-			func(ctx context.Context) (linksapi.RecordReference, error) {
+			func(ctx context.Context) (commonapi.RecordReference, error) {
 				row, err := e.Projects.GetProject(ctx, id, storekit.IncludeArchived)
-				return linksapi.RecordReference{Id: row.Id, Name: &row.Name, Archived: row.ArchivedAt != nil}, err
+				return commonapi.RecordReference{Id: row.Id, Name: &row.Name, Archived: row.ArchivedAt != nil}, err
 			}, func() error {
 				_, err := e.Projects.ArchiveProject(ctx, id, nil)
 				return err

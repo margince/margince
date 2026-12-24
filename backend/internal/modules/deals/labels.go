@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	linksapi "github.com/margince/margince/backend/internal/contracts/links"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -67,7 +67,7 @@ func (s *Store) DealNamesTx(ctx context.Context, tx pgx.Tx, want []ids.UUID) (ma
 }
 
 // DealReferences returns scoped deal names and archive state without full detail reads.
-func (s *Store) DealReferences(ctx context.Context, want []ids.UUID) ([]linksapi.RecordReference, error) {
+func (s *Store) DealReferences(ctx context.Context, want []ids.UUID) ([]commonapi.RecordReference, error) {
 	query, args, err := dealIdentityQuery(ctx, want, storekit.IncludeArchived, true)
 	if err != nil {
 		return nil, err

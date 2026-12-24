@@ -54,7 +54,7 @@ func tagPackage(tag string) pkg {
 	return pkg{dir: dir.String(), name: dir.String() + "api"}
 }
 
-func split(source []byte, ops map[route]operation) (map[string][]byte, error) {
+func split(source []byte, spec contract) (map[string][]byte, error) {
 	set := token.NewFileSet()
 	file, err := parser.ParseFile(set, generatedFile, source, parser.ParseComments)
 	if err != nil {
@@ -64,27 +64,33 @@ func split(source []byte, ops map[route]operation) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	seeds, err := g.seeds(ops)
+	seeds, err := g.seeds(spec.ops)
 	if err != nil {
 		return nil, err
 	}
-	home, err := g.place(g.reach(seeds))
+	pinned, err := g.models(spec.shared)
+	if err != nil {
+		return nil, err
+	}
+	home, err := g.place(g.reach(seeds), pinned)
 	if err != nil {
 		return nil, err
 	}
 	return g.emit(home)
 }
 
-// place gives each owner its package. A model no operation reaches goes to
-// common, and so does everything a common model uses, so common imports no tag.
-// The server parts stay in the root, which imports every package.
-func (g *generated) place(reached map[string][]string) (map[string]pkg, error) {
+// place gives each owner its package. A pinned model, or one no operation or
+// more than one tag reaches, goes to common. So does everything a common model
+// uses, so common imports no tag. The server parts stay in the root.
+func (g *generated) place(reached map[string][]string, pinned map[string]bool) (map[string]pkg, error) {
 	common := pkg{dir: commonDir, name: commonDir + "api"}
 	home := map[string]pkg{}
 	var shared []string
 	for _, name := range g.order {
 		tags := reached[name]
 		switch {
+		case pinned[name]:
+			shared = append(shared, name)
 		case len(tags) == 1:
 			home[name] = tagPackage(tags[0])
 		case len(tags) > 1 || !g.isServerPart(name):

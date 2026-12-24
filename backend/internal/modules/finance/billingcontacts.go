@@ -17,6 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +32,7 @@ import (
 //
 // The second answer is what the reader's contact scope withheld from the list.
 type BillingContactReader interface {
-	BillingContactsFor(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]companiesapi.BillingContact, companiesapi.HiddenRecords, error)
+	BillingContactsFor(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]companiesapi.BillingContact, commonapi.HiddenRecords, error)
 }
 
 // WithBillingContacts binds the reader. Optional by construction: an

@@ -2,6 +2,7 @@
 package linksapi
 
 import (
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 	time "time"
 )
@@ -136,19 +137,9 @@ type RecordLinkList struct {
 	Data []RecordLink `json:"data"`
 }
 
-// RecordReference defines model for RecordReference.
-type RecordReference struct {
-	Archived bool               `json:"archived"`
-	Id       openapi_types.UUID `json:"id"`
-
-	// Logo Company logo URL; omitted for other kinds.
-	Logo *string `json:"logo,omitempty"`
-	Name *string `json:"name"`
-}
-
 // RecordReferenceListResponse defines model for RecordReferenceListResponse.
 type RecordReferenceListResponse struct {
-	Data []RecordReference `json:"data"`
+	Data []commonapi.RecordReference `json:"data"`
 }
 
 // ListRecordLinksParams defines parameters for ListRecordLinks.

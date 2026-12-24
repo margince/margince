@@ -15,6 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/financematch"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/finance"
@@ -33,14 +34,14 @@ type financeBillingContacts struct{ contacts *contacts.Store }
 
 func (f financeBillingContacts) BillingContactsFor(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID,
-) ([]companiesapi.BillingContact, companiesapi.HiddenRecords, error) {
+) ([]companiesapi.BillingContact, commonapi.HiddenRecords, error) {
 	rows, err := f.contacts.BillingContactsFor(ctx, tx, companyID)
 	if err != nil {
-		return nil, companiesapi.HiddenRecords{}, err
+		return nil, commonapi.HiddenRecords{}, err
 	}
 	hidden, err := f.contacts.HiddenBillingContactsFor(ctx, tx, companyID)
 	if err != nil {
-		return nil, companiesapi.HiddenRecords{}, err
+		return nil, commonapi.HiddenRecords{}, err
 	}
 	return company360.BillingContactPayload(rows), hidden.Wire(), nil
 }

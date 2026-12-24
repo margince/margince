@@ -2728,6 +2728,45 @@ func (e ContractValueBasis) Valid() bool {
 // not forty-eight months of anything.
 type ContractValueBasis string
 
+// Defines values for CoreFeature.
+const (
+	CoreFeatureAnalytics CoreFeature = "analytics"
+	CoreFeatureCompanies CoreFeature = "companies"
+	CoreFeatureContacts  CoreFeature = "contacts"
+	CoreFeatureDeals     CoreFeature = "deals"
+	CoreFeatureFilters   CoreFeature = "filters"
+	CoreFeatureHome      CoreFeature = "home"
+	CoreFeatureLeads     CoreFeature = "leads"
+	CoreFeatureProjects  CoreFeature = "projects"
+)
+
+// Valid indicates whether the value is a known member of the CoreFeature enum.
+func (e CoreFeature) Valid() bool {
+	switch e {
+	case CoreFeatureAnalytics:
+		return true
+	case CoreFeatureCompanies:
+		return true
+	case CoreFeatureContacts:
+		return true
+	case CoreFeatureDeals:
+		return true
+	case CoreFeatureFilters:
+		return true
+	case CoreFeatureHome:
+		return true
+	case CoreFeatureLeads:
+		return true
+	case CoreFeatureProjects:
+		return true
+	default:
+		return false
+	}
+}
+
+// CoreFeature A core destination in the main menu. Disabling one keeps its stored data.
+type CoreFeature string
+
 // Defines values for CreateTaskRequestLinksEntityType.
 const (
 	CreateTaskRequestLinksEntityTypeCompany CreateTaskRequestLinksEntityType = "company"
@@ -14356,6 +14395,21 @@ type ForecastLanding struct {
 	WonMinor int64 `json:"won_minor"`
 }
 
+// HiddenRecordHolder defines model for HiddenRecordHolder.
+type HiddenRecordHolder struct {
+	DisplayName string             `json:"display_name"`
+	UserId      openapi_types.UUID `json:"user_id"`
+}
+
+// HiddenRecords What the caller's row scope withheld from one list on a record page, so a short list never reads as the whole one. It states how many entries were withheld and which live colleagues own them, so the reader knows whom to ask. A withheld record's name, value and every other field stay withheld. Count 0 with no holders when nothing was withheld.
+type HiddenRecords struct {
+	// Count How many entries the list would have shown under an unbounded scope and did not. It includes entries owned by a colleague who has left, who is not in `holders`.
+	Count int `json:"count" minimum:"0"`
+
+	// Holders The live colleagues who own at least one withheld entry, each once, by name.
+	Holders []HiddenRecordHolder `json:"holders"`
+}
+
 // HistoryFileFolder defines model for HistoryFileFolder.
 type HistoryFileFolder struct {
 	// Id The folder id as a decimal string, to send back in `folder_ids`.
@@ -16763,6 +16817,12 @@ type OpenDealRoomThreadRequest struct {
 	Source *string `json:"source,omitempty"`
 }
 
+// OptionTranslations Each picklist option's name in further UI languages, keyed by the option as stored. The
+// stored option stays the value written on records; only its display changes. On a write
+// the map replaces the stored one, and an option the field does not offer is 422
+// `invalid_translation`.
+type OptionTranslations map[string]LabelTranslations
+
 // OverrideWarning The caution a human reads before overruling the engine, with the version that identifies
 // it. Both together, because a surface that could get one without the other would show words
 // while naming a different version.
@@ -17455,6 +17515,16 @@ type RecordAccessVerdict struct {
 
 	// ReadReasons Why the record opens for this member.
 	ReadReasons []RecordAccessReason `json:"read_reasons"`
+}
+
+// RecordReference defines model for RecordReference.
+type RecordReference struct {
+	Archived bool               `json:"archived"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// Logo Company logo URL; omitted for other kinds.
+	Logo *string `json:"logo,omitempty"`
+	Name *string `json:"name"`
 }
 
 // RecordViewAck The per-user "seen this record" baseline, after an acknowledgment.

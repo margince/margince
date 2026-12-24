@@ -3993,8 +3993,8 @@ type Company struct {
 	ExtensionRelationshipTypes *[]string `json:"extension_relationship_types,omitempty"`
 
 	// HiddenContactHolders The live colleagues who own at least one current contact at this account that the caller may not see, each once, so the reader knows whom to ask for an introduction ("Dana and Minh have contacts here you cannot see"). It names who to ask and nothing else: no contact's name, role or id, and no count per colleague or in total. Empty when nothing is hidden, and a colleague who left or an agent seat is never listed. It reads the same employment set as `contact_count` with the contact scope turned around, so the two never describe different populations. Present exactly when `contact_count` is, and absent entirely on a write response. Never client-supplied.
-	HiddenContactHolders *[]HiddenRecordHolder `json:"hidden_contact_holders,omitempty"`
-	Id                   openapi_types.UUID    `json:"id"`
+	HiddenContactHolders *[]commonapi.HiddenRecordHolder `json:"hidden_contact_holders,omitempty"`
+	Id                   openapi_types.UUID              `json:"id"`
 
 	// ImportedFrom Which import wrote this record, so a screen can say "Imported from <name>" instead of "Typed by you". Null when no import wrote it. The name is the source the import was run for (`bundle`); an empty string is an import that was given none. Derived from `source_system`, whose reserved `mirror:` prefix is never shown.
 	ImportedFrom *string `json:"imported_from,omitempty"`
@@ -4902,7 +4902,7 @@ type Company360 struct {
 	BillingContacts *[]BillingContact `json:"billing_contacts,omitempty"`
 
 	// BillingContactsHidden The billing entries the caller's contact row scope withheld from `billing_contacts`. Absent exactly when `billing_contacts` is.
-	BillingContactsHidden *HiddenRecords `json:"billing_contacts_hidden,omitempty"`
+	BillingContactsHidden *commonapi.HiddenRecords `json:"billing_contacts_hidden,omitempty"`
 
 	// Company A company. Mirrors the `company` table.
 	Company  Company `json:"company"`
@@ -4912,7 +4912,7 @@ type Company360 struct {
 	} `json:"contacts,omitempty"`
 
 	// ContactsHidden The account's current employees the caller may not see, by the contact row scope or by the employment tie's own read scope. Absent exactly when `contacts` is.
-	ContactsHidden *HiddenRecords `json:"contacts_hidden,omitempty"`
+	ContactsHidden *commonapi.HiddenRecords `json:"contacts_hidden,omitempty"`
 
 	// Deals The account's open deals, its won deals, and the two lifetime figures the header needs.
 	Deals *Company360Deals `json:"deals,omitempty"`
@@ -6060,8 +6060,8 @@ type CompanyFinanceSummary struct {
 	BillingContacts *[]BillingContact `json:"billing_contacts,omitempty"`
 
 	// BillingContactsHidden The billing entries the caller's contact row scope withheld from `billing_contacts`, the same answer the company page gives. Absent exactly when `billing_contacts` is.
-	BillingContactsHidden *HiddenRecords     `json:"billing_contacts_hidden,omitempty"`
-	CompanyId             openapi_types.UUID `json:"company_id"`
+	BillingContactsHidden *commonapi.HiddenRecords `json:"billing_contacts_hidden,omitempty"`
+	CompanyId             openapi_types.UUID       `json:"company_id"`
 
 	// CoverageEnd The issue date of the NEWEST mirrored invoice. On a live account it is recent and the trailing windows below mean what they say; on an account that stopped buying it is the answer to "when did this end", and it is what makes a 365-day figure readable as the historical number it is.
 	CoverageEnd *openapi_types.Date `json:"coverage_end,omitempty"`
@@ -7645,21 +7645,6 @@ type HealthDimensionReasonParams struct {
 	Count       *int                         `json:"count,omitempty"`
 	Days        *int                         `json:"days,omitempty"`
 	Total       *int                         `json:"total,omitempty"`
-}
-
-// HiddenRecordHolder defines model for HiddenRecordHolder.
-type HiddenRecordHolder struct {
-	DisplayName string             `json:"display_name"`
-	UserId      openapi_types.UUID `json:"user_id"`
-}
-
-// HiddenRecords What the caller's row scope withheld from one list on a record page, so a short list never reads as the whole one. It states how many entries were withheld and which live colleagues own them, so the reader knows whom to ask. A withheld record's name, value and every other field stay withheld. Count 0 with no holders when nothing was withheld.
-type HiddenRecords struct {
-	// Count How many entries the list would have shown under an unbounded scope and did not. It includes entries owned by a colleague who has left, who is not in `holders`.
-	Count int `json:"count" minimum:"0"`
-
-	// Holders The live colleagues who own at least one withheld entry, each once, by name.
-	Holders []HiddenRecordHolder `json:"holders"`
 }
 
 // IntroPaths What `intro_path_to` answers: the colleagues who know someone at the company, warmest first.

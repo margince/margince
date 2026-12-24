@@ -47,7 +47,7 @@ func (h Handlers) meResponse(ctx context.Context, id Identity) identityapi.MeRes
 	confirmRequests := h.canRequestConfirmation(ctx, id)
 	readerContext := actorCtx(ctx, id)
 	readerRendering := h.readerRenderingAvailable && auth.RequireHuman(readerContext) == nil && auth.Require(readerContext, "activity", principal.ActionRead) == nil
-	reportingAvailable := h.coreFeatures.Enabled(identityapi.CoreFeatureAnalytics)
+	reportingAvailable := h.coreFeatures.Enabled(commonapi.CoreFeatureAnalytics)
 	disabledFeatures := h.coreFeatures.Disabled()
 	roles := id.Roles
 	if roles == nil {

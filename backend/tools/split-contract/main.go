@@ -35,11 +35,11 @@ func run(goFile, specFile, out string) error {
 	if err != nil {
 		return err
 	}
-	ops, err := readOperations(spec)
+	contract, err := readContract(spec)
 	if err != nil {
 		return err
 	}
-	files, err := split(source, ops)
+	files, err := split(source, contract)
 	if err != nil {
 		return err
 	}

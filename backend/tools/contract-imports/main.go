@@ -100,38 +100,38 @@ func rewriteFile(path string, index *contractpkg.Index) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("%s: %w", path, err)
 	}
-	alias := rootAlias(file)
-	if alias == "" {
+	imported := contractImports(file, index)
+	if len(imported) == 0 {
 		return false, nil
 	}
-	moved := map[string]contractpkg.Package{}
-	stays := false
+	used := map[string]bool{}
+	rewrote := false
 	ast.Inspect(file, func(n ast.Node) bool {
 		sel, ok := n.(*ast.SelectorExpr)
 		if !ok {
 			return true
 		}
 		x, ok := sel.X.(*ast.Ident)
-		if !ok || x.Name != alias || x.Obj != nil {
+		if !ok || x.Obj != nil || imported[x.Name] == "" {
 			return true
 		}
 		to, found := index.Lookup(sel.Sel.Name)
-		if !found {
-			stays = true
+		if !found || to.Path == imported[x.Name] {
+			used[x.Name] = true
 			return true
 		}
-		x.Name = to.Name
-		moved[to.Name] = to
+		x.Name = qualifierFor(set, file, imported, to)
+		used[x.Name] = true
+		rewrote = true
 		return true
 	})
-	if len(moved) == 0 {
+	if !rewrote {
 		return false, nil
 	}
-	for _, to := range moved {
-		astutil.AddNamedImport(set, file, to.Name, to.Path)
-	}
-	if !stays {
-		astutil.DeleteNamedImport(set, file, importName(file, alias), contractpkg.RootImport)
+	for qualifier, path := range imported {
+		if !used[qualifier] {
+			astutil.DeleteNamedImport(set, file, importName(file, qualifier), path)
+		}
 	}
 	var out bytes.Buffer
 	if err := format.Node(&out, set, file); err != nil {
@@ -140,26 +140,42 @@ func rewriteFile(path string, index *contractpkg.Index) (bool, error) {
 	return true, os.WriteFile(path, out.Bytes(), 0o600) // #nosec G703 -- rewrites the file it read
 }
 
-// rootAlias is the name a file uses for the root contract package, or "".
-func rootAlias(file *ast.File) string {
+// contractImports maps each qualifier a file reaches a contract package under
+// to that package's import path.
+func contractImports(file *ast.File, index *contractpkg.Index) map[string]string {
+	imported := map[string]string{}
 	for _, spec := range file.Imports {
 		path, err := strconv.Unquote(spec.Path.Value)
-		if err != nil || path != contractpkg.RootImport {
+		if err != nil || (path != contractpkg.RootImport && !strings.HasPrefix(path, contractpkg.RootImport+"/")) {
 			continue
 		}
 		if spec.Name != nil {
-			return spec.Name.Name
+			imported[spec.Name.Name] = path
+		} else if name, known := index.NameOf(path); known {
+			imported[name] = path
 		}
-		return contractpkg.RootName
 	}
-	return ""
+	return imported
 }
 
-// importName is the explicit name on the root import, "" when it has none.
-func importName(file *ast.File, alias string) string {
+// qualifierFor answers the name to reach to under, importing it when the file
+// does not yet.
+func qualifierFor(set *token.FileSet, file *ast.File, imported map[string]string, to contractpkg.Package) string {
+	for qualifier, path := range imported {
+		if path == to.Path {
+			return qualifier
+		}
+	}
+	astutil.AddNamedImport(set, file, to.Name, to.Path)
+	imported[to.Name] = to.Path
+	return to.Name
+}
+
+// importName is the explicit name on an import, "" when it has none.
+func importName(file *ast.File, qualifier string) string {
 	for _, spec := range file.Imports {
-		if spec.Name != nil && spec.Name.Name == alias {
-			return alias
+		if spec.Name != nil && spec.Name.Name == qualifier {
+			return qualifier
 		}
 	}
 	return ""

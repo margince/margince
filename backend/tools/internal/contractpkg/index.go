@@ -31,12 +31,13 @@ type Package struct {
 
 // Index maps each top-level name of a contract subpackage to its package.
 type Index struct {
-	names map[string]Package
+	names    map[string]Package
+	declared map[string]string
 }
 
 // Read indexes the subpackages of the contracts directory dir.
 func Read(dir string) (*Index, error) {
-	idx := &Index{names: map[string]Package{}}
+	idx := &Index{names: map[string]Package{}, declared: map[string]string{RootImport: RootName}}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
@@ -62,6 +63,13 @@ func (idx *Index) Lookup(name string) (Package, bool) {
 	return pkg, ok
 }
 
+// NameOf answers the name a contract package declares, which an import
+// without a name reaches it under.
+func (idx *Index) NameOf(importPath string) (string, bool) {
+	name, ok := idx.declared[importPath]
+	return name, ok
+}
+
 func (idx *Index) readPackage(dir, importPath string) error {
 	set := token.NewFileSet()
 	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
@@ -77,6 +85,7 @@ func (idx *Index) readPackage(dir, importPath string) error {
 			return err
 		}
 		pkg := Package{Name: file.Name.Name, Path: importPath}
+		idx.declared[importPath] = pkg.Name
 		for _, name := range topLevelNames(file) {
 			if other, clash := idx.names[name]; clash && other != pkg {
 				return fmt.Errorf("%s is declared in both %s and %s", name, other.Path, pkg.Path)

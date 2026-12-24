@@ -27,7 +27,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	agentsapi "github.com/margince/margince/backend/internal/contracts/agents"
-	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/agentgrant"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -317,7 +317,7 @@ func (h Handlers) homeDefaultAvailable(ctx context.Context, id Identity) bool {
 	spec := string(agentsapi.ScheduledAgentNameHomeReview)
 	scopes, known := scopesForAgent(spec)
 	return h.agentGrants != nil && h.grantable(spec) && known && slices.Equal(scopes, []string{"read"}) &&
-		h.coreFeatures.Enabled(identityapi.CoreFeatureHome) && principal.SeatType(id.SeatType).CanMutate() &&
+		h.coreFeatures.Enabled(commonapi.CoreFeatureHome) && principal.SeatType(id.SeatType).CanMutate() &&
 		id.RecentlyProved && !id.MustChangePassword && !id.MustEnrolMFA && auth.RequireHuman(ctx) == nil &&
 		(auth.Allows(ctx, "activity", principal.ActionRead) || auth.Allows(ctx, "deal", principal.ActionRead) || auth.Allows(ctx, "lead", principal.ActionRead))
 }

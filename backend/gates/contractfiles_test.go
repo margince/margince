@@ -108,9 +108,8 @@ func parsedContract(t *testing.T, mode parser.Mode) []*ast.File {
 	return files
 }
 
-// generatedContractFile is the generated contract as one file: the declarations of
-// every file contractGenFiles lists, in order, so a gate that walks one
-// file's declarations walks the whole contract.
+// generatedContractFile joins the declarations of every contractGenFiles file.
+// A gate that walks one file's declarations then walks the whole contract.
 func generatedContractFile(t *testing.T, mode parser.Mode) *ast.File {
 	t.Helper()
 	files := parsedContract(t, mode)

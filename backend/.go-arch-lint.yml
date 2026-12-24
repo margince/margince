@@ -85,6 +85,10 @@ components:
   # compose wires it; modules reach the per-tag model packages below it.
   contractserver: { in: internal/contracts }
   contracts:   { in: internal/contracts/* }
+  # Platform code reaches only these two, so a change to one tag recompiles
+  # only that tag's importers. x-shared-model pins a schema to common.
+  contractcommon: { in: internal/contracts/common }
+  contractevents: { in: internal/contracts/events }
   platform:    { in: internal/platform/** }
   identity:    { in: [internal/modules/identity, internal/modules/identity/**] }
   ai:          { in: [internal/modules/ai, internal/modules/ai/**] }
@@ -144,13 +148,20 @@ deps:
   # The generated contract package carries its transport runtime; it
   # imports no project component.
   contracts:
-    mayDependOn: [contracts]
+    mayDependOn: [contracts, contractcommon, contractevents]
+    canUse: [chi, oapi]
+  contractcommon:
+    canUse: [chi, oapi]
+  contractevents:
+    mayDependOn: [contractcommon]
     canUse: [chi, oapi]
   contractserver:
-    mayDependOn: [contracts]
+    mayDependOn: [contracts, contractcommon, contractevents]
     canUse: [chi, oapi]
   platform:
-    mayDependOn: [platform, contracts, migrations]
+    # A test may use any tag's models; gates/contractlayers_test.go holds the
+    # production files to contractcommon and contractevents.
+    mayDependOn: [platform, contracts, contractcommon, contractevents, migrations]
     # yaml: the deployment configuration file (deployconfig, A107/ADR-0061).
     # xnet: webread's crawl mechanics (html tokenizer + publicsuffix).
     # wazero + brotli: licensecheck's runtime for the bundled validation

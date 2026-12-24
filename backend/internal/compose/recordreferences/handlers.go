@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	linksapi "github.com/margince/margince/backend/internal/contracts/links"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -63,11 +64,11 @@ func (h Handlers) ReadRecordReferences(w http.ResponseWriter, r *http.Request, p
 		httperr.Write(w, r, err)
 		return
 	}
-	byID := make(map[ids.UUID]linksapi.RecordReference, len(references))
+	byID := make(map[ids.UUID]commonapi.RecordReference, len(references))
 	for _, reference := range references {
 		byID[ids.UUID(reference.Id)] = reference
 	}
-	ordered := make([]linksapi.RecordReference, 0, len(references))
+	ordered := make([]commonapi.RecordReference, 0, len(references))
 	for _, id := range want {
 		if reference, ok := byID[id]; ok {
 			ordered = append(ordered, reference)
@@ -76,7 +77,7 @@ func (h Handlers) ReadRecordReferences(w http.ResponseWriter, r *http.Request, p
 	httperr.WriteJSON(w, http.StatusOK, linksapi.RecordReferenceListResponse{Data: ordered})
 }
 
-func (h Handlers) read(ctx context.Context, kind string, want []ids.UUID) ([]linksapi.RecordReference, error) {
+func (h Handlers) read(ctx context.Context, kind string, want []ids.UUID) ([]commonapi.RecordReference, error) {
 	switch kind {
 	case "contact":
 		return h.contacts.ContactReferences(ctx, want)

@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 )
 
@@ -40,7 +40,7 @@ func (e *reportEngine) WithNames(names attention.Names) *reportEngine {
 }
 
 func reportAvailable(availability corefeatures.Availability, spec reportSpec) bool {
-	if !availability.Enabled(identityapi.CoreFeatureAnalytics) || !availability.RecordEnabled(string(spec.entity)) {
+	if !availability.Enabled(commonapi.CoreFeatureAnalytics) || !availability.RecordEnabled(string(spec.entity)) {
 		return false
 	}
 	for _, dependencies := range []map[string]string{spec.referenceScopes, spec.filterScopes} {

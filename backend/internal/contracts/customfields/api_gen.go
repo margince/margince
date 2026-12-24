@@ -428,7 +428,7 @@ type CustomField struct {
 	// stored option stays the value written on records; only its display changes. On a write
 	// the map replaces the stored one, and an option the field does not offer is 422
 	// `invalid_translation`.
-	OptionTranslations *OptionTranslations `json:"option_translations,omitempty"`
+	OptionTranslations *commonapi.OptionTranslations `json:"option_translations,omitempty"`
 
 	// Options Allowed picklist values; present (non-empty) when `type=picklist`, null otherwise.
 	Options *[]string `json:"options,omitempty"`
@@ -496,12 +496,6 @@ type CustomFieldLiveLists struct {
 	UnseenCount int `json:"unseen_count"`
 }
 
-// OptionTranslations Each picklist option's name in further UI languages, keyed by the option as stored. The
-// stored option stays the value written on records; only its display changes. On a write
-// the map replaces the stored one, and an option the field does not offer is 422
-// `invalid_translation`.
-type OptionTranslations map[string]commonapi.LabelTranslations
-
 // RenameCustomFieldRequest Merge-PATCH of the settings a live field may change: `label`, `label_translations`, `option_translations`, `show_in_create`, `reportable`, `activity_kinds` and `pipeline_ids`. At least one is required. `column_name`, `object`, and `type` are absent from this request schema entirely (immutable, not just ignored if sent). `reportable` accepts picklists and booleans on deals and companies, and deal record-picker fields for extension report joins. Other types are refused. `activity_kinds` replaces the kinds an activity field applies to, and an empty array means every kind again; it is refused on another object's field. `pipeline_ids` does the same for the pipelines a deal field applies to.
 type RenameCustomFieldRequest struct {
 	ActivityKinds *[]RenameCustomFieldRequestActivityKinds `json:"activity_kinds,omitempty"`
@@ -517,10 +511,10 @@ type RenameCustomFieldRequest struct {
 	// stored option stays the value written on records; only its display changes. On a write
 	// the map replaces the stored one, and an option the field does not offer is 422
 	// `invalid_translation`.
-	OptionTranslations *OptionTranslations   `json:"option_translations,omitempty"`
-	PipelineIds        *[]openapi_types.UUID `json:"pipeline_ids,omitempty"`
-	Reportable         *bool                 `json:"reportable,omitempty"`
-	ShowInCreate       *bool                 `json:"show_in_create,omitempty"`
+	OptionTranslations *commonapi.OptionTranslations `json:"option_translations,omitempty"`
+	PipelineIds        *[]openapi_types.UUID         `json:"pipeline_ids,omitempty"`
+	Reportable         *bool                         `json:"reportable,omitempty"`
+	ShowInCreate       *bool                         `json:"show_in_create,omitempty"`
 }
 
 // UpdateCustomFieldOptionsRequest CUSTOM-FIELDS-PARAM-5. Replaces the picklist's full allowed-option set (ordered); at least one option is required: an empty array is rejected (422).

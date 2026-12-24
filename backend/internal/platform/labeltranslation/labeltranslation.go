@@ -13,7 +13,6 @@ import (
 	"unicode/utf8"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
-	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -115,7 +114,7 @@ func ToWire(in map[string]string) *commonapi.LabelTranslations {
 }
 
 // OptionsFromWire reads the contract's option map.
-func OptionsFromWire(in *customfieldsapi.OptionTranslations) map[string]map[string]string {
+func OptionsFromWire(in *commonapi.OptionTranslations) map[string]map[string]string {
 	out := map[string]map[string]string{}
 	if in == nil {
 		return out
@@ -127,8 +126,8 @@ func OptionsFromWire(in *customfieldsapi.OptionTranslations) map[string]map[stri
 }
 
 // OptionsToWire writes a stored option map in the contract's shape.
-func OptionsToWire(in map[string]map[string]string) *customfieldsapi.OptionTranslations {
-	out := customfieldsapi.OptionTranslations{}
+func OptionsToWire(in map[string]map[string]string) *commonapi.OptionTranslations {
+	out := commonapi.OptionTranslations{}
 	for option, names := range in {
 		out[option] = *ToWire(names)
 	}
