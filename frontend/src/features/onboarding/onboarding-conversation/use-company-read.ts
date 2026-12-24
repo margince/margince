@@ -87,6 +87,13 @@ type UseCompanyReadArgs = Readonly<{
   adoptedRead?: CompanySiteRead | null;
 }>;
 
+type ReviewableRead = CompanySiteRead &
+  Readonly<{ status: ReadTerminal["status"] }>;
+
+function isReviewable(read: CompanySiteRead): read is ReviewableRead {
+  return read.status === "ready" || read.status === "partial";
+}
+
 /**
  * How often an in-flight site read is re-fetched while it is still queued or
  * reading. Exported because a test that waits for the SECOND poll is waiting on
@@ -140,7 +147,7 @@ export function useCompanyRead({
   // waits for the proposal so a clarify question can precede the outcome.
   const concludeFreshTerminal = useCallback(
     (next: CompanySiteRead) => {
-      if (next.status === "ready" || next.status === "partial") {
+      if (isReviewable(next)) {
         pendingTerminal.current = { readId: next.id, status: next.status };
         setProposalArmed(true);
         return;
@@ -211,6 +218,14 @@ export function useCompanyRead({
   // terminal concludes through the SAME pending-terminal path a live poll
   // takes: proposal first, clarify question if any, then the terminal
   // outcome and review.
+  const [adoptionSeen, setAdoptionSeen] = useState(false);
+  if (!adoptionSeen && adoptedRead !== null) {
+    setAdoptionSeen(true);
+    if (isReviewable(adoptedRead)) {
+      setProposalArmed(true);
+    }
+  }
+  // A refetch or a StrictMode replay must not adopt the read twice.
   const adopted = useRef(false);
   useEffect(() => {
     if (adopted.current || adoptedRead === null) {
@@ -233,10 +248,13 @@ export function useCompanyRead({
       return changeDraftField(prefilled, "website", adoptedRead.root_url);
     });
     setSelectedFactKeys(defaultSelectedFactKeys(adoptedRead.facts));
-    if (adoptedRead.status === "ready" || adoptedRead.status === "partial") {
-      concludeFreshTerminal(adoptedRead);
+    if (isReviewable(adoptedRead)) {
+      pendingTerminal.current = {
+        readId: adoptedRead.id,
+        status: adoptedRead.status,
+      };
     }
-  }, [adoptedRead, concludeFreshTerminal, setDraft, setSelectedFactKeys]);
+  }, [adoptedRead, setDraft, setSelectedFactKeys]);
 
   const startRead = useMutation({
     mutationFn: async (url: string): Promise<CompanySiteRead> => {
@@ -366,7 +384,7 @@ export function useCompanyRead({
   //
   // `proposalArmed` is read here, and that is the point rather than a
   // formality: the pending terminal is a ref, and a ref cannot wake an
-  // effect. The flag is set in the same tick the ref is, so it is the
+  // effect. The flag is up by the commit that fills the ref, so it is the
   // observable half of "a terminal is now waiting". Without it in the
   // dependency list, a join that had ALREADY failed before the read finished
   // leaves every dependency unchanged at the moment the terminal arrives —

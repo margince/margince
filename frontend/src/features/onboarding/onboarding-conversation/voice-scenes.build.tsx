@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Voiceprint } from "../../../components/voiceprint";
 import { usePrefersReducedMotion } from "../../../design-system/motion";
 import { formatNumber } from "../../../format/format";
@@ -26,19 +26,18 @@ const TWEEN_EASE = 0.08;
 function useCrawlingProgress(ceiling: number): number {
   const reduced = usePrefersReducedMotion();
   const [displayed, setDisplayed] = useState(0);
-  const target = useRef(ceiling);
-  target.current = ceiling;
+  const closeGap = useEffectEvent(() => {
+    setDisplayed((prev) => {
+      const gap = ceiling - prev;
+      return Math.abs(gap) < 0.001 ? ceiling : prev + gap * TWEEN_EASE;
+    });
+  });
 
   useEffect(() => {
     if (reduced) {
       return;
     }
-    const timer = setInterval(() => {
-      setDisplayed((prev) => {
-        const gap = target.current - prev;
-        return Math.abs(gap) < 0.001 ? target.current : prev + gap * TWEEN_EASE;
-      });
-    }, TWEEN_TICK_MS);
+    const timer = setInterval(() => closeGap(), TWEEN_TICK_MS);
     return () => clearInterval(timer);
   }, [reduced]);
 

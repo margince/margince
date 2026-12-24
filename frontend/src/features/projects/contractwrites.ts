@@ -1,5 +1,6 @@
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { ifMatch, requireVersion } from "../../api/version";
 import { unwrap } from "../../lib/problem";
 import { type ContractDraft, contractBody } from "./contractform";
 
@@ -18,13 +19,12 @@ export async function createContract(
   // controls hold. Spreading the draft's raw strings instead — which this did
   // briefly — let the server drop every one of them and answer 201.
   custom: Record<string, unknown> = {},
-): Promise<string> {
-  const data = unwrap(
+): Promise<Contract> {
+  return unwrap(
     await api.POST("/contracts", {
       body: { ...contractBody(companyId, draft), ...custom },
     }),
   );
-  return data?.id ?? "";
 }
 
 // A correction sends nulls for the fields a human cleared: once somebody has
@@ -34,15 +34,16 @@ export async function createContract(
 export async function patchContract(
   contract: Contract,
   draft: ContractDraft,
-  // What the custom fields held when the form opened. The named terms above
-  // send explicit nulls to clear; the custom half cannot — no cf_ column is
-  // clearable — so it travels as a diff and an untouched empty field is
-  // simply absent rather than a clear the server refuses.
+  // The custom fields that changed since the form opened, null for a cleared
+  // one. The named terms below are sent whole, null for each blank.
   customPatch: Record<string, unknown> = {},
-): Promise<string> {
-  unwrap(
+): Promise<Contract> {
+  return unwrap(
     await api.PATCH("/contracts/{id}", {
-      params: { path: { id: contract.id } },
+      params: {
+        path: { id: contract.id },
+        ...ifMatch(requireVersion(contract.version)),
+      },
       body: {
         title: draft.title.trim(),
         contract_number: draft.contractNumber.trim() || null,
@@ -72,5 +73,4 @@ export async function patchContract(
       },
     }),
   );
-  return contract.id;
 }

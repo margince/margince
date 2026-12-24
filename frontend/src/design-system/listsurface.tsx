@@ -410,15 +410,15 @@ function HeadCount({
     setHeld(says);
   }
   const [text, setText] = useState("");
-  const tip = useTruncationTooltip<HTMLSpanElement>(text);
-  useEffect(() => setText(tip.ref.current?.textContent ?? ""));
+  const { ref, trigger, tip } = useTruncationTooltip<HTMLSpanElement>(text);
+  useEffect(() => setText(ref.current?.textContent ?? ""));
   if (!says && !(hold && held)) {
     return null;
   }
   return (
-    <span className="lt-count" ref={tip.ref} {...tip.trigger}>
+    <span className="lt-count" ref={ref} {...trigger}>
       {children}
-      {tip.tip}
+      {tip}
     </span>
   );
 }

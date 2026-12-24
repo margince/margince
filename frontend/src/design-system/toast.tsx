@@ -352,12 +352,11 @@ export function ToastRegion() {
   // effect that could not see that ran once against a node that did not exist
   // yet and never again.
   const [region, setRegion] = useState<HTMLDivElement | null>(null);
-  // An unmounted region hears no pointerleave or blur, so leaving resets both.
+  // An unmounted region hears no pointerleave.
   const attachRegion = useCallback((node: HTMLDivElement | null) => {
     setRegion(node);
     if (node === null) {
       setPointerInside(false);
-      setFocusInside(false);
     }
   }, []);
   // Each message rises above a layer opened since the last one, such as a
@@ -387,6 +386,8 @@ export function ToastRegion() {
     if (output === null) {
       return;
     }
+    // StrictMode attaches again after focus has arrived.
+    setFocusInside(output.contains(document.activeElement));
     return () => {
       refocus.current = focusedControl(output);
     };
@@ -402,7 +403,6 @@ export function ToastRegion() {
     if (control !== null && replacedShown) {
       refocusTarget(region, control)?.focus();
     }
-    setFocusInside(region.contains(document.activeElement));
   }, [shownId, replacedShown, region]);
 
   // Escape belongs to the REGION, not its buttons. The message body can carry a
