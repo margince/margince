@@ -310,12 +310,16 @@ func (p *HomePriorities) describeDecision(row *commonapi.HomeDealRow, received t
 	if !contextOnly && (!pending || safeRoutine || row.Source.At != nil) {
 		applyReviewAction(row, d.Action)
 	}
-	if d.Why != "" && d.PriorityOnly == nil {
+	if hasReviewReason(d) {
 		row.Sentence = commonapi.HomeDealSentence{Text: d.Why, MadeBy: commonapi.HomeDealSentenceMadeByModel, MadeAt: *p.Review.AsOf}
 		row.AssessmentPending = nil
 		return !contextOnly && strings.HasPrefix(d.Obligation, "deal:")
 	}
 	return false
+}
+
+func hasReviewReason(d briefapi.HomeDecision) bool {
+	return d.Why != "" && (d.PriorityOnly == nil || !*d.PriorityOnly)
 }
 
 // canDescribe lets a check explain owed work: applyReviewAction keeps that work

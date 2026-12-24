@@ -459,4 +459,9 @@ func TestSavedOrderKeepsTheCurrentDealSentence(t *testing.T) {
 	if p.Describe(&row, time.Time{}) || row.Sentence.Text != "Proposal requested." || row.Sentence.MadeBy != commonapi.HomeDealSentenceMadeByRule || row.AssessmentPending == nil || !*row.AssessmentPending {
 		t.Fatalf("saved order replaced live details: %+v", row)
 	}
+	p.Review.Decisions[0].PriorityOnly = new(false)
+	p.Review.Decisions[0].Why = "Confirm the revised date."
+	if !p.Describe(&row, time.Time{}) || row.Sentence.Text != "Confirm the revised date." || row.Sentence.MadeBy != commonapi.HomeDealSentenceMadeByModel {
+		t.Fatalf("explicit false hid advice: %+v", row)
+	}
 }
