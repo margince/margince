@@ -17,8 +17,11 @@ var (
 	// nameTitles count as a title when written with a dot.
 	nameTitles = []string{
 		"dr", "prof", "mag", "ing", "dipl", "mr", "mrs", "ms", "ths", "ts", "pgs", "gs",
-		"kfm", "kffr", "inf", "psych", "wirt", "ir", "drs", "univ", "theol", "fh", "pd",
+		"ir", "drs",
 	}
+	// laterTitles count only after or joined to one of nameTitles, because
+	// "Univ. Wien" names no contact.
+	laterTitles = []string{"kfm", "kffr", "inf", "psych", "wirt", "univ", "theol", "fh", "pd"}
 	// undottedTitles count without one too. "Mag" and "Ing" are also first names.
 	undottedTitles = []string{"dr", "drs", "prof", "dipl", "mr", "mrs", "ms", "ths", "pgs"}
 	// addressForms are titles no degree follows: "Mr Phil Collins" has the first name Phil.
@@ -40,6 +43,9 @@ func NameTitles() []string { return slices.Clone(nameTitles) }
 
 // UndottedTitles lists the titles that need no dot, for the parity gate.
 func UndottedTitles() []string { return slices.Clone(undottedTitles) }
+
+// LaterTitles lists the titles that never stand first alone, for the parity gate.
+func LaterTitles() []string { return slices.Clone(laterTitles) }
 
 // AddressForms lists the titles no degree follows, for the parity gate.
 func AddressForms() []string { return slices.Clone(addressForms) }
@@ -95,25 +101,29 @@ func SplitTitles(words []string) (titles, name []string) {
 
 // isTitle reads "Ing" without its dot only after an academic title, as in "Dipl Ing" or "Dipl-Ing".
 func isTitle(word string, afterAcademic bool) bool {
-	lower := strings.ToLower(word)
-	first, _, _ := strings.Cut(lower, "-")
-	if !afterAcademic && !strings.Contains(lower, ".") && !slices.Contains(undottedTitles, first) {
+	parts := strings.FieldsFunc(strings.ToLower(word), func(r rune) bool { return r == '.' || r == '-' })
+	if slices.ContainsFunc(parts, func(part string) bool {
+		return !slices.Contains(nameTitles, part) && !slices.Contains(laterTitles, part)
+	}) {
 		return false
 	}
-	return strings.Trim(lower, "-") != "" && everyPartIn(lower, ".-", nameTitles)
+	if afterAcademic {
+		return len(parts) > 0
+	}
+	startsName := undottedTitles
+	if strings.Contains(word, ".") {
+		startsName = nameTitles
+	}
+	return slices.ContainsFunc(parts, func(part string) bool { return slices.Contains(startsName, part) })
 }
 
 // isDegree reads no undotted single letter as a degree, because "c" may be an initial.
 func isDegree(word string) bool {
-	return (len(word) > 1 || strings.Contains(word, ".")) && everyPartIn(word, ".", degreeParts)
+	return (len(word) > 1 || strings.Contains(word, ".")) && everyPartIn(word, degreeParts)
 }
 
-func everyPartIn(word, separators string, list []string) bool {
-	separates := func(r rune) bool { return strings.ContainsRune(separators, r) }
-	for _, part := range strings.FieldsFunc(word, separates) {
-		if !slices.Contains(list, part) {
-			return false
-		}
-	}
-	return true
+func everyPartIn(word string, list []string) bool {
+	return !slices.ContainsFunc(strings.Split(word, "."), func(part string) bool {
+		return part != "" && !slices.Contains(list, part)
+	})
 }

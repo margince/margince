@@ -285,7 +285,7 @@ func uncommaName(name string) string {
 	titles := leadingTitles(tail, false)
 	given := tail[titles:]
 	// "Herr, Michael": a salutation alone before the comma is a surname.
-	if !isSalutation(before) {
+	if !isSalutation(before, false) {
 		surname = withoutTitles(surname, false)
 	}
 	if len(surname) == 0 {
@@ -319,7 +319,7 @@ func isCredentialTail(tail string) bool {
 var degreesAlsoGivenNames = map[string]bool{"phil": true, "nat": true, "pol": true}
 
 // titlesAlsoSurnames are the name when nothing follows them: "Dr. Dent".
-var titlesAlsoSurnames = map[string]bool{"dent": true, "vet": true, "herr": true}
+var titlesAlsoSurnames = map[string]bool{"dent": true, "vet": true, "herr": true, "wirt": true}
 
 // withoutTitles drops the leading titles and salutations of a name. In a mailbox
 // the letter case says nothing.
@@ -345,9 +345,9 @@ func foldedForTitles(words []string, mailbox bool) []string {
 	for i, word := range words {
 		lower := strings.ToLower(word)
 		switch {
-		case isSalutation(word):
+		case isSalutation(word, mailbox):
 			folded[i] = "mr"
-		case (lower == "mag" || lower == "ing") && i > 0 && salutationWords[bareWord(words[i-1])]:
+		case (lower == "mag" || lower == "ing") && i > 0 && folded[i-1] == "mr" && salutationWords[bareWord(words[i-1])]:
 			folded[i] = lower + "."
 		case len(bareWord(word)) == 1,
 			!mailbox && isGivenNameNotDegree(words[:i], lower),
@@ -360,10 +360,12 @@ func foldedForTitles(words []string, mailbox bool) []string {
 	return folded
 }
 
-// isGivenNameNotDegree reports an undotted "phil" that follows no other degree.
+// isGivenNameNotDegree reports an undotted "phil" that does not close "rer nat" or "phil nat".
 func isGivenNameNotDegree(before []string, lower string) bool {
-	return degreesAlsoGivenNames[lower] &&
-		(len(before) == 0 || !slices.Contains(draftfloor.DegreeParts(), bareWord(before[len(before)-1])))
+	if !degreesAlsoGivenNames[lower] {
+		return false
+	}
+	return len(before) == 0 || !slices.Contains([]string{"rer", "phil"}, bareWord(before[len(before)-1]))
 }
 
 // isInitials reports single letters with dots: "H.C.".
@@ -381,12 +383,18 @@ func unknownTitleFollows(titles, name []string) bool {
 }
 
 func isAcademic(title string) bool {
-	return !isSalutation(title) && !slices.Contains(draftfloor.AddressForms(), bareWord(title))
+	return !isSalutation(title, false) && !slices.Contains(draftfloor.AddressForms(), bareWord(title))
 }
 
-func isSalutation(word string) bool {
-	_, ok := salutationWords[bareWord(word)]
-	return ok
+// isSalutation takes "Hr" and "Fr" only where the letter case tells them from
+// the department "HR". An "mx" in a mailbox is as often a mail server.
+func isSalutation(word string, mailbox bool) bool {
+	bare := bareWord(word)
+	if bare == "hr" || bare == "fr" {
+		return !mailbox && word != strings.ToUpper(word)
+	}
+	_, ok := salutationWords[bare]
+	return ok && !(mailbox && bare == "mx")
 }
 
 func bareWord(word string) string { return strings.TrimSuffix(strings.ToLower(word), ".") }

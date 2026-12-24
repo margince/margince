@@ -18,13 +18,17 @@ export const NAME_TITLES: ReadonlySet<string> = new Set([
   "ts",
   "pgs",
   "gs",
+  "ir",
+  "drs",
+]);
+
+/** Titles that count only after or joined to one of NAME_TITLES: "Univ. Wien" names no contact. */
+export const LATER_TITLES: ReadonlySet<string> = new Set([
   "kfm",
   "kffr",
   "inf",
   "psych",
   "wirt",
-  "ir",
-  "drs",
   "univ",
   "theol",
   "fh",
@@ -95,26 +99,22 @@ export const SURNAME_PARTICLES: ReadonlySet<string> = new Set([
   "al",
 ]);
 
-const everyPartIn = (
-  word: string,
-  separator: RegExp,
-  list: ReadonlySet<string>,
-) => word.split(separator).every((part) => part === "" || list.has(part));
-
 // "Ing" needs no dot after an academic title, as in "Dipl Ing" or "Dipl-Ing".
 function isTitle(word: string, afterAcademic: boolean): boolean {
-  const lower = word.toLowerCase();
-  const [first = ""] = lower.split("-");
-  if (!afterAcademic && !lower.includes(".") && !UNDOTTED_TITLES.has(first)) {
+  const parts = word.toLowerCase().split(/[.-]/).filter(Boolean);
+  if (!parts.every((part) => NAME_TITLES.has(part) || LATER_TITLES.has(part))) {
     return false;
   }
-  return /[^-]/.test(lower) && everyPartIn(lower, /[.-]/, NAME_TITLES);
+  const startsName = word.includes(".") ? NAME_TITLES : UNDOTTED_TITLES;
+  return afterAcademic
+    ? parts.length > 0
+    : parts.some((part) => startsName.has(part));
 }
 
 // A single letter needs its dot, or an initial would read as a degree.
 const isDegree = (word: string) =>
   word.includes(".")
-    ? everyPartIn(word, /\./, DEGREE_PARTS)
+    ? word.split(".").every((part) => part === "" || DEGREE_PARTS.has(part))
     : word.length > 1 && DEGREE_PARTS.has(word);
 
 /** The words of a name after its leading titles; empty for a title alone. */
