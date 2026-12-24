@@ -267,6 +267,9 @@ func (s *Store) LogActivity(ctx context.Context, in LogActivityInput) (commonapi
 		isolation = pgx.Serializable
 	}
 	err := s.txRetryingLockCycles(ctx, isolation, func(tx pgx.Tx) error {
+		if err := waitForLoggedThreadTx(ctx, tx, in); err != nil {
+			return err
+		}
 		if err := s.withCustomColumns(ctx, tx, &in); err != nil {
 			return err
 		}

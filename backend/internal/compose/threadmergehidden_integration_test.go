@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -232,6 +233,61 @@ func TestAMergeThatCannotHideStoredMailFailsTheCapture(t *testing.T) {
 	if got := threadKeyOfMessage(t, e, joinLater); got != joinBridge {
 		t.Errorf("the threads merged into %s although the hide failed", got)
 	}
+}
+
+func TestAMergeWaitsForAnOpenHideAndHidesTheMailThatJoinsIt(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	addr := angebotThread(t, e)
+	captureThreadMail(t, e, e.Rep1, laterMail(addr))
+	raw := bridgeMail(addr)
+	parsed, err := mailmap.Parse(raw, addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The hide holds its thread and then waits for this row, so it stays open.
+	row, err := e.Pool.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	freeRow := sync.OnceFunc(func() {
+		if err := row.Rollback(context.Background()); err != nil {
+			t.Errorf("letting the hide finish: %v", err)
+		}
+	})
+	t.Cleanup(freeRow)
+	if _, err := row.Exec(context.Background(), `SELECT 1 FROM activity WHERE source_id = $1 FOR UPDATE`, joinOpener); err != nil {
+		t.Fatal(err)
+	}
+	race := func(run func() error) (<-chan struct{}, *error) {
+		done, answer := make(chan struct{}), new(error)
+		go func() {
+			defer close(done)
+			*answer = run()
+		}()
+		t.Cleanup(func() { freeRow(); <-done })
+		return done, answer
+	}
+	hidden, hideErr := race(func() error {
+		_, err := activities.NewStore(e.DB()).HideMailThread(hiderCtx(e, e.Rep1), joinOpener, "")
+		return err
+	})
+	waitForLockWaiter(t, hidden, "'transactionid'", "the hide finished before its row was free")
+	merged, mergeErr := race(func() error {
+		_, err := newCaptureSink(e.Pool, CaptureConfig{}).Upsert(threadConnectorCtx(e, e.Rep1), parsed.ToRecord("gmail", raw))
+		return err
+	})
+	waitForLockWaiter(t, merged, "'advisory'", "the merge did not wait for the open hide")
+
+	freeRow()
+	<-hidden
+	<-merged
+
+	if *hideErr != nil || *mergeErr != nil {
+		t.Fatalf("hide = %v, merge = %v", *hideErr, *mergeErr)
+	}
+	wantOneThread(t, e, joinAnswer, joinBridge, joinLater)
+	wantHidden(t, e, map[string]bool{joinOpener: true, joinAnswer: true, joinBridge: true, joinLater: true})
 }
 
 func fileMail(t *testing.T, e *integration.Env, messageID string) {

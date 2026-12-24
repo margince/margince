@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/activities/mailhide.go backend/internal/modules/activities/threadmergehidden.go backend/internal/modules/activities/handlers_mailhide.go backend/internal/platform/auth/inheritedscope.go frontend/src/features/mail/hidemailaction.tsx frontend/src/features/capture/hidden-mail.tsx frontend/src/features/records/restoremailaction.tsx backend/internal/modules/capture/hiderule.go -->
+<!-- describes: backend/internal/modules/activities/mailhide.go backend/internal/modules/activities/mailhideinherit.go backend/internal/modules/activities/threadmergehidden.go backend/internal/modules/activities/handlers_mailhide.go backend/internal/platform/auth/inheritedscope.go frontend/src/features/mail/hidemailaction.tsx frontend/src/features/capture/hidden-mail.tsx frontend/src/features/records/restoremailaction.tsx backend/internal/modules/capture/hiderule.go -->
 # Hiding mail that is not relevant
 
 Some mail is not worth anyone's time: a newsletter, a notice, a thread that has nothing to do with your work. You can hide such a thread without deleting it. A hidden thread leaves timelines, lists, search and briefs. No AI step reads it: not the review, the tasks, the deal signals, the briefs or the digest.
