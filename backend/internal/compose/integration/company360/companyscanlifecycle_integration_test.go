@@ -25,7 +25,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/companyscan"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -103,7 +104,7 @@ func reasonSaid(reason *string) string {
 
 // readOnce opens the account, plays the worker for the one read queued, and
 // returns the settled scan.
-func readOnce(rep context.Context, t *testing.T, svc *companyscan.Service, company ids.CompanyID, queued *[]companyscan.Queued) crmcontracts.CompanyScan {
+func readOnce(rep context.Context, t *testing.T, svc *companyscan.Service, company ids.CompanyID, queued *[]companyscan.Queued) companiesapi.CompanyScan {
 	t.Helper()
 	if _, err := svc.Ensure(rep, company, false); err != nil {
 		t.Fatalf("ensure: %v", err)
@@ -134,11 +135,11 @@ func TestAnUnchangedAccountIsServedFromWhatWasReadAndAChangedOneIsMarkedStale(t 
 
 	// Before any open, the honest answer is that nobody asked.
 	before, err := svc.Get(rep, company)
-	if err != nil || before.State != crmcontracts.CompanyScanStateNever {
+	if err != nil || before.State != companiesapi.CompanyScanStateNever {
 		t.Fatalf("get before any open = %q, %v; want never", before.State, err)
 	}
 	done := readOnce(rep, t, svc, company, &queued)
-	if done.State != crmcontracts.CompanyScanStateDone {
+	if done.State != companiesapi.CompanyScanStateDone {
 		t.Fatalf("state after the read = %q", done.State)
 	}
 
@@ -147,7 +148,7 @@ func TestAnUnchangedAccountIsServedFromWhatWasReadAndAChangedOneIsMarkedStale(t 
 	if err != nil {
 		t.Fatalf("ensure again: %v", err)
 	}
-	if again.State != crmcontracts.CompanyScanStateDone || len(queued) != 1 || lane.calls != 1 {
+	if again.State != companiesapi.CompanyScanStateDone || len(queued) != 1 || lane.calls != 1 {
 		t.Errorf("an unchanged account was read again: %q, %d queued, %d calls", again.State, len(queued), lane.calls)
 	}
 
@@ -158,7 +159,7 @@ func TestAnUnchangedAccountIsServedFromWhatWasReadAndAChangedOneIsMarkedStale(t 
 	if err != nil {
 		t.Fatalf("ensure after a change: %v", err)
 	}
-	if stale.State != crmcontracts.CompanyScanStateDone || stale.Stale == nil || !*stale.Stale || len(queued) != 1 {
+	if stale.State != companiesapi.CompanyScanStateDone || stale.Stale == nil || !*stale.Stale || len(queued) != 1 {
 		t.Errorf("a changed account under the floor: %q stale=%v, %d queued; want the stored read marked stale", stale.State, stale.Stale, len(queued))
 	}
 	if got, err := svc.Get(rep, company); err != nil || got.Stale == nil || !*got.Stale {
@@ -170,7 +171,7 @@ func TestAnUnchangedAccountIsServedFromWhatWasReadAndAChangedOneIsMarkedStale(t 
 	if err != nil {
 		t.Fatalf("forced ensure: %v", err)
 	}
-	if forced.State != crmcontracts.CompanyScanStateQueued || len(queued) != 2 {
+	if forced.State != companiesapi.CompanyScanStateQueued || len(queued) != 2 {
 		t.Errorf("forced = %q with %d queued; want a second read", forced.State, len(queued))
 	}
 	// The re-armed row is a later attempt of the same occurrence, so the
@@ -198,7 +199,7 @@ func TestAChangedAccountPastTheFloorIsReadAgainOnItsOwn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
-	if got.State != crmcontracts.CompanyScanStateQueued || len(queued) != 2 {
+	if got.State != companiesapi.CompanyScanStateQueued || len(queued) != 2 {
 		t.Errorf("past the floor = %q with %d queued; want a fresh read", got.State, len(queued))
 	}
 }
@@ -246,7 +247,7 @@ func TestAReadWhoseWorkerDiedIsReadAgainWhenTheAccountIsOpened(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ensure inside the lease: %v", err)
 	}
-	if held.State != crmcontracts.CompanyScanStateRunning || len(queued) != 1 {
+	if held.State != companiesapi.CompanyScanStateRunning || len(queued) != 1 {
 		t.Errorf("inside the lease: %q with %d queued; want the held read served, nothing queued", held.State, len(queued))
 	}
 
@@ -255,7 +256,7 @@ func TestAReadWhoseWorkerDiedIsReadAgainWhenTheAccountIsOpened(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ensure past the lease: %v", err)
 	}
-	if rearmed.State != crmcontracts.CompanyScanStateQueued || len(queued) != 2 {
+	if rearmed.State != companiesapi.CompanyScanStateQueued || len(queued) != 2 {
 		t.Errorf("past the lease: %q with %d queued; want the read queued again", rearmed.State, len(queued))
 	}
 	if attempt := scanAttempt(t, queued[0].ScanID); queued[1].ScanID != queued[0].ScanID || attempt != 2 {
@@ -290,7 +291,7 @@ func TestTheWorkerReclaimsAReadItsDeadPredecessorLeftRunning(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get while held: %v", err)
 	}
-	if held.State != crmcontracts.CompanyScanStateRunning || lane.calls != 0 {
+	if held.State != companiesapi.CompanyScanStateRunning || lane.calls != 0 {
 		t.Errorf("a holder inside its lease: %q after %d model calls; want left running, unread", held.State, lane.calls)
 	}
 
@@ -302,7 +303,7 @@ func TestTheWorkerReclaimsAReadItsDeadPredecessorLeftRunning(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.State != crmcontracts.CompanyScanStateDone || lane.calls != 1 {
+	if got.State != companiesapi.CompanyScanStateDone || lane.calls != 1 {
 		t.Errorf("a holder past its lease: %q after %d model calls; want read to done", got.State, lane.calls)
 	}
 	if attempt := scanAttempt(t, scanID); attempt != 2 {
@@ -322,10 +323,10 @@ func TestWithNoWorkerTheOpenSettlesOnTheRulesFloorAtOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
-	if got.State != crmcontracts.CompanyScanStateDegraded || got.DegradeReason == nil || !strings.Contains(*got.DegradeReason, "No worker") {
+	if got.State != companiesapi.CompanyScanStateDegraded || got.DegradeReason == nil || !strings.Contains(*got.DegradeReason, "No worker") {
 		t.Errorf("state %q reason %v; want degraded, saying no worker runs scans here", got.State, got.DegradeReason)
 	}
-	if got.GeneratedBy == nil || *got.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if got.GeneratedBy == nil || *got.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Errorf("generated by %v, want the deterministic floor", got.GeneratedBy)
 	}
 }
@@ -341,7 +342,7 @@ func TestALaneThatBreaksLeavesTheRulesAdviceStanding(t *testing.T) {
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	got := readOnce(rep, t, svc, company, &queued)
-	if got.State != crmcontracts.CompanyScanStateDegraded || got.DegradeReason == nil || !strings.Contains(*got.DegradeReason, "did not match the records") {
+	if got.State != companiesapi.CompanyScanStateDegraded || got.DegradeReason == nil || !strings.Contains(*got.DegradeReason, "did not match the records") {
 		t.Errorf("state %q reason %v; want degraded because the model's answer did not match the records", got.State, got.DegradeReason)
 	}
 	if lane.calls == 0 {
@@ -371,7 +372,7 @@ func TestABudgetDeferralPutsTheReadOffRatherThanFailingIt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.State != crmcontracts.CompanyScanStateQueued || got.ResumesAt == nil || !got.ResumesAt.Equal(resumes) {
+	if got.State != companiesapi.CompanyScanStateQueued || got.ResumesAt == nil || !got.ResumesAt.Equal(resumes) {
 		t.Errorf("state %q resumes %v; want queued again until %v", got.State, got.ResumesAt, resumes)
 	}
 	if got.DegradeReason == nil || *got.DegradeReason != "budget_deferred" {
@@ -379,7 +380,7 @@ func TestABudgetDeferralPutsTheReadOffRatherThanFailingIt(t *testing.T) {
 	}
 	// A read put off is still one read in flight: opening the page again
 	// queues nothing more.
-	if again, _ := svc.Ensure(rep, company, true); again.State != crmcontracts.CompanyScanStateQueued || len(queued) != 1 {
+	if again, _ := svc.Ensure(rep, company, true); again.State != companiesapi.CompanyScanStateQueued || len(queued) != 1 {
 		t.Errorf("a deferred read was queued again: %q, %d", again.State, len(queued))
 	}
 }
@@ -462,7 +463,7 @@ func TestAReaderTheAccountRefusesGetsNoRead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.State != crmcontracts.CompanyScanStateFailed || got.DegradeReason == nil || !strings.Contains(*got.DegradeReason, "could not be opened") || lane.calls != 0 {
+	if got.State != companiesapi.CompanyScanStateFailed || got.DegradeReason == nil || !strings.Contains(*got.DegradeReason, "could not be opened") || lane.calls != 0 {
 		t.Errorf("state %q reason %v after %d calls; want failed, unopened, unasked", got.State, got.DegradeReason, lane.calls)
 	}
 }
@@ -490,10 +491,10 @@ func TestAReaderWithoutTheActivityGrantIsReadFromTheRecordsAlone(t *testing.T) {
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, permsWithout("activity"))
 
 	got := readOnce(rep, t, svc, company, &queued)
-	if got.State != crmcontracts.CompanyScanStateDone || got.DegradeReason != nil || lane.calls != 0 {
+	if got.State != companiesapi.CompanyScanStateDone || got.DegradeReason != nil || lane.calls != 0 {
 		t.Errorf("state %q reason %q after %d calls; want done with nothing to read and no call", got.State, reasonSaid(got.DegradeReason), lane.calls)
 	}
-	if got.GeneratedBy == nil || *got.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if got.GeneratedBy == nil || *got.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Errorf("generated by %v, want the rules: nothing was read, so no model wrote this", got.GeneratedBy)
 	}
 	if got.Read == nil || got.Read.Exchanges != 0 {
@@ -517,7 +518,7 @@ func TestAnAccountWithNothingSaidToItYetIsReadCleanly(t *testing.T) {
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	got := readOnce(rep, t, svc, company, &queued)
-	if got.State != crmcontracts.CompanyScanStateDone || got.DegradeReason != nil || lane.calls != 0 {
+	if got.State != companiesapi.CompanyScanStateDone || got.DegradeReason != nil || lane.calls != 0 {
 		t.Errorf("state %q reason %q after %d calls; want done, unexplained and unasked", got.State, reasonSaid(got.DegradeReason), lane.calls)
 	}
 	if got.Read == nil || got.Read.Exchanges != 0 || got.Read.Deals != 0 {
@@ -586,7 +587,7 @@ func TestAReaderWithEveryRowReadsTheWholeCorrespondence(t *testing.T) {
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, everyRow)
 
 	got := readOnce(rep, t, svc, company, &queued)
-	if got.State != crmcontracts.CompanyScanStateDone || got.Read == nil || got.Read.Exchanges != 1 {
+	if got.State != companiesapi.CompanyScanStateDone || got.Read == nil || got.Read.Exchanges != 1 {
 		t.Errorf("state %q read %+v; want the exchange read and the account done", got.State, got.Read)
 	}
 }

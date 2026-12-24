@@ -37,7 +37,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-const generatedContract = "internal/contracts/api_gen.go"
+const generatedContract = contractDir
 
 // probedRequiredIDBodies are the bodies whose mapping refuses an omitted id by
 // name today, proved by a TestEveryRequired...BodyIDIsNamedWhenAbsent in the
@@ -188,10 +188,7 @@ func TestEveryContractBodyWithARequiredIDIsAccountedFor(t *testing.T) {
 // carries none of this hazard.
 func contractBodiesWithARequiredID(t *testing.T) map[string][]string {
 	t.Helper()
-	file, err := gatekit.ParseFile(generatedContract, 0)
-	if err != nil {
-		t.Fatalf("parsing %s: %v", generatedContract, err)
-	}
+	file := generatedContractFile(t, 0)
 	out := map[string][]string{}
 	ast.Inspect(file, func(n ast.Node) bool {
 		spec, ok := n.(*ast.TypeSpec)

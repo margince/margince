@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -59,7 +59,7 @@ func recordInitialActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in
 	if in.followUpGuard != nil {
 		evidence[followUpEvidence] = in.followUpGuard
 	}
-	if in.Kind == string(crmcontracts.ActivityKindEmail) && in.RFCMessageID != "" {
+	if in.Kind == string(commonapi.ActivityKindEmail) && in.RFCMessageID != "" {
 		evidence[fieldRFCMessageID] = in.RFCMessageID
 	}
 	if in.Kind == KindMeeting && in.HostUserID != nil {

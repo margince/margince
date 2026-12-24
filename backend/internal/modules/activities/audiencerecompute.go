@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
@@ -432,9 +432,9 @@ func writeDerivedAudienceTx(
 	// reads the ROW's audience rather than this payload, so a derivation and a
 	// human narrowing are one kind of event to everything downstream — which is
 	// what lets the retraction of derived data have exactly one trigger.
-	audience := crmcontracts.PublicEventActivityChangedFieldsAudience(derived)
-	if err := storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Audience: &audience},
+	audience := eventsapi.PublicEventActivityChangedFieldsAudience(derived)
+	if err := storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Audience: &audience},
 	}); err != nil {
 		return err
 	}

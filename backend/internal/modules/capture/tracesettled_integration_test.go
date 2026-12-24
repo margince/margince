@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -200,15 +200,15 @@ func TestAScheduleReadThatFailsStillAnswersWithTheWindow(t *testing.T) {
 }
 
 // readActivity drives the personal read through the transport and decodes it.
-func readActivity(ctx context.Context, t *testing.T, handlers capture.TraceHandlers) crmcontracts.CaptureActivityResponse {
+func readActivity(ctx context.Context, t *testing.T, handlers capture.TraceHandlers) captureapi.CaptureActivityResponse {
 	t.Helper()
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/v1/capture/activity", nil).WithContext(ctx)
-	handlers.ListMyCaptureActivity(w, r, crmcontracts.ListMyCaptureActivityParams{})
+	handlers.ListMyCaptureActivity(w, r, captureapi.ListMyCaptureActivityParams{})
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200: %s", w.Code, w.Body.String())
 	}
-	var body crmcontracts.CaptureActivityResponse
+	var body captureapi.CaptureActivityResponse
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decoding the answer: %v", err)
 	}

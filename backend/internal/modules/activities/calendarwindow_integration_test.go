@@ -12,7 +12,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -43,11 +44,11 @@ func TestCalendarWindowShowsOnlyTheReadersMeetings(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	params := crmcontracts.ListActivitiesParams{MyMeetings: new(true), OccurredAfter: &from, OccurredBefore: &until}
+	params := activitiesapi.ListActivitiesParams{MyMeetings: new(true), OccurredAfter: &from, OccurredBefore: &until}
 	r := httptest.NewRequest(http.MethodGet, "/v1/activities?my_meetings=true", nil)
 	rec := httptest.NewRecorder()
 	h.ListActivities(rec, r.WithContext(e.as()), params)
-	var page crmcontracts.ActivityListResponse
+	var page commonapi.ActivityListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil || rec.Code != http.StatusOK || len(page.Data) != 1 || !page.Data[0].OccurredAt.Equal(from) || page.Data[0].Kind != KindMeeting {
 		t.Fatalf("calendar window: %d %s", rec.Code, rec.Body)
 	}

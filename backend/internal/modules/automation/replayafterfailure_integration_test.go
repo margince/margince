@@ -13,7 +13,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -192,7 +192,7 @@ type keyedNotifier struct {
 	sent  map[string]int
 }
 
-func (n *keyedNotifier) Notify(_ context.Context, _ ids.UUID, _, _ string, _ datasource.EntityRef, dedupe string, _ *crmcontracts.NoticeOrigin) error {
+func (n *keyedNotifier) Notify(_ context.Context, _ ids.UUID, _, _ string, _ datasource.EntityRef, dedupe string, _ *commonapi.NoticeOrigin) error {
 	n.calls++
 	if n.calls == 1 {
 		return errors.New("connection reset by peer")

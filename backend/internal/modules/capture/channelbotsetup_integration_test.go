@@ -12,7 +12,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -36,12 +37,12 @@ func (f *channelFixture) connectSetupBot(t *testing.T) (capture.ChannelConnectio
 }
 
 // checkOverHTTP runs the real handler and decodes its answer.
-func (f *channelFixture) checkOverHTTP(t *testing.T, id ids.UUID) (int, crmcontracts.TelegramBotSetup) {
+func (f *channelFixture) checkOverHTTP(t *testing.T, id ids.UUID) (int, connectorsapi.TelegramBotSetup) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/channel-connections/"+id.String()+"/setup", nil).WithContext(f.ctx)
-	f.handlers.CheckTelegramBotSetup(rec, req, crmcontracts.Id(id))
-	var body crmcontracts.TelegramBotSetup
+	f.handlers.CheckTelegramBotSetup(rec, req, commonapi.Id(id))
+	var body connectorsapi.TelegramBotSetup
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Fatalf("decoding %s: %v", rec.Body.String(), err)

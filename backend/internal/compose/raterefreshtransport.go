@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -76,7 +76,7 @@ func (h rateRefreshHandlers) ProposeFxRateRefresh(w http.ResponseWriter, r *http
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusAccepted, crmcontracts.RefreshAccepted{Status: crmcontracts.RefreshAcceptedStatusEnqueued})
+	httperr.WriteJSON(w, http.StatusAccepted, commonapi.RefreshAccepted{Status: commonapi.RefreshAcceptedStatusEnqueued})
 }
 
 // WithRateRefresh wires the api role's insert-only runner into the FX

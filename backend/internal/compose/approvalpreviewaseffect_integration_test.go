@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -129,7 +129,7 @@ func (s *promotionSight) stage(lead ids.LeadID, payload string) ids.ApprovalID {
 	return id
 }
 
-func (s *promotionSight) preview(id ids.ApprovalID) crmcontracts.ApprovalPreview {
+func (s *promotionSight) preview(id ids.ApprovalID) commonapi.ApprovalPreview {
 	s.t.Helper()
 	proposal, err := s.svc.GetWire(s.approver, id)
 	if err != nil || proposal.Preview == nil {
@@ -165,7 +165,7 @@ func (s *promotionSight) approveAndRelease(id ids.ApprovalID, lead ids.LeadID) i
 	return contact
 }
 
-func promotionDetailValue(t *testing.T, preview crmcontracts.ApprovalPreview, field string) crmcontracts.ApprovalPreviewValue {
+func promotionDetailValue(t *testing.T, preview commonapi.ApprovalPreview, field string) commonapi.ApprovalPreviewValue {
 	t.Helper()
 	if preview.Details != nil {
 		for _, detail := range *preview.Details {
@@ -175,11 +175,11 @@ func promotionDetailValue(t *testing.T, preview crmcontracts.ApprovalPreview, fi
 		}
 	}
 	t.Fatalf("the preview has no %s detail: %+v", field, preview.Details)
-	return crmcontracts.ApprovalPreviewValue{}
+	return commonapi.ApprovalPreviewValue{}
 }
 
 // requireShowsNothing holds that a refused preview carries no part of the plan.
-func requireShowsNothing(t *testing.T, preview crmcontracts.ApprovalPreview, secrets ...string) {
+func requireShowsNothing(t *testing.T, preview commonapi.ApprovalPreview, secrets ...string) {
 	t.Helper()
 	if preview.State != approvals.PreviewNeedsWiderSight {
 		t.Fatalf("preview = %s, want %s", preview.State, approvals.PreviewNeedsWiderSight)

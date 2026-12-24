@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -34,16 +35,16 @@ func TestSetsConditionReadsAnEnglishSigningCondition(t *testing.T) {
 // thread keeps its place: the floor reads the same order.
 func TestOnlyAWaitingBuyersConditionIsMarked(t *testing.T) {
 	at := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
-	says := func(side, body string, ago time.Duration, state string) crmcontracts.DealRoomThread {
-		return crmcontracts.DealRoomThread{
+	says := func(side, body string, ago time.Duration, state string) commonapi.DealRoomThread {
+		return commonapi.DealRoomThread{
 			Id: openapi_types.UUID(ids.NewV7()), State: state, CreatedAt: at.Add(-ago),
-			Comments: []crmcontracts.DealRoomComment{{
-				Author: crmcontracts.DealRoomAuthor{Name: "Someone", Side: side}, Body: body, CreatedAt: at.Add(-ago),
+			Comments: []commonapi.DealRoomComment{{
+				Author: commonapi.DealRoomAuthor{Name: "Someone", Side: side}, Body: body, CreatedAt: at.Add(-ago),
 			}},
 		}
 	}
 	const condition = "We will not sign until the cap is raised."
-	in := FromRoom(crmcontracts.DealRoom{Title: "Room", State: "live"}, nil, nil, []crmcontracts.DealRoomThread{
+	in := FromRoom(dealsapi.DealRoom{Title: "Room", State: "live"}, nil, nil, []commonapi.DealRoomThread{
 		says("buyer", "Could you resend the order form?", time.Hour, "open"),
 		says("buyer", condition, 48*time.Hour, "open"),
 		says("seller", condition, 2*time.Hour, "open"),

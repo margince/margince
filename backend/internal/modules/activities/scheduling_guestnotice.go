@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -95,11 +95,11 @@ func bookerOf(appointment connector.CalendarAppointment) (connector.CalendarAtte
 
 // guestChangeOf names what an accepted invitation change did, or "" for one
 // that tells the host nothing new.
-func guestChangeOf(action crmcontracts.MeetingInvitationChangeAction) string {
+func guestChangeOf(action commonapi.MeetingInvitationChangeAction) string {
 	switch action {
-	case crmcontracts.MeetingInvitationChangeActionReschedule:
+	case commonapi.MeetingInvitationChangeActionReschedule:
 		return GuestMoved
-	case crmcontracts.MeetingInvitationChangeActionCancel:
+	case commonapi.MeetingInvitationChangeActionCancel:
 		return GuestCanceled
 	default:
 		return ""

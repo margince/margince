@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/greetingregister"
@@ -49,7 +49,7 @@ func TestARepSetsAndClearsTheGreetingRegisterAndEachEditIsAudited(t *testing.T) 
 	if err != nil {
 		t.Fatalf("set: %v", err)
 	}
-	if set.GreetingRegister == nil || *set.GreetingRegister != crmcontracts.ContactGreetingRegisterFormal {
+	if set.GreetingRegister == nil || *set.GreetingRegister != commonapi.ContactGreetingRegisterFormal {
 		t.Fatalf("the update returned register %v, want formal", set.GreetingRegister)
 	}
 	before, after := e.greetingAudit(ctx, t, id)
@@ -58,7 +58,7 @@ func TestARepSetsAndClearsTheGreetingRegisterAndEachEditIsAudited(t *testing.T) 
 	}
 
 	read, err := e.store.GetContact(ctx, id, storekit.LiveOnly)
-	if err != nil || read.GreetingRegister == nil || *read.GreetingRegister != crmcontracts.ContactGreetingRegisterFormal {
+	if err != nil || read.GreetingRegister == nil || *read.GreetingRegister != commonapi.ContactGreetingRegisterFormal {
 		t.Fatalf("a read returned %v (err %v), want formal", read.GreetingRegister, err)
 	}
 

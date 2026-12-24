@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -23,7 +23,7 @@ func TestBookingCompanyNameKeepsThePublishedCharacterLimit(t *testing.T) {
 	for _, name := range []string{"Example company", strings.Repeat("界", 201)} {
 		t.Run(name[:min(len(name), 12)], func(t *testing.T) {
 			store := (&Store{}).WithSchedulingBrand(namedBookingBrand(name))
-			profile := store.brandSchedulingProfile(context.Background(), ids.UserID{}, crmcontracts.SchedulingProfile{})
+			profile := store.brandSchedulingProfile(context.Background(), ids.UserID{}, activitiesapi.SchedulingProfile{})
 			if profile.CompanyName == nil {
 				t.Fatal("company name absent")
 			}

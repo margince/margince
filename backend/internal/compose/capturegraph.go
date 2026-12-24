@@ -15,7 +15,7 @@ package compose
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/graph"
 	"github.com/margince/margince/backend/internal/modules/capture/graphcal"
@@ -137,11 +137,11 @@ func outlookMailConnector(oauth graph.Authorizer, api graph.API, g GraphConfig, 
 // in the order an operator registers them. Each is a SEPARATE route under its own
 // provider key, so registering one does not cover the other.
 var microsoftBackedConnectors = []struct {
-	purpose  crmcontracts.ConnectorAppRedirectUriPurpose
+	purpose  identityapi.ConnectorAppRedirectUriPurpose
 	provider string
 }{
-	{crmcontracts.ConnectorAppRedirectUriPurposeMailboxConnect, providerGraph},
-	{crmcontracts.ConnectorAppRedirectUriPurposeCalendarConnect, providerGraphCal},
+	{identityapi.ConnectorAppRedirectUriPurposeMailboxConnect, providerGraph},
+	{identityapi.ConnectorAppRedirectUriPurposeCalendarConnect, providerGraphCal},
 }
 
 // WithGraphCapture wires the Microsoft Graph half of the connector OAuth

@@ -21,7 +21,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/companyscan"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -68,15 +69,15 @@ func TestNarrowingAMessagesAudienceTakesItsWordsOffTheStoredFinding(t *testing.T
 }
 
 // quotedCitation is the one activity citation the scan's finding rests on.
-func quotedCitation(t *testing.T, scan crmcontracts.CompanyScan) crmcontracts.CompanyBriefEvidence {
+func quotedCitation(t *testing.T, scan companiesapi.CompanyScan) commonapi.CompanyBriefEvidence {
 	t.Helper()
 	for _, finding := range scan.Findings {
 		for _, evidence := range finding.Evidence {
-			if evidence.EntityType == crmcontracts.CompanyBriefEvidenceEntityTypeActivity {
+			if evidence.EntityType == commonapi.CompanyBriefEvidenceEntityTypeActivity {
 				return evidence
 			}
 		}
 	}
 	t.Fatalf("no finding citing an activity in a scan of %d findings; the read this suite needs did not happen", len(scan.Findings))
-	return crmcontracts.CompanyBriefEvidence{}
+	return commonapi.CompanyBriefEvidence{}
 }

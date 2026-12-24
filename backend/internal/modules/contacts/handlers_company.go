@@ -8,11 +8,12 @@ import (
 	"net/http"
 	"strings"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -24,8 +25,8 @@ import (
 // the path id) into target_id (B, the survivor). Returns the survivor. The
 // store re-homes the hierarchy, deal/partner attributions, and the 1:1
 // partner extension; this handler is wire-only.
-func (h Handlers) MergeCompany(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.MergeCompanyParams) {
-	var req crmcontracts.MergeCompanyJSONBody
+func (h Handlers) MergeCompany(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.MergeCompanyParams) {
+	var req companiesapi.MergeCompanyJSONBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -42,7 +43,7 @@ func (h Handlers) MergeCompany(w http.ResponseWriter, r *http.Request, id crmcon
 }
 
 // ListCompanies serves GET /companies, row-scoped and keyset-paginated.
-func (h Handlers) ListCompanies(w http.ResponseWriter, r *http.Request, params crmcontracts.ListCompaniesParams) {
+func (h Handlers) ListCompanies(w http.ResponseWriter, r *http.Request, params companiesapi.ListCompaniesParams) {
 	in := ListCompaniesInput{
 		Cursor:           params.Cursor,
 		Offset:           params.Offset,
@@ -90,12 +91,12 @@ func (h Handlers) ListCompanies(w http.ResponseWriter, r *http.Request, params c
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.CompanyListResponse{Data: companies, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, companiesapi.CompanyListResponse{Data: companies, Page: pageInfo(page)})
 }
 
 // CreateCompany serves POST /companies and answers with the record it wrote.
-func (h Handlers) CreateCompany(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateCompanyParams) {
-	var req crmcontracts.CreateCompanyRequest
+func (h Handlers) CreateCompany(w http.ResponseWriter, r *http.Request, _ companiesapi.CreateCompanyParams) {
+	var req companiesapi.CreateCompanyRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -123,7 +124,7 @@ func (h Handlers) CreateCompany(w http.ResponseWriter, r *http.Request, _ crmcon
 
 // GetCompany serves GET /companies/{id}. It reads archived rows too: a
 // reader following a link to one is told it is archived, not that it is gone.
-func (h Handlers) GetCompany(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCompany(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	company, err := h.store.GetCompany(r.Context(), pathID[ids.CompanyKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -133,12 +134,12 @@ func (h Handlers) GetCompany(w http.ResponseWriter, r *http.Request, id crmcontr
 }
 
 // UpdateCompany serves PATCH /companies/{id} under an If-Match version.
-func (h Handlers) UpdateCompany(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateCompanyParams) {
+func (h Handlers) UpdateCompany(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.UpdateCompanyParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateCompanyRequest
+	var req companiesapi.UpdateCompanyRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -155,37 +156,37 @@ func (h Handlers) UpdateCompany(w http.ResponseWriter, r *http.Request, id crmco
 
 // ListCompanyFacts serves GET /companies/{id}/facts — the company's
 // confirmed evidence-backed facts, row-scoped. Empty is honest ([]).
-func (h Handlers) ListCompanyFacts(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListCompanyFacts(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	facts, err := h.store.ListCompanyFacts(r.Context(), pathID[ids.CompanyKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
 	if facts == nil {
-		facts = []crmcontracts.CompanyFact{}
+		facts = []companiesapi.CompanyFact{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.CompanyFactListResponse{Data: facts})
+	httperr.WriteJSON(w, http.StatusOK, companiesapi.CompanyFactListResponse{Data: facts})
 }
 
 // ListCompanyProfileFields serves GET /companies/{id}/profile-fields
 // — the company's confirmed profile fields, row-scoped. Empty is honest ([]).
-func (h Handlers) ListCompanyProfileFields(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListCompanyProfileFields(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	fields, err := h.store.ListCompanyProfileFields(r.Context(), pathID[ids.CompanyKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
 	if fields == nil {
-		fields = []crmcontracts.CompanyProfileField{}
+		fields = []companiesapi.CompanyProfileField{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.CompanyProfileFieldListResponse{Data: fields})
+	httperr.WriteJSON(w, http.StatusOK, companiesapi.CompanyProfileFieldListResponse{Data: fields})
 }
 
 // GetCompanyVatCheck serves GET /companies/{id}/vat-check — what the
 // EU register answered, and the receipt for having asked. A company whose
 // number was never consulted is a 404 rather than an empty body: "never asked"
 // and "asked and told no" are different facts, and only one of them is evidence.
-func (h Handlers) GetCompanyVatCheck(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.GetCompanyVatCheckParams) {
+func (h Handlers) GetCompanyVatCheck(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.GetCompanyVatCheckParams) {
 	check, err := h.store.VatCheckFor(r.Context(), pathID[ids.CompanyKind](id))
 	if errors.Is(err, ErrVatCheckNotRecorded) {
 		writeStoreErr(w, r, apperrors.ErrNothingYet)
@@ -218,7 +219,7 @@ func notFoundSaying(w http.ResponseWriter, r *http.Request, detail string) {
 // store distinguishes reach the reader as themselves — no number to consult is
 // a 404, and asking again too soon is a 429 — because "nothing to check" and
 // "wait a moment" call for different actions from whoever pressed the button.
-func (h Handlers) RequestCompanyVatCheck(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RequestCompanyVatCheck(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	err := h.store.RequestVatCheck(r.Context(), pathID[ids.CompanyKind](id))
 	// Both are 404 and they ask different things of the reader: one needs a
 	// number typed on this record, the other needs an operator to configure the
@@ -259,17 +260,17 @@ func (h Handlers) RequestCompanyVatCheck(w http.ResponseWriter, r *http.Request,
 // fields go out absent rather than empty: the register naming nobody and the
 // register returning an empty name are the same fact, and "" on the wire reads
 // to a client as a name it should render.
-func vatCheckWire(check VatCheck) crmcontracts.CompanyVatCheck {
+func vatCheckWire(check VatCheck) companiesapi.CompanyVatCheck {
 	absentWhenEmpty := func(s string) *string {
 		if s == "" {
 			return nil
 		}
 		return &s
 	}
-	return crmcontracts.CompanyVatCheck{
+	return companiesapi.CompanyVatCheck{
 		CompanyId:          openapi_types.UUID(check.CompanyID.UUID),
 		VatNumber:          check.Number,
-		Status:             crmcontracts.CompanyVatCheckStatus(check.Status),
+		Status:             companiesapi.CompanyVatCheckStatus(check.Status),
 		ConsultationNumber: absentWhenEmpty(check.ConsultationNumber),
 		RegisteredName:     absentWhenEmpty(check.RegisteredName),
 		RegisteredAddress:  absentWhenEmpty(check.RegisteredAddress),
@@ -280,7 +281,7 @@ func vatCheckWire(check VatCheck) crmcontracts.CompanyVatCheck {
 
 // ArchiveCompany retires one company and its cascade, honouring If-Match
 // where the caller named a version.
-func (h Handlers) ArchiveCompany(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveCompanyParams) {
+func (h Handlers) ArchiveCompany(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.ArchiveCompanyParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -301,7 +302,7 @@ func (h Handlers) ArchiveCompany(w http.ResponseWriter, r *http.Request, id crmc
 // internal one. The DOMAIN is deliberately not a field — the store reads the
 // company's current primary under the lock it writes with, so no request can
 // name a domain that has since stopped being the one mail arrives on.
-func (h Handlers) RejectCompany(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RejectCompanyParams) {
+func (h Handlers) RejectCompany(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.RejectCompanyParams) {
 	// Human-only (x-agent-access), like the rest of the capture posture: the
 	// admission this writes is a HUMAN one, and human admissions are sticky
 	// against every later machine decision. An agent minting one would launder
@@ -310,7 +311,7 @@ func (h Handlers) RejectCompany(w http.ResponseWriter, r *http.Request, id crmco
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.RejectCompanyRequest
+	var req companiesapi.RejectCompanyRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -336,7 +337,7 @@ func (h Handlers) RejectCompany(w http.ResponseWriter, r *http.Request, id crmco
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RejectCompanyResponse{
+	httperr.WriteJSON(w, http.StatusOK, companiesapi.RejectCompanyResponse{
 		Company: out.Company,
 		Domain:  ToContractBlockedDomain(out.Domain),
 	})
@@ -372,10 +373,10 @@ func enumArgs[T ~string](v *[]T) []string {
 // canonical value moves with it where the field has a column (PO-AC-N-1) —
 // a correction the header ignores is not a correction.
 func (h Handlers) UpdateCompanyProfileField(w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, field crmcontracts.ProfileFieldKey,
-	_ crmcontracts.UpdateCompanyProfileFieldParams,
+	id commonapi.Id, field commonapi.ProfileFieldKey,
+	_ companiesapi.UpdateCompanyProfileFieldParams,
 ) {
-	var req crmcontracts.UpdateCompanyProfileFieldRequest
+	var req companiesapi.UpdateCompanyProfileFieldRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -396,8 +397,8 @@ func (h Handlers) UpdateCompanyProfileField(w http.ResponseWriter, r *http.Reque
 // ConfirmCompanyProfileField records that a human agreed with the claim
 // as it stands — the same write minus the value change (PO-AC-N-3).
 func (h Handlers) ConfirmCompanyProfileField(w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, field crmcontracts.ProfileFieldKey,
-	_ crmcontracts.ConfirmCompanyProfileFieldParams,
+	id commonapi.Id, field commonapi.ProfileFieldKey,
+	_ companiesapi.ConfirmCompanyProfileFieldParams,
 ) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
@@ -416,10 +417,10 @@ func (h Handlers) ConfirmCompanyProfileField(w http.ResponseWriter, r *http.Requ
 // UpdateCompanyFact corrects an extracted fact. A fact has no canonical
 // column — it lives only in the sidecar — so the correction is the row itself.
 func (h Handlers) UpdateCompanyFact(w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, factKey crmcontracts.FactKey,
-	_ crmcontracts.UpdateCompanyFactParams,
+	id commonapi.Id, factKey commonapi.FactKey,
+	_ companiesapi.UpdateCompanyFactParams,
 ) {
-	var req crmcontracts.UpdateCompanyFactRequest
+	var req companiesapi.UpdateCompanyFactRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -439,8 +440,8 @@ func (h Handlers) UpdateCompanyFact(w http.ResponseWriter, r *http.Request,
 
 // ConfirmCompanyFact records human agreement with an extracted fact.
 func (h Handlers) ConfirmCompanyFact(w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, factKey crmcontracts.FactKey,
-	_ crmcontracts.ConfirmCompanyFactParams,
+	id commonapi.Id, factKey commonapi.FactKey,
+	_ companiesapi.ConfirmCompanyFactParams,
 ) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {

@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -366,7 +366,7 @@ func TestAScopedAccountPageChasesOnlyTheEngagementItShows(t *testing.T) {
 // citesActivity reports whether any suggestion on the page rests on the given
 // activity — as the evidence a reader checks, or as the message the card's
 // button would open.
-func citesActivity(page crmcontracts.Company360, activityID string) bool {
+func citesActivity(page companiesapi.Company360, activityID string) bool {
 	if page.Suggestions == nil {
 		return false
 	}

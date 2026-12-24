@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -44,12 +45,12 @@ func (e *sendEnv) zonedStore(zone *time.Location) *Store {
 }
 
 // logDayMeeting logs a held meeting known only by the date at names.
-func logDayMeeting(ctx context.Context, t *testing.T, store *Store, at time.Time) crmcontracts.Activity {
+func logDayMeeting(ctx context.Context, t *testing.T, store *Store, at time.Time) commonapi.Activity {
 	t.Helper()
 	subject := "Site visit"
-	day := crmcontracts.OccurredPrecisionOccurredPrecisionDay
-	held := crmcontracts.CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	day := commonapi.OccurredPrecisionOccurredPrecisionDay
+	held := activitiesapi.CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: KindMeeting, Subject: &subject, OccurredAt: &at, OccurredPrecision: &day, MeetingStatus: &held, Source: "manual",
 	})
 	if err != nil {
@@ -62,7 +63,7 @@ func logDayMeeting(ctx context.Context, t *testing.T, store *Store, at time.Time
 	return activity
 }
 
-func patchActivity(ctx context.Context, t *testing.T, store *Store, id crmcontracts.Activity, in UpdateActivityInput) crmcontracts.Activity {
+func patchActivity(ctx context.Context, t *testing.T, store *Store, id commonapi.Activity, in UpdateActivityInput) commonapi.Activity {
 	t.Helper()
 	out, err := store.UpdateActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(id.Id)), in)
 	if err != nil {
@@ -73,7 +74,7 @@ func patchActivity(ctx context.Context, t *testing.T, store *Store, id crmcontra
 
 // lastUpdatedPrecision is the occurred_precision the newest activity.updated
 // event for the activity carries, "" when it names none.
-func lastUpdatedPrecision(t *testing.T, e *sendEnv, id crmcontracts.Activity) string {
+func lastUpdatedPrecision(t *testing.T, e *sendEnv, id commonapi.Activity) string {
 	t.Helper()
 	var precision *string
 	if err := e.owner.QueryRow(context.Background(),
@@ -105,7 +106,7 @@ func TestADayEntryIsStoredAtNoonUTCOfItsDate(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GetActivity: %v", err)
 		}
-		if read.OccurredPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionDay ||
+		if read.OccurredPrecision != commonapi.OccurredPrecisionOccurredPrecisionDay ||
 			occurredday.Date(read.OccurredAt).Format(time.DateOnly) != "2026-03-09" {
 			t.Errorf("%s: reads back %v as %q, want 2026-03-09 as a day", name, read.OccurredAt, read.OccurredPrecision)
 		}
@@ -144,7 +145,7 @@ func TestAnActivityLoggedWithoutAPrecisionIsAnInstant(t *testing.T) {
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	note := loggedNote(ctx, t, e)
-	if note.OccurredPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionInstant {
+	if note.OccurredPrecision != commonapi.OccurredPrecisionOccurredPrecisionInstant {
 		t.Errorf("occurred_precision = %q, want instant", note.OccurredPrecision)
 	}
 }
@@ -154,8 +155,8 @@ func TestADayWithNoDateIsRefused(t *testing.T) {
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	subject := "Call back"
-	day := crmcontracts.OccurredPrecisionOccurredPrecisionDay
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	day := commonapi.OccurredPrecisionOccurredPrecisionDay
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "note", Subject: &subject, OccurredPrecision: &day, Source: "manual",
 	})
 	if err != nil {
@@ -177,7 +178,7 @@ func TestAPatchedTimeAloneIsAnInstant(t *testing.T) {
 
 	out := patchActivity(ctx, t, store, meeting, UpdateActivityInput{OccurredAt: &moved})
 
-	if out.OccurredPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionInstant || !out.OccurredAt.Equal(moved) {
+	if out.OccurredPrecision != commonapi.OccurredPrecisionOccurredPrecisionInstant || !out.OccurredAt.Equal(moved) {
 		t.Errorf("got %v as %q, want %v as an instant: a new time is a known time", out.OccurredAt, out.OccurredPrecision, moved)
 	}
 	before, after := auditImagesFor(t, e, ids.UUID(meeting.Id))
@@ -197,15 +198,18 @@ func TestAPatchedPrecisionAloneAnchorsTheStoredDate(t *testing.T) {
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	zone := zoneNamed(t, "Pacific/Auckland")
-	setInstallationZone(t, e, zone.String())
 	store := e.zonedStore(zone)
+	// A past instant, so the anchor is past whatever the hour. Its Auckland
+	// date is the next UTC day, so the two zones name different dates.
 	note := loggedNote(ctx, t, e)
+	at := pastDay
+	note = patchActivity(ctx, t, store, note, UpdateActivityInput{OccurredAt: &at})
 	day := PrecisionDay
 
 	out := patchActivity(ctx, t, store, note, UpdateActivityInput{OccurredPrecision: &day})
 
 	want := occurredday.AnchorIn(note.OccurredAt, zone)
-	if out.OccurredPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionDay || !out.OccurredAt.Equal(want) {
+	if out.OccurredPrecision != commonapi.OccurredPrecisionOccurredPrecisionDay || !out.OccurredAt.Equal(want) {
 		t.Errorf("got %v as %q, want the stored date's anchor %v as a day", out.OccurredAt, out.OccurredPrecision, want)
 	}
 	before, after := auditImagesFor(t, e, ids.UUID(note.Id))
@@ -231,7 +235,7 @@ func TestAPatchedTimeAndDayMoveTogether(t *testing.T) {
 	out := patchActivity(ctx, t, store, note, UpdateActivityInput{OccurredAt: &moved, OccurredPrecision: &day})
 
 	want := occurredday.Anchor(moved)
-	if out.OccurredPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionDay || !out.OccurredAt.Equal(want) {
+	if out.OccurredPrecision != commonapi.OccurredPrecisionOccurredPrecisionDay || !out.OccurredAt.Equal(want) {
 		t.Errorf("got %v at %q, want %v at day", out.OccurredAt, out.OccurredPrecision, want)
 	}
 	if got := lastUpdatedPrecision(t, e, note); got != PrecisionDay {

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -388,7 +388,7 @@ func setLinkStatusTx(ctx context.Context, tx pgx.Tx, linkID ids.UUID, status str
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, linkID, crmcontracts.InternalEventChatLinkStatusChanged{})
+	return storekit.EmitEvent(ctx, tx, audit, linkID, eventsapi.InternalEventChatLinkStatusChanged{})
 }
 
 // HasPending reports whether a link has items no post carried yet, so a flush

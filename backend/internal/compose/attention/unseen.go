@@ -19,7 +19,7 @@ package attention
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -57,13 +57,20 @@ const (
 	decayBound = 5
 )
 
-func boundedSources(day crmcontracts.Attention) map[crmcontracts.WorklistItemSource]bool {
-	bounded := map[crmcontracts.WorklistItemSource]bool{}
+// markMoreAvailable also bounds a lane that was read and says more rows wait past it.
+func markMoreAvailable(bounded map[briefapi.WorklistItemSource]bool, source briefapi.WorklistItemSource, lane *[]briefapi.AttentionItem, more *bool) {
+	if lane != nil && more != nil {
+		bounded[source] = bounded[source] || *more
+	}
+}
+
+func boundedSources(day briefapi.Attention) map[briefapi.WorklistItemSource]bool {
+	bounded := map[briefapi.WorklistItemSource]bool{}
 	// A lane the read never asked for is absent; a lane it asked and found
 	// empty is present and false. That distinction is the difference between
 	// "nothing today" and "this source was not read", and a reader cannot
 	// recover it from an absence.
-	atCap := func(source crmcontracts.WorklistItemSource, lane *[]crmcontracts.AttentionItem, bound int) {
+	atCap := func(source briefapi.WorklistItemSource, lane *[]briefapi.AttentionItem, bound int) {
 		if lane == nil {
 			return
 		}
@@ -79,9 +86,7 @@ func boundedSources(day crmcontracts.Attention) map[crmcontracts.WorklistItemSou
 	atCap(sourceNoticeCase, day.NoticeCases, doneCap)
 	atCap("ai_work_health", day.AiWorkHealth, doneCap)
 	atCap("notice", day.Notices, doneCap)
-	if day.Notices != nil && day.NoticesMoreAvailable != nil {
-		bounded["notice"] = bounded["notice"] || *day.NoticesMoreAvailable
-	}
+	markMoreAvailable(bounded, "notice", day.Notices, day.NoticesMoreAvailable)
 	atCap("automation_run", day.AutomationHealth, doneCap)
 	atCap("bounce", day.Bounces, doneCap)
 	atCap("introduction_request", day.Introductions, doneCap)
@@ -103,19 +108,15 @@ func boundedSources(day crmcontracts.Attention) map[crmcontracts.WorklistItemSou
 		bounded[sourceMeeting] = day.MeetingsMoreAvailable == nil || *day.MeetingsMoreAvailable
 	}
 	atCap(sourceAtRisk, day.AtRisk, quietDealBound)
-	if day.AtRisk != nil && day.AtRiskMoreAvailable != nil {
-		bounded[sourceAtRisk] = bounded[sourceAtRisk] || *day.AtRiskMoreAvailable
-	}
+	markMoreAvailable(bounded, sourceAtRisk, day.AtRisk, day.AtRiskMoreAvailable)
 	atCap("relationship_decay", day.RelationshipDecay, decayBound)
-	if day.RelationshipDecay != nil && day.RelationshipDecayMoreAvailable != nil {
-		bounded[sourceDecay] = bounded[sourceDecay] || *day.RelationshipDecayMoreAvailable
-	}
+	markMoreAvailable(bounded, sourceDecay, day.RelationshipDecay, day.RelationshipDecayMoreAvailable)
 	atCap("conversation_claim", day.Commitments, doneCap)
 	// Approvals know their exact total too, counted under the same query the
 	// lane listed. The lane's length cannot answer this: pairs and suggestions
 	// share its depth, so a full lane says nothing about the approvals in it.
 	if day.Counts.ApprovalsOpen != nil {
-		bounded[crmcontracts.WorklistItemSourceApproval] = shownFrom(day.NeedsYou, string(crmcontracts.WorklistItemSourceApproval)) < *day.Counts.ApprovalsOpen
+		bounded[briefapi.WorklistItemSourceApproval] = shownFrom(day.NeedsYou, string(briefapi.WorklistItemSourceApproval)) < *day.Counts.ApprovalsOpen
 	}
 	// The duplicate pairs know their own TOTAL, so they do not guess from the
 	// page, and the difference is not academic. Their read is bounded twice:
@@ -145,7 +146,7 @@ func boundedSources(day crmcontracts.Attention) map[crmcontracts.WorklistItemSou
 // openPairs is how many open duplicate pairs and contact cases this reader has
 // in total, which
 // the lane omits entirely when it has none.
-func openPairs(day crmcontracts.Attention) int {
+func openPairs(day briefapi.Attention) int {
 	if day.Counts.DuplicatesOpen == nil {
 		return 0
 	}
@@ -153,7 +154,7 @@ func openPairs(day crmcontracts.Attention) int {
 }
 
 // shownFrom counts the lane's rows from one source.
-func shownFrom(lane []crmcontracts.AttentionItem, source string) int {
+func shownFrom(lane []briefapi.AttentionItem, source string) int {
 	shown := 0
 	for _, item := range lane {
 		if string(item.Source) == source {
@@ -169,14 +170,14 @@ func shownFrom(lane []crmcontracts.AttentionItem, source string) int {
 // The lane feed already names what a caller may not read; this widens the same
 // promise to say WHY. A day cannot read as clear while something that would
 // have filled it never answered, which is the one lie a worklist must not tell.
-func unavailable(ctx context.Context, day crmcontracts.Attention) []crmcontracts.WorklistSourceUnavailable {
-	out := []crmcontracts.WorklistSourceUnavailable{}
+func unavailable(ctx context.Context, day briefapi.Attention) []briefapi.WorklistSourceUnavailable {
+	out := []briefapi.WorklistSourceUnavailable{}
 	// A lane that failed names its source too, so no reader of the queue takes
 	// the day for complete.
 	if day.LanesFailed != nil {
 		for _, lane := range *day.LanesFailed {
-			out = append(out, crmcontracts.WorklistSourceUnavailable{
-				Source: sourceOfLane(crmcontracts.AttentionLanesOmitted(lane)),
+			out = append(out, briefapi.WorklistSourceUnavailable{
+				Source: sourceOfLane(briefapi.AttentionLanesOmitted(lane)),
 				Reason: reasonFailed,
 			})
 		}
@@ -202,9 +203,9 @@ func unavailable(ctx context.Context, day crmcontracts.Attention) []crmcontracts
 		if privacyByRole && (lane == laneDSR || lane == laneNoticeCase) {
 			continue
 		}
-		out = append(out, crmcontracts.WorklistSourceUnavailable{
+		out = append(out, briefapi.WorklistSourceUnavailable{
 			Source: sourceOfLane(lane),
-			Reason: crmcontracts.WorklistSourceUnavailableReasonWithheld,
+			Reason: briefapi.WorklistSourceUnavailableReasonWithheld,
 		})
 	}
 	return out
@@ -213,7 +214,7 @@ func unavailable(ctx context.Context, day crmcontracts.Attention) []crmcontracts
 // sourceOfLane names a withheld lane by the source its rows carry, the word the
 // categories, the readings and every client match on. Named by the lane's own
 // word, a withheld meetings lane matched no reader and its zero read as a measurement.
-func sourceOfLane(lane crmcontracts.AttentionLanesOmitted) string {
+func sourceOfLane(lane briefapi.AttentionLanesOmitted) string {
 	if source, renamed := laneRowSource[lane]; renamed {
 		return string(source)
 	}
@@ -222,29 +223,29 @@ func sourceOfLane(lane crmcontracts.AttentionLanesOmitted) string {
 
 // laneRowSource lists the lanes whose rows carry a source spelt unlike the
 // lane. A lane absent here spells both alike, or puts no row on the queue.
-var laneRowSource = map[crmcontracts.AttentionLanesOmitted]crmcontracts.WorklistItemSource{
-	crmcontracts.AttentionLanesOmittedMeetings:             sourceMeeting,
-	crmcontracts.AttentionLanesOmittedMeetingsUnreported:   sourceMeetingOutcome,
-	crmcontracts.AttentionLanesOmittedAtRisk:               sourceAtRisk,
-	crmcontracts.AttentionLanesOmittedThisMorning:          sourceBriefItem,
-	crmcontracts.AttentionLanesOmittedPlanned:              sourceTask,
-	crmcontracts.AttentionLanesOmittedCommitments:          sourceClaim,
-	crmcontracts.AttentionLanesOmittedNeedsYou:             crmcontracts.WorklistItemSourceApproval,
-	crmcontracts.AttentionLanesOmittedDidNotRun:            crmcontracts.WorklistItemSourceFailedApproval,
-	crmcontracts.AttentionLanesOmittedBounces:              crmcontracts.WorklistItemSourceBounce,
-	crmcontracts.AttentionLanesOmittedNotices:              crmcontracts.WorklistItemSource(sourceNotice),
-	crmcontracts.AttentionLanesOmittedAutomationHealth:     crmcontracts.WorklistItemSourceAutomationRun,
-	crmcontracts.AttentionLanesOmittedIntroductions:        crmcontracts.WorklistItemSourceIntroductionRequest,
-	crmcontracts.AttentionLanesOmittedRecipientSuggestions: crmcontracts.WorklistItemSourceRecipientSuggestion,
-	crmcontracts.AttentionLanesOmittedDomainQuestions:      crmcontracts.WorklistItemSource(sourceDomainQuestion),
+var laneRowSource = map[briefapi.AttentionLanesOmitted]briefapi.WorklistItemSource{
+	briefapi.AttentionLanesOmittedMeetings:             sourceMeeting,
+	briefapi.AttentionLanesOmittedMeetingsUnreported:   sourceMeetingOutcome,
+	briefapi.AttentionLanesOmittedAtRisk:               sourceAtRisk,
+	briefapi.AttentionLanesOmittedThisMorning:          sourceBriefItem,
+	briefapi.AttentionLanesOmittedPlanned:              sourceTask,
+	briefapi.AttentionLanesOmittedCommitments:          sourceClaim,
+	briefapi.AttentionLanesOmittedNeedsYou:             briefapi.WorklistItemSourceApproval,
+	briefapi.AttentionLanesOmittedDidNotRun:            briefapi.WorklistItemSourceFailedApproval,
+	briefapi.AttentionLanesOmittedBounces:              briefapi.WorklistItemSourceBounce,
+	briefapi.AttentionLanesOmittedNotices:              briefapi.WorklistItemSource(sourceNotice),
+	briefapi.AttentionLanesOmittedAutomationHealth:     briefapi.WorklistItemSourceAutomationRun,
+	briefapi.AttentionLanesOmittedIntroductions:        briefapi.WorklistItemSourceIntroductionRequest,
+	briefapi.AttentionLanesOmittedRecipientSuggestions: briefapi.WorklistItemSourceRecipientSuggestion,
+	briefapi.AttentionLanesOmittedDomainQuestions:      briefapi.WorklistItemSource(sourceDomainQuestion),
 }
 
 // laneDSR and laneNoticeCase are the lanes a reader without the privacy inbox
 // never sees. Both are gated on the same privacy_request object, so one grant
 // decides both, which is why one question above answers for the pair.
 const (
-	laneDSR        = crmcontracts.AttentionLanesOmitted("dsr")
-	laneNoticeCase = crmcontracts.AttentionLanesOmitted(sourceNoticeCase)
+	laneDSR        = briefapi.AttentionLanesOmitted("dsr")
+	laneNoticeCase = briefapi.AttentionLanesOmitted(sourceNoticeCase)
 )
 
 // plannedWindowAtCap reports whether either half of the planned lane was cut.
@@ -254,7 +255,7 @@ const (
 // result answers neither question: it under-reports whenever one window is
 // full and the other is not, which on a quiet day is the common case rather
 // than the edge one.
-func plannedWindowAtCap(lane []crmcontracts.AttentionItem) bool {
+func plannedWindowAtCap(lane []briefapi.AttentionItem) bool {
 	today, upcoming := plannedWindowsAtCap(lane, false)
 	return today || upcoming
 }
@@ -263,7 +264,7 @@ func plannedWindowAtCap(lane []crmcontracts.AttentionItem) bool {
 // read came back at its cap. withReminded counts reminded rows toward their
 // window, because a window read may have returned them too. A count asks it
 // that way: a false cut costs one count, a missed cut states a wrong total.
-func plannedWindowsAtCap(lane []crmcontracts.AttentionItem, withReminded bool) (today, upcoming bool) {
+func plannedWindowsAtCap(lane []briefapi.AttentionItem, withReminded bool) (today, upcoming bool) {
 	var todays, upcomings int
 	for _, item := range lane {
 		// The reminder read is never cut, so its rows say nothing of either cap.
@@ -282,15 +283,15 @@ func plannedWindowsAtCap(lane []crmcontracts.AttentionItem, withReminded bool) (
 // isUpcoming reports whether a row came from the second read. Absent means the
 // first: a row with no group is one the day's own read returned, which is every
 // row on a lane an older assembly built.
-func isUpcoming(group *crmcontracts.AttentionItemDueGroup) bool {
+func isUpcoming(group *briefapi.AttentionItemDueGroup) bool {
 	if group == nil {
 		return false
 	}
 	switch *group {
-	case crmcontracts.AttentionItemDueGroupTomorrow,
-		crmcontracts.AttentionItemDueGroupThisWeek,
-		crmcontracts.AttentionItemDueGroupLater,
-		crmcontracts.AttentionItemDueGroupNone:
+	case briefapi.AttentionItemDueGroupTomorrow,
+		briefapi.AttentionItemDueGroupThisWeek,
+		briefapi.AttentionItemDueGroupLater,
+		briefapi.AttentionItemDueGroupNone:
 		return true
 	default:
 		return false
@@ -298,7 +299,7 @@ func isUpcoming(group *crmcontracts.AttentionItemDueGroup) bool {
 }
 
 // Waiting customers, inquiries and plans are read beside the assembled day.
-func (s *Service) sourceBounds(day crmcontracts.Attention, waiting waitingRead, moreInquiries bool) map[crmcontracts.WorklistItemSource]bool {
+func (s *Service) sourceBounds(day briefapi.Attention, waiting waitingRead, moreInquiries bool) map[briefapi.WorklistItemSource]bool {
 	bounded := boundedSources(day)
 	if moreInquiries {
 		bounded[sourceLeadResponse] = true

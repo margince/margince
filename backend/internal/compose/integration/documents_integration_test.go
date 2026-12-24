@@ -18,7 +18,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -105,7 +105,7 @@ func TestADealMovedToAnotherCompanyTakesItsDocumentsAlong(t *testing.T) {
 
 	e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, deal, after)
 
-	listed := func(company ids.UUID) []crmcontracts.Attachment {
+	listed := func(company ids.UUID) []commonapi.Attachment {
 		t.Helper()
 		docs, _, err := store.ListCompanyDocuments(ctx, company, activities.DocumentFilters{})
 		if err != nil {

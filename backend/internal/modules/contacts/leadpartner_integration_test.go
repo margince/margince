@@ -13,7 +13,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -35,7 +35,7 @@ func referredLead(ctx context.Context, t *testing.T, e *dedupeEnv, partner ids.C
 	return id
 }
 
-func acceptReferredLead(ctx context.Context, t *testing.T, e *dedupeEnv, partner ids.CompanyID, name string) crmcontracts.Lead {
+func acceptReferredLead(ctx context.Context, t *testing.T, e *dedupeEnv, partner ids.CompanyID, name string) commonapi.Lead {
 	t.Helper()
 	accepted, err := e.store.AcceptPartnerLead(ctx, referredLead(ctx, t, e, partner, name))
 	if err != nil {

@@ -25,15 +25,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// shiftedDay picks a zone whose today differs from UTC's at now, and the date
-// of a day entry that has begun in begun only. A call cannot be logged ahead,
-// so the entry is logged in begun and the test moves away from it and back.
-func shiftedDay(now time.Time) (begun, other string, entry time.Time) {
+// shiftedDay picks a zone whose today differs from UTC's at now. It also picks
+// the date of a day entry that has begun in one of the two zones only, begunIn.
+func shiftedDay(now time.Time) (zone, begunIn string, entry time.Time) {
 	today := time.Date(now.Year(), now.Month(), now.Day(), 12, 0, 0, 0, time.UTC)
 	if now.Hour() >= 10 {
-		return "Etc/GMT-14", "UTC", today.AddDate(0, 0, 1)
+		return "Etc/GMT-14", "Etc/GMT-14", today.AddDate(0, 0, 1)
 	}
-	return "UTC", "Etc/GMT+12", today
+	return "Etc/GMT+12", "UTC", today
 }
 
 func TestAZoneMoveLeavesNoStoredStrengthDateTheHistoryWouldNotGive(t *testing.T) {
@@ -41,15 +40,16 @@ func TestAZoneMoveLeavesNoStoredStrengthDateTheHistoryWouldNotGive(t *testing.T)
 	e := integration.Setup(t)
 	admin := e.Admin()
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	begun, other, entry := shiftedDay(now)
+	zone, begunIn, entry := shiftedDay(now)
 	setZone := func(name string) {
 		t.Helper()
 		if _, err := compose.NewInstallationSettingsFor(e.Pool).UpdateInstallation(admin, identity.InstallationPatch{Timezone: &name}); err != nil {
 			t.Fatalf("saving the installation zone %s: %v", name, err)
 		}
 	}
-	setZone(begun)
 	contact := e.SeedContact(t, "Zone Move Contact", &e.Rep1)
+	// A call cannot be logged ahead, so both are logged where the day entry has begun.
+	setZone(begunIn)
 	for _, call := range []struct {
 		at        time.Time
 		precision string
@@ -62,6 +62,7 @@ func TestAZoneMoveLeavesNoStoredStrengthDateTheHistoryWouldNotGive(t *testing.T)
 			t.Fatalf("logging a call: %v", err)
 		}
 	}
+	setZone("UTC")
 	system := principal.SystemActing(admin, "system:strength-dates-test")
 	check := func(what string) {
 		t.Helper()
@@ -92,8 +93,8 @@ func TestAZoneMoveLeavesNoStoredStrengthDateTheHistoryWouldNotGive(t *testing.T)
 		}
 		check(what + ", once folded again")
 	}
-	check("in " + begun)
-	for _, move := range []string{other, begun} {
+	check("in UTC")
+	for _, move := range []string{zone, "UTC"} {
 		setZone(move)
 		check("after the move to " + move)
 		fold("after the move to " + move)

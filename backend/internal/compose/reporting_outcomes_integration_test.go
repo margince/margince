@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -26,8 +26,8 @@ func TestReportingQualifiedPipelineKeepsTheFirstEntryThroughRegression(t *testin
 	clock := func() time.Time { return at }
 	ctx := reportingActor(e)
 	service := newReportingService(e.Pool, clock)
-	qualification := crmcontracts.ReportingQualification{PipelineId: openapi_types.UUID(e.pipeline), StageIds: []openapi_types.UUID{openapi_types.UUID(e.stages[60])}}
-	if _, err := service.PublishFramework(ctx, 0, crmcontracts.ReportingFrameworkInput{Template: "sales", Reason: "Qualified on proposal", Qualification: []crmcontracts.ReportingQualification{qualification}, CaptureContexts: []crmcontracts.ReportingCaptureContext{}}); err != nil {
+	qualification := commonapi.ReportingQualification{PipelineId: openapi_types.UUID(e.pipeline), StageIds: []openapi_types.UUID{openapi_types.UUID(e.stages[60])}}
+	if _, err := service.PublishFramework(ctx, 0, commonapi.ReportingFrameworkInput{Template: "sales", Reason: "Qualified on proposal", Qualification: []commonapi.ReportingQualification{qualification}, CaptureContexts: []commonapi.ReportingCaptureContext{}}); err != nil {
 		t.Fatal(err)
 	}
 	writer := principal.SystemActing(ctx, "system:qualification-fixture")
@@ -51,7 +51,7 @@ func TestReportingQualifiedPipelineKeepsTheFirstEntryThroughRegression(t *testin
 		t.Fatal(err)
 	}
 	at = at.Add(time.Hour)
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", PipelineId: ptrUUID(e.pipeline), Metrics: []crmcontracts.ReportingMetricID{"qualified_pipeline_created"}, Blocks: []crmcontracts.ReportingBlockKind{"metric_reading"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", PipelineId: ptrUUID(e.pipeline), Metrics: []commonapi.ReportingMetricID{"qualified_pipeline_created"}, Blocks: []commonapi.ReportingBlockKind{"metric_reading"}}
 	result, err := service.Evaluate(ctx, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -92,7 +92,7 @@ func TestReportingAcceptedCreditSurvivesTransferAndDeduplicatesHandoffs(t *testi
 	actor.Permissions.Objects = map[string]principal.ObjectGrant{"reporting_credit": {Read: true}, "report_definition": {Read: true}, "installation_settings": {Read: true}}
 	reader := principal.WithActor(ctx, actor)
 	service := newReportingService(e.Pool, clock)
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"accepted_opportunities"}, Blocks: []crmcontracts.ReportingBlockKind{"sdr_outcomes"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"accepted_opportunities"}, Blocks: []commonapi.ReportingBlockKind{"sdr_outcomes"}}
 	result, err := service.Evaluate(reader, selection)
 	if err != nil {
 		t.Fatal(err)

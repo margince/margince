@@ -4,13 +4,13 @@
 package companybrief
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 // foldLastContact keeps the activity the tile names, with its subject when
 // the page carries the row.
-func foldLastContact(view crmcontracts.Company360, in *Input) {
+func foldLastContact(view companiesapi.Company360, in *Input) {
 	last := view.LastContact
 	if last == nil {
 		return

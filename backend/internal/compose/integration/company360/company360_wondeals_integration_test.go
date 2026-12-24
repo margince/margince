@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -89,7 +89,7 @@ func loseDeal(t *testing.T, e *recordfixture.Env, id ids.DealID) {
 	}
 }
 
-func wonRows(ctx context.Context, t *testing.T, e *recordfixture.Env, company ids.UUID) crmcontracts.Company360Deals {
+func wonRows(ctx context.Context, t *testing.T, e *recordfixture.Env, company ids.UUID) companiesapi.Company360Deals {
 	t.Helper()
 	view, err := company360Service(e).Assemble(ctx, ids.From[ids.CompanyKind](company))
 	if err != nil || view.Deals == nil || view.Deals.Won == nil || view.Deals.WonPage == nil {

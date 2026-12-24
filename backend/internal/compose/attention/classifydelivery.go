@@ -15,7 +15,7 @@ package attention
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // The system sources that belong to one colleague. A mailbox is whoever connected
@@ -24,17 +24,17 @@ import (
 // answer. classifySystem's consequence reads the mailbox and the notice, and a
 // booking page takes its default.
 const (
-	sourceCaptureHealth = crmcontracts.AttentionItemSource("capture_health")
-	sourceBookingHealth = crmcontracts.AttentionItemSource("booking_health")
-	sourceNotice        = crmcontracts.AttentionItemSource("notice")
+	sourceCaptureHealth = briefapi.AttentionItemSource("capture_health")
+	sourceBookingHealth = briefapi.AttentionItemSource("booking_health")
+	sourceNotice        = briefapi.AttentionItemSource("notice")
 )
 
 // classifyBounce: a customer never received something the rep believes they
 // sent. A consequence with a named customer and a verb, so it ranks as its own
 // row rather than disappearing into an aggregate.
-func classifyBounce(item crmcontracts.AttentionItem, asOf time.Time) ranked {
+func classifyBounce(item briefapi.AttentionItem, asOf time.Time) ranked {
 	row := base(item, levelPromise, "system", "customer_never_received")
-	row.Because = []crmcontracts.WorklistReason{reason("approved_and_failed", nil)}
+	row.Because = []briefapi.WorklistReason{reason("approved_and_failed", nil)}
 	return ranked{
 		item:       row,
 		occurredAt: occurredOf(item, asOf),
@@ -51,9 +51,9 @@ func classifyBounce(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 //
 // It is a separate consequence from the bounce beside it. Nobody was ever sent
 // this one, so the reader's move is to send it, not to fix an address.
-func classifyUndelivered(item crmcontracts.AttentionItem, asOf time.Time) ranked {
+func classifyUndelivered(item briefapi.AttentionItem, asOf time.Time) ranked {
 	row := base(item, levelPromise, "system", "you_believe_it_happened")
-	row.Because = []crmcontracts.WorklistReason{reason("could_not_send", nil)}
+	row.Because = []briefapi.WorklistReason{reason("could_not_send", nil)}
 	return ranked{
 		item:       row,
 		occurredAt: occurredOf(item, asOf),
@@ -66,8 +66,8 @@ func classifyUndelivered(item crmcontracts.AttentionItem, asOf time.Time) ranked
 // classifySystem: the pipes. A mailbox that stopped capturing makes every quiet
 // claim on this page suspect, which is why it is here at all rather than only in
 // an admin screen.
-func classifySystem(item crmcontracts.AttentionItem, asOf time.Time) ranked {
-	consequence := crmcontracts.WorklistItemConsequence("work_blocked")
+func classifySystem(item briefapi.AttentionItem, asOf time.Time) ranked {
+	consequence := briefapi.WorklistItemConsequence("work_blocked")
 	if item.Source == sourceCaptureHealth {
 		consequence = "mailbox_blind"
 	}
@@ -88,8 +88,8 @@ func classifySystem(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 // reader and nothing else, as a notice or a mailbox does. Any other
 // declaration stays unowned, so one shared failure does not read as several
 // colleagues' problems.
-func systemRowOwner(source crmcontracts.AttentionItemSource) ownerRef {
-	owners := worklistKinds[crmcontracts.WorklistItemSource(source)].owner
+func systemRowOwner(source briefapi.AttentionItemSource) ownerRef {
+	owners := worklistKinds[briefapi.WorklistItemSource(source)].owner
 	if len(owners) == 1 && owners[ownerTheReader] {
 		return ownedByWhoeverIsReading()
 	}

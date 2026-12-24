@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -90,7 +90,7 @@ func MarkUnevidencedManualSignalsTx(ctx context.Context, tx pgx.Tx, after ids.UU
 		if err != nil {
 			return nil, 0, err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, lead.UUID, crmcontracts.PublicEventLeadUpdated{
+		if err := storekit.EmitEvent(ctx, tx, auditID, lead.UUID, eventsapi.PublicEventLeadUpdated{
 			ChangedFields: map[string]any{eventKeyDelta: map[string]any{auditKeyManualSignals: ManualSignalNoEvidence}},
 		}); err != nil {
 			return nil, 0, err

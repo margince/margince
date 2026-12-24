@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -45,7 +45,7 @@ func (a *heldPublicationAuthority) PublicationHuman(ctx context.Context, tx pgx.
 func TestReportingExpiredWorkerCannotReplaceTheSuccessfulRetry(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Fenced publication", Audience: "workspace", Selection: f.selection()})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Fenced publication", Audience: "workspace", Selection: f.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}

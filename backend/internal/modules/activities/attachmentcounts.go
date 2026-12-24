@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -68,10 +68,10 @@ func AttachmentCountsFor(
 // would tell a colleague that a contract came with a message they may not
 // read — the file list is refused to them, and the fact that files exist is
 // the same fact in smaller print.
-func applyAttachmentCounts(page []crmcontracts.Activity, counts map[ids.UUID]int) {
+func applyAttachmentCounts(page []commonapi.Activity, counts map[ids.UUID]int) {
 	for i := range page {
 		summary := page[i].EmailSummary
-		if summary == nil || summary.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+		if summary == nil || summary.DisplayStatus == commonapi.EmailAccessStatusWithheld {
 			continue
 		}
 		summary.AttachmentCount = counts[ids.UUID(page[i].Id)]
@@ -81,11 +81,11 @@ func applyAttachmentCounts(page []crmcontracts.Activity, counts map[ids.UUID]int
 // emailIDsOf answers the ids of the email rows on a page, which are the only
 // ones an attachment count is asked for: a call and a note carry no email row
 // to stamp, and a withheld one must not be stamped.
-func emailIDsOf(page []crmcontracts.Activity) []ids.UUID {
+func emailIDsOf(page []commonapi.Activity) []ids.UUID {
 	var out []ids.UUID
 	for i := range page {
 		summary := page[i].EmailSummary
-		if summary == nil || summary.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+		if summary == nil || summary.DisplayStatus == commonapi.EmailAccessStatusWithheld {
 			continue
 		}
 		out = append(out, ids.UUID(page[i].Id))

@@ -8,15 +8,16 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 )
 
 // PrincipalAttribution mirrors the attribution fields of AuditHistoryEntry.
 // It has the same JSON names, Go types and actor kinds, so one frontend helper
 // reads both.
 func TestPrincipalAttributionMirrorsTheAuditHistoryEntry(t *testing.T) {
-	audit := reflect.TypeFor[crmcontracts.AuditHistoryEntry]()
-	for field := range reflect.TypeFor[crmcontracts.PrincipalAttribution]().Fields() {
+	audit := reflect.TypeFor[complianceapi.AuditHistoryEntry]()
+	for field := range reflect.TypeFor[commonapi.PrincipalAttribution]().Fields() {
 		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
 		var twin *reflect.StructField
 		for candidate := range audit.Fields() {
@@ -36,12 +37,12 @@ func TestPrincipalAttributionMirrorsTheAuditHistoryEntry(t *testing.T) {
 		}
 	}
 	kinds := func(values ...string) string { return strings.Join(values, ",") }
-	got := kinds(string(crmcontracts.PrincipalAttributionActorTypeAgent), string(crmcontracts.PrincipalAttributionActorTypeBuyer),
-		string(crmcontracts.PrincipalAttributionActorTypeConnector), string(crmcontracts.PrincipalAttributionActorTypeHuman),
-		string(crmcontracts.PrincipalAttributionActorTypeSystem))
-	want := kinds(string(crmcontracts.AuditHistoryEntryActorTypeAgent), string(crmcontracts.AuditHistoryEntryActorTypeBuyer),
-		string(crmcontracts.AuditHistoryEntryActorTypeConnector), string(crmcontracts.AuditHistoryEntryActorTypeHuman),
-		string(crmcontracts.AuditHistoryEntryActorTypeSystem))
+	got := kinds(string(commonapi.PrincipalAttributionActorTypeAgent), string(commonapi.PrincipalAttributionActorTypeBuyer),
+		string(commonapi.PrincipalAttributionActorTypeConnector), string(commonapi.PrincipalAttributionActorTypeHuman),
+		string(commonapi.PrincipalAttributionActorTypeSystem))
+	want := kinds(string(complianceapi.AuditHistoryEntryActorTypeAgent), string(complianceapi.AuditHistoryEntryActorTypeBuyer),
+		string(complianceapi.AuditHistoryEntryActorTypeConnector), string(complianceapi.AuditHistoryEntryActorTypeHuman),
+		string(complianceapi.AuditHistoryEntryActorTypeSystem))
 	if got != want {
 		t.Errorf("actor kinds %s differ from AuditHistoryEntry's %s", got, want)
 	}

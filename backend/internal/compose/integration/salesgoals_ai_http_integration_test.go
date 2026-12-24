@@ -19,7 +19,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -80,9 +81,9 @@ func TestProgressIsSummedUpFromItsOwnFiguresAndKeptPerReader(t *testing.T) {
 	wonDeal(t, e, 300_000)
 	ask := AnyMap{"period": "year", "year": year}
 
-	var summary crmcontracts.SalesAssessment
+	var summary reportsapi.SalesAssessment
 	mustCall(t, e, "POST", "/v1/analytics/progress/summary", ask, http.StatusOK, &summary)
-	if summary.GeneratedBy != crmcontracts.WrittenByModel || len(summary.Sentences) != 1 || summary.NextDecision != nil {
+	if summary.GeneratedBy != commonapi.WrittenByModel || len(summary.Sentences) != 1 || summary.NextDecision != nil {
 		t.Fatalf("the summary = %+v, want the one written sentence and no decision", summary)
 	}
 	shown := map[string]string{}
@@ -102,7 +103,7 @@ func TestProgressIsSummedUpFromItsOwnFiguresAndKeptPerReader(t *testing.T) {
 	}
 	lane.answer(`{"paragraphs":[[{"text":"You've closed 9999 EUR.","kind":"observation","cells":["progress:closed"]}]],"action_ids":[],"next_decision":null,"confidence":"high"}`)
 	mustCall(t, e, "POST", "/v1/analytics/progress/summary", AnyMap{"period": "year", "year": year, "refresh": true}, http.StatusOK, &summary)
-	if lane.calls() < 2 || summary.GeneratedBy != crmcontracts.WrittenByDeterministic || len(summary.Sentences) != 0 {
+	if lane.calls() < 2 || summary.GeneratedBy != commonapi.WrittenByDeterministic || len(summary.Sentences) != 0 {
 		t.Errorf("a refreshed summary quoting a figure the page does not hold = %+v after %d calls, want no sentences", summary, lane.calls())
 	}
 
@@ -122,9 +123,9 @@ func TestProgressWithNoModelAnswersItsFiguresAndNoSentences(t *testing.T) {
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	wonDeal(t, e, 300_000)
-	var summary crmcontracts.SalesAssessment
+	var summary reportsapi.SalesAssessment
 	mustCall(t, e, "POST", "/v1/analytics/progress/summary", AnyMap{"period": "year", "year": clocktest.Now(t).Year()}, http.StatusOK, &summary)
-	if summary.GeneratedBy != crmcontracts.WrittenByDeterministic || len(summary.Sentences) != 0 || len(summary.Cells) == 0 {
+	if summary.GeneratedBy != commonapi.WrittenByDeterministic || len(summary.Sentences) != 0 || len(summary.Cells) == 0 {
 		t.Fatalf("the summary without a model = %+v, want the figures and no sentence", summary)
 	}
 }
@@ -169,12 +170,12 @@ func TestAManagerIsProposedASellersMonthsFromTheirClosedRevenue(t *testing.T) {
 	}
 	plan := fmt.Sprintf("/v1/analytics/sales-goals/%s/%d", owner, closed.Year()+1)
 
-	var proposal crmcontracts.SalesGoalProposal
+	var proposal reportsapi.SalesGoalProposal
 	mustCall(t, e, "POST", plan+"/proposed-months", AnyMap{}, http.StatusOK, &proposal)
 	if len(proposal.Months) != 12 || proposal.Months[0] != 100_00 || proposal.Months[8] != 300_00 || proposal.TotalMinor != 1600_00 {
 		t.Fatalf("the proposal = %+v, want the model's months in minor units", proposal)
 	}
-	if proposal.GeneratedBy != crmcontracts.WrittenByModel || proposal.Reason != "Autumn carries the year." || proposal.ModelUsed == nil {
+	if proposal.GeneratedBy != commonapi.WrittenByModel || proposal.Reason != "Autumn carries the year." || proposal.ModelUsed == nil {
 		t.Errorf("the proposal is marked %q by %v with reason %q", proposal.GeneratedBy, proposal.ModelUsed, proposal.Reason)
 	}
 	// A month that has ended reads as a measured zero, a later one as unknown.
@@ -195,7 +196,7 @@ func TestAManagerIsProposedASellersMonthsFromTheirClosedRevenue(t *testing.T) {
 	if proposal.TotalMinor != 1_000_001 || monthsSum(proposal.Months) != 1_000_001 || !strings.Contains(lane.asked[1], `"yearly_goal":10000`) {
 		t.Errorf("with a yearly goal the months add up to %d, want it to the minor unit", proposal.TotalMinor)
 	}
-	var untouched crmcontracts.SalesGoalPlan
+	var untouched reportsapi.SalesGoalPlan
 	mustCall(t, e, "GET", plan, nil, http.StatusOK, &untouched)
 	if untouched.Version != 0 || untouched.Draft != nil {
 		t.Errorf("a proposal wrote the plan: %+v", untouched)
@@ -206,7 +207,7 @@ func TestAManagerIsProposedASellersMonthsFromTheirClosedRevenue(t *testing.T) {
 		t.Errorf("a reply that is no plan → %d, want 503", status)
 	}
 	asked := lane.calls()
-	var problem crmcontracts.Problem
+	var problem commonapi.Problem
 	empty := fmt.Sprintf("/v1/analytics/sales-goals/%s/%d/proposed-months", owner, closed.Year()+3)
 	if status := e.Call(t, "POST", empty, AnyMap{}, nil, &problem); status != http.StatusConflict || problem.Code != "no_sales_history" {
 		t.Errorf("a year with no closed revenue before it → %d %+v, want 409 no_sales_history", status, problem)
@@ -284,7 +285,7 @@ func TestOnlyWhoMaySetASellersGoalsIsProposedThem(t *testing.T) {
 
 	bare := apptest.SetupApp(t)
 	bare.BootstrapWorkspace(t)
-	var problem crmcontracts.Problem
+	var problem commonapi.Problem
 	path := fmt.Sprintf("/v1/analytics/sales-goals/%s/%d/proposed-months", signedInUser(t, bare), year)
 	if status := bare.Call(t, "POST", path, AnyMap{}, nil, &problem); status != http.StatusConflict || problem.Code != "ai_not_configured" {
 		t.Errorf("a proposal with no model → %d %+v, want 409 ai_not_configured", status, problem)

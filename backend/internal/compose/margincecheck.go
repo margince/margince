@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -25,55 +25,55 @@ import (
 )
 
 // checkKinds names each verdict action kind on the wire.
-var checkKinds = map[string]crmcontracts.DealMarginceCheckOutcomeKind{
-	dealverdict.KindSetCloseDate:   crmcontracts.DealMarginceCheckOutcomeKindCloseDate,
-	dealverdict.KindSetAmount:      crmcontracts.DealMarginceCheckOutcomeKindAmount,
-	dealverdict.KindSetProbability: crmcontracts.DealMarginceCheckOutcomeKindProbability,
-	dealverdict.KindMoveStage:      crmcontracts.DealMarginceCheckOutcomeKindStage,
+var checkKinds = map[string]dealsapi.DealMarginceCheckOutcomeKind{
+	dealverdict.KindSetCloseDate:   dealsapi.DealMarginceCheckOutcomeKindCloseDate,
+	dealverdict.KindSetAmount:      dealsapi.DealMarginceCheckOutcomeKindAmount,
+	dealverdict.KindSetProbability: dealsapi.DealMarginceCheckOutcomeKindProbability,
+	dealverdict.KindMoveStage:      dealsapi.DealMarginceCheckOutcomeKindStage,
 }
 
 // checkWhys names each stored outcome a reader may be told. An outcome not
 // listed reads as other.
-var checkWhys = map[string]crmcontracts.DealMarginceCheckOutcomeWhy{
-	dealverdict.DroppedSwitchOff:        crmcontracts.DealMarginceCheckOutcomeWhySwitchedOff,
-	dealverdict.DroppedHumanEdit:        crmcontracts.DealMarginceCheckOutcomeWhyKeptYourEdit,
-	dealverdict.DroppedHumanSet:         crmcontracts.DealMarginceCheckOutcomeWhyKeptYourEdit,
-	dealverdict.DroppedLowConfidence:    crmcontracts.DealMarginceCheckOutcomeWhyNotSure,
-	dealverdict.DroppedQuoteNotFound:    crmcontracts.DealMarginceCheckOutcomeWhyNotSure,
-	dealverdict.DroppedAmountMismatch:   crmcontracts.DealMarginceCheckOutcomeWhyNotSure,
-	dealverdict.DroppedDateNotStated:    crmcontracts.DealMarginceCheckOutcomeWhyNotSure,
-	dealverdict.DroppedFutureCitation:   crmcontracts.DealMarginceCheckOutcomeWhyNotSure,
-	dealverdict.DroppedDateOutOfRange:   crmcontracts.DealMarginceCheckOutcomeWhyOutsideLimits,
-	dealverdict.DroppedAboveStage:       crmcontracts.DealMarginceCheckOutcomeWhyOutsideLimits,
-	dealverdict.DroppedOutOfRange:       crmcontracts.DealMarginceCheckOutcomeWhyOutsideLimits,
-	deals.VerdictDroppedStale:           crmcontracts.DealMarginceCheckOutcomeWhyChangedWhileChecking,
-	deals.VerdictDroppedMoved:           crmcontracts.DealMarginceCheckOutcomeWhyChangedWhileChecking,
-	deals.VerdictDroppedOwnerCannotEdit: crmcontracts.DealMarginceCheckOutcomeWhyOwnerCannotEdit,
-	dealverdict.DroppedUndoHold:         crmcontracts.DealMarginceCheckOutcomeWhyUndoHold,
-	dealverdict.DroppedUnchanged:        crmcontracts.DealMarginceCheckOutcomeWhyAlreadyRight,
-	dealverdict.DroppedOfferFixes:       crmcontracts.DealMarginceCheckOutcomeWhyAcceptedOffer,
-	deals.VerdictDroppedLines:           crmcontracts.DealMarginceCheckOutcomeWhyPricedByProducts,
-	dealverdict.DroppedNoRate:           crmcontracts.DealMarginceCheckOutcomeWhyNoRate,
-	droppedNoOwner:                      crmcontracts.DealMarginceCheckOutcomeWhyNoOwner,
-	dealverdict.DroppedNotForward:       crmcontracts.DealMarginceCheckOutcomeWhyStageRules,
-	dealverdict.DroppedCriterionUnmet:   crmcontracts.DealMarginceCheckOutcomeWhyStageRules,
-	dealverdict.DroppedNoExitCriteria:   crmcontracts.DealMarginceCheckOutcomeWhyStageRules,
-	deals.VerdictDroppedStageRefused:    crmcontracts.DealMarginceCheckOutcomeWhyStageRules,
+var checkWhys = map[string]dealsapi.DealMarginceCheckOutcomeWhy{
+	dealverdict.DroppedSwitchOff:        dealsapi.DealMarginceCheckOutcomeWhySwitchedOff,
+	dealverdict.DroppedHumanEdit:        dealsapi.DealMarginceCheckOutcomeWhyKeptYourEdit,
+	dealverdict.DroppedHumanSet:         dealsapi.DealMarginceCheckOutcomeWhyKeptYourEdit,
+	dealverdict.DroppedLowConfidence:    dealsapi.DealMarginceCheckOutcomeWhyNotSure,
+	dealverdict.DroppedQuoteNotFound:    dealsapi.DealMarginceCheckOutcomeWhyNotSure,
+	dealverdict.DroppedAmountMismatch:   dealsapi.DealMarginceCheckOutcomeWhyNotSure,
+	dealverdict.DroppedDateNotStated:    dealsapi.DealMarginceCheckOutcomeWhyNotSure,
+	dealverdict.DroppedFutureCitation:   dealsapi.DealMarginceCheckOutcomeWhyNotSure,
+	dealverdict.DroppedDateOutOfRange:   dealsapi.DealMarginceCheckOutcomeWhyOutsideLimits,
+	dealverdict.DroppedAboveStage:       dealsapi.DealMarginceCheckOutcomeWhyOutsideLimits,
+	dealverdict.DroppedOutOfRange:       dealsapi.DealMarginceCheckOutcomeWhyOutsideLimits,
+	deals.VerdictDroppedStale:           dealsapi.DealMarginceCheckOutcomeWhyChangedWhileChecking,
+	deals.VerdictDroppedMoved:           dealsapi.DealMarginceCheckOutcomeWhyChangedWhileChecking,
+	deals.VerdictDroppedOwnerCannotEdit: dealsapi.DealMarginceCheckOutcomeWhyOwnerCannotEdit,
+	dealverdict.DroppedUndoHold:         dealsapi.DealMarginceCheckOutcomeWhyUndoHold,
+	dealverdict.DroppedUnchanged:        dealsapi.DealMarginceCheckOutcomeWhyAlreadyRight,
+	dealverdict.DroppedOfferFixes:       dealsapi.DealMarginceCheckOutcomeWhyAcceptedOffer,
+	deals.VerdictDroppedLines:           dealsapi.DealMarginceCheckOutcomeWhyPricedByProducts,
+	dealverdict.DroppedNoRate:           dealsapi.DealMarginceCheckOutcomeWhyNoRate,
+	droppedNoOwner:                      dealsapi.DealMarginceCheckOutcomeWhyNoOwner,
+	dealverdict.DroppedNotForward:       dealsapi.DealMarginceCheckOutcomeWhyStageRules,
+	dealverdict.DroppedCriterionUnmet:   dealsapi.DealMarginceCheckOutcomeWhyStageRules,
+	dealverdict.DroppedNoExitCriteria:   dealsapi.DealMarginceCheckOutcomeWhyStageRules,
+	deals.VerdictDroppedStageRefused:    dealsapi.DealMarginceCheckOutcomeWhyStageRules,
 }
 
 // latestCheck reads the deal's latest verdict when it applied nothing. It is
 // nil when there is none or it changed something. Why, and which sources were
 // read, leave the database only for the owner the verdict was made for.
-func latestCheck(ctx context.Context, db *database.DB, dealID ids.UUID) (*crmcontracts.DealMarginceCheck, error) {
+func latestCheck(ctx context.Context, db *database.DB, dealID ids.UUID) (*dealsapi.DealMarginceCheck, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out *crmcontracts.DealMarginceCheck
+	var out *dealsapi.DealMarginceCheck
 	err := db.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisible(ctx, tx, entityTypeDeal, dealID); err != nil {
 			return err
 		}
-		var check crmcontracts.DealMarginceCheck
+		var check dealsapi.DealMarginceCheck
 		var explained json.RawMessage
 		err := tx.QueryRow(ctx, storekit.SQLf(`
 			SELECT r.verdict_assessed_at, r.verdict_next_due_at,
@@ -101,8 +101,8 @@ func latestCheck(ctx context.Context, db *database.DB, dealID ids.UUID) (*crmcon
 
 // explainCheck fills why from the stored verdict, or leaves the check
 // unexplained when the reader may not read it.
-func explainCheck(check *crmcontracts.DealMarginceCheck, raw json.RawMessage) error {
-	check.Outcomes, check.Sources = []crmcontracts.DealMarginceCheckOutcome{}, []crmcontracts.DealMarginceCheckSource{}
+func explainCheck(check *dealsapi.DealMarginceCheck, raw json.RawMessage) error {
+	check.Outcomes, check.Sources = []dealsapi.DealMarginceCheckOutcome{}, []dealsapi.DealMarginceCheckSource{}
 	if len(raw) == 0 {
 		return nil
 	}
@@ -112,7 +112,7 @@ func explainCheck(check *crmcontracts.DealMarginceCheck, raw json.RawMessage) er
 	}
 	check.Explained = true
 	if stored.Skipped != "" {
-		skipped := crmcontracts.DealMarginceCheckSkipped(stored.Skipped)
+		skipped := dealsapi.DealMarginceCheckSkipped(stored.Skipped)
 		check.Skipped = &skipped
 	}
 	for _, action := range stored.Actions {
@@ -120,20 +120,20 @@ func explainCheck(check *crmcontracts.DealMarginceCheck, raw json.RawMessage) er
 		if !ok {
 			continue
 		}
-		check.Outcomes = append(check.Outcomes, crmcontracts.DealMarginceCheckOutcome{Kind: kind, Why: checkWhy(action.Outcome)})
+		check.Outcomes = append(check.Outcomes, dealsapi.DealMarginceCheckOutcome{Kind: kind, Why: checkWhy(action.Outcome)})
 	}
 	for _, source := range stored.Sources {
-		check.Sources = append(check.Sources, crmcontracts.DealMarginceCheckSource{
-			Source: crmcontracts.DealMarginceCheckSourceSource(source.Source),
-			State:  crmcontracts.DealMarginceCheckSourceState(source.State),
+		check.Sources = append(check.Sources, dealsapi.DealMarginceCheckSource{
+			Source: dealsapi.DealMarginceCheckSourceSource(source.Source),
+			State:  dealsapi.DealMarginceCheckSourceState(source.State),
 		})
 	}
 	return nil
 }
 
-func checkWhy(outcome string) crmcontracts.DealMarginceCheckOutcomeWhy {
+func checkWhy(outcome string) dealsapi.DealMarginceCheckOutcomeWhy {
 	if why, ok := checkWhys[outcome]; ok {
 		return why
 	}
-	return crmcontracts.DealMarginceCheckOutcomeWhyOther
+	return dealsapi.DealMarginceCheckOutcomeWhyOther
 }

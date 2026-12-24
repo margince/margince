@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -84,7 +85,7 @@ func (s *ChannelStore) unsealWhatsAppRef(ctx context.Context, id ids.UUID, ref w
 }
 
 // GetWhatsAppConnectionVerification keeps the returned challenge token out of caches.
-func (h ChannelHandlers) GetWhatsAppConnectionVerification(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) GetWhatsAppConnectionVerification(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	w.Header().Set("Cache-Control", "no-store")
 	if !h.composed(w, r) {
 		return
@@ -94,5 +95,5 @@ func (h ChannelHandlers) GetWhatsAppConnectionVerification(w http.ResponseWriter
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppConnectionCreated{Connection: h.wireWhatsAppConnection(r.Context(), connection), VerifyToken: token})
+	httperr.WriteJSON(w, http.StatusOK, connectorsapi.WhatsAppConnectionCreated{Connection: h.wireWhatsAppConnection(r.Context(), connection), VerifyToken: token})
 }

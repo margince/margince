@@ -19,7 +19,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -78,7 +79,7 @@ func MaskStoredMailTextTx(
 		if !unheld[id.UUID] {
 			continue
 		}
-		var kind crmcontracts.ActivityKind
+		var kind commonapi.ActivityKind
 		var subject, body *string
 		var archived *time.Time
 		if err := tx.QueryRow(ctx, `SELECT kind, subject, body, archived_at FROM activity WHERE id = $1`,
@@ -150,7 +151,7 @@ func maskRowTextTx(
 	//
 	// Only the columns that moved are named. A subscriber acting on a field
 	// this pass left alone would rebuild from a change that did not happen.
-	changed := crmcontracts.PublicEventActivityChangedFields{}
+	changed := eventsapi.PublicEventActivityChangedFields{}
 	if !same(subject, maskedSubject) {
 		changed.Subject = maskedSubject
 	}
@@ -158,7 +159,7 @@ func maskRowTextTx(
 		changed.Body = &bodyChanged
 	}
 	return true, storekit.EmitEvent(ctx, tx, auditID, id.UUID,
-		crmcontracts.PublicEventActivityUpdated{ChangedFields: changed})
+		eventsapi.PublicEventActivityUpdated{ChangedFields: changed})
 }
 
 func same(a, b *string) bool {

@@ -14,7 +14,8 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -26,8 +27,8 @@ type attachmentExtractionHandlers struct {
 	accept *ExtractionAccept
 }
 
-func (h attachmentExtractionHandlers) AcceptAttachmentExtraction(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AcceptExtractionRequest
+func (h attachmentExtractionHandlers) AcceptAttachmentExtraction(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req attachmentsapi.AcceptExtractionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

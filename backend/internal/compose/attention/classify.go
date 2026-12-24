@@ -19,7 +19,8 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -28,31 +29,31 @@ import (
 //
 // Order of appearance does not matter — rankAll decides the order — so the lanes
 // are walked in whatever order reads clearest here.
-func classifyDay(day crmcontracts.Attention, asOf time.Time, money dayMoney) []ranked {
+func classifyDay(day briefapi.Attention, asOf time.Time, money dayMoney) []ranked {
 	rows := make([]ranked, 0, 64)
 	bar := materialBarOf(day, money)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceMeeting, day.Meetings, asOf, classifyMeeting)
+	rows = appendLane(rows, briefapi.WorklistItemSourceMeeting, day.Meetings, asOf, classifyMeeting)
 	admitted := admittedBriefItems(day, asOf)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceBriefItem, &admitted, asOf, func(item crmcontracts.AttentionItem, at time.Time) ranked {
+	rows = appendLane(rows, briefapi.WorklistItemSourceBriefItem, &admitted, asOf, func(item briefapi.AttentionItem, at time.Time) ranked {
 		return classifyBriefItem(item, at, money)
 	})
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceConversationClaim, day.Commitments, asOf, classifyCommitment)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceFailedApproval, day.DidNotRun, asOf, classifyFailedApproval)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceDsr, day.Dsr, asOf, classifyLegalDeadline)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceNoticeCase, day.NoticeCases, asOf, classifyLegalDeadline)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceDealAtRisk, day.AtRisk, asOf, riskClassifier(bar, money))
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceTask, &day.Planned, asOf, classifyTask)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceBounce, day.Bounces, asOf, classifyBounce)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceUndelivered, day.Undelivered, asOf, classifyUndelivered)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceApproval, &day.NeedsYou, asOf, classifyDecision)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceCaptureHealth, day.CaptureHealth, asOf, classifySystem)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceBookingHealth, day.BookingHealth, asOf, classifySystem)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceRecipientSuggestion, day.RecipientSuggestions, asOf, classifyRecipientSuggestion)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceDomainQuestion, day.DomainQuestions, asOf, classifyDomainQuestion)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceAiWorkHealth, day.AiWorkHealth, asOf, classifySystem)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceAutomationRun, day.AutomationHealth, asOf, classifySystem)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceNotice, day.Notices, asOf, classifySystem)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceIntroductionRequest, day.Introductions, asOf, classifyIntroduction)
+	rows = appendLane(rows, briefapi.WorklistItemSourceConversationClaim, day.Commitments, asOf, classifyCommitment)
+	rows = appendLane(rows, briefapi.WorklistItemSourceFailedApproval, day.DidNotRun, asOf, classifyFailedApproval)
+	rows = appendLane(rows, briefapi.WorklistItemSourceDsr, day.Dsr, asOf, classifyLegalDeadline)
+	rows = appendLane(rows, briefapi.WorklistItemSourceNoticeCase, day.NoticeCases, asOf, classifyLegalDeadline)
+	rows = appendLane(rows, briefapi.WorklistItemSourceDealAtRisk, day.AtRisk, asOf, riskClassifier(bar, money))
+	rows = appendLane(rows, briefapi.WorklistItemSourceTask, &day.Planned, asOf, classifyTask)
+	rows = appendLane(rows, briefapi.WorklistItemSourceBounce, day.Bounces, asOf, classifyBounce)
+	rows = appendLane(rows, briefapi.WorklistItemSourceUndelivered, day.Undelivered, asOf, classifyUndelivered)
+	rows = appendLane(rows, briefapi.WorklistItemSourceApproval, &day.NeedsYou, asOf, classifyDecision)
+	rows = appendLane(rows, briefapi.WorklistItemSourceCaptureHealth, day.CaptureHealth, asOf, classifySystem)
+	rows = appendLane(rows, briefapi.WorklistItemSourceBookingHealth, day.BookingHealth, asOf, classifySystem)
+	rows = appendLane(rows, briefapi.WorklistItemSourceRecipientSuggestion, day.RecipientSuggestions, asOf, classifyRecipientSuggestion)
+	rows = appendLane(rows, briefapi.WorklistItemSourceDomainQuestion, day.DomainQuestions, asOf, classifyDomainQuestion)
+	rows = appendLane(rows, briefapi.WorklistItemSourceAiWorkHealth, day.AiWorkHealth, asOf, classifySystem)
+	rows = appendLane(rows, briefapi.WorklistItemSourceAutomationRun, day.AutomationHealth, asOf, classifySystem)
+	rows = appendLane(rows, briefapi.WorklistItemSourceNotice, day.Notices, asOf, classifySystem)
+	rows = appendLane(rows, briefapi.WorklistItemSourceIntroductionRequest, day.Introductions, asOf, classifyIntroduction)
 	return rows
 }
 
@@ -61,10 +62,10 @@ func classifyDay(day crmcontracts.Attention, asOf time.Time, money dayMoney) []r
 // row of it is refused.
 func appendLane(
 	rows []ranked,
-	from crmcontracts.WorklistItemSource,
-	lane *[]crmcontracts.AttentionItem,
+	from briefapi.WorklistItemSource,
+	lane *[]briefapi.AttentionItem,
 	asOf time.Time,
-	classify func(crmcontracts.AttentionItem, time.Time) ranked,
+	classify func(briefapi.AttentionItem, time.Time) ranked,
 ) []ranked {
 	if lane == nil {
 		return rows
@@ -85,14 +86,14 @@ func appendLane(
 // already resolved — a title, a subject, an overdue flag — is never re-derived
 // here and never allowed to disagree with the card the same item draws there.
 func base(
-	item crmcontracts.AttentionItem,
+	item briefapi.AttentionItem,
 	level int,
-	category crmcontracts.WorklistItemCategory,
-	consequence crmcontracts.WorklistItemConsequence,
-) crmcontracts.WorklistItem {
-	return crmcontracts.WorklistItem{
+	category briefapi.WorklistItemCategory,
+	consequence briefapi.WorklistItemConsequence,
+) briefapi.WorklistItem {
+	return briefapi.WorklistItem{
 		Id:                      item.Id,
-		Source:                  crmcontracts.WorklistItemSource(item.Source),
+		Source:                  briefapi.WorklistItemSource(item.Source),
 		Category:                category,
 		Level:                   level,
 		Consequence:             consequence,
@@ -161,19 +162,19 @@ func base(
 		OccurredAt:        item.OccurredAt,
 		OccurredPrecision: precisionOf(item.OccurredPrecision),
 		Actions:           carriedActions(item.Actions),
-		Because:           []crmcontracts.WorklistReason{},
+		Because:           []briefapi.WorklistReason{},
 	}
 }
 
 // A team claim alone does not identify the colleague who promised.
-func classifyCommitment(item crmcontracts.AttentionItem, asOf time.Time) ranked {
+func classifyCommitment(item briefapi.AttentionItem, asOf time.Time) ranked {
 	row := base(item, levelPromise, "tasks", "promise_breaks")
 	stampDeadline(&row, item.DueAt, asOf)
-	row.Because = []crmcontracts.WorklistReason{reason("promised", nil)}
+	row.Because = []briefapi.WorklistReason{reason("promised", nil)}
 	if overdueAt(item.DueAt, asOf) {
 		row.Because = append(row.Because, reason("overdue", nil))
 	}
-	row.Because = appendReadOnly(row, crmcontracts.WorklistItemActionsComplete)
+	row.Because = appendReadOnly(row, briefapi.WorklistItemActionsComplete)
 	return ranked{
 		ownerRef:   unassigned(),
 		item:       row,
@@ -186,9 +187,9 @@ func classifyCommitment(item crmcontracts.AttentionItem, asOf time.Time) ranked 
 // classifyFailedApproval: the rep pressed Accept and believes it happened. That
 // belief is the damage, which is why it sits beside a broken promise rather
 // than with the other system news.
-func classifyFailedApproval(item crmcontracts.AttentionItem, asOf time.Time) ranked {
+func classifyFailedApproval(item briefapi.AttentionItem, asOf time.Time) ranked {
 	row := base(item, levelPromise, "system", "you_believe_it_happened")
-	row.Because = []crmcontracts.WorklistReason{reason("approved_and_failed", nil)}
+	row.Because = []briefapi.WorklistReason{reason("approved_and_failed", nil)}
 	return ranked{
 		item:       row,
 		occurredAt: occurredOf(item, asOf),
@@ -208,10 +209,10 @@ func classifyFailedApproval(item crmcontracts.AttentionItem, asOf time.Time) ran
 // clock running and the queue orders by it. An ask that lapses reads to the
 // requester exactly like a refusal, and the difference is whether anybody
 // looked in time.
-func classifyIntroduction(item crmcontracts.AttentionItem, asOf time.Time) ranked {
+func classifyIntroduction(item briefapi.AttentionItem, asOf time.Time) ranked {
 	row := base(item, levelBlocking, "decisions", "work_blocked")
 	stampDeadline(&row, item.DueAt, asOf)
-	row.Because = []crmcontracts.WorklistReason{reason("blocks_customer_work", nil)}
+	row.Because = []briefapi.WorklistReason{reason("blocks_customer_work", nil)}
 	return ranked{
 		ownerRef:   ownedByWhoeverIsReading(),
 		item:       row,
@@ -248,8 +249,8 @@ func dropDealsAlreadyInHand(rows []ranked, asOf time.Time, waitingPastScan map[i
 	// Everything the drifting row was going to say, kept: a reader told a
 	// customer is waiting still needs to know the deal is material, has been
 	// quiet a month, and is past the date it was meant to close.
-	facts := map[string]*crmcontracts.WorklistDealFacts{}
-	grounds := map[string][]crmcontracts.WorklistReason{}
+	facts := map[string]*briefapi.WorklistDealFacts{}
+	grounds := map[string][]briefapi.WorklistReason{}
 	for _, row := range rows {
 		if row.item.Source == sourceAtRisk && inHand[row.item.Id] {
 			facts[row.item.Id] = row.item.Deal
@@ -296,24 +297,15 @@ func nearTaskCutoff(asOf time.Time) time.Time { return asOf.AddDate(0, 0, nearTa
 
 // classifyTask: work already agreed. Overdue is the fact that moves it; a task
 // without a date stays actionable without claiming an invented deadline.
-func classifyTask(item crmcontracts.AttentionItem, asOf time.Time) ranked {
+func classifyTask(item briefapi.AttentionItem, asOf time.Time) ranked {
 	level := levelAgreed
 	websiteInquiry := item.Kind != nil && *item.Kind == provenance.WebsiteInquirySource
-	pastDue := overdueAt(item.DueAt, asOf)
-	if item.DueGroup != nil && item.DueHasTime != nil && !*item.DueHasTime && item.DueIntent != nil {
-		// A date without a time is late by its calendar day, which the item's
-		// group already counted; the instant it resolves to is another zone's.
-		pastDue = *item.DueGroup == crmcontracts.AttentionItemDueGroupOverdue
-	}
-	late := pastDue && item.MayBeDone == nil
-	// A due customer obligation needs attention even if its deal is small.
-	// Prospecting follow-ups retain their dates without claiming an external
-	// response deadline; that clock belongs to the lead-response lane.
-	if item.DueAt != nil && (late || (item.DueGroup != nil && *item.DueGroup == crmcontracts.AttentionItemDueGroupToday)) &&
-		(item.Subject == nil || item.Subject.Type != subjectLead) {
+	pastDue := taskPastDue(item, asOf)
+	late := taskLate(item, pastDue)
+	if dueCustomerObligation(item, late) {
 		level = levelPromise
 	}
-	consequence := crmcontracts.WorklistItemConsequence("task_slips")
+	consequence := briefapi.WorklistItemConsequence("task_slips")
 	if websiteInquiry || item.BusinessReply != nil {
 		level, consequence = levelWaiting, "buyer_waits"
 	}
@@ -321,21 +313,14 @@ func classifyTask(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 	if item.DueAt != nil {
 		row.Overdue = &late
 	}
-	if late {
-		row.Because = append(row.Because, reason("overdue", nil))
-	} else if item.DueAt != nil && !pastDue && !isUpcoming(item.DueGroup) {
-		// Only work that IS due today says so. The lane now also carries what
-		// is coming, and a task due next week telling the reader it is due
-		// today contradicts the group on the same row.
-		row.Because = append(row.Because, reason("due_today", nil))
-	}
+	row.Because = appendDueReason(row.Because, item, pastDue)
 	// Nobody has taken it. The same fact the lead lane states, and this lane
 	// has a whole scope devoted to surfacing it — a sweep of unowned work whose
 	// rows could not say that was what they were.
 	if item.AssigneeId == nil {
 		row.Because = append(row.Because, reason("unassigned", nil))
 	}
-	row.Because = appendReadOnly(row, crmcontracts.WorklistItemActionsComplete)
+	row.Because = appendReadOnly(row, briefapi.WorklistItemActionsComplete)
 	out := ranked{
 		item:       row,
 		deadlineAt: deadlineOf(item.DueAt),
@@ -351,7 +336,7 @@ func classifyTask(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 	// The reader asked to be reminded, so the reminder is the first thing the
 	// row says and the row leads the page.
 	if item.ReminderDue != nil && *item.ReminderDue {
-		out.item.Because = append([]crmcontracts.WorklistReason{reason("reminder_due", nil)}, out.item.Because...)
+		out.item.Because = append([]briefapi.WorklistReason{reason("reminder_due", nil)}, out.item.Because...)
 		out.reminded = true
 		raiseToTop(&out)
 	}
@@ -363,7 +348,42 @@ func classifyTask(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 	return out
 }
 
-func waitingSubject(waiting WaitingCustomer) *crmcontracts.AttentionSubject {
+// taskPastDue is whether a task's due moment has passed as of asOf.
+func taskPastDue(item briefapi.AttentionItem, asOf time.Time) bool {
+	if item.DueGroup != nil && item.DueHasTime != nil && !*item.DueHasTime && item.DueIntent != nil {
+		// A date without a time is late by its calendar day, which the item's
+		// group already counted; the instant it resolves to is another zone's.
+		return *item.DueGroup == briefapi.AttentionItemDueGroupOverdue
+	}
+	return overdueAt(item.DueAt, asOf)
+}
+
+// dueCustomerObligation is whether a task owed to a customer is late or due today,
+// whatever its deal's size. A lead's follow-up keeps to the lead-response lane's clock.
+func dueCustomerObligation(item briefapi.AttentionItem, late bool) bool {
+	dueToday := item.DueGroup != nil && *item.DueGroup == briefapi.AttentionItemDueGroupToday
+	return item.DueAt != nil && (late || dueToday) && (item.Subject == nil || item.Subject.Type != subjectLead)
+}
+
+// taskLate is whether a past-due task is still owed, rather than maybe done already.
+func taskLate(item briefapi.AttentionItem, pastDue bool) bool {
+	return pastDue && item.MayBeDone == nil
+}
+
+// appendDueReason says a task is overdue, or due today, when either is so.
+func appendDueReason(because []briefapi.WorklistReason, item briefapi.AttentionItem, pastDue bool) []briefapi.WorklistReason {
+	if taskLate(item, pastDue) {
+		return append(because, reason("overdue", nil))
+	}
+	if item.DueAt != nil && !pastDue && !isUpcoming(item.DueGroup) {
+		// Only work that is due today says so. The lane also carries what is
+		// coming, and a task due next week must not contradict its own row's group.
+		return append(because, reason("due_today", nil))
+	}
+	return because
+}
+
+func waitingSubject(waiting WaitingCustomer) *commonapi.AttentionSubject {
 	switch {
 	case !waiting.DealID.IsZero():
 		return subjectOf(subjectDeal, waiting.DealID)
@@ -378,13 +398,13 @@ func waitingSubject(waiting WaitingCustomer) *crmcontracts.AttentionSubject {
 
 // appendReadOnly says why a row offers no verb that finishes it. The reader
 // may read the record and not change it, so verb is withheld.
-func appendReadOnly(row crmcontracts.WorklistItem, verb crmcontracts.WorklistItemActions) []crmcontracts.WorklistReason {
+func appendReadOnly(row briefapi.WorklistItem, verb briefapi.WorklistItemActions) []briefapi.WorklistReason {
 	if slices.Contains(row.Actions, verb) {
 		return row.Because
 	}
 	return append(row.Because, reason("read_only", nil))
 }
 
-func overdue(item crmcontracts.AttentionItem) bool {
+func overdue(item briefapi.AttentionItem) bool {
 	return item.Overdue != nil && *item.Overdue
 }

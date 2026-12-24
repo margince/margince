@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -40,7 +40,7 @@ func TestMergePreviewNamesTheSamePairForRESTAndTools(t *testing.T) {
 						}
 						payload = map[string]any{"operation": operation, "path": path, "body": payload}
 					}
-					approval := crmcontracts.Approval{TargetEntityType: &kind, TargetEntityId: new(openapi_types.UUID(survivor)), TargetVersion: new(3), ProposedChange: &payload}
+					approval := commonapi.Approval{TargetEntityType: &kind, TargetEntityId: new(openapi_types.UUID(survivor)), TargetVersion: new(3), ProposedChange: &payload}
 					if edit == "missing_pin" {
 						approval.TargetVersion = nil
 					}

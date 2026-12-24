@@ -28,7 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
@@ -453,7 +453,7 @@ func TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the contact's history as its owner: %v", err)
 	}
-	if !slices.ContainsFunc(timeline, func(a crmcontracts.Activity) bool { return ids.UUID(a.Id) == recovered }) {
+	if !slices.ContainsFunc(timeline, func(a commonapi.Activity) bool { return ids.UUID(a.Id) == recovered }) {
 		t.Errorf("the owner does not see the recovered follow-up in the contact's history (%d rows)", len(timeline))
 	}
 	if !r.activityOf(t, private).IsZero() {

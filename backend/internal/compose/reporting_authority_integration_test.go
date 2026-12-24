@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -69,15 +69,15 @@ func TestReportingLeadTargetWritesRequireLiveTeamMembership(t *testing.T) {
 	actor.Permissions.Objects["team_lead"] = principal.ObjectGrant{Read: true}
 	lead := principal.WithActor(f.human, actor)
 	input := f.target.Definition
-	input.Scope = crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team2)}
+	input.Scope = commonapi.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team2)}
 	if _, err := f.service.CreateTarget(lead, input); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("lead wrote another team target: %v", err)
 	}
-	input.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep3)}
+	input.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep3)}
 	if _, err := f.service.CreateTarget(lead, input); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("lead wrote nonmember target: %v", err)
 	}
-	input.Scope = crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team1)}
+	input.Scope = commonapi.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team1)}
 	target, err := f.service.CreateTarget(lead, input)
 	if err != nil {
 		t.Fatal(err)

@@ -6,25 +6,25 @@ package attention
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Receipt is one completed autonomous act, reported rather than asked about.
 type Receipt struct {
-	CompletedChange *crmcontracts.MagicLine
-	SystemDisplay   *crmcontracts.SystemDisplay
+	CompletedChange *commonapi.MagicLine
+	SystemDisplay   *commonapi.SystemDisplay
 	// Source says which identity ID is; AuditLogID is the correction's audit
 	// entry, kept apart from Undo because a receipt without Undo still has one.
 	Source          ReceiptSource
 	AuditLogID      ids.UUID
-	CloseDateChange *crmcontracts.CloseDateChange
-	Review          *crmcontracts.AppliedDealChangeReview
+	CloseDateChange *commonapi.CloseDateChange
+	Review          *commonapi.AppliedDealChangeReview
 	ID              ids.UUID
 	Kind            string
 	Summary         string
-	SummaryParts    *crmcontracts.ApprovalSummaryParts
+	SummaryParts    *commonapi.ApprovalSummaryParts
 	OccurredAt      time.Time
 	// ListedAt is when the receipt joined the reader's list; zero means
 	// OccurredAt. A close offered back lists later than it happened.

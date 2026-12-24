@@ -7,18 +7,19 @@ import (
 	"context"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type channelPreviewRequest struct {
-	crmcontracts.SendMessageRequest
+	activitiesapi.SendMessageRequest
 	ActivityID *ids.UUID `json:"activity_id"`
 }
 
-func (r approvalPreviewReader) channelPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) channelPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	request, in, err := channelMessageRequest(approval)
 	if previewUnavailable(err) {
@@ -56,7 +57,7 @@ func (r approvalPreviewReader) channelPreview(ctx context.Context, approval crmc
 	if err != nil {
 		return nil, err
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{
+	details := []commonapi.ApprovalPreviewDetail{
 		previewDetail("channel_provider", reply.Provider),
 		previewDetail("channel_account", reply.Recipient.ChannelUserID),
 		previewDetail("body", in.Body),
@@ -71,7 +72,7 @@ func (r approvalPreviewReader) channelPreview(ctx context.Context, approval crmc
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func channelMessageRequest(approval crmcontracts.Approval) (channelPreviewRequest, activities.SendMessageInput, error) {
+func channelMessageRequest(approval commonapi.Approval) (channelPreviewRequest, activities.SendMessageInput, error) {
 	request, err := commercialRequest[channelPreviewRequest](approval)
 	if previewUnavailable(err) {
 		return request, activities.SendMessageInput{}, apperrors.ErrInvalidArgument

@@ -22,13 +22,13 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // companiesIn lists the accounts this caller sees under one sort spec, in order.
-func companiesIn(ctx context.Context, t *testing.T, e *Env, spec string) []crmcontracts.Company {
+func companiesIn(ctx context.Context, t *testing.T, e *Env, spec string) []companiesapi.Company {
 	t.Helper()
 	rows, _, err := e.Contacts.ListCompanies(ctx, contacts.ListCompaniesInput{Sort: &spec})
 	if err != nil {

@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -92,7 +92,7 @@ func withReadableTasks(ctx context.Context, arg func(any) int) (string, error) {
 // attachContactNextTasks fills the lead rows' next-task fields on a page of
 // contacts, in one statement for the page. A caller with no activity grant gets
 // none of them.
-func attachContactNextTasks(ctx context.Context, tx pgx.Tx, contacts []crmcontracts.Contact) error {
+func attachContactNextTasks(ctx context.Context, tx pgx.Tx, contacts []commonapi.Contact) error {
 	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
 		return err
 	}

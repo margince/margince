@@ -8,20 +8,20 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // roomsSaying answers a fixed room per meeting, and records what it was asked.
 type roomsSaying struct {
-	rooms map[ids.UUID]crmcontracts.WorklistMeetingRoom
+	rooms map[ids.UUID]briefapi.WorklistMeetingRoom
 	asked []ids.UUID
 }
 
 func (r *roomsSaying) read(_ context.Context, want RowRequest) (RowFacts, error) {
 	meetingIDs := want.Rooms
 	r.asked = append(r.asked, meetingIDs...)
-	out := map[ids.UUID]crmcontracts.WorklistMeetingRoom{}
+	out := map[ids.UUID]briefapi.WorklistMeetingRoom{}
 	for _, id := range meetingIDs {
 		if room, ok := r.rooms[id]; ok {
 			out[id] = room
@@ -35,14 +35,14 @@ func (r *roomsSaying) read(_ context.Context, want RowRequest) (RowFacts, error)
 func TestAMeetingRowAheadNamesWhoIsInTheRoom(t *testing.T) {
 	t.Parallel()
 	readable, withheld, over := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	var buyer crmcontracts.WorklistMeetingRoom
+	var buyer briefapi.WorklistMeetingRoom
 	if err := json.Unmarshal([]byte(`{"participants":[{"contact_id":"`+ids.NewV7().String()+`","full_name":"Bea Buyer"}]}`), &buyer); err != nil {
 		t.Fatalf("decoding the room: %v", err)
 	}
-	rooms := &roomsSaying{rooms: map[ids.UUID]crmcontracts.WorklistMeetingRoom{readable: buyer, over: buyer}}
+	rooms := &roomsSaying{rooms: map[ids.UUID]briefapi.WorklistMeetingRoom{readable: buyer, over: buyer}}
 	svc := (&Service{}).WithRowBatch(rooms.read)
 	seat := ids.NewV7()
-	rows := []crmcontracts.WorklistItem{
+	rows := []briefapi.WorklistItem{
 		meetingRow(sourceMeeting, readable, seat),
 		meetingRow(sourceMeeting, withheld, seat),
 		meetingRow(sourceMeetingOutcome, over, seat),

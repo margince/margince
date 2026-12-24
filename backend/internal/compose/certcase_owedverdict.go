@@ -27,7 +27,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/usableanswer"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -120,7 +120,7 @@ func (owedVerdictCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 			// The generated contract's own word, not a literal: this is the kind
 			// the backlog read returns for mail, and a second spelling here
 			// would certify a candidate the store never produces.
-			ID: ids.NewV7(), Kind: string(crmcontracts.ActivityKindEmail),
+			ID: ids.NewV7(), Kind: string(commonapi.ActivityKindEmail),
 			Subject: m.Subject, Body: m.Body,
 			To: m.To, Cc: m.Cc, HasCalendarPart: m.HasCalendarPart, CalendarMethod: m.CalendarMethod,
 		}

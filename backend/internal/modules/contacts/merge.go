@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -102,24 +103,24 @@ type relinkCounts struct {
 const targetIDField = "target_id"
 
 // MergeContact merges contact source→target and returns the survivor.
-func (s *Store) MergeContact(ctx context.Context, sourceID, targetID ids.ContactID, ifVersion *int64) (crmcontracts.Contact, error) {
+func (s *Store) MergeContact(ctx context.Context, sourceID, targetID ids.ContactID, ifVersion *int64) (commonapi.Contact, error) {
 	// target_id is required by the contract, which is true only if checked. An
 	// absent key decodes to the zero UUID, and the self-merge guard below does
 	// not catch it (a real source id never equals the zero one), so it reaches
 	// the pair lock and answers not-found for a survivor nobody named.
 	if err := httperr.RequireBodyID(targetIDField, targetID.UUID); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	// authz.go maps the merge verb to update: rewriting where records
 	// point is curation of both rows, not deletion of one.
 	if err := auth.Require(ctx, contactEntity, principal.ActionUpdate); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	if sourceID == targetID {
-		return crmcontracts.Contact{}, &recordmerge.MergeSelfError{}
+		return commonapi.Contact{}, &recordmerge.MergeSelfError{}
 	}
 
-	var out crmcontracts.Contact
+	var out commonapi.Contact
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, contactEntity)
 		if err != nil {
@@ -137,7 +138,7 @@ func (s *Store) MergeContact(ctx context.Context, sourceID, targetID ids.Contact
 // is what makes the target check hold until commit: without it a
 // concurrent merge(target→elsewhere) could archive the survivor
 // mid-merge, leaving relinked children pointing at a dead record.
-func (s *Store) mergeContactTx(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.ContactID, ifVersion *int64, active []fieldcatalog.Column) (crmcontracts.Contact, error) {
+func (s *Store) mergeContactTx(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.ContactID, ifVersion *int64, active []fieldcatalog.Column) (commonapi.Contact, error) {
 	out, _, err := s.mergeContactCarryingTx(ctx, tx, sourceID, targetID, ifVersion, active, nil)
 	return out, err
 }
@@ -147,64 +148,64 @@ func (s *Store) mergeContactTx(ctx context.Context, tx pgx.Tx, sourceID, targetI
 // member that wins each single slot (mergeprecedence.go).
 func (s *Store) mergeContactCarryingTx(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.ContactID, ifVersion *int64,
 	active []fieldcatalog.Column, prefer MergePreference,
-) (crmcontracts.Contact, *authz.OwnerAccessCarry, error) {
+) (commonapi.Contact, *authz.OwnerAccessCarry, error) {
 	// BEFORE LockPair, because recording a stop takes consent's lock and then
 	// reads the contact row. Locking the rows first and reaching for consent's
 	// lock later (inside carryStopsTx, below) inverts the order between the two
 	// transactions and deadlocks — see StopCarrier.LockStopsTx.
 	if err := s.lockMergeSubjects(ctx, tx, []ids.UUID{sourceID.UUID, targetID.UUID}); err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	if err := screenPairMerge(ctx, tx, contactEntity, sourceID.UUID, targetID.UUID); err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	_, tgtLock, err := storekit.LockPair(ctx, tx, contactEntity, sourceID.UUID, targetID.UUID)
 	err = recordmerge.MissingIsConflict(err)
 	if err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	if ctx, err = admitDuplicatePairMerge(ctx, tx, contactEntity, sourceID.UUID, targetID.UUID); err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	if err := s.refuseMergeWithDependents(ctx, tx, extdecl.Contact, sourceID.UUID); err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	src, tgt, err := recordmerge.Pair(ctx, tx, contactEntity, sourceID, targetID, ifVersion, readContactMergeState)
 	if err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	if err := s.bindRequestsToTheirAddressesTx(ctx, tx, sourceID, targetID); err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	if err := yieldPreferredSlots(ctx, tx, sourceID, targetID, prefer); err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	counts, err := relinkContactReferences(ctx, tx, s.extensions.Reach(), sourceID, targetID)
 	if err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	if err := s.carryContactSatellitesTx(ctx, tx, sourceID, targetID); err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	carry, err := s.carryOwnerAccessTx(ctx, tx, targetID, (*ids.UUID)(tgt.OwnerId), (*ids.UUID)(src.OwnerId), sourceID.UUID)
 	if err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	// A third contact's open pair with the merged-away one now names the
 	// survivor, so a human still sees it.
 	if err := moveDedupeCandidates(ctx, tx, entityContact, sourceID.UUID, targetID.UUID); err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	if err := settleContactMerge(ctx, tx, tgtLock, buildSurvivorshipPatch(tgt, src, sourceID, prefer),
 		sourceID, targetID, counts, prefer.wonBy(sourceID)); err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	if err := carryImpersonationWarningTx(ctx, tx, sourceID, targetID); err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	out, err := readContact(ctx, tx, targetID, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Contact{}, nil, fmt.Errorf("read surviving contact: %w", err)
+		return commonapi.Contact{}, nil, fmt.Errorf("read surviving contact: %w", err)
 	}
 	return out, carry, nil
 }
@@ -302,11 +303,11 @@ func (s *Store) carryContactSatellitesTx(ctx context.Context, tx pgx.Tx, sourceI
 // the local relinkCounts shape onto the published schema, so a future
 // field rename shows up here rather than at an independently-drifting
 // map literal.
-func contactMergedPayload(sourceID, targetID ids.ContactID, counts relinkCounts) crmcontracts.PublicEventContactMerged {
-	return crmcontracts.PublicEventContactMerged{
+func contactMergedPayload(sourceID, targetID ids.ContactID, counts relinkCounts) eventsapi.PublicEventContactMerged {
+	return eventsapi.PublicEventContactMerged{
 		MergedFromId: openapi_types.UUID(sourceID.UUID),
 		MergedIntoId: openapi_types.UUID(targetID.UUID),
-		Relinked: crmcontracts.PublicEventContactMergedRelinkCounts{
+		Relinked: eventsapi.PublicEventContactMergedRelinkCounts{
 			Emails:        counts.Emails,
 			Phones:        counts.Phones,
 			Relationships: counts.Relationships,

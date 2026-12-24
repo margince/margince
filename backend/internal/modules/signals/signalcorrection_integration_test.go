@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -68,7 +68,7 @@ func TestACorrectedSignalKeepsItsOldKindAndEvidenceInTheAudit(t *testing.T) {
 	rawRef := "mail:thread-1"
 	made, err := store.CreateSignal(ctx, CreateSignalInput{
 		Kind: "risk", RawRef: &rawRef, Summary: "They went quiet", Source: "manual",
-		Evidence: []crmcontracts.SignalEvidence{{Snippet: "no reply for a month"}},
+		Evidence: []signalsapi.SignalEvidence{{Snippet: "no reply for a month"}},
 	})
 	if err != nil {
 		t.Fatalf("seeding the signal: %v", err)
@@ -81,7 +81,7 @@ func TestACorrectedSignalKeepsItsOldKindAndEvidenceInTheAudit(t *testing.T) {
 	}
 
 	kind := "buying_intent"
-	evidence := []crmcontracts.SignalEvidence{{Snippet: "three unanswered mails"}}
+	evidence := []signalsapi.SignalEvidence{{Snippet: "three unanswered mails"}}
 	updated, err := store.UpdateSignal(ctx, ids.From[ids.SignalKind](ids.UUID(made.Id)), UpdateSignalInput{
 		Kind: &kind, Evidence: &evidence,
 	})

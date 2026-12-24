@@ -22,7 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -455,13 +455,13 @@ func TestAnExplanationCannotOutSeeTheNumberItExplains(t *testing.T) {
 	var kept reporting.CapturedQuestion
 	err = database.WithTx(masked, e.Pool, func(tx pgx.Tx) error {
 		var captureErr error
-		card := reporting.QuestionCard{Question: crmcontracts.ReportingCardQuestion{Entity: q.Entity, Measures: []crmcontracts.AnalyticsMeasure{{Fn: "count", As: new("n")}}}}
-		kept, captureErr = (reportingQuestions{}).Capture(masked, tx, card, crmcontracts.ReportingScope{})
+		card := reporting.QuestionCard{Question: commonapi.ReportingCardQuestion{Entity: q.Entity, Measures: []commonapi.AnalyticsMeasure{{Fn: "count", As: new("n")}}}}
+		kept, captureErr = (reportingQuestions{}).Capture(masked, tx, card, commonapi.ReportingScope{})
 		if captureErr != nil {
 			return captureErr
 		}
 		kept.Answer.ExcludedByPermission = new(99)
-		revealed, allowed, revealErr := (reportingQuestions{}).Reveal(masked, tx, card, crmcontracts.ReportingScope{}, kept.KeptQuestion)
+		revealed, allowed, revealErr := (reportingQuestions{}).Reveal(masked, tx, card, commonapi.ReportingScope{}, kept.KeptQuestion)
 		if revealErr != nil {
 			return revealErr
 		}

@@ -16,7 +16,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -32,7 +32,7 @@ func TestLogActivityNormalizesAndStoresATranscript(t *testing.T) {
 	// provider path both do (mapping.go's own doc comment) — a test that
 	// hand-built LogActivityInput would skip the mapping and prove nothing
 	// about what a real caller sends.
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "meeting", Body: &raw, SourceSystem: &sourceSystem, Source: "manual",
 	})
 	if err != nil {
@@ -81,7 +81,7 @@ func TestUpdateActivityNormalizesATranscriptBody(t *testing.T) {
 
 	raw := "Anna: hello"
 	sourceSystem := "transcript"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "call", Body: &raw, SourceSystem: &sourceSystem, Source: "manual",
 	})
 	if err != nil {
@@ -117,7 +117,7 @@ func TestUpdateActivityRefusesABlankTranscriptPatch(t *testing.T) {
 
 	raw := "Anna: hello"
 	sourceSystem := "transcript"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "call", Body: &raw, SourceSystem: &sourceSystem, Source: "manual",
 	})
 	if err != nil {

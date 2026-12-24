@@ -9,18 +9,18 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // tailBatchOf is one source's read: a row per hour offset, each kept, its
 // position named after its id.
-func tailBatchOf(source crmcontracts.WorklistItemSource, more bool, hours ...int) tailBatch {
+func tailBatchOf(source briefapi.WorklistItemSource, more bool, hours ...int) tailBatch {
 	batch := tailBatch{source: source, more: more}
 	for _, hour := range hours {
 		at := rankInstant.Add(time.Duration(hour) * time.Hour)
 		id := ids.NewV7().String()
-		row := ranked{item: crmcontracts.WorklistItem{Id: id, Source: source}}
+		row := ranked{item: briefapi.WorklistItem{Id: id, Source: source}}
 		batch.rows = append(batch.rows, tailRow{row: row, at: &at, after: "after-" + id, kept: true})
 	}
 	return batch
@@ -111,7 +111,7 @@ func TestTheTailOrderPutsUndatedRowsLastAndBreaksTiesBySource(t *testing.T) {
 // marks are read for the tail itself, beside the ranked candidates' marks.
 func TestTheTailReadsDoneMarksForItsOwnRows(t *testing.T) {
 	wait := classifyWaiting(WaitingCustomer{ActivityID: ids.NewV7(), Since: rankInstant.Add(-48 * time.Hour)}, rankInstant)
-	task := ranked{item: crmcontracts.WorklistItem{Id: ids.NewV7().String(), Source: sourceTask}}
+	task := ranked{item: briefapi.WorklistItem{Id: ids.NewV7().String(), Source: sourceTask}}
 	marked := map[RowRef]time.Time{refOf(wait): rankInstant.Add(-time.Hour)}
 	svc := &Service{}
 	svc.marked.store = &doneStoreSpy{already: marked}
@@ -149,7 +149,7 @@ func TestAReadThatGaveNothingStillMovesAndBoundsTheMerge(t *testing.T) {
 // reads that order and gives every row once, the undated task last.
 func TestAnUndatedTaskSortsLastAsItsKeysetDoes(t *testing.T) {
 	tasks := tailBatchOf(sourceTask, true, 1, 3)
-	undated := ranked{item: crmcontracts.WorklistItem{Id: ids.NewV7().String(), Source: sourceTask}}
+	undated := ranked{item: briefapi.WorklistItem{Id: ids.NewV7().String(), Source: sourceTask}}
 	tasks.rows = append(tasks.rows, tailRow{row: undated, after: "after-undated", kept: true})
 	waits := tailBatchOf(sourceWaiting, false, 2, 5)
 	rest := cursorOver(tasks, waits)

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
@@ -69,7 +69,7 @@ func TestTheFrontendFixtureNamesEveryMetricAsTheCatalogDoes(t *testing.T) {
 		}
 	}
 	for id := range browser {
-		if _, served := Names[crmcontracts.ReportingMetricID(id)]; !served {
+		if _, served := Names[commonapi.ReportingMetricID(id)]; !served {
 			t.Errorf("the fixture names %s, which the catalog does not serve", id)
 		}
 	}

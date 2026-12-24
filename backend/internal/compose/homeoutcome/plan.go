@@ -10,7 +10,7 @@ import (
 	"errors"
 
 	"github.com/margince/margince/backend/internal/compose/calloutcome"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -54,17 +54,17 @@ type callPlan struct {
 // makePlan decides everything the outcome writes, before any write.
 func (r *outcomeRun) makePlan(ctx context.Context) error {
 	switch r.in.outcome {
-	case crmcontracts.RecordCallOutcomeRequestOutcomeNoAnswer:
+	case briefapi.RecordCallOutcomeRequestOutcomeNoAnswer:
 		return r.planUnreached(ctx, callNotReached, subjectNoAnswer)
-	case crmcontracts.RecordCallOutcomeRequestOutcomeVoicemail:
+	case briefapi.RecordCallOutcomeRequestOutcomeVoicemail:
 		return r.planUnreached(ctx, callVoicemail, subjectVoicemail)
-	case crmcontracts.RecordCallOutcomeRequestOutcomeCallBackLater:
+	case briefapi.RecordCallOutcomeRequestOutcomeCallBackLater:
 		return r.planAgreed(callBackLater, subjectCallBackLater, nil, taskCallBack)
-	case crmcontracts.RecordCallOutcomeRequestOutcomeMeetingBooked:
+	case briefapi.RecordCallOutcomeRequestOutcomeMeetingBooked:
 		return r.planMeeting()
-	case crmcontracts.RecordCallOutcomeRequestOutcomeFollowUpSet:
+	case briefapi.RecordCallOutcomeRequestOutcomeFollowUpSet:
 		return r.planAgreed(callReached, subjectFollowUpSet, r.subjectOf(r.in.text), r.in.text)
-	case crmcontracts.RecordCallOutcomeRequestOutcomeWrongContact:
+	case briefapi.RecordCallOutcomeRequestOutcomeWrongContact:
 		r.plan = callPlan{callOutcome: callPutThrough, callSubject: subjectWrongContact, newContact: r.in.contactID}
 		return nil
 	default:
@@ -126,7 +126,7 @@ func (r *outcomeRun) planNotInterested() error {
 		reason = reasonNotAsking
 	}
 	if r.deal != nil && !r.in.confirmed {
-		r.result.Status = crmcontracts.CallOutcomeResultStatusConfirmationNeeded
+		r.result.Status = briefapi.CallOutcomeResultStatusConfirmationNeeded
 		r.result.CloseProposal = &struct {
 			Reason string `json:"reason"`
 		}{Reason: reason}

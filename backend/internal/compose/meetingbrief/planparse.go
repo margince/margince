@@ -19,7 +19,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
@@ -245,14 +245,14 @@ func keptAsks(raw []replyAsk, known map[Evidence]string) []Ask {
 
 // tierOf reads the model's ranking, defaulting to the middle rather than the
 // top: a hypothesis nobody ranked is not thereby the most likely one.
-func tierOf(raw string) crmcontracts.MeetingPlanTier {
-	switch crmcontracts.MeetingPlanTier(strings.ToLower(strings.TrimSpace(raw))) {
-	case crmcontracts.MeetingPlanTierMeetingPlanTierHigh:
-		return crmcontracts.MeetingPlanTierMeetingPlanTierHigh
-	case crmcontracts.MeetingPlanTierMeetingPlanTierLow:
-		return crmcontracts.MeetingPlanTierMeetingPlanTierLow
+func tierOf(raw string) activitiesapi.MeetingPlanTier {
+	switch activitiesapi.MeetingPlanTier(strings.ToLower(strings.TrimSpace(raw))) {
+	case activitiesapi.MeetingPlanTierMeetingPlanTierHigh:
+		return activitiesapi.MeetingPlanTierMeetingPlanTierHigh
+	case activitiesapi.MeetingPlanTierMeetingPlanTierLow:
+		return activitiesapi.MeetingPlanTierMeetingPlanTierLow
 	default:
-		return crmcontracts.MeetingPlanTierMeetingPlanTierMedium
+		return activitiesapi.MeetingPlanTierMeetingPlanTierMedium
 	}
 }
 

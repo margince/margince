@@ -18,7 +18,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	communicationapi "github.com/margince/margince/backend/internal/contracts/communication"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -383,7 +384,7 @@ func TestARowHeldAtFireTakesAWordingCorrection(t *testing.T) {
 	p, id := heldByAnObjectionAtFire(t)
 	review := p.liveReviewFor(t, id)
 	p.interruptConfirmation(t, review)
-	var current crmcontracts.CommunicationReview
+	var current commonapi.CommunicationReview
 	if code := p.Call(t, "GET", "/v1/communication-reviews/"+review, nil, nil, &current); code != http.StatusOK {
 		t.Fatalf("reading the review → %d", code)
 	}
@@ -393,7 +394,7 @@ func TestARowHeldAtFireTakesAWordingCorrection(t *testing.T) {
 	corrected := spellingCorrection(*current.WordingCorrection)
 	corrected["body"] = "Written the night before!"
 	delete(corrected, "html_body")
-	var result crmcontracts.WordingCorrectionResult
+	var result communicationapi.WordingCorrectionResult
 	if code := p.Call(t, "POST", "/v1/communication-reviews/"+review+"/correct-wording",
 		corrected, nil, &result); code != http.StatusOK {
 		t.Fatalf("correcting the wording of a row held at fire → %d, want 200", code)

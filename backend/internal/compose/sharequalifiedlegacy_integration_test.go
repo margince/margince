@@ -15,7 +15,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -58,7 +58,7 @@ func TestASnapshotFrozenUnderTheQualifiedForecastLandsOnItsEligibleDeals(t *test
 		stored, policy string
 		reader         string
 		ctx            context.Context
-		measure        crmcontracts.ForecastLandingMeasure
+		measure        commonapi.ForecastLandingMeasure
 		want           want
 	}{
 		// Likely counts the eligible deals at or above the threshold.

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -27,7 +27,7 @@ func TestEverySeatNameDoorRefusesPastTheSeatNameLimit(t *testing.T) {
 	}{
 		"invite": {
 			map[string]string{"email": "seat@acme.test", "role": "rep"},
-			func(w http.ResponseWriter, r *http.Request) { h.InviteUser(w, r, crmcontracts.InviteUserParams{}) },
+			func(w http.ResponseWriter, r *http.Request) { h.InviteUser(w, r, identityapi.InviteUserParams{}) },
 		},
 		"former member":  {map[string]string{"email": "seat@acme.test"}, h.CreateFormerMember},
 		"service member": {map[string]string{"extension": "feed"}, h.DeclareServiceMember},

@@ -15,7 +15,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -34,7 +35,7 @@ func reassignAsRep1(t *testing.T, e *integration.Env, held ids.ContactID, to ids
 		WithContext(e.As(e.Rep1, []ids.UUID{e.Team1}, acrossTeams))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
-	newContactsHandlers(e.Pool, companytypes.Registry{}).UpdateContact(rec, req, crmcontracts.Id(held.UUID), crmcontracts.UpdateContactParams{})
+	newContactsHandlers(e.Pool, companytypes.Registry{}).UpdateContact(rec, req, commonapi.Id(held.UUID), contactsapi.UpdateContactParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("reassigning the contact answered %d: %s", rec.Code, rec.Body.String())
 	}

@@ -3,8 +3,7 @@
 
 package compose
 
-// The two routes a generic analytics question needs: what may be asked, and
-// the asking.
+// The routes of a generic analytics question: what may be asked, and the asking.
 //
 // Both run in one transaction so the vocabulary a query is validated against is
 // the one it runs under. Derived across two transactions, a grant removed in
@@ -22,7 +21,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/analyticswire"
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/reportdoc"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -62,10 +62,10 @@ func (h analyticsQueryHandlers) GetAnalyticsSchema(w http.ResponseWriter, r *htt
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.AnalyticsSchema{Version: schema.Version}
+	out := reportsapi.AnalyticsSchema{Version: schema.Version}
 	for _, name := range schema.EntityNames() {
 		entity := schema.Entities[name]
-		out.Entities = append(out.Entities, crmcontracts.AnalyticsEntity{
+		out.Entities = append(out.Entities, reportsapi.AnalyticsEntity{
 			Name:         name,
 			GroupBy:      entity.FieldNames(analyticsquery.KindDimension),
 			Measures:     entity.FieldNames(analyticsquery.KindMeasure),
@@ -79,17 +79,17 @@ func (h analyticsQueryHandlers) GetAnalyticsSchema(w http.ResponseWriter, r *htt
 
 // analyticsMoneyOf is Entity.Money in the contract's words, which spell the
 // same two values.
-func analyticsMoneyOf(entity analyticsquery.Entity) map[string]crmcontracts.AnalyticsEntityMoney {
-	out := map[string]crmcontracts.AnalyticsEntityMoney{}
+func analyticsMoneyOf(entity analyticsquery.Entity) map[string]reportsapi.AnalyticsEntityMoney {
+	out := map[string]reportsapi.AnalyticsEntityMoney{}
 	for name, currency := range entity.Money() {
-		out[name] = crmcontracts.AnalyticsEntityMoney(currency)
+		out[name] = reportsapi.AnalyticsEntityMoney(currency)
 	}
 	return out
 }
 
 // RunAnalyticsQuery implements POST /analytics/query.
 func (h analyticsQueryHandlers) RunAnalyticsQuery(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.AnalyticsQuery
+	var body commonapi.AnalyticsQuery
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -132,7 +132,7 @@ func (h analyticsQueryHandlers) RunAnalyticsQuery(w http.ResponseWriter, r *http
 
 // ListReportRuns implements GET /analytics/runs.
 func (h analyticsQueryHandlers) ListReportRuns(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.ListReportRunsParams,
+	w http.ResponseWriter, r *http.Request, params reportsapi.ListReportRunsParams,
 ) {
 	var after *storekit.Cursor
 	if params.Cursor != nil && *params.Cursor != "" {
@@ -160,7 +160,7 @@ func (h analyticsQueryHandlers) ListReportRuns(
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.ReportRunList{Data: make([]crmcontracts.ReportRunSummary, 0, len(runs)), Page: crmcontracts.PageInfo{HasMore: more}}
+	out := reportsapi.ReportRunList{Data: make([]reportsapi.ReportRunSummary, 0, len(runs)), Page: commonapi.PageInfo{HasMore: more}}
 	for _, run := range runs {
 		summary, askable, err := runSummary(run, schema)
 		if err != nil {
@@ -188,16 +188,16 @@ func (h analyticsQueryHandlers) ListReportRuns(
 // vocabulary no longer admits is not listed; the page keeps its place by the
 // last row read, listed or not. One that now mixes currencies is listed, so
 // opening it shows the refusal and how to re-ask it.
-func runSummary(run ReportRunSummary, schema analyticsquery.Schema) (crmcontracts.ReportRunSummary, bool, error) {
+func runSummary(run ReportRunSummary, schema analyticsquery.Schema) (reportsapi.ReportRunSummary, bool, error) {
 	shape := analyticsquery.Query{Entity: run.Query.Entity, GroupBy: run.Query.GroupBy, Measures: run.Query.Measures, Limit: run.Query.Limit}
 	if shape.ValidateVocabulary(schema) != nil {
-		return crmcontracts.ReportRunSummary{}, false, nil //nolint:nilerr // a question the vocabulary no longer admits is skipped, not a fault
+		return reportsapi.ReportRunSummary{}, false, nil //nolint:nilerr // a question the vocabulary no longer admits is skipped, not a fault
 	}
 	asked, err := wireFromQuery(shape)
 	if err != nil {
-		return crmcontracts.ReportRunSummary{}, false, err
+		return reportsapi.ReportRunSummary{}, false, err
 	}
-	return crmcontracts.ReportRunSummary{
+	return reportsapi.ReportRunSummary{
 		Id: openapi_types.UUID(run.ID), Entity: asked.Entity, GroupBy: asked.GroupBy, Measures: asked.Measures,
 		Limit: asked.Limit, Filtered: len(run.Query.Filters) > 0, AskedAt: run.AskedAt,
 	}, true, nil
@@ -224,7 +224,7 @@ func (h analyticsQueryHandlers) GetReportRun(
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ReportRun{
+	httperr.WriteJSON(w, http.StatusOK, reportsapi.ReportRun{
 		Id:          openapi_types.UUID(run.ID),
 		Query:       asked,
 		Answer:      h.labelledAnswer(ctx, run.Query, run.Answer),
@@ -238,7 +238,7 @@ func (h analyticsQueryHandlers) GetReportRun(
 // Validation belongs to the compiler, which is the thing that renders SQL: a
 // second check here would be a second answer to what is askable, and the two
 // would drift the first time a measure was added.
-func queryFromWire(in crmcontracts.AnalyticsQuery) analyticsquery.Query {
+func queryFromWire(in commonapi.AnalyticsQuery) analyticsquery.Query {
 	out := analyticsquery.Query{Entity: in.Entity}
 	if in.ScopeKind != nil {
 		out.ScopeKind = *in.ScopeKind
@@ -276,7 +276,7 @@ func queryFromWire(in crmcontracts.AnalyticsQuery) analyticsquery.Query {
 func (h analyticsQueryHandlers) ExplainReportRunCell(
 	w http.ResponseWriter, r *http.Request, runID openapi_types.UUID,
 ) {
-	var body crmcontracts.ReportRunCell
+	var body reportsapi.ReportRunCell
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -300,7 +300,7 @@ func (h analyticsQueryHandlers) ExplainReportRunCell(
 
 // RenderAnalyticsReport implements POST /analytics/reports/render.
 func (h analyticsQueryHandlers) RenderAnalyticsReport(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.ReportDocument
+	var body reportsapi.ReportDocument
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -316,11 +316,11 @@ func (h analyticsQueryHandlers) RenderAnalyticsReport(w http.ResponseWriter, r *
 		return
 	}
 
-	out := crmcontracts.RenderedReport{Blocks: make([]crmcontracts.RenderedBlock, 0, len(blocks))}
+	out := reportsapi.RenderedReport{Blocks: make([]reportsapi.RenderedBlock, 0, len(blocks))}
 	for _, b := range blocks {
-		block := crmcontracts.RenderedBlock{
+		block := reportsapi.RenderedBlock{
 			Kind:   b.Kind,
-			Values: make([]crmcontracts.RenderedValue, 0, len(b.Values)),
+			Values: make([]reportsapi.RenderedValue, 0, len(b.Values)),
 		}
 		if b.Text != "" {
 			text := b.Text
@@ -331,7 +331,7 @@ func (h analyticsQueryHandlers) RenderAnalyticsReport(w http.ResponseWriter, r *
 			block.Severity = &severity
 		}
 		for _, v := range b.Values {
-			value := crmcontracts.RenderedValue{Withheld: v.Withheld, Coverage: v.Coverage, Context: v.Context, Unit: v.Unit, DefinitionVersion: v.DefinitionVersion}
+			value := reportsapi.RenderedValue{Withheld: v.Withheld, Coverage: v.Coverage, Context: v.Context, Unit: v.Unit, DefinitionVersion: v.DefinitionVersion}
 			if v.Value != nil {
 				held := v.Value
 				value.Value = &held
@@ -348,7 +348,7 @@ func (h analyticsQueryHandlers) RenderAnalyticsReport(w http.ResponseWriter, r *
 // Validation belongs to reportdoc, which is the thing that decides what may
 // render. A second check here would be a second answer to what a report may
 // contain, and the two would drift the first time a block was added.
-func documentFromWire(in crmcontracts.ReportDocument) reportdoc.Document {
+func documentFromWire(in reportsapi.ReportDocument) reportdoc.Document {
 	out := reportdoc.Document{Blocks: make([]reportdoc.Block, 0, len(in.Blocks))}
 	for _, b := range in.Blocks {
 		block := reportdoc.Block{Kind: reportdoc.Kind(b.Kind), Value: b.Value}
@@ -383,8 +383,8 @@ func documentFromWire(in crmcontracts.ReportDocument) reportdoc.Document {
 // The inverse of queryFromWire, and it exists because a saved run answers with
 // the question it saved: a reader who wants to re-ask it, or ask a neighbouring
 // one, needs it in the vocabulary they would have typed.
-func wireFromQuery(in analyticsquery.Query) (crmcontracts.AnalyticsQuery, error) {
-	out := crmcontracts.AnalyticsQuery{Entity: in.Entity}
+func wireFromQuery(in analyticsquery.Query) (commonapi.AnalyticsQuery, error) {
+	out := commonapi.AnalyticsQuery{Entity: in.Entity}
 	// The scope ASKED for, which is what the run stored: a re-ask from this
 	// echo resolves it against the re-asker's own lens, as the read did.
 	if in.ScopeKind != "" {
@@ -394,7 +394,7 @@ func wireFromQuery(in analyticsquery.Query) (crmcontracts.AnalyticsQuery, error)
 	if in.ScopeID != "" {
 		id, err := ids.Parse(in.ScopeID)
 		if err != nil {
-			return crmcontracts.AnalyticsQuery{}, fmt.Errorf("compose: a saved run's scope id is not a uuid: %w", err)
+			return commonapi.AnalyticsQuery{}, fmt.Errorf("compose: a saved run's scope id is not a uuid: %w", err)
 		}
 		scope := openapi_types.UUID(id)
 		out.ScopeId = &scope
@@ -408,7 +408,7 @@ func wireFromQuery(in analyticsquery.Query) (crmcontracts.AnalyticsQuery, error)
 	limit := analyticsquery.AppliedLimit(in.Limit)
 	out.Limit = &limit
 	for _, m := range in.Measures {
-		measure := crmcontracts.AnalyticsMeasure{Fn: crmcontracts.AnalyticsMeasureFn(m.Fn)}
+		measure := commonapi.AnalyticsMeasure{Fn: commonapi.AnalyticsMeasureFn(m.Fn)}
 		if m.Field != "" {
 			field := m.Field
 			measure.Field = &field
@@ -420,10 +420,10 @@ func wireFromQuery(in analyticsquery.Query) (crmcontracts.AnalyticsQuery, error)
 		out.Measures = append(out.Measures, measure)
 	}
 	if len(in.Filters) > 0 {
-		filters := make([]crmcontracts.AnalyticsFilter, 0, len(in.Filters))
+		filters := make([]commonapi.AnalyticsFilter, 0, len(in.Filters))
 		for _, f := range in.Filters {
-			filters = append(filters, crmcontracts.AnalyticsFilter{
-				Field: f.Field, Op: crmcontracts.AnalyticsFilterOp(f.Op), Value: f.Value,
+			filters = append(filters, commonapi.AnalyticsFilter{
+				Field: f.Field, Op: commonapi.AnalyticsFilterOp(f.Op), Value: f.Value,
 			})
 		}
 		out.Filters = &filters
@@ -436,7 +436,7 @@ func wireFromQuery(in analyticsquery.Query) (crmcontracts.AnalyticsQuery, error)
 
 // ExplainAnalyticsCell implements POST /analytics/explain.
 func (h analyticsQueryHandlers) ExplainAnalyticsCell(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.AnalyticsExplainRequest
+	var body reportsapi.AnalyticsExplainRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -464,7 +464,7 @@ func (h analyticsQueryHandlers) ExplainAnalyticsCell(w http.ResponseWriter, r *h
 // same). A row the reader may not name keeps its id and carries no label.
 func (h analyticsQueryHandlers) labelledExplanation(
 	ctx context.Context, out AnalyticsExplanation,
-) crmcontracts.AnalyticsExplanation {
+) reportsapi.AnalyticsExplanation {
 	// Empty, never null: a withheld cell has no rows, and null would read to a
 	// client as "unknown" rather than "nothing to open".
 	columns := append([]string{}, out.Columns...)
@@ -472,7 +472,7 @@ func (h analyticsQueryHandlers) labelledExplanation(
 	if labelDerivationRows(ctx, h.names, string(out.Entity), rows) {
 		columns = append(columns, derivationLabelColumn)
 	}
-	return crmcontracts.AnalyticsExplanation{
+	return reportsapi.AnalyticsExplanation{
 		Columns: columns, Rows: rows,
 		Withheld: out.Withheld, Truncated: out.Truncated,
 		PopulationNarrowed: populationNarrowedWire(out.PopulationNarrowed),
@@ -484,17 +484,17 @@ func (h analyticsQueryHandlers) labelledExplanation(
 // transaction has closed, for the reason labelledExplanation gives.
 func (h analyticsQueryHandlers) labelledAnswer(
 	ctx context.Context, q analyticsquery.Query, answer AnalyticsAnswer,
-) crmcontracts.AnalyticsAnswer {
+) commonapi.AnalyticsAnswer {
 	out := analyticsAnswerWire(answer)
 	out.Labels = idLabelsWire(analyticsIDLabels(ctx, h.names, q, answer.Rows))
 	return out
 }
 
 // idLabelsWire omits the map when nothing was named, rather than sending {}.
-func idLabelsWire(labels map[string]map[string]string) *crmcontracts.AnalyticsIdLabels {
+func idLabelsWire(labels map[string]map[string]string) *commonapi.AnalyticsIdLabels {
 	if len(labels) == 0 {
 		return nil
 	}
-	wire := crmcontracts.AnalyticsIdLabels(labels)
+	wire := commonapi.AnalyticsIdLabels(labels)
 	return &wire
 }

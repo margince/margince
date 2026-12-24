@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -69,11 +70,11 @@ func requireLiveLegalEntity(ctx context.Context, tx pgx.Tx, entity ids.UUID) err
 }
 
 // SetChannelConnectionLegalEntity handles the bot row's legal entity picker.
-func (h ChannelHandlers) SetChannelConnectionLegalEntity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) SetChannelConnectionLegalEntity(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.SetChannelConnectionLegalEntityRequest
+	var req connectorsapi.SetChannelConnectionLegalEntityRequest
 	if !httperr.DecodeClosed(w, r, &req, nil) {
 		return
 	}

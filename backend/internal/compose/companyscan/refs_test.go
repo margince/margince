@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptref"
 )
@@ -18,7 +18,7 @@ func inRefs(in Input, reply string) string {
 	return promptref.Rewrite(reply, refsOf(in).tables...)
 }
 
-func parseIDs(reply string, companyID ids.CompanyID, in Input) ([]crmcontracts.Company360Suggestion, []string, error) {
+func parseIDs(reply string, companyID ids.CompanyID, in Input) ([]companiesapi.Company360Suggestion, []string, error) {
 	return ParseFindings(inRefs(in, reply), companyID, in, "en")
 }
 

@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -49,12 +50,12 @@ type UpdateContactInput struct {
 	// GreetingRegister is how a message to the contact opens; clearing it goes
 	// through Clear.
 	GreetingRegister *greetingregister.Register
-	Salutation       *crmcontracts.Salutation
+	Salutation       *commonapi.Salutation
 	Social           map[string]any
 	// LinkedInURL is the top-level spelling of Social's linkedin key; a
 	// cleared linkedin_url in Clear removes the link.
 	LinkedInURL *string
-	Address     *crmcontracts.Address
+	Address     *commonapi.Address
 	// Emails replaces the contact's live addresses when non-nil. nil is "not
 	// supplied" and leaves the stored rows standing, exactly as Social is —
 	// the distinction matters for an import whose file carried no email
@@ -78,11 +79,11 @@ type UpdateContactInput struct {
 
 // UpdateContact applies a partial write under the caller's If-Match version,
 // replacing the child rows the input names and leaving the ones it does not.
-func (s *Store) UpdateContact(ctx context.Context, id ids.ContactID, in UpdateContactInput) (crmcontracts.Contact, error) {
+func (s *Store) UpdateContact(ctx context.Context, id ids.ContactID, in UpdateContactInput) (commonapi.Contact, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionUpdate); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
-	var out crmcontracts.Contact
+	var out commonapi.Contact
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, "contact")
 		if err != nil {
@@ -98,10 +99,10 @@ func (s *Store) UpdateContact(ctx context.Context, id ids.ContactID, in UpdateCo
 // as it now stands.
 func (s *Store) updateContactInTx(
 	ctx context.Context, tx pgx.Tx, id ids.ContactID, in UpdateContactInput, active []fieldcatalog.Column,
-) (crmcontracts.Contact, error) {
+) (commonapi.Contact, error) {
 	edit, err := s.writeContactInTx(ctx, tx, id, in, active)
 	if err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	if !edit.changed {
 		return withContactCreator(ctx, tx, edit.current)
@@ -121,8 +122,8 @@ func (s *Store) updateContactInTx(
 //gate:parent-version-door
 func (s *Store) writeContactInTx(
 	ctx context.Context, tx pgx.Tx, id ids.ContactID, in UpdateContactInput, active []fieldcatalog.Column,
-) (recordEdit[crmcontracts.Contact], error) {
-	var out recordEdit[crmcontracts.Contact]
+) (recordEdit[commonapi.Contact], error) {
+	var out recordEdit[commonapi.Contact]
 	// The replace-sets ask the write check again, so they take the same answer
 	// on whether an open task counts.
 	editCtx := auth.ContentEdit(ctx, in.OwnerID != nil, in.Clear)
@@ -178,7 +179,7 @@ func (s *Store) writeContactInTx(
 		p.Set("updated_at", current.UpdatedAt, time.Now().UTC())
 	}
 	if p.Empty() {
-		return recordEdit[crmcontracts.Contact]{current: current}, nil
+		return recordEdit[commonapi.Contact]{current: current}, nil
 	}
 
 	if err := guardVisibilityWrite(ctx, tx, p, id, current, in.Visibility); err != nil {
@@ -208,14 +209,14 @@ func (s *Store) writeContactInTx(
 		return out, err
 	}
 	owner := ownerAfterEdit(p, (*ids.UUID)(current.OwnerId), in.OwnerID)
-	return recordEdit[crmcontracts.Contact]{current: current, changed: true},
+	return recordEdit[commonapi.Contact]{current: current, changed: true},
 		s.followShareOwnerTx(ctx, tx, entityContact, id.UUID, (*ids.UUID)(current.OwnerId), owner)
 }
 
 // recordContactUpdate writes the audit row and the contact.updated event of
 // one edit, in the edit's transaction.
 func recordContactUpdate(
-	ctx context.Context, tx pgx.Tx, id ids.ContactID, p *storekit.Patch, current crmcontracts.Contact,
+	ctx context.Context, tx pgx.Tx, id ids.ContactID, p *storekit.Patch, current commonapi.Contact,
 	in UpdateContactInput, sets replaceSetsChange,
 ) error {
 	before, after := contactChangeImages(p, current, in, sets)
@@ -223,7 +224,7 @@ func recordContactUpdate(
 	if err != nil {
 		return fmt.Errorf("audit contact update: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventContactUpdated{ChangedFields: after}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventContactUpdated{ChangedFields: after}); err != nil {
 		return fmt.Errorf("emit contact.updated: %w", err)
 	}
 	return nil
@@ -232,7 +233,7 @@ func recordContactUpdate(
 // Child sets are separate rows, so their audit images supplement the column
 // patch. Social is merged, so its images hold only the keys that moved.
 func contactChangeImages(
-	p *storekit.Patch, current crmcontracts.Contact, in UpdateContactInput, sets replaceSetsChange,
+	p *storekit.Patch, current commonapi.Contact, in UpdateContactInput, sets replaceSetsChange,
 ) (before, after map[string]any) {
 	before, after = p.Before(), p.After()
 	if in.Social != nil && sets.any {
@@ -268,10 +269,10 @@ func linkedInURLFolded(in UpdateContactInput) (UpdateContactInput, error) {
 // (lockorder.go).
 func readContactToEdit(
 	ctx context.Context, tx pgx.Tx, id ids.ContactID, in UpdateContactInput, active []fieldcatalog.Column,
-) (crmcontracts.Contact, error) {
+) (commonapi.Contact, error) {
 	if movesANamePart(in) || in.FullName != nil || in.Emails != nil || in.Phones != nil {
 		if _, err := storekit.LockRow(ctx, tx, "contact", id.UUID, storekit.LiveOnly); err != nil {
-			return crmcontracts.Contact{}, err
+			return commonapi.Contact{}, err
 		}
 	}
 	return readContactRow(ctx, tx, id, storekit.LiveOnly, active)
@@ -286,7 +287,7 @@ func movesANamePart(in UpdateContactInput) bool {
 // contactEditPatch reads the edit as written and builds the column patch. It
 // refuses a typed or imported name, or the full name its parts join to, past ContactNameLimit.
 func contactEditPatch(
-	ctx context.Context, current crmcontracts.Contact, in UpdateContactInput, active []fieldcatalog.Column,
+	ctx context.Context, current commonapi.Contact, in UpdateContactInput, active []fieldcatalog.Column,
 ) (UpdateContactInput, *storekit.Patch, error) {
 	in = updateAsWritten(current, in, active)
 	if typedWrite(ctx) || storekit.ImportRunOf(ctx) != nil {
@@ -304,7 +305,7 @@ func contactEditPatch(
 
 // updateAsWritten completes the input with what the request implies: the core
 // fields cleared to NULL, the name parts a rename drops, and the display name.
-func updateAsWritten(current crmcontracts.Contact, in UpdateContactInput, active []fieldcatalog.Column) UpdateContactInput {
+func updateAsWritten(current commonapi.Contact, in UpdateContactInput, active []fieldcatalog.Column) UpdateContactInput {
 	in = withRestatedNamePartsDropped(current, in)
 	in.Clear = append(storekit.CoreFieldClears(in.Clear, active, in.CustomFields), namePartsARenameDrops(current, in)...)
 	in.FullName = displayNameAfter(current, in)
@@ -313,7 +314,7 @@ func updateAsWritten(current crmcontracts.Contact, in UpdateContactInput, active
 
 // withRestatedNamePartsDropped forgets a supplied name part equal to the stored
 // one: restating a part moves nothing, so a rename still drops it.
-func withRestatedNamePartsDropped(current crmcontracts.Contact, in UpdateContactInput) UpdateContactInput {
+func withRestatedNamePartsDropped(current commonapi.Contact, in UpdateContactInput) UpdateContactInput {
 	if in.FirstName != nil && *in.FirstName == derefString(current.FirstName) {
 		in.FirstName = nil
 	}
@@ -326,7 +327,7 @@ func withRestatedNamePartsDropped(current crmcontracts.Contact, in UpdateContact
 // namePartsARenameDrops lists each stored name part the new display name no
 // longer holds as a run of its words. A greeting then never reads the name of
 // the contact it was before. A part the update states decides itself.
-func namePartsARenameDrops(current crmcontracts.Contact, in UpdateContactInput) []string {
+func namePartsARenameDrops(current commonapi.Contact, in UpdateContactInput) []string {
 	if in.FullName == nil || *in.FullName == current.FullName {
 		return nil
 	}
@@ -351,7 +352,7 @@ func namePartsARenameDrops(current crmcontracts.Contact, in UpdateContactInput) 
 // the plain join of the old parts follows the new parts. One typed by hand, or
 // a changed one the update sends, stays as it is. The edit form sends the
 // stored full_name with every name change, so an unchanged one is no choice.
-func displayNameAfter(current crmcontracts.Contact, in UpdateContactInput) *string {
+func displayNameAfter(current commonapi.Contact, in UpdateContactInput) *string {
 	if in.FullName != nil && *in.FullName != current.FullName {
 		return in.FullName
 	}
@@ -375,7 +376,7 @@ func namePartAfter(stored string, set *string, cleared []string, field string) s
 	return stored
 }
 
-func buildContactPatch(current crmcontracts.Contact, in UpdateContactInput, markSetter string) (*storekit.Patch, error) {
+func buildContactPatch(current commonapi.Contact, in UpdateContactInput, markSetter string) (*storekit.Patch, error) {
 	p := storekit.NewPatch()
 	if in.FullName != nil {
 		name, err := httperr.RequireNonBlank("full_name", *in.FullName)

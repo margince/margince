@@ -19,7 +19,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -78,12 +79,12 @@ func dated(at *time.Time, precision string) *occurredday.Moment {
 	return &occurredday.Moment{At: *at, DateOnly: occurredday.IsDay(precision)}
 }
 
-func lastTouchSection(read func() (LastTouch, error), out *crmcontracts.Contact360) error {
+func lastTouchSection(read func() (LastTouch, error), out *contactsapi.Contact360) error {
 	touch, err := read()
 	if err != nil {
 		return err
 	}
-	basis := crmcontracts.Contact360LastTouchBasisReadableByCaller
+	basis := contactsapi.Contact360LastTouchBasisReadableByCaller
 	out.LastTouchBasis = &basis
 	out.LastInboundAt = touch.InboundAt
 	out.LastOutboundAt = touch.OutboundAt
@@ -96,7 +97,7 @@ func lastTouchSection(read func() (LastTouch, error), out *crmcontracts.Contact3
 	out.LastOutboundPrecision = activitywhen.Stated(touch.OutboundPrecision)
 	out.LastContactPrecision = activitywhen.Stated(touch.ContactPrecision)
 	out.LastLiveInboundPrecision = activitywhen.Stated(touch.LiveInboundPrecision)
-	direction := crmcontracts.RelationshipDirection(touch.Direction())
+	direction := commonapi.RelationshipDirection(touch.Direction())
 	out.RelationshipDirection = &direction
 	return nil
 }

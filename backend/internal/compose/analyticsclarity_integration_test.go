@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,9 +23,9 @@ func TestCurrentUnansweredBacklogDoesNotBecomeAnArrivalCohort(t *testing.T) {
 	f := reportingBusiness(t)
 	selection := f.selection()
 	selection.PipelineId = nil
-	selection.Metrics = []crmcontracts.ReportingMetricID{reportingLeadsAwaitingResponse, reportingLeadsAwaitingResponseNow}
+	selection.Metrics = []commonapi.ReportingMetricID{reportingLeadsAwaitingResponse, reportingLeadsAwaitingResponseNow}
 	selection.Blocks = nil
-	for _, period := range []crmcontracts.ReportingSelectionPeriod{"this_week", "last_week"} {
+	for _, period := range []commonapi.ReportingSelectionPeriod{"this_week", "last_week"} {
 		selection.Period = period
 		result, err := f.service.Evaluate(f.human, selection)
 		if err != nil {
@@ -58,7 +59,7 @@ func TestMissingAmountActionOpensOnlyTheQuarterSubset(t *testing.T) {
 	}
 	selection := f.selection()
 	selection.Period = "this_quarter"
-	selection.Metrics = []crmcontracts.ReportingMetricID{reportingForecastLanding, reportingOpenPipeline}
+	selection.Metrics = []commonapi.ReportingMetricID{reportingForecastLanding, reportingOpenPipeline}
 	selection.Blocks = nil
 	result, err := f.service.Evaluate(f.human, selection)
 	if err != nil {
@@ -115,9 +116,9 @@ func TestOpenPipelineKeepsDealsWhoseExpectedCloseIsOutsideTheReportPeriod(t *tes
 	f := reportingBusiness(t)
 	selection := f.selection()
 	selection.CloseWindow = "all_open"
-	selection.Metrics = []crmcontracts.ReportingMetricID{reportingOpenPipeline}
+	selection.Metrics = []commonapi.ReportingMetricID{reportingOpenPipeline}
 	selection.Blocks = nil
-	for _, period := range []crmcontracts.ReportingSelectionPeriod{"this_week", "last_month"} {
+	for _, period := range []commonapi.ReportingSelectionPeriod{"this_week", "last_month"} {
 		selection.Period = period
 		result, err := f.service.Evaluate(f.human, selection)
 		if err != nil {
@@ -131,29 +132,29 @@ func TestOpenPipelineKeepsDealsWhoseExpectedCloseIsOutsideTheReportPeriod(t *tes
 
 func TestAssessmentUpcomingWorkUsesCurrentClockAndHonorsIndividualPrivacy(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSales)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSales)
 	f.logMeeting(t, "Future prospect meeting", f.at.Add(24*time.Hour), "booked")
 	service := newSalesAssessments(nil, newSalesDecisions(InstallationDB(f.e.Pool)), InstallationDB(f.e.Pool))
 	service.now = func() time.Time { return f.at }
-	evaluation := crmcontracts.ReportingEvaluation{Context: crmcontracts.ReportingContext{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(f.e.Rep1)}, Timezone: "Europe/Berlin", EvaluatedAt: f.at.AddDate(0, -1, 0)}}
+	evaluation := commonapi.ReportingEvaluation{Context: commonapi.ReportingContext{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(f.e.Rep1)}, Timezone: "Europe/Berlin", EvaluatedAt: f.at.AddDate(0, -1, 0)}}
 	f.e.showIndividualPerformance(t, false)
 	cells, err := service.upcomingFacts(f.ctx, evaluation)
 	if err != nil || len(cells) != 1 || cells[0].Value != "1 count" {
 		t.Fatalf("own current work: %+v %v", cells, err)
 	}
-	evaluation.Context.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(f.e.Rep3)}
+	evaluation.Context.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(f.e.Rep3)}
 	cells, err = service.upcomingFacts(f.ctx, evaluation)
 	if err == nil && len(cells) > 0 {
 		t.Fatalf("private colleague work: %+v", cells)
 	}
-	kind := crmcontracts.ListSdrUpcomingMeetingsParamsScopeKindWorkspace
+	kind := reportsapi.ListSdrUpcomingMeetingsParamsScopeKindWorkspace
 	recorder := httptest.NewRecorder()
 	handler := newSdrSummaryHandlers(InstallationDB(f.e.Pool), func() time.Time { return f.at })
-	handler.ListSdrUpcomingMeetings(recorder, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.ctx), crmcontracts.ListSdrUpcomingMeetingsParams{ScopeKind: &kind})
+	handler.ListSdrUpcomingMeetings(recorder, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.ctx), reportsapi.ListSdrUpcomingMeetingsParams{ScopeKind: &kind})
 	if recorder.Code != http.StatusForbidden {
 		t.Fatalf("private team list: %d", recorder.Code)
 	}
-	evaluation.Context.Scope = crmcontracts.ReportingScope{Kind: "workspace"}
+	evaluation.Context.Scope = commonapi.ReportingScope{Kind: "workspace"}
 	cells, err = service.upcomingFacts(f.ctx, evaluation)
 	if err != nil || len(cells) != 0 {
 		t.Fatalf("private team work: %+v %v", cells, err)
@@ -192,7 +193,7 @@ func TestForecastEvidenceDatesKeepPrivateTotalsAndRemediesConsistent(t *testing.
 	f.env.showIndividualPerformance(t, false)
 	selection := f.selection()
 	selection.Period = "this_quarter"
-	selection.Metrics = []crmcontracts.ReportingMetricID{reportingOpenPipeline, reportingStageAge, reportingForecastLanding}
+	selection.Metrics = []commonapi.ReportingMetricID{reportingOpenPipeline, reportingStageAge, reportingForecastLanding}
 	selection.Blocks = nil
 	result, err := f.service.Evaluate(f.human, selection)
 	if err != nil {

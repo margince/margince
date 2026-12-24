@@ -16,7 +16,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -51,7 +53,7 @@ func TestAdminReadsAnotherMembersStalledConnection(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("health = %d: %s", rec.Code, rec.Body.String())
 	}
-	var health crmcontracts.CaptureHealth
+	var health identityapi.CaptureHealth
 	if err := json.Unmarshal(rec.Body.Bytes(), &health); err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +63,7 @@ func TestAdminReadsAnotherMembersStalledConnection(t *testing.T) {
 			continue
 		}
 		found = true
-		if concern.UserId.String() != e.Rep1.String() || concern.Concern != crmcontracts.CaptureConcernKindSyncStalled || concern.LastSuccessAt == nil || !concern.LastSuccessAt.Equal(at.Add(-25*time.Hour)) {
+		if concern.UserId.String() != e.Rep1.String() || concern.Concern != commonapi.CaptureConcernKindSyncStalled || concern.LastSuccessAt == nil || !concern.LastSuccessAt.Equal(at.Add(-25*time.Hour)) {
 			t.Fatalf("concern = %+v", concern)
 		}
 	}
@@ -113,7 +115,7 @@ func TestDismissSilenceHandlerPreservesItsErrorContract(t *testing.T) {
 			}
 			req := httptest.NewRequest(http.MethodPost, "/v1/connectors/gmail/silence/dismiss", strings.NewReader(tc.body)).WithContext(ctx)
 			rec := httptest.NewRecorder()
-			connectorHandlers{registry: b.registry}.DismissConnectorSilence(rec, req, crmcontracts.CaptureProviderGmail, crmcontracts.DismissConnectorSilenceParams{})
+			connectorHandlers{registry: b.registry}.DismissConnectorSilence(rec, req, commonapi.CaptureProviderGmail, connectorsapi.DismissConnectorSilenceParams{})
 			if rec.Code != tc.want {
 				t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 			}

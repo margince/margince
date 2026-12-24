@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -28,7 +28,7 @@ func (h Handlers) GetMyWorkingHours(w http.ResponseWriter, r *http.Request) {
 // only one it writes, taken from the authenticated principal rather than from
 // anything on the request. There is no id to pass and no admin form of it.
 func (h Handlers) SaveMyWorkingHours(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.SaveWorkingHoursRequest
+	var body identityapi.SaveWorkingHoursRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -55,10 +55,10 @@ func (h Handlers) SaveMyWorkingHours(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusOK, workingHoursResponse(saved, true))
 }
 
-func workingHoursResponse(hours WorkingHours, chosen bool) crmcontracts.MyWorkingHoursResponse {
-	return crmcontracts.MyWorkingHoursResponse{
+func workingHoursResponse(hours WorkingHours, chosen bool) identityapi.MyWorkingHoursResponse {
+	return identityapi.MyWorkingHoursResponse{
 		Chosen: chosen,
-		WorkingHours: crmcontracts.WorkingHours{
+		WorkingHours: identityapi.WorkingHours{
 			StartTime: minuteOfDay(hours.StartMinute),
 			EndTime:   minuteOfDay(hours.EndMinute),
 			Days:      hours.Days,

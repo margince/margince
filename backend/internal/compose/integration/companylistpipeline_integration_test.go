@@ -11,7 +11,7 @@ import (
 	"maps"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -38,7 +38,7 @@ func seedPipelineCompany(t *testing.T, e *Env, pipeline ids.PipelineID, open ids
 	return company
 }
 
-func listedCompany(ctx context.Context, t *testing.T, e *Env, id ids.UUID) crmcontracts.Company {
+func listedCompany(ctx context.Context, t *testing.T, e *Env, id ids.UUID) companiesapi.Company {
 	t.Helper()
 	page, _, err := e.Contacts.ListCompanies(ctx, contacts.ListCompaniesInput{})
 	if err != nil {
@@ -50,11 +50,11 @@ func listedCompany(ctx context.Context, t *testing.T, e *Env, id ids.UUID) crmco
 		}
 	}
 	t.Fatalf("company %s missing from the page", id)
-	return crmcontracts.Company{}
+	return companiesapi.Company{}
 }
 
 // wireKeys is the keys the row has once marshalled, which is what a client receives.
-func wireKeys(t *testing.T, row crmcontracts.Company) map[string]any {
+func wireKeys(t *testing.T, row companiesapi.Company) map[string]any {
 	t.Helper()
 	raw, err := json.Marshal(row)
 	if err != nil {

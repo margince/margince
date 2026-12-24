@@ -12,7 +12,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -43,17 +43,17 @@ var noPayload = json.RawMessage(`{}`)
 
 func capturedMail(t *testing.T, kind string) events.Envelope {
 	t.Helper()
-	body, err := json.Marshal(crmcontracts.PublicEventActivityCaptured{Kind: kind})
+	body, err := json.Marshal(eventsapi.PublicEventActivityCaptured{Kind: kind})
 	if err != nil {
 		t.Fatalf("marshalling a captured %s: %v", kind, err)
 	}
 	return enrichEvent(t, "activity.captured", "activity", body)
 }
 
-func audienceChange(t *testing.T, to crmcontracts.PublicEventActivityChangedFieldsAudience) events.Envelope {
+func audienceChange(t *testing.T, to eventsapi.PublicEventActivityChangedFieldsAudience) events.Envelope {
 	t.Helper()
-	body, err := json.Marshal(crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Audience: &to},
+	body, err := json.Marshal(eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Audience: &to},
 	})
 	if err != nil {
 		t.Fatalf("marshalling an audience change to %s: %v", to, err)
@@ -80,7 +80,7 @@ func TestTheSignaturePassIsQueuedByEveryDoorThatMakesSomebodyReadable(t *testing
 	for name, env := range map[string]events.Envelope{
 		"mail landing":           capturedMail(t, "email"),
 		"a contact appearing":    enrichEvent(t, "contact.created", "contact", noPayload),
-		"a held message opening": audienceChange(t, crmcontracts.Workspace),
+		"a held message opening": audienceChange(t, eventsapi.Workspace),
 	} {
 		if !g.queues(ctx, env) {
 			t.Errorf("%s: queued no pass, so nobody reads that signature until tomorrow", name)
@@ -100,8 +100,8 @@ func TestTheSignaturePassIsNotQueuedByWhatCannotMakeSomebodyReadable(t *testing.
 		// The derivation emits the same event for a NARROWING, and the pass
 		// reads open mail only — so this arm queues a paid pass per held
 		// message if it stops reading the value.
-		"a message being narrowed to its participants": audienceChange(t, crmcontracts.Participants),
-		"a message narrowed to named seats":            audienceChange(t, crmcontracts.Selected),
+		"a message being narrowed to its participants": audienceChange(t, eventsapi.Participants),
+		"a message narrowed to named seats":            audienceChange(t, eventsapi.Selected),
 		// An update about something else entirely.
 		"an update naming no audience": enrichEvent(t, "activity.updated", "activity", noPayload),
 		// A contact who cannot have become newly readable.
@@ -150,7 +150,7 @@ func TestAStaleEventQueuesNothing(t *testing.T) {
 	for name, env := range map[string]events.Envelope{
 		"stale mail":      capturedMail(t, "email"),
 		"a stale contact": enrichEvent(t, "contact.created", "contact", noPayload),
-		"a stale opening": audienceChange(t, crmcontracts.Workspace),
+		"a stale opening": audienceChange(t, eventsapi.Workspace),
 	} {
 		env.OccurredAt = clocktest.Now(t).Add(-2 * captureEnrichFreshWindow)
 		if err := g.HandleEvent(ctx, env); err != nil {
@@ -163,7 +163,7 @@ func TestSignatureRelinksOnlyRequestTheNewContact(t *testing.T) {
 	g := quietTrigger(t)
 	for _, kind := range []string{"contact", "deal", "company", "lead", "project"} {
 		t.Run(kind, func(t *testing.T) {
-			body, err := json.Marshal(crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{Relinked: &crmcontracts.PublicEventActivityRelinkedRef{EntityType: kind, EntityId: openapi_types.UUID(ids.NewV7())}}})
+			body, err := json.Marshal(eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{Relinked: &eventsapi.PublicEventActivityRelinkedRef{EntityType: kind, EntityId: openapi_types.UUID(ids.NewV7())}}})
 			if err != nil {
 				t.Fatal(err)
 			}

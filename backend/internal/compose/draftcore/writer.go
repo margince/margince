@@ -34,7 +34,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftcheck"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -63,7 +63,7 @@ type Draft struct {
 // Reason is one input the draft actually used, as the composer's "Based on"
 // chip renders it.
 type Reason struct {
-	Kind  crmcontracts.AccountDraftReasonKind
+	Kind  commonapi.AccountDraftReasonKind
 	Label string
 	// EntityType and EntityID are both set or both empty: a citation is a pair,
 	// and half of one points at nothing.
@@ -132,12 +132,12 @@ type Surface struct {
 	// kind the model may write is exactly a kind the parse keeps. The two
 	// surfaces' lists genuinely differ: only an account draft has a dossier
 	// to cite.
-	Kinds []crmcontracts.AccountDraftReasonKind
+	Kinds []commonapi.AccountDraftReasonKind
 	// KeepUncited decides whether a reason that cited NO record is still
 	// honest. A contact draft admits only the caller's own intent; an account
 	// draft also admits a dossier line, which is a fact about the company with
 	// no record of ours behind it.
-	KeepUncited func(kind crmcontracts.AccountDraftReasonKind, label string) bool
+	KeepUncited func(kind commonapi.AccountDraftReasonKind, label string) bool
 	// Known is each record a citation may name, by id, with the kind the
 	// caller can see it as. That lets a citation be checked against the type
 	// the model claimed. The payload shows each by a ref of that kind. An id it
@@ -182,8 +182,8 @@ func (s Surface) schema() json.RawMessage {
 // list. An unknown kind is dropped rather than passed through: the composer
 // groups reasons by kind, and one it does not know would render as an
 // unlabelled chip.
-func (s Surface) kind(raw string) (crmcontracts.AccountDraftReasonKind, bool) {
-	kind := crmcontracts.AccountDraftReasonKind(strings.TrimSpace(raw))
+func (s Surface) kind(raw string) (commonapi.AccountDraftReasonKind, bool) {
+	kind := commonapi.AccountDraftReasonKind(strings.TrimSpace(raw))
 	return kind, slices.Contains(s.Kinds, kind)
 }
 
@@ -214,18 +214,18 @@ func Write(
 	in Input,
 	voice draftvoice.Context,
 	floor Draft,
-) (Draft, crmcontracts.WrittenBy) {
+) (Draft, commonapi.WrittenBy) {
 	if lane == nil {
-		return floor, crmcontracts.WrittenByDeterministic
+		return floor, commonapi.WrittenByDeterministic
 	}
 	written, err := writeChecked(ai.WithFloor(ctx), lane, surface, in, voice)
 	if err != nil {
 		// The error is deliberately swallowed rather than returned — it is a
 		// fact about the lane, not about the record, and there is nothing the
 		// caller could do with it. The floor is a real message they can edit.
-		return floor, crmcontracts.WrittenByDeterministic
+		return floor, commonapi.WrittenByDeterministic
 	}
-	return written, crmcontracts.WrittenByModel
+	return written, commonapi.WrittenByModel
 }
 
 func writeChecked(

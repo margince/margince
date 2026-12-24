@@ -20,7 +20,7 @@ import (
 	"strconv"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -41,10 +41,10 @@ func TestClassForPlacesEveryKindAProducerRaises(t *testing.T) {
 		{KindApprovalPending, ClassApprovalPending},
 		{"meeting_team_request", ClassApprovalPending},
 		{"project_health_ai", classProjectHealth},
-		{string(crmcontracts.NoticeKindCoachReplyAging), classCoach},
-		{string(crmcontracts.NoticeKindCoachDealNeedsNextStep), classCoach},
-		{string(crmcontracts.NoticeKindCoachReviewBacklog), classCoach},
-		{string(crmcontracts.NoticeKindCoachGeneral), classCoach},
+		{string(noticesapi.NoticeKindCoachReplyAging), classCoach},
+		{string(noticesapi.NoticeKindCoachDealNeedsNextStep), classCoach},
+		{string(noticesapi.NoticeKindCoachReviewBacklog), classCoach},
+		{string(noticesapi.NoticeKindCoachGeneral), classCoach},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			t.Parallel()
@@ -120,7 +120,7 @@ func TestEveryCoachKindTheContractPublishesIsClassified(t *testing.T) {
 // matching it, so reading the constants is reading the contract one hop away.
 func publishedCoachKinds(t *testing.T) []string {
 	t.Helper()
-	const generated = "../../contracts/api_gen.go"
+	const generated = "../../contracts/notices/api_gen.go"
 	file, err := parser.ParseFile(token.NewFileSet(), generated, nil, 0)
 	if err != nil {
 		t.Fatalf("reading the generated contract: %v", err)

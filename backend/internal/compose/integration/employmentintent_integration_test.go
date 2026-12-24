@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,11 +25,11 @@ func TestAnImportedFormerRoleDoesNotBlockTheNextCurrentRole(t *testing.T) {
 	subject := seedMergeSubject(t, e, "History Reader")
 	contact := ids.From[ids.ContactKind](subject)
 	employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimJobHistory, Value: []byte(`[{"company_domain":"intent-history.test","company_name":"History Employer","job_title":"Engineer","ended_at":"2020-01"}]`)}})
-	if _, err := e.Contacts.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{}); err != nil {
+	if _, err := e.Contacts.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{}); err != nil {
 		t.Fatal(err)
 	}
 	employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_domain":"intent-history.test","company_name":"History Employer","job_title":"Director","started_at":"2024-01"}`)}})
-	report, err := e.Contacts.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	report, err := e.Contacts.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestAnImportedFormerRoleDoesNotBlockTheNextCurrentRole(t *testing.T) {
 		}
 	}
 	before := e.WsCount(t, `SELECT count(*) FROM audit_log`)
-	if _, err := e.Contacts.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{}); err != nil {
+	if _, err := e.Contacts.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{}); err != nil {
 		t.Fatal(err)
 	}
 	if after := e.WsCount(t, `SELECT count(*) FROM audit_log`); before != after {
@@ -73,7 +73,7 @@ func TestAUserEndedEmploymentBlocksBothImportAndCapture(t *testing.T) {
 				t.Fatal(err)
 			}
 			employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_domain":"intent-ended.test","company_name":"Ended Employer","job_title":"Director"}`)}})
-			report, err := e.Contacts.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](subject), crmcontracts.EmploymentImportRequest{})
+			report, err := e.Contacts.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](subject), contactsapi.EmploymentImportRequest{})
 			if err != nil {
 				t.Fatal(err)
 			}

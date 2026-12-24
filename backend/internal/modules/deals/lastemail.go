@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -30,7 +30,7 @@ import (
 
 // attachLastEmail puts each deal's newest workspace-visible email on the wire
 // shape, leaving it absent where nobody has mailed about the deal.
-func attachLastEmail(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal) error {
+func attachLastEmail(ctx context.Context, tx pgx.Tx, deals []commonapi.Deal) error {
 	if len(deals) == 0 {
 		return nil
 	}
@@ -52,16 +52,16 @@ func attachLastEmail(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal) 
 		return fmt.Errorf("deals: reading the newest email on a page of deals: %w", err)
 	}
 	defer rows.Close()
-	newest := make(map[ids.UUID]crmcontracts.DealLastEmail, len(deals))
+	newest := make(map[ids.UUID]commonapi.DealLastEmail, len(deals))
 	for rows.Next() {
 		var deal ids.UUID
 		var occurredAt time.Time
-		var precision crmcontracts.OccurredPrecision
+		var precision commonapi.OccurredPrecision
 		var direction *string
 		if err := rows.Scan(&deal, &occurredAt, &precision, &direction); err != nil {
 			return fmt.Errorf("deals: reading a deal's newest email: %w", err)
 		}
-		newest[deal] = crmcontracts.DealLastEmail{OccurredAt: occurredAt, OccurredPrecision: precision, Direction: wireDirection(direction)}
+		newest[deal] = commonapi.DealLastEmail{OccurredAt: occurredAt, OccurredPrecision: precision, Direction: wireDirection(direction)}
 	}
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("deals: reading the newest email on a page of deals: %w", err)
@@ -75,10 +75,10 @@ func attachLastEmail(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal) 
 }
 
 // wireDirection carries the column's nullable text onto the contract's enum.
-func wireDirection(direction *string) *crmcontracts.DealLastEmailDirection {
+func wireDirection(direction *string) *commonapi.DealLastEmailDirection {
 	if direction == nil {
 		return nil
 	}
-	out := crmcontracts.DealLastEmailDirection(*direction)
+	out := commonapi.DealLastEmailDirection(*direction)
 	return &out
 }

@@ -33,7 +33,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/costestimate"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -193,7 +193,7 @@ func (e *embedReindexEngine) identities(w http.ResponseWriter, r *http.Request) 
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.EmbedReindexIdentities{
+	httperr.WriteJSON(w, http.StatusOK, searchapi.EmbedReindexIdentities{
 		ConfiguredIdentity: report.ConfiguredIdentity, PopulatedIdentity: report.PopulatedIdentity,
 	})
 }
@@ -223,13 +223,13 @@ func (e *embedReindexEngine) preview(w http.ResponseWriter, r *http.Request) {
 // affordance). An empty body is the zero request (no drift check, no
 // force) — it writes the problem response itself and reports whether the
 // caller may proceed.
-func decodeEmbedReindexStart(w http.ResponseWriter, r *http.Request) (crmcontracts.EmbedReindexStartRequest, bool) {
+func decodeEmbedReindexStart(w http.ResponseWriter, r *http.Request) (searchapi.EmbedReindexStartRequest, bool) {
 	if r.ContentLength == 0 {
-		return crmcontracts.EmbedReindexStartRequest{}, true
+		return searchapi.EmbedReindexStartRequest{}, true
 	}
-	var req crmcontracts.EmbedReindexStartRequest
+	var req searchapi.EmbedReindexStartRequest
 	if !httperr.Decode(w, r, &req) {
-		return crmcontracts.EmbedReindexStartRequest{}, false
+		return searchapi.EmbedReindexStartRequest{}, false
 	}
 	return req, true
 }
@@ -337,14 +337,14 @@ func (e *embedReindexEngine) confirm(w http.ResponseWriter, r *http.Request) {
 // statusBody assembles the wire status from the store's own reads —
 // shared by the status handler and the confirm handler's 202 body (the
 // SAME read, so the client sees exactly what it would GET-poll next).
-func (e *embedReindexEngine) statusBody(ctx context.Context) (crmcontracts.EmbedReindexStatus, error) {
+func (e *embedReindexEngine) statusBody(ctx context.Context) (searchapi.EmbedReindexStatus, error) {
 	report, err := e.statusEvidence(ctx)
 	if err != nil {
-		return crmcontracts.EmbedReindexStatus{}, err
+		return searchapi.EmbedReindexStatus{}, err
 	}
 	total, err := e.store.EntitiesPending(ctx, report.ConfiguredIdentity)
 	if err != nil {
-		return crmcontracts.EmbedReindexStatus{}, err
+		return searchapi.EmbedReindexStatus{}, err
 	}
 	report.EntitiesPending = total
 	report.ReindexNeeded = search.ReindexRequired(report.ConfiguredIdentity, report.PopulatedIdentity, total)
@@ -353,15 +353,15 @@ func (e *embedReindexEngine) statusBody(ctx context.Context) (crmcontracts.Embed
 
 // statusEvidence reads the durable marker without scanning the indexed corpus.
 // A matching identity alone does not establish that no records remain pending.
-func (e *embedReindexEngine) statusEvidence(ctx context.Context) (crmcontracts.EmbedReindexStatus, error) {
+func (e *embedReindexEngine) statusEvidence(ctx context.Context) (searchapi.EmbedReindexStatus, error) {
 	configured := e.currentIdentity()
 	populated, status, at, err := e.store.PopulatedIdentity(ctx)
 	if err != nil {
-		return crmcontracts.EmbedReindexStatus{}, err
+		return searchapi.EmbedReindexStatus{}, err
 	}
-	return crmcontracts.EmbedReindexStatus{
+	return searchapi.EmbedReindexStatus{
 		ConfiguredIdentity: configured, PopulatedIdentity: populated,
-		Status: crmcontracts.EmbedReindexStatusStatus(status), UpdatedAt: at,
+		Status: searchapi.EmbedReindexStatusStatus(status), UpdatedAt: at,
 		ReindexNeeded: search.ReindexRequired(configured, populated, 0),
 	}, nil
 }
@@ -370,14 +370,14 @@ func (e *embedReindexEngine) statusEvidence(ctx context.Context) (crmcontracts.E
 // fleet total onto the contract's preview shape. now is the estimate's
 // computed_at stamp (the engine's injected clock — never time.Now() here,
 // P3).
-func embedReindexPreviewWire(rows []costestimate.Row, total costestimate.Row, now time.Time) crmcontracts.EmbedReindexPreview {
+func embedReindexPreviewWire(rows []costestimate.Row, total costestimate.Row, now time.Time) searchapi.EmbedReindexPreview {
 	currency := total.Currency
 	tokens := int(total.Tokens)
-	resp := crmcontracts.EmbedReindexPreview{
+	resp := searchapi.EmbedReindexPreview{
 		ComputedAt:        now,
 		Currency:          &currency,
 		EntitiesPending:   total.Entities,
-		EstimateQuality:   crmcontracts.EmbedReindexPreviewEstimateQuality(total.Quality),
+		EstimateQuality:   searchapi.EmbedReindexPreviewEstimateQuality(total.Quality),
 		EstimatedAiTokens: &tokens,
 	}
 	if total.CostMinor != nil {
@@ -388,7 +388,7 @@ func embedReindexPreviewWire(rows []costestimate.Row, total costestimate.Row, no
 	// One installation, one band: the priced rows collapse onto the estimate the
 	// preview already carries, and the impact disclosed is the installation's.
 	for _, row := range rows {
-		impact := crmcontracts.EmbedReindexPreviewUtilizationImpact(row.UtilizationImpact)
+		impact := searchapi.EmbedReindexPreviewUtilizationImpact(row.UtilizationImpact)
 		resp.UtilizationImpact = &impact
 	}
 	return resp

@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -245,7 +245,7 @@ func RecordSuggestionTx(ctx context.Context, tx pgx.Tx, d SuggestionDraft) (bool
 	if err != nil {
 		return false, fmt.Errorf("deals: auditing a suggestion: %w", err)
 	}
-	if err := storekit.EmitPipelinePayload(ctx, tx, auditID, crmcontracts.InternalEventDealSuggestionCreated{
+	if err := storekit.EmitPipelinePayload(ctx, tx, auditID, eventsapi.InternalEventDealSuggestionCreated{
 		EvidenceCount: len(d.Evidence),
 	}); err != nil {
 		return false, fmt.Errorf("deals: emitting deal_suggestion.created: %w", err)
@@ -491,7 +491,7 @@ func recordSuperseded(ctx context.Context, tx pgx.Tx, id ids.UUID, evidence map[
 	if err != nil {
 		return fmt.Errorf("deals: auditing a superseded suggestion: %w", err)
 	}
-	if err := storekit.EmitPipelinePayload(ctx, tx, auditID, crmcontracts.InternalEventDealSuggestionSuperseded{}); err != nil {
+	if err := storekit.EmitPipelinePayload(ctx, tx, auditID, eventsapi.InternalEventDealSuggestionSuperseded{}); err != nil {
 		return fmt.Errorf("deals: emitting deal_suggestion.superseded: %w", err)
 	}
 	return nil

@@ -37,7 +37,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -473,7 +473,7 @@ func (s *Store) PromoteCompanyNameTx(ctx context.Context, tx pgx.Tx, companyID i
 		return false, fmt.Errorf("contacts: auditing the company-name promotion: %w", err)
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, companyID.UUID,
-		crmcontracts.PublicEventCompanyUpdated{ChangedFields: after}); err != nil {
+		eventsapi.PublicEventCompanyUpdated{ChangedFields: after}); err != nil {
 		return false, fmt.Errorf("contacts: emitting company.updated for the promotion: %w", err)
 	}
 	// The name this row was created under was a guess from its mail domain;

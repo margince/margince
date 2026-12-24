@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -82,7 +82,7 @@ func (p *pinnedPromotion) stage() ids.ApprovalID {
 	return id
 }
 
-func (p *pinnedPromotion) preview(ctx context.Context, id ids.ApprovalID) crmcontracts.ApprovalPreview {
+func (p *pinnedPromotion) preview(ctx context.Context, id ids.ApprovalID) commonapi.ApprovalPreview {
 	p.t.Helper()
 	proposal, err := p.svc.GetWire(ctx, id)
 	if err != nil || proposal.Preview == nil {

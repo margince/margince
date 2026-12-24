@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // An ordinary move between two open stages has no lost reason to clear, and
@@ -17,7 +17,7 @@ import (
 // given, so an unconditional clear would name lost_reason in the UPDATE and in
 // the audit diff of every advance a deal ever makes.
 func TestAnAdvanceWithNoLostReasonLeavesTheColumnOutOfThePatch(t *testing.T) {
-	open := crmcontracts.Deal{Status: crmcontracts.DealStatusOpen}
+	open := commonapi.Deal{Status: commonapi.DealStatusOpen}
 
 	store := &Store{clock: func() time.Time { return time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC) }}
 	patch, _, err := store.stageTransitionPatch(
@@ -34,7 +34,7 @@ func TestAnAdvanceWithNoLostReasonLeavesTheColumnOutOfThePatch(t *testing.T) {
 // which is the behaviour the clearing branch must not swallow.
 func TestALostReasonIsWrittenWhenTheDealLandsOnLost(t *testing.T) {
 	reason := "budget cut"
-	open := crmcontracts.Deal{Status: crmcontracts.DealStatusOpen}
+	open := commonapi.Deal{Status: commonapi.DealStatusOpen}
 
 	store := &Store{clock: func() time.Time { return time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC) }}
 	patch, status, err := store.stageTransitionPatch(
@@ -42,7 +42,7 @@ func TestALostReasonIsWrittenWhenTheDealLandsOnLost(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stageTransitionPatch: %v", err)
 	}
-	if status != string(crmcontracts.DealStatusLost) {
+	if status != string(commonapi.DealStatusLost) {
 		t.Fatalf("status = %q, want lost", status)
 	}
 	if got, ok := patch.After()["lost_reason"].(*string); !ok || got == nil || *got != reason {
@@ -52,7 +52,7 @@ func TestALostReasonIsWrittenWhenTheDealLandsOnLost(t *testing.T) {
 
 func TestALostReasonIsTrimmedBeforeItIsStored(t *testing.T) {
 	store := &Store{clock: func() time.Time { return time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC) }}
-	open := crmcontracts.Deal{Status: crmcontracts.DealStatusOpen}
+	open := commonapi.Deal{Status: commonapi.DealStatusOpen}
 	padded := "  too expensive \n"
 	patch, _, err := store.stageTransitionPatch(context.Background(), nil, open, AdvanceDealInput{LostReason: &padded}, "lost")
 	if err != nil {
@@ -73,7 +73,7 @@ func TestALossCodeOnAnOpenMoveIsRefused(t *testing.T) {
 	store := &Store{clock: func() time.Time { return time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC) }}
 	code := "price"
 	_, _, err := store.stageTransitionPatch(context.Background(), nil,
-		crmcontracts.Deal{Status: crmcontracts.DealStatusOpen}, AdvanceDealInput{LostReasonCode: &code}, "open")
+		commonapi.Deal{Status: commonapi.DealStatusOpen}, AdvanceDealInput{LostReasonCode: &code}, "open")
 	if _, ok := errors.AsType[*LossReasonNotLostError](err); !ok {
 		t.Fatalf("a code on an open move answered %v, want LossReasonNotLostError", err)
 	}

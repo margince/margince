@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,7 +27,7 @@ import (
 // serves contact, company and deal alike and carries the assigner this one
 // cannot. Removing it here first would break the shipped panel, which still
 // draws from this block. It goes when the panel does.
-func tagsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]crmcontracts.Tag, error) {
+func tagsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]commonapi.Tag, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT t.id, t.name, t.color, t.created_at, t.updated_at, t.archived_at
 		FROM tag t
@@ -38,8 +38,8 @@ func tagsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]crm
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.Tag, error) {
-		var t crmcontracts.Tag
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (commonapi.Tag, error) {
+		var t commonapi.Tag
 		var id ids.UUID
 		if err := row.Scan(&id, &t.Name, &t.Color, &t.CreatedAt, &t.UpdatedAt, &t.ArchivedAt); err != nil {
 			return t, err

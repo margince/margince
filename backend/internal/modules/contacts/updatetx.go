@@ -12,7 +12,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	relationshipsapi "github.com/margince/margince/backend/internal/contracts/relationships"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -25,9 +28,9 @@ import (
 // writes in a transaction of its own, so a caller wanting one calls it afterwards.
 func (s *Store) UpdateContactTx(
 	ctx context.Context, tx pgx.Tx, id ids.ContactID, in UpdateContactInput, cols CustomColumns,
-) (crmcontracts.Contact, error) {
+) (commonapi.Contact, error) {
 	if err := auth.Require(ctx, entityContact, principal.ActionUpdate); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	return s.updateContactInTx(ctx, tx, id, in, cols.cols)
 }
@@ -35,9 +38,9 @@ func (s *Store) UpdateContactTx(
 // UpdateCompanyTx is UpdateCompany on the caller's transaction.
 func (s *Store) UpdateCompanyTx(
 	ctx context.Context, tx pgx.Tx, id ids.CompanyID, in UpdateCompanyInput, cols CustomColumns,
-) (crmcontracts.Company, error) {
+) (companiesapi.Company, error) {
 	if err := auth.Require(ctx, entityCompany, principal.ActionUpdate); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	return s.updateCompanyInTx(ctx, tx, id, in, cols.cols)
 }
@@ -45,9 +48,9 @@ func (s *Store) UpdateCompanyTx(
 // UpdateLeadTx is UpdateLead on the caller's transaction.
 func (s *Store) UpdateLeadTx(
 	ctx context.Context, tx pgx.Tx, id ids.LeadID, in UpdateLeadInput, cols CustomColumns,
-) (crmcontracts.Lead, error) {
+) (commonapi.Lead, error) {
 	if err := auth.Require(ctx, entityLead, principal.ActionUpdate); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	return s.updateLeadInTx(ctx, tx, id, in, cols.cols)
 }
@@ -116,7 +119,7 @@ func (p *Provider) updateTx(
 
 // contactUpdateFrom decodes one contact patch, for Update and its Tx twin.
 func contactUpdateFrom(raw json.RawMessage, in datasource.UpdateInput) (UpdateContactInput, error) {
-	var req crmcontracts.UpdateContactRequest
+	var req contactsapi.UpdateContactRequest
 	if err := datasource.StrictDecode(raw, &req); err != nil {
 		return UpdateContactInput{}, err
 	}
@@ -128,7 +131,7 @@ func contactUpdateFrom(raw json.RawMessage, in datasource.UpdateInput) (UpdateCo
 
 // companyUpdateFrom decodes one company patch, for Update and its Tx twin.
 func companyUpdateFrom(raw json.RawMessage, in datasource.UpdateInput) (UpdateCompanyInput, error) {
-	var req crmcontracts.UpdateCompanyRequest
+	var req companiesapi.UpdateCompanyRequest
 	if err := datasource.StrictDecode(raw, &req); err != nil {
 		return UpdateCompanyInput{}, err
 	}
@@ -153,7 +156,7 @@ func leadUpdateFrom(raw json.RawMessage, in datasource.UpdateInput) (UpdateLeadI
 // relationshipUpdateFrom decodes one relationship patch, as the others are
 // decoded, so Update reads as routing alone.
 func relationshipUpdateFrom(raw json.RawMessage, in datasource.UpdateInput) (UpdateRelationshipInput, error) {
-	var req crmcontracts.UpdateRelationshipRequest
+	var req relationshipsapi.UpdateRelationshipRequest
 	if err := datasource.StrictDecode(raw, &req); err != nil {
 		return UpdateRelationshipInput{}, err
 	}

@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -179,8 +179,8 @@ func (o *owedEnv) weLog(t *testing.T, kind string, contact ids.UUID, at time.Tim
 		Kind: kind, Subject: &subject, OccurredAt: &at, Source: "manual",
 		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
 	}
-	if kind == string(crmcontracts.ActivityKindMeeting) {
-		held := string(crmcontracts.ActivityMeetingStatusHeld)
+	if kind == string(commonapi.ActivityKindMeeting) {
+		held := string(commonapi.ActivityMeetingStatusHeld)
 		in.MeetingStatus = &held
 	}
 	if _, _, err := o.e.Activities.LogActivity(o.e.Admin(), in); err != nil {
@@ -211,7 +211,7 @@ func (o *owedEnv) badged(t *testing.T, message ids.UUID) bool {
 	if !ok {
 		t.Fatalf("no email row came back for %s", message)
 	}
-	return summary.Move == crmcontracts.EmailSummaryMoveNeedsReply
+	return summary.Move == commonapi.EmailSummaryMoveNeedsReply
 }
 
 // waiting reports whether the waiting lane shows the message.
@@ -362,7 +362,7 @@ func TestTwoSameSubjectMailsFromTwoSendersNeverClearEachOther(t *testing.T) {
 // colleague of theirs does not.
 func TestACallOrHeldMeetingWithTheSenderAnswers(t *testing.T) {
 	t.Parallel()
-	for _, kind := range []string{string(crmcontracts.ActivityKindCall), string(crmcontracts.ActivityKindMeeting)} {
+	for _, kind := range []string{string(commonapi.ActivityKindCall), string(commonapi.ActivityKindMeeting)} {
 		t.Run(kind, func(t *testing.T) {
 			o := setupOwed(t)
 			pat := o.contact(t, "Pat Buyer", "pat@customer.example")
@@ -396,7 +396,7 @@ func TestMailJudgedToAskNothingIsHiddenWithItsFigure(t *testing.T) {
 		t.Fatalf("reading the hidden backlog: %v", err)
 	}
 	if _, _, err := o.e.Activities.LogActivity(o.reader(), activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindTask), Source: "manual", RequestActivityID: &accepted,
+		Kind: string(commonapi.ActivityKindTask), Source: "manual", RequestActivityID: &accepted,
 	}); err != nil {
 		t.Fatalf("accepting the request: %v", err)
 	}
@@ -470,7 +470,7 @@ func TestTheBadgeAndTheLaneAgreeOnEveryOwedMail(t *testing.T) {
 	bySubject := o.customerWrites(t, "drew@fourth.example", "Invoice April", at(7))
 	o.weWrite(t, owedMail{to: "drew@fourth.example", subject: "Re: Invoice April", at: at(6)})
 	byCall := o.customerWrites(t, "pat@customer.example", "Call me", at(5))
-	o.weLog(t, string(crmcontracts.ActivityKindCall), pat, at(4))
+	o.weLog(t, string(commonapi.ActivityKindCall), pat, at(4))
 
 	request := o.customerWrites(t, "robin@other.example", "Send the contract", at(5))
 	if applied, err := o.e.Activities.SetOwedVerdict(judge, request, activities.OwedVerdictAsksUs,
@@ -594,10 +594,10 @@ func TestPrivateEvidenceDoesNotAnswerAnotherSeatsMail(t *testing.T) {
 		t.Fatal("a colleague's private reply answered another seat's mail")
 	}
 
-	subject, held := "Met Pat", string(crmcontracts.ActivityMeetingStatusHeld)
+	subject, held := "Met Pat", string(commonapi.ActivityMeetingStatusHeld)
 	at, author := o.now.Add(-2*time.Hour), o.e.As(colleague, nil, integration.AdminPerms)
 	meeting, _, err := o.e.Activities.LogActivity(author, activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &at, Source: "manual",
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &at, Source: "manual",
 		MeetingStatus: &held, Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: pat}},
 	})
 	if err != nil {
@@ -611,7 +611,7 @@ func TestPrivateEvidenceDoesNotAnswerAnotherSeatsMail(t *testing.T) {
 		t.Fatal("a colleague's private meeting answered another seat's mail")
 	}
 
-	o.weLog(t, string(crmcontracts.ActivityKindCall), pat, o.now.Add(-time.Hour))
+	o.weLog(t, string(commonapi.ActivityKindCall), pat, o.now.Add(-time.Hour))
 	if o.unanswered(t, asked) {
 		t.Fatal("a call the whole workspace can read did not answer the mail")
 	}

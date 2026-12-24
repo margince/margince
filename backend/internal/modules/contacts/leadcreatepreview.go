@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -22,10 +22,10 @@ import (
 // LeadCreationPreview resolves creation defaults and duplicate handling before approval.
 type LeadCreationPreview struct {
 	Input        CreateLeadInput
-	Existing     *crmcontracts.Lead
+	Existing     *commonapi.Lead
 	CustomFields map[string]any
 	Score        int
-	ReviewLead   *crmcontracts.Lead
+	ReviewLead   *commonapi.Lead
 }
 
 // PreviewLeadCreation uses the caller's creation authority. A reviewer must not
@@ -103,11 +103,11 @@ func scoreNewLead(ctx context.Context, tx pgx.Tx, title string, origin *string) 
 	return ScoreLeadDetail(title, intents.Of(origin), nil, time.Time{}), nil
 }
 
-func (s *Store) previewCreatedLeadMatch(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []fieldcatalog.Column) (*crmcontracts.Lead, error) {
+func (s *Store) previewCreatedLeadMatch(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []fieldcatalog.Column) (*commonapi.Lead, error) {
 	if deref(in.FullName) == "" {
 		return nil, nil //nolint:nilnil // No name means there is no fuzzy review candidate.
 	}
-	proposed := crmcontracts.Lead{FullName: in.FullName, CompanyName: in.CompanyName}
+	proposed := commonapi.Lead{FullName: in.FullName, CompanyName: in.CompanyName}
 	if in.Email != nil {
 		proposed.Email = new(openapi_types.Email(*in.Email))
 	}

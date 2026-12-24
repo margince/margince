@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -59,18 +59,18 @@ func (o *owedEnv) seated(t *testing.T, user ids.UUID) context.Context {
 }
 
 // page reads the reader's Worklist at the clock's instant.
-func (o *owedEnv) page(reader context.Context, t *testing.T, scope string, now time.Time) crmcontracts.Worklist {
+func (o *owedEnv) page(reader context.Context, t *testing.T, scope string, now time.Time) briefapi.Worklist {
 	t.Helper()
 	return o.read(reader, t, scope, "all", now)
 }
 
 // upcoming reads the reader's Upcoming and backlog section at the clock's instant.
-func (o *owedEnv) upcoming(reader context.Context, t *testing.T, scope string, now time.Time) crmcontracts.Worklist {
+func (o *owedEnv) upcoming(reader context.Context, t *testing.T, scope string, now time.Time) briefapi.Worklist {
 	t.Helper()
-	return o.read(reader, t, scope, string(crmcontracts.WorklistFilterUpcoming), now)
+	return o.read(reader, t, scope, string(briefapi.WorklistFilterUpcoming), now)
 }
 
-func (o *owedEnv) read(reader context.Context, t *testing.T, scope, filter string, now time.Time) crmcontracts.Worklist {
+func (o *owedEnv) read(reader context.Context, t *testing.T, scope, filter string, now time.Time) briefapi.Worklist {
 	t.Helper()
 	feed := newAttentionService(o.e.Pool, approvals.NewService(o.e.DB()), func() time.Time { return now })
 	page, err := feed.WorklistView(reader, "", scope, filter, ids.Nil, 100, "")
@@ -80,7 +80,7 @@ func (o *owedEnv) read(reader context.Context, t *testing.T, scope, filter strin
 	return page
 }
 
-func rowIDs(page crmcontracts.Worklist) []string {
+func rowIDs(page briefapi.Worklist) []string {
 	out := make([]string, 0, len(page.Queue))
 	for _, row := range page.Queue {
 		out = append(out, row.Id)
@@ -89,13 +89,13 @@ func rowIDs(page crmcontracts.Worklist) []string {
 	return out
 }
 
-func rowOf(page crmcontracts.Worklist, id string) (crmcontracts.WorklistItem, bool) {
+func rowOf(page briefapi.Worklist, id string) (briefapi.WorklistItem, bool) {
 	for _, row := range page.Queue {
 		if row.Id == id {
 			return row, true
 		}
 	}
-	return crmcontracts.WorklistItem{}, false
+	return briefapi.WorklistItem{}, false
 }
 
 // taskFor is a task the rep logs for themselves, with their own authority.
@@ -144,12 +144,12 @@ func TestADayPassingMovesTheSameTaskToOverdue(t *testing.T) {
 	task := o.taskFor(readers.rep1, t, "Send the pricing sheet", dayNow.Add(2*time.Hour))
 
 	before, ok := rowOf(o.page(readers.rep1, t, "mine", dayNow), task)
-	if !ok || before.DueGroup == nil || *before.DueGroup != crmcontracts.WorklistItemDueGroupWorklistDueGroupToday {
+	if !ok || before.DueGroup == nil || *before.DueGroup != briefapi.WorklistItemDueGroupWorklistDueGroupToday {
 		t.Fatalf("before the day passed the task reads %+v, want due today", before.DueGroup)
 	}
 	page := o.page(readers.rep1, t, "mine", dayNow.AddDate(0, 0, 2))
 	after, ok := rowOf(page, task)
-	if !ok || after.DueGroup == nil || *after.DueGroup != crmcontracts.WorklistItemDueGroupWorklistDueGroupOverdue {
+	if !ok || after.DueGroup == nil || *after.DueGroup != briefapi.WorklistItemDueGroupWorklistDueGroupOverdue {
 		t.Errorf("two days later the task reads %+v, want overdue", after.DueGroup)
 	}
 	if got := rowIDs(page); !slices.Equal(got, []string{task}) {
@@ -234,7 +234,7 @@ func (o *owedEnv) done(t *testing.T, task string) {
 
 // considered totals what the page says it read, across every category. A count
 // answered from anywhere but this page's own rows shows up here.
-func considered(page crmcontracts.Worklist) int {
+func considered(page briefapi.Worklist) int {
 	total := 0
 	for _, count := range page.Counts {
 		total += count.Considered
@@ -316,7 +316,7 @@ func TestOnlyAFulfilledRequestStopsBeingOwed(t *testing.T) {
 
 // dueGroup names a row's due group for a failure message. The field is a
 // pointer, so a bare print gives an address where a reader wants a word.
-func dueGroup(row crmcontracts.WorklistItem) string {
+func dueGroup(row briefapi.WorklistItem) string {
 	if row.DueGroup == nil {
 		return "none"
 	}
@@ -341,7 +341,7 @@ func TestTheWeekClosingKeepsTheWorkAndItsReaders(t *testing.T) {
 	}
 	open, ok := rowOf(o.upcoming(readers.rep1, t, "mine", dayNow), task)
 	if !ok || open.DueGroup == nil ||
-		*open.DueGroup != crmcontracts.WorklistItemDueGroupWorklistDueGroupThisWeek {
+		*open.DueGroup != briefapi.WorklistItemDueGroupWorklistDueGroupThisWeek {
 		t.Fatalf("while the week is open the task reads %s, want this week", dueGroup(open))
 	}
 	if open.Owner == nil {
@@ -353,7 +353,7 @@ func TestTheWeekClosingKeepsTheWorkAndItsReaders(t *testing.T) {
 	page := o.page(readers.rep1, t, "mine", monday)
 	closed, ok := rowOf(page, task)
 	if !ok || closed.DueGroup == nil ||
-		*closed.DueGroup != crmcontracts.WorklistItemDueGroupWorklistDueGroupOverdue {
+		*closed.DueGroup != briefapi.WorklistItemDueGroupWorklistDueGroupOverdue {
 		t.Fatalf("once the week closed the task reads %s, want overdue", dueGroup(closed))
 	}
 	if got := rowIDs(page); !slices.Equal(got, []string{task}) {

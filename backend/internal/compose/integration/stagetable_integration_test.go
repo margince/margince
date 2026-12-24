@@ -18,16 +18,17 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // listedPipeline reads the one default pipeline off GET /v1/pipelines.
-func listedPipeline(t *testing.T, e *apptest.AppEnv) crmcontracts.Pipeline {
+func listedPipeline(t *testing.T, e *apptest.AppEnv) commonapi.Pipeline {
 	t.Helper()
-	var list crmcontracts.PipelineListResponse
+	var list pipelinesapi.PipelineListResponse
 	if status := e.Call(t, "GET", "/v1/pipelines", nil, nil, &list); status != http.StatusOK {
 		t.Fatalf("listing pipelines → %d", status)
 	}
@@ -38,7 +39,7 @@ func listedPipeline(t *testing.T, e *apptest.AppEnv) crmcontracts.Pipeline {
 }
 
 // stageVersion answers a stage's version, failing when the wire leaves it out.
-func stageVersion(t *testing.T, stage crmcontracts.Stage) int64 {
+func stageVersion(t *testing.T, stage commonapi.Stage) int64 {
 	t.Helper()
 	if stage.Version == nil {
 		t.Fatalf("stage %q carries no version", stage.Name)
@@ -53,7 +54,7 @@ func TestAStageEditAnswersTheVersionItsNextWriteIsGuardedBy(t *testing.T) {
 	first := (*listedPipeline(t, e).Stages)[0]
 	seen := stageVersion(t, first)
 
-	var renamed crmcontracts.Stage
+	var renamed commonapi.Stage
 	if status := e.Call(t, "PATCH", "/v1/stages/"+first.Id.String(), AnyMap{"name": "Qualified lead"},
 		ifMatch(seen), &renamed); status != http.StatusOK {
 		t.Fatalf("renaming on the listed version → %d, want 200", status)
@@ -109,7 +110,7 @@ func TestAReorderMovesTheVersionOfEveryStageItMoves(t *testing.T) {
 
 // stageReads answers one stage as every read of it does: the pipeline list,
 // the stage list and the stage itself.
-func stageReads(ctx context.Context, t *testing.T, e *Env, pipeline ids.PipelineID, stage ids.StageID) map[string]crmcontracts.Stage {
+func stageReads(ctx context.Context, t *testing.T, e *Env, pipeline ids.PipelineID, stage ids.StageID) map[string]commonapi.Stage {
 	t.Helper()
 	h := deals.NewHandlers(e.DB(), installseam.Deals())
 	call := func(serve func(*httptest.ResponseRecorder, *http.Request), out any) {
@@ -122,27 +123,27 @@ func stageReads(ctx context.Context, t *testing.T, e *Env, pipeline ids.Pipeline
 			t.Fatalf("decode: %v", err)
 		}
 	}
-	reads := map[string]crmcontracts.Stage{}
-	var pipelines crmcontracts.PipelineListResponse
+	reads := map[string]commonapi.Stage{}
+	var pipelines pipelinesapi.PipelineListResponse
 	call(func(w *httptest.ResponseRecorder, r *http.Request) {
-		h.ListPipelines(w, r, crmcontracts.ListPipelinesParams{})
+		h.ListPipelines(w, r, pipelinesapi.ListPipelinesParams{})
 	}, &pipelines)
-	var listed crmcontracts.StageListResponse
+	var listed pipelinesapi.StageListResponse
 	call(func(w *httptest.ResponseRecorder, r *http.Request) {
-		h.ListStages(w, r, crmcontracts.ListStagesParams{PipelineId: new(crmcontracts.Id(pipeline.UUID))})
+		h.ListStages(w, r, pipelinesapi.ListStagesParams{PipelineId: new(commonapi.Id(pipeline.UUID))})
 	}, &listed)
-	var one crmcontracts.Stage
-	call(func(w *httptest.ResponseRecorder, r *http.Request) { h.GetStage(w, r, crmcontracts.Id(stage.UUID)) }, &one)
+	var one commonapi.Stage
+	call(func(w *httptest.ResponseRecorder, r *http.Request) { h.GetStage(w, r, commonapi.Id(stage.UUID)) }, &one)
 	reads["getStage"] = one
 	for _, p := range pipelines.Data {
 		for _, s := range *p.Stages {
-			if s.Id == crmcontracts.Id(stage.UUID) {
+			if s.Id == commonapi.Id(stage.UUID) {
 				reads["listPipelines"] = s
 			}
 		}
 	}
 	for _, s := range listed.Data {
-		if s.Id == crmcontracts.Id(stage.UUID) {
+		if s.Id == commonapi.Id(stage.UUID) {
 			reads["listStages"] = s
 		}
 	}
@@ -158,7 +159,7 @@ func TestAStageCountsItsLiveExitCriteriaOnEveryRead(t *testing.T) {
 	admin := e.Admin()
 	pipeline, open, won := DealFixture(t, e)
 	optional := false
-	var added []crmcontracts.StageExitCriterion
+	var added []pipelinesapi.StageExitCriterion
 	for _, in := range []deals.CreateCriterionInput{
 		{StageID: open, Key: "budget", Label: "Budget confirmed", Kind: "buyer_confirmed"},
 		{StageID: open, Key: "champion", Label: "Champion named", Kind: "role_identified"},
@@ -175,7 +176,7 @@ func TestAStageCountsItsLiveExitCriteriaOnEveryRead(t *testing.T) {
 		t.Fatalf("archiving a criterion: %v", err)
 	}
 
-	for stage, want := range map[ids.StageID]crmcontracts.StageExitCriteriaCounts{
+	for stage, want := range map[ids.StageID]commonapi.StageExitCriteriaCounts{
 		open: {Required: 1, Optional: 1},
 		won:  {Required: 0, Optional: 0},
 	} {

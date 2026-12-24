@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -17,7 +17,7 @@ import (
 var activityUnarchive = storekit.UnarchiveShape{
 	Table:    linkEntityActivity,
 	Lock:     `SELECT COALESCE(subject,''),archived_at,false,version FROM activity WHERE id=$1 AND restricted_at IS NULL FOR UPDATE`,
-	Restored: crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{Restored: new(true)}},
+	Restored: eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{Restored: new(true)}},
 }
 
 // RestoreActivityTx reverses an archive under the same audience and write

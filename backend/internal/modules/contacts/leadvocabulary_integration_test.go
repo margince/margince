@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -123,7 +123,7 @@ func TestDisqualifyRecordsAnActiveReason(t *testing.T) {
 	if err != nil {
 		t.Fatalf("disqualify: %v", err)
 	}
-	if closed.Status != crmcontracts.LeadStatusDisqualified || closed.DisqualifyReason == nil || *closed.DisqualifyReason != badTiming.Label ||
+	if closed.Status != commonapi.LeadStatusDisqualified || closed.DisqualifyReason == nil || *closed.DisqualifyReason != badTiming.Label ||
 		closed.DisqualifyNote == nil || *closed.DisqualifyNote != note || closed.DisqualifyReasonId == nil {
 		t.Errorf("closed = %+v, want disqualified with reason %q and the note", closed, badTiming.Label)
 	}
@@ -234,7 +234,7 @@ func TestDisqualifyRefusesAVersionThePinNoLongerNames(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the current version was refused: %v", err)
 	}
-	if closed.Status != crmcontracts.LeadStatusDisqualified {
+	if closed.Status != commonapi.LeadStatusDisqualified {
 		t.Errorf("status = %v, want disqualified", closed.Status)
 	}
 }
@@ -251,7 +251,7 @@ func TestDisqualifyWithNoPinIsUnconditioned(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a nil pin refused the write: %v", err)
 	}
-	if closed.Status != crmcontracts.LeadStatusDisqualified {
+	if closed.Status != commonapi.LeadStatusDisqualified {
 		t.Errorf("status = %v, want disqualified", closed.Status)
 	}
 }

@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/approvalsubject"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -69,8 +69,8 @@ func TestRevokedProposerAuthorityLeavesTheApprovalPending(t *testing.T) {
 	}
 	e.svc.WithEffectActor(func(context.Context, pgx.Tx, StagedBy) (principal.Principal, error) { return proposer, nil })
 	proposer.Permissions = grantsFor(map[string]principal.ObjectGrant{"tag": {Read: true}})
-	e.svc.WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-		return &crmcontracts.ApprovalPreview{Version: 2, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{}}, nil
+	e.svc.WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+		return &commonapi.ApprovalPreview{Version: 2, State: "ready", Changes: []commonapi.ApprovalPreviewChange{}}, nil
 	})
 	if _, err := e.svc.Decide(e.asHumanWith(grantsFor(map[string]principal.ObjectGrant{"tag": {Read: true, Update: true}})), id, true, nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("decision ignored revoked proposer grant: %v", err)

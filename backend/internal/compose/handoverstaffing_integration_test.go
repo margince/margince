@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/dbmigrate"
@@ -48,8 +48,8 @@ func TestMemberHandoverMovesPendingStaffingAndRetainsAcceptedCredit(t *testing.T
 		t.Fatal(err)
 	}
 	responsibility, err := assignments.NewStore(e.DB()).CreateAssignment(e.Admin(), assignments.CreateAssignmentInput{
-		RecordType: crmcontracts.AssignmentRecordTypeCompany, RecordID: company,
-		SubjectKind: crmcontracts.AssignmentSubjectKindUser, SubjectID: e.Rep1, RoleID: role,
+		RecordType: assignmentsapi.AssignmentRecordTypeCompany, RecordID: company,
+		SubjectKind: assignmentsapi.AssignmentSubjectKindUser, SubjectID: e.Rep1, RoleID: role,
 	})
 	if err != nil {
 		t.Fatal(err)

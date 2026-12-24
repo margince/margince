@@ -13,16 +13,17 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	listsapi "github.com/margince/margince/backend/internal/contracts/lists"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListsPage answers the list library read.
-func (s *Store) ListsPage(ctx context.Context, filter ListFilter) (crmcontracts.ListListResponse, error) {
+func (s *Store) ListsPage(ctx context.Context, filter ListFilter) (listsapi.ListListResponse, error) {
 	lists, truncated, err := s.ListLists(ctx, filter)
 	if err != nil {
-		return crmcontracts.ListListResponse{}, err
+		return listsapi.ListListResponse{}, err
 	}
 	// A list over a declared kind this reader may not read is left out, as the
 	// kind is from the kind directory. A refusal would close the whole page.
@@ -31,85 +32,85 @@ func (s *Store) ListsPage(ctx context.Context, filter ListFilter) (crmcontracts.
 	})
 	summaries, err := s.summarize(ctx, lists)
 	if err != nil {
-		return crmcontracts.ListListResponse{}, err
+		return listsapi.ListListResponse{}, err
 	}
 	if err := s.observedFor(ctx, summaries); err != nil {
-		return crmcontracts.ListListResponse{}, err
+		return listsapi.ListListResponse{}, err
 	}
-	data := make([]crmcontracts.List, 0, len(summaries))
+	data := make([]commonapi.List, 0, len(summaries))
 	for _, summary := range summaries {
 		data = append(data, wireList(*summary))
 	}
-	return crmcontracts.ListListResponse{Data: data, Page: crmcontracts.PageInfo{HasMore: truncated}}, nil
+	return listsapi.ListListResponse{Data: data, Page: commonapi.PageInfo{HasMore: truncated}}, nil
 }
 
 // ListView answers one list with its count, health and dependencies.
-func (s *Store) ListView(ctx context.Context, id ids.ListID) (crmcontracts.List, error) {
+func (s *Store) ListView(ctx context.Context, id ids.ListID) (commonapi.List, error) {
 	l, err := s.GetList(ctx, id)
 	if err != nil {
-		return crmcontracts.List{}, err
+		return commonapi.List{}, err
 	}
 	return s.view(ctx, l)
 }
 
 // view summarizes a list row the caller just read or wrote.
-func (s *Store) view(ctx context.Context, l listRow) (crmcontracts.List, error) {
+func (s *Store) view(ctx context.Context, l listRow) (commonapi.List, error) {
 	summaries, err := s.summarize(ctx, []listRow{l})
 	if err != nil {
-		return crmcontracts.List{}, err
+		return commonapi.List{}, err
 	}
 	summary := summaries[0]
 	if err := s.observedFor(ctx, summaries); err != nil {
-		return crmcontracts.List{}, err
+		return commonapi.List{}, err
 	}
 	if summary.Joined, err = s.joinedSinceVisit(ctx, l); err != nil {
-		return crmcontracts.List{}, err
+		return commonapi.List{}, err
 	}
 	changes, found, err := s.changesSinceVisit(ctx, l)
 	if err != nil {
-		return crmcontracts.List{}, err
+		return commonapi.List{}, err
 	}
 	if found {
 		summary.Changes = &changes
 	}
 	if summary.Dependencies, err = s.Dependencies(ctx, l.ID); err != nil {
-		return crmcontracts.List{}, err
+		return commonapi.List{}, err
 	}
 	return wireList(*summary), nil
 }
 
 // CreateListView makes a list and answers it.
-func (s *Store) CreateListView(ctx context.Context, in CreateListInput) (crmcontracts.List, error) {
+func (s *Store) CreateListView(ctx context.Context, in CreateListInput) (commonapi.List, error) {
 	l, err := s.CreateList(ctx, in)
 	if err != nil {
-		return crmcontracts.List{}, err
+		return commonapi.List{}, err
 	}
 	return s.view(ctx, l)
 }
 
 // UpdateListView changes a list and answers it.
-func (s *Store) UpdateListView(ctx context.Context, id ids.ListID, in UpdateListInput) (crmcontracts.List, error) {
+func (s *Store) UpdateListView(ctx context.Context, id ids.ListID, in UpdateListInput) (commonapi.List, error) {
 	l, err := s.UpdateList(ctx, id, in)
 	if err != nil {
-		return crmcontracts.List{}, err
+		return commonapi.List{}, err
 	}
 	return s.view(ctx, l)
 }
 
 // SetArchivedView archives or restores a list and answers it.
-func (s *Store) SetArchivedView(ctx context.Context, id ids.ListID, archive bool) (crmcontracts.List, error) {
+func (s *Store) SetArchivedView(ctx context.Context, id ids.ListID, archive bool) (commonapi.List, error) {
 	l, err := s.setArchived(ctx, id, archive)
 	if err != nil {
-		return crmcontracts.List{}, err
+		return commonapi.List{}, err
 	}
 	return s.view(ctx, l)
 }
 
 // MembersPage answers one members read, naming who added each Shortlist member.
-func (s *Store) MembersPage(ctx context.Context, id ids.ListID, read MemberRead) (crmcontracts.ListMemberListResponse, error) {
+func (s *Store) MembersPage(ctx context.Context, id ids.ListID, read MemberRead) (listsapi.ListMemberListResponse, error) {
 	members, page, err := s.readMembers(ctx, id, read)
 	if err != nil {
-		return crmcontracts.ListMemberListResponse{}, err
+		return listsapi.ListMemberListResponse{}, err
 	}
 	actors := make([]string, 0, len(members))
 	for _, m := range members {
@@ -117,9 +118,9 @@ func (s *Store) MembersPage(ctx context.Context, id ids.ListID, read MemberRead)
 	}
 	names, err := s.actorNames(ctx, actors)
 	if err != nil {
-		return crmcontracts.ListMemberListResponse{}, err
+		return listsapi.ListMemberListResponse{}, err
 	}
-	data := make([]crmcontracts.ListMember, 0, len(members))
+	data := make([]listsapi.ListMember, 0, len(members))
 	for _, m := range members {
 		member := wireMember(m)
 		if name, ok := names[m.AddedBy]; ok {
@@ -127,38 +128,38 @@ func (s *Store) MembersPage(ctx context.Context, id ids.ListID, read MemberRead)
 		}
 		data = append(data, member)
 	}
-	return crmcontracts.ListMemberListResponse{Data: data, Page: wirePage(page)}, nil
+	return listsapi.ListMemberListResponse{Data: data, Page: wirePage(page)}, nil
 }
 
 // AddMemberView adds one Shortlist member and answers it.
-func (s *Store) AddMemberView(ctx context.Context, id ids.ListID, change MemberChange) (crmcontracts.ListMember, error) {
+func (s *Store) AddMemberView(ctx context.Context, id ids.ListID, change MemberChange) (listsapi.ListMember, error) {
 	m, err := s.AddMember(ctx, id, change)
 	if err != nil {
-		return crmcontracts.ListMember{}, err
+		return listsapi.ListMember{}, err
 	}
 	return wireMember(m), nil
 }
 
 // VisitView records the caller's visit and answers it.
-func (s *Store) VisitView(ctx context.Context, id ids.ListID) (crmcontracts.ListVisit, error) {
+func (s *Store) VisitView(ctx context.Context, id ids.ListID) (listsapi.ListVisit, error) {
 	visit, err := s.VisitList(ctx, id)
 	if err != nil {
-		return crmcontracts.ListVisit{}, err
+		return listsapi.ListVisit{}, err
 	}
-	return crmcontracts.ListVisit{
+	return listsapi.ListVisit{
 		ListId: openapi_types.UUID(id.UUID), VisitedAt: visit.VisitedAt, PreviousVisitAt: visit.Previous,
 	}, nil
 }
 
 // ExplainView answers why a record is or is not on a list.
-func (s *Store) ExplainView(ctx context.Context, id ids.ListID, entityID ids.UUID) (crmcontracts.ListMemberExplanation, error) {
+func (s *Store) ExplainView(ctx context.Context, id ids.ListID, entityID ids.UUID) (listsapi.ListMemberExplanation, error) {
 	why, err := s.ExplainMember(ctx, id, entityID)
 	if err != nil {
-		return crmcontracts.ListMemberExplanation{}, err
+		return listsapi.ListMemberExplanation{}, err
 	}
-	out := crmcontracts.ListMemberExplanation{
+	out := listsapi.ListMemberExplanation{
 		ListId: openapi_types.UUID(id.UUID), EntityId: openapi_types.UUID(entityID),
-		ListType: crmcontracts.ListMemberExplanationListType(why.ListType), Member: why.Member,
+		ListType: listsapi.ListMemberExplanationListType(why.ListType), Member: why.Member,
 		AddedBy: why.AddedBy, AddedAt: why.AddedAt, Note: why.Note,
 	}
 	if why.Clauses != nil {
@@ -168,7 +169,7 @@ func (s *Store) ExplainView(ctx context.Context, id ids.ListID, entityID ids.UUI
 	if why.AddedBy != nil {
 		names, err := s.actorNames(ctx, []string{*why.AddedBy})
 		if err != nil {
-			return crmcontracts.ListMemberExplanation{}, err
+			return listsapi.ListMemberExplanation{}, err
 		}
 		if name, ok := names[*why.AddedBy]; ok {
 			out.AddedByName = &name
@@ -178,10 +179,10 @@ func (s *Store) ExplainView(ctx context.Context, id ids.ListID, entityID ids.UUI
 }
 
 // HistoryPage answers one page of a list's history.
-func (s *Store) HistoryPage(ctx context.Context, id ids.ListID, limit int, cursor string) (crmcontracts.ListHistoryResponse, error) {
+func (s *Store) HistoryPage(ctx context.Context, id ids.ListID, limit int, cursor string) (listsapi.ListHistoryResponse, error) {
 	entries, page, err := s.History(ctx, id, limit, cursor)
 	if err != nil {
-		return crmcontracts.ListHistoryResponse{}, err
+		return listsapi.ListHistoryResponse{}, err
 	}
 	actors := make([]string, 0, len(entries))
 	for _, e := range entries {
@@ -189,22 +190,22 @@ func (s *Store) HistoryPage(ctx context.Context, id ids.ListID, limit int, curso
 	}
 	names, err := s.actorNames(ctx, actors)
 	if err != nil {
-		return crmcontracts.ListHistoryResponse{}, err
+		return listsapi.ListHistoryResponse{}, err
 	}
-	data := make([]crmcontracts.ListHistoryEntry, 0, len(entries))
+	data := make([]listsapi.ListHistoryEntry, 0, len(entries))
 	for _, e := range entries {
 		data = append(data, wireHistory(e, names))
 	}
-	return crmcontracts.ListHistoryResponse{Data: data, Page: wirePage(page)}, nil
+	return listsapi.ListHistoryResponse{Data: data, Page: wirePage(page)}, nil
 }
 
-func wireList(l listSummary) crmcontracts.List {
-	out := crmcontracts.List{
+func wireList(l listSummary) commonapi.List {
+	out := commonapi.List{
 		Id: openapi_types.UUID(l.ID.UUID), Name: l.Name, Purpose: l.Purpose,
-		EntityType: l.EntityType, ListType: crmcontracts.ListListType(l.ListType),
-		Sharing: crmcontracts.ListSharing(l.Sharing), Version: l.Version,
+		EntityType: l.EntityType, ListType: commonapi.ListListType(l.ListType),
+		Sharing: commonapi.ListSharing(l.Sharing), Version: l.Version,
 		OwnerId: userUUID(l.OwnerID), StewardId: userUUID(l.StewardID), StewardName: l.StewardName,
-		VisibleCount: l.VisibleCount, Health: crmcontracts.ListHealth(l.Health), CanEdit: l.CanEdit,
+		VisibleCount: l.VisibleCount, Health: commonapi.ListHealth(l.Health), CanEdit: l.CanEdit,
 		CreatedAt: &l.CreatedAt, UpdatedAt: &l.UpdatedAt, ArchivedAt: l.ArchivedAt,
 	}
 	// A removed kind's filter names fields no reader can read any more.
@@ -225,12 +226,12 @@ func wireList(l listSummary) crmcontracts.List {
 		out.TeamId = &team
 	}
 	if l.LastCheck != nil {
-		out.LastCheck = &crmcontracts.ListCheck{
-			CheckedAt: l.LastCheck.CheckedAt, Outcome: crmcontracts.ListCheckOutcome(l.LastCheck.Outcome),
+		out.LastCheck = &commonapi.ListCheck{
+			CheckedAt: l.LastCheck.CheckedAt, Outcome: commonapi.ListCheckOutcome(l.LastCheck.Outcome),
 		}
 	}
 	if l.Pulse != nil {
-		out.SinceLastVisit = &crmcontracts.ListPulse{Since: l.Pulse.Since, Entered: l.Pulse.Entered, Left: l.Pulse.Left}
+		out.SinceLastVisit = &commonapi.ListPulse{Since: l.Pulse.Since, Entered: l.Pulse.Entered, Left: l.Pulse.Left}
 	}
 	if l.Joined != nil {
 		joined := make([]openapi_types.UUID, 0, len(l.Joined))
@@ -240,14 +241,14 @@ func wireList(l listSummary) crmcontracts.List {
 		out.JoinedSinceVisit = &joined
 	}
 	if l.Dependencies != nil {
-		deps := make([]crmcontracts.ListDependency, 0, len(l.Dependencies))
+		deps := make([]commonapi.ListDependency, 0, len(l.Dependencies))
 		for _, d := range l.Dependencies {
 			deps = append(deps, wireDependency(d))
 		}
 		out.Dependencies = &deps
 	}
 	if l.Changes != nil {
-		out.ChangesSinceVisit = &crmcontracts.ListChangeSummary{
+		out.ChangesSinceVisit = &commonapi.ListChangeSummary{
 			Since: l.Changes.Since, FilterChanges: l.Changes.FilterChanges,
 			Joined: wireChangeGroup(l.Changes.Joined), Left: wireChangeGroup(l.Changes.Left),
 		}
@@ -255,14 +256,14 @@ func wireList(l listSummary) crmcontracts.List {
 	return out
 }
 
-func wireDependency(d listDependency) crmcontracts.ListDependency {
-	out := crmcontracts.ListDependency{
-		Kind: crmcontracts.ListDependencyKind(d.Kind), OccurredAt: d.OccurredAt, Actor: d.Actor,
+func wireDependency(d listDependency) commonapi.ListDependency {
+	out := commonapi.ListDependency{
+		Kind: commonapi.ListDependencyKind(d.Kind), OccurredAt: d.OccurredAt, Actor: d.Actor,
 	}
 	if d.Rule == nil {
 		return out
 	}
-	role := crmcontracts.ListDependencyRole(d.Rule.Role)
+	role := commonapi.ListDependencyRole(d.Rule.Role)
 	out.Role = &role
 	if d.Rule.Name != "" {
 		id := openapi_types.UUID(d.Rule.ID)
@@ -271,12 +272,12 @@ func wireDependency(d listDependency) crmcontracts.ListDependency {
 	return out
 }
 
-func wireChangeGroup(g changeGroup) crmcontracts.ListChangeGroup {
-	records := make([]crmcontracts.ListChangedRecord, 0, len(g.Records))
+func wireChangeGroup(g changeGroup) commonapi.ListChangeGroup {
+	records := make([]commonapi.ListChangedRecord, 0, len(g.Records))
 	for _, r := range g.Records {
-		records = append(records, crmcontracts.ListChangedRecord{EntityId: openapi_types.UUID(r.ID), Name: r.Name})
+		records = append(records, commonapi.ListChangedRecord{EntityId: openapi_types.UUID(r.ID), Name: r.Name})
 	}
-	return crmcontracts.ListChangeGroup{Count: g.Count, Records: records}
+	return commonapi.ListChangeGroup{Count: g.Count, Records: records}
 }
 
 func userUUID(id *ids.UserID) *openapi_types.UUID {
@@ -287,8 +288,8 @@ func userUUID(id *ids.UserID) *openapi_types.UUID {
 	return &u
 }
 
-func wireMember(m memberRow) crmcontracts.ListMember {
-	out := crmcontracts.ListMember{
+func wireMember(m memberRow) listsapi.ListMember {
+	out := listsapi.ListMember{
 		Id: openapi_types.UUID(m.ID), ListId: openapi_types.UUID(m.ListID.UUID),
 		EntityType: m.EntityType, EntityId: openapi_types.UUID(m.EntityID),
 		AddedBy: &m.AddedBy, Note: m.Note,
@@ -299,20 +300,20 @@ func wireMember(m memberRow) crmcontracts.ListMember {
 		out.CreatedAt = &m.CreatedAt
 	}
 	if m.Values != nil {
-		values := make(map[string]crmcontracts.ListFieldValue, len(m.Values))
+		values := make(map[string]listsapi.ListFieldValue, len(m.Values))
 		for field, v := range m.Values {
-			values[field] = crmcontracts.ListFieldValue{Value: v.Value, Hidden: v.Hidden, Label: v.Label, Linked: wireLinked(v.Linked), LinkedTruncated: wireTruncated(v.LinkedTruncated)}
+			values[field] = listsapi.ListFieldValue{Value: v.Value, Hidden: v.Hidden, Label: v.Label, Linked: wireLinked(v.Linked), LinkedTruncated: wireTruncated(v.LinkedTruncated)}
 		}
 		out.Values = &values
 	}
 	return out
 }
 
-func wireVerdict(n storekit.ExplainNode) crmcontracts.ListClauseVerdict {
-	out := crmcontracts.ListClauseVerdict{Result: n.Result, Value: n.Value, ValueLabel: n.ValueLabel}
+func wireVerdict(n storekit.ExplainNode) listsapi.ListClauseVerdict {
+	out := listsapi.ListClauseVerdict{Result: n.Result, Value: n.Value, ValueLabel: n.ValueLabel}
 	if n.Join != "" {
-		join := crmcontracts.ListClauseVerdictJoin(n.Join)
-		children := make([]crmcontracts.ListClauseVerdict, 0, len(n.Children))
+		join := listsapi.ListClauseVerdictJoin(n.Join)
+		children := make([]listsapi.ListClauseVerdict, 0, len(n.Children))
 		for _, child := range n.Children {
 			children = append(children, wireVerdict(child))
 		}
@@ -330,9 +331,9 @@ func wireVerdict(n storekit.ExplainNode) crmcontracts.ListClauseVerdict {
 	return out
 }
 
-func wireHistory(e HistoryEntry, names map[string]string) crmcontracts.ListHistoryEntry {
-	out := crmcontracts.ListHistoryEntry{
-		Id: openapi_types.UUID(e.ID), Kind: crmcontracts.ListHistoryEntryKind(e.Kind),
+func wireHistory(e HistoryEntry, names map[string]string) listsapi.ListHistoryEntry {
+	out := listsapi.ListHistoryEntry{
+		Id: openapi_types.UUID(e.ID), Kind: listsapi.ListHistoryEntryKind(e.Kind),
 		OccurredAt: e.OccurredAt, Actor: e.Actor, EntityType: e.EntityType, EntityName: e.EntityName, Note: e.Note,
 		DefinitionVersion: e.DefinitionVersion, Version: e.Version, Name: e.Name, Sharing: e.Sharing,
 		PreviousName: e.PreviousName,
@@ -345,7 +346,7 @@ func wireHistory(e HistoryEntry, names map[string]string) crmcontracts.ListHisto
 		out.EntityId = &id
 	}
 	if e.Reason != nil {
-		reason := crmcontracts.ListHistoryEntryReason(*e.Reason)
+		reason := listsapi.ListHistoryEntryReason(*e.Reason)
 		out.Reason = &reason
 	}
 	if e.Definition != nil {
@@ -355,17 +356,17 @@ func wireHistory(e HistoryEntry, names map[string]string) crmcontracts.ListHisto
 		out.PreviousDefinition = &e.PreviousDefinition
 	}
 	if e.Changes != nil {
-		changes := make([]crmcontracts.ListHistoryEntryChanges, 0, len(e.Changes))
+		changes := make([]listsapi.ListHistoryEntryChanges, 0, len(e.Changes))
 		for _, change := range e.Changes {
-			changes = append(changes, crmcontracts.ListHistoryEntryChanges(change))
+			changes = append(changes, listsapi.ListHistoryEntryChanges(change))
 		}
 		out.Changes = &changes
 	}
 	return out
 }
 
-func wirePage(page storekit.Page) crmcontracts.PageInfo {
-	info := crmcontracts.PageInfo{HasMore: page.HasMore}
+func wirePage(page storekit.Page) commonapi.PageInfo {
+	info := commonapi.PageInfo{HasMore: page.HasMore}
 	if page.NextCursor != "" {
 		info.NextCursor = &page.NextCursor
 	}
@@ -375,13 +376,13 @@ func wirePage(page storekit.Page) crmcontracts.PageInfo {
 // wireLinked maps the values behind a link field; nil where the field is not
 // read back.
 // The key is then absent, not an empty list.
-func wireLinked(linked []storekit.LinkedValue) *[]crmcontracts.ListLinkedValue {
+func wireLinked(linked []storekit.LinkedValue) *[]listsapi.ListLinkedValue {
 	if linked == nil {
 		return nil
 	}
-	out := make([]crmcontracts.ListLinkedValue, 0, len(linked))
+	out := make([]listsapi.ListLinkedValue, 0, len(linked))
 	for _, v := range linked {
-		out = append(out, crmcontracts.ListLinkedValue{Value: v.Value, Label: v.Label, Hidden: v.Hidden})
+		out = append(out, listsapi.ListLinkedValue{Value: v.Value, Label: v.Label, Hidden: v.Hidden})
 	}
 	return &out
 }

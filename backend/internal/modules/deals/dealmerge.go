@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -83,21 +83,21 @@ func (t mergeTally) audit() map[string]any {
 }
 
 // MergeDeal merges deal source into target and returns the survivor.
-func (s *Store) MergeDeal(ctx context.Context, sourceID, targetID ids.DealID, ifVersion *int64) (crmcontracts.Deal, error) {
+func (s *Store) MergeDeal(ctx context.Context, sourceID, targetID ids.DealID, ifVersion *int64) (commonapi.Deal, error) {
 	// An absent target_id decodes to the zero id, which the self-merge guard
 	// below does not catch.
 	if err := httperr.RequireBodyID("target_id", targetID.UUID); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	// The merge verb is an update of both rows: rewriting where records point is
 	// curation, and recordmerge.Pair asks write authority on each end.
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	if sourceID == targetID {
-		return crmcontracts.Deal{}, &recordmerge.MergeSelfError{}
+		return commonapi.Deal{}, &recordmerge.MergeSelfError{}
 	}
-	var out crmcontracts.Deal
+	var out commonapi.Deal
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx)
 		if err != nil {
@@ -114,41 +114,41 @@ func (s *Store) MergeDeal(ctx context.Context, sourceID, targetID ids.DealID, if
 // target elsewhere would leave moved rows on a dead record.
 func (s *Store) mergeDealTx(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.DealID, ifVersion *int64,
 	active []fieldcatalog.Column,
-) (crmcontracts.Deal, error) {
+) (commonapi.Deal, error) {
 	if err := recordmerge.Screen(ctx, tx, dealTable, sourceID.UUID, targetID.UUID); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	srcLock, tgtLock, err := storekit.LockPair(ctx, tx, dealTable, sourceID.UUID, targetID.UUID)
 	err = recordmerge.MissingIsConflict(err)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	src, tgt, err := recordmerge.Pair(ctx, tx, dealTable, sourceID, targetID, ifVersion, readDealMergeState)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	// The merge archives the source for good, so it asks the archive rule. A
 	// write share on a colleague's deal does not carry that deal's archive.
 	if err := auth.EnsureArchivable(ctx, tx, auth.DealArchive, sourceID.UUID); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	if err := refuseUnmergeablePair(ctx, tx, src, tgt); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	if err := s.releaseMergedDealPin(ctx, tx, srcLock, src); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	tally, err := s.relinkDealReferences(ctx, tx, sourceID, targetID)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	p := buildDealSurvivorship(src, tgt)
 	if err := settleDealMerge(ctx, tx, tgtLock, p, sourceID, targetID, tally); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	out, err := s.readDealStamped(ctx, tx, targetID, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Deal{}, fmt.Errorf("read surviving deal: %w", err)
+		return commonapi.Deal{}, fmt.Errorf("read surviving deal: %w", err)
 	}
 	return out, nil
 }
@@ -156,7 +156,7 @@ func (s *Store) mergeDealTx(ctx context.Context, tx pgx.Tx, sourceID, targetID i
 // releaseMergedDealPin clears the retired deal's pin on its own accepted offer
 // before the offer moves. deal_arr_source_same_deal ties the pin to an offer of
 // the same deal.
-func (s *Store) releaseMergedDealPin(ctx context.Context, tx pgx.Tx, srcLock storekit.RowLock, src crmcontracts.Deal) error {
+func (s *Store) releaseMergedDealPin(ctx context.Context, tx pgx.Tx, srcLock storekit.RowLock, src commonapi.Deal) error {
 	if src.ArrSourceOfferId == nil {
 		return nil
 	}
@@ -170,19 +170,19 @@ func (s *Store) releaseMergedDealPin(ctx context.Context, tx pgx.Tx, srcLock sto
 
 // readDealMergeState loads one end of a deal merge. A live row returns itself.
 // An archived one returns its redirect pointer, nil when it was only archived.
-func readDealMergeState(ctx context.Context, tx pgx.Tx, id ids.DealID) (crmcontracts.Deal, *ids.UUID, error) {
+func readDealMergeState(ctx context.Context, tx pgx.Tx, id ids.DealID) (commonapi.Deal, *ids.UUID, error) {
 	d, err := readDeal(ctx, tx, id, storekit.IncludeArchived, nil)
 	if err != nil {
-		return crmcontracts.Deal{}, nil, err
+		return commonapi.Deal{}, nil, err
 	}
 	if d.ArchivedAt == nil {
 		return d, nil, nil
 	}
-	return crmcontracts.Deal{}, (*ids.UUID)(d.MergedIntoId), apperrors.ErrNotFound
+	return commonapi.Deal{}, (*ids.UUID)(d.MergedIntoId), apperrors.ErrNotFound
 }
 
 // refuseUnmergeablePair stops a merge whose rows could not join the survivor.
-func refuseUnmergeablePair(ctx context.Context, tx pgx.Tx, src, tgt crmcontracts.Deal) error {
+func refuseUnmergeablePair(ctx context.Context, tx pgx.Tx, src, tgt commonapi.Deal) error {
 	// A contract's company must match its deal's, and a project must share the
 	// company of every deal it holds.
 	if !sameUUID(src.CompanyId, tgt.CompanyId) {
@@ -211,7 +211,7 @@ func sameUUID(a, b *openapi_types.UUID) bool {
 // from the source. Money is not among them: the
 // survivor's price is its own, and a figure copied across would change it
 // without anyone saying so.
-func buildDealSurvivorship(src, tgt crmcontracts.Deal) *storekit.Patch {
+func buildDealSurvivorship(src, tgt commonapi.Deal) *storekit.Patch {
 	p := storekit.NewPatch()
 	if tgt.Description == nil && src.Description != nil {
 		p.Set("description", nil, *src.Description)

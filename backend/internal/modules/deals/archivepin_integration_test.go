@@ -13,7 +13,8 @@ import (
 	"strconv"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -53,11 +54,11 @@ func TestCatalogAndOfferArchiveHonorTheApprovedVersion(t *testing.T) {
 			handlers := Handlers{store: e.provider.store}
 			switch tc.ref.Type {
 			case datasource.EntityProduct:
-				handlers.ArchiveProduct(response, request, crmcontracts.Id(tc.ref.ID), crmcontracts.ArchiveProductParams{})
+				handlers.ArchiveProduct(response, request, commonapi.Id(tc.ref.ID), offersapi.ArchiveProductParams{})
 			case datasource.EntityOfferTemplate:
-				handlers.ArchiveOfferTemplate(response, request, crmcontracts.Id(tc.ref.ID), crmcontracts.ArchiveOfferTemplateParams{})
+				handlers.ArchiveOfferTemplate(response, request, commonapi.Id(tc.ref.ID), offersapi.ArchiveOfferTemplateParams{})
 			case datasource.EntityOffer:
-				handlers.ArchiveOffer(response, request, crmcontracts.Id(tc.ref.ID), crmcontracts.ArchiveOfferParams{})
+				handlers.ArchiveOffer(response, request, commonapi.Id(tc.ref.ID), offersapi.ArchiveOfferParams{})
 			}
 			if response.Code != http.StatusConflict {
 				t.Fatalf("HTTP accepted a stale archive: %d %s", response.Code, response.Body.String())

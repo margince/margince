@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/finance"
@@ -160,7 +160,7 @@ func describePlaced(e entry) (description, bool) {
 	if e.Action == actionUpdate && len(changedFields(e.EntityType, objectOf(e.Before), objectOf(e.After))) == 0 {
 		return description{}, false
 	}
-	return description{summary: crmcontracts.MagicSentence{Key: key}}, true
+	return description{summary: commonapi.MagicSentence{Key: key}}, true
 }
 
 // doneForPlacements reads the placed children's machine actions in one scan of

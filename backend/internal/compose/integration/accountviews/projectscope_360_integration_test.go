@@ -30,7 +30,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -40,7 +41,7 @@ import (
 )
 
 // timelineIDs collects which activities a page's timeline section shows.
-func timelineIDs(rows []crmcontracts.Activity) map[string]bool {
+func timelineIDs(rows []commonapi.Activity) map[string]bool {
 	out := map[string]bool{}
 	for _, a := range rows {
 		out[a.Id.String()] = true
@@ -248,7 +249,7 @@ func TestAProjectScopeOnTheActivityListAnswers403And404OnTheWire(t *testing.T) {
 		wire := openapi_types.UUID(projectID)
 		status, _ := call(ctx, http.MethodGet, "/v1/activities?project_id="+projectID.String(),
 			func(w http.ResponseWriter, r *http.Request) {
-				h.ListActivities(w, r, crmcontracts.ListActivitiesParams{ProjectId: &wire})
+				h.ListActivities(w, r, activitiesapi.ListActivitiesParams{ProjectId: &wire})
 			})
 		return status
 	}
@@ -302,7 +303,7 @@ func TestContact360ScopedToOneProjectScoresFromOneEngagement(t *testing.T) {
 
 // citedBy reports whether a score names the given activity among the ones it
 // was folded from.
-func citedBy(strength *crmcontracts.RelationshipStrength, activityID string) bool {
+func citedBy(strength *commonapi.RelationshipStrength, activityID string) bool {
 	if strength.ContributingActivityIds == nil {
 		return false
 	}

@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -62,7 +62,7 @@ func (f *listsPageFixture) addLists(t *testing.T, n int) {
 
 // readPage reads the library as Rep1 and answers it with its statement count.
 // The installation proof lapses on the wall clock, so every read pays it cold.
-func (f *listsPageFixture) readPage(t *testing.T) ([]crmcontracts.List, int64) {
+func (f *listsPageFixture) readPage(t *testing.T) ([]commonapi.List, int64) {
 	t.Helper()
 	database.ForgetInstallationProof(f.e.Pool)
 	metered, meter := database.WithStatementMeter(f.rep1())
@@ -92,10 +92,10 @@ func TestTheListLibraryReadsAnyNumberOfListsInTheSameStatements(t *testing.T) {
 	buyers := 2 + 2
 	for _, l := range many {
 		want := buyers
-		if l.ListType == crmcontracts.ListListTypeStatic {
+		if l.ListType == commonapi.ListListTypeStatic {
 			want = 1
 		}
-		if l.Health != crmcontracts.ListHealthOk || l.VisibleCount == nil || *l.VisibleCount != want {
+		if l.Health != commonapi.ListHealthOk || l.VisibleCount == nil || *l.VisibleCount != want {
 			t.Fatalf("list %q: health %s, count %v; want ok and %d", l.Name, l.Health, l.VisibleCount, want)
 		}
 	}
@@ -110,12 +110,12 @@ func TestALiveListThatNoLongerCompilesLeavesTheOthersCounted(t *testing.T) {
 	lists, _ := f.readPage(t)
 	for _, l := range lists {
 		if ids.UUID(l.Id) == f.list.UUID {
-			if l.Health != crmcontracts.ListHealthInvalid || l.VisibleCount != nil {
+			if l.Health != commonapi.ListHealthInvalid || l.VisibleCount != nil {
 				t.Fatalf("the broken list reports health %s and count %v, want invalid and none", l.Health, l.VisibleCount)
 			}
 			continue
 		}
-		if l.Health != crmcontracts.ListHealthOk || l.VisibleCount == nil || *l.VisibleCount == 0 {
+		if l.Health != commonapi.ListHealthOk || l.VisibleCount == nil || *l.VisibleCount == 0 {
 			t.Fatalf("list %q beside the broken one: health %s, count %v; want ok and counted", l.Name, l.Health, l.VisibleCount)
 		}
 	}

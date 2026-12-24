@@ -26,7 +26,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
 	"github.com/margince/margince/backend/internal/compose/company360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -42,7 +43,7 @@ import (
 // composite read is injected rather than imported so this package composes
 // one seam instead of re-deriving nine gated reads.
 type Assembler interface {
-	AssembleScoped(ctx context.Context, companyID ids.CompanyID, opts company360.AssembleOptions) (crmcontracts.Company360, error)
+	AssembleScoped(ctx context.Context, companyID ids.CompanyID, opts company360.AssembleOptions) (companiesapi.Company360, error)
 }
 
 // ProfileReader is what the company IS, as opposed to how it stands with us:
@@ -54,7 +55,7 @@ type Assembler interface {
 // Optional: a deployment that does not wire it gets a brief about the
 // relationship alone, which is what the brief was before.
 type ProfileReader interface {
-	ListCompanyProfileFields(ctx context.Context, companyID ids.CompanyID) ([]crmcontracts.CompanyProfileField, error)
+	ListCompanyProfileFields(ctx context.Context, companyID ids.CompanyID) ([]companiesapi.CompanyProfileField, error)
 }
 
 // Service writes and caches the brief.
@@ -87,13 +88,13 @@ func (s *Service) WithEmailSummaries(reader briefevidence.Reader) *Service {
 // It takes the wire value rather than the stored one, and runs after the save,
 // because a cached summary would serve the writer's own access to whoever reads
 // the cache next.
-func (s *Service) enrich(ctx context.Context, out crmcontracts.CompanyBrief) (crmcontracts.CompanyBrief, error) {
+func (s *Service) enrich(ctx context.Context, out companiesapi.CompanyBrief) (companiesapi.CompanyBrief, error) {
 	var targets []briefevidence.Target
 	for i := range out.Sections {
 		targets = append(targets, briefevidence.FromSentences(out.Sections[i].Sentences)...)
 	}
 	if err := briefevidence.Attach(ctx, s.emailRows, targets); err != nil {
-		return crmcontracts.CompanyBrief{}, err
+		return companiesapi.CompanyBrief{}, err
 	}
 	return out, nil
 }
@@ -127,7 +128,7 @@ func NewService(pool *pgxpool.Pool, view Assembler, profile ProfileReader, lane 
 // back beside the input so the wire can say so.
 func (s *Service) assemble(
 	ctx context.Context, companyID ids.CompanyID, withProfile bool, projectID *ids.ProjectID, lang string,
-) (Input, *crmcontracts.ProjectScope, error) {
+) (Input, *commonapi.ProjectScope, error) {
 	view, err := s.view.AssembleScoped(writtenIn(ctx, lang), companyID, company360.AssembleOptions{ProjectID: projectID, WrittenByHumanOnly: true})
 	if err != nil {
 		return Input{}, nil, err
@@ -147,7 +148,7 @@ func (s *Service) assemble(
 // The save runs it again, so both must derive the fingerprint the same way.
 func (s *Service) read(
 	ctx context.Context, companyID ids.CompanyID, projectID *ids.ProjectID, lang string,
-) (Input, *crmcontracts.ProjectScope, string, error) {
+) (Input, *commonapi.ProjectScope, string, error) {
 	in, scope, err := s.assemble(ctx, companyID, true, projectID, lang)
 	if err != nil {
 		return Input{}, nil, "", err
@@ -159,7 +160,7 @@ func (s *Service) read(
 
 // Get serves the brief, regenerating when the cache no longer matches.
 // force skips the cache entirely — the explicit refresh.
-func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) (crmcontracts.CompanyBrief, error) {
+func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) (companiesapi.CompanyBrief, error) {
 	return s.GetScoped(ctx, companyID, force, nil)
 }
 
@@ -172,13 +173,13 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 // whole account's, because their fingerprints differ.
 func (s *Service) GetScoped(
 	ctx context.Context, companyID ids.CompanyID, force bool, projectID *ids.ProjectID,
-) (crmcontracts.CompanyBrief, error) {
+) (companiesapi.CompanyBrief, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.CompanyBrief{}, err
+		return companiesapi.CompanyBrief{}, err
 	}
 	userID, err := actingUser(ctx)
 	if err != nil {
-		return crmcontracts.CompanyBrief{}, err
+		return companiesapi.CompanyBrief{}, err
 	}
 	// The gates that matter run HERE, in the caller's own composite read: a
 	// brief can only be written from what this caller may see, and an
@@ -186,12 +187,12 @@ func (s *Service) GetScoped(
 	lang := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	in, scope, fingerprint, err := s.read(ctx, companyID, projectID, lang)
 	if err != nil {
-		return crmcontracts.CompanyBrief{}, err
+		return companiesapi.CompanyBrief{}, err
 	}
 
 	cached, found, err := s.cached(ctx, userID, companyID, fingerprint)
 	if err != nil {
-		return crmcontracts.CompanyBrief{}, err
+		return companiesapi.CompanyBrief{}, err
 	}
 	// The version check is not belt-and-braces: a row written before the brief
 	// had sections unmarshals cleanly into an envelope with none, and serving
@@ -228,7 +229,7 @@ func (s *Service) GetScoped(
 		return current, err
 	}
 	if err := s.save(ctx, userID, companyID, written, standing); err != nil {
-		return crmcontracts.CompanyBrief{}, err
+		return companiesapi.CompanyBrief{}, err
 	}
 	return s.enrich(ctx, written.wire(companyID, scope))
 }
@@ -240,23 +241,23 @@ func (s *Service) GetScoped(
 // answer would only introduce the chance of answering from an account state
 // the reader has already moved past.
 func (s *Service) Ask(
-	ctx context.Context, companyID ids.CompanyID, raw crmcontracts.CompanyQuestion,
-) (crmcontracts.CompanyAnswer, error) {
+	ctx context.Context, companyID ids.CompanyID, raw companiesapi.CompanyQuestion,
+) (companiesapi.CompanyAnswer, error) {
 	return s.AskScoped(ctx, companyID, raw, nil)
 }
 
 // AskScoped is Ask narrowed to one project, when projectID is given.
 func (s *Service) AskScoped(
-	ctx context.Context, companyID ids.CompanyID, raw crmcontracts.CompanyQuestion, projectID *ids.ProjectID,
-) (crmcontracts.CompanyAnswer, error) {
+	ctx context.Context, companyID ids.CompanyID, raw companiesapi.CompanyQuestion, projectID *ids.ProjectID,
+) (companiesapi.CompanyAnswer, error) {
 	// A prepared question is a reading aid for the user, or for their agent;
 	// automatic work with no passport has the records themselves.
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.CompanyAnswer{}, err
+		return companiesapi.CompanyAnswer{}, err
 	}
 	question, err := ParseQuestion(raw)
 	if err != nil {
-		return crmcontracts.CompanyAnswer{}, err
+		return companiesapi.CompanyAnswer{}, err
 	}
 	// The gates that matter run HERE, in the caller's own composite read: an
 	// answer can only be written from what this caller may see, and an account
@@ -264,13 +265,13 @@ func (s *Service) AskScoped(
 	lang := s.answerLanguage(ctx)
 	in, scope, err := s.assemble(ctx, companyID, false, projectID, lang)
 	if err != nil {
-		return crmcontracts.CompanyAnswer{}, err
+		return companiesapi.CompanyAnswer{}, err
 	}
 	sentences, by, err := Answer(ai.WithSubject(ctx, companyID.Ref(), in.Name), s.lane, question, companyID.String(), in.WordedIn(lang), lang)
 	if err != nil {
-		return crmcontracts.CompanyAnswer{}, err
+		return companiesapi.CompanyAnswer{}, err
 	}
-	out := crmcontracts.CompanyAnswer{
+	out := companiesapi.CompanyAnswer{
 		CompanyId:   openapi_types.UUID(companyID.UUID),
 		Question:    question,
 		GeneratedAt: s.now().UTC(),
@@ -279,7 +280,7 @@ func (s *Service) AskScoped(
 		Sentences:   wireSentences(withEvidenceNames(sentences, in)),
 	}
 	if err := briefevidence.Attach(ctx, s.emailRows, briefevidence.FromSentences(out.Sentences)); err != nil {
-		return crmcontracts.CompanyAnswer{}, err
+		return companiesapi.CompanyAnswer{}, err
 	}
 	return out, nil
 }
@@ -308,11 +309,11 @@ const storedVersion = 3
 
 // stored is the cached payload's shape.
 type stored struct {
-	Fingerprint string                 `json:"-"`
-	Version     int                    `json:"version"`
-	GeneratedAt time.Time              `json:"generated_at"`
-	GeneratedBy crmcontracts.WrittenBy `json:"generated_by"`
-	Sections    []Section              `json:"sections"`
+	Fingerprint string              `json:"-"`
+	Version     int                 `json:"version"`
+	GeneratedAt time.Time           `json:"generated_at"`
+	GeneratedBy commonapi.WrittenBy `json:"generated_by"`
+	Sections    []Section           `json:"sections"`
 	// Sentences is the FLAT shape, still what Ask answers in. The brief moved
 	// to sections; a question and its answer did not.
 	Sentences []Sentence `json:"sentences,omitempty"`
@@ -322,8 +323,8 @@ type stored struct {
 // whether the text was written now or served from the cache: the counts are
 // the account's as of THIS read, which is the only reading a scope line is
 // about.
-func (b stored) wire(companyID ids.CompanyID, scope *crmcontracts.ProjectScope) crmcontracts.CompanyBrief {
-	sections := make([]crmcontracts.CompanyBriefSection, 0, len(b.Sections))
+func (b stored) wire(companyID ids.CompanyID, scope *commonapi.ProjectScope) companiesapi.CompanyBrief {
+	sections := make([]companiesapi.CompanyBriefSection, 0, len(b.Sections))
 	for _, section := range b.Sections {
 		wired := wireSentences(section.Sentences)
 		if len(wired) == 0 {
@@ -331,12 +332,12 @@ func (b stored) wire(companyID ids.CompanyID, scope *crmcontracts.ProjectScope) 
 			// A heading over silence reads as a finding of nothing.
 			continue
 		}
-		sections = append(sections, crmcontracts.CompanyBriefSection{
-			Kind:      crmcontracts.CompanyBriefSectionKind(section.Kind),
+		sections = append(sections, companiesapi.CompanyBriefSection{
+			Kind:      companiesapi.CompanyBriefSectionKind(section.Kind),
 			Sentences: wired,
 		})
 	}
-	return crmcontracts.CompanyBrief{
+	return companiesapi.CompanyBrief{
 		CompanyId:   openapi_types.UUID(companyID.UUID),
 		GeneratedAt: b.GeneratedAt,
 		GeneratedBy: b.GeneratedBy,
@@ -353,13 +354,13 @@ func (b stored) wire(companyID ids.CompanyID, scope *crmcontracts.ProjectScope) 
 // sees an assertion about their account with nothing to check it against,
 // which is the one thing the grounding rule exists to prevent. A sentence is
 // kept only when it cited something and every citation parsed.
-func wireSentences(in []Sentence) []crmcontracts.CompanyBriefSentence {
-	out := make([]crmcontracts.CompanyBriefSentence, 0, len(in))
+func wireSentences(in []Sentence) []commonapi.CompanyBriefSentence {
+	out := make([]commonapi.CompanyBriefSentence, 0, len(in))
 	for _, sentence := range in {
 		if len(sentence.Evidence) == 0 {
 			continue
 		}
-		evidence := make([]crmcontracts.CompanyBriefEvidence, 0, len(sentence.Evidence))
+		evidence := make([]commonapi.CompanyBriefEvidence, 0, len(sentence.Evidence))
 		malformed := false
 		for _, cited := range sentence.Evidence {
 			parsed, err := ids.Parse(cited.EntityID)
@@ -367,9 +368,9 @@ func wireSentences(in []Sentence) []crmcontracts.CompanyBriefSentence {
 				malformed = true
 				break
 			}
-			wired := crmcontracts.CompanyBriefEvidence{
+			wired := commonapi.CompanyBriefEvidence{
 				EntityId:   openapi_types.UUID(parsed),
-				EntityType: crmcontracts.CompanyBriefEvidenceEntityType(cited.EntityType),
+				EntityType: commonapi.CompanyBriefEvidenceEntityType(cited.EntityType),
 			}
 			if cited.Name != "" {
 				wired.Name = &cited.Name
@@ -379,9 +380,9 @@ func wireSentences(in []Sentence) []crmcontracts.CompanyBriefSentence {
 		if malformed {
 			continue
 		}
-		wired := crmcontracts.CompanyBriefSentence{Text: sentence.Text, Evidence: evidence}
+		wired := commonapi.CompanyBriefSentence{Text: sentence.Text, Evidence: evidence}
 		if sentence.Nature != "" {
-			nature := crmcontracts.CompanyBriefSentenceNature(sentence.Nature)
+			nature := commonapi.CompanyBriefSentenceNature(sentence.Nature)
 			wired.Nature = &nature
 		}
 		out = append(out, wired)
@@ -400,7 +401,7 @@ func (s *Service) cached(
 	}
 	out := stored{
 		Fingerprint: row.Fingerprint, GeneratedAt: row.GeneratedAt,
-		GeneratedBy: crmcontracts.WrittenBy(row.GeneratedBy),
+		GeneratedBy: commonapi.WrittenBy(row.GeneratedBy),
 	}
 	// The WHOLE envelope, version and sections included. Unmarshalling the
 	// payload into the sentence list alone left Version at zero on every read,

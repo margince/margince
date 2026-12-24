@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/approvalplan"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
@@ -49,7 +49,7 @@ func (e *PreviewContextError) Unwrap() error {
 }
 
 // WithPreview connects decision context to the authorized readers of its records.
-func (s *Service) WithPreview(read func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error)) *Service {
+func (s *Service) WithPreview(read func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error)) *Service {
 	s.preview = read
 	return s
 }
@@ -71,7 +71,7 @@ func (s *Service) checkPreview(ctx context.Context, a row, edited json.RawMessag
 
 // editedProposal is a in the contract shape, carrying edited in place of
 // the staged call when a decision edits it.
-func editedProposal(ctx context.Context, a row, edited json.RawMessage, now time.Time) (crmcontracts.Approval, error) {
+func editedProposal(ctx context.Context, a row, edited json.RawMessage, now time.Time) (commonapi.Approval, error) {
 	proposal := wire(ctx, a, now)
 	if len(edited) > 0 {
 		change, err := diffhash.DecodeObject(edited)
@@ -85,7 +85,7 @@ func editedProposal(ctx context.Context, a row, edited json.RawMessage, now time
 
 // PreviewRefusal keeps decision gates and action affordances on the same context verdict.
 // A nil preview belongs to a kind whose own decision checks govern it.
-func PreviewRefusal(preview *crmcontracts.ApprovalPreview) error {
+func PreviewRefusal(preview *commonapi.ApprovalPreview) error {
 	if preview == nil {
 		return nil
 	}
@@ -105,7 +105,7 @@ func PreviewRefusal(preview *crmcontracts.ApprovalPreview) error {
 	return nil
 }
 
-func (s *Service) readDecisionContext(ctx context.Context, rows []crmcontracts.Approval, subjects []row) error {
+func (s *Service) readDecisionContext(ctx context.Context, rows []commonapi.Approval, subjects []row) error {
 	if err := s.readAssignmentStates(ctx, rows); err != nil {
 		return err
 	}
@@ -115,7 +115,7 @@ func (s *Service) readDecisionContext(ctx context.Context, rows []crmcontracts.A
 
 // readPlans attaches each approval's preview and keeps back the plan its
 // reader may not see. Every reader of approvals in the contract shape calls it.
-func (s *Service) readPlans(ctx context.Context, rows []crmcontracts.Approval, subjects []row) error {
+func (s *Service) readPlans(ctx context.Context, rows []commonapi.Approval, subjects []row) error {
 	if s.preview == nil {
 		return nil
 	}
@@ -146,7 +146,7 @@ func (s *Service) readPlans(ctx context.Context, rows []crmcontracts.Approval, s
 }
 
 // proposalPreview also answers whether the build masked a value for the reader.
-func (s *Service) proposalPreview(ctx context.Context, subject row, proposal crmcontracts.Approval) (preview *crmcontracts.ApprovalPreview, heldBack bool, err error) {
+func (s *Service) proposalPreview(ctx context.Context, subject row, proposal commonapi.Approval) (preview *commonapi.ApprovalPreview, heldBack bool, err error) {
 	recording, masked := withMaskRecorder(s.withPreviewEffect(ctx, subject))
 	preview, err = s.preview(recording, proposal)
 	if err != nil || preview == nil {
@@ -155,7 +155,7 @@ func (s *Service) proposalPreview(ctx context.Context, subject row, proposal crm
 	heldBack = masked.Load()
 	defer func() {
 		if preview.State != "ready" {
-			preview.Changes = []crmcontracts.ApprovalPreviewChange{}
+			preview.Changes = []commonapi.ApprovalPreviewChange{}
 			preview.Effects = nil
 			preview.Details = nil
 			preview.Files = nil
@@ -181,7 +181,7 @@ func (s *Service) proposalPreview(ctx context.Context, subject row, proposal crm
 	return preview, heldBack, err
 }
 
-func previewCoTargetPinned(subject row, proposal crmcontracts.Approval) bool {
+func previewCoTargetPinned(subject row, proposal commonapi.Approval) bool {
 	if subject.Kind == previewMergeRecords && subject.TargetType != nil && (*subject.TargetType == "contact" || *subject.TargetType == tableCompany) {
 		return previewMergePinsMatch(subject, proposal)
 	}
@@ -200,7 +200,7 @@ func previewCoTargetPinned(subject row, proposal crmcontracts.Approval) bool {
 	return proposalDestination(proposal, field) == *subject.CoTargetID && !subject.CoTargetID.IsZero()
 }
 
-func proposalDestination(proposal crmcontracts.Approval, field string) ids.UUID {
+func proposalDestination(proposal commonapi.Approval, field string) ids.UUID {
 	raw, err := json.Marshal(proposal.ProposedChange)
 	if err != nil {
 		return ids.Nil

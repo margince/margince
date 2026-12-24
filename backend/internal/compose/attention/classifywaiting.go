@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // valueDate is the WorklistValue kind for a moment.
@@ -22,14 +23,14 @@ const valueDate = "date"
 // earlierRequests is the evidence a conversation card carries for the requests
 // folded into it: how many, and when the first arrived. Nothing for a single
 // message.
-func earlierRequests(waiting WaitingCustomer) []crmcontracts.WorklistReason {
+func earlierRequests(waiting WaitingCustomer) []briefapi.WorklistReason {
 	if waiting.EarlierRequests == 0 {
 		return nil
 	}
 	count, first := waiting.EarlierRequests, waiting.FirstAskedAt
-	return []crmcontracts.WorklistReason{
-		reason("earlier_requests", &crmcontracts.WorklistValue{Kind: "count", Count: &count}),
-		reason("first_asked", &crmcontracts.WorklistValue{Kind: valueDate, Date: &first}),
+	return []briefapi.WorklistReason{
+		reason("earlier_requests", &briefapi.WorklistValue{Kind: "count", Count: &count}),
+		reason("first_asked", &briefapi.WorklistValue{Kind: valueDate, Date: &first}),
 	}
 }
 
@@ -60,14 +61,14 @@ const waitingStaleDays = 14
 func classifyWaiting(waiting WaitingCustomer, asOf time.Time) ranked {
 	days := daysSince(waiting.Since, asOf)
 	demoted := demotionsOf(waiting, days)
-	row := crmcontracts.WorklistItem{
+	row := briefapi.WorklistItem{
 		Id:          waiting.ActivityID.String(),
 		Source:      sourceWaiting,
 		Category:    sourceWaiting,
 		Level:       waitingLevel(waiting, demoted),
 		Consequence: "buyer_waits",
 		Because:     waitingBecause(waiting, days, demoted),
-		Actions:     []crmcontracts.WorklistItemActions{},
+		Actions:     []briefapi.WorklistItemActions{},
 	}
 	if demoted.informational || waiting.unconfirmed() || demoted.elsewhere || waiting.NonBuyer {
 		row.Consequence = "none"
@@ -89,7 +90,7 @@ func classifyWaiting(waiting WaitingCustomer, asOf time.Time) ranked {
 	// message from a contact, and the reply goes to them.
 	row.Contact = waitingContact(waiting)
 	if openableSubject(row.Subject) {
-		row.Actions = append(row.Actions, crmcontracts.WorklistItemActions(actionOpen))
+		row.Actions = append(row.Actions, briefapi.WorklistItemActions(actionOpen))
 		// Answering where the reader is standing, offered only for an EMAIL. The
 		// lane also carries channel messages, and the composer this verb opens
 		// speaks mail — a chat message it addressed would be answered in the
@@ -103,7 +104,7 @@ func classifyWaiting(waiting WaitingCustomer, asOf time.Time) ranked {
 		// the reply against that record. A wait with no subject would open a
 		// composer with nothing to link the sent message to.
 		if row.EmailSummary != nil {
-			row.Actions = append(row.Actions, crmcontracts.WorklistItemActionsReply)
+			row.Actions = append(row.Actions, briefapi.WorklistItemActionsReply)
 		}
 	}
 	occurred := waiting.Since
@@ -113,9 +114,9 @@ func classifyWaiting(waiting WaitingCustomer, asOf time.Time) ranked {
 	// answered; naming the step is the difference between a page that reports
 	// and a page a rep can work from.
 	answers := openapi_types.UUID(waiting.ActivityID)
-	row.Move = conversationMove(answers, row.EmailSummary, crmcontracts.WorklistMoveDirectionInbound, asOf)
+	row.Move = conversationMove(answers, row.EmailSummary, commonapi.WorklistMoveDirectionInbound, asOf)
 	if answeredOnTheCalendar(row.EmailSummary) {
-		row.Move.Action = crmcontracts.WorklistMoveActionNone
+		row.Move.Action = commonapi.WorklistMoveActionNone
 		row.Move.Blocker = new("answered_on_calendar")
 	}
 	// Both ages travel: the true one for everything a reader is shown, the
@@ -196,14 +197,14 @@ func (w WaitingCustomer) unconfirmed() bool {
 
 // answeredOnTheCalendar is calendar mail no drafted reply answers: an
 // invitation, or a change only to be seen. A proposed new time may get a reply.
-func answeredOnTheCalendar(mail *crmcontracts.EmailSummary) bool {
+func answeredOnTheCalendar(mail *commonapi.EmailSummary) bool {
 	if mail == nil {
 		return false
 	}
 	if mail.CalendarInvitation != nil {
 		return true
 	}
-	return mail.CalendarChange != nil && mail.CalendarChange.Kind != crmcontracts.EmailCalendarChangeKindProposed
+	return mail.CalendarChange != nil && mail.CalendarChange.Kind != commonapi.EmailCalendarChangeKindProposed
 }
 
 // waitingLevel is the band one wait claims once every demotion has spoken.
@@ -233,15 +234,15 @@ func waitingLevel(waiting WaitingCustomer, d waitingDemotions) int {
 // waitingBecause is the evidence column of one waiting row, in the order the
 // card states it: who moved last, then the count that replaces it when a
 // meeting is booked, then every demotion that applied.
-func waitingBecause(waiting WaitingCustomer, days int, d waitingDemotions) []crmcontracts.WorklistReason {
-	first := crmcontracts.WorklistReasonKindBuyerWroteLast
+func waitingBecause(waiting WaitingCustomer, days int, d waitingDemotions) []briefapi.WorklistReason {
+	first := briefapi.WorklistReasonKindBuyerWroteLast
 	if waiting.NonBuyer {
-		first = crmcontracts.WorklistReasonKindNonBuyerRequest
+		first = briefapi.WorklistReasonKindNonBuyerRequest
 	}
-	because := []crmcontracts.WorklistReason{reason(first, nil)}
+	because := []briefapi.WorklistReason{reason(first, nil)}
 	if d.booked {
 		because = append(because, reason("meeting_booked",
-			&crmcontracts.WorklistValue{Kind: valueDate, Date: waiting.MeetingBookedAt}))
+			&briefapi.WorklistValue{Kind: valueDate, Date: waiting.MeetingBookedAt}))
 	} else {
 		because = append(because, reason("waiting_days", daysValue(days)))
 	}

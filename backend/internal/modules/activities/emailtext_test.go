@@ -6,7 +6,7 @@ package activities
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 )
 
@@ -467,7 +467,7 @@ func TestEmailSummaryTextIsOneLineOfTheSendersOwnWords(t *testing.T) {
 // mailquote cannot import the contract, so it spells the mail kind itself.
 func TestTheSplitterAndTheContractNameMailTheSame(t *testing.T) {
 	t.Parallel()
-	if mailquote.MailKind != string(crmcontracts.ActivityKindEmail) {
-		t.Errorf("mailquote calls mail %q and the contract calls it %q", mailquote.MailKind, crmcontracts.ActivityKindEmail)
+	if mailquote.MailKind != string(commonapi.ActivityKindEmail) {
+		t.Errorf("mailquote calls mail %q and the contract calls it %q", mailquote.MailKind, commonapi.ActivityKindEmail)
 	}
 }

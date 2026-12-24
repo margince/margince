@@ -15,7 +15,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarbacking"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -88,7 +89,7 @@ func TestPublicAvailabilityReturnsAWindowErrorInsteadOfAnEmptyCalendar(t *testin
 	from := f.now.AddDate(0, 0, 35)
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.ctx)
-	Handlers{store: f.store}.GetPublicAvailability(response, request, *profile.Slug, crmcontracts.GetPublicAvailabilityParams{From: from, To: from.AddDate(0, 0, 7)})
+	Handlers{store: f.store}.GetPublicAvailability(response, request, *profile.Slug, publicapi.GetPublicAvailabilityParams{From: from, To: from.AddDate(0, 0, 7)})
 	if response.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("public status=%d body=%s", response.Code, response.Body.String())
 	}
@@ -116,13 +117,13 @@ func TestTheWindowSaysWhatItWasReadFromRatherThanWhatTheHostHasConnected(t *test
 
 	for _, c := range []struct {
 		name   string
-		params crmcontracts.GetAvailabilityParams
+		params activitiesapi.GetAvailabilityParams
 		want   string
 	}{
-		{"the default read walks this CRM's records", crmcontracts.GetAvailabilityParams{
+		{"the default read walks this CRM's records", activitiesapi.GetAvailabilityParams{
 			From: from, To: from.AddDate(0, 0, 3),
 		}, calendarbacking.Unknown},
-		{"reliable=true consults the diary", crmcontracts.GetAvailabilityParams{
+		{"reliable=true consults the diary", activitiesapi.GetAvailabilityParams{
 			From: from, To: from.AddDate(0, 0, 3), Reliable: &reliable,
 		}, calendarbacking.Backed},
 	} {
@@ -167,7 +168,7 @@ func TestReliableAvailabilityWithNoCalendarAsksForOne(t *testing.T) {
 func TestAGuestIsNotToldTheHostHasNoCalendar(t *testing.T) {
 	t.Parallel()
 	f := newInvitationFixture(t)
-	link, err := f.store.CreateProposal(f.ctx, crmcontracts.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: f.request.Subject, DurationMinutes: 30})
+	link, err := f.store.CreateProposal(f.ctx, activitiesapi.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: f.request.Subject, DurationMinutes: 30})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,14 +179,14 @@ func TestAGuestIsNotToldTheHostHasNoCalendar(t *testing.T) {
 	from, to := monday(8), monday(18)
 	guest := httptest.NewRecorder()
 	h.GetPublicProposalAvailability(guest, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx),
-		strings.Split(link.URL, "proposal-")[1], crmcontracts.GetPublicProposalAvailabilityParams{From: from, To: to})
+		strings.Split(link.URL, "proposal-")[1], publicapi.GetPublicProposalAvailabilityParams{From: from, To: to})
 	if guest.Code != http.StatusNotFound || strings.Contains(guest.Body.String(), "calendar") {
 		t.Errorf("the proposal link answered %d %s, want 404 as a paused page answers", guest.Code, guest.Body.String())
 	}
 	reliable := true
 	host := httptest.NewRecorder()
 	h.GetAvailability(host, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx),
-		crmcontracts.GetAvailabilityParams{From: from, To: to, Reliable: &reliable})
+		activitiesapi.GetAvailabilityParams{From: from, To: to, Reliable: &reliable})
 	if host.Code != http.StatusUnprocessableEntity || !strings.Contains(host.Body.String(), "Connect a calendar first") {
 		t.Errorf("the host's own read answered %d %s, want the connect-a-calendar refusal", host.Code, host.Body.String())
 	}

@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -205,7 +205,7 @@ func TestDoneRefusesARowIdNoRowCouldCarry(t *testing.T) {
 	s := handledStore(e)
 	for name, row := range map[string]WorklistRowRef{
 		"an empty id":           {Source: "deal_at_risk", RowID: ""},
-		"a follow-up not by id": {Source: string(crmcontracts.WorklistItemSourceAwaitingReply), RowID: "not-an-id"},
+		"a follow-up not by id": {Source: string(briefapi.WorklistItemSourceAwaitingReply), RowID: "not-an-id"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			faulttest.AssertNamesField(t, s.MarkWorklistRowsDone(e.followUpReader(), []WorklistRowRef{row}), "rows[0].row_id")

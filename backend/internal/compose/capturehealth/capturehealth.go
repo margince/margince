@@ -13,7 +13,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -37,7 +39,7 @@ func UTCOrNil(at *time.Time) *time.Time {
 // same clause, so the count is what each owner is shown.
 func MailboxHealth(
 	ctx context.Context, tx pgx.Tx, now time.Time,
-) ([]crmcontracts.CaptureMailboxHealth, error) {
+) ([]identityapi.CaptureMailboxHealth, error) {
 	rows, err := tx.Query(ctx, `
 		WITH waiting_contacts AS (
 		  SELECT p.owner_id AS user_id, count(*) AS n, min(p.created_at) AS oldest
@@ -73,7 +75,7 @@ func MailboxHealth(
 
 	// Empty rather than nil: the wire field is a required array, and null
 	// would make a client refuse the whole report on a calm installation.
-	out := []crmcontracts.CaptureMailboxHealth{}
+	out := []identityapi.CaptureMailboxHealth{}
 	for rows.Next() {
 		var (
 			userID                 ids.UUID
@@ -87,7 +89,7 @@ func MailboxHealth(
 			&unreadFrom, &unreadTo, &recovering); err != nil {
 			return nil, err
 		}
-		row := crmcontracts.CaptureMailboxHealth{
+		row := identityapi.CaptureMailboxHealth{
 			UserId:                   openapi_types.UUID(userID),
 			ContactsAwaitingDecision: contacts,
 			ThreadsAwaitingVerdict:   threads,
@@ -109,9 +111,9 @@ func MailboxHealth(
 // says the classifier is not running.
 func ClassifierHealth(
 	ctx context.Context, tx pgx.Tx, now time.Time,
-) (crmcontracts.CaptureClassifierHealth, error) {
+) (identityapi.CaptureClassifierHealth, error) {
 	var (
-		out           crmcontracts.CaptureClassifierHealth
+		out           identityapi.CaptureClassifierHealth
 		oldestPending *time.Time
 	)
 	if err := tx.QueryRow(ctx, `
@@ -121,7 +123,7 @@ func ClassifierHealth(
 		       min(created_at) FILTER (WHERE status = 'pending')
 		  FROM capture_pending_counterparty`).
 		Scan(&out.Pending, &out.Unsure, &out.Exhausted, &oldestPending); err != nil {
-		return crmcontracts.CaptureClassifierHealth{}, fmt.Errorf(
+		return identityapi.CaptureClassifierHealth{}, fmt.Errorf(
 			"capturehealth: reading the sender queue: %w", err)
 	}
 	out.OldestPendingAgeSeconds = AgeSeconds(now, oldestPending)
@@ -134,20 +136,20 @@ func ClassifierHealth(
 // Both ends or neither, which the column CHECK holds. Read for it anyway. A
 // half period on the wire is one a client cannot choose a backfill window
 // from, and this is where that shape would reach it.
-func UnreadPeriodOf(from, to *time.Time, recovering bool) *crmcontracts.CaptureUnreadPeriod {
+func UnreadPeriodOf(from, to *time.Time, recovering bool) *commonapi.CaptureUnreadPeriod {
 	if from == nil || to == nil {
 		return nil
 	}
-	return &crmcontracts.CaptureUnreadPeriod{From: from.UTC(), To: to.UTC(), Recovering: recovering}
+	return &commonapi.CaptureUnreadPeriod{From: from.UTC(), To: to.UTC(), Recovering: recovering}
 }
 
 // HistoryNarrowingOf is a mailbox's pending history narrowing on the wire, or
 // absent when none is pending.
-func HistoryNarrowingOf(n *capture.HistoryNarrowing) *crmcontracts.MailHistoryNarrowing {
+func HistoryNarrowingOf(n *capture.HistoryNarrowing) *connectorsapi.MailHistoryNarrowing {
 	if n == nil {
 		return nil
 	}
-	return &crmcontracts.MailHistoryNarrowing{Posture: crmcontracts.MailHistoryNarrowingPosture(n.Posture), Remaining: n.Remaining}
+	return &connectorsapi.MailHistoryNarrowing{Posture: connectorsapi.MailHistoryNarrowingPosture(n.Posture), Remaining: n.Remaining}
 }
 
 // AgeSeconds renders how long something has been waiting, or absent when
@@ -162,16 +164,16 @@ func AgeSeconds(now time.Time, since *time.Time) *int {
 }
 
 // OwnerReviews lists the mailbox owners with decisions ready for review.
-func OwnerReviews(ctx context.Context, tx pgx.Tx) ([]crmcontracts.CaptureOwnerReview, error) {
+func OwnerReviews(ctx context.Context, tx pgx.Tx) ([]identityapi.CaptureOwnerReview, error) {
 	rows, err := tx.Query(ctx, `SELECT r.user_id, u.display_name, r.sender_decisions, r.thread_decisions
  FROM (`+capture.OwnerReviewCountsSQL()+`) r LEFT JOIN app_user u ON u.id=r.user_id ORDER BY (r.sender_decisions+r.thread_decisions) DESC, u.display_name, r.user_id`)
 	if err != nil {
 		return nil, fmt.Errorf("read mailbox decision owners: %w", err)
 	}
 	defer rows.Close()
-	out := []crmcontracts.CaptureOwnerReview{}
+	out := []identityapi.CaptureOwnerReview{}
 	for rows.Next() {
-		var owner crmcontracts.CaptureOwnerReview
+		var owner identityapi.CaptureOwnerReview
 		if err := rows.Scan(&owner.UserId, &owner.DisplayName, &owner.SenderDecisions, &owner.ThreadDecisions); err != nil {
 			return nil, fmt.Errorf("reading mailbox review owner: %w", err)
 		}

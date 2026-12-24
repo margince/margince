@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -60,7 +61,7 @@ func readTeamLinkTx(ctx context.Context, tx pgx.Tx, host ids.UserID, page ids.UU
 }
 
 // teamLinkProfile is a team link as its guests and its host read it.
-func (s *Store) teamLinkProfile(personal crmcontracts.SchedulingProfile, link teamLinkRow) crmcontracts.SchedulingProfile {
+func (s *Store) teamLinkProfile(personal activitiesapi.SchedulingProfile, link teamLinkRow) activitiesapi.SchedulingProfile {
 	profile := personal
 	profile.Title, profile.Enabled, profile.TeamMembers = link.Policy.Title, link.Policy.Enabled, link.Policy.TeamMembers
 	profile.UseDefaultTitle = new(false)
@@ -72,7 +73,7 @@ func (s *Store) teamLinkProfile(personal crmcontracts.SchedulingProfile, link te
 }
 
 // bookingPageProfile is the settings of the page a slug resolved to.
-func (s *Store) bookingPageProfile(ctx context.Context, page BookingPage) (crmcontracts.SchedulingProfile, error) {
+func (s *Store) bookingPageProfile(ctx context.Context, page BookingPage) (activitiesapi.SchedulingProfile, error) {
 	profile, err := s.hostSchedulingProfile(ctx, page.HostUserID)
 	if err != nil || !page.TeamLink {
 		return profile, err
@@ -89,23 +90,23 @@ func (s *Store) bookingPageProfile(ctx context.Context, page BookingPage) (crmco
 }
 
 // teamLinkView is a team link as its host sees it in Settings.
-func (s *Store) teamLinkView(ctx context.Context, host ids.UserID, personal crmcontracts.SchedulingProfile, link teamLinkRow) (crmcontracts.SchedulingTeamLink, error) {
+func (s *Store) teamLinkView(ctx context.Context, host ids.UserID, personal activitiesapi.SchedulingProfile, link teamLinkRow) (activitiesapi.SchedulingTeamLink, error) {
 	profile := s.teamLinkProfile(personal, link)
 	blocker, err := s.pageBlocker(ctx, host, profile)
 	if err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
 	if err := s.describeTeam(ctx, &profile); err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
-	return crmcontracts.SchedulingTeamLink{
+	return activitiesapi.SchedulingTeamLink{
 		Id: openapi_types.UUID(link.ID), Title: profile.Title, Enabled: profile.Enabled, TeamMembers: teamMembers(profile),
-		Slug: link.Slug, PublicUrl: profile.PublicUrl, Blocker: crmcontracts.SchedulingTeamLinkBlocker(blocker),
+		Slug: link.Slug, PublicUrl: profile.PublicUrl, Blocker: activitiesapi.SchedulingTeamLinkBlocker(blocker),
 	}, nil
 }
 
 // SchedulingTeamLinks lists the acting host's live team links, oldest first.
-func (s *Store) SchedulingTeamLinks(ctx context.Context) ([]crmcontracts.SchedulingTeamLink, error) {
+func (s *Store) SchedulingTeamLinks(ctx context.Context) ([]activitiesapi.SchedulingTeamLink, error) {
 	host, err := schedulingHost(ctx)
 	if err != nil {
 		return nil, err
@@ -128,7 +129,7 @@ func (s *Store) SchedulingTeamLinks(ctx context.Context) ([]crmcontracts.Schedul
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.SchedulingTeamLink, 0, len(links))
+	out := make([]activitiesapi.SchedulingTeamLink, 0, len(links))
 	for _, link := range links {
 		view, err := s.teamLinkView(ctx, host, personal, link)
 		if err != nil {
@@ -139,7 +140,7 @@ func (s *Store) SchedulingTeamLinks(ctx context.Context) ([]crmcontracts.Schedul
 	return out, nil
 }
 
-func (s *Store) ownTeamLink(ctx context.Context, host ids.UserID, page ids.UUID) (crmcontracts.SchedulingTeamLink, error) {
+func (s *Store) ownTeamLink(ctx context.Context, host ids.UserID, page ids.UUID) (activitiesapi.SchedulingTeamLink, error) {
 	var link teamLinkRow
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
@@ -147,11 +148,11 @@ func (s *Store) ownTeamLink(ctx context.Context, host ids.UserID, page ids.UUID)
 		return err
 	})
 	if err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
 	personal, err := s.hostSchedulingProfile(ctx, host)
 	if err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
 	return s.teamLinkView(ctx, host, personal, link)
 }
@@ -159,31 +160,31 @@ func (s *Store) ownTeamLink(ctx context.Context, host ids.UserID, page ids.UUID)
 // teamLinkSettings is what a request may set on a team link. Only each
 // member's user_id is read: their answer is theirs to give. An absent switch
 // reads as on; an update keeps the stored one instead.
-func teamLinkSettings(req crmcontracts.SchedulingTeamLinkRequest) (crmcontracts.SchedulingProfile, error) {
+func teamLinkSettings(req activitiesapi.SchedulingTeamLinkRequest) (activitiesapi.SchedulingProfile, error) {
 	title := strings.TrimSpace(req.Title)
 	if err := validateSchedulingTitle(title); err != nil {
-		return crmcontracts.SchedulingProfile{}, err
+		return activitiesapi.SchedulingProfile{}, err
 	}
-	team := make([]crmcontracts.SchedulingTeamMember, 0, len(req.TeamMembers))
+	team := make([]activitiesapi.SchedulingTeamMember, 0, len(req.TeamMembers))
 	for _, member := range req.TeamMembers {
-		team = append(team, crmcontracts.SchedulingTeamMember{UserId: member.UserId})
+		team = append(team, activitiesapi.SchedulingTeamMember{UserId: member.UserId})
 	}
-	return crmcontracts.SchedulingProfile{Title: title, Enabled: req.Enabled == nil || *req.Enabled, TeamMembers: &team}, nil
+	return activitiesapi.SchedulingProfile{Title: title, Enabled: req.Enabled == nil || *req.Enabled, TeamMembers: &team}, nil
 }
 
 // CreateSchedulingTeamLink gives the acting host a new team link with its own
 // address. The link exists only because its host made it, so it counts as used.
-func (s *Store) CreateSchedulingTeamLink(ctx context.Context, req crmcontracts.SchedulingTeamLinkRequest) (crmcontracts.SchedulingTeamLink, error) {
+func (s *Store) CreateSchedulingTeamLink(ctx context.Context, req activitiesapi.SchedulingTeamLinkRequest) (activitiesapi.SchedulingTeamLink, error) {
 	host, err := schedulingHost(ctx)
 	if err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
 	next, err := teamLinkSettings(req)
 	if err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
-	if err := s.admitTeam(ctx, host, crmcontracts.SchedulingProfile{}, next); err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+	if err := s.admitTeam(ctx, host, activitiesapi.SchedulingProfile{}, next); err != nil {
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
 	var page ids.UUID
 	err = s.tx(ctx, func(tx pgx.Tx) error {
@@ -208,30 +209,30 @@ func (s *Store) CreateSchedulingTeamLink(ctx context.Context, req crmcontracts.S
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, audit, page, crmcontracts.InternalEventBookingPageUpdated{Enabled: next.Enabled})
+		return storekit.EmitEvent(ctx, tx, audit, page, eventsapi.InternalEventBookingPageUpdated{Enabled: next.Enabled})
 	})
 	if err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
 	return s.ownTeamLink(ctx, host, page)
 }
 
 // UpdateSchedulingTeamLink renames, switches or re-teams one of the acting
 // host's team links. A member's answer is theirs: a kept member keeps it.
-func (s *Store) UpdateSchedulingTeamLink(ctx context.Context, page ids.UUID, req crmcontracts.SchedulingTeamLinkRequest) (crmcontracts.SchedulingTeamLink, error) {
+func (s *Store) UpdateSchedulingTeamLink(ctx context.Context, page ids.UUID, req activitiesapi.SchedulingTeamLinkRequest) (activitiesapi.SchedulingTeamLink, error) {
 	host, err := schedulingHost(ctx)
 	if err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
 	next, err := teamLinkSettings(req)
 	if err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
 	current, err := s.ownTeamLink(ctx, host, page)
 	if err != nil {
 		return current, err
 	}
-	if err := s.admitTeam(ctx, host, crmcontracts.SchedulingProfile{TeamMembers: &current.TeamMembers}, next); err != nil {
+	if err := s.admitTeam(ctx, host, activitiesapi.SchedulingProfile{TeamMembers: &current.TeamMembers}, next); err != nil {
 		return current, err
 	}
 	err = s.tx(ctx, func(tx pgx.Tx) error {
@@ -259,10 +260,10 @@ func (s *Store) UpdateSchedulingTeamLink(ctx context.Context, page ids.UUID, req
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, audit, page, crmcontracts.InternalEventBookingPageUpdated{Enabled: next.Enabled})
+		return storekit.EmitEvent(ctx, tx, audit, page, eventsapi.InternalEventBookingPageUpdated{Enabled: next.Enabled})
 	})
 	if err != nil {
-		return crmcontracts.SchedulingTeamLink{}, err
+		return activitiesapi.SchedulingTeamLink{}, err
 	}
 	return s.ownTeamLink(ctx, host, page)
 }
@@ -292,14 +293,14 @@ func (s *Store) DeleteSchedulingTeamLink(ctx context.Context, page ids.UUID) err
 		if _, err := tx.Exec(ctx, `UPDATE booking_page SET revoked_at=`+args.add(s.now())+` WHERE id=`+args.add(page), args...); err != nil {
 			return err
 		}
-		if err := s.tellTeamChanges(ctx, tx, host, page, &link.Policy, crmcontracts.SchedulingProfile{}); err != nil {
+		if err := s.tellTeamChanges(ctx, tx, host, page, &link.Policy, activitiesapi.SchedulingProfile{}); err != nil {
 			return err
 		}
 		audit, err := storekit.Audit(ctx, tx, "revoke", "booking_page", page, teamLinkRevocation{}, teamLinkRevocation{Revoked: true})
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, audit, page, crmcontracts.InternalEventBookingPageUpdated{Enabled: false})
+		return storekit.EmitEvent(ctx, tx, audit, page, eventsapi.InternalEventBookingPageUpdated{Enabled: false})
 	})
 }
 
@@ -315,7 +316,7 @@ func (h Handlers) ListSchedulingTeamLinks(w http.ResponseWriter, r *http.Request
 
 // CreateSchedulingTeamLink implements POST /scheduling/team-links.
 func (h Handlers) CreateSchedulingTeamLink(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.SchedulingTeamLinkRequest
+	var req activitiesapi.SchedulingTeamLinkRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -329,7 +330,7 @@ func (h Handlers) CreateSchedulingTeamLink(w http.ResponseWriter, r *http.Reques
 
 // UpdateSchedulingTeamLink implements PUT /scheduling/team-links/{page_id}.
 func (h Handlers) UpdateSchedulingTeamLink(w http.ResponseWriter, r *http.Request, pageID openapi_types.UUID) {
-	var req crmcontracts.SchedulingTeamLinkRequest
+	var req activitiesapi.SchedulingTeamLinkRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

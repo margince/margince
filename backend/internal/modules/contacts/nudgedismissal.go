@@ -28,7 +28,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -302,9 +302,9 @@ func recordNudgeDismissal(
 	if err != nil {
 		return err
 	}
-	payload := crmcontracts.PublicEventRelationshipNudgeDecided{
+	payload := eventsapi.PublicEventRelationshipNudgeDecided{
 		ContactId: openapi_types.UUID(contactID.UUID),
-		Action:    crmcontracts.PublicEventRelationshipNudgeDecidedAction(action),
+		Action:    eventsapi.PublicEventRelationshipNudgeDecidedAction(action),
 	}
 	if until != nil {
 		moment := until.UTC()

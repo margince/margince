@@ -22,7 +22,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -65,8 +65,8 @@ func partiesOn(t *testing.T, e *contactenv.Env, activity ids.UUID) []loggedParty
 // logMail records one hand-logged email against the named contacts, as the API
 // does: the request shape is the contract's, mapped through the same
 // LogActivityInputFrom every transport uses.
-func logMail(ctx context.Context, t *testing.T, e *contactenv.Env, kind crmcontracts.CreateActivityRequestKind,
-	direction crmcontracts.CreateActivityRequestDirection, contacts ...ids.UUID,
+func logMail(ctx context.Context, t *testing.T, e *contactenv.Env, kind activitiesapi.CreateActivityRequestKind,
+	direction activitiesapi.CreateActivityRequestDirection, contacts ...ids.UUID,
 ) ids.UUID {
 	t.Helper()
 	subject := "Renewal terms"
@@ -75,17 +75,17 @@ func logMail(ctx context.Context, t *testing.T, e *contactenv.Env, kind crmcontr
 	// make and the append is two copies of a shape the generator owns, which
 	// drift apart the day a field is added to it.
 	type mailLink = struct {
-		EntityId   openapi_types.UUID                                `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
-		EntityType crmcontracts.CreateActivityRequestLinksEntityType `json:"entity_type"`
+		EntityId   openapi_types.UUID                                 `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
+		EntityType activitiesapi.CreateActivityRequestLinksEntityType `json:"entity_type"`
 	}
 	links := make([]mailLink, 0, len(contacts))
 	for _, contact := range contacts {
 		links = append(links, mailLink{
 			EntityId:   openapi_types.UUID(contact),
-			EntityType: crmcontracts.CreateActivityRequestLinksEntityTypeContact,
+			EntityType: activitiesapi.CreateActivityRequestLinksEntityTypeContact,
 		})
 	}
-	in, err := activities.LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := activities.LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: kind, Subject: &subject, Direction: &direction, Links: &links, Source: "manual",
 	})
 	if err != nil {
@@ -120,8 +120,8 @@ func TestAHandLoggedMailNamesTheRepAndEveryContactOnIt(t *testing.T) {
 	alice := e.SeedContact(t, "Alice Müller", &e.Rep1)
 	bob := e.SeedContact(t, "Bob Schmidt", &e.Rep1)
 
-	activity := logMail(ctx, t, e, crmcontracts.CreateActivityRequestKindCreateActivityRequestKindEmail,
-		crmcontracts.CreateActivityRequestDirectionOutbound, alice, bob)
+	activity := logMail(ctx, t, e, activitiesapi.CreateActivityRequestKindCreateActivityRequestKindEmail,
+		activitiesapi.CreateActivityRequestDirectionOutbound, alice, bob)
 
 	parties := partiesOn(t, e, activity)
 	if len(parties) != 3 {
@@ -166,8 +166,8 @@ func TestAnInboundMailPutsTheContactOnItAsTheSender(t *testing.T) {
 	ctx := loggingRep(e)
 	alice := e.SeedContact(t, "Alice Müller", &e.Rep1)
 
-	activity := logMail(ctx, t, e, crmcontracts.CreateActivityRequestKindCreateActivityRequestKindEmail,
-		crmcontracts.CreateActivityRequestDirectionInbound, alice)
+	activity := logMail(ctx, t, e, activitiesapi.CreateActivityRequestKindCreateActivityRequestKindEmail,
+		activitiesapi.CreateActivityRequestDirectionInbound, alice)
 
 	// COUNTED, not merely walked. A loop over the rows accepts an empty result,
 	// so a stamping that wrote nothing at all would pass a check about roles
@@ -207,8 +207,8 @@ func TestANoteAboutSomebodyNamesNobodyAsHavingSpoken(t *testing.T) {
 	ctx := loggingRep(e)
 	alice := e.SeedContact(t, "Alice Müller", &e.Rep1)
 
-	activity := logMail(ctx, t, e, crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote,
-		crmcontracts.CreateActivityRequestDirectionOutbound, alice)
+	activity := logMail(ctx, t, e, activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote,
+		activitiesapi.CreateActivityRequestDirectionOutbound, alice)
 
 	if parties := partiesOn(t, e, activity); len(parties) != 0 {
 		t.Errorf("a note carries %d participant rows, want none: %+v", len(parties), parties)

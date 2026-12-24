@@ -9,7 +9,8 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -18,15 +19,15 @@ import (
 // read as the rest of the page.
 func TestCurrentAdviceReadsThePageDealsOnceForQueueAndFocus(t *testing.T) {
 	first, second, tail := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	boundary := &stubDealMoves{moves: map[ids.UUID]crmcontracts.DealStatusCardMove{
+	boundary := &stubDealMoves{moves: map[ids.UUID]dealsapi.DealStatusCardMove{
 		first:  cardMove("create_task", nil),
 		second: cardMove("open_task", map[string]any{"activity_id": ids.NewV7()}),
 		tail:   cardMove("create_task", nil),
 	}}
 	svc := (&Service{}).WithDealMoves(boundary)
-	page := crmcontracts.Worklist{
-		Queue: []crmcontracts.WorklistItem{riskRow(first), riskRow(second), riskRow(tail)},
-		Focus: &crmcontracts.WorklistFocus{Items: []crmcontracts.WorklistItem{riskRow(first)}},
+	page := briefapi.Worklist{
+		Queue: []briefapi.WorklistItem{riskRow(first), riskRow(second), riskRow(tail)},
+		Focus: &briefapi.WorklistFocus{Items: []briefapi.WorklistItem{riskRow(first)}},
 	}
 	if err := svc.nameWorklistRows(context.Background(), &page, nil); err != nil {
 		t.Fatalf("naming: %v", err)
@@ -56,9 +57,9 @@ func TestUnavailableAdviceKeepsTheRiskLaneCompletenessSeparate(t *testing.T) {
 		t.Run(refusal.name, func(t *testing.T) {
 			svc := (&Service{}).WithDealMoves(&stubDealMoves{err: refusal.err})
 			deal := ids.NewV7()
-			page := crmcontracts.Worklist{
-				Queue:              []crmcontracts.WorklistItem{riskRow(deal)},
-				SourcesUnavailable: []crmcontracts.WorklistSourceUnavailable{{Source: sourceAtRisk, Reason: "failed"}},
+			page := briefapi.Worklist{
+				Queue:              []briefapi.WorklistItem{riskRow(deal)},
+				SourcesUnavailable: []briefapi.WorklistSourceUnavailable{{Source: sourceAtRisk, Reason: "failed"}},
 			}
 			page.SourcesUnavailable = svc.stampSources(page.SourcesUnavailable)
 			if err := svc.nameWorklistRows(context.Background(), &page, nil); err != nil {

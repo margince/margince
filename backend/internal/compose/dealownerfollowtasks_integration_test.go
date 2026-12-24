@@ -19,7 +19,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -188,7 +189,7 @@ func TestTheOvernightFollowUpMovesAndADecisionStays(t *testing.T) {
 		t.Fatal(err)
 	}
 	seam := newSalesDecisions(InstallationDB(e.Pool))
-	_, _, err := seam.Record(e.Admin(), crmcontracts.SalesDecisionInput{
+	_, _, err := seam.Record(e.Admin(), reportsapi.SalesDecisionInput{
 		Decision: "Call the buyer about the budget",
 		DealId:   openapi_types.UUID(deal),
 		OwnerId:  openapi_types.UUID(e.Rep1),
@@ -270,8 +271,8 @@ func TestABulkReassignmentMovesTheDealsSystemTask(t *testing.T) {
 	engine := bulkEngineFor(e.Env)
 
 	out, err := engine.Execute(e.Admin(), bulkChange{
-		recordType: crmcontracts.BulkRecordTypeDeal, verb: crmcontracts.BulkVerbReassignOwner, ownerID: &e.Rep2,
-		items: []crmcontracts.BulkItem{{Id: openapi_types.UUID(deal), Version: version}},
+		recordType: bulkapi.BulkRecordTypeDeal, verb: bulkapi.BulkVerbReassignOwner, ownerID: &e.Rep2,
+		items: []bulkapi.BulkItem{{Id: openapi_types.UUID(deal), Version: version}},
 	})
 	if err != nil || out.Changed != 1 {
 		t.Fatalf("reassigning in bulk: changed %d, %v", out.Changed, err)

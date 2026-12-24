@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -248,7 +248,7 @@ func arrivalKey(in CreateLeadInput, contact ids.ContactID) string {
 // gives the lead anew. The keys it already holds are not asked about again, so
 // a save of an untouched form still lands. It runs before the erasure check, so
 // the LinkedIn lock comes before the subject lock, as on a create.
-func refuseContactHeldLeadEdit(ctx context.Context, tx pgx.Tx, current crmcontracts.Lead, in UpdateLeadInput) error {
+func refuseContactHeldLeadEdit(ctx context.Context, tx pgx.Tx, current commonapi.Lead, in UpdateLeadInput) error {
 	var keys storekit.IdentityKeys
 	if in.Email != nil && (current.Email == nil || !strings.EqualFold(string(*current.Email), strings.TrimSpace(*in.Email))) {
 		keys.Emails = []string{*in.Email}

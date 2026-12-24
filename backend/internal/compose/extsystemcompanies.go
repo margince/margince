@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/systemmail"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -49,7 +49,7 @@ func (c systemCompanies) Get(ctx context.Context, actAs extension.UserID, compan
 		return extension.CompanySummary{}, err
 	}
 	var (
-		got    crmcontracts.Company
+		got    companiesapi.Company
 		source map[ids.UUID]outsideID
 	)
 	err = database.WithTx(seatCtx, c.rt.deps.pool, func(tx pgx.Tx) error {
@@ -80,7 +80,7 @@ func (c systemCompanies) List(ctx context.Context, actAs extension.UserID, q ext
 		return extension.Page[extension.CompanySummary]{}, err
 	}
 	var (
-		rows   []crmcontracts.Company
+		rows   []companiesapi.Company
 		next   storekit.Page
 		source map[ids.UUID]outsideID
 	)
@@ -117,7 +117,7 @@ var summarize = summarizeCompany
 // summarizeCompany keeps the facts of the summary, and empties each one the
 // seat's field mask withholds on a company. source is the company's id in the
 // outside system, which the contract's Company does not carry.
-func summarizeCompany(ctx context.Context, c crmcontracts.Company, source outsideID) extension.CompanySummary {
+func summarizeCompany(ctx context.Context, c companiesapi.Company, source outsideID) extension.CompanySummary {
 	out := extension.CompanySummary{
 		ID: ids.UUID(c.Id).String(), Name: c.DisplayName, LegalName: derefString(c.LegalName),
 		SourceSystem: source.system, SourceID: source.id, UpdatedAt: c.UpdatedAt, Archived: c.ArchivedAt != nil,

@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -31,7 +32,7 @@ const (
 type Handlers struct {
 	// locks reports the settings a boot source sets on each settings response;
 	// nil leaves the field out.
-	locks  func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock
+	locks  func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock
 	store  *Store
 	eraser Eraser
 	// The Art. 15 assembler, injected the same way and for the same reason as
@@ -128,18 +129,19 @@ func (h Handlers) ListConsentPurposes(w http.ResponseWriter, r *http.Request) {
 		writeConsentErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.ConsentPurpose, 0, len(purposes))
+	data := make([]complianceapi.ConsentPurpose, 0, len(purposes))
 	for _, p := range purposes {
 		data = append(data, wirePurpose(p))
 	}
 	httperr.WriteJSON(w, http.StatusOK, map[string]any{
 		keyData: data,
-		keyPage: crmcontracts.PageInfo{HasMore: false},
+		keyPage: commonapi.PageInfo{HasMore: false},
 	})
 }
 
+// CreateConsentPurpose implements POST /consent-purposes.
 func (h Handlers) CreateConsentPurpose(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateConsentPurposeRequest
+	var req complianceapi.CreateConsentPurposeRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -158,25 +160,26 @@ func (h Handlers) CreateConsentPurpose(w http.ResponseWriter, r *http.Request) {
 
 // GetContactConsent serves GET /contacts/{id}/consent — the per-purpose state
 // and the proof log behind it (Art. 7 demonstrability).
-func (h Handlers) GetContactConsent(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetContactConsent(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	states, events, err := h.store.ContactConsent(r.Context(), pathID[ids.ContactKind](id))
 	if err != nil {
 		writeConsentErr(w, r, err)
 		return
 	}
-	wireStates := make([]crmcontracts.ContactConsentState, 0, len(states))
+	wireStates := make([]commonapi.ContactConsentState, 0, len(states))
 	for _, st := range states {
 		wireStates = append(wireStates, wireState(st))
 	}
-	wireEvents := make([]crmcontracts.ConsentEvent, 0, len(events))
+	wireEvents := make([]complianceapi.ConsentEvent, 0, len(events))
 	for _, ev := range events {
 		wireEvents = append(wireEvents, wireEvent(ev))
 	}
 	httperr.WriteJSON(w, http.StatusOK, map[string]any{fieldState: wireStates, "events": wireEvents})
 }
 
-func (h Handlers) RecordConsent(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RecordConsentParams) {
-	var req crmcontracts.RecordConsentRequest
+// RecordConsent implements POST /contacts/{id}/consent.
+func (h Handlers) RecordConsent(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ complianceapi.RecordConsentParams) {
+	var req complianceapi.RecordConsentRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -205,8 +208,8 @@ func (h Handlers) RecordConsent(w http.ResponseWriter, r *http.Request, id crmco
 // evidence only because the data subject completed it from their own mailbox,
 // and an endpoint that handed the token back would let one operator close both
 // halves of that round trip — which is what this one used to do.
-func (h Handlers) IssueDoubleOptIn(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.IssueDoubleOptInParams) {
-	var req crmcontracts.IssueDoubleOptInJSONRequestBody
+func (h Handlers) IssueDoubleOptIn(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ complianceapi.IssueDoubleOptInParams) {
+	var req complianceapi.IssueDoubleOptInJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -253,8 +256,8 @@ func (h Handlers) IssueDoubleOptIn(w http.ResponseWriter, r *http.Request, id cr
 // the last of which must not be decided here, because a handler that probed
 // visibility itself would be a second row-scope gate beside the one the store
 // already runs.
-func (h Handlers) SuppressContact(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.SuppressContactJSONRequestBody
+func (h Handlers) SuppressContact(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req complianceapi.SuppressContactJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -284,9 +287,9 @@ func (h Handlers) SuppressContact(w http.ResponseWriter, r *http.Request, id crm
 // transaction that revokes it — a handler that pre-checked the level would be
 // reading a value that can change before the write lands.
 func (h Handlers) LiftSuppression(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, suppressionID openapi_types.UUID,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, suppressionID openapi_types.UUID,
 ) {
-	var req crmcontracts.LiftSuppressionJSONRequestBody
+	var req complianceapi.LiftSuppressionJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -308,9 +311,9 @@ func (h Handlers) LiftSuppression(
 // /contacts/{id}/consent/suppress/{suppressionId}/lift-restriction: an admin
 // queuing the notice whose sending lifts a restriction of processing.
 func (h Handlers) LiftContactRestriction(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, suppressionID openapi_types.UUID,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, suppressionID openapi_types.UUID,
 ) {
-	var req crmcontracts.LiftContactRestrictionJSONRequestBody
+	var req complianceapi.LiftContactRestrictionJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -334,9 +337,9 @@ func (h Handlers) LiftContactRestriction(
 // pre-checked the level would be reading a value that can change before the
 // write lands.
 func (h Handlers) RevokeOverride(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, overrideID openapi_types.UUID,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, overrideID openapi_types.UUID,
 ) {
-	var req crmcontracts.RevokeOverrideJSONRequestBody
+	var req complianceapi.RevokeOverrideJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -355,10 +358,10 @@ func writeConsentErr(w http.ResponseWriter, r *http.Request, err error) {
 	httperr.Write(w, r, err)
 }
 
-func wirePurpose(p Purpose) crmcontracts.ConsentPurpose {
-	class := crmcontracts.ConsentPurposeClass(p.Class)
-	frequency := crmcontracts.ConsentPurposeFrequency(p.Frequency)
-	return crmcontracts.ConsentPurpose{
+func wirePurpose(p Purpose) complianceapi.ConsentPurpose {
+	class := complianceapi.ConsentPurposeClass(p.Class)
+	frequency := commonapi.ConsentPurposeFrequency(p.Frequency)
+	return complianceapi.ConsentPurpose{
 		Id:                  openapi_types.UUID(p.ID.UUID),
 		Key:                 p.Key,
 		Label:               p.Label,
@@ -369,10 +372,10 @@ func wirePurpose(p Purpose) crmcontracts.ConsentPurpose {
 	}
 }
 
-func wireState(st State) crmcontracts.ContactConsentState {
-	out := crmcontracts.ContactConsentState{
+func wireState(st State) commonapi.ContactConsentState {
+	out := commonapi.ContactConsentState{
 		PurposeId:                openapi_types.UUID(st.PurposeID.UUID),
-		State:                    crmcontracts.ContactConsentStateState(st.State),
+		State:                    commonapi.ContactConsentStateState(st.State),
 		LawfulBasis:              st.LawfulBasis,
 		DoubleOptInConfirmedAt:   st.DoubleOptInConfirmedAt,
 		ConfirmationPendingUntil: st.ConfirmationPendingUntil,
@@ -384,13 +387,13 @@ func wireState(st State) crmcontracts.ContactConsentState {
 	return out
 }
 
-func wireEvent(ev ProofEvent) crmcontracts.ConsentEvent {
+func wireEvent(ev ProofEvent) complianceapi.ConsentEvent {
 	actorType, actorID := splitActor(ev.CapturedBy)
-	wireActorType := crmcontracts.ConsentEventActorType(actorType)
-	return crmcontracts.ConsentEvent{
+	wireActorType := complianceapi.ConsentEventActorType(actorType)
+	return complianceapi.ConsentEvent{
 		Id:          openapi_types.UUID(ev.ID),
 		PurposeId:   openapi_types.UUID(ev.PurposeID.UUID),
-		NewState:    crmcontracts.ConsentEventNewState(ev.NewState),
+		NewState:    complianceapi.ConsentEventNewState(ev.NewState),
 		LawfulBasis: ev.LawfulBasis,
 		Source:      ev.Source,
 		ActorType:   &wireActorType,

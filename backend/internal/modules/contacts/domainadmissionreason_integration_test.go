@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -38,13 +38,13 @@ func (e *dedupeEnv) inTx(ctx context.Context, t *testing.T, what string, write f
 	}
 }
 
-func (e *dedupeEnv) listedByDomain(ctx context.Context, t *testing.T) map[string]crmcontracts.BlockedDomain {
+func (e *dedupeEnv) listedByDomain(ctx context.Context, t *testing.T) map[string]commonapi.BlockedDomain {
 	t.Helper()
 	entries, _, err := e.store.ListDomainAdmissions(ctx, 50)
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
-	out := map[string]crmcontracts.BlockedDomain{}
+	out := map[string]commonapi.BlockedDomain{}
 	for _, entry := range entries {
 		out[entry.Domain] = ToContractBlockedDomain(entry)
 	}
@@ -112,15 +112,15 @@ func TestEveryListedReasonTravelsAsACode(t *testing.T) {
 	e.releaseQuestion(ctx, t, "twin.example")
 
 	listed := e.listedByDomain(ctx, t)
-	want := map[string]crmcontracts.BlockedDomainReasonCode{
-		"stated.example":      crmcontracts.BlockedDomainReasonCodeStated,
-		"bulk.example":        crmcontracts.BlockedDomainReasonCodeBulkSender,
-		"claimed.example":     crmcontracts.BlockedDomainReasonCodeCompanyCreated,
-		"kept.example":        crmcontracts.BlockedDomainReasonCodeKeptAsCompany,
-		"guessed.example":     crmcontracts.BlockedDomainReasonCodeUnknown,
-		"unevidenced.example": crmcontracts.BlockedDomainReasonCodeUnevidenced,
-		"stale.example":       crmcontracts.BlockedDomainReasonCodeStaleEvidence,
-		"twin.example":        crmcontracts.BlockedDomainReasonCodeNearDuplicate,
+	want := map[string]commonapi.BlockedDomainReasonCode{
+		"stated.example":      commonapi.BlockedDomainReasonCodeStated,
+		"bulk.example":        commonapi.BlockedDomainReasonCodeBulkSender,
+		"claimed.example":     commonapi.BlockedDomainReasonCodeCompanyCreated,
+		"kept.example":        commonapi.BlockedDomainReasonCodeKeptAsCompany,
+		"guessed.example":     commonapi.BlockedDomainReasonCodeUnknown,
+		"unevidenced.example": commonapi.BlockedDomainReasonCodeUnevidenced,
+		"stale.example":       commonapi.BlockedDomainReasonCodeStaleEvidence,
+		"twin.example":        commonapi.BlockedDomainReasonCodeNearDuplicate,
 	}
 	for domain, code := range want {
 		got, ok := listed[domain]
@@ -134,14 +134,14 @@ func TestEveryListedReasonTravelsAsACode(t *testing.T) {
 		if got.Reason == "" {
 			t.Errorf("%s carries no reason sentence for clients that predate reason_code", domain)
 		}
-		if (got.Note != nil) != (code == crmcontracts.BlockedDomainReasonCodeStated) {
+		if (got.Note != nil) != (code == commonapi.BlockedDomainReasonCodeStated) {
 			t.Errorf("%s note = %v, want words only where somebody wrote them", domain, got.Note)
 		}
 	}
 	if note := listed["stated.example"].Note; note == nil || *note != "A supplier we buy from" {
 		t.Errorf("stated note = %v, want the decider's own words", note)
 	}
-	if kind := listed["bulk.example"].SenderKind; kind == nil || *kind != crmcontracts.BlockedDomainSenderKindNewsletter {
+	if kind := listed["bulk.example"].SenderKind; kind == nil || *kind != commonapi.BlockedDomainSenderKindNewsletter {
 		t.Errorf("bulk sender_kind = %v, want newsletter", kind)
 	}
 }

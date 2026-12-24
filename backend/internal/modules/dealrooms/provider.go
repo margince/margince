@@ -8,7 +8,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -152,7 +153,7 @@ func (p *Provider) SearchEntity(ctx context.Context, t datasource.EntityType, te
 		if err != nil {
 			return nil, "", false, err
 		}
-		return recordsOf(t, rows, page, func(v crmcontracts.DealRoom) (ids.UUID, *int64) { return ids.UUID(v.Id), v.Version })
+		return recordsOf(t, rows, page, func(v dealsapi.DealRoom) (ids.UUID, *int64) { return ids.UUID(v.Id), v.Version })
 	}
 	return p.searchRoomItems(ctx, t, filters)
 }
@@ -181,19 +182,19 @@ func (p *Provider) searchRoomItems(ctx context.Context, t datasource.EntityType,
 		if err != nil {
 			return nil, "", false, err
 		}
-		return recordsOf(t, rows, storekit.Page{}, func(v crmcontracts.DealRoomThread) (ids.UUID, *int64) { return ids.UUID(v.Id), nil })
+		return recordsOf(t, rows, storekit.Page{}, func(v commonapi.DealRoomThread) (ids.UUID, *int64) { return ids.UUID(v.Id), nil })
 	case datasource.EntityDealRoomDocument:
 		rows, page, err := p.store.ListDocuments(ctx, *in.roomID)
 		if err != nil {
 			return nil, "", false, err
 		}
-		return recordsOf(t, rows, page, func(v crmcontracts.DealRoomDocument) (ids.UUID, *int64) { return ids.UUID(v.Id), nil })
+		return recordsOf(t, rows, page, func(v dealsapi.DealRoomDocument) (ids.UUID, *int64) { return ids.UUID(v.Id), nil })
 	default:
 		rows, page, err := p.store.ListParticipants(ctx, *in.roomID, in.activeOnly)
 		if err != nil {
 			return nil, "", false, err
 		}
-		return recordsOf(t, rows, page, func(v crmcontracts.DealRoomParticipant) (ids.UUID, *int64) { return ids.UUID(v.Id), nil })
+		return recordsOf(t, rows, page, func(v dealsapi.DealRoomParticipant) (ids.UUID, *int64) { return ids.UUID(v.Id), nil })
 	}
 }
 
@@ -231,7 +232,7 @@ func (p *Provider) Create(ctx context.Context, in datasource.CreateInput) (datas
 }
 
 func (p *Provider) createRoom(ctx context.Context, fields map[string]json.RawMessage) (datasource.EntityRef, error) {
-	var req crmcontracts.CreateDealRoomRequest
+	var req dealsapi.CreateDealRoomRequest
 	if err := decodeFields(fields, &req); err != nil {
 		return datasource.EntityRef{}, err
 	}

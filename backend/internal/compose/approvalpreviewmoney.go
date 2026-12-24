@@ -9,11 +9,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-func (r approvalPreviewReader) moneyValue(ctx context.Context, field string, value *crmcontracts.ApprovalPreviewValue, fields map[string]json.RawMessage) error {
+func (r approvalPreviewReader) moneyValue(ctx context.Context, field string, value *commonapi.ApprovalPreviewValue, fields map[string]json.RawMessage) error {
 	if value.Kind != previewValueNumber {
 		return nil
 	}

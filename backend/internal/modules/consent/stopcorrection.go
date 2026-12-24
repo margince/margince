@@ -14,7 +14,7 @@ package consent
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -62,27 +62,27 @@ type liftVerdict struct {
 	may bool
 	// correction is an admin taking back an objection a colleague recorded.
 	correction bool
-	blockedBy  crmcontracts.ContactStopLiftBlockedBy
+	blockedBy  complianceapi.ContactStopLiftBlockedBy
 }
 
 // judgeLift is the one answer to "may this caller lift this stop".
 func judgeLift(caller lifter, stop stopFacts) liftVerdict {
 	switch {
 	case stop.pinned:
-		return liftVerdict{blockedBy: crmcontracts.ContactStopLiftBlockedByAddress}
+		return liftVerdict{blockedBy: complianceapi.ContactStopLiftBlockedByAddress}
 	// Before the ladder: no level lifts a restriction without the notice.
 	case stop.kind == kindProcessingRestriction:
-		return liftVerdict{blockedBy: crmcontracts.ContactStopLiftBlockedByRestriction}
+		return liftVerdict{blockedBy: complianceapi.ContactStopLiftBlockedByRestriction}
 	case caller.level.CanOverrule(stop.decided):
 		return liftVerdict{may: true}
 	case caller.level == commsauthz.LevelAdmin && typedObjection(stop) && !caller.human:
-		return liftVerdict{blockedBy: crmcontracts.ContactStopLiftBlockedByPermission}
+		return liftVerdict{blockedBy: complianceapi.ContactStopLiftBlockedByPermission}
 	case caller.level == commsauthz.LevelAdmin && typedObjection(stop):
 		return liftVerdict{may: true, correction: true}
 	case stop.decided == commsauthz.LevelSubject:
-		return liftVerdict{blockedBy: crmcontracts.ContactStopLiftBlockedBySubjectDecision}
+		return liftVerdict{blockedBy: complianceapi.ContactStopLiftBlockedBySubjectDecision}
 	}
-	return liftVerdict{blockedBy: crmcontracts.ContactStopLiftBlockedByLevel}
+	return liftVerdict{blockedBy: complianceapi.ContactStopLiftBlockedByLevel}
 }
 
 // typedObjection reports a subject-level objection a seat recorded through

@@ -23,7 +23,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -168,7 +169,7 @@ func classOf(kind string) (string, bool) {
 	if class, placed := classByKind[kind]; placed {
 		return class, true
 	}
-	if crmcontracts.NoticeKind(kind).Valid() {
+	if noticesapi.NoticeKind(kind).Valid() {
 		return classCoach, true
 	}
 	return "", false
@@ -232,15 +233,12 @@ func (s *Store) SaveNotificationPreference(ctx context.Context, class, delivery 
 	}
 	var chosen map[string]string
 	if err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		// FIRST, because everything below depends on one answer to "what has
-		// this seat decided". READ COMMITTED gives each statement its own view,
-		// so two tabs saving the same class both read "nothing decided here",
-		// both pass the no-op skip, and the second's write lands with a
-		// before-image naming a null the first had already filled — two ledger
-		// entries and two announcements for one net change, and a ledger that
-		// cannot say what the change was from. Two tabs saving DIFFERENT
-		// classes race over the answer instead: each is handed the whole set as
-		// it stood before the other committed.
+		// The lock comes first, because everything below reads one answer to "what
+		// has this seat decided". Read committed gives each statement its own view.
+		// Without the lock, two tabs saving one class both read "nothing decided"
+		// and both pass the no-op skip. The ledger then holds two entries for one
+		// change, and the second names a before-image the first had filled. Two
+		// tabs saving other classes would each get the set before the other wrote.
 		//
 		// The write identity rather than SELECT … FOR UPDATE: a FIRST save has
 		// no row to lock, and that is precisely the racing case.
@@ -299,7 +297,7 @@ func savePreference(ctx context.Context, tx pgx.Tx, human ids.UUID, class, deliv
 	// their own interruptions is theirs, and a fan-out carrying the value would
 	// tell every subscription owner who had switched their mail off.
 	return storekit.EmitEvent(ctx, tx, auditID, human,
-		crmcontracts.PublicEventNotificationPreferenceChanged{Class: class})
+		eventsapi.PublicEventNotificationPreferenceChanged{Class: class})
 }
 
 // DeliveryFor answers where one class reaches one recipient, inside a

@@ -10,15 +10,16 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 )
 
 func TestTheCatalogFactorsAreTheContractFactors(t *testing.T) {
 	want := []string{
-		string(crmcontracts.LeadManualSignalFactorBuyerEvidence),
-		string(crmcontracts.LeadManualSignalFactorWebTraffic),
-		string(crmcontracts.LeadManualSignalFactorEmployees),
-		string(crmcontracts.LeadManualSignalFactorBudgetHint),
+		string(leadsapi.LeadManualSignalFactorBuyerEvidence),
+		string(leadsapi.LeadManualSignalFactorWebTraffic),
+		string(leadsapi.LeadManualSignalFactorEmployees),
+		string(leadsapi.LeadManualSignalFactorBudgetHint),
 	}
 	var got []string
 	for _, f := range LeadSignalCatalog() {
@@ -32,10 +33,10 @@ func TestTheCatalogFactorsAreTheContractFactors(t *testing.T) {
 }
 
 func TestEveryCompanySizeBandMapsToExactlyOneEmployeesBand(t *testing.T) {
-	sizes := []crmcontracts.CompanySizeBand{
-		crmcontracts.CompanySizeBandN110, crmcontracts.CompanySizeBandN1150, crmcontracts.CompanySizeBandN51200,
-		crmcontracts.CompanySizeBandN201500, crmcontracts.CompanySizeBandN5011000,
-		crmcontracts.CompanySizeBandN10015000, crmcontracts.CompanySizeBandN5000,
+	sizes := []companiesapi.CompanySizeBand{
+		companiesapi.CompanySizeBandN110, companiesapi.CompanySizeBandN1150, companiesapi.CompanySizeBandN51200,
+		companiesapi.CompanySizeBandN201500, companiesapi.CompanySizeBandN5011000,
+		companiesapi.CompanySizeBandN10015000, companiesapi.CompanySizeBandN5000,
 	}
 	owners := map[string]int{}
 	for _, f := range LeadSignalCatalog() {
@@ -81,7 +82,7 @@ func TestTheCatalogEndpointServesTheStoresCatalog(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d", rec.Code)
 	}
-	var got crmcontracts.LeadSignalCatalog
+	var got leadsapi.LeadSignalCatalog
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}

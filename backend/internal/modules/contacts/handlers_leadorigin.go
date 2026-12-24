@@ -9,7 +9,8 @@ package contacts
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -25,8 +26,8 @@ func (h Handlers) ListLeadOrigins(w http.ResponseWriter, r *http.Request) {
 }
 
 // CreateLeadOrigin adds an origin.
-func (h Handlers) CreateLeadOrigin(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateLeadOriginParams) {
-	var req crmcontracts.CreateLeadOriginRequest
+func (h Handlers) CreateLeadOrigin(w http.ResponseWriter, r *http.Request, _ leadsapi.CreateLeadOriginParams) {
+	var req leadsapi.CreateLeadOriginRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -50,8 +51,8 @@ func (h Handlers) CreateLeadOrigin(w http.ResponseWriter, r *http.Request, _ crm
 }
 
 // UpdateLeadOrigin renames, reorders, re-weights or retires an origin.
-func (h Handlers) UpdateLeadOrigin(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateLeadOriginParams) {
-	var req crmcontracts.UpdateLeadOriginRequest
+func (h Handlers) UpdateLeadOrigin(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ leadsapi.UpdateLeadOriginParams) {
+	var req leadsapi.UpdateLeadOriginRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -69,7 +70,7 @@ func (h Handlers) UpdateLeadOrigin(w http.ResponseWriter, r *http.Request, id cr
 }
 
 // DeleteLeadOrigin removes an origin no lead carries.
-func (h Handlers) DeleteLeadOrigin(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DeleteLeadOrigin(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.DeleteLeadOrigin(r.Context(), ids.UUID(id)); err != nil {
 		writeStoreErr(w, r, err)
 		return

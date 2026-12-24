@@ -7,7 +7,8 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -24,23 +25,23 @@ func activityReader() context.Context {
 	})
 }
 
-func rowWith(action crmcontracts.WorklistMoveAction) crmcontracts.WorklistItem {
-	return crmcontracts.WorklistItem{Move: &crmcontracts.WorklistMove{Action: action}}
+func rowWith(action commonapi.WorklistMoveAction) briefapi.WorklistItem {
+	return briefapi.WorklistItem{Move: &commonapi.WorklistMove{Action: action}}
 }
 
 func TestEveryListOnThePageBlocksTheMovesThisReaderMayNotTake(t *testing.T) {
-	optional := []crmcontracts.WorklistItem{rowWith(crmcontracts.WorklistMoveActionDraftEmail)}
-	page := crmcontracts.Worklist{
-		Queue: []crmcontracts.WorklistItem{
-			rowWith(crmcontracts.WorklistMoveActionCreateTask),
-			rowWith(crmcontracts.WorklistMoveActionOpenTask),
+	optional := []briefapi.WorklistItem{rowWith(commonapi.WorklistMoveActionDraftEmail)}
+	page := briefapi.Worklist{
+		Queue: []briefapi.WorklistItem{
+			rowWith(commonapi.WorklistMoveActionCreateTask),
+			rowWith(commonapi.WorklistMoveActionOpenTask),
 			{},
 		},
 		OptionalRelationships: &optional,
-		Focus:                 &crmcontracts.WorklistFocus{Items: []crmcontracts.WorklistItem{rowWith(crmcontracts.WorklistMoveActionDraftReply)}},
+		Focus:                 &briefapi.WorklistFocus{Items: []briefapi.WorklistItem{rowWith(commonapi.WorklistMoveActionDraftReply)}},
 	}
 	markRefusedMoves(activityReader(), &page)
-	for name, move := range map[string]*crmcontracts.WorklistMove{
+	for name, move := range map[string]*commonapi.WorklistMove{
 		"queue create_task":    page.Queue[0].Move,
 		"optional draft_email": (*page.OptionalRelationships)[0].Move,
 		"focus draft_reply":    page.Focus.Items[0].Move,
@@ -56,7 +57,7 @@ func TestEveryListOnThePageBlocksTheMovesThisReaderMayNotTake(t *testing.T) {
 
 func TestEverySubjectTypeNamesAnObjectARoleCanGrant(t *testing.T) {
 	for _, subject := range contractEnum(t, "AttentionSubjectType") {
-		row := crmcontracts.WorklistItem{Subject: &crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectType(subject)}}
+		row := briefapi.WorklistItem{Subject: &commonapi.AttentionSubject{Type: commonapi.AttentionSubjectType(subject)}}
 		if object := moveRecord(row); !(identity.RbacObjects{}).Grantable(object) {
 			t.Errorf("subject type %q names %q, which no role can grant, so its moves are refused to everyone", subject, object)
 		}

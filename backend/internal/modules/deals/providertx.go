@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -55,7 +55,7 @@ func (p *Provider) PrepareUpdateTx(ctx context.Context, t datasource.EntityType)
 // dealUpdateFrom decodes one deal patch, for Update and its Tx twin. It
 // refuses the closing fields, which only a stage move may set.
 func dealUpdateFrom(raw json.RawMessage, in datasource.UpdateInput) (UpdateDealInput, error) {
-	var req crmcontracts.UpdateDealRequest
+	var req dealsapi.UpdateDealRequest
 	if err := datasource.StrictDecode(raw, &req); err != nil {
 		return UpdateDealInput{}, err
 	}

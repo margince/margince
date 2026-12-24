@@ -14,7 +14,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/importguide"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
@@ -59,7 +59,7 @@ func writeImportDownload(w http.ResponseWriter, r *http.Request, d httperr.Downl
 // writeImportTemplate writes the template ZIP of a format: a README and one
 // CSV per file holding only its header row. The stages are the ones the deal
 // rows are checked against, so the README names what a row may say.
-func writeImportTemplate(w io.Writer, f crmcontracts.ImportFormat, spoken langcopy.Spoken, stages dealStages) error {
+func writeImportTemplate(w io.Writer, f importapi.ImportFormat, spoken langcopy.Spoken, stages dealStages) error {
 	archive := zip.NewWriter(w)
 	if err := writeZipEntry(archive, "README.txt", []byte(templateReadme(f, spoken, stages))); err != nil {
 		return err
@@ -88,7 +88,7 @@ func writeZipEntry(archive *zip.Writer, name string, body []byte) error {
 }
 
 // templateHeader is one file's header row, a column's label where it has one.
-func templateHeader(file crmcontracts.ImportFormatFile) ([]byte, error) {
+func templateHeader(file importapi.ImportFormatFile) ([]byte, error) {
 	cells := make([]string, 0, len(file.Columns))
 	for _, col := range file.Columns {
 		cells = append(cells, columnHeading(col))
@@ -104,7 +104,7 @@ func templateHeader(file crmcontracts.ImportFormatFile) ([]byte, error) {
 
 // columnHeading is the header a column carries in the template: its label,
 // else its name.
-func columnHeading(col crmcontracts.ImportFormatColumn) string {
+func columnHeading(col importapi.ImportFormatColumn) string {
 	if col.Label != nil {
 		return *col.Label
 	}
@@ -114,7 +114,7 @@ func columnHeading(col crmcontracts.ImportFormatColumn) string {
 // templateReadme lists the order, key rules, allowed values, pipelines with
 // their stages, size limit and formula warning, then each file's columns and
 // guides.
-func templateReadme(f crmcontracts.ImportFormat, spoken langcopy.Spoken, stages dealStages) string {
+func templateReadme(f importapi.ImportFormat, spoken langcopy.Spoken, stages dealStages) string {
 	var b strings.Builder
 	line := func(indent int, text string) {
 		b.WriteString(strings.Repeat("  ", indent) + text + "\n")
@@ -161,7 +161,7 @@ func templateReadme(f crmcontracts.ImportFormat, spoken langcopy.Spoken, stages 
 
 // writeAllowedValues lists each file's columns that carry options, and writes
 // nothing when none does.
-func writeAllowedValues(line func(int, string), f crmcontracts.ImportFormat, spoken langcopy.Spoken) {
+func writeAllowedValues(line func(int, string), f importapi.ImportFormat, spoken langcopy.Spoken) {
 	heading := false
 	for _, file := range f.Files {
 		fileNamed := false

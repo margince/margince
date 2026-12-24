@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/retirementblockers"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -29,7 +29,7 @@ const (
 
 type memberReference struct {
 	disposition, live string
-	remedy            crmcontracts.MemberRetirementBlocker
+	remedy            identityapi.MemberRetirementBlocker
 	guardColumn       string
 }
 

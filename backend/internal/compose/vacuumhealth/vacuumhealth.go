@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 // Thresholds decide which tables are listed. A table must clear both.
@@ -54,7 +54,7 @@ func (e Endpoint) GetVacuumRecommendations(w http.ResponseWriter, r *http.Reques
 	}
 	now := e.now()
 	adminadmit.ServeReport(w, r, e.pool, "vacuum recommendations",
-		func(ctx context.Context, tx pgx.Tx) (crmcontracts.VacuumRecommendations, error) {
+		func(ctx context.Context, tx pgx.Tx) (identityapi.VacuumRecommendations, error) {
 			return Read(ctx, tx, now, Default)
 		})
 }
@@ -98,22 +98,22 @@ const readingsSQL = `
 //
 // Only tables whose file already reaches MinWasteBytes are read: a smaller
 // file cannot hold that much empty space, so leaving it out loses no answer.
-func Read(ctx context.Context, tx pgx.Tx, now time.Time, limits Thresholds) (crmcontracts.VacuumRecommendations, error) {
-	out := crmcontracts.VacuumRecommendations{
+func Read(ctx context.Context, tx pgx.Tx, now time.Time, limits Thresholds) (identityapi.VacuumRecommendations, error) {
+	out := identityapi.VacuumRecommendations{
 		GeneratedAt:     now,
 		MinWastePercent: limits.MinWastePercent,
 		MinWasteBytes:   int(limits.MinWasteBytes),
-		Tables:          []crmcontracts.VacuumRecommendation{},
+		Tables:          []identityapi.VacuumRecommendation{},
 	}
 	rows, err := tx.Query(ctx, readingsSQL, limits.MinWasteBytes)
 	if err != nil {
-		return crmcontracts.VacuumRecommendations{}, err
+		return identityapi.VacuumRecommendations{}, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		t, err := scanReading(rows)
 		if err != nil {
-			return crmcontracts.VacuumRecommendations{}, err
+			return identityapi.VacuumRecommendations{}, err
 		}
 		waste, known := t.wasteBytes()
 		switch {
@@ -124,9 +124,9 @@ func Read(ctx context.Context, tx pgx.Tx, now time.Time, limits Thresholds) (crm
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return crmcontracts.VacuumRecommendations{}, err
+		return identityapi.VacuumRecommendations{}, err
 	}
-	slices.SortFunc(out.Tables, func(a, b crmcontracts.VacuumRecommendation) int {
+	slices.SortFunc(out.Tables, func(a, b identityapi.VacuumRecommendation) int {
 		return cmp.Or(cmp.Compare(b.WasteBytes, a.WasteBytes), cmp.Compare(a.Schema, b.Schema), cmp.Compare(a.Table, b.Table))
 	})
 	return out, nil
@@ -155,8 +155,8 @@ func (l Thresholds) admit(waste, tableBytes int64) bool {
 	return waste > 0 && waste >= l.MinWasteBytes && waste*100 >= int64(l.MinWastePercent)*tableBytes
 }
 
-func (t tableReading) recommendation(waste int64) crmcontracts.VacuumRecommendation {
-	return crmcontracts.VacuumRecommendation{
+func (t tableReading) recommendation(waste int64) identityapi.VacuumRecommendation {
+	return identityapi.VacuumRecommendation{
 		Schema: t.schema, Table: t.table, Owner: t.owner,
 		TableBytes: int(t.tableBytes), WasteBytes: int(waste),
 		WastePercent: int(waste * 100 / t.tableBytes),

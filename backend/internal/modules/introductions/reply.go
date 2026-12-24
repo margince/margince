@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -129,7 +129,7 @@ func (s *Store) RecordReply(
 		}
 		evidence := openapi_types.UUID(activity)
 		if emitErr := storekit.EmitEvent(ctx, tx, auditID, contactID,
-			crmcontracts.PublicEventIntroRequestReplied{
+			eventsapi.PublicEventIntroRequestReplied{
 				IntroRequestId:   openapi_types.UUID(id),
 				ContactId:        openapi_types.UUID(contactID),
 				SourceActivityId: &evidence,

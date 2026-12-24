@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -83,26 +83,26 @@ func refuseArchivedRoomOfWritableDeal(ctx context.Context, tx pgx.Tx, roomID ids
 // supposed to have become a record. This is the same lock-then-re-read the
 // lifecycle moves take, and for the same reason: a decision read outside a
 // lock is a guess.
-func openRoomForContent(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) (crmcontracts.DealRoom, error) {
+func openRoomForContent(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) (dealsapi.DealRoom, error) {
 	room, err := readRoom(ctx, tx, roomID)
 	if err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	if err := ensureDealWritable(ctx, tx, room); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	if _, err := storekit.LockRow(ctx, tx, roomObject, ids.UUID(room.Id), storekit.IncludeArchived); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	if err := auth.RefuseArchived(ctx, tx, roomObject, roomID.UUID); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	room, err = readRoom(ctx, tx, roomID)
 	if err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	if !acceptsContent(string(room.State)) {
-		return crmcontracts.DealRoom{}, notContentEditable(string(room.State))
+		return dealsapi.DealRoom{}, notContentEditable(string(room.State))
 	}
 	return room, nil
 }

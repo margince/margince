@@ -15,7 +15,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -228,11 +229,11 @@ func TestCombinedHTTPFollowUpAcceptsAnExplicitInvitedAssignee(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/v1/activities", strings.NewReader(body)).WithContext(ctx)
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
-	Handlers{store: store}.LogActivity(response, req, crmcontracts.LogActivityParams{})
+	Handlers{store: store}.LogActivity(response, req, activitiesapi.LogActivityParams{})
 	if response.Code != http.StatusCreated {
 		t.Fatalf("combined write: %d %s", response.Code, response.Body.String())
 	}
-	var source crmcontracts.Activity
+	var source commonapi.Activity
 	if err := json.Unmarshal(response.Body.Bytes(), &source); err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +260,7 @@ func TestHeldOutcomeFilesItsOptionalNextStepAtomically(t *testing.T) {
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("If-Match", fmt.Sprint(*meeting.Version))
 			response := httptest.NewRecorder()
-			Handlers{store: store}.UpdateActivity(response, req, meeting.Id, crmcontracts.UpdateActivityParams{})
+			Handlers{store: store}.UpdateActivity(response, req, meeting.Id, activitiesapi.UpdateActivityParams{})
 			if response.Code != http.StatusOK {
 				t.Fatalf("held outcome: %d %s", response.Code, response.Body.String())
 			}
@@ -278,7 +279,7 @@ func TestHeldOutcomeFilesItsOptionalNextStepAtomically(t *testing.T) {
 				t.Fatalf("next step lost meeting source or words: %+v", tasks[0])
 			}
 			if withTask {
-				_, err = store.UpdateActivity(ctx, id, UpdateActivityInput{MeetingStatus: new("held"), FollowUpTask: &crmcontracts.ActivityFollowUpTask{Subject: "Send revised quote"}})
+				_, err = store.UpdateActivity(ctx, id, UpdateActivityInput{MeetingStatus: new("held"), FollowUpTask: &activitiesapi.ActivityFollowUpTask{Subject: "Send revised quote"}})
 				if err == nil {
 					t.Fatal("another held outcome created the same next step")
 				}
@@ -294,7 +295,7 @@ func TestInvalidHeldFollowUpLeavesTheMeetingUnanswered(t *testing.T) {
 	store, meeting := loggedMeeting(ctx, t, e)
 	id := ids.From[ids.ActivityKind](ids.UUID(meeting.Id))
 	_, err := store.UpdateActivity(ctx, id, UpdateActivityInput{
-		MeetingStatus: new("held"), FollowUpTask: &crmcontracts.ActivityFollowUpTask{Subject: ""},
+		MeetingStatus: new("held"), FollowUpTask: &activitiesapi.ActivityFollowUpTask{Subject: ""},
 	})
 	if err == nil {
 		t.Fatal("blank next step was accepted")

@@ -6,7 +6,8 @@ package activities
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -15,8 +16,8 @@ import (
 func (h Handlers) GetEmailPresentation(
 	w http.ResponseWriter,
 	r *http.Request,
-	id crmcontracts.Id,
-	params crmcontracts.GetEmailPresentationParams,
+	id commonapi.Id,
+	params activitiesapi.GetEmailPresentationParams,
 ) {
 	presentation, err := h.store.GetEmailPresentation(r.Context(),
 		pathID[ids.ActivityKind](id), params.ThreadCursor)

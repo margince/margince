@@ -13,7 +13,7 @@ import (
 	"reflect"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -48,7 +48,7 @@ func TestABoundedFoldPagesAContactLikeTheUnboundedFold(t *testing.T) {
 	contact := e.buyer(t)
 	e.seedCopiedMail(t, contact)
 	store := handledStore(e)
-	read := func(cursor *string, bounds []int) ([]crmcontracts.Activity, string, bool) {
+	read := func(cursor *string, bounds []int) ([]commonapi.Activity, string, bool) {
 		in := ListActivitiesInput{
 			EntityType: new("contact"), EntityID: &contact, CollapseSeatCopies: true,
 			Limit: new(7), Cursor: cursor, foldBounds: bounds,
@@ -168,7 +168,7 @@ func TestABoundedFoldNeverShowsAPartialGroupOfTheOldestSecond(t *testing.T) {
 	e := setupLoad(t)
 	contact := e.buyer(t)
 	e.seedInterleavedCopies(t, contact)
-	read := func(bounds []int) []crmcontracts.Activity {
+	read := func(bounds []int) []commonapi.Activity {
 		rows, _, err := handledStore(e).ListActivities(e.followUpReader(), ListActivitiesInput{
 			EntityType: new("contact"), EntityID: &contact, CollapseSeatCopies: true, Limit: new(1), foldBounds: bounds,
 		})

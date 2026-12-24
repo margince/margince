@@ -25,7 +25,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -114,28 +114,28 @@ func newWorld(t *testing.T) world {
 	return world{e: e, pool: pool, reads: reads, reader: reader, at: clocktest.Now(t).UTC()}
 }
 
-func (w world) selection(kind string, id *ids.UUID) crmcontracts.ReportingSelection {
-	scope := crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKind(kind)}
+func (w world) selection(kind string, id *ids.UUID) commonapi.ReportingSelection {
+	scope := commonapi.ReportingScope{Kind: commonapi.ReportingScopeKind(kind)}
 	if id != nil {
 		wire := openapi_types.UUID(*id)
 		scope.Id = &wire
 	}
-	return crmcontracts.ReportingSelection{
+	return commonapi.ReportingSelection{
 		Scope: scope, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open",
-		Metrics: []crmcontracts.ReportingMetricID{"bookings_won", "closed_win_rate", "open_pipeline"},
-		Blocks:  []crmcontracts.ReportingBlockKind{"bookings_trend", "stage_distribution"},
+		Metrics: []commonapi.ReportingMetricID{"bookings_won", "closed_win_rate", "open_pipeline"},
+		Blocks:  []commonapi.ReportingBlockKind{"bookings_trend", "stage_distribution"},
 	}
 }
 
 type evaluated struct {
-	result     crmcontracts.ReportingEvaluation
+	result     commonapi.ReportingEvaluation
 	statements int64
 	reads      map[string]int
 }
 
 // evaluate runs one evaluation in a transaction of the given isolation and
 // meters it. Read committed is the baseline: there every repeat reads again.
-func (w world) evaluate(t *testing.T, level pgx.TxIsoLevel, selection crmcontracts.ReportingSelection) evaluated {
+func (w world) evaluate(t *testing.T, level pgx.TxIsoLevel, selection commonapi.ReportingSelection) evaluated {
 	t.Helper()
 	service := compose.ReportingServiceFor(w.pool, func() time.Time { return w.at })
 	metered, meter := database.WithStatementMeter(w.reader)
@@ -197,7 +197,7 @@ func TestAnEvaluationRefusesSubjectsThatLeftSinceTheLastOne(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
 	team, owner := w.selection("team", &w.e.Team2), w.selection("owner", &w.e.Rep3)
-	for _, selection := range []crmcontracts.ReportingSelection{team, owner} {
+	for _, selection := range []commonapi.ReportingSelection{team, owner} {
 		w.evaluate(t, pgx.RepeatableRead, selection)
 	}
 	users, admin, writer := identityWriter(t, w.e)
@@ -210,7 +210,7 @@ func TestAnEvaluationRefusesSubjectsThatLeftSinceTheLastOne(t *testing.T) {
 	}
 	unknown := ids.NewV7()
 	service := compose.ReportingServiceFor(w.pool, func() time.Time { return w.at })
-	for _, selection := range []crmcontracts.ReportingSelection{team, owner, w.selection("team", &unknown)} {
+	for _, selection := range []commonapi.ReportingSelection{team, owner, w.selection("team", &unknown)} {
 		if _, err := service.Evaluate(w.reader, selection); !errors.Is(err, apperrors.ErrNotFound) {
 			t.Fatalf("the %s scope that left or never was evaluated: %v", selection.Scope.Kind, err)
 		}

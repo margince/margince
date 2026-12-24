@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -19,7 +20,7 @@ func TestAFollowUpRowSaysWhoWroteLastAndHowLongAgo(t *testing.T) {
 	sent := ids.NewV7()
 	row := classifyAwaiting(AwaitedReply{
 		ActivityID: sent, Subject: "the proposal we discussed", SentAt: at.Add(-3 * 24 * time.Hour),
-		ContactID: ids.NewV7(), EmailSummary: &crmcontracts.EmailSummary{},
+		ContactID: ids.NewV7(), EmailSummary: &commonapi.EmailSummary{},
 	}, at, time.UTC).item
 
 	if row.SourceRecord == nil || row.SourceRecord.Type != "activity" || ids.UUID(row.SourceRecord.Id) != sent {
@@ -31,11 +32,11 @@ func TestAFollowUpRowSaysWhoWroteLastAndHowLongAgo(t *testing.T) {
 	if len(row.Because) != 2 || row.Because[0].Kind != "you_wrote_last" || row.Because[1].Kind != "no_reply_days" {
 		t.Fatalf("because = %+v, want you_wrote_last then no_reply_days", row.Because)
 	}
-	if row.Move == nil || row.Move.Action != crmcontracts.WorklistMoveActionDraftReply ||
+	if row.Move == nil || row.Move.Action != commonapi.WorklistMoveActionDraftReply ||
 		row.Move.ActivityId == nil || ids.UUID(*row.Move.ActivityId) != sent {
 		t.Fatalf("move = %+v, want a follow-up drafted from the sent message", row.Move)
 	}
-	if !slices.Contains(row.Actions, crmcontracts.WorklistItemActionsReply) {
+	if !slices.Contains(row.Actions, briefapi.WorklistItemActionsReply) {
 		t.Fatalf("actions = %v, want reply on a message the reader may read", row.Actions)
 	}
 }
@@ -47,10 +48,10 @@ func TestAFollowUpOffersReplyOnlyWhenTheComposerCanDraftIt(t *testing.T) {
 	at := time.Date(2026, 9, 6, 9, 0, 0, 0, time.UTC)
 	for name, awaited := range map[string]AwaitedReply{
 		"no summary": {ActivityID: ids.NewV7(), SentAt: at, ContactID: ids.NewV7()},
-		"no record":  {ActivityID: ids.NewV7(), SentAt: at, EmailSummary: &crmcontracts.EmailSummary{}},
+		"no record":  {ActivityID: ids.NewV7(), SentAt: at, EmailSummary: &commonapi.EmailSummary{}},
 	} {
 		row := classifyAwaiting(awaited, at, time.UTC).item
-		if slices.Contains(row.Actions, crmcontracts.WorklistItemActionsReply) {
+		if slices.Contains(row.Actions, briefapi.WorklistItemActionsReply) {
 			t.Errorf("%s: actions = %v, want no reply", name, row.Actions)
 		}
 	}
@@ -97,13 +98,13 @@ func TestAFollowUpToADayEmailSaysItsTimeIsADate(t *testing.T) {
 	at := time.Date(2026, 9, 6, 9, 0, 0, 0, time.UTC)
 	awaited := AwaitedReply{
 		ActivityID: ids.NewV7(), SentAt: at.Add(-3 * 24 * time.Hour), ContactID: ids.NewV7(),
-		Precision: crmcontracts.OccurredPrecisionOccurredPrecisionDay,
+		Precision: commonapi.OccurredPrecisionOccurredPrecisionDay,
 	}
-	if got := classifyAwaiting(awaited, at, time.UTC).item.OccurredPrecision; got != crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+	if got := classifyAwaiting(awaited, at, time.UTC).item.OccurredPrecision; got != commonapi.OccurredPrecisionOccurredPrecisionDay {
 		t.Errorf("precision = %q, want day", got)
 	}
 	awaited.Precision = ""
-	if got := classifyAwaiting(awaited, at, time.UTC).item.OccurredPrecision; got != crmcontracts.OccurredPrecisionOccurredPrecisionInstant {
+	if got := classifyAwaiting(awaited, at, time.UTC).item.OccurredPrecision; got != commonapi.OccurredPrecisionOccurredPrecisionInstant {
 		t.Errorf("precision = %q, want instant", got)
 	}
 }
@@ -117,20 +118,20 @@ func TestHomeQueuesOnlyReviewedOffersStillWaitingForAReply(t *testing.T) {
 	at := time.Date(2026, 9, 6, 9, 0, 0, 0, time.UTC)
 	sent, quiet, replied := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	contact := ids.NewV7()
-	offer := AwaitedReply{ActivityID: sent, ContactID: contact, SentAt: at, EmailSummary: &crmcontracts.EmailSummary{}}
-	reader := &countingAwaiting{rows: []AwaitedReply{offer, offer, {ActivityID: quiet, SentAt: at, EmailSummary: &crmcontracts.EmailSummary{}}}}
+	offer := AwaitedReply{ActivityID: sent, ContactID: contact, SentAt: at, EmailSummary: &commonapi.EmailSummary{}}
+	reader := &countingAwaiting{rows: []AwaitedReply{offer, offer, {ActivityID: quiet, SentAt: at, EmailSummary: &commonapi.EmailSummary{}}}}
 	var asked []ids.UUID
-	s := Service{awaiting: reader, names: &stubNames{labels: map[ids.UUID]string{contact: "Ari"}}, employers: employersSaying{asked: &asked, known: map[ids.UUID]crmcontracts.ContactEmployer{contact: {CompanyName: "Buyer"}}}}
-	day := crmcontracts.Worklist{}
-	review := crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
-		{Obligation: "sent:" + sent.String(), Action: crmcontracts.HomeDecisionActionAct, Why: "Check the offer."},
-		{Obligation: "sent:" + replied.String(), Action: crmcontracts.HomeDecisionActionAct},
+	s := Service{awaiting: reader, names: &stubNames{labels: map[ids.UUID]string{contact: "Ari"}}, employers: employersSaying{asked: &asked, known: map[ids.UUID]commonapi.ContactEmployer{contact: {CompanyName: "Buyer"}}}}
+	day := briefapi.Worklist{}
+	review := briefapi.HomeReview{Decisions: []briefapi.HomeDecision{
+		{Obligation: "sent:" + sent.String(), Action: briefapi.HomeDecisionActionAct, Why: "Check the offer."},
+		{Obligation: "sent:" + replied.String(), Action: briefapi.HomeDecisionActionAct},
 	}}
 	first := review.Decisions[1].Obligation
 	review.First = &first
-	day.Queue = []crmcontracts.WorklistItem{{Id: "task", Source: sourceTask}}
+	day.Queue = []briefapi.WorklistItem{{Id: "task", Source: sourceTask}}
 	s.addReviewedOffers(t.Context(), &day, &review, at, time.UTC)
-	if review.First == nil || *review.First != "sent:"+sent.String() || len(review.Decisions) != 1 || review.Coverage != crmcontracts.HomeReviewCoveragePartial {
+	if review.First == nil || *review.First != "sent:"+sent.String() || len(review.Decisions) != 1 || review.Coverage != briefapi.HomeReviewCoveragePartial {
 		t.Fatalf("stale offer remained: %+v", review)
 	}
 	ReviewedRanks(&review).orderWork(day.Queue)
@@ -145,17 +146,17 @@ func TestHomeQueuesOnlyReviewedOffersStillWaitingForAReply(t *testing.T) {
 func TestPendingHomeRestoresOnlyVisibleUnansweredCommitments(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 9, 6, 9, 0, 0, 0, time.UTC)
-	visible := AwaitedReply{ActivityID: ids.NewV7(), DirectCommitment: true, SentAt: at, EmailSummary: &crmcontracts.EmailSummary{}}
-	withheld := AwaitedReply{ActivityID: ids.NewV7(), DirectCommitment: true, EmailSummary: &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld}}
-	ordinary := AwaitedReply{ActivityID: ids.NewV7(), EmailSummary: &crmcontracts.EmailSummary{}}
+	visible := AwaitedReply{ActivityID: ids.NewV7(), DirectCommitment: true, SentAt: at, EmailSummary: &commonapi.EmailSummary{}}
+	withheld := AwaitedReply{ActivityID: ids.NewV7(), DirectCommitment: true, EmailSummary: &commonapi.EmailSummary{DisplayStatus: commonapi.EmailAccessStatusWithheld}}
+	ordinary := AwaitedReply{ActivityID: ids.NewV7(), EmailSummary: &commonapi.EmailSummary{}}
 	reader := &countingAwaiting{rows: []AwaitedReply{ordinary, withheld, visible, visible}}
 	s := Service{awaiting: reader}
-	for _, coverage := range []crmcontracts.HomeReviewCoverage{crmcontracts.HomeReviewCoverageComplete, crmcontracts.HomeReviewCoverageUnavailable, crmcontracts.HomeReviewCoveragePending} {
-		day := crmcontracts.Worklist{}
-		review := crmcontracts.HomeReview{Coverage: coverage}
+	for _, coverage := range []briefapi.HomeReviewCoverage{briefapi.HomeReviewCoverageComplete, briefapi.HomeReviewCoverageUnavailable, briefapi.HomeReviewCoveragePending} {
+		day := briefapi.Worklist{}
+		review := briefapi.HomeReview{Coverage: coverage}
 		s.addReviewedOffers(t.Context(), &day, &review, at, time.UTC)
 		s.addReviewedOffers(t.Context(), &day, &review, at, time.UTC)
-		if coverage != crmcontracts.HomeReviewCoveragePending {
+		if coverage != briefapi.HomeReviewCoveragePending {
 			if len(day.Queue) != 0 {
 				t.Fatalf("unreviewed mail with %s coverage", coverage)
 			}

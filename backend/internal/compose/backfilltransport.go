@@ -27,7 +27,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/backfillwire"
 	"github.com/margince/margince/backend/internal/compose/costestimate"
 	"github.com/margince/margince/backend/internal/compose/historyfile"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -184,11 +185,11 @@ func (h backfillHandlers) backfillWired(w http.ResponseWriter, r *http.Request, 
 // wired, and is this connection a mailbox? Neither answer needs the request
 // body, so both belong ahead of the decode — and together, because a caller
 // asking a calendar for its mail history has one thing to be told, not two.
-func (h backfillHandlers) servable(w http.ResponseWriter, r *http.Request, op string, provider crmcontracts.CaptureProvider) bool {
+func (h backfillHandlers) servable(w http.ResponseWriter, r *http.Request, op string, provider commonapi.CaptureProvider) bool {
 	return h.backfillWired(w, r, op) && mailboxOnly(w, r, provider, noMailHistory)
 }
 
-func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.PreviewConnectorBackfillParams) {
+func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params captureapi.PreviewConnectorBackfillParams) {
 	if !h.servable(w, r, "PreviewConnectorBackfill", provider) {
 		return
 	}
@@ -196,7 +197,7 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 	if !ok {
 		return
 	}
-	var req crmcontracts.BackfillPreviewRequest
+	var req captureapi.BackfillPreviewRequest
 	// The refusal is the DOMAIN's, not the decoder's: this endpoint takes one
 	// field and a body it cannot read is a caller who has not picked a window,
 	// which is what they need to be told. So the bound and the decode come from
@@ -215,8 +216,8 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 	}
 	if string(req.Window) == "none" {
 		// An honest zero: no window, no scan, no spend.
-		httperr.WriteJSON(w, http.StatusOK, crmcontracts.BackfillPreview{
-			Window: crmcontracts.BackfillPreviewWindow(req.Window), ComputedAt: time.Now().UTC(),
+		httperr.WriteJSON(w, http.StatusOK, commonapi.BackfillPreview{
+			Window: commonapi.BackfillPreviewWindow(req.Window), ComputedAt: time.Now().UTC(),
 		})
 		return
 	}
@@ -238,15 +239,15 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 		h.writeBackfillError(w, r, err)
 		return
 	}
-	preview := crmcontracts.BackfillPreview{
-		Window:            crmcontracts.BackfillPreviewWindow(req.Window),
+	preview := commonapi.BackfillPreview{
+		Window:            commonapi.BackfillPreviewWindow(req.Window),
 		EstimatedMessages: estimate.Messages,
 		ComputedAt:        time.Now().UTC(),
 		AfterDate:         &openapi_types.Date{Time: estimate.AfterDate},
 	}
 	preview.Folders = costestimate.FolderCounts(estimate.Folders)
 	if estimate.InternalMail != nil {
-		preview.InternalMail = &crmcontracts.InternalMailHistoryPreview{
+		preview.InternalMail = &commonapi.InternalMailHistoryPreview{
 			PreviewToken: estimate.InternalMail.Token, ReceivedAfter: estimate.InternalMail.ReceivedAfter, Folders: estimate.InternalMail.Folders,
 		}
 	}
@@ -275,7 +276,7 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 	httperr.WriteJSON(w, http.StatusOK, preview)
 }
 
-func (h backfillHandlers) StartConnectorBackfill(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.StartConnectorBackfillParams) {
+func (h backfillHandlers) StartConnectorBackfill(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params captureapi.StartConnectorBackfillParams) {
 	if !h.servable(w, r, "StartConnectorBackfill", provider) {
 		return
 	}
@@ -283,7 +284,7 @@ func (h backfillHandlers) StartConnectorBackfill(w http.ResponseWriter, r *http.
 	if !ok {
 		return
 	}
-	var req crmcontracts.StartBackfillRequest
+	var req captureapi.StartBackfillRequest
 	// The refusal is the DOMAIN's, not the decoder's: this endpoint takes one
 	// field and a body it cannot read is a caller who has not picked a window,
 	// which is what they need to be told. So the bound and the decode come from
@@ -358,7 +359,7 @@ func (h backfillHandlers) boundBackfillPick(ctx context.Context, named capture.M
 	return mailbox, ctx, err
 }
 
-func (h backfillHandlers) GetConnectorBackfillStatus(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.GetConnectorBackfillStatusParams) {
+func (h backfillHandlers) GetConnectorBackfillStatus(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params captureapi.GetConnectorBackfillStatusParams) {
 	if !h.servable(w, r, "GetConnectorBackfillStatus", provider) {
 		return
 	}
@@ -374,7 +375,7 @@ func (h backfillHandlers) GetConnectorBackfillStatus(w http.ResponseWriter, r *h
 	httperr.WriteJSON(w, http.StatusOK, h.statusPayload(run))
 }
 
-func (h backfillHandlers) CancelConnectorBackfill(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.CancelConnectorBackfillParams) {
+func (h backfillHandlers) CancelConnectorBackfill(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params captureapi.CancelConnectorBackfillParams) {
 	if !h.servable(w, r, "CancelConnectorBackfill", provider) {
 		return
 	}
@@ -397,7 +398,7 @@ func (h backfillHandlers) CancelConnectorBackfill(w http.ResponseWriter, r *http
 // Here rather than in backfillStatusPayload because the offer is a property of
 // the registry, not of the run — state "none" carries it too, and that is the
 // case that matters: a picker asks before any run exists.
-func (h backfillHandlers) statusPayload(run *capture.BackfillRun) crmcontracts.BackfillStatus {
+func (h backfillHandlers) statusPayload(run *capture.BackfillRun) commonapi.BackfillStatus {
 	st := backfillStatusPayload(run)
 	st.OfferedWindows = offeredWindowsPayload(h.registry.OfferedBackfillWindows())
 	return st
@@ -405,11 +406,11 @@ func (h backfillHandlers) statusPayload(run *capture.BackfillRun) crmcontracts.B
 
 // backfillStatusPayload is the ONE run→wire mapping, shared with the
 // connection-list surface so the two reads cannot drift.
-func backfillStatusPayload(run *capture.BackfillRun) crmcontracts.BackfillStatus {
+func backfillStatusPayload(run *capture.BackfillRun) commonapi.BackfillStatus {
 	if run == nil {
-		return crmcontracts.BackfillStatus{State: crmcontracts.BackfillStatusStateNone}
+		return commonapi.BackfillStatus{State: commonapi.BackfillStatusStateNone}
 	}
-	return backfillwire.Status(run, crmcontracts.BackfillStatusWindow(monthsWindow(run.WindowMonths)))
+	return backfillwire.Status(run, commonapi.BackfillStatusWindow(monthsWindow(run.WindowMonths)))
 }
 
 func (h backfillHandlers) writeBackfillError(w http.ResponseWriter, r *http.Request, err error) {
@@ -437,7 +438,7 @@ func (h backfillHandlers) writeBackfillError(w http.ResponseWriter, r *http.Requ
 }
 
 // ListConnectorBackfillFolders offers what a mailbox owner may pick for a history import.
-func (h backfillHandlers) ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.ListConnectorBackfillFoldersParams) {
+func (h backfillHandlers) ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params captureapi.ListConnectorBackfillFoldersParams) {
 	if !h.servable(w, r, "ListConnectorBackfillFolders", provider) {
 		return
 	}
@@ -450,9 +451,9 @@ func (h backfillHandlers) ListConnectorBackfillFolders(w http.ResponseWriter, r 
 		h.writeBackfillError(w, r, err)
 		return
 	}
-	list := crmcontracts.BackfillFolderList{Folders: make([]crmcontracts.BackfillFolder, len(offered)), Partial: partial}
+	list := captureapi.BackfillFolderList{Folders: make([]captureapi.BackfillFolder, len(offered)), Partial: partial}
 	for i, f := range offered {
-		list.Folders[i] = crmcontracts.BackfillFolder{Id: f.ID, Path: f.Path, MessageCount: f.Messages}
+		list.Folders[i] = captureapi.BackfillFolder{Id: f.ID, Path: f.Path, MessageCount: f.Messages}
 	}
 	httperr.WriteJSON(w, http.StatusOK, list)
 }

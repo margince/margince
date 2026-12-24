@@ -19,7 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -30,8 +31,8 @@ import (
 // DoneAnswers stores a reader's Not yet to a may-be-done question. The contact
 // page's service is the one store; WithDoneAnswers binds it.
 type DoneAnswers interface {
-	DismissMoment(ctx context.Context, contactID ids.ContactID, in crmcontracts.DismissContactMomentRequest) error
-	RestoreMoment(ctx context.Context, contactID ids.ContactID, in crmcontracts.DismissContactMomentRequest) error
+	DismissMoment(ctx context.Context, contactID ids.ContactID, in contactsapi.DismissContactMomentRequest) error
+	RestoreMoment(ctx context.Context, contactID ids.ContactID, in contactsapi.DismissContactMomentRequest) error
 }
 
 // WithDoneAnswers binds where the card's Not yet is stored.
@@ -46,13 +47,13 @@ var errNoDoneAnswers = errors.New("company360: no store is bound for a Not yet t
 // doneAsk is the question one claim raises and the contact it was made to,
 // whose page keeps the answer.
 type doneAsk struct {
-	moment  crmcontracts.ContactMoment
+	moment  commonapi.ContactMoment
 	contact ids.ContactID
 }
 
 // answer is the Not yet the question takes.
-func (q doneAsk) answer() crmcontracts.DismissContactMomentRequest {
-	return crmcontracts.DismissContactMomentRequest{ClaimKey: q.moment.ClaimKey, EvidenceFingerprint: q.moment.EvidenceFingerprint}
+func (q doneAsk) answer() contactsapi.DismissContactMomentRequest {
+	return contactsapi.DismissContactMomentRequest{ClaimKey: q.moment.ClaimKey, EvidenceFingerprint: q.moment.EvidenceFingerprint}
 }
 
 // doneQuestions is, per claim on the card, the question its later mail raises.
@@ -92,7 +93,7 @@ func doneQuestions(ctx context.Context, tx pgx.Tx, now time.Time, said momentCop
 
 // askDone swaps the card for its question unless this reader answered Not
 // yet to it on either page.
-func askDone(ctx context.Context, tx pgx.Tx, now time.Time, said momentCopy, items []owedwork.Item, moment crmcontracts.ContactMoment) (crmcontracts.ContactMoment, error) {
+func askDone(ctx context.Context, tx pgx.Tx, now time.Time, said momentCopy, items []owedwork.Item, moment commonapi.ContactMoment) (commonapi.ContactMoment, error) {
 	asked, err := doneQuestions(ctx, tx, now, said, items)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		return moment, nil

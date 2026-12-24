@@ -296,6 +296,13 @@ func scopeOrAllRows(ctx context.Context, table, alias string, arg func(any) int)
 	return scopeAllRows, nil
 }
 
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
 func uuidPtr(id *ids.UUID) *openapi_types.UUID {
 	if id == nil {
 		return nil

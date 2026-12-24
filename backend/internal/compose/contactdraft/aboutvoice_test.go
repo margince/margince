@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -18,13 +18,13 @@ import (
 // names a side. A colleague's mail can arrive inbound, and reading the
 // transport alone credits it to the contact.
 func TestAColleaguesInboundMailIsNotTheContactsWord(t *testing.T) {
-	inbound := crmcontracts.ActivityDirectionInbound
-	colleague := crmcontracts.ActivityAuthorKindColleague
-	contact := crmcontracts.ActivityAuthorKindContactRecord
+	inbound := commonapi.ActivityDirectionInbound
+	colleague := commonapi.ActivityAuthorKindColleague
+	contact := commonapi.ActivityAuthorKindContactRecord
 
 	for _, tc := range []struct {
 		name string
-		kind *crmcontracts.ActivityAuthorKind
+		kind *commonapi.ActivityAuthorKind
 		want bool
 	}{
 		{"a colleague wrote it", &colleague, false},
@@ -32,14 +32,14 @@ func TestAColleaguesInboundMailIsNotTheContactsWord(t *testing.T) {
 		{"nobody named a side", nil, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			act := crmcontracts.Activity{
+			act := commonapi.Activity{
 				Id:        openapi_types.UUID(ids.New[ids.ActivityKind]().UUID),
-				Kind:      crmcontracts.ActivityKindEmail,
+				Kind:      commonapi.ActivityKindEmail,
 				Direction: &inbound,
 			}
 			if tc.kind != nil {
-				act.Voice = &crmcontracts.ActivityVoice{
-					Author: &crmcontracts.ActivityAuthor{Kind: *tc.kind},
+				act.Voice = &commonapi.ActivityVoice{
+					Author: &commonapi.ActivityAuthor{Kind: *tc.kind},
 				}
 			}
 			if got := foldAbout(act, clocktest.Now(t), time.UTC).Inbound; got != tc.want {

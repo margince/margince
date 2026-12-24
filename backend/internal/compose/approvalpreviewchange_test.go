@@ -10,7 +10,8 @@ import (
 	"net/http"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -22,7 +23,7 @@ func TestMalformedCommercialPayloadHasAnExplicitIncompletePreview(t *testing.T) 
 		if err := json.Unmarshal([]byte(payload), &args); err != nil {
 			t.Fatal(err)
 		}
-		preview, err := (approvalPreviewReader{}).read(context.Background(), crmcontracts.Approval{Status: "pending", Kind: "update_record", ProposedChange: &args})
+		preview, err := (approvalPreviewReader{}).read(context.Background(), commonapi.Approval{Status: "pending", Kind: "update_record", ProposedChange: &args})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -34,7 +35,7 @@ func TestMalformedCommercialPayloadHasAnExplicitIncompletePreview(t *testing.T) 
 
 func TestAnOwnerAssignmentWithoutAnOwnerHasNoDecidablePreview(t *testing.T) {
 	change := map[string]any{"note": "No owner was selected"}
-	preview, err := (approvalPreviewReader{}).read(context.Background(), crmcontracts.Approval{Status: "pending", Kind: "assign_owner", ProposedChange: &change})
+	preview, err := (approvalPreviewReader{}).read(context.Background(), commonapi.Approval{Status: "pending", Kind: "assign_owner", ProposedChange: &change})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +61,7 @@ func TestCommercialPreviewNormalizesTheStagedEffect(t *testing.T) {
 			if err := json.Unmarshal([]byte(tc.payload), &args); err != nil {
 				t.Fatal(err)
 			}
-			changes, covered, err := commercialChanges(crmcontracts.Approval{Kind: tc.kind, ProposedChange: &args})
+			changes, covered, err := commercialChanges(commonapi.Approval{Kind: tc.kind, ProposedChange: &args})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -76,7 +77,7 @@ func TestCommercialPreviewKeepsAdditionalEffects(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"deal_id":"record","to_stage_id":"next","note":"Call the buyer","lost_reason":"No budget"}`), &args); err != nil {
 		t.Fatal(err)
 	}
-	changes, covered, err := commercialChanges(crmcontracts.Approval{Kind: "progress_deal", ProposedChange: &args})
+	changes, covered, err := commercialChanges(commonapi.Approval{Kind: "progress_deal", ProposedChange: &args})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,8 +122,8 @@ func TestInvalidTransitionIsIncompleteRatherThanAnInboxFailure(t *testing.T) {
 }
 
 func TestDecidedApprovalsDoNotAskForAnotherDecision(t *testing.T) {
-	for _, status := range []crmcontracts.ApprovalStatus{"approved", "rejected", "expired"} {
-		preview, err := (approvalPreviewReader{}).read(context.Background(), crmcontracts.Approval{Kind: "advance_deal", Status: status})
+	for _, status := range []commonapi.ApprovalStatus{"approved", "rejected", "expired"} {
+		preview, err := (approvalPreviewReader{}).read(context.Background(), commonapi.Approval{Kind: "advance_deal", Status: status})
 		if err != nil || preview != nil {
 			t.Fatalf("decided preview: %+v, %v", preview, err)
 		}
@@ -132,11 +133,11 @@ func TestDecidedApprovalsDoNotAskForAnotherDecision(t *testing.T) {
 func TestUnsupportedSignalCitationsCannotDisappearFromAReadyPreview(t *testing.T) {
 	for _, source := range []string{"document", "unknown", "activity"} {
 		t.Run(source, func(t *testing.T) {
-			citation := crmcontracts.SignalEvidence{SourceType: new(crmcontracts.SignalEvidenceSourceType(source))}
+			citation := signalsapi.SignalEvidence{SourceType: new(signalsapi.SignalEvidenceSourceType(source))}
 			if source != "activity" {
 				citation.SourceId = new("01900000-0000-7000-8000-000000000001")
 			}
-			evidence, err := (approvalPreviewReader{}).signalActivityEvidence(context.Background(), crmcontracts.Signal{Evidence: []crmcontracts.SignalEvidence{citation}})
+			evidence, err := (approvalPreviewReader{}).signalActivityEvidence(context.Background(), signalsapi.Signal{Evidence: []signalsapi.SignalEvidence{citation}})
 			if !errors.Is(err, apperrors.ErrInvalidArgument) || len(evidence) != 0 {
 				t.Fatalf("incomplete citation: %+v, %v", evidence, err)
 			}
@@ -165,7 +166,7 @@ func TestOnlyACompanyStatusReadsAsAFunnelPosition(t *testing.T) {
 		{"lead", "status", "text"},
 		{"company", "industry", "text"},
 	} {
-		value := crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "customer"}
+		value := commonapi.ApprovalPreviewValue{Kind: "text", Text: "customer"}
 		markCompanyStatus(tc.recordType, tc.field, &value)
 		if value.Kind != tc.want {
 			t.Errorf("%s.%s reads as %q, want %q", tc.recordType, tc.field, value.Kind, tc.want)
