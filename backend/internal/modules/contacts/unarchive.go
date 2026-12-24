@@ -148,7 +148,7 @@ func (s *Store) FileRestoredEmployerTwinsTx(ctx context.Context, tx pgx.Tx, rest
 		return err
 	}
 	for _, id := range restored {
-		if err := fileEmployerTwins(ctx, tx, id, by); err != nil {
+		if err := fileEmployerTwins(ctx, tx, id, by, s.consumerMailMatcher); err != nil {
 			return err
 		}
 	}

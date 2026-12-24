@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -193,7 +194,7 @@ func TestEmploymentImportHumanCorrectionSurvivesReplayAndRevert(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		reverted, err := contacts.RevertProviderFills(e.Admin(), tx, "surfe", subject)
+		reverted, err := contacts.RevertProviderFills(e.Admin(), tx, "surfe", subject, capture.MatcherTx)
 		if err != nil {
 			return err
 		}
@@ -364,7 +365,7 @@ func TestEmploymentImportRetractionWaitsForTheFinalProvider(t *testing.T) {
 	}
 	for index, vendor := range []string{"surfe", "second_provider"} {
 		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-			if _, err := contacts.RevertProviderFills(e.Admin(), tx, vendor, subject); err != nil {
+			if _, err := contacts.RevertProviderFills(e.Admin(), tx, vendor, subject, capture.MatcherTx); err != nil {
 				return err
 			}
 			if _, err := tx.Exec(e.Admin(), `DELETE FROM contact_provider_claim WHERE contact_id=$1 AND provider=$2`, subject, vendor); err != nil {

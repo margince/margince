@@ -24,8 +24,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// InitialsNameCandidate is a contact whose display may be capture's guess from
-// an initials-only address, with the mails that can show where it came from.
+// InitialsNameCandidate is a contact whose name may be a guess capture should
+// not have made, with the mails that can show where it came from.
 type InitialsNameCandidate struct {
 	ContactID ids.ContactID
 	// Address is the counterparty of every mail in Evidence, still live on
@@ -189,10 +189,18 @@ func RepairInitialsDisplayNameTx(
 	if err != nil || len(guessed) != 1 {
 		return false, err
 	}
-	live, err := mailsLinkedAtCreateTx(ctx, tx, guessed)
-	if err != nil || len(live) != 1 || live[0].Address != candidate.Address ||
-		!slices.Equal(live[0].Evidence, candidate.Evidence) {
+	if stands, err := evidenceStandsTx(ctx, tx, candidate); err != nil || !stands {
 		return false, err
 	}
 	return rewriteFullNameTx(ctx, tx, candidate.ContactID, previous, local)
+}
+
+// evidenceStandsTx answers whether the mails and the address a candidate was
+// paged with are still the ones that show where its name came from.
+func evidenceStandsTx(ctx context.Context, tx pgx.Tx, candidate InitialsNameCandidate) (bool, error) {
+	live, err := mailsLinkedAtCreateTx(ctx, tx, []ids.ContactID{candidate.ContactID})
+	if err != nil || len(live) != 1 {
+		return false, err
+	}
+	return live[0].Address == candidate.Address && slices.Equal(live[0].Evidence, candidate.Evidence), nil
 }

@@ -321,6 +321,15 @@ var degreesAlsoGivenNames = map[string]bool{"phil": true, "nat": true, "pol": tr
 // titlesAlsoSurnames are the name when nothing follows them: "Dr. Dent".
 var titlesAlsoSurnames = map[string]bool{"dent": true, "vet": true, "herr": true, "wirt": true}
 
+// titlesAlsoGivenNames are first names when they carry no dot: "Mag Olsen".
+var titlesAlsoGivenNames = map[string]bool{"mag": true, "ing": true}
+
+// isOnlyATitle reports a stored first name that is a title, or a degree that
+// follows one.
+func isOnlyATitle(first string) bool {
+	return !titlesAlsoGivenNames[strings.ToLower(first)] && leadingTitles([]string{"Dr", first}, false) == 2
+}
+
 // withoutTitles drops the leading titles and salutations of a name. In a mailbox
 // the letter case says nothing.
 func withoutTitles(words []string, mailbox bool) []string {
@@ -347,7 +356,7 @@ func foldedForTitles(words []string, mailbox bool) []string {
 		switch {
 		case isSalutation(word, mailbox):
 			folded[i] = "mr"
-		case (lower == "mag" || lower == "ing") && i > 0 && folded[i-1] == "mr" && salutationWords[bareWord(words[i-1])]:
+		case titlesAlsoGivenNames[lower] && i > 0 && folded[i-1] == "mr" && salutationWords[bareWord(words[i-1])]:
 			folded[i] = lower + "."
 		case len(bareWord(word)) == 1,
 			!mailbox && isGivenNameNotDegree(words[:i], lower),

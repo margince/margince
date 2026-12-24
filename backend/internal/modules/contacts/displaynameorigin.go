@@ -42,6 +42,17 @@ const InitialsRepairTaskID = "core/1792896243_initials_display_names"
 // may replace it.
 const InitialsRepairActor = "system:datatask:" + InitialsRepairTaskID
 
+// TitleRepairTaskID names the data task that empties a first name holding only
+// a title.
+const TitleRepairTaskID = "core/1798107514_title_first_names"
+
+// TitleRepairActor is the principal the title data task's batches bind. It
+// repeats capture's reading of the same header, so its write is capture's too.
+const TitleRepairActor = "system:datatask:" + TitleRepairTaskID
+
+// nameRepairActorsSQL lists the data tasks whose name writes are capture's own.
+const nameRepairActorsSQL = `'` + InitialsRepairActor + `', '` + TitleRepairActor + `'`
+
 // StaleDisplayNamesTx answers up to limit contacts whose display name the
 // repair may replace with the pair their split columns carry. The repair's
 // selector reads it, and RefreshDisplayNameTx asks the same statement about one
@@ -97,7 +108,7 @@ var (
 // Origin is captureorigin.ContactSQL, which the mailbox purge reads too.
 //
 // Any later audit row naming full_name protects the name, unless capture, the
-// repair or the initials task wrote it. A human or an agent chose it, by update or by restore.
+// repair or a name data task wrote it. A human or an agent chose it, by update or by restore.
 //
 // The pair is the split columns, or the one the fill is about to write. A
 // display containing both nonblank halves says at least as much as the pair,
@@ -131,12 +142,12 @@ func captureGuessedDisplayNamesTx(
 		        WHERE a.entity_type = 'contact' AND a.entity_id = p.id
 		          AND a.action <> 'create'
 		          AND (a.after ? 'full_name' OR a.before ? 'full_name')
-		          AND NOT (`+captureWriterSQL("a.actor_id", "$2", "$3", "$9")+` OR a.actor_id IN ($11, $14)))
+		          AND NOT (`+captureWriterSQL("a.actor_id", "$2", "$3", "$9")+` OR a.actor_id IN ($11, `+nameRepairActorsSQL+`)))
 		 ORDER BY p.id
 		 LIMIT $6`,
 		only, CaptureVerdictActor, CaptureAcceptActor, provenance.RecordSourceImport, rule.needPair, limit,
 		first, last, DisplayNameRepairActor, rule.keepWhenPairShown, enrichCapturedBy,
-		rule.unsplitMaxLen, rule.among, InitialsRepairActor)
+		rule.unsplitMaxLen, rule.among)
 	if err != nil {
 		return nil, fmt.Errorf("contacts: reading whose display name a contact carries: %w", err)
 	}
@@ -159,11 +170,11 @@ func captureGuessedDisplayNamesTx(
 // capture's own writers, protects the pair. Which actors count as capture's own
 // comes from captureWriterSQL, which the display-name test above renders too.
 //
-// The enrich writer is admitted beside them, and that is this statement's own
-// addition rather than captureWriterSQL's. A name the pass landed from one
-// signature is still a machine's reading, so a later signature that disagrees
-// is a better one. Were it left out, the first enrich write would protect the
-// name against every later one.
+// The enrich writer and the name data tasks are admitted beside them, and that
+// is this statement's own addition rather than captureWriterSQL's. A name the
+// pass landed from one signature is still a machine's reading, so a later
+// signature that disagrees is a better one. Were it left out, the first enrich
+// write would protect the name against every later one.
 func splitNameIsCapturesGuessTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) (bool, error) {
 	var guessed bool
 	err := tx.QueryRow(ctx, `
@@ -173,7 +184,7 @@ func splitNameIsCapturesGuessTx(ctx context.Context, tx pgx.Tx, contactID ids.Co
 		          AND a.action <> 'create'
 		          AND (a.after ?| $5::text[] OR a.before ?| $5::text[])
 		          AND NOT (`+captureWriterSQL("a.actor_id", "$2", "$3", "$4")+`
-		                   OR a.actor_id = $6))`,
+		                   OR a.actor_id IN ($6, `+nameRepairActorsSQL+`)))`,
 		contactID, CaptureVerdictActor, CaptureAcceptActor, DisplayNameRepairActor,
 		[]string{columnFirstName, columnLastName}, enrichCapturedBy).Scan(&guessed)
 	if err != nil {

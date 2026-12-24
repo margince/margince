@@ -205,7 +205,7 @@ Notes on some tiers:
 - **T2.5 stops a second cost.** Without it, every new message from a decided sender asks the model
   again, and offers again a decision a human already made. A live contact counts as a
   decided `real` when its address came from mail or was typed by hand. An address from a contact import,
-  a contact card, an email signature or a channel connector names a contact, but is not two-way mail.
+  a contact card, a data provider, an email signature or a channel connector names a contact, but is not two-way mail.
   The address of an imported lead counts once the lead becomes a contact.
   A removed address does not count, nor does one an older version saved through the short **New contact** form.
 

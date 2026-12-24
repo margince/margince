@@ -204,7 +204,7 @@ func readEmployerChange(ctx context.Context, tx pgx.Tx, signal employerSignal) (
 // plantDomainEmploymentAndAsk employs a settled domain's contacts who have no
 // employer, and asks the owners of those who work somewhere else.
 func (s *Store) plantDomainEmploymentAndAsk(ctx context.Context, tx pgx.Tx, domain string, companyID ids.CompanyID) (int, error) {
-	planted, err := plantDomainEmployment(ctx, tx, domain, companyID)
+	planted, err := plantDomainEmployment(ctx, tx, domain, companyID, s.consumerMailMatcher)
 	if err != nil {
 		return 0, err
 	}

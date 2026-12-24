@@ -258,7 +258,7 @@ func (s *Store) applyEmploymentEvidence(ctx context.Context, tx pgx.Tx, contact 
 	if provider == "" {
 		return nil
 	}
-	return fileEmployerTwins(ctx, tx, contact, connectorCapturedBy(provider))
+	return fileEmployerTwins(ctx, tx, contact, connectorCapturedBy(provider), s.consumerMailMatcher)
 }
 
 func employmentGroup(episodes []employmentEvidence, req crmcontracts.EmploymentImportRequest, action string) string {
