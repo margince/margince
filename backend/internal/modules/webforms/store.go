@@ -154,6 +154,9 @@ func (s *Store) CreateForm(ctx context.Context, in CreateInput) (Form, string, e
 	}
 	var out Form
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := s.holdRoles(ctx, tx, in.OwnerID, in.ClaimantIDs); err != nil {
+			return err
+		}
 		if err := checkReferences(ctx, tx, in.LeadOrigin, in.OwnerID, in.ProductID); err != nil {
 			return err
 		}

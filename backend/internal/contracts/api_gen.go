@@ -80250,8 +80250,8 @@ type WebForm struct {
 
 	// ClaimantIds The colleagues who hand out this form's new leads, in the order they were named. Each lead arrives
 	// unassigned. Every one of them who may take it is told through their notification preference, and the
-	// first to keep it or assign it to a colleague settles it. Lead routing assigns it instead when none
-	// of them may take it. Empty when an owner, a team or nobody is named. A handling plan decides
+	// first to keep it or assign it to a colleague settles it. When none of them may take it, lead routing
+	// applies, and without a matching rule the lead stays unassigned. Empty when an owner, a team or nobody is named. A handling plan decides
 	// instead of them.
 	ClaimantIds          *[]openapi_types.UUID `json:"claimant_ids,omitempty"`
 	ConsentPolicyVersion *string               `json:"consent_policy_version,omitempty"`
@@ -80276,7 +80276,7 @@ type WebForm struct {
 	HandlingCutoverAt *time.Time         `json:"handling_cutover_at,omitempty"`
 	Id                openapi_types.UUID `json:"id"`
 
-	// IdleOwnerIds The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads.
+	// IdleOwnerIds The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads or read activities.
 	IdleOwnerIds *[]openapi_types.UUID `json:"idle_owner_ids,omitempty"`
 
 	// Intake Present only while the intake refuses posts to this form with 429. `throttled`: too many posts lately, so some are refused; `since` is when that began. `blocked`: every post is refused until `until`. `paused_all`: every form of your company or installation refuses posts until `until`, because all forms together receive too many. Answered on the list and on one form's read.
@@ -80367,8 +80367,8 @@ type WebFormCreated struct {
 
 	// ClaimantIds The colleagues who hand out this form's new leads, in the order they were named. Each lead arrives
 	// unassigned. Every one of them who may take it is told through their notification preference, and the
-	// first to keep it or assign it to a colleague settles it. Lead routing assigns it instead when none
-	// of them may take it. Empty when an owner, a team or nobody is named. A handling plan decides
+	// first to keep it or assign it to a colleague settles it. When none of them may take it, lead routing
+	// applies, and without a matching rule the lead stays unassigned. Empty when an owner, a team or nobody is named. A handling plan decides
 	// instead of them.
 	ClaimantIds          *[]openapi_types.UUID `json:"claimant_ids,omitempty"`
 	ConsentPolicyVersion *string               `json:"consent_policy_version,omitempty"`
@@ -80393,7 +80393,7 @@ type WebFormCreated struct {
 	HandlingCutoverAt *time.Time         `json:"handling_cutover_at,omitempty"`
 	Id                openapi_types.UUID `json:"id"`
 
-	// IdleOwnerIds The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads.
+	// IdleOwnerIds The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads or read activities.
 	IdleOwnerIds *[]openapi_types.UUID `json:"idle_owner_ids,omitempty"`
 
 	// Intake Present only while the intake refuses posts to this form with 429. `throttled`: too many posts lately, so some are refused; `since` is when that began. `blocked`: every post is refused until `until`. `paused_all`: every form of your company or installation refuses posts until `until`, because all forms together receive too many. Answered on the list and on one form's read.

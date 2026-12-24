@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
 // The codes that refuse a colleague or their number.
@@ -135,6 +136,15 @@ func (s *Store) withLeadRights(ctx context.Context, tx pgx.Tx, colleagues []ids.
 	return out, nil
 }
 
+// holdRoles keeps every role as it is until the form that names somebody is saved.
+// It comes before the form's own lock, as in a change of a member.
+func (s *Store) holdRoles(ctx context.Context, tx pgx.Tx, owner *ids.UUID, claimants []ids.UUID) error {
+	if s.mayClaim == nil || owner == nil && len(claimants) == 0 {
+		return nil
+	}
+	return auth.LockAssigneeRoles(ctx, tx)
+}
+
 // checkLeadRights refuses a colleague the change adds who could not work the
 // leads. So the gap shows when the form is saved, not on a visitor's post.
 // One who lost the right since stays, or they would block every other change.
@@ -154,7 +164,7 @@ func (s *Store) checkLeadRights(ctx context.Context, tx pgx.Tx, current, next Fo
 	}
 	for _, id := range next.ClaimantIDs {
 		if slices.Contains(added, id) && !slices.Contains(able, id) {
-			return refuseColleague(ctx, tx, colClaimantIDs, id, !slices.Contains(active, id))
+			return refuseColleague(ctx, tx, colClaimantIDs, id)
 		}
 	}
 	if next.OwnerID == nil || !slices.Contains(added, *next.OwnerID) {
@@ -163,36 +173,22 @@ func (s *Store) checkLeadRights(ctx context.Context, tx pgx.Tx, current, next Fo
 	if unable, err := s.ownerLacksRights(ctx, tx, *next.OwnerID); err != nil || !unable {
 		return err
 	}
-	return refuseColleague(ctx, tx, colOwnerID, *next.OwnerID, false)
+	return refuseColleague(ctx, tx, colOwnerID, *next.OwnerID)
 }
 
-func refuseColleague(ctx context.Context, tx pgx.Tx, field string, colleague ids.UUID, inactive bool) error {
+// refuseColleague says why: they are not active, or their role or seat could not
+// work a lead. An owner may be named before they first sign in.
+func refuseColleague(ctx context.Context, tx pgx.Tx, field string, colleague ids.UUID) error {
 	var name string
-	err := tx.QueryRow(ctx, `SELECT display_name FROM app_user WHERE id = $1`, colleague).Scan(&name)
+	var inactive bool
+	err := tx.QueryRow(ctx, `SELECT u.display_name, NOT (`+workforce.LiveMemberSQL("u")+`) FROM app_user u WHERE u.id = $1`, colleague).Scan(&name, &inactive)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return badInput(field, "%s is no colleague", colleague)
 	}
 	if err != nil {
 		return fmt.Errorf("webforms: naming a refused colleague: %w", err)
 	}
-	return &colleagueRefusedError{field: field, name: name, inactive: inactive}
-}
-
-// ownerWithRights is the owner a new lead of the form gets. It is nobody once
-// that owner's role no longer lets them work a lead.
-func (s *Store) ownerWithRights(ctx context.Context, form Form) (*ids.UUID, error) {
-	if form.OwnerID == nil || s.mayClaim == nil {
-		return form.OwnerID, nil
-	}
-	owner := form.OwnerID
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		unable, err := s.ownerLacksRights(ctx, tx, *form.OwnerID)
-		if unable {
-			owner = nil
-		}
-		return err
-	})
-	return owner, err
+	return &colleagueRefusedError{field: field, name: name, inactive: inactive && field == colClaimantIDs}
 }
 
 // ownerLacksRights says a colleague who may own a new lead has a role that could

@@ -99,7 +99,7 @@ func (a *Announcer) giver(ctx context.Context, tx pgx.Tx, news bool, given handO
 // while it is still fresh and its form announces its leads.
 func (p arrivedPost) newsTo(owner ids.UUID, given handOver) bool {
 	return !given.by.IsZero() && given.by != owner && !given.at.Before(p.filed) && given.at.Sub(p.at) < newsFor &&
-		p.form != nil && (p.form.NotifyOwner || p.form.HandsOut())
+		p.form != nil && (p.form.NotifyOwner || p.form.HandsOutPost(p.filed))
 }
 
 // settle tells everybody but the owner who has the record now. An owner who took

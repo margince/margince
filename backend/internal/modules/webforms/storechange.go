@@ -214,7 +214,14 @@ func (s *Store) writeFormUpdate(ctx context.Context, id ids.UUID, in UpdateInput
 	}
 	var out Form
 	var replacedRef *string
+	var claimants []ids.UUID
+	if in.ClaimantIDs != nil {
+		claimants = *in.ClaimantIDs
+	}
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := s.holdRoles(ctx, tx, in.OwnerID, claimants); err != nil {
+			return err
+		}
 		if err := auth.RefuseArchived(ctx, tx, "web_form", id); err != nil {
 			return err
 		}

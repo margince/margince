@@ -6,9 +6,12 @@
 package webforms
 
 import (
+	"context"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -270,6 +273,60 @@ func TestAnOwnerWhoMayNoLongerEditLeadsGetsNone(t *testing.T) {
 	}
 }
 
+func TestALeadThatArrivesWhileItsOwnersRoleChangesGoesToNobody(t *testing.T) {
+	t.Parallel()
+	f := setupColleagues(t)
+	f.change(t, integration.AnyMap{"claimant_ids": []string{}, "owner_id": f.miaID}, http.StatusOK)
+	change, err := f.admin.Owner.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = change.Rollback(context.WithoutCancel(t.Context())) }() //craft:ignore swallowed-errors the rollback after the commit has nothing left to undo
+	if _, err := change.Exec(t.Context(), `SELECT pg_advisory_xact_lock(hashtext('margince:authz')::bigint)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := change.Exec(t.Context(), `UPDATE role_assignment SET role_id = (SELECT id FROM role WHERE key = 'read_only') WHERE user_id = $1`, f.miaID); err != nil {
+		t.Fatal(err)
+	}
+	posted := make(chan postResult, 1)
+	go func() {
+		answer, err := sendBrowserForm(f.admin, f.form.FormKey, url.Values{"email": {"vera@visitor.example"}, "full_name": {"Vera Visitor"}, "message": {"Hello"}, "_mrg_id": {ids.NewV7().String()}}, siteOrigin)
+		posted <- postResult{answer: answer, err: err}
+	}()
+	f.waitForRoles(t, posted)
+	if err := change.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if post := <-posted; post.err != nil || post.answer.Status != http.StatusAccepted {
+		t.Fatalf("post: %d %v", post.answer.Status, post.err)
+	}
+	if _, _, owner := f.lead(t, "vera@visitor.example"); owner != nil {
+		t.Fatalf("the lead went to %s, whose role had just lost it", *owner)
+	}
+}
+
+// waitForRoles returns once the post waits for the change of a role to end.
+func (f claimFixture) waitForRoles(t *testing.T, posted <-chan postResult) {
+	t.Helper()
+	for {
+		select {
+		case post := <-posted:
+			t.Fatalf("the post was answered while a role was changing: %d %v", post.answer.Status, post.err)
+		case <-t.Context().Done():
+			t.Fatal("the post never waited for the role")
+		default:
+		}
+		var waiting bool
+		if err := f.admin.Owner.QueryRow(t.Context(), `SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+			AND database = (SELECT oid FROM pg_database WHERE datname = current_database()))`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		if waiting {
+			return
+		}
+	}
+}
+
 func TestLeadsThatWaitStayWithTheOneColleagueAFormIsLeftTo(t *testing.T) {
 	t.Parallel()
 	f := setupColleagues(t)
@@ -354,6 +411,18 @@ func TestALeadASingleOwnerGaveBackIsNotOfferedToThemAgain(t *testing.T) {
 		t.Fatalf("give the lead back: %d", status)
 	}
 	f.wantListed(t, "once given back", lead, map[*apptest.AppEnv]bool{f.mia: false, f.tom: false})
+}
+
+func TestAColleagueGivenAWaitingLeadIsToldAfterTheFormWentToOne(t *testing.T) {
+	t.Parallel()
+	f := setupColleagues(t)
+	rita, ritaID := f.rita(t)
+	f.post(t, "vera@visitor.example", "Hello")
+	f.change(t, integration.AnyMap{"claimant_ids": []string{}, "owner_id": f.tID, "notify_owner": false}, http.StatusOK)
+	f.handle(t, f.give(t, f.tom, ritaID))
+	if subject := one(t, rita).Subject; !strings.Contains(subject, "Vera Visitor") {
+		t.Fatalf("Rita reads %q, want Vera's lead", subject)
+	}
 }
 
 func TestTheReminderGoesToEveryColleagueNamedAndOnceToABackupAmongThem(t *testing.T) {

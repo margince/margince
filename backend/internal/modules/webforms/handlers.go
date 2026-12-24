@@ -180,9 +180,9 @@ func (h Handlers) UpdateWebForm(w http.ResponseWriter, r *http.Request, id crmco
 	}
 	h.formChanged(f.Key)
 	one := []Form{f}
+	// The change is saved, so a failed read here must not answer it as refused.
 	if err := h.store.MarkIdle(r.Context(), one); err != nil {
-		writeErr(w, r, err)
-		return
+		h.store.log.WarnContext(r.Context(), "webforms: reading who can take no lead after a change", "form", f.ID, "error", err)
 	}
 	httperr.WriteJSON(w, http.StatusOK, WireForm(one[0]))
 }

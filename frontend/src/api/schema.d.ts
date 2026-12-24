@@ -31158,12 +31158,12 @@ export interface components {
             /**
              * @description The colleagues who hand out this form's new leads, in the order they were named. Each lead arrives
              *     unassigned. Every one of them who may take it is told through their notification preference, and the
-             *     first to keep it or assign it to a colleague settles it. Lead routing assigns it instead when none
-             *     of them may take it. Empty when an owner, a team or nobody is named. A handling plan decides
+             *     first to keep it or assign it to a colleague settles it. When none of them may take it, lead routing
+             *     applies, and without a matching rule the lead stays unassigned. Empty when an owner, a team or nobody is named. A handling plan decides
              *     instead of them.
              */
             claimant_ids?: string[];
-            /** @description The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads. */
+            /** @description The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads or read activities. */
             readonly idle_owner_ids?: string[];
             /**
              * Format: uuid
