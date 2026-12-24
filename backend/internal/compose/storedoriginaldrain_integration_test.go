@@ -38,7 +38,7 @@ func liveHeap() uint64 {
 // samples the live heap as each candidate's turn comes; an offer that carried
 // every payload would have all of them reachable at the first sample.
 func TestTheDrainHoldsOneStoredOriginalAtATime(t *testing.T) {
-	t.Parallel()
+	// HeapAlloc includes every other test in this process, so measure the drain alone.
 	e := integration.Setup(t)
 	const (
 		candidates  = 12
