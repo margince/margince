@@ -11,12 +11,12 @@ import (
 	"strconv"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -156,14 +156,17 @@ func TestAHideWaitsForACaptureHoldingTheThreadAndThenHidesItsReply(t *testing.T)
 	e.ownedBy(t, reply, e.user)
 
 	locked, release := make(chan struct{}), make(chan struct{})
-	captured, hidden := make(chan error, 1), make(chan error, 1)
+	captured, done := make(chan error, 1), make(chan struct{})
+	var hideErr error
+	workerDone := make(chan struct{})
 	var once sync.Once
 	letGo := func() { once.Do(func() { close(release) }) }
 	t.Cleanup(func() {
 		letGo()
-		<-captured
+		<-workerDone
 	})
 	go func() {
+		defer close(workerDone)
 		captured <- e.store.tx(ctx, func(tx pgx.Tx) error {
 			if err := storekit.WaitThreadKeysTx(ctx, tx, []string{"hide-race"}); err != nil {
 				return err
@@ -178,49 +181,30 @@ func TestAHideWaitsForACaptureHoldingTheThreadAndThenHidesItsReply(t *testing.T)
 	case <-locked:
 	case err := <-captured:
 		t.Fatalf("the capture failed before it held the thread: %v", err)
-	case <-time.After(10 * time.Second):
-		t.Fatal("the capture never took the thread lock")
 	}
 	go func() {
-		_, err := e.store.HideMailThread(ctx, "hide-race", "")
-		hidden <- err
+		_, hideErr = e.store.HideMailThread(ctx, "hide-race", "")
+		close(done)
 	}()
-	e.waitForAdvisoryLockWaiter(t, hidden)
+	testdb.WaitForContention(t, done, "the hide finished without waiting for the capture",
+		"the hide never waited for the thread lock", func(ctx context.Context) (bool, error) {
+			var waiting bool
+			err := e.owner.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_locks l
+				  JOIN pg_stat_activity a ON a.pid = l.pid
+				 WHERE NOT l.granted AND l.locktype = 'advisory' AND a.datname = current_database())`).Scan(&waiting)
+			return waiting, err
+		})
 	letGo()
 	if err := <-captured; err != nil {
 		t.Fatalf("the capture: %v", err)
 	}
-	if err := <-hidden; err != nil {
-		t.Fatalf("the hide: %v", err)
+	<-done
+	if hideErr != nil {
+		t.Fatalf("the hide: %v", hideErr)
 	}
 	if isHidden, _ := e.hiddenAt(t, reply); !isHidden {
 		t.Error("the reply captured while the hide waited stayed visible on a hidden thread")
 	}
-}
-
-// waitForAdvisoryLockWaiter returns once a backend waits on an advisory lock,
-// and fails if the hide finishes first or no backend waits before the deadline.
-func (e *factsEnv) waitForAdvisoryLockWaiter(t *testing.T, hidden chan error) {
-	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		select {
-		case err := <-hidden:
-			t.Fatalf("the hide finished without waiting for the capture (err %v)", err)
-		default:
-		}
-		var waiting bool
-		if err := e.owner.QueryRow(context.Background(),
-			`SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
-			   AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database()))`).Scan(&waiting); err != nil {
-			t.Fatal(err)
-		}
-		if waiting {
-			return
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Fatal("the hide never waited for the thread lock")
 }
 
 // A reviewed page over the limit is refused before any thread lock is queued.
