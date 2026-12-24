@@ -8,10 +8,10 @@ import (
 	"strings"
 )
 
-// The screen keeps the same three lists in frontend/src/format/nametitle.ts,
+// The screen keeps the same lists in frontend/src/format/nametitle.ts,
 // held by backend/gates/frontendgivenname_test.go.
 //
-// Not shared with contacts.honorifics or salutation.academicForms: a word
+// Not shared with contacts.salutationWords or salutation.academicForms: a word
 // added there would change who a greeting names.
 var (
 	// nameTitles count as a title when written with a dot.
@@ -21,6 +21,11 @@ var (
 	// degreeParts may follow a title, in lower case: "C." is an initial.
 	degreeParts = []string{
 		"med", "dent", "vet", "rer", "nat", "phil", "jur", "iur", "oec", "pol", "techn", "habil", "h", "c",
+	}
+	// surnameParticles open a surname of several words: "van" in "van Dijk".
+	surnameParticles = []string{
+		"van", "von", "der", "den", "de", "del", "della", "di", "da", "dos", "das",
+		"le", "la", "du", "ter", "ten", "zu", "af", "av", "bin", "bint", "al",
 	}
 )
 
@@ -33,16 +38,33 @@ func UndottedTitles() []string { return slices.Clone(undottedTitles) }
 // DegreeParts lists the words that may follow a title, for the parity gate.
 func DegreeParts() []string { return slices.Clone(degreeParts) }
 
-// SplitName parts a full name for a greeting. One word after a title is the
-// surname ("Dr. Weiss"); one word alone is the first name.
+// SurnameParticles lists the words that open a surname, for the parity gate.
+func SurnameParticles() []string { return slices.Clone(surnameParticles) }
+
+// IsSurnameParticle reports whether a word opens a surname, in any letter case.
+func IsSurnameParticle(word string) bool {
+	return slices.Contains(surnameParticles, strings.ToLower(word))
+}
+
+// SurnameAlone reports whether the words after any titles are a surname with no
+// first name. "Van" and "Al" are first names too, so an untitled one must be in lower case.
+func SurnameAlone(titled bool, words []string) bool {
+	if len(words) < 2 {
+		return titled && len(words) == 1
+	}
+	return IsSurnameParticle(words[0]) && (titled || words[0] == strings.ToLower(words[0]))
+}
+
+// SplitName parts a full name for a greeting. The first name is empty when the
+// name is a surname alone ("Dr. Weiss", "van Dijk").
 func SplitName(full string) (titles, first, last string) {
 	leading, words := SplitTitles(strings.Fields(NameLine(full)))
 	titles = strings.Join(leading, " ")
 	switch {
 	case len(words) == 0:
 		return titles, "", ""
-	case len(words) == 1 && titles != "":
-		return titles, "", words[0]
+	case SurnameAlone(titles != "", words):
+		return titles, "", strings.Join(words, " ")
 	default:
 		return titles, words[0], strings.Join(words[1:], " ")
 	}
@@ -66,8 +88,9 @@ func isTitle(word string) bool {
 	return everyPartIn(lower, ".-", nameTitles)
 }
 
+// isDegree reads no undotted single letter as a degree, because "c" may be an initial.
 func isDegree(word string) bool {
-	return strings.Contains(word, ".") && everyPartIn(word, ".", degreeParts)
+	return (len(word) > 1 || strings.Contains(word, ".")) && everyPartIn(word, ".", degreeParts)
 }
 
 func everyPartIn(word, separators string, list []string) bool {

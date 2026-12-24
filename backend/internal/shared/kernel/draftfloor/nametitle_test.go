@@ -69,3 +69,38 @@ func TestANameIsSplitAfterItsTitles(t *testing.T) {
 		}
 	}
 }
+
+func TestASurnameAfterATitleOrOpeningWithAParticleIsNoFirstName(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ full, titles, first, last, given string }{
+		{"Dr. van Dijk", "Dr.", "", "van Dijk", "van Dijk"},
+		{"Dr. von der Au", "Dr.", "", "von der Au", "von der Au"},
+		{"Dr. Van Dijk", "Dr.", "", "Van Dijk", "Van Dijk"},
+		{"van Dijk", "", "", "van Dijk", "van Dijk"},
+		{"von der Au", "", "", "von der Au", "von der Au"},
+		{"Van Nguyen", "", "Van", "Nguyen", "Van"},
+		{"Al Gore", "", "Al", "Gore", "Al"},
+		{"Dr. Al Gore", "Dr.", "", "Al Gore", "Al Gore"},
+		{"Dr. Jan van Dijk", "Dr.", "Jan", "van Dijk", "Jan"},
+		{"Dr. Le Van Minh", "Dr.", "", "Le Van Minh", "Minh"},
+		{"Dr. Le Minh", "Dr.", "", "Le Minh", "Minh"},
+		{"van", "", "van", "", "van"},
+		{"Dr. Van", "Dr.", "", "Van", "Van"},
+		{"Dr med Weiss", "Dr med", "", "Weiss", "Weiss"},
+		{"Dr rer nat Jan Weber", "Dr rer nat", "Jan", "Weber", "Jan"},
+		{"Dr. Phil Weiss", "Dr.", "Phil", "Weiss", "Phil"},
+		{"Dr c Weiss", "Dr", "c", "Weiss", "c"},
+		{"Mag Olsen", "", "Mag", "Olsen", "Mag"},
+	} {
+		want := [3]string{tc.titles, tc.first, tc.last}
+		if titles, first, last := SplitName(tc.full); [3]string{titles, first, last} != want {
+			t.Errorf("%q split into %q, want %q", tc.full, [3]string{titles, first, last}, want)
+		}
+		if got := FirstName(tc.full); got != tc.first {
+			t.Errorf("FirstName(%q) = %q, want %q", tc.full, got, tc.first)
+		}
+		if got := GivenName(tc.full); got != tc.given {
+			t.Errorf("GivenName(%q) = %q, want %q", tc.full, got, tc.given)
+		}
+	}
+}

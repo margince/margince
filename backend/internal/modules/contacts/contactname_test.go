@@ -19,7 +19,6 @@ type nameCase struct {
 	wantFull    string
 	wantFirst   string
 	wantLast    string
-	wantHonor   string
 	wantConfide bool
 }
 
@@ -37,9 +36,6 @@ func runNameCases(t *testing.T, cases []nameCase) {
 			}
 			if got.Last != tc.wantLast {
 				t.Errorf("Last = %q, want %q", got.Last, tc.wantLast)
-			}
-			if got.Honorific != tc.wantHonor {
-				t.Errorf("Honorific = %q, want %q", got.Honorific, tc.wantHonor)
 			}
 			if got.Confident != tc.wantConfide {
 				t.Errorf("Confident = %v, want %v", got.Confident, tc.wantConfide)
@@ -137,8 +133,7 @@ func TestParseContactNameReadsTheNameAHeaderCarries(t *testing.T) {
 		{
 			name:    "an honorific is lifted off and never becomes part of the name",
 			display: "Dr. Anna Weber", email: "anna.weber@example.com",
-			wantFull: "Anna Weber", wantFirst: "Anna", wantLast: "Weber",
-			wantHonor: "Dr.", wantConfide: true,
+			wantFull: "Anna Weber", wantFirst: "Anna", wantLast: "Weber", wantConfide: true,
 		},
 		{
 			name:    "a particle binds to the surname it belongs to",
@@ -206,8 +201,7 @@ func TestParseContactNameReadsTheNameAHeaderCarries(t *testing.T) {
 		{
 			name:    "a shouted honorific is still lifted off the name",
 			display: "DR. ANNA WEBER", email: "aw3@example.com",
-			wantFull: "Anna Weber", wantFirst: "Anna", wantLast: "Weber",
-			wantHonor: "Dr.", wantConfide: true,
+			wantFull: "Anna Weber", wantFirst: "Anna", wantLast: "Weber", wantConfide: true,
 		},
 		{
 			name:    "one acronym inside a mixed-case name is not a shout",
@@ -258,6 +252,86 @@ func TestParseContactNameReadsTheNameAHeaderCarries(t *testing.T) {
 			wantFull: "J.R. Smith",
 		},
 	})
+}
+
+// readName is one display name or address and the name it must be read as.
+type readName struct{ in, full, first, last string }
+
+func (want readName) check(t *testing.T, got ParsedName) {
+	t.Helper()
+	if got.Full != want.full || got.First != want.first || got.Last != want.last {
+		t.Errorf("%q read as full %q, first %q, last %q; want %q, %q, %q",
+			want.in, got.Full, got.First, got.Last, want.full, want.first, want.last)
+	}
+}
+
+func TestADisplayNameIsReadWithoutItsTitles(t *testing.T) {
+	t.Parallel()
+	for _, want := range []readName{
+		{"Prof Dr Weiss", "Weiss", "", ""},
+		{"Prof. Dr. Weiss", "Weiss", "", ""},
+		{"Prof Dr Anne Weiss", "Anne Weiss", "Anne", "Weiss"},
+		{"Prof. Dr. Anne Weiss", "Anne Weiss", "Anne", "Weiss"},
+		{"Herr Dr Weiss", "Weiss", "", ""},
+		{"Herr Dr. Weiss", "Weiss", "", ""},
+		{"Dr. Frau Anne Weiss", "Anne Weiss", "Anne", "Weiss"},
+		{"Mx. Anne Weiss", "Anne Weiss", "Anne", "Weiss"},
+		{"Frau Prof. Dr. Anne Weiss", "Anne Weiss", "Anne", "Weiss"},
+		{"Dr. med. Anne Weiss", "Anne Weiss", "Anne", "Weiss"},
+		{"Dr med Anne Weiss", "Anne Weiss", "Anne", "Weiss"},
+		{"Dr med Weiss", "Weiss", "", ""},
+		{"Mag. Anne Weiss", "Anne Weiss", "Anne", "Weiss"},
+		{"Dipl.-Ing. Anne Weiss", "Anne Weiss", "Anne", "Weiss"},
+		{"Mag Olsen", "Mag Olsen", "Mag", "Olsen"},
+		{"Dr. Phil Weiss", "Phil Weiss", "Phil", "Weiss"},
+		{"Dr. van Dijk", "van Dijk", "", ""},
+		{"Prof. Dr. Anne von der Au", "Anne von der Au", "", ""},
+		{"PROF DR WEISS", "Weiss", "", ""},
+		{"PROF DR MED WEISS", "Weiss", "", ""},
+		{"DR. MED. ANNA SCHMIDT", "Anna Schmidt", "Anna", "Schmidt"},
+		{"DR. C. WEBER", "C. Weber", "", ""},
+		{"Dr.", "Dr.", "", ""},
+		{"Prof. Dr.", "Prof. Dr.", "", ""},
+		{"Frau", "Frau", "", ""},
+	} {
+		want.check(t, ParseContactName(want.in, "office@example.com"))
+	}
+}
+
+func TestASurnameFirstDisplayNameIsReadWithoutItsTitles(t *testing.T) {
+	t.Parallel()
+	for _, want := range []readName{
+		{"Weiss, Prof Dr", "Weiss", "", ""},
+		{"WEISS, PROF DR MED", "Weiss", "", ""},
+		{"Weiss, Prof. Dr. Anne", "Anne Weiss", "Anne", "Weiss"},
+		{"Weiss, Prof. Dr. Anna Maria", "Anna Maria Weiss", "", ""},
+		{"Dr. Weiss, Anne", "Anne Weiss", "Anne", "Weiss"},
+		{"Herr, Michael", "Michael Herr", "Michael", "Herr"},
+		{"Anna Weber, PhD", "Anna Weber", "Anna", "Weber"},
+		{"Anna Weber, Dr.", "Anna Weber", "Anna", "Weber"},
+	} {
+		want.check(t, ParseContactName(want.in, "office@example.com"))
+	}
+}
+
+func TestAMailboxNameIsReadWithoutItsTitles(t *testing.T) {
+	t.Parallel()
+	for _, want := range []readName{
+		{"dr.weiss@example.com", "Weiss", "", ""},
+		{"prof.dr.weiss@example.com", "Weiss", "", ""},
+		{"dr.anne.weiss@example.com", "Anne Weiss", "Anne", "Weiss"},
+		{"dr.van.dijk@example.com", "van Dijk", "", ""},
+		{"van.dijk@example.com", "van Dijk", "", ""},
+		{"herr.weiss@example.com", "Weiss", "", ""},
+		{"dr.med.weiss@example.com", "Weiss", "", ""},
+		{"Dr.Med.Weiss@example.com", "Weiss", "", ""},
+		{"mag.olsen@example.com", "Mag Olsen", "Mag", "Olsen"},
+		{"prof.dr@example.com", "prof.dr", "", ""},
+		{"frau@example.com", "frau", "", ""},
+		{"dr.aw@example.com", "dr.aw", "", ""},
+	} {
+		want.check(t, ParseContactName("", want.in))
+	}
 }
 
 // full_name is NOT NULL, so no input may parse to an empty display string.

@@ -80,14 +80,16 @@ func (in Input) roster() roster {
 func fold(name string) string { return strings.ToLower(strings.Join(strings.Fields(name), " ")) }
 
 // foldedName is a colleague's name without its titles, and the first name in
-// it. A surname that is the whole name after a title keeps the title and gives
-// no first name: "winter" by itself may be the season. The titles go before
+// it. A surname alone gives no first name. One of a single word keeps its
+// title, because "winter" by itself may be the season. The titles go before
 // the fold, because "C." is an initial and "c." part of a degree.
 func foldedName(name string) (full, first string) {
 	_, first, last := draftfloor.SplitName(name)
 	switch {
 	case first != "":
 		return fold(first + " " + last), fold(first)
+	case strings.Contains(last, " "):
+		return fold(last), ""
 	case last != "":
 		return fold(name), ""
 	default:

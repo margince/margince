@@ -21,23 +21,22 @@ package contacts
 // and every draft that greets them repeats it.
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
 	"github.com/margince/margince/backend/internal/platform/mailrole"
 	"github.com/margince/margince/backend/internal/platform/namematch"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
+	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
 // ParsedName is what a header could be read as. First and Last are set only
 // together, and only when Confident — a half-parse is not a name.
 type ParsedName struct {
-	// Honorific is the stripped salutation ("Dr.", "Prof."). It is deliberately
-	// NOT contact.title: that column holds a JOB title, and "Dr." is not one.
-	Honorific string
-	First     string
-	Last      string
+	First string
+	Last  string
 	// Full is always usable — contact.full_name is NOT NULL. At worst it is the
 	// cleaned-up token the parser refused to split.
 	Full string
@@ -46,28 +45,9 @@ type ParsedName struct {
 	Confident bool
 }
 
-// honorifics are stripped off the front of a display name. Deliberately short:
-// only forms that are unambiguously a salutation. "Ing" or "Mag" would swallow
-// a real given name in some languages, so they stay out.
-var honorifics = map[string]string{
-	"dr": "Dr.", "dr.": "Dr.", "prof": "Prof.", "prof.": "Prof.",
-	"herr": "Herr", "frau": "Frau", "mr": "Mr.", "mr.": "Mr.",
-	"mrs": "Mrs.", "mrs.": "Mrs.", "ms": "Ms.", "ms.": "Ms.",
-	"mx": "Mx.", "mx.": "Mx.",
-}
-
-// nameParticles stay lowercase inside a surname and never stand alone as one.
-// "van der Berg" is one surname; capitalizing the particles would spell a name
-// its owner does not write.
-var nameParticles = map[string]bool{
-	"van": true, "von": true, "der": true, "den": true, "de": true, "del": true,
-	"della": true, "di": true, "da": true, "dos": true, "das": true, "le": true,
-	"la": true, "du": true, "ter": true, "ten": true, "zu": true, "af": true,
-	"av": true, "bin": true, "bint": true, "al": true,
-}
-
-// IsSurnameParticle reports whether a word opens a surname ("van" in "van Dijk").
-func IsSurnameParticle(word string) bool { return nameParticles[strings.ToLower(word)] }
+// salutationWords address a contact and carry no title. They stay out of
+// draftfloor's titles, because a word added there would change who a greeting names.
+var salutationWords = map[string]bool{"herr": true, "frau": true, "mx": true}
 
 // ParseContactName reads the best name available from a header display name and
 // an address, in that order of authority: what the sender calls themselves
@@ -138,16 +118,15 @@ func parseDisplayName(displayName string) (ParsedName, bool) {
 		return ParsedName{}, false
 	}
 	name = uncommaName(name)
-	honorific, rest := splitHonorific(name)
-	tokens := strings.Fields(rest)
+	tokens := withoutTitles(strings.Fields(name))
 	if len(tokens) == 0 {
-		// The display name was a bare honorific — "Dr." names nobody. Keep the
+		// The display name was titles alone — "Dr." names nobody. Keep the
 		// original as the display string rather than storing an empty full_name.
 		return ParsedName{Full: name}, true
 	}
 	tokens = unshout(tokens)
 	full := strings.Join(tokens, " ")
-	parsed := ParsedName{Honorific: honorific, Full: full}
+	parsed := ParsedName{Full: full}
 	if first, last, ok := splitFirstLast(tokens); ok {
 		parsed.First, parsed.Last, parsed.Confident = first, last, true
 	}
@@ -186,9 +165,11 @@ func parseLocalPart(email string) ParsedName {
 	if !ok {
 		return ParsedName{Full: local}
 	}
-	// "dv@" and "d.v@" are initials, not a word anyone is called. The local part
-	// is shown as it is and no name is claimed from it.
-	if readsAsInitials(tokens) {
+	// Letter case says nothing in a mailbox, so "Med" is a degree there too.
+	tokens = tokens[leadingTitles(lowered(tokens)):]
+	// "dr@" is a title and "dv@" and "d.v@" are initials, not a word anyone is
+	// called. The local part is shown as it is and no name is claimed from it.
+	if len(tokens) == 0 || readsAsInitials(tokens) {
 		return ParsedName{Full: local}
 	}
 	// One token is a surname, a handle, or a first name — the local part does
@@ -234,7 +215,7 @@ func splitFirstLast(tokens []string) (string, string, bool) {
 	}
 	// A leading particle means the string is a surname alone ("van Dijk"), and
 	// a surname alone has no first name to report.
-	if IsSurnameParticle(tokens[0]) {
+	if draftfloor.IsSurnameParticle(tokens[0]) {
 		return "", "", false
 	}
 	// A name that mixes Latin with a look-alike script is a homoglyph attempt,
@@ -248,7 +229,7 @@ func splitFirstLast(tokens []string) (string, string, bool) {
 	// second given name, or — in a family-name-first convention written without
 	// a comma — the given name itself, and NOTHING in the string says which.
 	// Two plausible readings mean the honest answer is that we do not know.
-	if len(tokens) == namematch.MaxNameTokens && !IsSurnameParticle(tokens[1]) {
+	if len(tokens) == namematch.MaxNameTokens && !draftfloor.IsSurnameParticle(tokens[1]) {
 		return "", "", false
 	}
 	first := tokens[0]
@@ -293,13 +274,17 @@ func uncommaName(name string) string {
 	if isCredentialTail(after) {
 		return before
 	}
+	given, surname := withoutTitles(strings.Fields(after)), withoutTitles(strings.Fields(before))
+	if len(surname) == 0 {
+		// "Herr, Michael": before the comma stands a surname, not a salutation.
+		surname = strings.Fields(before)
+	}
 	// A tail of several words is a given name at most ("Anna Maria"); more than
-	// that is a title or a department the reversal would file as a contact's
-	// first name.
-	if len(strings.Fields(after)) > 2 {
+	// that is a department the reversal would file as a contact's first name.
+	if len(given) > 2 {
 		return name
 	}
-	return after + " " + before
+	return strings.Join(slices.Concat(given, surname), " ")
 }
 
 // isCredentialTail reports whether every word after the comma is a post-nominal.
@@ -317,17 +302,35 @@ func isCredentialTail(tail string) bool {
 	return true
 }
 
-// splitHonorific lifts a leading salutation off the name.
-func splitHonorific(name string) (string, string) {
-	tokens := strings.Fields(name)
-	if len(tokens) < 2 {
-		return "", name
+// withoutTitles drops the leading titles and salutations of a display name. A
+// name typed in capitals says nothing by its case, so "MED" reads as "med".
+func withoutTitles(words []string) []string {
+	if isShouted(words) {
+		return words[leadingTitles(lowered(words)):]
 	}
-	canonical, ok := honorifics[strings.ToLower(tokens[0])]
-	if !ok {
-		return "", name
+	return words[leadingTitles(words):]
+}
+
+// leadingTitles counts the titles and salutations before a name, in any order.
+func leadingTitles(words []string) int {
+	for count := 0; ; count++ {
+		titles, name := draftfloor.SplitTitles(words[count:])
+		count += len(titles)
+		if len(name) == 0 || !salutationWords[strings.TrimSuffix(strings.ToLower(name[0]), ".")] {
+			return count
+		}
 	}
-	return canonical, strings.Join(tokens[1:], " ")
+}
+
+// lowered puts words in lower case, except an initial: "C." is a name part, "c." a degree.
+func lowered(words []string) []string {
+	lower := slices.Clone(words)
+	for i, word := range lower {
+		if len(strings.TrimSuffix(word, ".")) > 1 {
+			lower[i] = strings.ToLower(word)
+		}
+	}
+	return lower
 }
 
 // stripQuotes removes the quoting a header's own syntax left in the value —
@@ -385,7 +388,7 @@ func titleCaseToken(token string) string {
 		return token
 	}
 	lower := strings.ToLower(token)
-	if nameParticles[lower] {
+	if draftfloor.IsSurnameParticle(lower) {
 		return lower
 	}
 	return capitalizeParts(lower)

@@ -39,6 +39,10 @@ func TestATitleIsNoPartOfAColleaguesName(t *testing.T) {
 		{"Mag Olsen", "Demo on the 5th with Mag.", true},
 		{"Dr. Winter", "Dr. Winter sends it by Friday.", true},
 		{"Dr. Winter", "Demo im Winter.", false},
+		{"Dr. Van Dijk", "Van Dijk sends it by Friday.", true},
+		{"Dr. Van Dijk", "Dr. Van Dijk sends it by Friday.", true},
+		{"Dr. van Dijk", "Dr. van Dijk sends it by Friday.", true},
+		{"Dr. van Dijk", "Demo on the 5th with the van.", false},
 		{"Dr.", "Demo on the 5th with Dr. Weiss.", false},
 	} {
 		if got := NamesColleague(SentenceWords(tc.sentence), tc.display, ""); got != tc.want {

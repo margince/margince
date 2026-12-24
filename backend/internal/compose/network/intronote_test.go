@@ -411,7 +411,7 @@ func TestTheNoteGreetsWithoutANameWhenNoneIsLeft(t *testing.T) {
 		textlang.Vietnamese: "Xin chào,",
 		textlang.Unknown:    "Hello,",
 	} {
-		for _, contact := range []string{"Dr.", "Prof. Dr.", "Dr. Weiss", ""} {
+		for _, contact := range []string{"Dr.", "Prof. Dr.", "Dr. Weiss", "Dr. van Dijk", ""} {
 			facts := warmNote()
 			facts.contact, facts.lang = contact, lang
 			if greeting, _, _ := strings.Cut(noteFloor(facts).body, "\n"); greeting != want {
