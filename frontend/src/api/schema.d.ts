@@ -58506,6 +58506,8 @@ export interface components {
             setup_missing?: components["schemas"]["ComposedExtensionSetupItem"][];
             mail_hooks?: components["schemas"]["ComposedExtensionMailHooks"];
             chat_hooks?: components["schemas"]["ComposedExtensionChatHooks"];
+            /** @description The core AI sites whose wording the unit changes, each with the reason its author gave. Sorted by task, then site. Absent for a unit that overrides none. */
+            ai_task_overrides?: components["schemas"]["ComposedExtensionAiTaskOverride"][];
         };
         /** @description One piece of setup a composed unit still needs. */
         ComposedExtensionSetupItem: {
@@ -58542,6 +58544,24 @@ export interface components {
             text_characters: number;
             /** @description The reason keys the unit's answers may give, sorted. */
             reasons: string[];
+        };
+        /** @description One override a unit makes to the system text of a core AI site. */
+        ComposedExtensionAiTaskOverride: {
+            /** @description The core AI task the site belongs to. */
+            task: string;
+            /** @description The site of that task whose system text the unit changes. */
+            site: string;
+            /**
+             * @description How the unit's text meets the core text. `replace` puts it in place of the core text.
+             * @enum {string}
+             */
+            mode: "append" | "prepend" | "replace";
+            /** @description True when the unit gives system text. False when it only adds optional fields to the site's answer and leaves the core text as it is. */
+            changes_text: boolean;
+            /** @description Why the unit changes the site, in its author's words. */
+            reason: string;
+            /** @description The hash of the text in force. The same hash is on each call log row the override touched. */
+            hash: string;
         };
         /** @description One core capability a unit declares it uses. */
         ComposedExtensionNeed: {
