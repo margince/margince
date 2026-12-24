@@ -7,7 +7,10 @@ package activities
 
 import (
 	"context"
+	"errors"
 	"reflect"
+	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,6 +18,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/testdb"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -138,6 +144,119 @@ func TestARestrictedMessageOnAHiddenThreadIsNeitherListedNorRestored(t *testing.
 	}
 	if _, err := e.store.RestoreMailThread(ctx, "hide-t4"); err == nil {
 		t.Fatal("the owner restored a restricted message")
+	}
+}
+
+// A hide queues behind a capture that holds the thread's lock. It then sees
+// the reply that capture committed. The reply cannot stay visible on a hidden thread.
+func TestAHideWaitsForACaptureHoldingTheThreadAndThenHidesItsReply(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	ctx := e.hider()
+	first := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-race' WHERE id = $1`, first)
+	e.ownedBy(t, first, e.user)
+	reply := e.seed(t, capturedRow{kind: "email"})
+	e.ownedBy(t, reply, e.user)
+
+	locked, release := make(chan struct{}), make(chan struct{})
+	captured, done := make(chan error, 1), make(chan struct{})
+	var hideErr error
+	workerDone := make(chan struct{})
+	var once sync.Once
+	letGo := func() { once.Do(func() { close(release) }) }
+	t.Cleanup(func() {
+		letGo()
+		<-workerDone
+	})
+	go func() {
+		defer close(workerDone)
+		captured <- e.store.tx(ctx, func(tx pgx.Tx) error {
+			if err := storekit.WaitThreadKeysTx(ctx, tx, []string{"hide-race"}); err != nil {
+				return err
+			}
+			close(locked)
+			<-release
+			_, err := tx.Exec(ctx, `UPDATE activity SET thread_key = 'hide-race' WHERE id = $1`, reply)
+			return err
+		})
+	}()
+	select {
+	case <-locked:
+	case err := <-captured:
+		t.Fatalf("the capture failed before it held the thread: %v", err)
+	}
+	go func() {
+		_, hideErr = e.store.HideMailThread(ctx, "hide-race", "")
+		close(done)
+	}()
+	testdb.WaitForContention(t, done, "the hide finished without waiting for the capture",
+		"the hide never waited for the thread lock", func(ctx context.Context) (bool, error) {
+			var waiting bool
+			err := e.owner.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_locks l
+				  JOIN pg_stat_activity a ON a.pid = l.pid
+				 WHERE NOT l.granted AND l.locktype = 'advisory' AND a.datname = current_database())`).Scan(&waiting)
+			return waiting, err
+		})
+	letGo()
+	if err := <-captured; err != nil {
+		t.Fatalf("the capture: %v", err)
+	}
+	<-done
+	if hideErr != nil {
+		t.Fatalf("the hide: %v", hideErr)
+	}
+	if isHidden, _ := e.hiddenAt(t, reply); !isHidden {
+		t.Error("the reply captured while the hide waited stayed visible on a hidden thread")
+	}
+}
+
+// A reviewed page over the limit is refused before any thread lock is queued,
+// even when a capture holds one of its threads.
+func TestAnOversizedActivationIsRefusedBeforeItWaitsForThreadLocks(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	ctx := principal.WithActor(e.hider(), principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:" + e.user.String(), UserID: e.user, SeatType: principal.SeatFull,
+		Permissions: principal.Permissions{
+			RoleKeys: []string{"admin"},
+			Objects:  map[string]principal.ObjectGrant{"data_task": {Read: true, Update: true}},
+			RowScope: principal.RowScopeAll,
+		},
+	})
+	keys := make([]string, MailHidePageMax+1)
+	for i := range keys {
+		keys[i] = "oversized-" + strconv.Itoa(i)
+	}
+	locked, release, workerDone := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	held := make(chan error, 1)
+	var once sync.Once
+	letGo := func() { once.Do(func() { close(release) }) }
+	t.Cleanup(func() {
+		letGo()
+		<-workerDone
+	})
+	go func() {
+		defer close(workerDone)
+		held <- e.store.tx(ctx, func(tx pgx.Tx) error {
+			if err := storekit.WaitThreadKeysTx(ctx, tx, keys[:1]); err != nil {
+				return err
+			}
+			close(locked)
+			<-release
+			return nil
+		})
+	}()
+	select {
+	case <-locked:
+	case err := <-held:
+		t.Fatalf("the holder failed before it held the thread: %v", err)
+	}
+	bounded, cancel := context.WithTimeout(ctx, testdb.ProbeBudget)
+	defer cancel()
+	_, err := e.store.ActivateMailHide(bounded, false, MailHideScopeThread, keys, "stale", "")
+	if !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("an oversized activation while a thread is held: got %v, want an invalid argument before any wait", err)
 	}
 }
 
