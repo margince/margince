@@ -76,21 +76,27 @@ The tag is the sha256 of the build context, which
 recipe and the pnpm pin. So the tag changes when an input does, and on no other change. There is no
 rebuild on a schedule.
 
+A run never takes an image by its tag. Any run of this repository that may write packages can move
+the tag, a pull request's included. The digest that a build produced is saved in the Actions cache,
+under a key made of the same hash. A run reads only the caches of its own ref, its base branch and
+the default branch, so a pull request cannot write the entry that `main` or `develop` reads.
+
 The `ci-image` job runs beside `changes`.
-[`scripts/ci-image-digest.sh`](../../scripts/ci-image-digest.sh) asks the registry for the digest of
-that tag, with no login. The `container:` of a job pulls with no login too, so the job asks the same
-way.
+[`scripts/ci-image-digest.sh`](../../scripts/ci-image-digest.sh) asks the registry whether that
+digest can be pulled with no login. The `container:` of a job pulls with no login too, so the job asks
+the same way.
 
 - **Found.** The job hands on `ghcr.io/margince/ci@sha256:<digest>`, and each job above sets that as
   its `container:`.
-- **Missing, and the run can push.** The job builds the image, pushes it under the tag, and hands on
-  its digest. So a Renovate pull request runs on the image it brings.
+- **Missing, and the run can push.** The job builds the image with no registry layer cache, pushes it,
+  saves its digest and hands it on. So a Renovate pull request runs on the image it brings.
 - **Missing, and the run cannot push.** A pull request from a fork gets a token that can only read.
   The job hands on an empty name, with a warning.
 
 These runs can push: a pull request from a branch of this repository, a merge queue run, and a run
 started by hand. The `ci-image` jobs of `cache-warm.yml` and `lint-cache.yml` push on `main` and `develop`.
-While the package needs a login to pull, every such run builds again.
+While the package needs a login to pull, every such run builds again. A run also builds again when
+the cache holds no entry for its inputs, so a build takes the whole of a cold build.
 
 An empty name runs each job on the runner. The steps marked
 `if: needs.ci-image.outputs.pinned-image == ''` then install what the image would hold: Go, the gate

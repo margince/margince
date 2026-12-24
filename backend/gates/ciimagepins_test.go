@@ -421,3 +421,58 @@ func TestRenovateReachesEveryCIImagePin(t *testing.T) {
 			found["custom.ubuntu-snapshot"], ciImageDockerfile)
 	}
 }
+
+const ciImageAction = ".github/actions/ci-image/action.yml"
+
+var imageLookup = regexp.MustCompile(`ci-image-digest\.sh\s+(\S+)`)
+
+// ciImageTrustFindings names each way the action would run a job in an image
+// somebody else pushed. Every run that may write packages can move a tag or a
+// layer cache, so a lookup names a digest and a build reads no registry cache.
+func ciImageTrustFindings(action string) (findings []string, lookups int) {
+	for _, line := range strings.Split(action, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "#") {
+			continue
+		}
+		if strings.Contains(line, "--cache-from") {
+			findings = append(findings, "a build reads a layer cache: "+strings.TrimSpace(line))
+		}
+		for _, call := range imageLookup.FindAllStringSubmatch(line, -1) {
+			lookups++
+			if !strings.Contains(call[1], "@") {
+				findings = append(findings, "an image is looked up by tag: "+strings.TrimSpace(line))
+			}
+		}
+	}
+	return findings, lookups
+}
+
+func TestTheCIImageActionTakesNoImageByName(t *testing.T) {
+	t.Parallel()
+	raw, err := gatekit.ReadFile(filepath.Join(repoRoot, ciImageAction))
+	if err != nil {
+		t.Fatalf("reading %s: %v", ciImageAction, err)
+	}
+	findings, lookups := ciImageTrustFindings(string(raw))
+	for _, finding := range findings {
+		t.Errorf("%s: %s", ciImageAction, finding)
+	}
+	if lookups == 0 {
+		t.Errorf("%s: no image lookup found, so this read nothing", ciImageAction)
+	}
+}
+
+func TestTheCIImageTrustGateRefusesEachShape(t *testing.T) {
+	t.Parallel()
+	for name, line := range map[string]string{
+		"tag lookup":  `run: scripts/ci-image-digest.sh "$REF" >> "$GITHUB_OUTPUT"`,
+		"layer cache": `--cache-from "type=registry,ref=$REPO:buildcache" \`,
+	} {
+		if findings, _ := ciImageTrustFindings(line); len(findings) != 1 {
+			t.Errorf("%s: %d findings, want one", name, len(findings))
+		}
+	}
+	if findings, _ := ciImageTrustFindings(`scripts/ci-image-digest.sh "$REPO@$BUILT"`); len(findings) != 0 {
+		t.Errorf("a digest lookup was refused: %v", findings)
+	}
+}

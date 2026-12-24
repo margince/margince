@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# ci-image-digest.sh <ghcr.io/owner/name:tag> — print `digest=<sha256:…>` when
-# an anonymous client can pull that image, and `digest=` when it cannot.
+# ci-image-digest.sh <ghcr.io/owner/name:tag | ghcr.io/owner/name@sha256:…> —
+# print `digest=<sha256:…>` when an anonymous client can pull that image, and
+# `digest=` when it cannot.
 #
 # Anonymous on purpose: a job's `container:` carries no credentials, so an image
 # that needs a login is one no job can start in. "Cannot" covers a tag nobody
@@ -9,14 +10,13 @@
 # fault, which fails the step after a retry rather than pass as a missing image
 # and start a rebuild.
 set -euo pipefail
-ref="${1:?usage: ci-image-digest.sh <ghcr.io/owner/name:tag>}"
-case "$ref" in
-	ghcr.io/*:*) ;;
-	*) echo "ci-image-digest: '$ref' is not a ghcr.io name with a tag" >&2; exit 2 ;;
-esac
+ref="${1:?usage: ci-image-digest.sh <ghcr.io/owner/name:tag|@digest>}"
 name="${ref#ghcr.io/}"
-tag="${name##*:}"
-name="${name%:*}"
+case "$ref" in
+	ghcr.io/*@sha256:*) tag="${name##*@}"; name="${name%@*}" ;;
+	ghcr.io/*:*) tag="${name##*:}"; name="${name%:*}" ;;
+	*) echo "ci-image-digest: '$ref' is not a ghcr.io name with a tag or digest" >&2; exit 2 ;;
+esac
 
 # status <url> [header…] — print the HTTP status, with the body in $body and
 # the headers in $headers. Network failures and 5xx are retried by curl.
