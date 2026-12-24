@@ -29,7 +29,7 @@ A page holds at most 50 threads. Every change is audited.
 
 The filter row above a record's timeline has a **Show hidden mail** switch. Turn it on to list the hidden threads you may restore next to the rest. Hidden mail you may not restore stays out. The switch is off each time you open a record.
 
-A hidden thread there shows a **Hidden** badge and a **Restore** button. The button shows when you may change mail. Restore the thread before you open it or reply to it. Where several hidden mails share one row, press **Open** to get the button on each one.
+A hidden thread there shows a **Hidden** badge and a **Restore** button. The button shows when you may change mail. Restore the thread before you open it or reply to it. Where several hidden newsletters share one row, press **Open** to get the button on each one.
 
 ## What a sender or domain hide leaves alone
 

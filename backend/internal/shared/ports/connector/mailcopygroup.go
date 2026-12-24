@@ -21,7 +21,7 @@ import (
 // its columns; candidates is the reader's `WHERE` over alias; contentArm is its
 // audience test there.
 //
-// Copies join only when the reader may open each and they agree on Message-ID,
+// Copies join only when the reader may read each and they agree on Message-ID,
 // sender, subject, body, direction and second: the sender types the
 // Message-ID. The copy shown is the reader's own, else the first filed.
 func MailCopyGroupFrom(ctx context.Context, source, alias, candidates, contentArm string, arg func(any) int) string {

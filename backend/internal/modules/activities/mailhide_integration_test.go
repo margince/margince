@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -186,8 +187,8 @@ func (e *factsEnv) hiddenMarks(ctx context.Context, t *testing.T) map[ids.UUID]*
 }
 
 // copyOf files one mailbox's copy of a mail. Copies with one message id fold
-// on a collapsed list, and age says which was filed first.
-func (e *factsEnv) copyOf(t *testing.T, message, seat, thread string, age time.Duration) ids.UUID {
+// on a collapsed list when they share now, and age says which was filed first.
+func (e *factsEnv) copyOf(t *testing.T, now time.Time, message, seat, thread string, age time.Duration) ids.UUID {
 	t.Helper()
 	id := e.seed(t, capturedRow{kind: "email"})
 	source := message + "@customer.test"
@@ -195,9 +196,8 @@ func (e *factsEnv) copyOf(t *testing.T, message, seat, thread string, age time.D
 		source += connector.MailSeatMarker + seat
 	}
 	e.exec(t, `UPDATE activity SET source_system = 'email', source_id = $2, thread_key = $3, subject = $4, body = 'Hello',
-		       direction = 'inbound', counterparty_email = 'buyer@customer.test', occurred_at = date_trunc('second', now()) - interval '1 day',
-		       created_at = now() - $5 * interval '1 second'
-		 WHERE id = $1`, id, source, thread, message, age.Seconds())
+		       direction = 'inbound', counterparty_email = 'buyer@customer.test', occurred_at = $5, created_at = $6
+		 WHERE id = $1`, id, source, thread, message, now.Add(-24*time.Hour), now.Add(-age))
 	return id
 }
 
@@ -207,15 +207,15 @@ func TestAHiddenCopyNeverSharesARowWithAVisibleOne(t *testing.T) {
 	t.Parallel()
 	e := setupFacts(t)
 	ctx := e.hider()
-	mine := e.user.String()
-	hiddenFirst := e.copyOf(t, "hidden-first", mine, "fold-1", time.Hour)
-	visibleSecond := e.copyOf(t, "hidden-first", "", "fold-1", time.Minute)
-	hiddenSecond := e.copyOf(t, "hidden-second", "", "fold-2", time.Minute)
-	visibleFirst := e.copyOf(t, "hidden-second", "a-colleague", "fold-2", time.Hour)
-	bothHidden := e.copyOf(t, "both-hidden", mine, "fold-3", time.Hour)
-	alsoHidden := e.copyOf(t, "both-hidden", "", "fold-3", time.Minute)
-	bothVisible := e.copyOf(t, "both-visible", mine, "fold-4", time.Hour)
-	alsoVisible := e.copyOf(t, "both-visible", "", "fold-4", time.Minute)
+	now, mine := clocktest.Now(t), e.user.String()
+	hiddenFirst := e.copyOf(t, now, "hidden-first", mine, "fold-1", time.Hour)
+	visibleSecond := e.copyOf(t, now, "hidden-first", "", "fold-1", time.Minute)
+	hiddenSecond := e.copyOf(t, now, "hidden-second", "", "fold-2", time.Minute)
+	visibleFirst := e.copyOf(t, now, "hidden-second", "a-colleague", "fold-2", time.Hour)
+	bothHidden := e.copyOf(t, now, "both-hidden", mine, "fold-3", time.Hour)
+	alsoHidden := e.copyOf(t, now, "both-hidden", "", "fold-3", time.Minute)
+	bothVisible := e.copyOf(t, now, "both-visible", mine, "fold-4", time.Hour)
+	alsoVisible := e.copyOf(t, now, "both-visible", "", "fold-4", time.Minute)
 	for _, id := range []ids.UUID{hiddenFirst, hiddenSecond, bothHidden, alsoHidden} {
 		e.ownedBy(t, id, e.user)
 	}
@@ -260,8 +260,9 @@ func TestPagingShowsAHiddenCopyAndAVisibleOneOnceEach(t *testing.T) {
 	t.Parallel()
 	e := setupFacts(t)
 	ctx := e.hider()
-	hidden := e.copyOf(t, "paged", e.user.String(), "fold-5", time.Hour)
-	visible := e.copyOf(t, "paged", "", "fold-5", time.Minute)
+	now := clocktest.Now(t)
+	hidden := e.copyOf(t, now, "paged", e.user.String(), "fold-5", time.Hour)
+	visible := e.copyOf(t, now, "paged", "", "fold-5", time.Minute)
 	e.ownedBy(t, hidden, e.user)
 	if _, err := e.store.HideMailThread(ctx, "fold-5", ""); err != nil {
 		t.Fatal(err)
