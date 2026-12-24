@@ -161,6 +161,9 @@ func quietDealScanCapped(pool *pgxpool.Pool, quietForDays int, clock func() time
 		if err := markNoOpenNextStep(ctx, pool, out, now); err != nil {
 			return nil, false, err
 		}
+		if err := markSeatTouch(ctx, pool, out, now); err != nil {
+			return nil, false, err
+		}
 		return out, cut, nil
 	}
 }
@@ -208,6 +211,9 @@ func quietDealTail(pool *pgxpool.Pool, quietForDays int) func(
 			out[i] = slippingCandidate(d, asOf, zone)
 		}
 		if err := markNoOpenNextStep(ctx, pool, out, asOf); err != nil {
+			return nil, nil, false, err
+		}
+		if err := markSeatTouch(ctx, pool, out, asOf); err != nil {
 			return nil, nil, false, err
 		}
 		return out, positions, page.HasMore, nil
