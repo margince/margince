@@ -203,7 +203,7 @@ func (c *Connector) syncStanding(ctx context.Context, auth connector.Auth, curso
 	// command within 30s holds this pull and its worker indefinitely.
 	client, netConn, end, err := c.boundedSession(ctx, creds, pullDeadline)
 	if err != nil {
-		return nil, err
+		return nil, cancelledOr(ctx, err)
 	}
 	defer func() {
 		//craft:ignore swallowed-errors best-effort logout at the end of a completed pull; the sync result is already decided
@@ -218,7 +218,7 @@ func (c *Connector) syncStanding(ctx context.Context, auth connector.Auth, curso
 		// Armed for the exchanges before v2 takes the deadline over — see
 		// pullDeadline, which says how much of the phase this really bounds.
 		// A connection that will not take a deadline is not one to sync on.
-		return nil, fmt.Errorf("imap: arming the read deadline: %w", errors.Join(ErrUnreachable, err))
+		return nil, cancelledOr(ctx, fmt.Errorf("imap: arming the read deadline: %w", errors.Join(ErrUnreachable, err)))
 	}
 	selData, err := client.Select(creds.Mailbox, &imapv2.SelectOptions{ReadOnly: true}).Wait()
 	if err != nil {
@@ -261,8 +261,8 @@ func (c *Connector) syncStanding(ctx context.Context, auth connector.Auth, curso
 	return marshalIMAPCursor(cur), nil
 }
 
-// cancelledOr names the cancellation when it is what failed the command: the
-// closed connection is only how it reached the command in flight.
+// cancelledOr names the cancellation when it is what failed the pull: the
+// closed connection is only how it reached the step in flight.
 func cancelledOr(ctx context.Context, err error) error {
 	if cause := ctx.Err(); cause != nil {
 		return errors.Join(cause, err)
