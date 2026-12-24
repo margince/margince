@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net"
 	"net/smtp"
+	"net/textproto"
 	"slices"
 	"strconv"
 	"strings"
@@ -145,6 +146,11 @@ func (s Submission) connect(ctx context.Context) (*smtp.Client, error) {
 	if s.Username != "" {
 		if err := client.Auth(s.login(client)); err != nil {
 			closeQuietly(client)
+			// Only the server's own answer refuses a login. A login cut off by a
+			// deadline, a dropped connection or a read bound may pass next time.
+			if _, answered := errors.AsType[*textproto.Error](err); !answered {
+				return nil, fmt.Errorf("mailer: relay %s login did not finish: %w", s.addr(), err)
+			}
 			return nil, fmt.Errorf("mailer: relay %s: %w: %w", s.addr(), ErrCredentialsRefused, err)
 		}
 	}

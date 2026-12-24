@@ -210,3 +210,19 @@ func TestAnEndlessSMTPReplyIsCutOff(t *testing.T) {
 		t.Fatalf("read %d bytes of the reply, want the session budget to stop it", got)
 	}
 }
+
+// Body bytes come off the wire before they can be given back, so a session near
+// its budget still reads a body.
+func TestABodyIsReadByASessionNearItsBudget(t *testing.T) {
+	conn := &budgetConn{Conn: endlessConn{}}
+	t.Cleanup(func() { closeAll(t, conn) })
+	conn.hold(sessionReadBudget - readChunk/2)
+
+	body := streamedBody{Reader: conn, conn: conn}
+	if _, err := io.CopyN(io.Discard, body, 8*readChunk); err != nil {
+		t.Fatalf("the body was cut off: %v", err)
+	}
+	if _, err := io.CopyN(io.Discard, conn, 2*readChunk); !errors.Is(err, errReadBudget) {
+		t.Fatalf("err = %v, want bytes outside a body cut off", err)
+	}
+}

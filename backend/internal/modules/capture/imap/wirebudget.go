@@ -22,9 +22,9 @@ const (
 	// message bodies a pull reads: room for over ten thousand mailbox names.
 	sessionReadBudget = 1 << 20 // 1 MiB
 
-	// processReadBudget is the same for every open session together. Past it, a
-	// session over sessionFairShare is cut off, so a flood ends itself and the
-	// ordinary sessions beside it go on.
+	// processReadBudget is what the open sessions may hold together before each
+	// one over sessionFairShare is cut off. So a flood ends itself, and the
+	// ordinary sessions beside it go on, at no more than that share each.
 	processReadBudget = 8 << 20  // 8 MiB
 	sessionFairShare  = 64 << 10 // 64 KiB
 
@@ -57,24 +57,31 @@ func (b *budgetConn) Read(p []byte) (int, error) {
 	if runtime.Callers(maxReadFrames, frame[:]) > 0 {
 		return 0, errReplyTooDeep
 	}
-	n, err := b.Conn.Read(p[:min(len(p), readChunk)])
-	if !b.hold(int64(n)) {
+	// Checked before the read and not after it, so a message body has been given
+	// back by then. A session can pass its budget by one readChunk.
+	if b.overBudget() {
 		return 0, errReadBudget
 	}
+	n, err := b.Conn.Read(p[:min(len(p), readChunk)])
+	b.hold(int64(n))
 	return n, err
 }
 
-// hold counts n bytes against both budgets, or gives them back when n is
-// negative, and reports whether the session is within them.
-func (b *budgetConn) hold(n int64) bool {
+func (b *budgetConn) overBudget() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.closed {
-		return true
+	return b.held > sessionReadBudget || b.held > sessionFairShare && processReadBytes.Load() > processReadBudget
+}
+
+// hold counts n bytes against both budgets, or gives them back when n is
+// negative.
+func (b *budgetConn) hold(n int64) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !b.closed {
+		b.held += n
+		processReadBytes.Add(n)
 	}
-	b.held += n
-	total := processReadBytes.Add(n)
-	return b.held <= sessionReadBudget && (b.held <= sessionFairShare || total <= processReadBudget)
 }
 
 func (b *budgetConn) Close() error {

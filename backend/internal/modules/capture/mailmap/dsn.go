@@ -72,7 +72,11 @@ func ParseBounce(raw []byte, authority BounceAuthority) (connector.BounceReport,
 	if !isDeliveryReport(header) {
 		return connector.BounceReport{}, false
 	}
-	status, originalID := readReportParts(root)
+	status, originalID, whole := readReportParts(root)
+	if !whole {
+		// The unread rest may name another message, so nothing is marked on it.
+		return connector.BounceReport{}, false
+	}
 	if originalID == "" {
 		// Some systems put the original id on the report envelope instead of
 		// returning the message.
@@ -101,10 +105,11 @@ func ParseBounce(raw []byte, authority BounceAuthority) (connector.BounceReport,
 // readReportParts reads the delivery status and the returned message's id. Its
 // bound counts containers too. Each level of nesting reads through all those
 // above it, so an unbounded walk costs the square of what the sender wrote.
-func readReportParts(root *message.Entity) (status dsnStatus, originalID string) {
+// whole is false when the bound ended the walk. A structural fault ends it too,
+// and then what was read is all there is.
+func readReportParts(root *message.Entity) (status dsnStatus, originalID string, whole bool) {
 	examined := 0
-	//craft:ignore swallowed-errors a structural fault or the bound ends the walk, and whatever was read is what there is
-	_ = root.Walk(func(_ []int, part *message.Entity, err error) error {
+	err := root.Walk(func(_ []int, part *message.Entity, err error) error {
 		if examined++; examined > maxPartsExamined {
 			return errWalkBounded
 		}
@@ -123,7 +128,7 @@ func readReportParts(root *message.Entity) (status dsnStatus, originalID string)
 		}
 		return nil
 	})
-	return status, originalID
+	return status, originalID, !errors.Is(err, errWalkBounded)
 }
 
 // dsnStatus is what the delivery-status part said about the FIRST recipient

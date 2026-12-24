@@ -325,3 +325,28 @@ func TestParseBounceStopsAtABoundedNesting(t *testing.T) {
 		t.Error("a report below the bound was read, so nothing bounds the walk")
 	}
 }
+
+// The returned message names what bounced. When the bound ends the walk before
+// it, the envelope's In-Reply-To must not stand in for it.
+func TestParseBounceDoesNotGuessTheMessageBehindTheBound(t *testing.T) {
+	report := func(fillers int) []byte {
+		lines := []string{
+			"From: mailer-daemon@mail.example.com", "In-Reply-To: <another-7@myco.com>",
+			"Content-Type: multipart/report; report-type=delivery-status; boundary=\"B\"", "",
+			"--B", "Content-Type: message/delivery-status", "",
+			"Reporting-MTA: dns; mail.example.com", "",
+			"Final-Recipient: rfc822; gone@customer.example", "Action: failed", "Status: 5.1.1", "",
+		}
+		for range fillers {
+			lines = append(lines, "--B", "Content-Type: text/plain", "", "x")
+		}
+		return crlf(append(lines, "--B", "Content-Type: text/rfc822-headers", "",
+			"Message-ID: <sent-42@myco.com>", "", "--B--", "")...)
+	}
+	if got, ok := ParseBounce(report(1), BounceAuthority{}); !ok || got.MessageID != "sent-42@myco.com" {
+		t.Errorf("ParseBounce = %+v, %v; want the returned message named", got, ok)
+	}
+	if got, ok := ParseBounce(report(maxPartsExamined), BounceAuthority{}); ok {
+		t.Errorf("a report cut off by the bound was read as a bounce of %q", got.MessageID)
+	}
+}

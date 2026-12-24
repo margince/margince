@@ -234,3 +234,18 @@ func TestALongRunOfMonthWordsIsReadOnce(t *testing.T) {
 		t.Error("a may beside no day was read as a month")
 	}
 }
+
+func TestAMonthKeepsItsContextAcrossALongGap(t *testing.T) {
+	gap := strings.Repeat(" ", 64)
+	for text, isMonth := range map[string]bool{
+		"in" + gap + "May":                         true,
+		"3." + gap + "May":                         true,
+		"May" + gap + "3":                          true,
+		"within" + gap + "May":                     false,
+		"within" + strings.Repeat(" ", 30) + "May": false,
+	} {
+		if kept := maskBareMonths(text) == text; kept != isMonth {
+			t.Errorf("maskBareMonths(%q) kept the month: %v, want %v", text, kept, isMonth)
+		}
+	}
+}
