@@ -216,6 +216,8 @@ var leadVerdicts = []namedVerdict{
 	{"callee-gated", calleeGatedLeadReads},
 	{"not-the-table", notTheLeadTable},
 	{"ruled", ruledLeadReads},
+
+	"internal/modules/contacts/leadfirstresponserelease.go:restampFromTouchesTx": "the stamp and creation time of a lead its caller has locked. ReleaseFirstResponse and releaseCallStampTx each ask auth.Require(lead, update) and probe the row before they lock it. It returns only whether the stamp moved",
 }
 
 // sweepLeadVerdicts fails a verdict no read matched any more. The

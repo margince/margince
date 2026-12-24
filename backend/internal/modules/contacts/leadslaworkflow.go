@@ -32,9 +32,10 @@ import (
 // status ladder (an outbound touch makes a new lead contacted; an inbound
 // reply or a booked or held meeting makes an open lead engaged). Same shape
 // as LeadScoreWorkflows: every activity.captured is matched, and whether it
-// touches a lead is the Apply-side query.
+// touches a lead is the Apply-side query. A third follows a call that was
+// corrected or deleted after it was captured.
 func LeadSLAWorkflows(store *Store) []workflow.Handler {
-	return []workflow.Handler{leadFirstResponse{store: store}, leadStatusLadder{store: store}}
+	return []workflow.Handler{leadFirstResponse{store: store}, leadStatusLadder{store: store}, leadCallCorrection{store: store}}
 }
 
 type leadFirstResponse struct{ store *Store }
@@ -150,7 +151,8 @@ func (leadStatusLadder) IdempotencyKey(ev workflow.Event) string {
 // source=manual guard keeps every import out — an imported note arrives
 // stamped with the OPERATOR's human identity, and replaying history must not
 // walk today's ladder. A note never reaches
-// engagement: writing about a lead is not the lead writing back.
+// engagement: writing about a lead is not the lead writing back. A call the
+// rep typed is contact once they said how it ended, a voicemail included.
 func ladderStepFor(t leadResponseTouch) (LeadStatus, bool) {
 	switch {
 	case t.direction == "inbound", t.kind == "meeting" && meetingProves(t.meetingStatus, t.declined):
@@ -158,7 +160,7 @@ func ladderStepFor(t leadResponseTouch) (LeadStatus, bool) {
 			return "", false
 		}
 		return LeadStatusEngaged, true
-	case t.direction == touchOutbound, humanLoggedNote(t):
+	case t.direction == touchOutbound, humanLoggedNote(t), humanLoggedCall(t):
 		return LeadStatusContacted, true
 	}
 	return "", false
@@ -223,7 +225,7 @@ func scanLeadTouch(rows pgx.Rows, t *leadResponseTouch, lead ...any) error {
 // provenance instead.
 const activitySourceManual = "manual"
 
-// touchOutbound and touchNote are the direction and kind the first-response
+// touchOutbound, touchNote and touchCall are the direction and kinds the first-response
 // rule compares, so mayAnswerSQL renders the literals the Go rule reads.
 const (
 	touchOutbound = "outbound"
@@ -235,13 +237,15 @@ const (
 var humanCapturedPrefix = string(principal.PrincipalHuman) + ":"
 
 // mayAnswerSQL is isFirstResponseActivity for the activity under alias, linked
-// to lead. It admits a human's outbound, any outbound after the lead wrote in,
-// or a note a rep typed. TestMayAnswerSQLAgreesWithTheGoRule holds the two together.
+// to lead. It admits a human's outbound, and any outbound after the lead wrote
+// in. It also admits a note a rep typed, or such a call that reached somebody.
+// TestMayAnswerSQLAgreesWithTheGoRule holds the two together.
 func mayAnswerSQL(lead, alias string) string {
 	human := fmt.Sprintf(`%s.captured_by LIKE '%s%%'`, alias, humanCapturedPrefix)
 	return fmt.Sprintf(`(NOT (%[1]s.kind = '%[7]s' AND NOT %[8]s)
 		AND ((%[1]s.direction = '%[2]s' AND (%[5]s OR %[6]s))
-		OR (%[1]s.kind = '%[3]s' AND %[1]s.source = '%[4]s' AND %[5]s)))`,
+		OR (%[1]s.source = '%[4]s' AND %[5]s AND (%[1]s.kind = '%[3]s'
+			OR (%[1]s.kind = '%[7]s' AND %[1]s.direction IS NULL AND %[1]s.call_outcome IS NOT NULL)))))`,
 		alias, touchOutbound, touchNote, activitySourceManual, human, inboundBeforeSQL(lead, alias),
 		touchCall, relstrength.CallCountsSQL(alias))
 }
@@ -261,7 +265,19 @@ func inboundBeforeSQL(lead, alias string) string {
 //
 // Held by: TestEachRuleBearingTouchFieldHasOneReader (backend/internal/modules/contacts/responsetouch_test.go)
 func humanLoggedNote(t leadResponseTouch) bool {
-	return t.kind == touchNote && t.source == activitySourceManual && humanCaptured(t)
+	return t.kind == touchNote && humanTyped(t)
+}
+
+// humanLoggedCall is a call a rep typed into the composer with how it ended. The
+// composer asks for no direction, so a call that carries one came another way.
+// A call saved with no outcome says nothing about whether anyone was spoken to.
+func humanLoggedCall(t leadResponseTouch) bool {
+	return t.kind == touchCall && t.direction == "" && t.callOutcome != "" && humanTyped(t)
+}
+
+// humanTyped is an entry a human made in the composer, not an import or a sync.
+func humanTyped(t leadResponseTouch) bool {
+	return t.source == activitySourceManual && humanCaptured(t)
 }
 
 // humanCaptured reads the captured_by grammar's human namespace off a touch.
@@ -312,48 +328,53 @@ func (s *Store) leadResponseTouches(ctx context.Context, activityID ids.Activity
 // this call moved it. One audit row and lead.updated, under the row lock,
 // with status_set_by recording that the system did it.
 func (s *Store) AdvanceLeadStatus(ctx context.Context, leadID ids.LeadID, target LeadStatus, at time.Time) (bool, error) {
+	moved := false
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		moved, err = advanceLeadStatusTx(ctx, tx, leadID, target, at)
+		return err
+	})
+	return moved, err
+}
+
+// advanceLeadStatusTx is AdvanceLeadStatus inside the caller's transaction.
+func advanceLeadStatusTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, target LeadStatus, at time.Time) (bool, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
 		return false, err
 	}
-	moved := false
-	err := s.tx(ctx, func(tx pgx.Tx) error {
-		// A lead outside the caller's row scope reads as absent, and an
-		// absent lead owes no step — the system actor is unbounded, a
-		// narrower caller is told nothing about rows it cannot see.
-		if err := auth.EnsureWritable(ctx, tx, "lead", leadID.UUID); errors.Is(err, apperrors.ErrNotFound) {
-			return nil
-		} else if err != nil {
-			return err
-		}
-		lock, err := storekit.LockRow(ctx, tx, "lead", leadID.UUID, storekit.LiveOnly)
-		if errors.Is(err, apperrors.ErrNotFound) {
-			return nil // archived or gone: a terminal lead owes no step
-		}
-		if err != nil {
-			return err
-		}
-		var current string
-		var setBy *string
-		if err := tx.QueryRow(ctx, `SELECT status, status_set_by FROM lead WHERE id = $1`, leadID).Scan(&current, &setBy); err != nil {
-			return err
-		}
-		if !LeadStatus(current).Advances(target) {
-			return nil
-		}
-		p := storekit.NewPatch()
-		p.Set(leadStatusColumn, current, string(target))
-		p.Set(leadStatusSetByColumn, setBy, string(commonapi.LeadStatusSetByLeadStatusSetBySystem))
-		if err := p.ApplyLocked(ctx, tx, lock); err != nil {
-			return err
-		}
-		auditID, err := storekit.Audit(ctx, tx, "update", "lead", leadID.UUID, p.Before(), p.After())
-		if err != nil {
-			return err
-		}
-		moved = true
-		return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
-			ChangedFields: map[string]any{eventKeyDelta: map[string]any{leadStatusColumn: string(target), "at": at}},
-		})
+	// A lead outside the caller's row scope reads as absent, and an absent
+	// lead owes no step. The caller is told nothing of a row it cannot see.
+	if err := auth.EnsureWritable(ctx, tx, "lead", leadID.UUID); errors.Is(err, apperrors.ErrNotFound) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	lock, err := storekit.LockRow(ctx, tx, "lead", leadID.UUID, storekit.LiveOnly)
+	if errors.Is(err, apperrors.ErrNotFound) {
+		return false, nil // archived or gone: a terminal lead owes no step
+	}
+	if err != nil {
+		return false, err
+	}
+	var current string
+	var setBy *string
+	if err := tx.QueryRow(ctx, `SELECT status, status_set_by FROM lead WHERE id = $1`, leadID).Scan(&current, &setBy); err != nil {
+		return false, err
+	}
+	if !LeadStatus(current).Advances(target) {
+		return false, nil
+	}
+	p := storekit.NewPatch()
+	p.Set(leadStatusColumn, current, string(target))
+	p.Set(leadStatusSetByColumn, setBy, string(commonapi.LeadStatusSetByLeadStatusSetBySystem))
+	if err := p.ApplyLocked(ctx, tx, lock); err != nil {
+		return false, err
+	}
+	auditID, err := storekit.Audit(ctx, tx, "update", "lead", leadID.UUID, p.Before(), p.After())
+	if err != nil {
+		return false, err
+	}
+	return true, storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
+		ChangedFields: map[string]any{eventKeyDelta: map[string]any{leadStatusColumn: string(target), "at": at}},
 	})
-	return moved, err
 }

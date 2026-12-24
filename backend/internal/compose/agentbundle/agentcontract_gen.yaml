@@ -46213,7 +46213,7 @@ components:
         colleague_test_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.'}
         routed_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'When the lead got its first owner. The first-response clock does not read it: that clock starts when the lead arrives.'}
         arrived_at: {type: string, format: date-time, readOnly: true, description: 'Derived, not stored: when the lead first wrote in, and never before created_at. A lead that has not written in, or that a colleague wrote to first, reads as its creation. The first-response clock and the time to the first response count from it.'}
-        first_response_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.'}
+        first_response_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'First real response to this lead: an outbound activity, a note or a call that reached somebody which a colleague logged by hand, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.'}
         first_response_marked_by:
           type: [string, 'null']
           format: uuid

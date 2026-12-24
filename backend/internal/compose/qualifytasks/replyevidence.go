@@ -42,6 +42,17 @@ func LeadPotentialDataTask(now func() time.Time) datatask.Task {
 	}
 }
 
+// LoggedCallsDataTask lets the calls colleagues logged by hand before they
+// counted answer the open leads they are filed on.
+func LoggedCallsDataTask(now func() time.Time) datatask.Task {
+	return datatask.Task{
+		ID: "core/1798126745_logged_calls_answer_leads", Version: 1,
+		Title:    systemtext.Literal("datatask.title.core.1798126745_logged_calls_answer_leads"),
+		Requires: []string{"core/1793781268"},
+		Steps:    []datatask.Step{openLeadStep("count_logged_calls", now, contacts.CountLoggedCallsTx)},
+	}
+}
+
 // RescoreOpenLeadsStep keeps upgrades on the scorer used by activity edits.
 func RescoreOpenLeadsStep(now func() time.Time) datatask.Step {
 	return openLeadStep("rescore_open_leads", now, contacts.RescoreOpenLeadsTx)

@@ -9068,6 +9068,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "log.body": "Details",
   "log.callOutcome": "Ergebnis",
   "log.callOutcomeNone": "Kein Ergebnis",
+  "log.callOutcomeAnswers":
+    "Wähle „Erreicht“ oder „Weiterverbunden“, damit die Antwort nicht mehr offen ist.",
+  "log.callOutcomeReplyStays":
+    "Die Antwort bleibt offen, bis du jemanden erreichst.",
   "activity.callOutcome.reached": "Erreicht",
   "activity.callOutcome.not_reached": "Nicht erreicht",
   "activity.callOutcome.voicemail": "Auf den Anrufbeantworter gesprochen",

@@ -8820,6 +8820,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "log.body": "Chi tiết",
   "log.callOutcome": "Kết quả",
   "log.callOutcomeNone": "Không ghi kết quả",
+  "log.callOutcomeAnswers":
+    "Chọn “Đã liên lạc được” hoặc “Đã chuyển máy” để lead không còn cần trả lời.",
+  "log.callOutcomeReplyStays":
+    "Lead vẫn cần trả lời cho đến khi bạn liên lạc được.",
   "activity.callOutcome.reached": "Đã liên lạc được",
   "activity.callOutcome.not_reached": "Không liên lạc được",
   "activity.callOutcome.voicemail": "Đã để lại lời nhắn thoại",

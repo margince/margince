@@ -64,6 +64,15 @@ export function unconfirmedReplyScore(
   );
 }
 
+/** Nobody has answered this lead yet. One who wrote again after a first reply needs a message, and no logged call settles that. */
+export function owesFirstReply(
+  lead: Assessed & Pick<components["schemas"]["Lead"], "first_response_at">,
+) {
+  return (
+    lead.reply_due === true && !lead.first_response_at && allowsReplyClock(lead)
+  );
+}
+
 export function nonBuyer(lead: Assessed) {
   return (
     lead.lead_intent === "non_sales" ||

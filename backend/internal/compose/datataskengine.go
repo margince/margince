@@ -174,7 +174,7 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		companyclockrefold.DataTask(), companyclockrefold.PersonalMailTask(),
 		strengthdates.DataTask(), strengthdates.DirectionlessSendersTask(), strengthdates.MemberSendersTask(),
 		customerlinks.DataTask(),
-		qualifytasks.RetireInapplicableWork(now), qualifytasks.DuplicatesDataTask(now), qualifytasks.TextDataTask(), qualifytasks.LeadReplyEvidenceDataTask(now),
+		qualifytasks.RetireInapplicableWork(now), qualifytasks.DuplicatesDataTask(now), qualifytasks.TextDataTask(), qualifytasks.LeadReplyEvidenceDataTask(now), qualifytasks.LoggedCallsDataTask(now),
 		companyprofiles.OfferDuplicatesTask(),
 		qualifytasks.SystemTextDataTask(), employmentrepair.DataTask(contacts.NewStore(InstallationDB(pool))), halfvectors.DataTask(), recordsources.DataTask(), recordsources.SignalDataTask(), recordsources.PartyDataTask(), recordsources.LeadDataTask(), recordsources.ActivityDataTask(), rolemailboxseats.DataTask(), participantaddresses.DataTask(),
 		activities.TeamLinksDataTask(activities.NewStore(InstallationDB(pool)).WithTeamRequestNotice(teamRequestNotice{}), now), contacts.LegacyEvidenceDataTask(),

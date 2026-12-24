@@ -34,34 +34,42 @@ func (s *Store) ReleaseFirstResponse(ctx context.Context, leadID ids.LeadID, now
 		if err != nil {
 			return err
 		}
-		var stamp *time.Time
-		var created time.Time
-		if err := tx.QueryRow(ctx, `SELECT first_response_at, created_at FROM lead WHERE id = $1`, leadID).Scan(&stamp, &created); err != nil {
-			return err
-		}
-		if stamp == nil {
-			return nil
-		}
-		touches, err := leadTouchesFor(ctx, tx, leadID, endOfTime)
-		if err != nil {
-			return err
-		}
-		earliest := earliestFirstResponse(touches, created, now)
-		if earliest != nil && earliest.Equal(*stamp) {
-			return nil
-		}
-		p := storekit.NewPatch()
-		p.Set(firstResponseColumn, stamp, earliest)
-		if err := p.ApplyLocked(ctx, tx, lock); err != nil {
-			return err
-		}
-		auditID, err := storekit.Audit(ctx, tx, "update", "lead", leadID.UUID, p.Before(), p.After())
-		if err != nil {
-			return err
-		}
-		return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
-			ChangedFields: map[string]any{eventKeyDelta: p.Moved()},
-		})
+		_, err = restampFromTouchesTx(ctx, tx, lock, leadID, now)
+		return err
+	})
+}
+
+// restampFromTouchesTx moves the stamp of the locked lead to the earliest live
+// touch that answers it by now, or clears it when there is none. It says whether
+// the stamp moved. A lead with no stamp keeps none.
+func restampFromTouchesTx(ctx context.Context, tx pgx.Tx, lock storekit.RowLock, leadID ids.LeadID, now time.Time) (bool, error) {
+	var stamp *time.Time
+	var created time.Time
+	if err := tx.QueryRow(ctx, `SELECT first_response_at, created_at FROM lead WHERE id = $1`, leadID).Scan(&stamp, &created); err != nil {
+		return false, err
+	}
+	if stamp == nil {
+		return false, nil
+	}
+	touches, err := leadTouchesFor(ctx, tx, leadID, endOfTime)
+	if err != nil {
+		return false, err
+	}
+	earliest := earliestFirstResponse(touches, created, now)
+	if earliest != nil && earliest.Equal(*stamp) {
+		return false, nil
+	}
+	p := storekit.NewPatch()
+	p.Set(firstResponseColumn, stamp, earliest)
+	if err := p.ApplyLocked(ctx, tx, lock); err != nil {
+		return false, err
+	}
+	auditID, err := storekit.Audit(ctx, tx, "update", "lead", leadID.UUID, p.Before(), p.After())
+	if err != nil {
+		return false, err
+	}
+	return true, storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
+		ChangedFields: map[string]any{eventKeyDelta: p.Moved()},
 	})
 }
 
