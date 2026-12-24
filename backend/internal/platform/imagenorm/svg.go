@@ -322,6 +322,9 @@ func drawSVG(src []byte) (image.Image, error) {
 	// Shifting first and scaling the whole thing puts every viewBox origin in
 	// the same place: the top-left corner of the raster.
 	icon.Transform = rasterx.Identity.Scale(scale, scale).Translate(-icon.ViewBox.X, -icon.ViewBox.Y)
+	if err := refuseCostlySVG(icon, target); err != nil {
+		return nil, err
+	}
 
 	// The canvas starts fully transparent, so a mark drawn without its own
 	// background keeps one — the render layer supplies the backdrop.
