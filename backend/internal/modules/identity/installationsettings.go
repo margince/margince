@@ -415,6 +415,9 @@ func (s *InstallationSettingsStore) UpdateInstallation(ctx context.Context, in I
 		return InstallationSettings{}, err
 	}
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := s.refuseUnassignableGroupRolesTx(ctx, tx, in.OidcGroupRoleMap); err != nil {
+			return err
+		}
 		if err := refuseRenameTx(ctx, tx, s.config, in.Name); err != nil {
 			return err
 		}
