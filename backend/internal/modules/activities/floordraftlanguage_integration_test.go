@@ -13,7 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -33,25 +34,25 @@ func TestTheFloorReplyWritesInTheChosenLanguage(t *testing.T) {
 		Language: textlang.Vietnamese, Band: convstate.BandFresh, Threaded: true, Topic: "Pricing question",
 	})
 	chosen := floorReply(ctx, t, h, anchor, `{"language":"vi"}`)
-	if chosen.Language == nil || *chosen.Language != crmcontracts.EmailDraftLanguageVi || chosen.Body != vietnamese {
+	if chosen.Language == nil || *chosen.Language != activitiesapi.EmailDraftLanguageVi || chosen.Body != vietnamese {
 		t.Errorf("chosen vi = %v %q, want vi and the Vietnamese floor %q", chosen.Language, chosen.Body, vietnamese)
 	}
 
 	derived := floorReply(ctx, t, h, anchor, "")
-	if derived.Language == nil || *derived.Language != crmcontracts.EmailDraftLanguageEn {
+	if derived.Language == nil || *derived.Language != activitiesapi.EmailDraftLanguageEn {
 		t.Errorf("no choice on an English subject reported %v, want en", derived.Language)
 	}
 }
 
-func floorReply(ctx context.Context, t *testing.T, h Handlers, anchor ids.ActivityID, body string) crmcontracts.EmailDraft {
+func floorReply(ctx context.Context, t *testing.T, h Handlers, anchor ids.ActivityID, body string) activitiesapi.EmailDraft {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	h.DraftEmail(rec, httptest.NewRequest(http.MethodPost, "/v1/activities/x/draft-email",
-		strings.NewReader(body)).WithContext(ctx), crmcontracts.Id(anchor.UUID))
+		strings.NewReader(body)).WithContext(ctx), commonapi.Id(anchor.UUID))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("draft-email answered %d: %s", rec.Code, rec.Body)
 	}
-	var draft crmcontracts.EmailDraft
+	var draft activitiesapi.EmailDraft
 	if err := json.Unmarshal(rec.Body.Bytes(), &draft); err != nil {
 		t.Fatalf("decoding the draft: %v", err)
 	}

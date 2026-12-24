@@ -24,7 +24,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -88,24 +88,24 @@ func (e *callEnv) lastInstantOf(t *testing.T, last openapi_types.Date) time.Time
 }
 
 // recordCall calls the quarter through the forecast handler.
-func (e *callEnv) recordCall(t *testing.T, amount int64) crmcontracts.ForecastCall {
+func (e *callEnv) recordCall(t *testing.T, amount int64) reportsapi.ForecastCall {
 	t.Helper()
-	body, err := json.Marshal(crmcontracts.NewForecastCall{AmountMinor: amount, Currency: "EUR"})
+	body, err := json.Marshal(reportsapi.NewForecastCall{AmountMinor: amount, Currency: "EUR"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return e.postCall(t, body)
 }
 
-func (e *callEnv) postCall(t *testing.T, body []byte) crmcontracts.ForecastCall {
+func (e *callEnv) postCall(t *testing.T, body []byte) reportsapi.ForecastCall {
 	t.Helper()
 	r := httptest.NewRequest(http.MethodPost, "/forecast/calls", bytes.NewReader(body)).WithContext(e.Admin())
 	w := httptest.NewRecorder()
-	e.handlers.RecordForecastCall(w, r, crmcontracts.RecordForecastCallParams{})
+	e.handlers.RecordForecastCall(w, r, reportsapi.RecordForecastCallParams{})
 	if w.Code != http.StatusCreated {
 		t.Fatalf("recording the call answered %d: %s", w.Code, w.Body.String())
 	}
-	var call crmcontracts.ForecastCall
+	var call reportsapi.ForecastCall
 	if err := json.Unmarshal(w.Body.Bytes(), &call); err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestAMaterialChangeSinceACallRaisesOneFinding(t *testing.T) {
 	t.Parallel()
 	e := setupCall(t)
 	call := e.recordCall(t, 5_000_000)
-	if call.Baseline == nil || *call.Baseline != crmcontracts.ForecastCallBaselineCaptured {
+	if call.Baseline == nil || *call.Baseline != reportsapi.ForecastCallBaselineCaptured {
 		t.Fatalf("the call answered baseline %v, want captured", call.Baseline)
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM forecast_snapshot WHERE call_id = $1 AND trigger = 'call'
@@ -203,7 +203,7 @@ func TestACallWithNoBaselineHasUnavailableHistory(t *testing.T) {
 		func() time.Time { return e.at })
 	e.handlers = legacy
 	call := e.recordCall(t, 5_000_000)
-	if call.Baseline == nil || *call.Baseline != crmcontracts.ForecastCallBaselineUnavailable {
+	if call.Baseline == nil || *call.Baseline != reportsapi.ForecastCallBaselineUnavailable {
 		t.Fatalf("a call with no baseline answered %v, want unavailable", call.Baseline)
 	}
 	e.updateDeal(t, deals.UpdateDealInput{AmountMinor: new(int64(9_900_000)), Currency: new("EUR")})
@@ -315,9 +315,9 @@ func (e *callEnv) passCtxFor() context.Context {
 }
 
 // recordCallFor calls the period holding day.
-func (e *callEnv) recordCallFor(t *testing.T, amount int64, day time.Time) crmcontracts.ForecastCall {
+func (e *callEnv) recordCallFor(t *testing.T, amount int64, day time.Time) reportsapi.ForecastCall {
 	t.Helper()
-	body, err := json.Marshal(crmcontracts.NewForecastCall{
+	body, err := json.Marshal(reportsapi.NewForecastCall{
 		AmountMinor: amount, Currency: "EUR", AsOf: &openapi_types.Date{Time: day},
 	})
 	if err != nil {
@@ -333,8 +333,8 @@ func (e *callEnv) recordCallFor(t *testing.T, amount int64, day time.Time) crmco
 func TestACallFindingIsReadThroughTheReadersScopeAndMask(t *testing.T) {
 	t.Parallel()
 	e := setupCall(t)
-	team := crmcontracts.NewForecastCallScopeKindTeam
-	body, err := json.Marshal(crmcontracts.NewForecastCall{
+	team := reportsapi.NewForecastCallScopeKindTeam
+	body, err := json.Marshal(reportsapi.NewForecastCall{
 		AmountMinor: 5_000_000, Currency: "EUR", ScopeKind: &team, ScopeId: (*openapi_types.UUID)(&e.Team1),
 	})
 	if err != nil {

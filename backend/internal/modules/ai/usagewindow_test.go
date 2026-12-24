@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 )
 
 // The report and the summary refuse a usage window by one rule, because both
@@ -53,13 +53,13 @@ func TestBothUsageReadsRefuseAWindowBeforeReadingIt(t *testing.T) {
 		call func(w http.ResponseWriter, r *http.Request)
 	}{
 		{"the report, too wide", func(w http.ResponseWriter, r *http.Request) {
-			h.GetAiUsage(w, r, crmcontracts.GetAiUsageParams{From: &from, To: &tooLate})
+			h.GetAiUsage(w, r, aiapi.GetAiUsageParams{From: &from, To: &tooLate})
 		}},
 		{"the summary, too wide", func(w http.ResponseWriter, r *http.Request) {
-			h.GetAiUsageSummary(w, r, crmcontracts.GetAiUsageSummaryParams{From: &from, To: &tooLate})
+			h.GetAiUsageSummary(w, r, aiapi.GetAiUsageSummaryParams{From: &from, To: &tooLate})
 		}},
 		{"the summary, inverted", func(w http.ResponseWriter, r *http.Request) {
-			h.GetAiUsageSummary(w, r, crmcontracts.GetAiUsageSummaryParams{From: &from, To: &tooEarly})
+			h.GetAiUsageSummary(w, r, aiapi.GetAiUsageSummaryParams{From: &from, To: &tooEarly})
 		}},
 	} {
 		rec := httptest.NewRecorder()

@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -55,8 +55,8 @@ func ensureGroundReadable(ctx context.Context, tx pgx.Tx, ground MailDraftAnchor
 
 // draftGround is one grounding entry as the jsonb column spells it.
 type draftGround struct {
-	Type crmcontracts.MailDraftAnchorType `json:"entity_type"`
-	ID   ids.UUID                         `json:"entity_id"`
+	Type activitiesapi.MailDraftAnchorType `json:"entity_type"`
+	ID   ids.UUID                          `json:"entity_id"`
 }
 
 // groundingColumn is never nil: the column is NOT NULL and a nil slice is null.

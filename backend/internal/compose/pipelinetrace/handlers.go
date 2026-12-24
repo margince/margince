@@ -18,7 +18,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -34,7 +35,7 @@ type Handlers struct {
 func NewHandlers(a *Assembler) Handlers { return Handlers{assembler: a} }
 
 // ReadActivityPipelineTrace implements GET /activities/{id}/pipeline.
-func (h Handlers) ReadActivityPipelineTrace(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ReadActivityPipelineTrace(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.assembler == nil {
 		httperr.ServiceUnavailable(w, r,
 			"this deployment composed no capture pipeline, so there is no trace to read")
@@ -52,7 +53,7 @@ func (h Handlers) ReadActivityPipelineTrace(w http.ResponseWriter, r *http.Reque
 }
 
 // ReadCaptureTracePipeline implements GET /capture/traces/{id}.
-func (h Handlers) ReadCaptureTracePipeline(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ReadCaptureTracePipeline(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.assembler == nil {
 		httperr.ServiceUnavailable(w, r,
 			"this deployment composed no capture pipeline, so there is no trace to read")
@@ -72,7 +73,7 @@ func (h Handlers) ReadCaptureTracePipeline(w http.ResponseWriter, r *http.Reques
 // applied by the store this reads through, so a company outside the caller's
 // row scope is existence-hidden there rather than answered with an empty list
 // here — an empty list would say this company's domains were never triaged.
-func (h Handlers) GetCompanyCaptureTriage(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCompanyCaptureTriage(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.assembler == nil {
 		httperr.ServiceUnavailable(w, r,
 			"this deployment composed no capture pipeline, so there is no company check to read")
@@ -92,34 +93,34 @@ func (h Handlers) GetCompanyCaptureTriage(w http.ResponseWriter, r *http.Request
 // passed as false rather than the deployment's: a domain rung carries no
 // counterparty and no subject, so there is nothing for the posture to gate, and
 // handing it `true` would be a claim that this rung had been checked against it.
-func (h Handlers) wireCompanyTriage(answer CompanyTriage) crmcontracts.CompanyCaptureTriage {
-	domains := make([]crmcontracts.CompanyTriagedDomain, 0, len(answer.Domains))
+func (h Handlers) wireCompanyTriage(answer CompanyTriage) companiesapi.CompanyCaptureTriage {
+	domains := make([]companiesapi.CompanyTriagedDomain, 0, len(answer.Domains))
 	for _, d := range answer.Domains {
-		domains = append(domains, crmcontracts.CompanyTriagedDomain{
+		domains = append(domains, companiesapi.CompanyTriagedDomain{
 			Domain: d.Domain,
 			Rung:   wireRung(d.Rung, false),
 		})
 	}
-	return crmcontracts.CompanyCaptureTriage{
+	return companiesapi.CompanyCaptureTriage{
 		CompanyId: openapi_types.UUID(answer.CompanyID.UUID),
 		Domains:   domains,
 	}
 }
 
 // wire renders the ladder onto the contract shape.
-func (h Handlers) wire(l Ladder) crmcontracts.PipelineTrace {
-	stages := make([]crmcontracts.PipelineStageRung, 0, len(l.Rungs))
+func (h Handlers) wire(l Ladder) commonapi.PipelineTrace {
+	stages := make([]commonapi.PipelineStageRung, 0, len(l.Rungs))
 	for _, rung := range l.Rungs {
 		stages = append(stages, wireRung(rung, l.PayloadsEnabled))
 	}
-	out := crmcontracts.PipelineTrace{
+	out := commonapi.PipelineTrace{
 		Connector:             &l.Connector,
 		PayloadCaptureEnabled: l.PayloadsEnabled,
 		RetentionHours:        trace.RetentionHours,
 		Stages:                stages,
 	}
 	if l.ActivityID != nil {
-		id := crmcontracts.Id(*l.ActivityID)
+		id := commonapi.Id(*l.ActivityID)
 		out.ActivityId = &id
 	}
 	return out
@@ -131,12 +132,12 @@ func (h Handlers) wire(l Ladder) crmcontracts.PipelineTrace {
 // The assembler already declines to copy content onto a rung the caller does not
 // own, so this is the second of two gates rather than the only one — but it is
 // the one that cannot be bypassed by a future rung builder forgetting the first.
-func wireRung(rung Rung, payloads bool) crmcontracts.PipelineStageRung {
-	out := crmcontracts.PipelineStageRung{
+func wireRung(rung Rung, payloads bool) commonapi.PipelineStageRung {
+	out := commonapi.PipelineStageRung{
 		Stage:       string(rung.Stage),
 		Order:       rung.Order,
-		SubjectKind: crmcontracts.PipelineStageRungSubjectKind(rung.SubjectKind),
-		Status:      crmcontracts.PipelineStageRungStatus(rung.Status),
+		SubjectKind: commonapi.PipelineStageRungSubjectKind(rung.SubjectKind),
+		Status:      commonapi.PipelineStageRungStatus(rung.Status),
 	}
 	label := trace.StageLabel(rung.Stage)
 	out.Label = &label

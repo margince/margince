@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -96,7 +96,7 @@ func (r rehomedReminder) rehomeTx(ctx context.Context, tx pgx.Tx, asOf time.Time
 		return err
 	}
 	assignee := openapi_types.UUID(*r.to)
-	return storekit.EmitEvent(ctx, tx, audit, r.id, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{AssigneeId: &assignee, AutomaticTaskRepaired: new(true)},
+	return storekit.EmitEvent(ctx, tx, audit, r.id, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{AssigneeId: &assignee, AutomaticTaskRepaired: new(true)},
 	})
 }

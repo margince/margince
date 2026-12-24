@@ -14,7 +14,7 @@ import (
 	"encoding/hex"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // nonEmpty is a citation field that is either the record's own words or
@@ -35,7 +35,7 @@ func nonEmpty(v string) *string {
 // situation stays dismissed, and a changed one raises again on its own. A
 // kind-keyed dismissal would bury every future stall on the account, and the
 // surface would get quieter the longer it ran regardless of what happened.
-func fingerprint(kind, subject string, evidence []crmcontracts.CompanyBriefEvidence) string {
+func fingerprint(kind, subject string, evidence []commonapi.CompanyBriefEvidence) string {
 	parts := []string{kind, subject}
 	for _, cited := range evidence {
 		parts = append(parts, string(cited.EntityType)+":"+cited.EntityId.String())

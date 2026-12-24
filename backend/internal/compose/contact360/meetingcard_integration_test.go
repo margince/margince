@@ -16,7 +16,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -71,11 +72,11 @@ func (f ownWork) leadsWithMeeting(reader context.Context, t *testing.T, who stri
 	t.Helper()
 	for page, card := range f.cards(reader, t) {
 		to := card.RecommendedAction.Destination
-		if card.Rule != crmcontracts.ContactMomentRuleMeetingPrep || !cardCites(card, meeting) {
+		if card.Rule != commonapi.ContactMomentRuleMeetingPrep || !cardCites(card, meeting) {
 			t.Errorf("%s's %s card = %q (%s), want the prep card for meeting %s", who, page, card.Headline, card.Rule, meeting)
 		}
-		if card.RecommendedAction.Kind != crmcontracts.ContactMomentActionKindOpenMeetingBrief ||
-			to == nil || to.Surface != crmcontracts.ContactMomentDestinationSurfaceMeetingBrief ||
+		if card.RecommendedAction.Kind != commonapi.ContactMomentActionKindOpenMeetingBrief ||
+			to == nil || to.Surface != commonapi.ContactMomentDestinationSurfaceMeetingBrief ||
 			to.EntityId == nil || ids.UUID(*to.EntityId) != meeting {
 			t.Errorf("%s's %s card action = %+v, want the brief of meeting %s", who, page, card.RecommendedAction, meeting)
 		}
@@ -89,10 +90,10 @@ func (f ownWork) saysMeetingHeld(reader context.Context, t *testing.T, line stri
 	opens := map[string]ids.UUID{"company": f.company.UUID, "contact": f.contact.UUID}
 	for page, card := range f.cards(reader, t) {
 		to := card.RecommendedAction.Destination
-		if card.Rule != crmcontracts.ContactMomentRuleNothingNeeded || card.Headline != line {
+		if card.Rule != commonapi.ContactMomentRuleNothingNeeded || card.Headline != line {
 			t.Errorf("the %s card = %q (%s), want the quiet card saying %q", page, card.Headline, card.Rule, line)
 		}
-		if to == nil || to.Surface != crmcontracts.ContactMomentDestinationSurfaceMeetingList ||
+		if to == nil || to.Surface != commonapi.ContactMomentDestinationSurfaceMeetingList ||
 			to.EntityId == nil || ids.UUID(*to.EntityId) != opens[page] {
 			t.Errorf("the %s card action = %+v, want the meetings of %s", page, card.RecommendedAction, opens[page])
 		}
@@ -103,7 +104,7 @@ func (f ownWork) saysMeetingHeld(reader context.Context, t *testing.T, line stri
 func (f ownWork) saysNoMeeting(reader context.Context, t *testing.T, who string) {
 	t.Helper()
 	for page, card := range f.cards(reader, t) {
-		if card.Rule == crmcontracts.ContactMomentRuleMeetingPrep || strings.Contains(card.Headline, "meeting") {
+		if card.Rule == commonapi.ContactMomentRuleMeetingPrep || strings.Contains(card.Headline, "meeting") {
 			t.Errorf("%s's %s card speaks about a meeting: %q (%s)", who, page, card.Headline, card.Rule)
 		}
 	}
@@ -232,7 +233,7 @@ func TestNotNowOnTheMeetingShowsTheNextReasonAndLeavesColleaguesAlone(t *testing
 	cards := f.cards(f.priya, t)
 
 	contact := cards["contact"]
-	if err := f.pages.DismissMoment(f.priya, f.contact, crmcontracts.DismissContactMomentRequest{
+	if err := f.pages.DismissMoment(f.priya, f.contact, contactsapi.DismissContactMomentRequest{
 		ClaimKey: contact.ClaimKey, EvidenceFingerprint: contact.EvidenceFingerprint,
 	}); err != nil {
 		t.Fatalf("setting the meeting aside on the contact: %v", err)

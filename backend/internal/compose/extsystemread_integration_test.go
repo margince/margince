@@ -23,7 +23,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/extcapability"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -46,7 +47,7 @@ type systemReadEnv struct {
 	*integration.Env
 	deal ids.UUID
 	// roles are the record roles a user and a team may hold on the deal.
-	roles map[crmcontracts.AssignmentSubjectKind]ids.UUID
+	roles map[assignmentsapi.AssignmentSubjectKind]ids.UUID
 	// composed is the test's own composition: the dealmirror unit, bound to the
 	// test's database.
 	composed *Extensions
@@ -82,9 +83,9 @@ func setupSystemRead(t *testing.T) *systemReadEnv {
 		t.Fatal(err)
 	}
 	s.deal = ids.UUID(created.Id)
-	s.roles = map[crmcontracts.AssignmentSubjectKind]ids.UUID{}
-	for kind, key := range map[crmcontracts.AssignmentSubjectKind]string{
-		crmcontracts.AssignmentSubjectKindUser: "sales_engineer", crmcontracts.AssignmentSubjectKindTeam: "technical_contact",
+	s.roles = map[assignmentsapi.AssignmentSubjectKind]ids.UUID{}
+	for kind, key := range map[assignmentsapi.AssignmentSubjectKind]string{
+		assignmentsapi.AssignmentSubjectKindUser: "sales_engineer", assignmentsapi.AssignmentSubjectKindTeam: "technical_contact",
 	} {
 		var role ids.UUID
 		s.read(t, func(ctx context.Context, tx pgx.Tx) error {
@@ -92,8 +93,8 @@ func setupSystemRead(t *testing.T) *systemReadEnv {
 		})
 		s.roles[kind] = role
 	}
-	s.assign(t, crmcontracts.AssignmentSubjectKindUser, e.Rep1)
-	s.assign(t, crmcontracts.AssignmentSubjectKindUser, e.Rep2)
+	s.assign(t, assignmentsapi.AssignmentSubjectKindUser, e.Rep1)
+	s.assign(t, assignmentsapi.AssignmentSubjectKindUser, e.Rep2)
 	return s
 }
 
@@ -122,10 +123,10 @@ func (s *systemReadEnv) grant(t *testing.T, seat ids.UUID, permissions string) {
 }
 
 // assign puts a user or a team on the deal through the assignment store.
-func (s *systemReadEnv) assign(t *testing.T, kind crmcontracts.AssignmentSubjectKind, subject ids.UUID) {
+func (s *systemReadEnv) assign(t *testing.T, kind assignmentsapi.AssignmentSubjectKind, subject ids.UUID) {
 	t.Helper()
 	if _, err := assignments.NewStore(s.DB()).CreateAssignment(s.Admin(), assignments.CreateAssignmentInput{
-		RecordType: crmcontracts.AssignmentRecordTypeDeal, RecordID: s.deal,
+		RecordType: assignmentsapi.AssignmentRecordTypeDeal, RecordID: s.deal,
 		SubjectKind: kind, SubjectID: subject, RoleID: s.roles[kind],
 	}); err != nil {
 		t.Fatalf("assigning %s to the deal: %v", subject, err)
@@ -163,7 +164,7 @@ func (s *systemReadEnv) read(t *testing.T, fn func(context.Context, pgx.Tx) erro
 func (s *systemReadEnv) onDelivery(t *testing.T, fn func(context.Context, extension.Runtime) error) {
 	t.Helper()
 	sub := ComposedSubscription{Unit: "dealmirror", Version: "1.0.0", composed: s.composed, Sub: extension.Subscription{
-		Name: "mirror", Events: []string{string(crmcontracts.DealUpdated)},
+		Name: "mirror", Events: []string{string(eventsapi.DealUpdated)},
 		Handle: func(ctx context.Context, rt extension.Runtime, d extension.Delivery) error {
 			// The fixture's unit may hold a service member, and then the delivery
 			// names it. The system reads below stay unattended either way.
@@ -174,7 +175,7 @@ func (s *systemReadEnv) onDelivery(t *testing.T, fn func(context.Context, extens
 		},
 	}}
 	err := sub.Handler(s.Pool, quietTestLogger())(context.Background(), kevents.Envelope{
-		EventID: ids.NewV7(), Type: string(crmcontracts.DealUpdated),
+		EventID: ids.NewV7(), Type: string(eventsapi.DealUpdated),
 		Entity: kevents.EntityRef{Type: "deal", ID: s.deal},
 	})
 	if err != nil {
@@ -311,8 +312,8 @@ func TestTheResponsibleAreTheOwnerTheAssigneesAndTheAssignedTeamsLiveMembers(t *
 	gone := s.member(t, desk, "gone@example.test", "deactivated", false)
 	agent := s.member(t, desk, "agent@example.test", "active", true)
 	fromClosed := s.member(t, closed, "closed@example.test", "active", false)
-	s.assign(t, crmcontracts.AssignmentSubjectKindTeam, desk)
-	s.assign(t, crmcontracts.AssignmentSubjectKindTeam, closed)
+	s.assign(t, assignmentsapi.AssignmentSubjectKindTeam, desk)
+	s.assign(t, assignmentsapi.AssignmentSubjectKindTeam, closed)
 	s.WsExec(t, `UPDATE team SET archived_at = now() WHERE id = $1`, closed)
 
 	got := s.responsible(t)
@@ -420,7 +421,7 @@ func TestColleaguesTheProbeRefusesDoNotCrowdOutOneItAdmits(t *testing.T) {
 		s.member(t, desk, fmt.Sprintf("0desk-%03d@example.test", i), "active", false)
 	}
 	s.WsExec(t, `INSERT INTO team_membership (team_id, user_id) VALUES ($1, $2)`, desk, s.Rep3)
-	s.assign(t, crmcontracts.AssignmentSubjectKindTeam, desk)
+	s.assign(t, assignmentsapi.AssignmentSubjectKindTeam, desk)
 
 	var invited []extension.UserID
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {

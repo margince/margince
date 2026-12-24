@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/fieldmask"
@@ -153,11 +153,11 @@ func (s *Store) dealLineInputs(ctx context.Context, tx pgx.Tx, lines []dealLineR
 }
 
 // GetDealLines reads a deal's lines and the value they add up to.
-func (s *Store) GetDealLines(ctx context.Context, dealID ids.DealID) (crmcontracts.DealCommercial, error) {
+func (s *Store) GetDealLines(ctx context.Context, dealID ids.DealID) (dealsapi.DealCommercial, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
-	var out crmcontracts.DealCommercial
+	var out dealsapi.DealCommercial
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisible(ctx, tx, dealTable, dealID.UUID); err != nil {
 			return err
@@ -201,65 +201,55 @@ func dealFieldReadable(ctx context.Context, tx pgx.Tx, dealID ids.DealID, field 
 }
 
 // dealCommercialForCaller is the commercial state as this caller may read it.
-func (s *Store) dealCommercialForCaller(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (crmcontracts.DealCommercial, error) {
+func (s *Store) dealCommercialForCaller(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (dealsapi.DealCommercial, error) {
 	head, err := readDealCommercialHead(ctx, tx, dealID)
 	if err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
 	lines, err := readDealLineRows(ctx, tx, dealID)
 	if err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
 	inputs, figures, err := s.dealLineFigures(ctx, tx, lines)
 	if err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
 	readable, err := dealAmountReadable(ctx, tx, dealID)
 	if err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
 	currencyReadable, err := dealCurrencyReadable(ctx, tx, dealID)
 	if err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
 	writable, err := auth.WritableSubset(ctx, tx, dealTable, []ids.UUID{dealID.UUID})
 	if err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
 	basis, stated, err := dealAmountBasis(ctx, tx, dealID, head, readable)
 	if err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
-	out := crmcontracts.DealCommercial{
+	out := dealsapi.DealCommercial{
 		DealId:             openapi_types.UUID(dealID.UUID),
-		Mode:               crmcontracts.DealCommercialMode(head.Mode),
+		Mode:               dealsapi.DealCommercialMode(head.Mode),
 		CommercialRevision: head.Revision,
 		Currency:           commercialCurrency(head, lines),
-		Lines:              make([]crmcontracts.DealLine, 0, len(lines)),
 		Complete:           len(figures.Missing) == 0,
-		Missing:            make([]crmcontracts.DealCommercialMissing, 0, len(figures.Missing)),
+		Missing:            commercialMissing(figures.Missing),
 		MoneyWithheld:      !readable,
 		Writable:           writable[dealID.UUID] && head.Status == string(DealOpen) && readable,
 	}
 	if stated {
 		out.AmountBasis = &basis
 	}
-	for _, reason := range figures.Missing {
-		out.Missing = append(out.Missing, crmcontracts.DealCommercialMissing(reason))
-	}
-	for i, line := range lines {
-		line.TaxRate = inputs[i].TaxRate
-		wire, err := dealLineWire(line, figures.Lines[i], readable)
-		if err != nil {
-			return crmcontracts.DealCommercial{}, err
-		}
-		if !currencyReadable {
-			wire.Currency = ""
-		}
-		out.Lines = append(out.Lines, wire)
+	out.Lines, err = dealLinesWire(lines, inputs, figures, readable)
+	if err != nil {
+		return dealsapi.DealCommercial{}, err
 	}
 	if !currencyReadable {
 		out.Currency = nil
+		withholdLineCurrencies(out.Lines)
 	}
 	if readable && head.Mode == modeLines {
 		out.CommittedNetMinor, out.ArrMinor = figures.CommittedNetMinor, figures.ArrMinor
@@ -267,6 +257,38 @@ func (s *Store) dealCommercialForCaller(ctx context.Context, tx pgx.Tx, dealID i
 		out.KnownCommittedNetMinor = &figures.KnownCommittedNetMinor
 	}
 	return out, nil
+}
+
+// commercialMissing is the wire form of the reasons the figures are incomplete.
+func commercialMissing(reasons []string) []dealsapi.DealCommercialMissing {
+	out := make([]dealsapi.DealCommercialMissing, 0, len(reasons))
+	for _, reason := range reasons {
+		out = append(out, dealsapi.DealCommercialMissing(reason))
+	}
+	return out
+}
+
+// dealLinesWire renders the lines with their money shown only where the
+// caller may read the amount.
+func dealLinesWire(lines []dealLineRow, inputs []DealLineInput, figures DealCommercialFigures, readable bool) ([]dealsapi.DealLine, error) {
+	out := make([]dealsapi.DealLine, 0, len(lines))
+	for i, line := range lines {
+		line.TaxRate = inputs[i].TaxRate
+		wire, err := dealLineWire(line, figures.Lines[i], readable)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, wire)
+	}
+	return out, nil
+}
+
+// withholdLineCurrencies blanks each line's currency for a caller the deal's
+// currency is masked from.
+func withholdLineCurrencies(lines []dealsapi.DealLine) {
+	for i := range lines {
+		lines[i].Currency = ""
+	}
 }
 
 // commercialCurrency is the currency the lines are priced in, else the deal's.
@@ -285,14 +307,14 @@ func commercialCurrency(head dealCommercialHead, lines []dealLineRow) *string {
 // A reader the amount is masked from learns only what the mode says.
 // Comparing the amount to an offer's figures would tell them the amount.
 // It reports false when the reader is told no basis at all.
-func dealAmountBasis(ctx context.Context, tx pgx.Tx, dealID ids.DealID, head dealCommercialHead, readable bool) (crmcontracts.DealCommercialAmountBasis, bool, error) {
+func dealAmountBasis(ctx context.Context, tx pgx.Tx, dealID ids.DealID, head dealCommercialHead, readable bool) (dealsapi.DealCommercialAmountBasis, bool, error) {
 	switch {
 	case head.Mode == modeLines:
-		return crmcontracts.DealCommercialAmountBasisLinesNetCommitted, true, nil
+		return dealsapi.DealCommercialAmountBasisLinesNetCommitted, true, nil
 	case !readable || head.AmountMinor == nil:
 		return "", false, nil
 	case head.Mode == modeEstimate:
-		return crmcontracts.DealCommercialAmountBasisEstimate, true, nil
+		return dealsapi.DealCommercialAmountBasisEstimate, true, nil
 	}
 	var fromNet, fromGross bool
 	if err := tx.QueryRow(ctx,
@@ -303,34 +325,34 @@ func dealAmountBasis(ctx context.Context, tx pgx.Tx, dealID ids.DealID, head dea
 	}
 	switch {
 	case fromNet:
-		return crmcontracts.DealCommercialAmountBasisOfferNet, true, nil
+		return dealsapi.DealCommercialAmountBasisOfferNet, true, nil
 	case fromGross:
-		return crmcontracts.DealCommercialAmountBasisOfferGross, true, nil
+		return dealsapi.DealCommercialAmountBasisOfferGross, true, nil
 	}
-	return crmcontracts.DealCommercialAmountBasisUnknown, true, nil
+	return dealsapi.DealCommercialAmountBasisUnknown, true, nil
 }
 
 // dealLineWire renders one line, with the tax rate it is figured at. A reader
 // the amount is masked from gets the words and whether the price repeats. They
 // get no number, because a quantity beside a catalogue price rebuilds the amount.
-func dealLineWire(line dealLineRow, figures DealLineFigures, readable bool) (crmcontracts.DealLine, error) {
-	out := crmcontracts.DealLine{
+func dealLineWire(line dealLineRow, figures DealLineFigures, readable bool) (dealsapi.DealLine, error) {
+	out := dealsapi.DealLine{
 		Id: openapi_types.UUID(line.ID), Position: line.Position, ProductId: uuidPtr(line.ProductID),
 		CatalogName: line.CatalogName, Sku: line.SKU, Description: line.Description, Unit: line.Unit,
 		Currency: line.Currency, Version: &line.Version, CreatedAt: line.CreatedAt, UpdatedAt: line.UpdatedAt,
-		Missing: make([]crmcontracts.DealLineMissing, 0, len(figures.Missing)),
+		Missing: make([]dealsapi.DealLineMissing, 0, len(figures.Missing)),
 	}
 	for _, reason := range figures.Missing {
-		out.Missing = append(out.Missing, crmcontracts.DealLineMissing(reason))
+		out.Missing = append(out.Missing, dealsapi.DealLineMissing(reason))
 	}
 	if line.BillingModel != nil {
-		out.BillingModel = new(crmcontracts.DealLineBillingModel(*line.BillingModel))
+		out.BillingModel = new(dealsapi.DealLineBillingModel(*line.BillingModel))
 	}
 	if line.TaxCategory != nil {
-		out.TaxCategory = new(crmcontracts.DealLineTaxCategory(*line.TaxCategory))
+		out.TaxCategory = new(dealsapi.DealLineTaxCategory(*line.TaxCategory))
 	}
 	if line.ComponentKind != nil {
-		out.ComponentKind = new(crmcontracts.DealLineComponentKind(*line.ComponentKind))
+		out.ComponentKind = new(dealsapi.DealLineComponentKind(*line.ComponentKind))
 	}
 	if !readable {
 		return out, nil
@@ -339,26 +361,26 @@ func dealLineWire(line dealLineRow, figures DealLineFigures, readable bool) (crm
 }
 
 // withLineNumbers adds every number of a line, for a reader who may see them.
-func withLineNumbers(out crmcontracts.DealLine, line dealLineRow, figures DealLineFigures) (crmcontracts.DealLine, error) {
+func withLineNumbers(out dealsapi.DealLine, line dealLineRow, figures DealLineFigures) (dealsapi.DealLine, error) {
 	var err error
 	if line.Quantity != nil {
 		if out.Quantity, err = wireFloat("quantity", *line.Quantity); err != nil {
-			return crmcontracts.DealLine{}, err
+			return dealsapi.DealLine{}, err
 		}
 	}
 	if line.IntervalMonths != nil {
-		out.BillingIntervalMonths = new(crmcontracts.DealLineBillingIntervalMonths(*line.IntervalMonths))
+		out.BillingIntervalMonths = new(dealsapi.DealLineBillingIntervalMonths(*line.IntervalMonths))
 	}
 	out.IntervalCount = line.IntervalCount
 	out.BillsInMonth = line.BillsInMonth
 	out.UnitPriceMinor = line.UnitPriceMinor
 	out.LineNetMinor, out.CommittedNetMinor, out.ArrMinor = figures.NetMinor, figures.CommittedNetMinor, figures.ArrMinor
 	if out.DiscountPct, err = wireFloat("discount_pct", line.DiscountPct); err != nil {
-		return crmcontracts.DealLine{}, err
+		return dealsapi.DealLine{}, err
 	}
 	if line.TaxRate != nil {
 		if out.TaxRate, err = wireFloat("tax_rate", *line.TaxRate); err != nil {
-			return crmcontracts.DealLine{}, err
+			return dealsapi.DealLine{}, err
 		}
 	}
 	return out, nil

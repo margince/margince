@@ -11,7 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -28,7 +28,7 @@ const (
 func requestFor(t *testing.T, req Request) (system, user string) {
 	t.Helper()
 	view := viewWith(withBody(
-		mail(crmcontracts.ActivityDirectionInbound, draftedAt.Add(-48*time.Hour), "Lieferung"), deliveryAsk))
+		mail(commonapi.ActivityDirectionInbound, draftedAt.Add(-48*time.Hour), "Lieferung"), deliveryAsk))
 	req.Envelope = envelopeAt(textlang.German, convstate.BandFresh)
 	built, err := GroundedRequest(FromView(view, req), draftvoice.Context{})
 	if err != nil {
@@ -90,7 +90,7 @@ func TestAFollowUpWithNoPurposeStillLeadsWithTheHistory(t *testing.T) {
 
 func TestAChangedPurposeRedraftKeepsTheModelsNewSubject(t *testing.T) {
 	view := viewWith(withBody(
-		mail(crmcontracts.ActivityDirectionInbound, draftedAt.Add(-48*time.Hour), "Lieferung"), deliveryAsk))
+		mail(commonapi.ActivityDirectionInbound, draftedAt.Add(-48*time.Hour), "Lieferung"), deliveryAsk))
 	answer := `{"subject":"Ein Gedicht über den Mond","body":"Hallo Jonas Becker,\n\nder Mond hängt still im Nachtgewand.\n\nViele Grüße","reasoning":[]}`
 	envelope := envelopeAt(textlang.German, convstate.BandFresh)
 

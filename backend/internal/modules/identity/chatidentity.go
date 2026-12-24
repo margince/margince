@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -339,7 +339,7 @@ func recordChatChange(ctx context.Context, tx pgx.Tx, user ids.UUID, image map[s
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, user, crmcontracts.PublicEventUserUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, user, eventsapi.PublicEventUserUpdated{
 		UserId: openapi_types.UUID(user), By: openapi_types.UUID(user),
 	})
 }

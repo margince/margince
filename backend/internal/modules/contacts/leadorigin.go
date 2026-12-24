@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -206,8 +206,8 @@ func leadOriginColumns(ctx context.Context, args *[]any) (string, error) {
 	(SELECT count(*) FROM lead WHERE archived_at IS NULL AND ` + scope + ` AND origin = lead_origin.key)`, nil
 }
 
-func scanLeadOrigin(row pgx.Row) (crmcontracts.LeadOrigin, error) {
-	var out crmcontracts.LeadOrigin
+func scanLeadOrigin(row pgx.Row) (leadsapi.LeadOrigin, error) {
+	var out leadsapi.LeadOrigin
 	var id ids.UUID
 	var intent string
 	var system bool
@@ -218,7 +218,7 @@ func scanLeadOrigin(row pgx.Row) (crmcontracts.LeadOrigin, error) {
 		return out, err
 	}
 	out.Id = openapi_types.UUID(id)
-	out.Intent = crmcontracts.LeadSourceIntent(intent)
+	out.Intent = leadsapi.LeadSourceIntent(intent)
 	out.System = &system
 	out.Version = &version
 	out.LeadCount = &count
@@ -227,16 +227,16 @@ func scanLeadOrigin(row pgx.Row) (crmcontracts.LeadOrigin, error) {
 
 // readLeadOrigin reads one row; lock takes it FOR UPDATE first so a patch
 // built from the read cannot be overtaken by a concurrent writer.
-func readLeadOrigin(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool) (crmcontracts.LeadOrigin, error) {
+func readLeadOrigin(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool) (leadsapi.LeadOrigin, error) {
 	if lock {
 		if _, err := storekit.LockRow(ctx, tx, "lead_origin", id, storekit.NoArchiveColumn); err != nil {
-			return crmcontracts.LeadOrigin{}, err
+			return leadsapi.LeadOrigin{}, err
 		}
 	}
 	args := []any{id}
 	cols, err := leadOriginColumns(ctx, &args)
 	if err != nil {
-		return crmcontracts.LeadOrigin{}, err
+		return leadsapi.LeadOrigin{}, err
 	}
 	out, err := scanLeadOrigin(tx.QueryRow(ctx, `SELECT `+cols+` FROM lead_origin WHERE id = $1`, args...))
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -246,11 +246,11 @@ func readLeadOrigin(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool) (crm
 }
 
 // ListLeadOrigins answers the whole catalog, retired entries included.
-func (s *Store) ListLeadOrigins(ctx context.Context) (crmcontracts.LeadOriginListResponse, error) {
+func (s *Store) ListLeadOrigins(ctx context.Context) (leadsapi.LeadOriginListResponse, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionRead); err != nil {
-		return crmcontracts.LeadOriginListResponse{}, err
+		return leadsapi.LeadOriginListResponse{}, err
 	}
-	out := crmcontracts.LeadOriginListResponse{Data: []crmcontracts.LeadOrigin{}}
+	out := leadsapi.LeadOriginListResponse{Data: []leadsapi.LeadOrigin{}}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var args []any
 		cols, err := leadOriginColumns(ctx, &args)
@@ -276,26 +276,26 @@ func (s *Store) ListLeadOrigins(ctx context.Context) (crmcontracts.LeadOriginLis
 
 // CreateLeadOrigin adds an origin. A key already in the list is a 409; a blank
 // label, a bad key or an unknown intent is a 422.
-func (s *Store) CreateLeadOrigin(ctx context.Context, in CreateLeadOriginInput) (crmcontracts.LeadOrigin, error) {
+func (s *Store) CreateLeadOrigin(ctx context.Context, in CreateLeadOriginInput) (leadsapi.LeadOrigin, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionCreate); err != nil {
-		return crmcontracts.LeadOrigin{}, err
+		return leadsapi.LeadOrigin{}, err
 	}
 	label := strings.TrimSpace(in.Label)
 	if label == "" {
-		return crmcontracts.LeadOrigin{}, &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: msgLabelRequired}
+		return leadsapi.LeadOrigin{}, &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: msgLabelRequired}
 	}
 	if err := requireVocabularyLabelWithin(label); err != nil {
-		return crmcontracts.LeadOrigin{}, err
+		return leadsapi.LeadOrigin{}, err
 	}
 	key := strings.TrimSpace(in.Key)
 	if key == "" {
 		key = values.CatalogKey(label)
 	}
 	if key == "" || key != strings.ToLower(key) {
-		return crmcontracts.LeadOrigin{}, &values.ParseError{Field: leadOriginKeyField, Code: codeInvalidKey, Message: "key must be a non-empty lowercase value"}
+		return leadsapi.LeadOrigin{}, &values.ParseError{Field: leadOriginKeyField, Code: codeInvalidKey, Message: "key must be a non-empty lowercase value"}
 	}
 	if key == leadOriginFilterUnset {
-		return crmcontracts.LeadOrigin{}, &values.ParseError{
+		return leadsapi.LeadOrigin{}, &values.ParseError{
 			Field: leadOriginKeyField, Code: "reserved_key",
 			Message: "unset is reserved: the lead list uses it to mean no origin recorded",
 		}
@@ -305,9 +305,9 @@ func (s *Store) CreateLeadOrigin(ctx context.Context, in CreateLeadOriginInput) 
 		intent = SourceIntentNeutral
 	}
 	if _, err := ParseSourceIntent(string(intent)); err != nil {
-		return crmcontracts.LeadOrigin{}, err
+		return leadsapi.LeadOrigin{}, err
 	}
-	var out crmcontracts.LeadOrigin
+	var out leadsapi.LeadOrigin
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		id := ids.NewV7()
 		_, err := tx.Exec(ctx,
@@ -328,42 +328,20 @@ func (s *Store) CreateLeadOrigin(ctx context.Context, in CreateLeadOriginInput) 
 
 // UpdateLeadOrigin renames, reorders, re-weights or retires an origin. The key
 // never changes: it is the value leads carry.
-func (s *Store) UpdateLeadOrigin(ctx context.Context, id ids.UUID, in UpdateLeadOriginInput) (crmcontracts.LeadOrigin, error) {
+func (s *Store) UpdateLeadOrigin(ctx context.Context, id ids.UUID, in UpdateLeadOriginInput) (leadsapi.LeadOrigin, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.LeadOrigin{}, err
+		return leadsapi.LeadOrigin{}, err
 	}
-	if in.Label != nil && strings.TrimSpace(*in.Label) == "" {
-		return crmcontracts.LeadOrigin{}, &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: msgLabelNotEmpty}
+	if err := validateLeadOriginUpdate(in); err != nil {
+		return leadsapi.LeadOrigin{}, err
 	}
-	if in.Label != nil {
-		if err := requireVocabularyLabelWithin(*in.Label); err != nil {
-			return crmcontracts.LeadOrigin{}, err
-		}
-	}
-	if in.Intent != nil {
-		if _, err := ParseSourceIntent(string(*in.Intent)); err != nil {
-			return crmcontracts.LeadOrigin{}, err
-		}
-	}
-	var out crmcontracts.LeadOrigin
+	var out leadsapi.LeadOrigin
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		before, err := readLeadOrigin(ctx, tx, id, true)
 		if err != nil {
 			return err
 		}
-		p := storekit.NewPatch()
-		if in.Label != nil {
-			p.Set("label", before.Label, strings.TrimSpace(*in.Label))
-		}
-		if in.Intent != nil {
-			p.Set("intent", string(before.Intent), string(*in.Intent))
-		}
-		if in.SortOrder != nil {
-			p.Set("sort_order", before.SortOrder, *in.SortOrder)
-		}
-		if in.Active != nil {
-			p.Set("active", before.Active, *in.Active)
-		}
+		p := leadOriginPatch(before, in)
 		if p.Empty() {
 			out = before
 			return nil
@@ -384,6 +362,43 @@ func (s *Store) UpdateLeadOrigin(ctx context.Context, id ids.UUID, in UpdateLead
 		return err
 	})
 	return out, err
+}
+
+// validateLeadOriginUpdate refuses an empty or over-long label and an intent
+// the catalog does not know.
+func validateLeadOriginUpdate(in UpdateLeadOriginInput) error {
+	if in.Label != nil && strings.TrimSpace(*in.Label) == "" {
+		return &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: msgLabelNotEmpty}
+	}
+	if in.Label != nil {
+		if err := requireVocabularyLabelWithin(*in.Label); err != nil {
+			return err
+		}
+	}
+	if in.Intent != nil {
+		if _, err := ParseSourceIntent(string(*in.Intent)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// leadOriginPatch records the fields an update moves on the origin before it.
+func leadOriginPatch(before leadsapi.LeadOrigin, in UpdateLeadOriginInput) *storekit.Patch {
+	p := storekit.NewPatch()
+	if in.Label != nil {
+		p.Set(leadOriginLabelField, before.Label, strings.TrimSpace(*in.Label))
+	}
+	if in.Intent != nil {
+		p.Set("intent", string(before.Intent), string(*in.Intent))
+	}
+	if in.SortOrder != nil {
+		p.Set("sort_order", before.SortOrder, *in.SortOrder)
+	}
+	if in.Active != nil {
+		p.Set("active", before.Active, *in.Active)
+	}
+	return p
 }
 
 // DeleteLeadOrigin removes an origin nothing depends on. A built-in origin, or

@@ -14,12 +14,12 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 func TestAnUnknownActivityKindIsRefusedAsAPicklistValue(t *testing.T) {
 	t.Parallel()
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Source: "manual", Kind: "bogus"})
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Source: "manual", Kind: "bogus"})
 
 	invalid, ok := errors.AsType[*InvalidKindError](err)
 	if !ok {
@@ -38,7 +38,7 @@ func TestAnUnknownActivityKindIsRefusedAsAPicklistValue(t *testing.T) {
 // beside that check and must not swallow it.
 func TestAnAbsentActivityKindIsStillAMissingField(t *testing.T) {
 	t.Parallel()
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Source: "manual"})
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Source: "manual"})
 
 	required, ok := errors.AsType[*RequiredFieldError](err)
 	if !ok {
@@ -53,7 +53,7 @@ func TestAnAbsentActivityKindIsStillAMissingField(t *testing.T) {
 // the same column.
 func TestEveryCreateDoorRefusesAnUnknownKind(t *testing.T) {
 	t.Parallel()
-	doors := map[string]func(crmcontracts.CreateActivityRequest) (LogActivityInput, error){
+	doors := map[string]func(activitiesapi.CreateActivityRequest) (LogActivityInput, error){
 		"client":          LogActivityInputFrom,
 		"importer":        LogActivityInputFromImporter,
 		"engine reminder": logActivityInputAllowingTaskIdentity,
@@ -61,7 +61,7 @@ func TestEveryCreateDoorRefusesAnUnknownKind(t *testing.T) {
 	for name, door := range doors {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			if _, err := door(crmcontracts.CreateActivityRequest{Source: "manual", Kind: "bogus"}); !errorIsInvalidKind(err) {
+			if _, err := door(activitiesapi.CreateActivityRequest{Source: "manual", Kind: "bogus"}); !errorIsInvalidKind(err) {
 				t.Errorf("%s door: err = %v, want InvalidKindError", name, err)
 			}
 		})
@@ -72,8 +72,8 @@ func TestEveryCreateDoorRefusesAnUnknownKind(t *testing.T) {
 // unknown value rather than the field.
 func TestADeclaredActivityKindStaysWritable(t *testing.T) {
 	t.Parallel()
-	for _, kind := range []crmcontracts.CreateActivityRequestKind{"call", "email", "meeting", "message", "note", "task"} {
-		if _, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Source: "manual", Kind: kind}); errorIsInvalidKind(err) {
+	for _, kind := range []activitiesapi.CreateActivityRequestKind{"call", "email", "meeting", "message", "note", "task"} {
+		if _, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Source: "manual", Kind: kind}); errorIsInvalidKind(err) {
 			t.Errorf("kind %q was refused, and the contract declares it", kind)
 		}
 	}

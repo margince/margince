@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -59,7 +59,7 @@ func (e *sendEnv) logEntryAs(ctx context.Context, t *testing.T, kind string, dea
 func (e *sendEnv) logDirected(ctx context.Context, t *testing.T, kind string, direction *string, deal ids.UUID, contacts []ids.UUID, colleagues ...ids.UUID) ids.ActivityID {
 	t.Helper()
 	subject := "Attendees " + kind
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Kind: crmcontracts.CreateActivityRequestKind(kind), Subject: &subject, Source: "manual"})
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Kind: activitiesapi.CreateActivityRequestKind(kind), Subject: &subject, Source: "manual"})
 	if err != nil {
 		t.Fatalf("LogActivityInputFrom: %v", err)
 	}
@@ -240,7 +240,7 @@ func TestAttendeeEditsAreRefusedWhereTheyMust(t *testing.T) {
 func (e *sendEnv) logNote(t *testing.T, deal ids.UUID) ids.ActivityID {
 	t.Helper()
 	subject := "A note"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Kind: crmcontracts.CreateActivityRequestKind("note"), Subject: &subject, Source: "manual"})
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Kind: activitiesapi.CreateActivityRequestKind("note"), Subject: &subject, Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +334,7 @@ func TestACallCannotLoseItsLastLink(t *testing.T) {
 	e := setupSend(t)
 	a := e.seedColleagueContact(t, "Only", "workspace")
 	subject := "Bare call"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Kind: crmcontracts.CreateActivityRequestKind("call"), Subject: &subject, Source: "manual"})
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Kind: activitiesapi.CreateActivityRequestKind("call"), Subject: &subject, Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}

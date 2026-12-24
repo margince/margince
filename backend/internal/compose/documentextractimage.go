@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/imagenorm"
@@ -19,7 +19,7 @@ import (
 // image policy a card photo takes as well. Each refusal becomes the detail a
 // rep reads on the panel.
 func (d *DocumentExtractor) imageSource(
-	meta crmcontracts.Attachment, mime string, bytes []byte,
+	meta commonapi.Attachment, mime string, bytes []byte,
 ) (documentSource, string, error) {
 	img, err := ai.PrepareImage(d.brain.AttachmentMIMEs(),
 		model.Attachment{MIME: mime, Bytes: bytes, Name: meta.Filename})
@@ -39,7 +39,7 @@ func (d *DocumentExtractor) imageSource(
 // case calls it with a fixture's bytes. A scenario then takes the lane a stored
 // document of that type takes on the binding under test.
 func (d *DocumentExtractor) sourceOf(
-	ctx context.Context, meta crmcontracts.Attachment, mime string, bytes []byte, question documentQuestion,
+	ctx context.Context, meta commonapi.Attachment, mime string, bytes []byte, question documentQuestion,
 ) (documentSource, string, error) {
 	if ai.CarriesImage(mime) {
 		return d.imageSource(meta, mime, bytes)

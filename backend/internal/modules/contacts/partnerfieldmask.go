@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -42,8 +42,8 @@ const partnerFieldNextStepDue = "next_step_due_at"
 //
 // The tier's reach onto the commission entry that republishes it lives in
 // auth's group closure, not here: each module withholds its own field.
-var partnerWithholds = map[string]func(*crmcontracts.Partner){
-	partnerFieldMarginTier: func(p *crmcontracts.Partner) { p.MarginTier = nil },
+var partnerWithholds = map[string]func(*commonapi.Partner){
+	partnerFieldMarginTier: func(p *commonapi.Partner) { p.MarginTier = nil },
 }
 
 // maskPartners withholds, per row, what this reader's role does not read.
@@ -52,11 +52,11 @@ var partnerWithholds = map[string]func(*crmcontracts.Partner){
 // a mask on it cannot be conditioned on write authority — one configured that
 // way withholds on every row rather than lifting on rows nothing can answer for
 // — and the pass costs no statement.
-func maskPartners(ctx context.Context, tx pgx.Tx, page []crmcontracts.Partner) error {
+func maskPartners(ctx context.Context, tx pgx.Tx, page []commonapi.Partner) error {
 	return auth.ApplyFieldMasks(ctx, tx, partnerMaskObject, page,
-		func(p crmcontracts.Partner) ids.UUID { return ids.UUID(p.CompanyId) },
+		func(p commonapi.Partner) ids.UUID { return ids.UUID(p.CompanyId) },
 		partnerWithholds,
-		func(p *crmcontracts.Partner, names []string) { p.MaskedFields = &names },
+		func(p *commonapi.Partner, names []string) { p.MaskedFields = &names },
 		nil, nil)
 }
 
@@ -68,7 +68,7 @@ func clearsTheCallerMayMake(ctx context.Context, tx pgx.Tx, cleared []string) ([
 	if len(cleared) == 0 {
 		return nil, nil
 	}
-	probe := []crmcontracts.Partner{{}}
+	probe := []commonapi.Partner{{}}
 	if err := maskPartners(ctx, tx, probe); err != nil {
 		return nil, err
 	}
@@ -128,12 +128,12 @@ func refuseMaskedPartnerSort(ctx context.Context, sort *string) error {
 
 // wirePartners maps a page of rows onto the wire and masks it, so a read that
 // reaches for it cannot be the one that forgets the withhold.
-func wirePartners(ctx context.Context, tx pgx.Tx, rows []partnerRow) ([]crmcontracts.Partner, error) {
+func wirePartners(ctx context.Context, tx pgx.Tx, rows []partnerRow) ([]commonapi.Partner, error) {
 	stages, err := loadPartnerStageFacts(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
-	page := make([]crmcontracts.Partner, 0, len(rows))
+	page := make([]commonapi.Partner, 0, len(rows))
 	for _, row := range rows {
 		page = append(page, wirePartner(row, stages))
 	}
@@ -145,10 +145,10 @@ func wirePartners(ctx context.Context, tx pgx.Tx, rows []partnerRow) ([]crmcontr
 
 // wirePartnerForCaller is wirePartners over the ONE row a single read answers
 // with — or the echo of a write, which is a read too.
-func wirePartnerForCaller(ctx context.Context, tx pgx.Tx, row partnerRow) (crmcontracts.Partner, error) {
+func wirePartnerForCaller(ctx context.Context, tx pgx.Tx, row partnerRow) (commonapi.Partner, error) {
 	page, err := wirePartners(ctx, tx, []partnerRow{row})
 	if err != nil {
-		return crmcontracts.Partner{}, err
+		return commonapi.Partner{}, err
 	}
 	return page[0], nil
 }

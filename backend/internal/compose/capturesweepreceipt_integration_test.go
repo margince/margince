@@ -24,7 +24,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -112,9 +112,9 @@ func seedFiledHeldMeetings(t *testing.T, e *integration.Env, n int) {
 		activities.ReasonNoCounterparty, n, attendee, e.Rep1)
 }
 
-func readHealth(t *testing.T, e *integration.Env) crmcontracts.CaptureHealth {
+func readHealth(t *testing.T, e *integration.Env) identityapi.CaptureHealth {
 	t.Helper()
-	var health crmcontracts.CaptureHealth
+	var health identityapi.CaptureHealth
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
 		health, err = readCaptureHealth(e.Admin(), tx, time.Now().UTC())
@@ -373,11 +373,11 @@ func TestEverySweepAndOutcomeIsAcceptedByTheTable(t *testing.T) {
 			if err := ledger.RecordSweep(ctx, receipt); err != nil {
 				t.Errorf("the table refused %s/%s: %v", sweep, receipt.Outcome, err)
 			}
-			if !crmcontracts.CaptureSweepRunOutcome(receipt.Outcome).Valid() {
+			if !identityapi.CaptureSweepRunOutcome(receipt.Outcome).Valid() {
 				t.Errorf("%s is not in the contract's outcome enum", receipt.Outcome)
 			}
 		}
-		if !crmcontracts.CaptureSweepHealthSweep(sweep).Valid() {
+		if !identityapi.CaptureSweepHealthSweep(sweep).Valid() {
 			t.Errorf("%s is not in the contract's sweep enum", sweep)
 		}
 	}

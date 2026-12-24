@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -60,7 +61,8 @@ func NewHandlers(
 	return Handlers{store: store, retriever: NewRetriever(store, nil)}
 }
 
-func (h Handlers) Search(w http.ResponseWriter, r *http.Request, params crmcontracts.SearchParams) {
+// Search implements GET /search.
+func (h Handlers) Search(w http.ResponseWriter, r *http.Request, params searchapi.SearchParams) {
 	in := Input{Query: params.Q, AddressCompanies: true}
 	if params.Types != nil {
 		in.Types = *params.Types
@@ -94,12 +96,12 @@ func (h Handlers) Search(w http.ResponseWriter, r *http.Request, params crmcontr
 // wirePage renders a page as the contract's response. `types_with_more` and
 // `types_timed_out` are present on a grouped page alone. They are empty when
 // every type fit, so a client can tell "nothing more of any type" from "this was a ranked page".
-func wirePage(page Page) crmcontracts.SearchResponse {
-	pageInfo := crmcontracts.PageInfo{HasMore: page.HasMore}
+func wirePage(page Page) searchapi.SearchResponse {
+	pageInfo := commonapi.PageInfo{HasMore: page.HasMore}
 	if page.NextCursor != "" {
 		pageInfo.NextCursor = &page.NextCursor
 	}
-	response := crmcontracts.SearchResponse{Data: wireHits(page.Hits), Page: pageInfo}
+	response := searchapi.SearchResponse{Data: wireHits(page.Hits), Page: pageInfo}
 	if page.TypesWithMore != nil {
 		more := slices.Clone(page.TypesWithMore)
 		response.TypesWithMore = &more
@@ -120,10 +122,10 @@ func wirePage(page Page) crmcontracts.SearchResponse {
 // contract makes about every result — that it carries a trust tier, and that
 // the tier is `authoritative` — is a property a test can assert without a
 // database behind it.
-func wireHits(hits []Hit) []crmcontracts.SearchResult {
-	data := make([]crmcontracts.SearchResult, 0, len(hits))
+func wireHits(hits []Hit) []searchapi.SearchResult {
+	data := make([]searchapi.SearchResult, 0, len(hits))
 	for _, hit := range hits {
-		result := crmcontracts.SearchResult{
+		result := searchapi.SearchResult{
 			Id:    openapi_types.UUID(hit.ID),
 			Type:  hit.Type,
 			Score: new(float32(hit.Score)),
@@ -132,7 +134,7 @@ func wireHits(hits []Hit) []crmcontracts.SearchResult {
 			// and there is no case here that could be anything but
 			// authoritative. Leaving it nil would say UNKNOWN, which is a
 			// different and weaker statement than the one we can make.
-			TrustTier: new(crmcontracts.SearchResultTrustTierSearchResultTrustTierAuthoritative),
+			TrustTier: new(searchapi.SearchResultTrustTierSearchResultTrustTierAuthoritative),
 		}
 		result.IdentifierMatch = hit.IdentifierMatch
 		if hit.Title != "" {
@@ -156,7 +158,7 @@ func wireHits(hits []Hit) []crmcontracts.SearchResult {
 			result.IsPartner = new(*hit.IsPartner)
 		}
 		if hit.WorksAt != nil {
-			result.WorksAt = &crmcontracts.SearchHitEmployer{
+			result.WorksAt = &searchapi.SearchHitEmployer{
 				CompanyId: openapi_types.UUID(hit.WorksAt.CompanyID), CompanyName: hit.WorksAt.CompanyName,
 			}
 		}
@@ -176,11 +178,11 @@ func wireHits(hits []Hit) []crmcontracts.SearchResult {
 
 // wireNearMatches renders the suggested names, leaving the field to the caller
 // to omit when there are none.
-func wireNearMatches(matches []NearMatch) *[]crmcontracts.SearchNearMatch {
-	out := make([]crmcontracts.SearchNearMatch, 0, len(matches))
+func wireNearMatches(matches []NearMatch) *[]searchapi.SearchNearMatch {
+	out := make([]searchapi.SearchNearMatch, 0, len(matches))
 	for _, m := range matches {
-		near := crmcontracts.SearchNearMatch{
-			Id: openapi_types.UUID(m.ID), Type: crmcontracts.SearchNearMatchType(m.Type), Title: m.Title,
+		near := searchapi.SearchNearMatch{
+			Id: openapi_types.UUID(m.ID), Type: searchapi.SearchNearMatchType(m.Type), Title: m.Title,
 		}
 		if m.Snippet != "" {
 			near.Snippet = new(m.Snippet)

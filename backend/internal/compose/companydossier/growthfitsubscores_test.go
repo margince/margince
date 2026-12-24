@@ -132,7 +132,7 @@ func TestSubScoresAreWithheldBelowTheAbstentionFloor(t *testing.T) {
 	}
 	body := string(source)
 
-	abstains := strings.Index(body, "if out.Band == crmcontracts.GrowthFitBandUnknown {")
+	abstains := strings.Index(body, "if out.Band == companiesapi.GrowthFitBandUnknown {")
 	attaches := strings.Index(body, "out.Claims = kept")
 	if abstains < 0 || attaches < 0 {
 		t.Fatalf("the abstention guard (%d) or the claim attachment (%d) is no longer spelled that way", abstains, attaches)

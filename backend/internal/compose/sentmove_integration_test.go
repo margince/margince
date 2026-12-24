@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -27,7 +27,7 @@ import (
 )
 
 // moveFor is the server's whose-move answer for one message, read as reader.
-func (o *owedEnv) moveFor(reader context.Context, t *testing.T, message ids.UUID) crmcontracts.EmailSummaryMove {
+func (o *owedEnv) moveFor(reader context.Context, t *testing.T, message ids.UUID) commonapi.EmailSummaryMove {
 	t.Helper()
 	summaries, err := activities.NewStore(o.e.DB()).EmailSummariesByID(reader, []ids.UUID{message})
 	if err != nil {
@@ -71,12 +71,12 @@ func TestOnlyTheSeatThatSentAMailSeesItWaiting(t *testing.T) {
 	for name, c := range map[string]struct {
 		reader  context.Context
 		message ids.UUID
-		want    crmcontracts.EmailSummaryMove
+		want    commonapi.EmailSummaryMove
 	}{
-		"the sender reads their own mail":                     {o.reader(), ours, crmcontracts.EmailSummaryMoveWaitingForThem},
-		"a copied colleague reads it from the shared mailbox": {colleague, ours, crmcontracts.EmailSummaryMoveNone},
-		"the mailbox owner reads a colleague's mail":          {o.reader(), theirs, crmcontracts.EmailSummaryMoveNone},
-		"the colleague reads their own mail":                  {colleague, theirs, crmcontracts.EmailSummaryMoveWaitingForThem},
+		"the sender reads their own mail":                     {o.reader(), ours, commonapi.EmailSummaryMoveWaitingForThem},
+		"a copied colleague reads it from the shared mailbox": {colleague, ours, commonapi.EmailSummaryMoveNone},
+		"the mailbox owner reads a colleague's mail":          {o.reader(), theirs, commonapi.EmailSummaryMoveNone},
+		"the colleague reads their own mail":                  {colleague, theirs, commonapi.EmailSummaryMoveWaitingForThem},
 	} {
 		if got := o.moveFor(c.reader, t, c.message); got != c.want {
 			t.Errorf("%s: move %q, want %q", name, got, c.want)
@@ -164,9 +164,9 @@ func TestTheBadgeAndTheFollowUpLaneAgreeOnCalendarShapedMail(t *testing.T) {
 			"Re: Invitation: Demo", o.messageIDOf(t, invitation), sent), true},
 	} {
 		message := o.captureAs(t, c.raw, true)
-		want := crmcontracts.EmailSummaryMoveNone
+		want := commonapi.EmailSummaryMoveNone
 		if c.waiting {
-			want = crmcontracts.EmailSummaryMoveWaitingForThem
+			want = commonapi.EmailSummaryMoveWaitingForThem
 		}
 		if got := o.move(t, message); got != want {
 			t.Errorf("%s: move %q (calendar method %q), want %q", c.name, got, o.calendarMethod(t, message), want)
@@ -175,7 +175,7 @@ func TestTheBadgeAndTheFollowUpLaneAgreeOnCalendarShapedMail(t *testing.T) {
 			t.Errorf("%s: on the follow-up lane %v, want %v", c.name, got, c.waiting)
 		}
 	}
-	if o.followedUp(t, invitation) || o.move(t, invitation) != crmcontracts.EmailSummaryMoveNone {
+	if o.followedUp(t, invitation) || o.move(t, invitation) != commonapi.EmailSummaryMoveNone {
 		t.Error("our invitation itself is waiting for a reply")
 	}
 }

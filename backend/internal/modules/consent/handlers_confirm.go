@@ -12,7 +12,8 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -111,18 +112,18 @@ func (h Handlers) GetConfirmDetails(w http.ResponseWriter, r *http.Request, toke
 }
 
 // pageQuestion is the pinned question the page shows and the proof records.
-func (h Handlers) pageQuestion(r *http.Request, ref ConfirmRef) (*crmcontracts.ConfirmQuestion, error) {
+func (h Handlers) pageQuestion(r *http.Request, ref ConfirmRef) (*publicapi.ConfirmQuestion, error) {
 	served, err := h.store.servedQuestionFor(r.Context(), ref)
 	if err != nil || served == nil {
 		return nil, err
 	}
 	ask, answers := served.Parts()
-	return &crmcontracts.ConfirmQuestion{Version: served.Version, Text: served.Text, Ask: ask, Answers: answers}, nil
+	return &publicapi.ConfirmQuestion{Version: served.Version, Text: served.Text, Ask: ask, Answers: answers}, nil
 }
 
 // pageController names the controller on a confirm page the way the mail that
 // carried the link named it.
-func (h Handlers) pageController(r *http.Request, ref ConfirmRef) (*crmcontracts.PrivacyInformationController, error) {
+func (h Handlers) pageController(r *http.Request, ref ConfirmRef) (*publicapi.PrivacyInformationController, error) {
 	particulars, err := h.store.controllerParticulars(r.Context(), ref)
 	if err != nil {
 		return nil, err
@@ -132,11 +133,11 @@ func (h Handlers) pageController(r *http.Request, ref ConfirmRef) (*crmcontracts
 
 // pageLanguage is the language the link's mail was written in, which its page
 // asks in too; nil when the link records none.
-func pageLanguage(ref ConfirmRef) *crmcontracts.MailLanguage {
+func pageLanguage(ref ConfirmRef) *commonapi.MailLanguage {
 	if !mailcopy.Known(ref.QuestionLocale) {
 		return nil
 	}
-	language := crmcontracts.MailLanguage(ref.QuestionLocale)
+	language := commonapi.MailLanguage(ref.QuestionLocale)
 	return &language
 }
 
@@ -144,7 +145,7 @@ func pageLanguage(ref ConfirmRef) *crmcontracts.MailLanguage {
 // coming back. The store spends the link and records everything in one
 // transaction, so a replayed submit refuses rather than writing twice.
 func (h Handlers) SubmitConfirmDetails(w http.ResponseWriter, r *http.Request, token string) {
-	var req crmcontracts.SubmitConfirmDetailsJSONRequestBody
+	var req publicapi.SubmitConfirmDetailsJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -160,13 +161,13 @@ func (h Handlers) SubmitConfirmDetails(w http.ResponseWriter, r *http.Request, t
 // them. An EMPTY LIST rather than a null: a submission carrying only a
 // marketing answer opens no case, and a page distinguishing "no cases" from
 // "the field was absent" would be reading a difference that means nothing.
-func wireRightsCaseReceipts(receipts []RightsCaseReceipt) crmcontracts.ConfirmSubmissionReceipt {
-	out := crmcontracts.ConfirmSubmissionReceipt{
-		Cases: make([]crmcontracts.RightsCaseReceipt, 0, len(receipts)),
+func wireRightsCaseReceipts(receipts []RightsCaseReceipt) publicapi.ConfirmSubmissionReceipt {
+	out := publicapi.ConfirmSubmissionReceipt{
+		Cases: make([]publicapi.RightsCaseReceipt, 0, len(receipts)),
 	}
 	for _, receipt := range receipts {
-		wire := crmcontracts.RightsCaseReceipt{
-			Kind:      crmcontracts.RightsCaseReceiptKind(receipt.Kind),
+		wire := publicapi.RightsCaseReceipt{
+			Kind:      publicapi.RightsCaseReceiptKind(receipt.Kind),
 			Reference: receipt.Reference,
 		}
 		if receipt.Field != "" {
@@ -182,7 +183,7 @@ func wireRightsCaseReceipts(receipts []RightsCaseReceipt) crmcontracts.ConfirmSu
 // keeps the LAST value rather than refusing: the page sends at most one box per
 // field, so a duplicate is a client bug, and taking the last is what a form post
 // would do anyway.
-func submissionFromWire(req crmcontracts.SubmitConfirmDetailsJSONRequestBody) ConfirmSubmission {
+func submissionFromWire(req publicapi.SubmitConfirmDetailsJSONRequestBody) ConfirmSubmission {
 	in := ConfirmSubmission{Corrections: map[string]string{}}
 	if req.Corrections != nil {
 		for _, c := range *req.Corrections {
@@ -207,36 +208,36 @@ func submissionFromWire(req crmcontracts.SubmitConfirmDetailsJSONRequestBody) Co
 // distinguishing "no purposes" from "the field was absent" would be reading a
 // difference that means nothing, and an installation with no published purposes
 // still owes the rest of the disclosure.
-func wirePrivacyInformation(info PrivacyInformation) crmcontracts.PrivacyInformationPage {
-	rights := make([]crmcontracts.PrivacyInformationPageRights, 0, len(info.Rights))
+func wirePrivacyInformation(info PrivacyInformation) publicapi.PrivacyInformationPage {
+	rights := make([]publicapi.PrivacyInformationPageRights, 0, len(info.Rights))
 	for _, r := range info.Rights {
-		rights = append(rights, crmcontracts.PrivacyInformationPageRights(r))
+		rights = append(rights, publicapi.PrivacyInformationPageRights(r))
 	}
 	purposes, keys := info.Purposes, info.PurposeKeys
 	if purposes == nil || keys == nil {
 		purposes, keys = []string{}, []string{}
 	}
-	out := crmcontracts.PrivacyInformationPage{
-		Kind:           crmcontracts.PrivacyInformationPageKindPrivacyNotice,
+	out := publicapi.PrivacyInformationPage{
+		Kind:           publicapi.PrivacyInformationPageKindPrivacyNotice,
 		AcquiredAs:     info.AcquiredAs,
 		Purposes:       &purposes,
 		PurposeKeys:    &keys,
-		PurposeBases:   wireCodes[crmcontracts.PrivacyInformationPagePurposeBases](info.PurposeBases),
+		PurposeBases:   wireCodes[publicapi.PrivacyInformationPagePurposeBases](info.PurposeBases),
 		PurposeSince:   &info.PurposeSince,
 		Rights:         rights,
 		Controller:     wireController(info.Controller),
-		DataCategories: wireCodes[crmcontracts.PrivacyInformationPageDataCategories](info.DataCategories),
-		Recipients:     wireCodes[crmcontracts.PrivacyInformationPageRecipients](info.Recipients),
-		Retention:      make([]crmcontracts.PrivacyInformationRetention, 0, len(info.Retention)),
+		DataCategories: wireCodes[publicapi.PrivacyInformationPageDataCategories](info.DataCategories),
+		Recipients:     wireCodes[publicapi.PrivacyInformationPageRecipients](info.Recipients),
+		Retention:      make([]publicapi.PrivacyInformationRetention, 0, len(info.Retention)),
 	}
 	for _, rule := range info.Retention {
-		wire := crmcontracts.PrivacyInformationRetention{
-			Scope:      crmcontracts.RetentionScope(rule.Scope),
+		wire := publicapi.PrivacyInformationRetention{
+			Scope:      commonapi.RetentionScope(rule.Scope),
 			RetainDays: rule.RetainDays,
-			Action:     crmcontracts.RetentionAction(rule.Action),
+			Action:     commonapi.RetentionAction(rule.Action),
 		}
 		if floor := rule.KeptByLaw; floor != nil {
-			wire.KeptByLaw = &crmcontracts.JurisdictionRetentionClass{
+			wire.KeptByLaw = &commonapi.JurisdictionRetentionClass{
 				Name: floor.Name, Keep: floor.Keep, FromYearEnd: floor.FromYearEnd,
 			}
 		}
@@ -247,7 +248,7 @@ func wirePrivacyInformation(info PrivacyInformation) crmcontracts.PrivacyInforma
 		out.AcquiredAt = &at
 	}
 	if info.StatedSource != "" {
-		source := crmcontracts.ContactStatedSource(info.StatedSource)
+		source := commonapi.ContactStatedSource(info.StatedSource)
 		out.StatedSource = &source
 	}
 	if info.StatedSourceNote != "" {
@@ -269,7 +270,7 @@ func wireCodes[T ~string](codes []string) []T {
 
 // wireController names the particulars by the rule a message's disclosure
 // lines use, so the page and the mail agree on what counts as stated.
-func wireController(p ControllerParticulars) *crmcontracts.PrivacyInformationController {
+func wireController(p ControllerParticulars) *publicapi.PrivacyInformationController {
 	stated := func(kind messagingrules.DisclosureKind) *string {
 		text := particularFor(kind, p)
 		if text == "" {
@@ -277,7 +278,7 @@ func wireController(p ControllerParticulars) *crmcontracts.PrivacyInformationCon
 		}
 		return &text
 	}
-	out := crmcontracts.PrivacyInformationController{
+	out := publicapi.PrivacyInformationController{
 		Identity:       stated(messagingrules.ControllerIdentity),
 		PrivacyContact: stated(messagingrules.PrivacyContact),
 		ObjectionRoute: stated(messagingrules.ObjectionRoute),
@@ -301,29 +302,29 @@ func wireController(p ControllerParticulars) *crmcontracts.PrivacyInformationCon
 // wireConfirmCard renders the card. marketing_state is spelled 'unknown' rather
 // than empty, matching the preference surface's own vocabulary: no record and a
 // withdrawal are different answers, and the page shows them differently.
-func wireConfirmCard(card ConfirmCard) crmcontracts.RecordConfirmationPage {
+func wireConfirmCard(card ConfirmCard) publicapi.RecordConfirmationPage {
 	state := card.Marketing
 	if state == "" {
 		state = "unknown"
 	}
-	origins := make([]crmcontracts.ConfirmFieldOrigin, 0, len(card.Provenance))
+	origins := make([]publicapi.ConfirmFieldOrigin, 0, len(card.Provenance))
 	for _, o := range card.Provenance {
-		origins = append(origins, crmcontracts.ConfirmFieldOrigin{
+		origins = append(origins, publicapi.ConfirmFieldOrigin{
 			Field: o.Field, RecordedAt: o.RecordedAt, Source: o.Source,
 		})
 	}
-	return crmcontracts.RecordConfirmationPage{
+	return publicapi.RecordConfirmationPage{
 		// The discriminator, and the reason this endpoint has an honest schema
 		// again. Both bodies used to arrive carrying nothing that said which
 		// they were, so a client had to guess from which fields happened to be
 		// present — and the published schema described only this one.
-		Kind:           crmcontracts.RecordConfirmationPageKindRecordConfirmation,
+		Kind:           publicapi.RecordConfirmationPageKindRecordConfirmation,
 		FullName:       card.FullName,
 		Title:          card.Title,
 		Company:        card.Company,
 		Email:          card.Email,
 		Phone:          card.Phone,
-		MarketingState: crmcontracts.RecordConfirmationPageMarketingState(state),
+		MarketingState: publicapi.RecordConfirmationPageMarketingState(state),
 		Provenance:     origins,
 	}
 }
@@ -336,17 +337,17 @@ func wireConfirmCard(card ConfirmCard) crmcontracts.RecordConfirmationPage {
 // is exactly why nothing caught that the contract did not describe it: the
 // generated client typed every 200 from this endpoint as the record card, so
 // the subscription page read `provenance` off a body with three fields.
-func wireSubscriptionCard(card SubscriptionCard) crmcontracts.SubscriptionConfirmationPage {
+func wireSubscriptionCard(card SubscriptionCard) publicapi.SubscriptionConfirmationPage {
 	state := card.State
 	if state == "" {
 		state = "unknown"
 	}
-	frequency := crmcontracts.ConsentPurposeFrequency(card.Frequency)
-	return crmcontracts.SubscriptionConfirmationPage{
-		Kind:         crmcontracts.SubscriptionConfirmationPageKindSubscriptionConfirmation,
+	frequency := commonapi.ConsentPurposeFrequency(card.Frequency)
+	return publicapi.SubscriptionConfirmationPage{
+		Kind:         publicapi.SubscriptionConfirmationPageKindSubscriptionConfirmation,
 		PurposeKey:   card.PurposeKey,
 		PurposeLabel: card.PurposeLabel,
 		Frequency:    &frequency,
-		State:        crmcontracts.SubscriptionConfirmationPageState(state),
+		State:        publicapi.SubscriptionConfirmationPageState(state),
 	}
 }

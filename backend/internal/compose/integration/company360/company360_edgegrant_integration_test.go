@@ -32,7 +32,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -78,14 +78,14 @@ func TestARoleRefusedTheEdgeSeesTheAccountPageWithoutItsEdgesAndIsToldSo(t *test
 	if err != nil {
 		t.Fatalf("graph as a rep holding the edge grant: %v", err)
 	}
-	if kinds := graphNodeKinds(full); kinds[crmcontracts.CompanyGraphNodeKindContact] != 1 {
+	if kinds := graphNodeKinds(full); kinds[companiesapi.CompanyGraphNodeKindContact] != 1 {
 		t.Fatalf("contact nodes = %d for a rep holding the edge grant, want 1 — the fixture did not "+
 			"seed the employment, so nothing below would prove a withholding",
-			kinds[crmcontracts.CompanyGraphNodeKindContact])
+			kinds[companiesapi.CompanyGraphNodeKindContact])
 	}
-	if edges := graphEdgeKinds(full); edges[crmcontracts.CompanyGraphEdgeKindDealStakeholder] != 1 {
+	if edges := graphEdgeKinds(full); edges[companiesapi.CompanyGraphEdgeKindDealStakeholder] != 1 {
 		t.Fatalf("stakeholder edges = %d for a rep holding the edge grant, want 1",
-			edges[crmcontracts.CompanyGraphEdgeKindDealStakeholder])
+			edges[companiesapi.CompanyGraphEdgeKindDealStakeholder])
 	}
 	if slices.Contains(full.GroupsOmitted, "contacts") {
 		t.Fatal("the contacts group was named as withheld for a rep who holds the edge grant")
@@ -96,11 +96,11 @@ func TestARoleRefusedTheEdgeSeesTheAccountPageWithoutItsEdgesAndIsToldSo(t *test
 	if err != nil {
 		t.Fatalf("graph without the edge grant should be assembled and NAMED as partial, not fail: %v", err)
 	}
-	if kinds := graphNodeKinds(graph); kinds[crmcontracts.CompanyGraphNodeKindContact] != 0 {
+	if kinds := graphNodeKinds(graph); kinds[companiesapi.CompanyGraphNodeKindContact] != 0 {
 		t.Errorf("contact nodes = %d without the edge grant, want 0 — an employment edge is what puts "+
-			"a contact on this card", kinds[crmcontracts.CompanyGraphNodeKindContact])
+			"a contact on this card", kinds[companiesapi.CompanyGraphNodeKindContact])
 	}
-	if edges := graphEdgeKinds(graph); edges[crmcontracts.CompanyGraphEdgeKindDealStakeholder] != 0 {
+	if edges := graphEdgeKinds(graph); edges[companiesapi.CompanyGraphEdgeKindDealStakeholder] != 0 {
 		t.Error("a stakeholder seat was drawn without the edge grant — the seat IS the edge, and both " +
 			"of its endpoints being readable is exactly the case the edge grant exists for")
 	}

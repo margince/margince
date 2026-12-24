@@ -9,7 +9,8 @@ import (
 	"errors"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -35,7 +36,7 @@ func (websiteInquiry) Match(_ context.Context, ev workflow.Event) (bool, error) 
 	if err != nil {
 		return false, err
 	}
-	var payload crmcontracts.PublicEventActivityCaptured
+	var payload eventsapi.PublicEventActivityCaptured
 	if err := json.Unmarshal(ev.Payload, &payload); err != nil {
 		return false, err
 	}
@@ -74,7 +75,7 @@ func (w websiteInquiry) Plan(ctx context.Context, ev workflow.Event) (workflow.E
 	return planInquiryTask(ctx, ev, policy, receipt)
 }
 
-func planInquiryTask(ctx context.Context, ev workflow.Event, policy crmcontracts.WebsiteInquiryPolicy, receipt inquiryReceipt) (workflow.Effect, error) {
+func planInquiryTask(ctx context.Context, ev workflow.Event, policy commonapi.WebsiteInquiryPolicy, receipt inquiryReceipt) (workflow.Effect, error) {
 	due, err := InquiryDueAt(policy, receipt.Activity.CreatedAt)
 	if err != nil {
 		return workflow.Effect{}, err
@@ -113,7 +114,7 @@ func (w websiteInquiry) Apply(ctx context.Context, ev workflow.Event, effect wor
 }
 
 func (websiteInquiry) IdempotencyKey(ev workflow.Event) string {
-	var payload crmcontracts.PublicEventActivityCaptured
+	var payload eventsapi.PublicEventActivityCaptured
 	if err := json.Unmarshal(ev.Payload, &payload); err != nil || payload.WebsiteSubmissionKey == nil || payload.HandlingAutomationId == nil || ids.UUID(*payload.HandlingAutomationId) != ev.AutomationID {
 		return inquiryRecipeName + ":" + ev.ID.String()
 	}

@@ -14,7 +14,8 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -32,9 +33,9 @@ type taskImage struct {
 // storedReceipt is everything an undo needs and may trust.
 type storedReceipt struct {
 	// Actor is the seller who recorded the outcome. Nobody else can take it back.
-	Actor   string                                 `json:"actor"`
-	Item    crmcontracts.CallOutcomeItem           `json:"item"`
-	Outcome crmcontracts.CallOutcomeReceiptOutcome `json:"outcome"`
+	Actor   string                             `json:"actor"`
+	Item    briefapi.CallOutcomeItem           `json:"item"`
+	Outcome briefapi.CallOutcomeReceiptOutcome `json:"outcome"`
 
 	TaskID *string `json:"task_id,omitempty"`
 	// TaskCreated is true when the outcome made the task.
@@ -77,7 +78,7 @@ func (r storedReceipt) raw() (map[string]any, error) {
 }
 
 // receiptOf reads the receipt off a call. It answers false for a call that no outcome logged.
-func receiptOf(call crmcontracts.Activity) (storedReceipt, bool) {
+func receiptOf(call commonapi.Activity) (storedReceipt, bool) {
 	var out storedReceipt
 	if call.Raw == nil {
 		return out, false
@@ -106,7 +107,7 @@ func (r storedReceipt) idsParse() bool {
 	return true
 }
 
-func imageOf(a crmcontracts.Activity) *taskImage {
+func imageOf(a commonapi.Activity) *taskImage {
 	image := taskImage{DueAt: a.DueAt, DueHasTime: a.DueHasTime != nil && *a.DueHasTime, IsDone: a.IsDone != nil && *a.IsDone}
 	if a.Subject != nil {
 		image.Subject = *a.Subject
@@ -114,7 +115,7 @@ func imageOf(a crmcontracts.Activity) *taskImage {
 	return &image
 }
 
-func versionOf(a crmcontracts.Activity) int64 {
+func versionOf(a commonapi.Activity) int64 {
 	if a.Version == nil {
 		return 0
 	}

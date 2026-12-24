@@ -9,7 +9,8 @@ import (
 	"errors"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,16 +20,16 @@ import (
 )
 
 type inquiryReceipt struct {
-	Activity crmcontracts.Activity
+	Activity commonapi.Activity
 	Target   datasource.EntityRef
 	Key      string
 }
 
-func readInquiryReceipt(ctx context.Context, ex Executors, ev workflow.Event, policy crmcontracts.WebsiteInquiryPolicy) (inquiryReceipt, error) {
+func readInquiryReceipt(ctx context.Context, ex Executors, ev workflow.Event, policy commonapi.WebsiteInquiryPolicy) (inquiryReceipt, error) {
 	return readAcceptedInquiry(ctx, ex, ev, policy, false)
 }
 
-func readAcceptedInquiry(ctx context.Context, ex Executors, ev workflow.Event, policy crmcontracts.WebsiteInquiryPolicy, allowLegacy bool) (inquiryReceipt, error) {
+func readAcceptedInquiry(ctx context.Context, ex Executors, ev workflow.Event, policy commonapi.WebsiteInquiryPolicy, allowLegacy bool) (inquiryReceipt, error) {
 	if ex.Provider == nil {
 		return inquiryReceipt{}, errors.New("automation: inquiry record reader is not configured")
 	}
@@ -58,8 +59,8 @@ func readAcceptedInquiry(ctx context.Context, ex Executors, ev workflow.Event, p
 
 // readInquiryNote reads the accepted website note the event names, as the
 // rule owner. A note that is gone or no longer one declines the firing.
-func readInquiryNote(admit context.Context, ex Executors, ev workflow.Event) (crmcontracts.Activity, error) {
-	var activity crmcontracts.Activity
+func readInquiryNote(admit context.Context, ex Executors, ev workflow.Event) (commonapi.Activity, error) {
+	var activity commonapi.Activity
 	record, err := ex.Provider.Read(admit, ev.Entity)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return activity, workflow.Declined("the accepted website inquiry is no longer available")
@@ -70,7 +71,7 @@ func readInquiryNote(admit context.Context, ex Executors, ev workflow.Event) (cr
 	if err := json.Unmarshal(record.Fields, &activity); err != nil {
 		return activity, err
 	}
-	if activity.Kind != crmcontracts.ActivityKindNote || activity.SourceSystem == nil || *activity.SourceSystem != provenance.WebFormSource || activity.SourceId == nil || activity.Raw == nil || activity.Links == nil || activity.ArchivedAt != nil {
+	if activity.Kind != commonapi.ActivityKindNote || activity.SourceSystem == nil || *activity.SourceSystem != provenance.WebFormSource || activity.SourceId == nil || activity.Raw == nil || activity.Links == nil || activity.ArchivedAt != nil {
 		return activity, workflow.Declined("the trigger is not an available accepted website note")
 	}
 	return activity, nil
@@ -79,8 +80,8 @@ func readInquiryNote(admit context.Context, ex Executors, ev workflow.Event) (cr
 // checkInquiryOwnership declines a note the event does not name, one from
 // another form, or one that another policy accepted. allowLegacy also admits
 // a note that no policy accepted.
-func checkInquiryOwnership(ev workflow.Event, policy crmcontracts.WebsiteInquiryPolicy, activity crmcontracts.Activity, allowLegacy bool) error {
-	var payload crmcontracts.PublicEventActivityCaptured
+func checkInquiryOwnership(ev workflow.Event, policy commonapi.WebsiteInquiryPolicy, activity commonapi.Activity, allowLegacy bool) error {
+	var payload eventsapi.PublicEventActivityCaptured
 	if err := json.Unmarshal(ev.Payload, &payload); err != nil {
 		return err
 	}
@@ -103,7 +104,7 @@ func checkInquiryOwnership(ev workflow.Event, policy crmcontracts.WebsiteInquiry
 
 // InquiryTarget is the one lead or contact an accepted inquiry note is filed
 // under. A note with none declines; a note with two is an error.
-func InquiryTarget(activity crmcontracts.Activity) (datasource.EntityRef, error) {
+func InquiryTarget(activity commonapi.Activity) (datasource.EntityRef, error) {
 	var target datasource.EntityRef
 	if activity.Links == nil {
 		return target, workflow.Declined("the accepted inquiry has no available lead or contact")
@@ -126,12 +127,12 @@ func InquiryTarget(activity crmcontracts.Activity) (datasource.EntityRef, error)
 
 // inquiryAsk is who sent the form and the start of their message, in their
 // own words. Either is empty when the form carried no message.
-func inquiryAsk(note crmcontracts.Activity) (sender, ask string) {
+func inquiryAsk(note commonapi.Activity) (sender, ask string) {
 	encoded, err := json.Marshal(note.Raw)
 	if err != nil {
 		return "", ""
 	}
-	var sent crmcontracts.WebFormSubmission
+	var sent commonapi.WebFormSubmission
 	if json.Unmarshal(encoded, &sent) != nil || sent.Message == nil {
 		return "", ""
 	}

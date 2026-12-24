@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -18,7 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (r approvalPreviewReader) appendMailSignature(ctx context.Context, approval crmcontracts.Approval, in activities.SendEmailInput, out *crmcontracts.ApprovalPreview) (activities.SignOff, error) {
+func (r approvalPreviewReader) appendMailSignature(ctx context.Context, approval commonapi.Approval, in activities.SendEmailInput, out *commonapi.ApprovalPreview) (activities.SignOff, error) {
 	human, humanSend := strings.CutPrefix(approval.ProposedBy, "human:")
 	if !humanSend {
 		if strings.HasPrefix(approval.ProposedBy, "agent:") || strings.HasPrefix(approval.ProposedBy, "system:") || strings.HasPrefix(approval.ProposedBy, "connector:") {
@@ -65,7 +65,7 @@ func (r approvalPreviewReader) signatureMarkup(ctx context.Context, markup strin
 	return r.signatureImages.Inline(ctx, markup)
 }
 
-func (r approvalPreviewReader) appendMailPresentation(ctx context.Context, approval crmcontracts.Approval, origin activities.SendOrigin, links []activities.ActivityLinkInput, in activities.SendEmailInput, out *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) appendMailPresentation(ctx context.Context, approval commonapi.Approval, origin activities.SendOrigin, links []activities.ActivityLinkInput, in activities.SendEmailInput, out *commonapi.ApprovalPreview) error {
 	sign, err := r.appendMailSignature(ctx, approval, in, out)
 	if err != nil {
 		return err
@@ -73,10 +73,10 @@ func (r approvalPreviewReader) appendMailPresentation(ctx context.Context, appro
 	return r.appendMailFooter(ctx, origin, links, in, sign, out)
 }
 
-func (r approvalPreviewReader) privateSignatureConflict(ctx context.Context, out *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) privateSignatureConflict(ctx context.Context, out *commonapi.ApprovalPreview) error {
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		said := approvalSummaryCopyIn(ctx, tx)
-		out.Conflicts = &[]crmcontracts.ApprovalPreviewConflict{{Kind: "sender_signature_private", Summary: said.signaturePrivate, BlocksApproval: true}}
+		out.Conflicts = &[]commonapi.ApprovalPreviewConflict{{Kind: "sender_signature_private", Summary: said.signaturePrivate, BlocksApproval: true}}
 		return nil
 	})
 	if err != nil {

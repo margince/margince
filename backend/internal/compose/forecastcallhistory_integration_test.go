@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -85,13 +86,13 @@ func callHistoryOverHTTP(seat context.Context, t *testing.T, q targetQuarter, sc
 	return rec.Code, rec.Body.Bytes()
 }
 
-func callsIn(t *testing.T, status int, body []byte) []crmcontracts.ForecastCall {
+func callsIn(t *testing.T, status int, body []byte) []reportsapi.ForecastCall {
 	t.Helper()
 	if status != http.StatusOK {
 		t.Fatalf("GET /forecast/calls answered %d: %s", status, body)
 	}
 	var out struct {
-		Calls []crmcontracts.ForecastCall `json:"calls"`
+		Calls []reportsapi.ForecastCall `json:"calls"`
 	}
 	if err := json.Unmarshal(body, &out); err != nil {
 		t.Fatal(err)

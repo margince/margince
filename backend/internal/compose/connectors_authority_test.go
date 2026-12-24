@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -101,7 +101,7 @@ func TestCallbackRefusesADeadGrantorBeforeExchangingTheCode(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/gmail/callback", nil)
 	req.AddCookie(&http.Cookie{Name: csrfCookieName(providerGmail), Value: nonce})
-	h.ConnectorOAuthCallback(rec, req, "gmail", crmcontracts.ConnectorOAuthCallbackParams{State: state, Code: &code})
+	h.ConnectorOAuthCallback(rec, req, "gmail", connectorsapi.ConnectorOAuthCallbackParams{State: state, Code: &code})
 
 	if oauth.exchanges != 0 {
 		t.Error("the code was exchanged for a credential the granting human can no longer hold")

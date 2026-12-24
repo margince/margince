@@ -22,7 +22,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -36,7 +38,7 @@ import (
 // worklistQuestion reads the reader's Worklist as of then and answers the
 // task row's question, nil when the row asks none. A row that asks is never
 // overdue, and a row that does not ask is, since every case is past its date.
-func worklistQuestion(t *testing.T, e *integration.Env, task ids.UUID, at time.Time) *crmcontracts.WorklistMayBeDone {
+func worklistQuestion(t *testing.T, e *integration.Env, task ids.UUID, at time.Time) *commonapi.WorklistMayBeDone {
 	t.Helper()
 	row, ok := worklistTaskRow(t, e, task, at)
 	if !ok {
@@ -48,7 +50,7 @@ func worklistQuestion(t *testing.T, e *integration.Env, task ids.UUID, at time.T
 	return row.MayBeDone
 }
 
-func worklistTaskRow(t *testing.T, e *integration.Env, task ids.UUID, at time.Time) (crmcontracts.WorklistItem, bool) {
+func worklistTaskRow(t *testing.T, e *integration.Env, task ids.UUID, at time.Time) (briefapi.WorklistItem, bool) {
 	t.Helper()
 	service := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return at })
 	day, err := service.Worklist(e.Admin(), "mine", "", ids.UUID{}, 100, "")
@@ -60,7 +62,7 @@ func worklistTaskRow(t *testing.T, e *integration.Env, task ids.UUID, at time.Ti
 			return row, true
 		}
 	}
-	return crmcontracts.WorklistItem{}, false
+	return briefapi.WorklistItem{}, false
 }
 
 // The automatic completion goes first: a task it closed is asked about nowhere.
@@ -119,7 +121,7 @@ func TestTheWorklistAsksDoneAsTheContactPageDoesAndHoldsItsNotYet(t *testing.T) 
 	// The contact page asks the same question with the same key and fingerprint.
 	page := contactmoments.PageAsOf(e, at)
 	moment := contactmoments.MomentOf(e.Admin(), t, page, p.Contact)
-	if moment.MayBeDone == nil || moment.MayBeDone.PromiseType != crmcontracts.ContactMomentMayBeDonePromiseTypeTask {
+	if moment.MayBeDone == nil || moment.MayBeDone.PromiseType != commonapi.ContactMomentMayBeDonePromiseTypeTask {
 		t.Fatalf("the contact page does not ask about the task: %+v", moment)
 	}
 	if moment.ClaimKey != q.ClaimKey || moment.EvidenceFingerprint != q.EvidenceFingerprint {
@@ -128,7 +130,7 @@ func TestTheWorklistAsksDoneAsTheContactPageDoesAndHoldsItsNotYet(t *testing.T) 
 	}
 
 	// Not yet, given through the contact page's own set-aside.
-	if err := page.DismissMoment(e.Admin(), p.Contact, crmcontracts.DismissContactMomentRequest{
+	if err := page.DismissMoment(e.Admin(), p.Contact, contactsapi.DismissContactMomentRequest{
 		ClaimKey: q.ClaimKey, EvidenceFingerprint: q.EvidenceFingerprint,
 	}); err != nil {
 		t.Fatal(err)
@@ -201,7 +203,7 @@ func TestANotYetForOneRecipientHoldsUntilWeWriteToAnyRecipientAgain(t *testing.T
 	}
 	// Not yet on Lena's page holds for the task, though Jonas had an older mail.
 	page := contactmoments.PageAsOf(e, at)
-	if err := page.DismissMoment(e.Admin(), p.Contact, crmcontracts.DismissContactMomentRequest{
+	if err := page.DismissMoment(e.Admin(), p.Contact, contactsapi.DismissContactMomentRequest{
 		ClaimKey: q.ClaimKey, EvidenceFingerprint: q.EvidenceFingerprint,
 	}); err != nil {
 		t.Fatal(err)
@@ -226,7 +228,7 @@ func TestAUsersAgentIsAskedAsTheyAreAndSharesTheirNotYet(t *testing.T) {
 	at := p.SentAt.AddDate(0, 0, 7)
 	agent := e.AgentFor(t, e.AdminUser, nil, integration.AdminPerms)
 	service := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return at })
-	question := func() *crmcontracts.WorklistMayBeDone {
+	question := func() *commonapi.WorklistMayBeDone {
 		t.Helper()
 		day, err := service.Worklist(agent, "mine", "", ids.UUID{}, 100, "")
 		if err != nil {
@@ -244,7 +246,7 @@ func TestAUsersAgentIsAskedAsTheyAreAndSharesTheirNotYet(t *testing.T) {
 	if asked == nil {
 		t.Fatal("the agent's Worklist did not ask what its user's asks")
 	}
-	if err := contactmoments.PageAsOf(e, at).DismissMoment(e.Admin(), p.Contact, crmcontracts.DismissContactMomentRequest{
+	if err := contactmoments.PageAsOf(e, at).DismissMoment(e.Admin(), p.Contact, contactsapi.DismissContactMomentRequest{
 		ClaimKey: asked.ClaimKey, EvidenceFingerprint: asked.EvidenceFingerprint,
 	}); err != nil {
 		t.Fatal(err)
@@ -300,7 +302,7 @@ func TestTheCompanyPageAsksDoneAsTheWorklistDoes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var asked *crmcontracts.WorklistMayBeDone
+	var asked *commonapi.WorklistMayBeDone
 	for _, step := range page.NextSteps.Data {
 		if ids.UUID(step.ActivityId) == task {
 			asked = step.MayBeDone

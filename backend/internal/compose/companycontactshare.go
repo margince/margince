@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -26,8 +27,8 @@ type companyContactShareHandlers struct {
 	grants *identity.Service
 }
 
-func (h companyContactShareHandlers) ShareCompanyContacts(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ShareCompanyContactsParams) {
-	var req crmcontracts.ShareCompanyContactsRequest
+func (h companyContactShareHandlers) ShareCompanyContacts(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.ShareCompanyContactsParams) {
+	var req companiesapi.ShareCompanyContactsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -40,14 +41,14 @@ func (h companyContactShareHandlers) ShareCompanyContacts(w http.ResponseWriter,
 }
 
 // ShareCompanyContacts grants a subject access to the contacts of a company.
-func ShareCompanyContacts(ctx context.Context, db *database.DB, grants *identity.Service, companyID ids.CompanyID, req crmcontracts.ShareCompanyContactsRequest) (crmcontracts.ShareCompanyContactsResult, error) {
+func ShareCompanyContacts(ctx context.Context, db *database.DB, grants *identity.Service, companyID ids.CompanyID, req companiesapi.ShareCompanyContactsRequest) (companiesapi.ShareCompanyContactsResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, database.StatementCeiling)
 	defer cancel()
 	in := identity.CreateGrantInput{
 		RecordType: string(recordTypeContact), SubjectType: string(req.SubjectType),
 		SubjectID: ids.UUID(req.SubjectId), Access: string(req.Access), Reason: req.Reason, ExpiresAt: req.ExpiresAt,
 	}
-	out := crmcontracts.ShareCompanyContactsResult{}
+	out := companiesapi.ShareCompanyContactsResult{}
 	if err := grants.ValidateRecordGrantFields(ctx, in); err != nil {
 		return out, err
 	}
@@ -87,7 +88,7 @@ func ShareCompanyContacts(ctx context.Context, db *database.DB, grants *identity
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.ShareCompanyContactsResult{}, err
+		return companiesapi.ShareCompanyContactsResult{}, err
 	}
 	return out, nil
 }

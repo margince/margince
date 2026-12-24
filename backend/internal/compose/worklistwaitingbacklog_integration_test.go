@@ -18,7 +18,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -60,7 +61,7 @@ func seedWaitingBacklog(t *testing.T) waitingBacklog {
 	// Done on three of Rep1's: the reader's own Done leaves them off.
 	var done []activities.WorklistRowRef
 	for _, id := range rep1[40:43] {
-		done = append(done, activities.WorklistRowRef{Source: string(crmcontracts.WorklistItemSourceCustomerWaiting), RowID: id.String()})
+		done = append(done, activities.WorklistRowRef{Source: string(briefapi.WorklistItemSourceCustomerWaiting), RowID: id.String()})
 		w.never[id.String()] = true
 		delete(w.cards[r.e.Rep1], id.String())
 	}
@@ -202,20 +203,20 @@ func (w *waitingBacklog) expectFold(t *testing.T) {
 // servedRow is one row the walk served, with its place in the tail's order.
 type servedRow struct {
 	id     string
-	source crmcontracts.WorklistItemSource
+	source briefapi.WorklistItemSource
 	at     *time.Time
-	move   *crmcontracts.WorklistMove
+	move   *commonapi.WorklistMove
 }
 
 // walkWorklist follows next_cursor to the end. It answers every row served,
 // the first page, and the rows the first page froze as the ranked top.
 func walkWorklist(
 	ctx context.Context, t *testing.T, r reminderEnv, scope string, owner ids.UUID,
-) ([]servedRow, crmcontracts.Worklist, map[string]bool) {
+) ([]servedRow, briefapi.Worklist, map[string]bool) {
 	t.Helper()
 	svc := newAttentionServiceCapped(r.e.Pool, approvals.NewService(r.e.DB()), func() time.Time { return r.now }, laneScanCaps{slipping: riskSweepForTest})
 	var served []servedRow
-	var first crmcontracts.Worklist
+	var first briefapi.Worklist
 	frozen := map[string]bool{}
 	cursor := ""
 	for page := 0; ; page++ {
@@ -228,7 +229,7 @@ func walkWorklist(
 		}
 		for _, row := range day.Queue {
 			at := row.DueAt
-			if row.Source == crmcontracts.WorklistItemSourceCustomerWaiting {
+			if row.Source == briefapi.WorklistItemSourceCustomerWaiting {
 				at = row.OccurredAt
 			}
 			served = append(served, servedRow{id: row.Id, source: row.Source, at: at, move: row.Move})
@@ -288,7 +289,7 @@ func placedBefore(a, b servedRow) bool {
 // assertCardsReached holds that a walk to the end reached each of the scope's
 // waiting cards once, and nothing the queue drops. The lane's scan was cut and
 // no count fits the first page, so the category is a floor.
-func (w *waitingBacklog) assertCardsReached(t *testing.T, scope string, served []servedRow, first crmcontracts.Worklist, cards map[string]bool) {
+func (w *waitingBacklog) assertCardsReached(t *testing.T, scope string, served []servedRow, first briefapi.Worklist, cards map[string]bool) {
 	t.Helper()
 	seen := map[string]bool{}
 	waited := 0
@@ -300,7 +301,7 @@ func (w *waitingBacklog) assertCardsReached(t *testing.T, scope string, served [
 		if w.never[row.id] {
 			t.Errorf("%s was served, and the queue drops it", row.id)
 		}
-		if row.source == crmcontracts.WorklistItemSourceCustomerWaiting {
+		if row.source == briefapi.WorklistItemSourceCustomerWaiting {
 			waited++
 		}
 	}
@@ -328,7 +329,7 @@ func assertTailOrder(t *testing.T, served []servedRow, frozen map[string]bool) {
 		}
 	}
 	tail := served[start:]
-	sources := map[crmcontracts.WorklistItemSource]bool{}
+	sources := map[briefapi.WorklistItemSource]bool{}
 	for i, row := range tail {
 		if frozen[row.id] {
 			t.Fatalf("ranked row %s came after the tail began", row.id)
@@ -338,7 +339,7 @@ func assertTailOrder(t *testing.T, served []servedRow, frozen map[string]bool) {
 			t.Fatalf("tail row %d (%s %v) came after %s %v, out of the shared order", i, row.source, row.at, tail[i-1].source, tail[i-1].at)
 		}
 	}
-	if !sources[crmcontracts.WorklistItemSourceTask] || !sources[crmcontracts.WorklistItemSourceCustomerWaiting] {
+	if !sources[briefapi.WorklistItemSourceTask] || !sources[briefapi.WorklistItemSourceCustomerWaiting] {
 		t.Errorf("the tail merged %v, want tasks and waiting cards both", sources)
 	}
 }
@@ -487,7 +488,7 @@ func assertLastTask(t *testing.T, served []servedRow, id string) {
 	t.Helper()
 	last := ""
 	for _, row := range served {
-		if row.source == crmcontracts.WorklistItemSourceTask {
+		if row.source == briefapi.WorklistItemSourceTask {
 			last = row.id
 		}
 	}
@@ -505,7 +506,7 @@ func (w *waitingBacklog) assertDoneTakesACardOff(t *testing.T) {
 	served, _, frozen := walkWorklist(ctx, t, r, "mine", ids.Nil)
 	card := ""
 	for _, row := range served {
-		if row.source == crmcontracts.WorklistItemSourceCustomerWaiting && !frozen[row.id] {
+		if row.source == briefapi.WorklistItemSourceCustomerWaiting && !frozen[row.id] {
 			card = row.id
 		}
 	}
@@ -513,7 +514,7 @@ func (w *waitingBacklog) assertDoneTakesACardOff(t *testing.T) {
 		t.Fatal("no waiting card was served below the ranked top, so this proves nothing")
 	}
 	svc := newAttentionService(r.e.Pool, approvals.NewService(r.e.DB()), func() time.Time { return r.now })
-	if err := svc.MarkRowsDone(ctx, []attention.RowRef{{Source: string(crmcontracts.WorklistItemSourceCustomerWaiting), RowID: card}}); err != nil {
+	if err := svc.MarkRowsDone(ctx, []attention.RowRef{{Source: string(briefapi.WorklistItemSourceCustomerWaiting), RowID: card}}); err != nil {
 		t.Fatalf("Done on a waiting card below the ranked top: %v", err)
 	}
 	again, _, _ := walkWorklist(ctx, t, r, "mine", ids.Nil)
@@ -524,7 +525,7 @@ func (w *waitingBacklog) assertDoneTakesACardOff(t *testing.T) {
 	}
 	// A second tab still draws the card. Its Done finds the card off the list
 	// already, which is what it asked for.
-	if err := svc.MarkRowsDone(ctx, []attention.RowRef{{Source: string(crmcontracts.WorklistItemSourceCustomerWaiting), RowID: card}}); err != nil {
+	if err := svc.MarkRowsDone(ctx, []attention.RowRef{{Source: string(briefapi.WorklistItemSourceCustomerWaiting), RowID: card}}); err != nil {
 		t.Fatalf("a second Done on the waiting card answered %v, want success", err)
 	}
 }

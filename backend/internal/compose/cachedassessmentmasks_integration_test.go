@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -58,7 +58,7 @@ func TestAnEarlierAssessmentWithholdsMoneyAfterAFieldMaskChanges(t *testing.T) {
 			reader := e.As(e.Rep1, []ids.UUID{e.Team1}, permissions)
 			service := newDealStatusService(e.Pool, func() time.Time { return at }).WithLane(lane, func() string { return "test" })
 			card, err := service.Get(reader, deal, true)
-			if err != nil || !sawAmount || card.GeneratedBy != crmcontracts.WrittenByModel || card.Verdict == nil {
+			if err != nil || !sawAmount || card.GeneratedBy != commonapi.WrittenByModel || card.Verdict == nil {
 				t.Fatalf("unmasked actual model input missing: saw=%t card=%+v err=%v", sawAmount, card, err)
 			}
 			before, err := service.CachedCards(reader, []ids.UUID{deal.UUID})

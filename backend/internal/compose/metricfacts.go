@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/livepipeline"
 	"github.com/margince/margince/backend/internal/compose/salesprogress"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -44,7 +44,7 @@ type metricFactQuery struct {
 	group func(context.Context, pgx.Tx, *reportingBindings) (key, label string, err error)
 }
 
-func readDealMetricFacts(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, spec metricFactQuery) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readDealMetricFacts(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, metric commonapi.ReportingMetricID, spec metricFactQuery) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	var b reportingBindings
 	for name, value := range spec.binds {
 		placeholder := b.add(value)
@@ -54,11 +54,11 @@ func readDealMetricFacts(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repo
 	}
 	population, withheld, err := reportingDealPopulationSQL(ctx, tx, frame, spec.owner, reportingDealFields(metric), &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	value, err := reportingFactValue(ctx, tx, frame, spec, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	from := spec.from
 	if strings.Contains(from, "@revision") {
@@ -74,29 +74,29 @@ func readDealMetricFacts(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repo
 	groupKey, groupLabel := "''", "''"
 	if spec.group != nil {
 		if groupKey, groupLabel, err = spec.group(ctx, tx, &b); err != nil {
-			return nil, crmcontracts.ReportingCoverage{}, err
+			return nil, commonapi.ReportingCoverage{}, err
 		}
 	}
 	query := "SELECT " + spec.key + ",t.id,t.name," + spec.owner + ",COALESCE(u.display_name," + b.add(said.Say(reportingLabelWords.Unassigned)) + ")," + spec.at + "," + value + "," + spec.stage + "," + stageLabel + "," + spec.outcome + "," + spec.provenance + "," + position + "," + groupKey + "," + groupLabel + " FROM deal t " + from + " LEFT JOIN app_user u ON u.id=" + spec.owner + " WHERE " + where + " ORDER BY " + spec.key + " LIMIT " + b.add(reportingFactLimit+1)
 	rows, err := tx.Query(ctx, query, b.values...)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	facts, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reporting.Fact, error) {
 		return scanDealMetricFact(row, metric, spec.money)
 	})
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	if len(facts) > reportingFactLimit {
-		return nil, crmcontracts.ReportingCoverage{}, fmt.Errorf("narrow the reporting population before evaluating: %w", apperrors.ErrInvalidArgument)
+		return nil, commonapi.ReportingCoverage{}, fmt.Errorf("narrow the reporting population before evaluating: %w", apperrors.ErrInvalidArgument)
 	}
-	coverage := crmcontracts.ReportingCoverage{Status: "ok", Withheld: withheld}
+	coverage := commonapi.ReportingCoverage{Status: "ok", Withheld: withheld}
 	if spec.state {
 		for i := range facts {
 			facts[i].ContextID = reportingState
 			facts[i].SetEvidenceDate(facts[i].Row.OccurredAt)
-			facts[i].Row.OccurredPrecision = new(crmcontracts.OccurredPrecisionOccurredPrecisionDay)
+			facts[i].Row.OccurredPrecision = new(commonapi.OccurredPrecisionOccurredPrecisionDay)
 		}
 		return facts, coverage, nil
 	}
@@ -107,7 +107,7 @@ func readDealMetricFacts(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repo
 // any columns a reader adds after them into extra.
 //
 //craft:ignore naked-any pgx scans into destinations of the caller's own types.
-func scanDealMetricFact(row pgx.CollectableRow, metric crmcontracts.ReportingMetricID, money bool, extra ...any) (reporting.Fact, error) {
+func scanDealMetricFact(row pgx.CollectableRow, metric commonapi.ReportingMetricID, money bool, extra ...any) (reporting.Fact, error) {
 	fact := reporting.Fact{Metric: metric, SourceType: string(recordTypeDeal)}
 	var owner *ids.UUID
 	var value *float64
@@ -140,11 +140,11 @@ func scanDealMetricFact(row pgx.CollectableRow, metric crmcontracts.ReportingMet
 	return fact, nil
 }
 
-func readReportingBookings(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingBookings(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	return readDealMetricFacts(ctx, tx, frame, reportingBookingsWon, closingMetricQuery(true))
 }
 
-func readReportingOutcomes(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingOutcomes(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	return readDealMetricFacts(ctx, tx, frame, reportingClosedWinRate, closingMetricQuery(false))
 }
 
@@ -158,7 +158,7 @@ func closingMetricQuery(money bool) metricFactQuery {
 	return query
 }
 
-func reportingClosePredicate(frame crmcontracts.ReportingContext, b *reportingBindings) string {
+func reportingClosePredicate(frame commonapi.ReportingContext, b *reportingBindings) string {
 	if frame.CloseInterval == nil {
 		return ""
 	}
@@ -167,11 +167,11 @@ func reportingClosePredicate(frame crmcontracts.ReportingContext, b *reportingBi
 	return " AND t.expected_close_date >= (timezone(" + b.add(frame.Timezone) + "," + b.add(frame.CloseInterval.StartAt) + "::timestamptz))::date AND t.expected_close_date <= (timezone(" + b.add(frame.Timezone) + "," + b.add(frame.CloseInterval.EndAt) + "::timestamptz - interval '1 microsecond'))::date"
 }
 
-func readReportingOpen(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingOpen(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	return readDealMetricFacts(ctx, tx, frame, reportingOpenPipeline, openMetricQuery(false))
 }
 
-func readReportingAge(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingAge(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	return readDealMetricFacts(ctx, tx, frame, reportingStageAge, openMetricQuery(true))
 }
 
@@ -184,7 +184,7 @@ func openMetricQuery(age bool) metricFactQuery {
 	return query
 }
 
-func reportingFactValue(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, spec metricFactQuery, b *reportingBindings) (string, error) {
+func reportingFactValue(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, spec metricFactQuery, b *reportingBindings) (string, error) {
 	value := spec.value
 	if value == "current_stage_age" {
 		value = currentStageAgeSQL(b.add(frame.EvaluatedAt) + "::timestamptz")
@@ -205,7 +205,7 @@ func reportingFactValue(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repor
 	return value, nil
 }
 
-func reportingFactFilters(frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, spec metricFactQuery, b *reportingBindings) string {
+func reportingFactFilters(frame commonapi.ReportingContext, metric commonapi.ReportingMetricID, spec metricFactQuery, b *reportingBindings) string {
 	where := ""
 	// A stage chart over every pipeline reads the installation's only live
 	// pipeline. It is the one reportingGroups labels, so facts and chart
@@ -236,7 +236,7 @@ func reportingFactFilters(frame crmcontracts.ReportingContext, metric crmcontrac
 // under its component kind. The deal's unallocated remainder is a group of
 // its own. A product selection keeps that product's allocations alone and
 // drops the remainder, which is not that product's.
-func readReportingBookingsMix(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingBookingsMix(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	binds := map[string]any{"currency": frame.Currency}
 	parts := "SELECT dp.product_id::text AS part, COALESCE(dp.component_kind,'unclassified') AS kind, dp.amount_minor AS amount, dp.currency FROM deal_product dp WHERE dp.deal_id=t.id AND dp.amount_minor IS NOT NULL"
 	if frame.ProductId != nil {

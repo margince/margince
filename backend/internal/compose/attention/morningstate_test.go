@@ -11,12 +11,12 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // assembleMorning builds the feed around one briefing stub and returns the day.
-func assembleMorning(t *testing.T, briefing stubBriefing) crmcontracts.Attention {
+func assembleMorning(t *testing.T, briefing stubBriefing) briefapi.Attention {
 	t.Helper()
 	svc := NewService(stubApprovals{}, stubDuplicates{}, &stubTasks{}, stubReceipts{}, briefing, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, fixedClock)
 	out, err := svc.Assemble(pageReader())
@@ -34,13 +34,13 @@ func TestTheMorningStateSeparatesNoRunFromAllAnswered(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		briefing stubBriefing
-		want     crmcontracts.AttentionThisMorningState
+		want     briefapi.AttentionThisMorningState
 	}{
-		{"no run produced overnight", stubBriefing{}, crmcontracts.AttentionThisMorningStateNoRunToday},
-		{"a run whose every item is answered", stubBriefing{ran: true}, crmcontracts.AttentionThisMorningStateAllAnswered},
+		{"no run produced overnight", stubBriefing{}, briefapi.AttentionThisMorningStateNoRunToday},
+		{"a run whose every item is answered", stubBriefing{ran: true}, briefapi.AttentionThisMorningStateAllAnswered},
 		{"items still waiting", stubBriefing{rows: []BriefEntry{
 			{ID: ids.NewV7(), DealID: ids.NewV7(), Rank: 1},
-		}}, crmcontracts.AttentionThisMorningStateItemsWaiting},
+		}}, briefapi.AttentionThisMorningStateItemsWaiting},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := assembleMorning(t, tc.briefing)

@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -223,7 +223,7 @@ func TestOnlyAModelWrittenNoteCarriesTheProvenanceNotice(t *testing.T) {
 	t.Parallel()
 	note := introNote{subject: "s", body: "b"}
 
-	written := wireIntroNote(note, crmcontracts.WrittenByModel, warmNote())
+	written := wireIntroNote(note, commonapi.WrittenByModel, warmNote())
 	if written.AiGenerated == nil || !*written.AiGenerated {
 		t.Error("a model-written note does not say so")
 	}
@@ -231,7 +231,7 @@ func TestOnlyAModelWrittenNoteCarriesTheProvenanceNotice(t *testing.T) {
 		t.Error("a model-written note carries no provenance notice")
 	}
 
-	floor := wireIntroNote(note, crmcontracts.WrittenByDeterministic, warmNote())
+	floor := wireIntroNote(note, commonapi.WrittenByDeterministic, warmNote())
 	if floor.AiGenerated == nil || *floor.AiGenerated {
 		t.Error("a template-written note claims a model wrote it")
 	}
@@ -247,7 +247,7 @@ func TestTheDisclosureSpeaksTheNotesLanguage(t *testing.T) {
 	note := introNote{subject: "s", body: "b"}
 	facts := warmNote()
 	facts.lang = textlang.German
-	german := wireIntroNote(note, crmcontracts.WrittenByModel, facts)
+	german := wireIntroNote(note, commonapi.WrittenByModel, facts)
 	if german.AiDisclosure == nil || !strings.Contains(*german.AiDisclosure, "KI") {
 		t.Errorf("a German note's disclosure is %v; want German", german.AiDisclosure)
 	}
@@ -262,11 +262,11 @@ func TestTheDisclosureSpeaksTheNotesLanguage(t *testing.T) {
 func TestReasoningIsAlwaysAnArrayOnTheWire(t *testing.T) {
 	t.Parallel()
 	bare := noteFacts{lang: textlang.English}
-	for name, out := range map[string]crmcontracts.CompanyEmailDraft{
+	for name, out := range map[string]commonapi.CompanyEmailDraft{
 		"with facts": wireIntroNote(
-			introNote{subject: "s", body: "b"}, crmcontracts.WrittenByModel, warmNote()),
+			introNote{subject: "s", body: "b"}, commonapi.WrittenByModel, warmNote()),
 		"with none": wireIntroNote(
-			introNote{subject: "s", body: "b"}, crmcontracts.WrittenByDeterministic, bare),
+			introNote{subject: "s", body: "b"}, commonapi.WrittenByDeterministic, bare),
 	} {
 		raw, err := json.Marshal(out)
 		if err != nil {
@@ -573,7 +573,7 @@ func TestADraftWhoseLanguageIsUnknownSaysSoOnTheWire(t *testing.T) {
 	unknown := warmNote()
 	unknown.lang = textlang.Unknown
 
-	out := wireIntroNote(noteFloor(unknown), crmcontracts.WrittenByDeterministic, unknown)
+	out := wireIntroNote(noteFloor(unknown), commonapi.WrittenByDeterministic, unknown)
 	if out.LanguageUndetermined == nil || !*out.LanguageUndetermined {
 		t.Errorf("a draft that fell back to the default language reports %v", out.LanguageUndetermined)
 	}
@@ -584,7 +584,7 @@ func TestADraftWhoseLanguageIsUnknownSaysSoOnTheWire(t *testing.T) {
 	}
 
 	// A detected language says nothing, so a client can tell the two apart.
-	determined := wireIntroNote(noteFloor(warmNote()), crmcontracts.WrittenByDeterministic, warmNote())
+	determined := wireIntroNote(noteFloor(warmNote()), commonapi.WrittenByDeterministic, warmNote())
 	if determined.LanguageUndetermined != nil && *determined.LanguageUndetermined {
 		t.Error("a draft written in the contact's own language reported it as undetermined")
 	}

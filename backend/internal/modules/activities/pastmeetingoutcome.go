@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,7 +20,7 @@ func checkCanceledBy(in UpdateActivityInput) error {
 	if in.MeetingCanceledBy == nil {
 		return nil
 	}
-	if in.MeetingStatus == nil || *in.MeetingStatus != string(crmcontracts.ActivityMeetingStatusCanceled) {
+	if in.MeetingStatus == nil || *in.MeetingStatus != string(commonapi.ActivityMeetingStatusCanceled) {
 		return &SchedulingArgumentError{Field: auditFieldMeetingCanceledBy, Code: "only_when_canceled", Message: "Choose who called it off together with Cancelled."}
 	}
 	switch *in.MeetingCanceledBy {
@@ -30,12 +30,12 @@ func checkCanceledBy(in UpdateActivityInput) error {
 	return &SchedulingArgumentError{Field: auditFieldMeetingCanceledBy, Code: "invalid_choice", Message: "Choose Them, Us or Other."}
 }
 
-func admitInvitationOutcomePatch(ctx context.Context, tx pgx.Tx, current crmcontracts.Activity, in UpdateActivityInput) error {
+func admitInvitationOutcomePatch(ctx context.Context, tx pgx.Tx, current commonapi.Activity, in UpdateActivityInput) error {
 	onlyOutcome := in.OccurredAt == nil && in.OccurredPrecision == nil && in.DurationSeconds == nil && in.Subject == nil && in.Body == nil && !in.clears(auditFieldMeetingStatus)
-	if onlyOutcome && in.MeetingStatus != nil && (*in.MeetingStatus == string(crmcontracts.ActivityMeetingStatusCanceled) || *in.MeetingStatus == "rescheduled") {
+	if onlyOutcome && in.MeetingStatus != nil && (*in.MeetingStatus == string(commonapi.ActivityMeetingStatusCanceled) || *in.MeetingStatus == "rescheduled") {
 		err := refuseOutcomeAt(ctx, tx, new("held"), &current.OccurredAt, string(current.OccurredPrecision), in.recordedAt)
 		if err == nil {
-			if *in.MeetingStatus == string(crmcontracts.ActivityMeetingStatusCanceled) {
+			if *in.MeetingStatus == string(commonapi.ActivityMeetingStatusCanceled) {
 				return releasePastInvitationTx(ctx, tx, ids.UUID(current.Id))
 			}
 			return nil

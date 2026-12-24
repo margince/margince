@@ -11,7 +11,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -52,7 +52,7 @@ func TestANoticeCarriesItsOwnWordsAndItsOneVerb(t *testing.T) {
 	if notice.Detail == nil || *notice.Detail != "The first reply is overdue. A task to answer it is on your Worklist." {
 		t.Errorf("detail = %v, want the notice's body", notice.Detail)
 	}
-	if !slices.Contains(notice.Actions, crmcontracts.AttentionItemActions("acknowledge")) {
+	if !slices.Contains(notice.Actions, briefapi.AttentionItemActions("acknowledge")) {
 		t.Fatal("a notice offers no acknowledge — the one verb it exists for")
 	}
 }
@@ -65,7 +65,7 @@ func TestARefusedNoticesReadIsNamedAsWithheld(t *testing.T) {
 	if out.Notices != nil {
 		t.Fatalf("notices = %v, want the lane withheld", out.Notices)
 	}
-	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, crmcontracts.AttentionLanesOmitted("notices")) {
+	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, briefapi.AttentionLanesOmitted("notices")) {
 		t.Fatal("a refused notices read was not named in lanes_omitted")
 	}
 }

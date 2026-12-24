@@ -22,7 +22,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -47,7 +48,7 @@ func TestSettingTheDealMoveAsideHidesItForThatReaderUntilTheUndo(t *testing.T) {
 	}
 	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now })
 	dealID := ids.From[ids.DealKind](deal)
-	next := func(who string) *crmcontracts.DealStatusCardMove {
+	next := func(who string) *dealsapi.DealStatusCardMove {
 		t.Helper()
 		ctx := e.Admin()
 		if who == "rep" {
@@ -128,7 +129,7 @@ func TestAnAgentSharesItsUsersSetAsideOnTheDealCard(t *testing.T) {
 	dealID := ids.From[ids.DealKind](deal)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	agent := e.AgentFor(t, e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
-	next := func(ctx context.Context) *crmcontracts.DealStatusCardMove {
+	next := func(ctx context.Context) *dealsapi.DealStatusCardMove {
 		t.Helper()
 		card, err := svc.ReadFacts(ctx, dealID)
 		if err != nil {
@@ -164,8 +165,8 @@ func TestTheReasonForNotRightIsKeptOnTheDismissRecord(t *testing.T) {
 	digest := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	current := digest
 	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now }).
-		WithHomeRow(func(context.Context, ids.UUID) (*crmcontracts.HomeDealRow, error) {
-			return &crmcontracts.HomeDealRow{RecommendationId: &current}, nil
+		WithHomeRow(func(context.Context, ids.UUID) (*commonapi.HomeDealRow, error) {
+			return &commonapi.HomeDealRow{RecommendationId: &current}, nil
 		})
 	dealID := ids.From[ids.DealKind](deal)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
@@ -216,8 +217,8 @@ func TestAReasonGivenForOlderAdviceStopsHoldingAfterAPlainSetAside(t *testing.T)
 	first := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	second := "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
 	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now }).
-		WithHomeRow(func(context.Context, ids.UUID) (*crmcontracts.HomeDealRow, error) {
-			return &crmcontracts.HomeDealRow{RecommendationId: &first}, nil
+		WithHomeRow(func(context.Context, ids.UUID) (*commonapi.HomeDealRow, error) {
+			return &commonapi.HomeDealRow{RecommendationId: &first}, nil
 		})
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	if err := svc.DismissMove(rep, ids.From[ids.DealKind](deal), first, dealstatus.ReasonAlreadyDone); err != nil {

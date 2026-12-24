@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -28,7 +28,7 @@ var recordListTypes = map[string]bool{typeContact: true, typeCompany: true, type
 // RecordLists is the lists one record is on that the caller may find, by
 // name, and whether more were found than one answer holds.
 type RecordLists struct {
-	Lists     []crmcontracts.List
+	Lists     []commonapi.List
 	Truncated bool
 }
 
@@ -67,7 +67,7 @@ func (s *Store) RecordListsFor(ctx context.Context, entityType string, entityID 
 	if err != nil {
 		return RecordLists{}, err
 	}
-	out := RecordLists{Lists: make([]crmcontracts.List, 0, min(len(on), catalogCap))}
+	out := RecordLists{Lists: make([]commonapi.List, 0, min(len(on), catalogCap))}
 	if len(on) > catalogCap {
 		on, out.Truncated = on[:catalogCap], true
 	}
@@ -187,12 +187,12 @@ func findableLists(ctx context.Context, tx pgx.Tx, entityType string, limit *int
 // ShortlistsHolding reads the Shortlists one record was chosen for that the
 // caller may find, by name, at most limit of them, inside the caller's
 // transaction. The caller has already established it may see the record.
-func ShortlistsHolding(ctx context.Context, tx pgx.Tx, entityType string, entityID ids.UUID, limit int) ([]crmcontracts.List, error) {
+func ShortlistsHolding(ctx context.Context, tx pgx.Tx, entityType string, entityID ids.UUID, limit int) ([]commonapi.List, error) {
 	lists, err := findableShortlistsHolding(ctx, tx, entityType, entityID, limit)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.List, 0, len(lists))
+	out := make([]commonapi.List, 0, len(lists))
 	for _, l := range lists {
 		out = append(out, foundList(ctx, l))
 	}
@@ -201,6 +201,6 @@ func ShortlistsHolding(ctx context.Context, tx pgx.Tx, entityType string, entity
 
 // foundList is a list as a membership answer names it: its identity, kind and
 // sharing, without the count and health a list read judges.
-func foundList(ctx context.Context, l listRow) crmcontracts.List {
+func foundList(ctx context.Context, l listRow) commonapi.List {
 	return wireList(listSummary{listRow: l, Health: healthOK, CanEdit: mayEditList(ctx, l)})
 }

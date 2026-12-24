@@ -8,13 +8,13 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 const scheduleInstantSQL = "COALESCE(public.resolve_intent_time(scheduled_wall, scheduled_tz), scheduled_at)"
 
-func scheduleFromIntent(raw *crmcontracts.IntentTime) (*SendSchedule, error) {
+func scheduleFromIntent(raw *commonapi.IntentTime) (*SendSchedule, error) {
 	zone, err := values.ParseTimezone(raw.Timezone)
 	if err != nil {
 		return nil, &InvalidScheduleError{Field: "scheduled_intent.timezone", Reason: "must name an IANA timezone"}
@@ -63,19 +63,19 @@ const (
 )
 
 // IntentWire is the chosen local send time on the wire, or nil when none was chosen.
-func (schedule SendSchedule) IntentWire() *crmcontracts.IntentTime {
+func (schedule SendSchedule) IntentWire() *commonapi.IntentTime {
 	if schedule.Intent == nil {
 		return nil
 	}
-	return &crmcontracts.IntentTime{WallClock: schedule.Intent.WallClock(), Timezone: schedule.Intent.Timezone().String()}
+	return &commonapi.IntentTime{WallClock: schedule.Intent.WallClock(), Timezone: schedule.Intent.Timezone().String()}
 }
 
 // IntentWire is the stored chosen local send time on the wire, or nil when none was kept.
-func (message ScheduledSend) IntentWire() *crmcontracts.IntentTime {
+func (message ScheduledSend) IntentWire() *commonapi.IntentTime {
 	if message.ScheduledWall == nil {
 		return nil
 	}
-	return &crmcontracts.IntentTime{WallClock: message.ScheduledWall.Format(values.IntentWallClockLayout), Timezone: message.ScheduledTZ}
+	return &commonapi.IntentTime{WallClock: message.ScheduledWall.Format(values.IntentWallClockLayout), Timezone: message.ScheduledTZ}
 }
 
 func readSchedule(at *time.Time, zone *string, wall *time.Time) (*SendSchedule, error) {

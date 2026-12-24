@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -132,7 +132,7 @@ func (l Lander) land(ctx context.Context, landing webforms.Landing) error {
 	}
 	note, created, err := l.activities.LogActivity(ctx, activities.LogActivityInput{
 		SystemText: &systemtext.Message{Subject: systemtext.Sentence("form.subject", systemtext.Label(landing.FormName)), Body: webFormBodyComponent(landing, body)},
-		Kind:       string(crmcontracts.ActivityKindNote), Subject: &subject, Body: &body, Links: []activities.ActivityLinkInput{*target},
+		Kind:       string(commonapi.ActivityKindNote), Subject: &subject, Body: &body, Links: []activities.ActivityLinkInput{*target},
 		SourceSystem: &system, SourceID: &key, Source: webFormLeadSource, Raw: &raw,
 	})
 	if err != nil {
@@ -181,7 +181,7 @@ func (l Lander) lead(ctx context.Context, in contacts.CreateLeadInput) (*activit
 // createLead lands the lead without whatever the form names that has gone since
 // it was saved. A visitor is never refused over the form's own setup. Each retry
 // clears one thing, and any of them can be the one refused first.
-func (l Lander) createLead(ctx context.Context, in contacts.CreateLeadInput) (crmcontracts.Lead, error) {
+func (l Lander) createLead(ctx context.Context, in contacts.CreateLeadInput) (commonapi.Lead, error) {
 	for {
 		lead, _, err := l.leads.CreateLead(ctx, in)
 		_, fieldGone := errors.AsType[storekit.CustomFieldErrors](err)
@@ -324,7 +324,7 @@ func webFormNote(landing webforms.Landing) string {
 //craft:ignore naked-any raw is the activity's free-form source payload column
 func webFormRaw(landing webforms.Landing, validated []string) (map[string]any, error) {
 	e := landing.Enquiry
-	sent := crmcontracts.WebFormSubmission{
+	sent := commonapi.WebFormSubmission{
 		Message: optional(e.Message), FullName: optional(e.FullName), Email: e.Email,
 		Phone: optional(e.Phone), Company: optional(e.Company), Title: optional(e.Title),
 		Extra: webFormValues(e.Extra), PageUrl: optional(e.PageURL), Referrer: optional(e.Referrer),
@@ -338,7 +338,7 @@ func webFormRaw(landing webforms.Landing, validated []string) (map[string]any, e
 	}
 	if landing.ConsentWording != nil {
 		formID := openapi_types.UUID(landing.FormID)
-		sent.Consent = &crmcontracts.WebFormConsent{
+		sent.Consent = &commonapi.WebFormConsent{
 			Ticked: e.Consent, Wording: *landing.ConsentWording, PolicyVersion: landing.ConsentPolicyVersion,
 			FormId: &formID, FormName: optional(landing.FormName), PageUrl: optional(e.PageURL),
 		}
@@ -354,10 +354,10 @@ func webFormRaw(landing webforms.Landing, validated []string) (map[string]any, e
 	return raw, nil
 }
 
-func webFormValues(fields []webforms.Field) []crmcontracts.WebFormValue {
-	out := make([]crmcontracts.WebFormValue, len(fields))
+func webFormValues(fields []webforms.Field) []commonapi.WebFormValue {
+	out := make([]commonapi.WebFormValue, len(fields))
 	for i, f := range fields {
-		out[i] = crmcontracts.WebFormValue{Name: f.Name, Value: f.Value}
+		out[i] = commonapi.WebFormValue{Name: f.Name, Value: f.Value}
 	}
 	return out
 }
@@ -447,6 +447,6 @@ func optional(s string) *string {
 }
 
 // submittedSalutation keeps the same explicit-choice mapping as CSV import.
-func submittedSalutation(value string) *crmcontracts.Salutation {
+func submittedSalutation(value string) *commonapi.Salutation {
 	return contacts.SubmittedSalutation(value)
 }

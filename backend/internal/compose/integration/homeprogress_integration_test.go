@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
@@ -30,13 +31,13 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 	e := Setup(t)
 	deal, contract, _, won := dealWithSignedDraft(t, e)
 	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return clocktest.Now(t).Add(time.Hour) })
-	progress := func(reader ids.UUID) []crmcontracts.HomeMilestone {
+	progress := func(reader ids.UUID) []briefapi.HomeMilestone {
 		t.Helper()
 		out, err := svc.HomeDeals(e.As(reader, []ids.UUID{e.Team1}, AdminPerms))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if out.Review == nil || out.Review.Coverage != crmcontracts.HomeReviewCoverageUnavailable || len(out.Review.Decisions) != 0 {
+		if out.Review == nil || out.Review.Coverage != briefapi.HomeReviewCoverageUnavailable || len(out.Review.Decisions) != 0 {
 			t.Fatalf("ungranted assessment: %+v", out.Review)
 		}
 		if out.Progress == nil {
@@ -57,7 +58,7 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 		t.Fatal(err)
 	}
 	got := progress(e.Rep1)
-	if len(got) != 1 || ids.UUID(got[0].RecordId) != deal || got[0].RecordName == nil || *got[0].RecordName == "" || got[0].RecordType != "deal" || got[0].Kind != crmcontracts.HomeMilestoneKindWon {
+	if len(got) != 1 || ids.UUID(got[0].RecordId) != deal || got[0].RecordName == nil || *got[0].RecordName == "" || got[0].RecordType != "deal" || got[0].Kind != briefapi.HomeMilestoneKindWon {
 		t.Fatalf("win missing: %+v", got)
 	}
 	if got[0].AmountMinor == nil || *got[0].AmountMinor != 725000 || got[0].Currency == nil || *got[0].Currency != "EUR" || got[0].FromStage == nil || got[0].ToStage == nil || *got[0].FromStage == *got[0].ToStage {
@@ -85,19 +86,19 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 		t.Fatal(err)
 	}
 	got = progress(e.Rep2)
-	if len(got) != 1 || got[0].RecordName == nil || *got[0].RecordName != "Ari" || got[0].RecordType != "lead" || ids.UUID(got[0].RecordId) != ids.UUID(lead.Id) || got[0].Kind != crmcontracts.HomeMilestoneKindQualified {
+	if len(got) != 1 || got[0].RecordName == nil || *got[0].RecordName != "Ari" || got[0].RecordType != "lead" || ids.UUID(got[0].RecordId) != ids.UUID(lead.Id) || got[0].Kind != briefapi.HomeMilestoneKindQualified {
 		t.Fatalf("qualification missing: %+v", got)
 	}
 	if got[0].FromStage != nil || got[0].ToStage != nil || got[0].AmountMinor != nil || got[0].Currency != nil {
 		t.Fatal("a lead qualification exposed deal information")
 	}
-	if again := progress(e.Rep1); len(again) != 1 || again[0].Kind != crmcontracts.HomeMilestoneKindWon {
+	if again := progress(e.Rep1); len(again) != 1 || again[0].Kind != briefapi.HomeMilestoneKindWon {
 		t.Fatalf("another reader received lead credit: %+v", again)
 	}
 	perms := AdminPerms
 	perms.Objects = maps.Clone(AdminPerms.Objects)
 	delete(perms.Objects, "deal")
-	restricted := func() []crmcontracts.HomeMilestone {
+	restricted := func() []briefapi.HomeMilestone {
 		t.Helper()
 		out, err := svc.HomeDeals(e.As(e.Rep2, []ids.UUID{e.Team1}, perms))
 		if err != nil || len(out.Deals) != 0 || out.Progress == nil {
@@ -118,7 +119,7 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 		t.Fatal(err)
 	}
 	recap := progress(e.Rep1)
-	if len(recap) != 2 || recap[0].Kind != crmcontracts.HomeMilestoneKindWon || recap[1].Kind != crmcontracts.HomeMilestoneKindQualified || recap[1].RecordName == nil || *recap[1].RecordName != "West Workshops" {
+	if len(recap) != 2 || recap[0].Kind != briefapi.HomeMilestoneKindWon || recap[1].Kind != briefapi.HomeMilestoneKindQualified || recap[1].RecordName == nil || *recap[1].RecordName != "West Workshops" {
 		t.Fatalf("win must stay above a more recent qualification, named after the company when the lead has no name: %+v", recap)
 	}
 	delete(perms.Objects, "lead")
@@ -135,7 +136,7 @@ func TestHomeProgressKeepsTheRecordedSellerAndPriceWhileTheEventIsVisible(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	var open []crmcontracts.Stage
+	var open []commonapi.Stage
 	for _, stage := range *p.Stages {
 		if stage.Semantic == "open" {
 			open = append(open, stage)
@@ -157,7 +158,7 @@ func TestHomeProgressKeepsTheRecordedSellerAndPriceWhileTheEventIsVisible(t *tes
 	}
 	now := clocktest.Now(t).Add(time.Hour)
 	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
-	progress := func(user ids.UUID, perms principal.Permissions) []crmcontracts.HomeMilestone {
+	progress := func(user ids.UUID, perms principal.Permissions) []briefapi.HomeMilestone {
 		t.Helper()
 		out, err := svc.HomeDeals(e.As(user, []ids.UUID{e.Team1}, perms))
 		if err != nil || out.Progress == nil {
@@ -167,7 +168,7 @@ func TestHomeProgressKeepsTheRecordedSellerAndPriceWhileTheEventIsVisible(t *tes
 	}
 	edit(deals.UpdateDealInput{AmountMinor: new(int64(999999)), OwnerID: userIDPtr(&e.Rep2)})
 	got := progress(e.Rep1, AdminPerms)
-	if len(got) != 1 || got[0].Kind != crmcontracts.HomeMilestoneKindAdvanced || got[0].AmountMinor == nil || *got[0].AmountMinor != 450000 || got[0].FromStage == nil || *got[0].FromStage != open[0].Name || got[0].ToStage == nil || *got[0].ToStage != open[1].Name {
+	if len(got) != 1 || got[0].Kind != briefapi.HomeMilestoneKindAdvanced || got[0].AmountMinor == nil || *got[0].AmountMinor != 450000 || got[0].FromStage == nil || *got[0].FromStage != open[0].Name || got[0].ToStage == nil || *got[0].ToStage != open[1].Name {
 		t.Fatalf("advance must preserve event owner and value: %+v", got)
 	}
 	checkStage := func(perms principal.Permissions, masked bool) {

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -23,16 +23,16 @@ import (
 )
 
 func leadConversation(l contacts.HomeLead, now time.Time) bool {
-	if l.OwnerID != nil && (l.UpcomingMeeting != nil || len(l.ActivityIDs) > 0) && l.AssessmentStatus == string(crmcontracts.LeadAssessmentStatusReview) {
+	if l.OwnerID != nil && (l.UpcomingMeeting != nil || len(l.ActivityIDs) > 0) && l.AssessmentStatus == string(commonapi.LeadAssessmentStatusReview) {
 		return true
 	}
 	if l.OwnerID == nil || l.LastActivityAt == nil || l.Historical(now) {
 		return false
 	}
-	switch crmcontracts.LeadAssessmentStatus(l.AssessmentStatus) {
-	case crmcontracts.LeadAssessmentStatusWaiting:
+	switch commonapi.LeadAssessmentStatus(l.AssessmentStatus) {
+	case commonapi.LeadAssessmentStatusWaiting:
 		return true
-	case crmcontracts.LeadAssessmentStatusReview:
+	case commonapi.LeadAssessmentStatusReview:
 		return l.LastInboundAt != nil
 	}
 	return false
@@ -85,8 +85,8 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 }
 
 // readTouches reads the cited touches in pages and names each as a subject.
-func readTouches(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []ids.ActivityID, now time.Time) (map[ids.UUID]crmcontracts.Activity, error) {
-	touches := make(map[ids.UUID]crmcontracts.Activity)
+func readTouches(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []ids.ActivityID, now time.Time) (map[ids.UUID]commonapi.Activity, error) {
+	touches := make(map[ids.UUID]commonapi.Activity)
 	for len(keys) > 0 {
 		count := min(200, len(keys))
 		rows, _, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{IDs: keys[:count], Limit: &count, AsOf: &now, FactsOnly: true})
@@ -104,7 +104,7 @@ func readTouches(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []id
 }
 
 // addLeadEntries gives a lead fact its touches, the buyer's own words as evidence.
-func addLeadEntries(f *homereview.Fact, lead contacts.HomeLead, touches map[ids.UUID]crmcontracts.Activity, now time.Time, openTasks map[string]bool) {
+func addLeadEntries(f *homereview.Fact, lead contacts.HomeLead, touches map[ids.UUID]commonapi.Activity, now time.Time, openTasks map[string]bool) {
 	for _, id := range lead.ActivityIDs {
 		a, ok := touches[id]
 		if !ok {
@@ -165,9 +165,9 @@ func LeadOrderTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time)
 }
 
 // LeadReviewTx uses the same reader, grant and access checks as Home.
-func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	actor, ok := principal.Actor(ctx)
-	if !ok || !slices.ContainsFunc(leads, func(l crmcontracts.Lead) bool {
+	if !ok || !slices.ContainsFunc(leads, func(l commonapi.Lead) bool {
 		return canShowLeadAdvice(&l, actor.UserID.String())
 	}) {
 		return nil
@@ -181,11 +181,11 @@ func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) err
 	return ctx.Err()
 }
 
-func canShowLeadAdvice(l *crmcontracts.Lead, reader string) bool {
-	return l.ArchivedAt == nil && l.OwnerId != nil && l.OwnerId.String() == reader && l.AssessmentStatus != nil && *l.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant && !contacts.LeadNotice(*l.AssessmentStatus)
+func canShowLeadAdvice(l *commonapi.Lead, reader string) bool {
+	return l.ArchivedAt == nil && l.OwnerId != nil && l.OwnerId.String() == reader && l.AssessmentStatus != nil && *l.AssessmentStatus != commonapi.LeadAssessmentStatusDormant && !contacts.LeadNotice(*l.AssessmentStatus)
 }
 
-func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	read, err := HomeReviewTx(ctx, tx, time.Now())
 	if err != nil {
 		return err

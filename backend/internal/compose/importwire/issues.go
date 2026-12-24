@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strconv"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
 
@@ -35,7 +35,7 @@ func WarningKey(o migration.ObjectReport, row migration.SkippedRow) string {
 
 // AppendIssues adds one object's reported rows to issues, each key once.
 func AppendIssues(
-	issues *[]crmcontracts.ImportRowIssue, seen map[string]bool,
+	issues *[]importapi.ImportRowIssue, seen map[string]bool,
 	keyOf func(migration.ObjectReport, migration.SkippedRow) string, o migration.ObjectReport, rows []migration.SkippedRow,
 ) {
 	for _, row := range rows {
@@ -44,7 +44,7 @@ func AppendIssues(
 			continue
 		}
 		seen[key] = true
-		*issues = append(*issues, crmcontracts.ImportRowIssue{
+		*issues = append(*issues, importapi.ImportRowIssue{
 			Line:       lineOrAbsent(lineOf(row)),
 			Reason:     row.Reason,
 			ReasonCode: ReasonCodeOrAbsent(row.Code),
@@ -105,20 +105,20 @@ func TextOrAbsent(text string) *string {
 	return &text
 }
 
-func kindOrAbsent(kind string) *crmcontracts.ImportProblemKind {
+func kindOrAbsent(kind string) *importapi.ImportProblemKind {
 	if kind == "" {
 		return nil
 	}
-	k := crmcontracts.ImportProblemKind(kind)
+	k := importapi.ImportProblemKind(kind)
 	return &k
 }
 
 // ReasonCodeOrAbsent is a report row's code, or nil for a row stored without one.
-func ReasonCodeOrAbsent(code migration.ReasonCode) *crmcontracts.ImportReasonCode {
+func ReasonCodeOrAbsent(code migration.ReasonCode) *importapi.ImportReasonCode {
 	if code == "" {
 		return nil
 	}
-	return new(crmcontracts.ImportReasonCode(code))
+	return new(importapi.ImportReasonCode(code))
 }
 
 // ParamsOrAbsent leaves a reason with no values off the wire.

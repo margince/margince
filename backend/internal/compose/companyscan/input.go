@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/companybrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -59,12 +59,12 @@ type Input struct {
 
 // MessageIn is one exchange as the model reads it.
 type MessageIn struct {
-	Commitments []crmcontracts.CommitmentAdmission `json:"commitments,omitempty"`
-	ID          ids.UUID                           `json:"id"`
-	Kind        string                             `json:"kind"`
-	Direction   string                             `json:"direction,omitempty"`
-	Subject     string                             `json:"subject,omitempty"`
-	At          time.Time                          `json:"at"`
+	Commitments []commonapi.CommitmentAdmission `json:"commitments,omitempty"`
+	ID          ids.UUID                        `json:"id"`
+	Kind        string                          `json:"kind"`
+	Direction   string                          `json:"direction,omitempty"`
+	Subject     string                          `json:"subject,omitempty"`
+	At          time.Time                       `json:"at"`
 	// Text is the body's opening, bounded by scanBodyChars; UnreadChars says
 	// how much was cut, so the model — and a reader of the trace — knows a
 	// quote can only come from what was shown.

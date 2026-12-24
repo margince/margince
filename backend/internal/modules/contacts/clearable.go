@@ -4,7 +4,8 @@
 package contacts
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
@@ -17,7 +18,7 @@ import (
 // rather than reporting a success it did not have.
 //
 //nolint:goconst // the map keys are wire field names and the values are COLUMN names; each is its own vocabulary, and the constants goconst names are filter params and report fields that spell the same words by coincidence
-func clearableContactColumns(current crmcontracts.Contact) map[string]storekit.Clearable {
+func clearableContactColumns(current commonapi.Contact) map[string]storekit.Clearable {
 	return map[string]storekit.Clearable{
 		"salutation":        {Column: "salutation", Current: current.Salutation},
 		"first_name":        {Column: "first_name", Current: current.FirstName},
@@ -35,7 +36,7 @@ func clearableContactColumns(current crmcontracts.Contact) map[string]storekit.C
 // refuses rather than reporting a success it did not have.
 //
 //nolint:goconst // wire field names against column names, each its own vocabulary — see clearableContactColumns
-func clearableCompanyColumns(current crmcontracts.Company) map[string]storekit.Clearable {
+func clearableCompanyColumns(current companiesapi.Company) map[string]storekit.Clearable {
 	return map[string]storekit.Clearable{
 		"legal_name":               {Column: "legal_name", Current: current.LegalName},
 		"description":              {Column: "description", Current: current.Description},
@@ -57,7 +58,7 @@ func clearableCompanyColumns(current crmcontracts.Company) map[string]storekit.C
 // buildLeadPatch hands it to applyScoreOverride instead of writing NULL here.
 //
 //nolint:goconst // wire field names against column names, each its own vocabulary — see clearableContactColumns
-func clearableLeadColumns(current crmcontracts.Lead) map[string]storekit.Clearable {
+func clearableLeadColumns(current commonapi.Lead) map[string]storekit.Clearable {
 	return map[string]storekit.Clearable{
 		"salutation":            {Column: "salutation", Current: current.Salutation},
 		"email":                 {Column: "email", Current: current.Email},

@@ -9,7 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -31,7 +33,7 @@ type CreateCompanyInput struct {
 	SizeBand        *string
 	OwnerID         *ids.UserID
 	ParentCompanyID *ids.CompanyID
-	Address         *crmcontracts.Address
+	Address         *commonapi.Address
 	Domains         []CompanyDomainInput
 	// LinkedInURL is the company's LinkedIn page; stored in its canonical
 	// spelling, and unique among live companies.
@@ -57,15 +59,15 @@ type CreateCompanyInput struct {
 
 // CreateCompany writes one company and answers with the record as it now
 // reads, so a caller never has to guess what the store derived.
-func (s *Store) CreateCompany(ctx context.Context, in CreateCompanyInput) (crmcontracts.Company, error) {
+func (s *Store) CreateCompany(ctx context.Context, in CreateCompanyInput) (companiesapi.Company, error) {
 	if err := auth.Require(ctx, "company", principal.ActionCreate); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	by, err := s.readyCompanyCreate(ctx, &in)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
-	var out crmcontracts.Company
+	var out companiesapi.Company
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		// Not ActiveCompanyColumns, which takes company:read on the caller's
 		// behalf. A seat may hold create without it.
@@ -91,16 +93,16 @@ func (s *Store) CreateCompany(ctx context.Context, in CreateCompanyInput) (crmco
 //
 // Custom fields ride on the columns the caller read before it opened the
 // transaction (ActiveCreateColumns); with none, they are refused, never dropped.
-func (s *Store) CreateCompanyTx(ctx context.Context, tx pgx.Tx, in CreateCompanyInput, cols CustomColumns) (crmcontracts.Company, error) {
+func (s *Store) CreateCompanyTx(ctx context.Context, tx pgx.Tx, in CreateCompanyInput, cols CustomColumns) (companiesapi.Company, error) {
 	if err := auth.Require(ctx, "company", principal.ActionCreate); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := refuseUncataloguedCustomFields(in.CustomFields, cols); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	by, err := s.readyCompanyCreate(ctx, &in)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	out, err := createCompanyInTx(ctx, tx, in, by, cols.cols)
 	if err != nil {
@@ -120,7 +122,7 @@ func (s *Store) CreateCompanyTx(ctx context.Context, tx pgx.Tx, in CreateCompany
 // A create with no usable address queues nothing: the row is simply not a
 // place yet, and the update path will queue when it becomes one.
 func (s *Store) geocodeANewCompany(ctx context.Context, tx pgx.Tx,
-	out crmcontracts.Company, address *crmcontracts.Address,
+	out companiesapi.Company, address *commonapi.Address,
 ) error {
 	if !namesAPlace(address) {
 		return nil
@@ -180,16 +182,16 @@ func (s *Store) readyCompanyCreate(ctx context.Context, in *CreateCompanyInput) 
 // the store-opened and caller-opened entry points.
 func createCompanyInTx(ctx context.Context, tx pgx.Tx, in CreateCompanyInput, by string,
 	active []fieldcatalog.Column,
-) (crmcontracts.Company, error) {
+) (companiesapi.Company, error) {
 	owner, err := storekit.NewRecordOwner(ctx, tx, in.OwnerID)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	in.OwnerID = owner
 
 	match, err := admitAndDedupeCompanyCreate(ctx, tx, in)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	id, err := createCompany(ctx, tx, match, CompanySpec{
 		DisplayName:     in.DisplayName,
@@ -213,7 +215,7 @@ func createCompanyInTx(ctx context.Context, tx pgx.Tx, in CreateCompanyInput, by
 		Active:          active,
 	})
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 
 	// A description supplied at create is authored the same way an edited one
@@ -223,23 +225,23 @@ func createCompanyInTx(ctx context.Context, tx pgx.Tx, in CreateCompanyInput, by
 	// the authenticated principal, so an agent's create claims nothing.
 	if in.Description != nil && *in.Description != "" {
 		if err := stampDescriptionAuthor(ctx, tx, id, by); err != nil {
-			return crmcontracts.Company{}, err
+			return companiesapi.Company{}, err
 		}
 	}
 
 	auditID, err := storekit.Audit(ctx, tx, "create", "company", id.UUID, nil, map[string]any{"display_name": in.DisplayName})
 	if err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("audit company create: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("audit company create: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventCompanyCreated{DisplayName: &in.DisplayName}); err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("emit company.created: %w", err)
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventCompanyCreated{DisplayName: &in.DisplayName}); err != nil {
+		return companiesapi.Company{}, fmt.Errorf("emit company.created: %w", err)
 	}
 	if _, err := match.recordIfReview(ctx, tx, id, in.Source, by); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	out, err := readCompany(ctx, tx, id, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("read created company: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("read created company: %w", err)
 	}
 	return out, nil
 }

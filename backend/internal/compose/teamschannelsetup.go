@@ -14,7 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/teamsapp"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
@@ -75,8 +75,8 @@ func (s Server) GetTeamsChannelSetup(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.TeamsChannelSetup{EventsUrl: strings.TrimSuffix(s.messengerOAuthHandlers.callbackURL("teams"), "/messenger/teams/callback") + "/channel-events/teams/bot", Scopes: teams.BotScopes}
-	out.Installations = make([]crmcontracts.TeamsChannelInstallation, 0)
+	out := connectorsapi.TeamsChannelSetup{EventsUrl: strings.TrimSuffix(s.messengerOAuthHandlers.callbackURL("teams"), "/messenger/teams/callback") + "/channel-events/teams/bot", Scopes: teams.BotScopes}
+	out.Installations = make([]connectorsapi.TeamsChannelInstallation, 0)
 	app, err := s.teamsChannelApp(ctx)
 	if errors.Is(err, messaging.ErrUnsupported) {
 		httperr.WriteJSON(w, http.StatusOK, out)
@@ -97,7 +97,7 @@ func (s Server) GetTeamsChannelSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, item := range installations {
-		out.Installations = append(out.Installations, crmcontracts.TeamsChannelInstallation{Id: openapi_types.UUID(item.ID), Name: item.Name, TeamId: item.Team})
+		out.Installations = append(out.Installations, connectorsapi.TeamsChannelInstallation{Id: openapi_types.UUID(item.ID), Name: item.Name, TeamId: item.Team})
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
@@ -109,7 +109,7 @@ func (s Server) ConnectTeamsChannels(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	var in crmcontracts.ConnectTeamsChannelsJSONRequestBody
+	var in connectorsapi.ConnectTeamsChannelsJSONRequestBody
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -177,7 +177,7 @@ func (s Server) DownloadTeamsChannelPackage(w http.ResponseWriter, r *http.Reque
 		httperr.Write(w, r, err)
 		return
 	}
-	var in crmcontracts.DownloadTeamsChannelPackageJSONRequestBody
+	var in connectorsapi.DownloadTeamsChannelPackageJSONRequestBody
 	if !httperr.Decode(w, r, &in) {
 		return
 	}

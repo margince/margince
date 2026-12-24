@@ -17,7 +17,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -53,23 +54,23 @@ func seedPairMail(t *testing.T, user, contact ids.UUID, direction, audience stri
 	return activity
 }
 
-func coverageAs(t *testing.T, e *Env, user ids.UUID, perms principal.Permissions, dealID ids.DealID) crmcontracts.DealCoverage {
+func coverageAs(t *testing.T, e *Env, user ids.UUID, perms principal.Permissions, dealID ids.DealID) dealsapi.DealCoverage {
 	t.Helper()
 	ctx := e.As(user, []ids.UUID{e.Team1}, perms)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/deals/"+dealID.String()+"/coverage", nil).WithContext(ctx)
-	compose.NewContactGraphReads(e.Pool, e.DB()).GetDealCoverage(rec, req, crmcontracts.Id(dealID.UUID))
+	compose.NewContactGraphReads(e.Pool, e.DB()).GetDealCoverage(rec, req, commonapi.Id(dealID.UUID))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("the coverage page answered %d: %s", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.DealCoverage
+	var out dealsapi.DealCoverage
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decoding the coverage page: %v", err)
 	}
 	return out
 }
 
-func seatReach(t *testing.T, c crmcontracts.DealCoverage, contact ids.UUID) string {
+func seatReach(t *testing.T, c dealsapi.DealCoverage, contact ids.UUID) string {
 	t.Helper()
 	for _, seat := range c.Stakeholders {
 		if ids.UUID(seat.ContactId) == contact {
@@ -83,8 +84,8 @@ func seatReach(t *testing.T, c crmcontracts.DealCoverage, contact ids.UUID) stri
 	return ""
 }
 
-func linesFor(c crmcontracts.DealCoverage, user, contact ids.UUID) []crmcontracts.DealCoverageLine {
-	var out []crmcontracts.DealCoverageLine
+func linesFor(c dealsapi.DealCoverage, user, contact ids.UUID) []dealsapi.DealCoverageLine {
+	var out []dealsapi.DealCoverageLine
 	for _, line := range derefLines(c.Lines) {
 		if ids.UUID(line.UserId) == user && ids.UUID(line.ContactId) == contact {
 			out = append(out, line)
@@ -93,7 +94,7 @@ func linesFor(c crmcontracts.DealCoverage, user, contact ids.UUID) []crmcontract
 	return out
 }
 
-func derefLines(lines *[]crmcontracts.DealCoverageLine) []crmcontracts.DealCoverageLine {
+func derefLines(lines *[]dealsapi.DealCoverageLine) []dealsapi.DealCoverageLine {
 	if lines == nil {
 		return nil
 	}

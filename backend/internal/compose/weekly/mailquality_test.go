@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 )
 
@@ -37,7 +37,7 @@ func TestHighlightsAreFactualAndHandleSingularAndPlural(t *testing.T) {
 		}
 	}
 	done := 4
-	review := Review{Counts: Counts{TasksCompleted: &done}, NumericSummary: &crmcontracts.WeeklyNumericSummary{FigureCoverage: &crmcontracts.WeeklyFigureCoverageSet{Tasks: &crmcontracts.WeeklyFigureCoverage{Status: "not_recorded"}}}}
+	review := Review{Counts: Counts{TasksCompleted: &done}, NumericSummary: &briefapi.WeeklyNumericSummary{FigureCoverage: &briefapi.WeeklyFigureCoverageSet{Tasks: &briefapi.WeeklyFigureCoverage{Status: "not_recorded"}}}}
 	if got := mailHighlights(review, mailcopy.For("de")); strings.Contains(got, "4 Aufgaben erledigt") {
 		t.Fatal("unrecorded source became an achievement")
 	}

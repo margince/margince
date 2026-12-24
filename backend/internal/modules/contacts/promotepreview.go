@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -21,16 +22,16 @@ import (
 )
 
 // PreviewLeadPromotion uses the promotion ladder and withholds contacts the caller cannot change.
-func (s *Store) PreviewLeadPromotion(ctx context.Context, id ids.LeadID) (crmcontracts.PromoteLeadPreview, error) {
+func (s *Store) PreviewLeadPromotion(ctx context.Context, id ids.LeadID) (leadsapi.PromoteLeadPreview, error) {
 	return s.PreviewLeadPromotionWithOptions(ctx, id, PromotionPreviewOptions{})
 }
 
 // PreviewLeadPromotionWithOptions withholds hidden matches and ineligible deal choices.
-func (s *Store) PreviewLeadPromotionWithOptions(ctx context.Context, id ids.LeadID, options PromotionPreviewOptions) (crmcontracts.PromoteLeadPreview, error) {
+func (s *Store) PreviewLeadPromotionWithOptions(ctx context.Context, id ids.LeadID, options PromotionPreviewOptions) (leadsapi.PromoteLeadPreview, error) {
 	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
-		return crmcontracts.PromoteLeadPreview{}, err
+		return leadsapi.PromoteLeadPreview{}, err
 	}
-	out := crmcontracts.PromoteLeadPreview{Outcome: crmcontracts.PromoteLeadPreviewOutcomePromoteLeadPreviewOutcomeCreate}
+	out := leadsapi.PromoteLeadPreview{Outcome: leadsapi.PromoteLeadPreviewOutcomePromoteLeadPreviewOutcomeCreate}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, contactEntity)
 		if err != nil {
@@ -45,7 +46,7 @@ func (s *Store) PreviewLeadPromotionWithOptions(ctx context.Context, id ids.Lead
 		if err != nil {
 			return fmt.Errorf("read lead before preview: %w", err)
 		}
-		if lead.Status == crmcontracts.LeadStatusPromoted {
+		if lead.Status == commonapi.LeadStatusPromoted {
 			e := &AlreadyPromotedError{}
 			if lead.PromotedContactId != nil {
 				e.ContactID = ids.From[ids.ContactKind](ids.UUID(*lead.PromotedContactId))
@@ -87,7 +88,7 @@ func (s *Store) PreviewLeadPromotionWithOptions(ctx context.Context, id ids.Lead
 // promotion cannot disagree about who the lead already is.
 //
 // Held by: TestTheLadderCandidateIsDerivedInOnePlace (backend/internal/modules/contacts/onederivation_test.go)
-func (s *Store) previewTarget(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead) (ContactResolution, error) {
+func (s *Store) previewTarget(ctx context.Context, tx pgx.Tx, lead commonapi.Lead) (ContactResolution, error) {
 	candidate, err := s.leadContactCandidate(ctx, tx, lead)
 	if err != nil {
 		return ContactResolution{}, err
@@ -108,7 +109,7 @@ func (s *Store) previewTarget(ctx context.Context, tx pgx.Tx, lead crmcontracts.
 // The name is trimmed for the reason the address is (values.ParseEmail):
 // padding is not identity, and a contact stored under a padded name is a contact
 // the next search does not find.
-func leadIdentityName(lead crmcontracts.Lead) string {
+func leadIdentityName(lead commonapi.Lead) string {
 	if name := strings.TrimSpace(deref(lead.FullName)); name != "" {
 		return name
 	}
@@ -130,7 +131,7 @@ func leadIdentityName(lead crmcontracts.Lead) string {
 // with neither field, so an empty name with no email survives it. The email is
 // therefore read through its own nil check rather than on the strength of that
 // check having passed.
-func (s *Store) leadContactCandidate(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead) (ContactCandidate, error) {
+func (s *Store) leadContactCandidate(ctx context.Context, tx pgx.Tx, lead commonapi.Lead) (ContactCandidate, error) {
 	name := leadIdentityName(lead)
 	var emails []string
 	if lead.Email != nil {
@@ -145,11 +146,11 @@ func (s *Store) leadContactCandidate(ctx context.Context, tx pgx.Tx, lead crmcon
 	return ContactCandidate{FullName: name, Emails: emails, ConsumerMail: consumerMail, QueueNameCollisions: true}, nil
 }
 
-func promotionContactMatch(ctx context.Context, tx pgx.Tx, match ContactResolution, active []fieldcatalog.Column, out *crmcontracts.PromoteLeadPreview) error {
+func promotionContactMatch(ctx context.Context, tx pgx.Tx, match ContactResolution, active []fieldcatalog.Column, out *leadsapi.PromoteLeadPreview) error {
 	if match.Decision != DecisionExactCollision {
 		return nil
 	}
-	out.Outcome = crmcontracts.PromoteLeadPreviewOutcomePromoteLeadPreviewOutcomeMerge
+	out.Outcome = leadsapi.PromoteLeadPreviewOutcomePromoteLeadPreviewOutcomeMerge
 	grantErr := auth.Require(ctx, contactEntity, principal.ActionRead)
 	if grantErr != nil && !errors.Is(grantErr, apperrors.ErrPermissionDenied) {
 		return grantErr

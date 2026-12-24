@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
@@ -32,7 +32,7 @@ func lossOfMove(ctx context.Context, tx pgx.Tx, in AdvanceDealInput, semantic st
 // A clear is set only where there is something to clear. Set records an
 // assignment unconditionally, so clearing a NULL column would put it into the
 // UPDATE and the audit diff of every ordinary open-to-open advance.
-func setLossReason(p *storekit.Patch, current crmcontracts.Deal, loss LossReasonOutcome) {
+func setLossReason(p *storekit.Patch, current commonapi.Deal, loss LossReasonOutcome) {
 	lost := loss.Note != nil || loss.Code != nil
 	if lost || current.LostReason != nil {
 		p.Set("lost_reason", current.LostReason, loss.Note)
@@ -45,7 +45,7 @@ func setLossReason(p *storekit.Patch, current crmcontracts.Deal, loss LossReason
 
 // releaseLossNote drops the mapping decided for the note a move took off the
 // deal, once no deal carries that note. It runs after the move is written.
-func releaseLossNote(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current crmcontracts.Deal) error {
+func releaseLossNote(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current commonapi.Deal) error {
 	if _, moved := p.After()["lost_reason"]; !moved {
 		return nil
 	}

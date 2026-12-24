@@ -6,7 +6,7 @@ package contactdraft
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 )
@@ -30,7 +30,7 @@ func NamesForGreeting(full string) (titles, first, last string) {
 
 // recipientNames is NamesForGreeting for a contact. A stored first or last name
 // wins over the split, which cannot get every display name right.
-func recipientNames(contact crmcontracts.Contact) (titles, first, last string) {
+func recipientNames(contact commonapi.Contact) (titles, first, last string) {
 	titles, first, last = NamesForGreeting(contact.FullName)
 	if contact.FirstName != nil {
 		// A stored first name that is only a title ("Dr") is no first name.

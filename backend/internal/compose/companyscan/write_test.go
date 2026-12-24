@@ -11,7 +11,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/companybrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -59,14 +60,14 @@ func TestAGroundedFindingCarriesTheMessageAsItsReceipt(t *testing.T) {
 		t.Fatalf("kept %d, refused %v, err %v — want the one grounded finding", len(kept), refused, err)
 	}
 	got := kept[0]
-	if got.Kind != crmcontracts.Company360SuggestionKindQuestionUnanswered {
+	if got.Kind != companiesapi.Company360SuggestionKindQuestionUnanswered {
 		t.Errorf("kind = %q", got.Kind)
 	}
-	if got.WrittenBy == nil || *got.WrittenBy != crmcontracts.WrittenByModel {
+	if got.WrittenBy == nil || *got.WrittenBy != commonapi.WrittenByModel {
 		t.Errorf("written_by = %v, want the model named as the writer", got.WrittenBy)
 	}
 	cited := got.Evidence[0]
-	if cited.EntityType != crmcontracts.CompanyBriefEvidenceEntityTypeActivity || cited.EntityId.String() != nudge.ID.String() {
+	if cited.EntityType != commonapi.CompanyBriefEvidenceEntityTypeActivity || cited.EntityId.String() != nudge.ID.String() {
 		t.Errorf("evidence = %+v, want the cited message", cited)
 	}
 	if cited.Quote == nil || *cited.Quote != "did the sample reports get held up somewhere?" {
@@ -78,7 +79,7 @@ func TestAGroundedFindingCarriesTheMessageAsItsReceipt(t *testing.T) {
 	if cited.Origin == nil || *cited.Origin != "Email they sent" {
 		t.Errorf("origin = %v", cited.Origin)
 	}
-	if got.Action == nil || got.Action.Kind != crmcontracts.Company360SuggestionActionKindDraftReply ||
+	if got.Action == nil || got.Action.Kind != companiesapi.Company360SuggestionActionKindDraftReply ||
 		got.Action.ActivityId == nil || got.Action.ActivityId.String() != nudge.ID.String() {
 		t.Errorf("action = %+v, want a draft anchored on the message", got.Action)
 	}
@@ -224,7 +225,7 @@ func TestTheScanCannotAssignAColleaguesPromiseToItsReader(t *testing.T) {
 			in, message := scanInput()
 			message.Direction, message.Text = "outbound", "Robin will run the demo next Thursday for the customer."
 			if outcome != "" {
-				message.Commitments = []crmcontracts.CommitmentAdmission{{Outcome: outcome, Summary: "Robin will run the demo"}}
+				message.Commitments = []commonapi.CommitmentAdmission{{Outcome: outcome, Summary: "Robin will run the demo"}}
 			}
 			in.Messages = []MessageIn{message}
 			raw := finding(message, message.Text)
@@ -248,8 +249,8 @@ func TestAChaseFindingCannotAssignThePromisersWork(t *testing.T) {
 	if kept[0].Action != nil {
 		t.Fatal("a chase about another colleague’s work creates a task for the reader")
 	}
-	by := crmcontracts.WrittenByModel
-	stored := []crmcontracts.Company360Suggestion{{WrittenBy: &by, Action: company360.NewSuggestionAction(crmcontracts.Company360SuggestionActionKindAddTask)}, {Action: company360.NewSuggestionAction(crmcontracts.Company360SuggestionActionKindAddTask)}}
+	by := commonapi.WrittenByModel
+	stored := []companiesapi.Company360Suggestion{{WrittenBy: &by, Action: company360.NewSuggestionAction(companiesapi.Company360SuggestionActionKindAddTask)}, {Action: company360.NewSuggestionAction(companiesapi.Company360SuggestionActionKindAddTask)}}
 	stripModelTaskActions(stored)
 	if stored[0].Action != nil || stored[1].Action == nil {
 		t.Fatal("stored model tasks survive or canonical advice lost its action")

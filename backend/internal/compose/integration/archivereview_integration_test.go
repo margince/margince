@@ -17,7 +17,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -72,14 +72,14 @@ func archiveReviewerCtx(e *Env, grant principal.ObjectGrant, reads ...string) co
 }
 
 func listArchive(t *testing.T, h interface {
-	ListArchivedActivities(http.ResponseWriter, *http.Request, crmcontracts.ListArchivedActivitiesParams)
-}, as *http.Request, params crmcontracts.ListArchivedActivitiesParams,
-) (int, []crmcontracts.ArchivedActivity) {
+	ListArchivedActivities(http.ResponseWriter, *http.Request, complianceapi.ListArchivedActivitiesParams)
+}, as *http.Request, params complianceapi.ListArchivedActivitiesParams,
+) (int, []complianceapi.ArchivedActivity) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	h.ListArchivedActivities(rec, as, params)
 	var page struct {
-		Data []crmcontracts.ArchivedActivity `json:"data"`
+		Data []complianceapi.ArchivedActivity `json:"data"`
 	}
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
@@ -101,7 +101,7 @@ func TestTheArchiveReviewListsOldArchivedMailWithWhatKeepsIt(t *testing.T) {
 
 	yearAgo := clocktest.Now(t).AddDate(-1, 0, 0)
 	contact := openapi_types.UUID(f.contact)
-	code, rows := listArchive(t, h, admin, crmcontracts.ListArchivedActivitiesParams{Before: &yearAgo, ContactId: &contact})
+	code, rows := listArchive(t, h, admin, complianceapi.ListArchivedActivitiesParams{Before: &yearAgo, ContactId: &contact})
 	if code != http.StatusOK {
 		t.Fatalf("list = %d, want 200", code)
 	}
@@ -124,7 +124,7 @@ func TestTheArchiveReviewListsOldArchivedMailWithWhatKeepsIt(t *testing.T) {
 	}
 
 	other := openapi_types.UUID(e.SeedContact(t, "Nobody Archived", nil))
-	if _, rows := listArchive(t, h, admin, crmcontracts.ListArchivedActivitiesParams{ContactId: &other}); len(rows) != 0 {
+	if _, rows := listArchive(t, h, admin, complianceapi.ListArchivedActivitiesParams{ContactId: &other}); len(rows) != 0 {
 		t.Errorf("a contact with no archived mail listed %d records", len(rows))
 	}
 }
@@ -139,11 +139,11 @@ func TestTheArchiveReviewNamesOnlyThePartiesTheReaderMayRead(t *testing.T) {
 	f := seedArchive(t, e)
 	h := compose.NewPrivacyHandlers(e.Pool)
 	contact := openapi_types.UUID(f.contact)
-	heldOf := func(reads ...string) crmcontracts.ArchivedActivity {
+	heldOf := func(reads ...string) complianceapi.ArchivedActivity {
 		t.Helper()
 		as := httptest.NewRequest(http.MethodGet, "/v1/retention/archive", nil).
 			WithContext(archiveReviewerCtx(e, principal.ObjectGrant{Read: true}, reads...))
-		code, rows := listArchive(t, h, as, crmcontracts.ListArchivedActivitiesParams{ContactId: &contact})
+		code, rows := listArchive(t, h, as, complianceapi.ListArchivedActivitiesParams{ContactId: &contact})
 		if code != http.StatusOK {
 			t.Fatalf("list with reads %v = %d, want 200", reads, code)
 		}
@@ -153,7 +153,7 @@ func TestTheArchiveReviewNamesOnlyThePartiesTheReaderMayRead(t *testing.T) {
 			}
 		}
 		t.Fatalf("the held record is missing from the list with reads %v", reads)
-		return crmcontracts.ArchivedActivity{}
+		return complianceapi.ArchivedActivity{}
 	}
 
 	named := heldOf("contact", "company")
@@ -185,7 +185,7 @@ func TestAnAdminDeletesOldArchivedMailAndTheKeptRecordsStay(t *testing.T) {
 	deleteAs := func(grant principal.ObjectGrant) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		h.DeleteArchivedActivities(rec, httptest.NewRequest(http.MethodPost, "/v1/retention/archive/delete",
-			strings.NewReader(body)).WithContext(archiveReviewerCtx(e, grant)), crmcontracts.DeleteArchivedActivitiesParams{})
+			strings.NewReader(body)).WithContext(archiveReviewerCtx(e, grant)), complianceapi.DeleteArchivedActivitiesParams{})
 		return rec
 	}
 
@@ -201,21 +201,21 @@ func TestAnAdminDeletesOldArchivedMailAndTheKeptRecordsStay(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("delete = %d, want 200 (%s)", rec.Code, rec.Body)
 	}
-	var out crmcontracts.ArchiveDeletionResult
+	var out complianceapi.ArchiveDeletionResult
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
 	if len(out.Deleted) != 1 || ids.UUID(out.Deleted[0]) != f.free {
 		t.Errorf("deleted %v, want only %s", out.Deleted, f.free)
 	}
-	gotKept := map[ids.UUID]crmcontracts.ArchiveKeptReason{}
+	gotKept := map[ids.UUID]complianceapi.ArchiveKeptReason{}
 	for _, k := range out.Kept {
 		gotKept[ids.UUID(k.ActivityId)] = k.Reason
 	}
-	wantKept := map[ids.UUID]crmcontracts.ArchiveKeptReason{
-		f.held:    crmcontracts.ArchiveKeptReasonLegalHold,
-		f.receipt: crmcontracts.ArchiveKeptReasonOptOutRecord,
-		f.live:    crmcontracts.ArchiveKeptReasonNotArchived,
+	wantKept := map[ids.UUID]complianceapi.ArchiveKeptReason{
+		f.held:    complianceapi.ArchiveKeptReasonLegalHold,
+		f.receipt: complianceapi.ArchiveKeptReasonOptOutRecord,
+		f.live:    complianceapi.ArchiveKeptReasonNotArchived,
 	}
 	for id, reason := range wantKept {
 		if gotKept[id] != reason {
@@ -248,7 +248,7 @@ func TestAnAdminDeletesOldArchivedMailAndTheKeptRecordsStay(t *testing.T) {
 	admin := httptest.NewRequest(http.MethodGet, "/v1/retention/archive", nil).
 		WithContext(archiveReviewerCtx(e, principal.ObjectGrant{Read: true}))
 	contact := openapi_types.UUID(f.contact)
-	_, rows := listArchive(t, h, admin, crmcontracts.ListArchivedActivitiesParams{ContactId: &contact})
+	_, rows := listArchive(t, h, admin, complianceapi.ListArchivedActivitiesParams{ContactId: &contact})
 	listed := make([]ids.UUID, 0, len(rows))
 	for _, row := range rows {
 		listed = append(listed, ids.UUID(row.ActivityId))

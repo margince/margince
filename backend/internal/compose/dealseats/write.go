@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -89,8 +89,8 @@ func (t *Trigger) seatColleagues(ctx context.Context, tx pgx.Tx, d deal, found [
 		}
 		err := refusalSkips(ctx, tx, func(tx pgx.Tx) error {
 			_, err := assignments.CreateAssignmentTx(ctx, tx, assignments.CreateAssignmentInput{
-				RecordType: crmcontracts.AssignmentRecordTypeDeal, RecordID: d.id,
-				SubjectKind: crmcontracts.AssignmentSubjectKindUser, SubjectID: colleague,
+				RecordType: assignmentsapi.AssignmentRecordTypeDeal, RecordID: d.id,
+				SubjectKind: assignmentsapi.AssignmentSubjectKindUser, SubjectID: colleague,
 				RoleID: role, Source: Source,
 			})
 			return err

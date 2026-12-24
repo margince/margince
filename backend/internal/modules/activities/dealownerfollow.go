@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -96,7 +96,7 @@ func openDealSystemTasksSQL(arg func(any) int, deal string) string {
 	return fmt.Sprintf(`a.id IN (SELECT activity_id FROM activity_link WHERE deal_id = %s)
 		   AND a.kind = $%d AND %s AND (a.captured_by = $%d OR a.captured_by LIKE $%d)
 		   AND a.is_done = false AND a.archived_at IS NULL`,
-		deal, arg(string(crmcontracts.ActivityKindTask)), systemWorkSQL("a", fmt.Sprintf("$%d", arg(dealFollowSources()))),
+		deal, arg(string(commonapi.ActivityKindTask)), systemWorkSQL("a", fmt.Sprintf("$%d", arg(dealFollowSources()))),
 		arg(systemCapturedBy), arg(systemCapturedByPattern))
 }
 

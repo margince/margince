@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -62,7 +62,7 @@ func TestAReminderMailStandsForTheOwnerItWasWrittenFor(t *testing.T) {
 				body = systemtext.Sequence(due, systemtext.Sentence(test.why))
 			}
 			attempt := notices.EmailAttempt{Recipient: ids.From[ids.UserKind](reader), Notice: notices.Notice{SystemText: &systemtext.Message{Version: 1, Body: body}}}
-			var lead crmcontracts.Lead
+			var lead commonapi.Lead
 			if test.owner != nil {
 				lead.OwnerId = new(openapi_types.UUID(*test.owner))
 			}

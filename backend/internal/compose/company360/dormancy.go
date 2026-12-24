@@ -17,7 +17,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -27,7 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
-var suggestGoneDormant = crmcontracts.Company360SuggestionKindGoneDormant
+var suggestGoneDormant = companiesapi.Company360SuggestionKindGoneDormant
 
 // dormancyInputs is what the ladder and its suggestion read.
 type dormancyInputs struct {
@@ -126,9 +127,9 @@ func (d dormancyInputs) quietSince(newest lastMessage, now time.Time, loc *time.
 }
 
 // wire is the strip's reading, with the rule beside it.
-func (d dormancyInputs) wire() *crmcontracts.DormancyReading {
-	out := &crmcontracts.DormancyReading{
-		Rung:       crmcontracts.DormancyRung(d.reading.Rung),
+func (d dormancyInputs) wire() *companiesapi.DormancyReading {
+	out := &companiesapi.DormancyReading{
+		Rung:       companiesapi.DormancyRung(d.reading.Rung),
 		SilentDays: d.reading.SilentDays,
 		NoActivity: d.reading.NoActivity,
 		LadderDays: d.ladder.Days(),
@@ -148,14 +149,14 @@ func (d dormancyInputs) wire() *crmcontracts.DormancyReading {
 // The fingerprint is the silent stretch: the stored clock it is counted from.
 // A dismissal holds for that stretch, and new activity starts a new one. The
 // rung is this reader's, so the advice never contradicts the status word.
-func goneDormantSuggestion(companyID ids.CompanyID, in suggestionInputs) *crmcontracts.Company360Suggestion {
+func goneDormantSuggestion(companyID ids.CompanyID, in suggestionInputs) *companiesapi.Company360Suggestion {
 	d := in.dormancy
 	if !d.followUp || d.owner == nil || d.ownerHasTask || d.lastActivity == nil || !d.reading.Rung.Cold() {
 		return nil
 	}
 	said := suggestionCopyFor(in.language)
-	evidence := []crmcontracts.CompanyBriefEvidence{{
-		EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeCompany,
+	evidence := []commonapi.CompanyBriefEvidence{{
+		EntityType: commonapi.CompanyBriefEvidenceEntityTypeCompany,
 		EntityId:   openapi_types.UUID(companyID.UUID),
 		At:         new(d.lastActivity.At),
 		Origin:     new(said.Say(suggestionWords.OriginLastActivity)),
@@ -167,7 +168,7 @@ func goneDormantSuggestion(companyID ids.CompanyID, in suggestionInputs) *crmcon
 	step := nextStep{body: TaskBody(subject, "company", companyID.UUID)}
 	owner := openapi_types.UUID(*d.owner)
 	step.body.AssigneeId = &owner
-	out := &crmcontracts.Company360Suggestion{
+	out := &companiesapi.Company360Suggestion{
 		Kind:        suggestGoneDormant,
 		Reason:      fmt.Sprintf(said.Say(suggestionWords.DormantReason), d.reading.SilentDays),
 		Fingerprint: fingerprint(string(suggestGoneDormant), d.lastActivity.At.UTC().Format(time.RFC3339Nano), evidence),

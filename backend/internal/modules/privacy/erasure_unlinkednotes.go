@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
@@ -77,13 +77,13 @@ func redactUnlinkedNotes(ctx context.Context, tx pgx.Tx, keys subjectKeys) ([]id
 		if err != nil {
 			return nil, err
 		}
-		fields := crmcontracts.PublicEventActivityChangedFields{}
+		fields := eventsapi.PublicEventActivityChangedFields{}
 		if row.Kind == "meeting" {
 			fields.MeetingNotes = new(true)
 		} else {
 			fields.Body = new(true)
 		}
-		if err := storekit.EmitEvent(ctx, tx, proof, id, crmcontracts.PublicEventActivityUpdated{ChangedFields: fields}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, proof, id, eventsapi.PublicEventActivityUpdated{ChangedFields: fields}); err != nil {
 			return nil, err
 		}
 	}

@@ -17,7 +17,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -79,13 +81,13 @@ func NewReads(pool *pgxpool.Pool, ppl *contacts.Store) Reads {
 }
 
 // GetContactNetwork implements GET /contacts/{id}/network.
-func (h Reads) GetContactNetwork(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Reads) GetContactNetwork(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	contactID := ids.From[ids.ContactKind](ids.UUID(id))
 	now := h.now()
-	var out crmcontracts.ContactNetwork
+	var out contactsapi.ContactNetwork
 	out.ContactId = id
-	out.Colleagues = []crmcontracts.ContactNetworkColleague{}
-	out.CaptureGaps = []crmcontracts.ContactCaptureGap{}
+	out.Colleagues = []commonapi.ContactNetworkColleague{}
+	out.CaptureGaps = []contactsapi.ContactCaptureGap{}
 
 	ctx := r.Context()
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
@@ -121,7 +123,7 @@ func (h Reads) GetContactNetwork(w http.ResponseWriter, r *http.Request, id crmc
 		}
 		out.CaptureGapsTotal = gaps.Total
 		for _, g := range gaps.Seats {
-			out.CaptureGaps = append(out.CaptureGaps, crmcontracts.ContactCaptureGap{
+			out.CaptureGaps = append(out.CaptureGaps, contactsapi.ContactCaptureGap{
 				UserId: openapi_types.UUID(g.UserID), DisplayName: g.DisplayName,
 				Invited: g.Invited, LastOnThreadAt: g.LastOnThread,
 				LastOnThreadPrecision: activitywhen.Stated(g.LastOnThreadPrecision),
@@ -147,10 +149,10 @@ const contactNetworkCap = 10
 const contactNetworkFetch = 100
 
 // GetDealCoverage implements GET /deals/{id}/coverage.
-func (h Reads) GetDealCoverage(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Reads) GetDealCoverage(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	dealID := ids.From[ids.DealKind](ids.UUID(id))
 	now := h.now()
-	var out crmcontracts.DealCoverage
+	var out dealsapi.DealCoverage
 	out.DealId = id
 
 	ctx := r.Context()
@@ -204,12 +206,12 @@ func (h Reads) GetDealCoverage(w http.ResponseWriter, r *http.Request, id crmcon
 // Exported so the contact composite read renders a colleague exactly as this
 // endpoint does — two spellings of the same row would let the network card and
 // the record page disagree about who is warmest.
-func WireColleague(e search.InteractionEdge, name string, now time.Time) crmcontracts.ContactNetworkColleague {
+func WireColleague(e search.InteractionEdge, name string, now time.Time) commonapi.ContactNetworkColleague {
 	score := e.StrengthOf(now)
-	out := crmcontracts.ContactNetworkColleague{
+	out := commonapi.ContactNetworkColleague{
 		UserId:          openapi_types.UUID(e.UserID),
 		DisplayName:     name,
-		StrengthBucket:  crmcontracts.ContactNetworkColleagueStrengthBucket(score.Bucket),
+		StrengthBucket:  commonapi.ContactNetworkColleagueStrengthBucket(score.Bucket),
 		Interactions90d: e.Count90d,
 		TwoWay:          new(twoWayExchange(e.InCount90d, e.SentCount90d, e.OutCount90d)),
 		// The direction split, from the same projection the score reads.
@@ -227,7 +229,7 @@ func WireColleague(e search.InteractionEdge, name string, now time.Time) crmcont
 	}
 	last := e.LastAt
 	out.LastAt = &last
-	out.LastPrecision = occurredday.ClockPrecision[crmcontracts.OccurredPrecision](&last, e.LastAtDateOnly)
+	out.LastPrecision = occurredday.ClockPrecision[commonapi.OccurredPrecision](&last, e.LastAtDateOnly)
 	// Null means it never happened in that direction, which is not the same
 	// as "long ago" — the projection keeps them distinct and so does the wire.
 	out.LastInboundAt = e.LastInboundAt
@@ -237,13 +239,13 @@ func WireColleague(e search.InteractionEdge, name string, now time.Time) crmcont
 
 // wireLines names each current colleague and readable seat who exchanged mail
 // or met. Nil when the reader may not say, so absence never reads as silence.
-func wireLines(c DealCoverage, names map[ids.UUID]string) *[]crmcontracts.DealCoverageLine {
+func wireLines(c DealCoverage, names map[ids.UUID]string) *[]dealsapi.DealCoverageLine {
 	if c.Pairs == nil {
 		return nil
 	}
-	lines := []crmcontracts.DealCoverageLine{}
+	lines := []dealsapi.DealCoverageLine{}
 	for _, p := range c.Pairs.Pairs {
-		lines = append(lines, crmcontracts.DealCoverageLine{
+		lines = append(lines, dealsapi.DealCoverageLine{
 			UserId: openapi_types.UUID(p.UserID), ContactId: openapi_types.UUID(p.ContactID),
 			ColleagueName: names[p.UserID],
 			LastInboundAt: p.LastInboundAt, LastInboundPrecision: activitywhen.Stated(p.InboundPrecision),
@@ -256,28 +258,28 @@ func wireLines(c DealCoverage, names map[ids.UUID]string) *[]crmcontracts.DealCo
 
 func wireCoverage(
 	c DealCoverage, names map[ids.UUID]string, contacts map[ids.UUID]string,
-) crmcontracts.DealCoverage {
-	out := crmcontracts.DealCoverage{
+) dealsapi.DealCoverage {
+	out := dealsapi.DealCoverage{
 		DealId:       openapi_types.UUID(c.DealID),
-		Stakeholders: []crmcontracts.DealCoverageSeat{},
-		OurSide:      []crmcontracts.ContactNetworkColleague{},
-		Risks:        []crmcontracts.DealCoverageRisk{},
+		Stakeholders: []dealsapi.DealCoverageSeat{},
+		OurSide:      []commonapi.ContactNetworkColleague{},
+		Risks:        []dealsapi.DealCoverageRisk{},
 		// Present and empty on every read, never absent: the contract requires
 		// it, and a client that had to tell "no sections were withheld" from
 		// "the server did not say" would be guessing at exactly the question
 		// this array exists to answer.
-		SectionsOmitted: []crmcontracts.DealCoverageSectionsOmitted{},
+		SectionsOmitted: []dealsapi.DealCoverageSectionsOmitted{},
 	}
 	for _, section := range c.SectionsOmitted {
 		out.SectionsOmitted = append(out.SectionsOmitted,
-			crmcontracts.DealCoverageSectionsOmitted(section))
+			dealsapi.DealCoverageSectionsOmitted(section))
 	}
 	if len(c.SectionsOmitted) == 0 {
 		threshold := c.MaxEngagedSeats
 		out.MaxEngagedSeats = &threshold
 	}
 	for _, s := range c.Stakeholders {
-		seat := crmcontracts.DealCoverageSeat{
+		seat := dealsapi.DealCoverageSeat{
 			ContactId: openapi_types.UUID(s.ContactID), Role: s.Role, Engaged: s.Engaged,
 		}
 		// Absent rather than empty when the caller may not read the contact:
@@ -288,7 +290,7 @@ func wireCoverage(
 		}
 		if c.Pairs != nil {
 			if reach, ok := c.Pairs.Reach[s.ContactID]; ok {
-				seat.Reach = (*crmcontracts.DealCoverageSeatReach)(&reach)
+				seat.Reach = (*dealsapi.DealCoverageSeatReach)(&reach)
 			}
 		}
 		if inbound, ok := c.SeatsInbound[s.ContactID]; ok {
@@ -298,10 +300,10 @@ func wireCoverage(
 		out.Stakeholders = append(out.Stakeholders, seat)
 	}
 	for _, e := range OurColleagues(c.OurSide) {
-		colleague := crmcontracts.ContactNetworkColleague{
+		colleague := commonapi.ContactNetworkColleague{
 			UserId:          openapi_types.UUID(e.UserID),
 			DisplayName:     names[e.UserID],
-			StrengthBucket:  crmcontracts.ContactNetworkColleagueStrengthBucket(e.Strength.Bucket),
+			StrengthBucket:  commonapi.ContactNetworkColleagueStrengthBucket(e.Strength.Bucket),
 			Interactions90d: e.Count90d,
 		}
 		if e.Strength.Bucket != relstrength.BucketNone {
@@ -312,8 +314,8 @@ func wireCoverage(
 	}
 	out.Lines = wireLines(c, names)
 	for _, r := range c.Risks {
-		risk := crmcontracts.DealCoverageRisk{
-			Kind:       crmcontracts.DealCoverageRiskKind(r.Kind),
+		risk := dealsapi.DealCoverageRisk{
+			Kind:       dealsapi.DealCoverageRiskKind(r.Kind),
 			Summary:    r.Summary,
 			ContactIds: wireIDs(r.ContactIDs),
 			UserIds:    wireIDs(r.UserIDs),

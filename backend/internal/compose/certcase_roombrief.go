@@ -23,7 +23,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/roombrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -122,7 +123,7 @@ func roomBriefInput(f roomBriefFixture) (roombrief.Input, map[string]string, err
 		byLabel[label] = id.String()
 		return openapi_types.UUID(id), nil
 	}
-	var participants []crmcontracts.DealRoomParticipant
+	var participants []dealsapi.DealRoomParticipant
 	for _, b := range f.Buyers {
 		id, err := mint(b.Label)
 		if err != nil {
@@ -130,7 +131,7 @@ func roomBriefInput(f roomBriefFixture) (roombrief.Input, map[string]string, err
 		}
 		participants = append(participants, roomBriefParticipant(id, b))
 	}
-	var documents []crmcontracts.DealRoomDocument
+	var documents []dealsapi.DealRoomDocument
 	docIDs := map[string]openapi_types.UUID{}
 	for _, d := range f.Documents {
 		id, err := mint(d.Label)
@@ -138,11 +139,11 @@ func roomBriefInput(f roomBriefFixture) (roombrief.Input, map[string]string, err
 			return roombrief.Input{}, nil, err
 		}
 		docIDs[d.Label] = id
-		documents = append(documents, crmcontracts.DealRoomDocument{
-			Id: id, Title: d.Title, GroupKey: crmcontracts.DealRoomDocumentGroup(d.Group),
+		documents = append(documents, dealsapi.DealRoomDocument{
+			Id: id, Title: d.Title, GroupKey: commonapi.DealRoomDocumentGroup(d.Group),
 		})
 	}
-	var threads []crmcontracts.DealRoomThread
+	var threads []commonapi.DealRoomThread
 	for _, t := range f.Threads {
 		id, err := mint(t.Label)
 		if err != nil {
@@ -154,13 +155,13 @@ func roomBriefInput(f roomBriefFixture) (roombrief.Input, map[string]string, err
 		}
 		threads = append(threads, thread)
 	}
-	room := crmcontracts.DealRoom{Title: f.Title, State: crmcontracts.DealRoomState(f.State)}
+	room := dealsapi.DealRoom{Title: f.Title, State: dealsapi.DealRoomState(f.State)}
 	return roombrief.FromRoom(room, participants, documents, threads), byLabel, nil
 }
 
-func roomBriefParticipant(id openapi_types.UUID, b roomBriefBuyer) crmcontracts.DealRoomParticipant {
+func roomBriefParticipant(id openapi_types.UUID, b roomBriefBuyer) dealsapi.DealRoomParticipant {
 	signedIn := b.SignedIn
-	p := crmcontracts.DealRoomParticipant{Id: id, FullName: b.Name, HasSignedIn: &signedIn}
+	p := dealsapi.DealRoomParticipant{Id: id, FullName: b.Name, HasSignedIn: &signedIn}
 	if seen, err := time.Parse(time.DateOnly, b.LastSeenOn); err == nil {
 		p.LastSeenAt = &seen
 	}
@@ -179,11 +180,11 @@ func roomBriefParticipant(id openapi_types.UUID, b roomBriefBuyer) crmcontracts.
 
 func roomBriefThreadRead(
 	id openapi_types.UUID, t roomBriefThread, docIDs map[string]openapi_types.UUID,
-) (crmcontracts.DealRoomThread, error) {
+) (commonapi.DealRoomThread, error) {
 	if len(t.Comments) == 0 {
-		return crmcontracts.DealRoomThread{}, fmt.Errorf("summarize/deal_room_brief: thread %q has no comments", t.Label)
+		return commonapi.DealRoomThread{}, fmt.Errorf("summarize/deal_room_brief: thread %q has no comments", t.Label)
 	}
-	thread := crmcontracts.DealRoomThread{Id: id, State: roomThreadOpen}
+	thread := commonapi.DealRoomThread{Id: id, State: roomThreadOpen}
 	if t.Resolved {
 		thread.State = roomThreadResolved
 	}
@@ -203,8 +204,8 @@ func roomBriefThreadRead(
 		if c.Speaker == roomSideBuyer {
 			side = roomSideBuyer
 		}
-		thread.Comments = append(thread.Comments, crmcontracts.DealRoomComment{
-			Author: crmcontracts.DealRoomAuthor{Name: c.Author, Side: side}, Body: c.Body, CreatedAt: at,
+		thread.Comments = append(thread.Comments, commonapi.DealRoomComment{
+			Author: commonapi.DealRoomAuthor{Name: c.Author, Side: side}, Body: c.Body, CreatedAt: at,
 		})
 	}
 	thread.CreatedAt = thread.Comments[0].CreatedAt

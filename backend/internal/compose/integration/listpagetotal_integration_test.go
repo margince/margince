@@ -12,7 +12,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -71,7 +71,7 @@ func pagedLists(t *testing.T, e *Env) []pagedList {
 	}}
 }
 
-func projectIDs(rows []crmcontracts.Project) []ids.UUID {
+func projectIDs(rows []projectsapi.Project) []ids.UUID {
 	out := make([]ids.UUID, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, ids.UUID(row.Id))

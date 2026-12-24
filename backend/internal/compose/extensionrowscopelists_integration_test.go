@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	viewsapi "github.com/margince/margince/backend/internal/contracts/views"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -152,7 +152,7 @@ func previewedVisits(ctx context.Context, t *testing.T, e *integration.Env, visi
 		if rec.Code != http.StatusOK {
 			t.Fatalf("preview status = %d: %s", rec.Code, rec.Body)
 		}
-		var page crmcontracts.FilterPreview
+		var page viewsapi.FilterPreview
 		if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 			t.Fatal(err)
 		}

@@ -24,7 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealstanding"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -146,7 +146,7 @@ func TestAHiddenDealMailOpensOneReviewForItsHolderThatShowsTheOwnerNothing(t *te
 
 	owner := h.e.As(h.e.Rep1, []ids.UUID{h.e.Team1}, integration.AccountRepPerms)
 	seen, err := h.e.Activities.GetActivity(owner, ids.From[ids.ActivityKind](task), storekit.LiveOnly)
-	if err == nil && (seen.ContentState == nil || *seen.ContentState != crmcontracts.ActivityContentStateWithheld || (seen.Subject != nil && *seen.Subject != "")) {
+	if err == nil && (seen.ContentState == nil || *seen.ContentState != commonapi.ActivityContentStateWithheld || (seen.Subject != nil && *seen.Subject != "")) {
 		t.Errorf("the deal owner reads the holder's review task as %+v, want it withheld with no subject", seen)
 	}
 	for _, leaked := range []string{hiddenSubject, hiddenBody, hiddenSender, "Confidential", "walk-away"} {
@@ -353,7 +353,7 @@ func TestTheHomeRowNamesTheColleagueAskedAboutAHiddenMail(t *testing.T) {
 	t.Parallel()
 	h := newHolderReviewEnv(t, func(e *integration.Env) ids.UUID { return e.Rep1 })
 	h.capture(t, "thread-home", time.Hour, h.e.Rep2, h.e.Rep3)
-	holder := func() *crmcontracts.HomeColleagueHolder {
+	holder := func() *commonapi.HomeColleagueHolder {
 		t.Helper()
 		row, ok := homeRowsOf(homeDealsAt(t, h.e, integration.AccountRepPerms, h.now))[h.deal]
 		if !ok {

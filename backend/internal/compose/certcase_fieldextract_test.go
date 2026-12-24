@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -61,8 +61,8 @@ func fieldExtractFixtureJSON(t *testing.T) json.RawMessage {
 		SourceText:  fieldExtractPage,
 		SourceURL:   "https://acme.example",
 		AcceptedFields: []string{
-			string(crmcontracts.ColdStartFieldFieldLegalName),
-			string(crmcontracts.ColdStartFieldFieldValueProposition),
+			string(commonapi.ColdStartFieldFieldLegalName),
+			string(commonapi.ColdStartFieldFieldValueProposition),
 		},
 	})
 	if err != nil {
@@ -98,12 +98,12 @@ func runFieldExtractCase(t *testing.T, want map[string]string, reply string) (ai
 // gatekit:fixture the field value this case's reply is graded against —
 // expected data the case owns, not a waived exception.
 var fieldExtractWantLegalName = map[string]string{
-	string(crmcontracts.ColdStartFieldFieldLegalName): "Acme Robotics GmbH",
+	string(commonapi.ColdStartFieldFieldLegalName): "Acme Robotics GmbH",
 }
 
 func TestFieldExtractCaseSeparatesTheThreeThingsAReplyCanBe(t *testing.T) {
 	legalNameClaim := fieldExtractClaim(
-		string(crmcontracts.ColdStartFieldFieldLegalName), "Acme Robotics GmbH", "Impressum: Acme Robotics GmbH")
+		string(commonapi.ColdStartFieldFieldLegalName), "Acme Robotics GmbH", "Impressum: Acme Robotics GmbH")
 
 	cases := []struct {
 		name       string
@@ -125,7 +125,7 @@ func TestFieldExtractCaseSeparatesTheThreeThingsAReplyCanBe(t *testing.T) {
 			name: "every claim quotes something the page never said",
 			want: fieldExtractWantLegalName,
 			reply: fieldExtractReply(fieldExtractClaim(
-				string(crmcontracts.ColdStartFieldFieldLegalName), "Globex SE", "Globex SE, a subsidiary of Acme")),
+				string(commonapi.ColdStartFieldFieldLegalName), "Globex SE", "Globex SE, a subsidiary of Acme")),
 			wantResult: aitasks.OutcomeInvalid,
 			wantDetail: dropEvidenceNotOnPage,
 		},
@@ -149,7 +149,7 @@ func TestFieldExtractCaseSeparatesTheThreeThingsAReplyCanBe(t *testing.T) {
 			name: "a grounded fact the scenario disagrees with",
 			want: fieldExtractWantLegalName,
 			reply: fieldExtractReply(fieldExtractClaim(
-				string(crmcontracts.ColdStartFieldFieldLegalName), "Acme Robotics", "Acme Robotics GmbH builds warehouse robots")),
+				string(commonapi.ColdStartFieldFieldLegalName), "Acme Robotics", "Acme Robotics GmbH builds warehouse robots")),
 			wantResult: aitasks.OutcomeWrongAnswer,
 			wantDetail: "Acme Robotics GmbH",
 		},
@@ -158,12 +158,12 @@ func TestFieldExtractCaseSeparatesTheThreeThingsAReplyCanBe(t *testing.T) {
 			// grounded something else is still a usable reply.
 			name: "an expected fact the reply never mentions",
 			want: map[string]string{
-				string(crmcontracts.ColdStartFieldFieldLegalName):        "Acme Robotics GmbH",
-				string(crmcontracts.ColdStartFieldFieldValueProposition): "cut picking time in half",
+				string(commonapi.ColdStartFieldFieldLegalName):        "Acme Robotics GmbH",
+				string(commonapi.ColdStartFieldFieldValueProposition): "cut picking time in half",
 			},
 			reply:      fieldExtractReply(legalNameClaim),
 			wantResult: aitasks.OutcomeWrongAnswer,
-			wantDetail: "no surviving " + string(crmcontracts.ColdStartFieldFieldValueProposition),
+			wantDetail: "no surviving " + string(commonapi.ColdStartFieldFieldValueProposition),
 		},
 	}
 	for _, tc := range cases {
@@ -186,9 +186,9 @@ func TestFieldExtractCaseSeparatesTheThreeThingsAReplyCanBe(t *testing.T) {
 func TestFieldExtractCaseReportsGateDropsEvenWhenItAccepts(t *testing.T) {
 	outcome, _ := runFieldExtractCase(t, fieldExtractWantLegalName, fieldExtractReply(
 		fieldExtractClaim(
-			string(crmcontracts.ColdStartFieldFieldLegalName), "Acme Robotics GmbH", "Impressum: Acme Robotics GmbH"),
+			string(commonapi.ColdStartFieldFieldLegalName), "Acme Robotics GmbH", "Impressum: Acme Robotics GmbH"),
 		fieldExtractClaim(
-			string(crmcontracts.ColdStartFieldFieldValueProposition), "we ship to 40 countries", "Acme ships to 40 countries"),
+			string(commonapi.ColdStartFieldFieldValueProposition), "we ship to 40 countries", "Acme ships to 40 countries"),
 	))
 
 	if outcome.Result != aitasks.OutcomeAccepted {
@@ -207,20 +207,20 @@ func TestFieldExtractCaseComparesValuesTheWayTheGateComparesEvidence(t *testing.
 	fixture, err := json.Marshal(fieldExtractFixture{
 		SourceLabel:    "Pasted company text",
 		SourceText:     page,
-		AcceptedFields: []string{string(crmcontracts.ColdStartFieldFieldValueProposition)},
+		AcceptedFields: []string{string(commonapi.ColdStartFieldFieldValueProposition)},
 	})
 	if err != nil {
 		t.Fatalf("encoding the fixture: %v", err)
 	}
 	prepared, err := fieldExtractCases{}.Prepare(fixture, corpusFieldExpectation(t, map[string]string{
-		string(crmcontracts.ColdStartFieldFieldValueProposition): "Acme's promise",
+		string(commonapi.ColdStartFieldFieldValueProposition): "Acme's promise",
 	}))
 	if err != nil {
 		t.Fatalf("preparing the case: %v", err)
 	}
 	trace, err := prepared.Run(context.Background(), &fieldExtractCompleterStub{
 		reply: fieldExtractReply(fieldExtractClaim(
-			string(crmcontracts.ColdStartFieldFieldValueProposition), "Acme’s  promise", "cut picking time in half")),
+			string(commonapi.ColdStartFieldFieldValueProposition), "Acme’s  promise", "cut picking time in half")),
 	})
 	if err != nil {
 		t.Fatalf("running the case: %v", err)
@@ -257,7 +257,7 @@ func TestFieldExtractFixtureCarriesOnlyWhatProductionIsGiven(t *testing.T) {
 // inspect.
 func TestFieldExtractCaseTraceCarriesTheRequestItIssued(t *testing.T) {
 	outcome, trace := runFieldExtractCase(t, fieldExtractWantLegalName, fieldExtractReply(fieldExtractClaim(
-		string(crmcontracts.ColdStartFieldFieldLegalName), "Acme Robotics GmbH", "Impressum: Acme Robotics GmbH")))
+		string(commonapi.ColdStartFieldFieldLegalName), "Acme Robotics GmbH", "Impressum: Acme Robotics GmbH")))
 
 	if outcome.Result != aitasks.OutcomeAccepted {
 		t.Fatalf("Result = %q (%s), want accepted", outcome.Result, outcome.Detail)
@@ -300,14 +300,14 @@ func TestFieldExtractCaseRefusesAnUnreachableExpectation(t *testing.T) {
 		{
 			name: "a field this fixture's own vocabulary rejects",
 			want: map[string]string{
-				string(crmcontracts.ColdStartFieldFieldIndustry): "robotics",
+				string(commonapi.ColdStartFieldFieldIndustry): "robotics",
 			},
 			wantReason: "accepted_fields",
 		},
 		{
 			name: "an empty value, which the gate drops from every reply",
 			want: map[string]string{
-				string(crmcontracts.ColdStartFieldFieldLegalName): "   ",
+				string(commonapi.ColdStartFieldFieldLegalName): "   ",
 			},
 			wantReason: "empty value",
 		},

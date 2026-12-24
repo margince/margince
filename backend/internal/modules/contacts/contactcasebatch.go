@@ -8,13 +8,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (s *Store) contactCaseViews(ctx context.Context, tx pgx.Tx, ranked []caseSummary) ([]crmcontracts.ContactCase, error) {
+func (s *Store) contactCaseViews(ctx context.Context, tx pgx.Tx, ranked []caseSummary) ([]contactsapi.ContactCase, error) {
 	if len(ranked) == 0 {
 		return nil, nil
 	}
@@ -58,7 +58,7 @@ func (s *Store) contactCaseViews(ctx context.Context, tx pgx.Tx, ranked []caseSu
 	return s.renderContactCases(ctx, tx, cases, all)
 }
 
-func (s *Store) renderContactCases(ctx context.Context, tx pgx.Tx, cases []contactCase, all []ids.UUID) ([]crmcontracts.ContactCase, error) {
+func (s *Store) renderContactCases(ctx context.Context, tx pgx.Tx, cases []contactCase, all []ids.UUID) ([]contactsapi.ContactCase, error) {
 	policy, err := config.StoredApplyTx(ctx, tx, s.bootConfig(ctx), SharedMergeReviews)
 	if err != nil {
 		return nil, err
@@ -67,7 +67,7 @@ func (s *Store) renderContactCases(ctx context.Context, tx pgx.Tx, cases []conta
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.ContactCase, 0, len(cases))
+	out := make([]contactsapi.ContactCase, 0, len(cases))
 	for _, c := range cases {
 		view, err := renderContactCase(c, policy, caseAuthorityFor(ctx, c, policy, writable))
 		if err != nil {

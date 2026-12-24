@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/auditattribution"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -22,8 +22,8 @@ import (
 )
 
 // ReadTeamRules answers the saved team rules to a caller holding the read grant.
-func (s *AdminStore) ReadTeamRules(ctx context.Context) (crmcontracts.AiTeamRules, error) {
-	var out crmcontracts.AiTeamRules
+func (s *AdminStore) ReadTeamRules(ctx context.Context) (aiapi.AiTeamRules, error) {
+	var out aiapi.AiTeamRules
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = teamRulesTx(ctx, tx)
@@ -35,14 +35,14 @@ func (s *AdminStore) ReadTeamRules(ctx context.Context) (crmcontracts.AiTeamRule
 // ReplaceTeamRules saves the text in one transaction with its audit row. A save
 // whose editor read an older version is refused, so two admins cannot silently
 // overwrite each other.
-func (s *AdminStore) ReplaceTeamRules(ctx context.Context, change crmcontracts.AiTeamRulesChange) (crmcontracts.AiTeamRules, error) {
+func (s *AdminStore) ReplaceTeamRules(ctx context.Context, change aiapi.AiTeamRulesChange) (aiapi.AiTeamRules, error) {
 	if err := auth.Require(ctx, teamRulesObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.AiTeamRules{}, err
+		return aiapi.AiTeamRules{}, err
 	}
 	if err := auth.RequireHuman(ctx); err != nil {
-		return crmcontracts.AiTeamRules{}, err
+		return aiapi.AiTeamRules{}, err
 	}
-	var out crmcontracts.AiTeamRules
+	var out aiapi.AiTeamRules
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		if err := settings.LockForWrite(ctx, tx, TeamRulesKey); err != nil {
 			return err
@@ -77,22 +77,22 @@ func sameInstant(a, b *time.Time) bool {
 // teamRulesTx reads the text through its read gate, with when and by whom it was
 // last saved. Both come from the newest audit row, the one record of who changed
 // what, so this answer and the audit log give the same editor.
-func teamRulesTx(ctx context.Context, tx pgx.Tx) (crmcontracts.AiTeamRules, error) {
+func teamRulesTx(ctx context.Context, tx pgx.Tx) (aiapi.AiTeamRules, error) {
 	if err := auth.Require(ctx, teamRulesObject, principal.ActionRead); err != nil {
-		return crmcontracts.AiTeamRules{}, err
+		return aiapi.AiTeamRules{}, err
 	}
 	text, err := settings.GetTx(ctx, tx, TeamRules)
 	if err != nil {
-		return crmcontracts.AiTeamRules{}, err
+		return aiapi.AiTeamRules{}, err
 	}
-	out := crmcontracts.AiTeamRules{Text: text}
+	out := aiapi.AiTeamRules{Text: text}
 	var (
 		savedAt time.Time
 		editor  *string
 	)
 	installation, err := storekit.Workspace(ctx, tx)
 	if err != nil {
-		return crmcontracts.AiTeamRules{}, err
+		return aiapi.AiTeamRules{}, err
 	}
 	err = tx.QueryRow(ctx, `
 		SELECT a.occurred_at, `+auditattribution.ActorNameColumn+`
@@ -103,7 +103,7 @@ func teamRulesTx(ctx context.Context, tx pgx.Tx) (crmcontracts.AiTeamRules, erro
 		return out, nil
 	}
 	if err != nil {
-		return crmcontracts.AiTeamRules{}, err
+		return aiapi.AiTeamRules{}, err
 	}
 	out.UpdatedAt = &savedAt
 	out.UpdatedBy = editor

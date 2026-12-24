@@ -8,7 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -37,8 +38,8 @@ func NewAssignment(db *database.DB, records *contacts.Store, routing Routing) As
 }
 
 // Preview plans an assignment and writes nothing.
-func (s Assignment) Preview(ctx context.Context, id ids.ActivityID, in crmcontracts.WebsiteInquiryAssignmentRequest) (crmcontracts.WebsiteInquiryAssignment, error) {
-	var out crmcontracts.WebsiteInquiryAssignment
+func (s Assignment) Preview(ctx context.Context, id ids.ActivityID, in activitiesapi.WebsiteInquiryAssignmentRequest) (activitiesapi.WebsiteInquiryAssignment, error) {
+	var out activitiesapi.WebsiteInquiryAssignment
 	err := database.WithSnapshot(ctx, s.db.Pool(), func(ctx context.Context) error {
 		var err error
 		out, err = s.plan(ctx, id, in)
@@ -49,8 +50,8 @@ func (s Assignment) Preview(ctx context.Context, id ids.ActivityID, in crmcontra
 
 // Apply writes the planned assignment. A task or record that changed since the
 // caller's preview refuses with ErrVersionSkew.
-func (s Assignment) Apply(ctx context.Context, id ids.ActivityID, version int64, in crmcontracts.WebsiteInquiryAssignmentRequest) (crmcontracts.WebsiteInquiryAssignment, error) {
-	var out crmcontracts.WebsiteInquiryAssignment
+func (s Assignment) Apply(ctx context.Context, id ids.ActivityID, version int64, in activitiesapi.WebsiteInquiryAssignmentRequest) (activitiesapi.WebsiteInquiryAssignment, error) {
+	var out activitiesapi.WebsiteInquiryAssignment
 	run := func() error {
 		return database.WithSnapshot(ctx, s.db.Pool(), func(ctx context.Context) error {
 			planned, err := s.plan(ctx, id, in)
@@ -84,8 +85,8 @@ func (s Assignment) lockTarget(ctx context.Context, tx pgx.Tx, recordType dataso
 	return apperrors.ErrInvalidArgument
 }
 
-func (s Assignment) plan(ctx context.Context, id ids.ActivityID, in crmcontracts.WebsiteInquiryAssignmentRequest) (crmcontracts.WebsiteInquiryAssignment, error) {
-	var out crmcontracts.WebsiteInquiryAssignment
+func (s Assignment) plan(ctx context.Context, id ids.ActivityID, in activitiesapi.WebsiteInquiryAssignmentRequest) (activitiesapi.WebsiteInquiryAssignment, error) {
+	var out activitiesapi.WebsiteInquiryAssignment
 	if err := httperr.RequireBodyID("recipient_id", ids.UUID(in.RecipientId)); err != nil {
 		return out, err
 	}
@@ -97,7 +98,7 @@ func (s Assignment) plan(ctx context.Context, id ids.ActivityID, in crmcontracts
 	if err != nil {
 		return out, err
 	}
-	out = crmcontracts.WebsiteInquiryAssignment{Task: task, RecordType: crmcontracts.WebsiteInquiryAssignmentRecordType(target.Type), RecordId: crmcontracts.Id(target.ID), RecipientId: in.RecipientId}
+	out = activitiesapi.WebsiteInquiryAssignment{Task: task, RecordType: activitiesapi.WebsiteInquiryAssignmentRecordType(target.Type), RecordId: commonapi.Id(target.ID), RecipientId: in.RecipientId}
 	if err := s.recordOwner(ctx, target, &out); err != nil {
 		return out, err
 	}
@@ -116,12 +117,12 @@ func (s Assignment) plan(ctx context.Context, id ids.ActivityID, in crmcontracts
 
 // refuseForeignTake lets a caller take an inquiry only for themselves, and a
 // lead only when nobody else owns it.
-func refuseForeignTake(ctx context.Context, in crmcontracts.WebsiteInquiryAssignmentRequest, target datasource.EntityRef, out crmcontracts.WebsiteInquiryAssignment) error {
+func refuseForeignTake(ctx context.Context, in activitiesapi.WebsiteInquiryAssignmentRequest, target datasource.EntityRef, out activitiesapi.WebsiteInquiryAssignment) error {
 	actor, err := storekit.Actor(ctx)
 	if err != nil {
 		return err
 	}
-	if in.Mode != crmcontracts.WebsiteInquiryAssignmentRequestModeTake {
+	if in.Mode != activitiesapi.WebsiteInquiryAssignmentRequestModeTake {
 		return nil
 	}
 	if ids.UUID(in.RecipientId) != actor.UserID || (target.Type == datasource.EntityLead && out.RecordOwnerId != nil && ids.UUID(*out.RecordOwnerId) != actor.UserID) {
@@ -132,7 +133,7 @@ func refuseForeignTake(ctx context.Context, in crmcontracts.WebsiteInquiryAssign
 
 // ensureWritable checks the task when the record keeps its owner, and the
 // caller's right to claim or assign the lead when it changes hands.
-func (s Assignment) ensureWritable(ctx context.Context, id ids.ActivityID, in crmcontracts.WebsiteInquiryAssignmentRequest, target datasource.EntityRef, changesOwner bool) error {
+func (s Assignment) ensureWritable(ctx context.Context, id ids.ActivityID, in activitiesapi.WebsiteInquiryAssignmentRequest, target datasource.EntityRef, changesOwner bool) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
 		if !changesOwner {
 			return auth.EnsureActivityWritable(ctx, tx, id.UUID)
@@ -140,19 +141,19 @@ func (s Assignment) ensureWritable(ctx context.Context, id ids.ActivityID, in cr
 		if err := auth.Require(ctx, leadObject, principal.ActionUpdate); err != nil {
 			return err
 		}
-		if in.Mode == crmcontracts.WebsiteInquiryAssignmentRequestModeTake {
+		if in.Mode == activitiesapi.WebsiteInquiryAssignmentRequestModeTake {
 			return auth.EnsureClaimable(ctx, tx, leadObject, target.ID)
 		}
 		return auth.EnsureAssignable(ctx, tx, leadObject, target.ID, ids.UUID(in.RecipientId))
 	})
 }
 
-func (s Assignment) acceptedTask(ctx context.Context, id ids.ActivityID) (crmcontracts.Activity, ids.UUID, error) {
+func (s Assignment) acceptedTask(ctx context.Context, id ids.ActivityID) (commonapi.Activity, ids.UUID, error) {
 	task, err := s.tasks.GetActivityContent(ctx, id, storekit.LiveOnly)
 	if err != nil {
 		return task, ids.Nil, err
 	}
-	if task.Kind != crmcontracts.ActivityKindTask || task.IsDone == nil || *task.IsDone || task.SourceSystem == nil || task.SourceId == nil {
+	if task.Kind != commonapi.ActivityKindTask || task.IsDone == nil || *task.IsDone || task.SourceSystem == nil || task.SourceId == nil {
 		return task, ids.Nil, apperrors.ErrConflict
 	}
 	source, err := s.inquiryNote(ctx, task)
@@ -174,10 +175,10 @@ func (s Assignment) acceptedTask(ctx context.Context, id ids.ActivityID) (crmcon
 }
 
 // inquiryNote is the website submission note a task was filed from.
-func (s Assignment) inquiryNote(ctx context.Context, task crmcontracts.Activity) (crmcontracts.Activity, error) {
+func (s Assignment) inquiryNote(ctx context.Context, task commonapi.Activity) (commonapi.Activity, error) {
 	key, known := provenance.WebsiteInquirySubmission(*task.SourceSystem, *task.SourceId)
 	if !known {
-		return crmcontracts.Activity{}, apperrors.ErrInvalidArgument
+		return commonapi.Activity{}, apperrors.ErrInvalidArgument
 	}
 	source, err := s.tasks.ActivityBySource(ctx, provenance.WebFormSource, key, storekit.LiveOnly)
 	if err != nil {
@@ -187,19 +188,19 @@ func (s Assignment) inquiryNote(ctx context.Context, task crmcontracts.Activity)
 	if err != nil {
 		return source, err
 	}
-	if source.Kind != crmcontracts.ActivityKindNote || source.WebForm == nil || (task.SourceActivityId != nil && *task.SourceActivityId != source.Id) {
+	if source.Kind != commonapi.ActivityKindNote || source.WebForm == nil || (task.SourceActivityId != nil && *task.SourceActivityId != source.Id) {
 		return source, apperrors.ErrConflict
 	}
 	return source, nil
 }
 
-func inquiryAssignmentTarget(row crmcontracts.Activity) (datasource.EntityRef, error) {
+func inquiryAssignmentTarget(row commonapi.Activity) (datasource.EntityRef, error) {
 	var target datasource.EntityRef
 	if row.Links == nil {
 		return target, apperrors.ErrNotFound
 	}
 	for _, link := range *row.Links {
-		if link.EntityType != crmcontracts.ActivityLinkEntityTypeLead && link.EntityType != crmcontracts.ActivityLinkEntityTypeContact {
+		if link.EntityType != commonapi.ActivityLinkEntityTypeLead && link.EntityType != commonapi.ActivityLinkEntityTypeContact {
 			continue
 		}
 		next := datasource.EntityRef{Type: datasource.EntityType(link.EntityType), ID: ids.UUID(link.EntityId)}
@@ -214,7 +215,7 @@ func inquiryAssignmentTarget(row crmcontracts.Activity) (datasource.EntityRef, e
 	return target, nil
 }
 
-func (s Assignment) recordOwner(ctx context.Context, target datasource.EntityRef, out *crmcontracts.WebsiteInquiryAssignment) error {
+func (s Assignment) recordOwner(ctx context.Context, target datasource.EntityRef, out *activitiesapi.WebsiteInquiryAssignment) error {
 	owners, err := s.contacts.WorkOwners(ctx, string(target.Type), []ids.UUID{target.ID})
 	if err != nil {
 		return err
@@ -223,30 +224,30 @@ func (s Assignment) recordOwner(ctx context.Context, target datasource.EntityRef
 	if !known {
 		return apperrors.ErrNotFound
 	}
-	version := crmcontracts.RowVersion(owner.Version)
+	version := commonapi.RowVersion(owner.Version)
 	out.RecordVersion = &version
 	if owner.OwnerID != nil {
-		value := crmcontracts.Id(*owner.OwnerID)
+		value := commonapi.Id(*owner.OwnerID)
 		out.RecordOwnerId = &value
 	}
 	return nil
 }
 
-func (s Assignment) assign(ctx context.Context, id ids.ActivityID, version int64, in crmcontracts.WebsiteInquiryAssignmentRequest, out crmcontracts.WebsiteInquiryAssignment) (crmcontracts.WebsiteInquiryAssignment, error) {
+func (s Assignment) assign(ctx context.Context, id ids.ActivityID, version int64, in activitiesapi.WebsiteInquiryAssignmentRequest, out activitiesapi.WebsiteInquiryAssignment) (activitiesapi.WebsiteInquiryAssignment, error) {
 	recordVersion := int64(*out.RecordVersion)
-	if out.ChangesRecordOwner && in.Mode == crmcontracts.WebsiteInquiryAssignmentRequestModeTake {
+	if out.ChangesRecordOwner && in.Mode == activitiesapi.WebsiteInquiryAssignmentRequestModeTake {
 		claimed, err := s.contacts.ClaimRecord(ctx, leadObject, ids.UUID(out.RecordId), &recordVersion)
 		if err != nil {
 			return out, err
 		}
-		updated := crmcontracts.RowVersion(claimed.Version)
+		updated := commonapi.RowVersion(claimed.Version)
 		out.RecordVersion, out.RecordOwnerId = &updated, &in.RecipientId
 	}
 	recipient := ids.From[ids.UserKind](ids.UUID(in.RecipientId))
 	if _, err := s.tasks.UpdateActivity(ctx, id, activities.UpdateActivityInput{AssigneeID: &recipient, IfVersion: &version}); err != nil {
 		return out, err
 	}
-	if out.ChangesRecordOwner && in.Mode == crmcontracts.WebsiteInquiryAssignmentRequestModeAssignAndFollowUp {
+	if out.ChangesRecordOwner && in.Mode == activitiesapi.WebsiteInquiryAssignmentRequestModeAssignAndFollowUp {
 		lead, err := s.contacts.UpdateLead(ctx, ids.From[ids.LeadKind](ids.UUID(out.RecordId)), contacts.UpdateLeadInput{OwnerID: &recipient, IfVersion: &recordVersion})
 		if err != nil {
 			return out, err

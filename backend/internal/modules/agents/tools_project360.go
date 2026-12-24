@@ -20,7 +20,8 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -29,11 +30,11 @@ import (
 
 // Project360Reader serves one project's assembled page under the caller's
 // gates. Compose binds it to the page's own service.
-type Project360Reader func(ctx context.Context, projectID ids.UUID) (crmcontracts.Project360, error)
+type Project360Reader func(ctx context.Context, projectID ids.UUID) (projectsapi.Project360, error)
 
 // ActivityWriterSide says which side wrote a timeline row, as "outbound" for
 // ours, "inbound" for theirs, or empty. Compose binds it to activities.WriterSide.
-type ActivityWriterSide func(crmcontracts.Activity) string
+type ActivityWriterSide func(commonapi.Activity) string
 
 // RegisterProject360Tool joins read_project_360 to the surface once a reader
 // exists — the conditional registration the other injected-engine tools take.

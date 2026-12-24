@@ -6,15 +6,15 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // staleApprovalDay holds a decidable approval, an approval whose preview cannot
 // be decided yet, and a duplicate pair the reader may only look at.
-func staleApprovalDay(approvalsOpen *int) crmcontracts.Attention {
-	day := crmcontracts.Attention{
+func staleApprovalDay(approvalsOpen *int) briefapi.Attention {
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("fresh", "approval", withKind("send_email"), decidable()),
 			item("stale", "approval", withKind("send_email")),
 			item("pair", sourceDuplicate, withKind("contact")),
@@ -47,8 +47,8 @@ func TestHomeAndTheWorklistCountOneDecisionsPopulation(t *testing.T) {
 // Past the read depth the strip reads the store's exact total, as Home does,
 // and not the rows this page read.
 func TestTheStripReadsTheExactDecisionsTotalPastTheReadDepth(t *testing.T) {
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: approvalItems(batchScanDepth, "send_email")}
-	day.NeedsYou[0].Actions = []crmcontracts.AttentionItemActions{}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: approvalItems(batchScanDepth, "send_email")}
+	day.NeedsYou[0].Actions = []briefapi.AttentionItemActions{}
 	day.Counts.ApprovalsOpen = new(batchScanDepth + 140)
 
 	got := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 25, waitingRead{}, worklistCursor{}, nil)

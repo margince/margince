@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -66,7 +66,7 @@ func latest(ctx context.Context, tx pgx.Tx, company ids.CompanyID, lock bool) (F
 	return latestFinding(ctx, tx, company, records, page.HasMore || !complete)
 }
 
-func latestFinding(ctx context.Context, tx pgx.Tx, company ids.CompanyID, records []crmcontracts.Signal, incomplete bool) (Finding, error) {
+func latestFinding(ctx context.Context, tx pgx.Tx, company ids.CompanyID, records []signalsapi.Signal, incomplete bool) (Finding, error) {
 	latest := Finding{Scope: scopeUnknown}
 	ambiguous := false
 	for _, record := range records {
@@ -91,7 +91,7 @@ func latestFinding(ctx context.Context, tx pgx.Tx, company ids.CompanyID, record
 	return latest, nil
 }
 
-func lockSources(ctx context.Context, tx pgx.Tx, records []crmcontracts.Signal) error {
+func lockSources(ctx context.Context, tx pgx.Tx, records []signalsapi.Signal) error {
 	var sources []string
 	for _, record := range records {
 		for _, evidence := range record.Evidence {

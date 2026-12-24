@@ -50,7 +50,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -63,7 +63,7 @@ import (
 // alone: a fixture carrying them would describe a crawl rather than a prompt.
 type sitePageFactsFixture struct {
 	URL      string                        `json:"url"`
-	Kind     crmcontracts.SiteReadPageKind `json:"kind"`
+	Kind     companiesapi.SiteReadPageKind `json:"kind"`
 	Text     string                        `json:"text"`
 	Sections []string                      `json:"sections,omitempty"`
 }
@@ -155,7 +155,7 @@ func (sitePageFactsCases) Prepare(fixture, expected json.RawMessage) (aitasks.Pr
 //
 // Sorted so a fixture with two offences names the same one every time.
 func refuseUngroundableFacts(
-	want groundedExpectation, kind crmcontracts.SiteReadPageKind, menu pageMenu, idx snippetIndex,
+	want groundedExpectation, kind companiesapi.SiteReadPageKind, menu pageMenu, idx snippetIndex,
 ) error {
 	if len(want.grounded) == 0 && len(want.notGrounded) == 0 {
 		return errors.New(

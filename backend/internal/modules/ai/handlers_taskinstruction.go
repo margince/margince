@@ -6,7 +6,7 @@ package ai
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -61,7 +61,7 @@ func (h Handlers) SaveAiTaskInstruction(w http.ResponseWriter, r *http.Request, 
 // decodeInstruction reads the body both save routes take. It refuses a body
 // that leaves out the text, so a clear is always spelled out.
 func decodeInstruction(w http.ResponseWriter, r *http.Request) (Instruction, bool) {
-	var body crmcontracts.SaveMyAiTaskInstructionRequest
+	var body aiapi.SaveMyAiTaskInstructionRequest
 	if !httperr.Decode(w, r, &body) {
 		return Instruction{}, false
 	}
@@ -85,18 +85,18 @@ func decodeInstruction(w http.ResponseWriter, r *http.Request) (Instruction, boo
 
 // instructionWire is what a member sees: their own text and the configuration
 // they run under, which the workspace layer changes without being shown.
-func instructionWire(task Task, s SavedInstruction) crmcontracts.MyAiTaskInstruction {
+func instructionWire(task Task, s SavedInstruction) aiapi.MyAiTaskInstruction {
 	return wireOf(task, s, NewGuidance(s.Workspace.WorkspaceLayer(), s.Layer()))
 }
 
 // workspaceWire is what an admin sees: the workspace's text and the
 // configuration it makes on its own.
-func workspaceWire(task Task, s SavedInstruction) crmcontracts.MyAiTaskInstruction {
+func workspaceWire(task Task, s SavedInstruction) aiapi.MyAiTaskInstruction {
 	return wireOf(task, s, NewGuidance(s.WorkspaceLayer()))
 }
 
-func wireOf(task Task, s SavedInstruction, g *Guidance) crmcontracts.MyAiTaskInstruction {
-	return crmcontracts.MyAiTaskInstruction{
+func wireOf(task Task, s SavedInstruction, g *Guidance) aiapi.MyAiTaskInstruction {
+	return aiapi.MyAiTaskInstruction{
 		Task: string(task), Instruction: s.Text,
 		CountAsBusiness: nonNil(s.CountAsBusiness), CountAsNotBusiness: nonNil(s.CountAsNotBusiness),
 		Configuration: g.Fingerprint(), Layers: g.Sources(), UpdatedAt: s.UpdatedAt,

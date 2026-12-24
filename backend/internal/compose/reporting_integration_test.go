@@ -13,7 +13,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -32,7 +33,7 @@ func reportingActor(e *forecastEnv) context.Context {
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1, SeatType: principal.SeatFull, TeamIDs: []ids.UUID{e.Team1}, Permissions: principal.Permissions{RowScope: principal.RowScopeAll, Objects: grants}})
 }
 
-func reportingWrittenClose(t *testing.T, e *forecastEnv) (crmcontracts.Deal, *deals.Store, context.Context) {
+func reportingWrittenClose(t *testing.T, e *forecastEnv) (commonapi.Deal, *deals.Store, context.Context) {
 	t.Helper()
 	ctx := principal.SystemActing(context.Background(), "system:reporting-fixture")
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
@@ -66,8 +67,8 @@ func TestReportingBookingsFollowCurrentOwnerAfterTransfer(t *testing.T) {
 	}
 	at := closed.ClosedAt.Add(2 * time.Hour)
 	service := newReportingService(e.Pool, func() time.Time { return at })
-	interval := crmcontracts.ReportingWindow{StartAt: closed.ClosedAt.Add(-time.Hour), EndAt: closed.ClosedAt.Add(time.Hour)}
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won"}, Blocks: []crmcontracts.ReportingBlockKind{"bookings_trend", "owner_attainment"}}
+	interval := commonapi.ReportingWindow{StartAt: closed.ClosedAt.Add(-time.Hour), EndAt: closed.ClosedAt.Add(time.Hour)}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won"}, Blocks: []commonapi.ReportingBlockKind{"bookings_trend", "owner_attainment"}}
 	result, err := service.Evaluate(reportingActor(e), selection)
 	if err != nil {
 		t.Fatal(err)
@@ -111,8 +112,8 @@ func TestReportingSavedLayoutRetainsEverySelectedBlock(t *testing.T) {
 	ctx := reportingActor(e)
 	at := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
 	service := newReportingService(e.Pool, func() time.Time { return at })
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "fiscal_quarter", PipelineId: ptrUUID(e.pipeline), Metrics: []crmcontracts.ReportingMetricID{"bookings_won", "open_pipeline", "stage_age"}, Blocks: []crmcontracts.ReportingBlockKind{"bookings_trend", "stage_distribution", "owner_attainment", "stage_age"}}
-	created, err := service.CreateReport(ctx, crmcontracts.ReportingReportInput{Name: "My operating view", Audience: "private", Selection: selection})
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "fiscal_quarter", PipelineId: ptrUUID(e.pipeline), Metrics: []commonapi.ReportingMetricID{"bookings_won", "open_pipeline", "stage_age"}, Blocks: []commonapi.ReportingBlockKind{"bookings_trend", "stage_distribution", "owner_attainment", "stage_age"}}
+	created, err := service.CreateReport(ctx, reportsapi.ReportingReportInput{Name: "My operating view", Audience: "private", Selection: selection})
 	if err != nil {
 		t.Fatal(err)
 	}

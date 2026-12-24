@@ -18,7 +18,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -83,9 +83,9 @@ func (e *roleEnv) accountManager(t *testing.T) ids.UUID {
 
 func staffing(company, colleague, role ids.UUID) CreateAssignmentInput {
 	return CreateAssignmentInput{
-		RecordType:  crmcontracts.AssignmentRecordTypeCompany,
+		RecordType:  assignmentsapi.AssignmentRecordTypeCompany,
 		RecordID:    company,
-		SubjectKind: crmcontracts.AssignmentSubjectKindUser,
+		SubjectKind: assignmentsapi.AssignmentSubjectKindUser,
 		SubjectID:   colleague,
 		RoleID:      role,
 	}
@@ -115,8 +115,8 @@ func (e *roleEnv) assertAssignmentWriteReadsBack(t *testing.T, assignment ids.UU
 	}
 }
 
-func (e *roleEnv) listCompany(ctx context.Context, company ids.UUID) ([]crmcontracts.RecordAssignment, error) {
-	return e.store.ListForRecord(ctx, crmcontracts.AssignmentRecordTypeCompany, company)
+func (e *roleEnv) listCompany(ctx context.Context, company ids.UUID) ([]assignmentsapi.RecordAssignment, error) {
+	return e.store.ListForRecord(ctx, assignmentsapi.AssignmentRecordTypeCompany, company)
 }
 
 // TestStaffingACompanyIsRecordedAsTheCaller holds the write shape: the row,

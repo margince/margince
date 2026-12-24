@@ -26,7 +26,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -80,7 +82,7 @@ type row struct {
 	DegradeReason *string
 	ReadExchanges *int
 	ReadDeals     *int
-	Findings      []crmcontracts.Company360Suggestion
+	Findings      []companiesapi.Company360Suggestion
 }
 
 func (r row) live() bool    { return r.Status == StatusQueued || r.Status == StatusRunning }
@@ -280,11 +282,11 @@ func lostClaim(h held) error {
 type outcome struct {
 	Status        string
 	Fingerprint   string
-	GeneratedBy   crmcontracts.WrittenBy
+	GeneratedBy   commonapi.WrittenBy
 	DegradeReason string
 	ReadExchanges int
 	ReadDeals     int
-	Findings      []crmcontracts.Company360Suggestion
+	Findings      []companiesapi.Company360Suggestion
 }
 
 // settle writes a finished read — done or degraded — and announces it.
@@ -295,7 +297,7 @@ type outcome struct {
 func settle(ctx context.Context, tx pgx.Tx, scanID ids.UUID, claimedAt *time.Time, out outcome) error {
 	findings := out.Findings
 	if findings == nil {
-		findings = []crmcontracts.Company360Suggestion{}
+		findings = []companiesapi.Company360Suggestion{}
 	}
 	// The second lock on the one reader-scoped field a finding could carry.
 	// The reader-side wire attaches summaries and this path never sees them —
@@ -370,7 +372,7 @@ func announce(ctx context.Context, tx pgx.Tx, r row) error {
 	task := ActivityAITask
 	subjectType := "company"
 	subjectID := openapi_types.UUID(r.CompanyID.UUID)
-	payload := crmcontracts.InternalEventAiTaskStateChanged{
+	payload := eventsapi.InternalEventAiTaskStateChanged{
 		Source:        ActivitySource,
 		OccurrenceKey: r.ID.String(),
 		Kind:          ActivityKind,

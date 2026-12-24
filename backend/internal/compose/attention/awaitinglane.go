@@ -15,7 +15,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -44,10 +45,10 @@ type AwaitedReply struct {
 	CompanyID        ids.UUID
 	DealID           ids.UUID
 	// Precision says SentAt is a date's anchor when it is day.
-	Precision crmcontracts.OccurredPrecision
+	Precision commonapi.OccurredPrecision
 	// Present when the reader may read the message, which is what the
 	// composer drafts the follow-up from.
-	EmailSummary *crmcontracts.EmailSummary
+	EmailSummary *commonapi.EmailSummary
 }
 
 const activityScope = "activity"
@@ -69,7 +70,7 @@ type followUpRead struct {
 }
 
 // bound records each follow-up source that ran, and whether it hit its cap.
-func (f followUpRead) bound(bounded map[crmcontracts.WorklistItemSource]bool) {
+func (f followUpRead) bound(bounded map[briefapi.WorklistItemSource]bool) {
 	if f.read {
 		bounded[sourceAwaitingReply] = f.cut
 	}
@@ -85,7 +86,7 @@ func (s *Service) WithAwaiting(a Awaiting) *Service {
 // service, the way readingPlan carries the plan rows. The rows are the
 // reader's own. They ride the reader's own day and the team and all views
 // that include it, never a colleague's queue or the unassigned one.
-func (s *Service) readingAwaiting(ctx context.Context, asOf time.Time, loc *time.Location) (*Service, []*crmcontracts.WorklistSourceUnavailable) {
+func (s *Service) readingAwaiting(ctx context.Context, asOf time.Time, loc *time.Location) (*Service, []*briefapi.WorklistSourceUnavailable) {
 	defer timeStage(ctx, "awaiting")()
 	scoped := *s
 	if s.awaiting == nil || s.taskScope == TasksOwnedBy || s.taskScope == TasksUnassigned {
@@ -99,13 +100,13 @@ func (s *Service) readingAwaiting(ctx context.Context, asOf time.Time, loc *time
 	for _, row := range replies {
 		scoped.followUps.rows = append(scoped.followUps.rows, classifyAwaiting(row, asOf, loc))
 	}
-	return &scoped, []*crmcontracts.WorklistSourceUnavailable{repliesErr}
+	return &scoped, []*briefapi.WorklistSourceUnavailable{repliesErr}
 }
 
 func (s *Service) readFollowUps(
 	ctx context.Context, source string, asOf time.Time,
 	read func(context.Context, time.Time) ([]AwaitedReply, bool, error),
-) ([]AwaitedReply, bool, *crmcontracts.WorklistSourceUnavailable) {
+) ([]AwaitedReply, bool, *briefapi.WorklistSourceUnavailable) {
 	var rows []AwaitedReply
 	var cut bool
 	err := s.degradable(ctx, source, laneBudget, func(ctx context.Context) error {
@@ -115,13 +116,13 @@ func (s *Service) readFollowUps(
 	})
 	switch {
 	case errors.Is(err, apperrors.ErrPermissionDenied):
-		return nil, false, &crmcontracts.WorklistSourceUnavailable{
-			Source: source, Reason: crmcontracts.WorklistSourceUnavailableReasonWithheld,
+		return nil, false, &briefapi.WorklistSourceUnavailable{
+			Source: source, Reason: briefapi.WorklistSourceUnavailableReasonWithheld,
 		}
 	case err != nil:
 		slog.Log(ctx, laneFailureLevel(ctx), "a follow-up read failed", "source", source, "error", err)
-		return nil, false, &crmcontracts.WorklistSourceUnavailable{
-			Source: source, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed,
+		return nil, false, &briefapi.WorklistSourceUnavailable{
+			Source: source, Reason: briefapi.WorklistSourceUnavailableReasonFailed,
 		}
 	}
 	return rows, cut, nil
@@ -132,17 +133,17 @@ func (s *Service) readFollowUps(
 // who is waiting on them.
 func classifyAwaiting(awaited AwaitedReply, asOf time.Time, loc *time.Location) ranked {
 	days := calendarDaysSince(awaited.sent(), asOf, loc)
-	row := crmcontracts.WorklistItem{
+	row := briefapi.WorklistItem{
 		Id:           awaited.ActivityID.String(),
 		Source:       sourceAwaitingReply,
 		SourceRecord: subjectOf(activityScope, awaited.ActivityID),
-		Category:     crmcontracts.WorklistItemCategoryTasks,
+		Category:     briefapi.WorklistItemCategoryTasks,
 		Level:        levelPromise,
-		Consequence:  crmcontracts.WorklistItemConsequenceNone,
-		Because: []crmcontracts.WorklistReason{
+		Consequence:  briefapi.WorklistItemConsequenceNone,
+		Because: []briefapi.WorklistReason{
 			reason("you_wrote_last", nil), reason("no_reply_days", daysValue(days)),
 		},
-		Actions:      []crmcontracts.WorklistItemActions{},
+		Actions:      []briefapi.WorklistItemActions{},
 		EmailSummary: awaited.EmailSummary,
 		Subject: waitingSubject(WaitingCustomer{
 			DealID: awaited.DealID, ContactID: awaited.ContactID, CompanyID: awaited.CompanyID,
@@ -152,21 +153,21 @@ func classifyAwaiting(awaited AwaitedReply, asOf time.Time, loc *time.Location) 
 		row.Title = &awaited.Subject
 	}
 	if !awaited.ContactID.IsZero() {
-		row.Contact = &crmcontracts.WorklistContactFacts{Id: openapi_types.UUID(awaited.ContactID)}
+		row.Contact = &briefapi.WorklistContactFacts{Id: openapi_types.UUID(awaited.ContactID)}
 	}
 	if openableSubject(row.Subject) {
-		row.Actions = append(row.Actions, crmcontracts.WorklistItemActions(actionOpen))
+		row.Actions = append(row.Actions, briefapi.WorklistItemActions(actionOpen))
 		// The composer drafts from the message, so only a message the reader
 		// may read offers it.
 		if row.EmailSummary != nil {
-			row.Actions = append(row.Actions, crmcontracts.WorklistItemActionsReply)
+			row.Actions = append(row.Actions, briefapi.WorklistItemActionsReply)
 		}
 	}
 	sent := awaited.SentAt
 	row.OccurredAt = &sent
 	row.OccurredPrecision = precisionOf(&awaited.Precision)
 	anchor := openapi_types.UUID(awaited.ActivityID)
-	row.Move = conversationMove(anchor, row.EmailSummary, crmcontracts.WorklistMoveDirectionOutbound, asOf)
+	row.Move = conversationMove(anchor, row.EmailSummary, commonapi.WorklistMoveDirectionOutbound, asOf)
 	return ranked{
 		item: row, waitingDays: days, waitingRank: orderingAge(days), occurredAt: sent,
 		ownerRef: ownedByWhoeverIsReading(), contact: awaited.ContactID,
@@ -175,18 +176,18 @@ func classifyAwaiting(awaited AwaitedReply, asOf time.Time, loc *time.Location) 
 
 // The queue already read the message for this reader. Reuse that snapshot
 // so an unranked task and a ranked reminder agree about the source.
-func conversationMove(anchor openapi_types.UUID, mail *crmcontracts.EmailSummary, direction crmcontracts.WorklistMoveDirection, asOf time.Time) *crmcontracts.WorklistMove {
-	move := &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftReply, ActivityId: &anchor}
+func conversationMove(anchor openapi_types.UUID, mail *commonapi.EmailSummary, direction commonapi.WorklistMoveDirection, asOf time.Time) *commonapi.WorklistMove {
+	move := &commonapi.WorklistMove{Action: commonapi.WorklistMoveActionDraftReply, ActivityId: &anchor}
 	if mail == nil || mail.ActivityId != anchor || mail.Version < 1 {
 		return move
 	}
-	move.Intent = new(crmcontracts.WorklistMoveIntentReply)
+	move.Intent = new(commonapi.WorklistMoveIntentReply)
 	move.WorkId = new("mail:" + anchor.String())
-	if direction == crmcontracts.WorklistMoveDirectionOutbound {
-		move.Intent = new(crmcontracts.WorklistMoveIntentFollowUp)
+	if direction == commonapi.WorklistMoveDirectionOutbound {
+		move.Intent = new(commonapi.WorklistMoveIntentFollowUp)
 		move.WorkId = new("sent:" + anchor.String())
 	}
 	move.Direction = &direction
-	move.Basis = &crmcontracts.WorkEvidenceBasis{Scope: activityScope, Kind: "email", SourceActivityId: anchor, SourceAt: mail.OccurredAt, SourceVersion: &mail.Version, SourcePrecision: mail.OccurredPrecision, EvaluatedAt: asOf, PolicyVersion: "1"}
+	move.Basis = &commonapi.WorkEvidenceBasis{Scope: activityScope, Kind: "email", SourceActivityId: anchor, SourceAt: mail.OccurredAt, SourceVersion: &mail.Version, SourcePrecision: mail.OccurredPrecision, EvaluatedAt: asOf, PolicyVersion: "1"}
 	return move
 }

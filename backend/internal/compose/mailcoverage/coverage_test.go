@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -18,14 +18,14 @@ func TestUnavailableObservationPreservesRecordedEvidenceWithoutConnectionDetails
 	for _, tc := range []struct {
 		name  string
 		err   error
-		state crmcontracts.MailCaptureCoverageState
+		state commonapi.MailCaptureCoverageState
 	}{
-		{"denied", apperrors.ErrPermissionDenied, crmcontracts.MailCaptureCoverageStateWithheld},
-		{"failed", errors.New("fixture boundary failure"), crmcontracts.MailCaptureCoverageStateUnknown},
+		{"denied", apperrors.ErrPermissionDenied, commonapi.MailCaptureCoverageStateWithheld},
+		{"failed", errors.New("fixture boundary failure"), commonapi.MailCaptureCoverageStateUnknown},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			read := func(context.Context, *time.Time, time.Time) (crmcontracts.MailCaptureCoverage, error) {
-				return crmcontracts.MailCaptureCoverage{LastSuccessAt: &at}, tc.err
+			read := func(context.Context, *time.Time, time.Time) (commonapi.MailCaptureCoverage, error) {
+				return commonapi.MailCaptureCoverage{LastSuccessAt: &at}, tc.err
 			}
 			got := Read(context.Background(), read, &at, at)
 			if got.State != tc.state || got.LastSuccessAt != nil || got.EvaluatedAt != at || got.IntervalFrom == nil || *got.IntervalFrom != at {
@@ -34,7 +34,7 @@ func TestUnavailableObservationPreservesRecordedEvidenceWithoutConnectionDetails
 		})
 	}
 	got := Read(context.Background(), nil, nil, at)
-	if got.State != crmcontracts.MailCaptureCoverageStateUnknown || got.EvaluatedAt != at {
+	if got.State != commonapi.MailCaptureCoverageStateUnknown || got.EvaluatedAt != at {
 		t.Fatalf("unbound observation = %+v", got)
 	}
 }

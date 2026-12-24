@@ -18,7 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/livepipeline"
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -65,7 +65,7 @@ var stageExitSQL = `CASE WHEN nx.changed_at IS NULL THEN '` + cohortUnresolved +
 // cohortWindow is where a cohort's members are read: the interval, up to the
 // cutoff. A deal counts once per stage, so the window cannot also span the
 // previous period without moving an entry out of the interval's cohort.
-func cohortWindow(frame crmcontracts.ReportingContext) (time.Time, time.Time) {
+func cohortWindow(frame commonapi.ReportingContext) (time.Time, time.Time) {
 	end := frame.Interval.EndAt
 	if frame.EvaluatedAt.Before(end) {
 		end = frame.EvaluatedAt
@@ -83,26 +83,26 @@ func cohortOutcomeGroup(stage, outcome string) string {
 	return "stage:" + stage + ":outcome:" + outcome
 }
 
-func readReportingStageConversion(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingStageConversion(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	// Stages belong to one pipeline. Without one the reading is refused before
 	// any history is read.
 	pipeline := livepipeline.Stages(frame)
 	if pipeline == nil {
-		return nil, reportingGap(crmcontracts.ReportingStatusChoosePipeline, reporting.ExplanationCopy(frame).Say(reportingCoverageWords.ChoosePipeline)), nil
+		return nil, reportingGap(commonapi.ReportingStatusChoosePipeline, reporting.ExplanationCopy(frame).Say(reportingCoverageWords.ChoosePipeline)), nil
 	}
 	var b reportingBindings
 	_, population, err := analyticsPopulationExpression(ctx, tx, reportingRequested(frame.Scope), "h.owner_id_at_change", b.arg, unownedIsExcluded)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	rowScope, err := auth.ScopeClauseFor(ctx, string(recordTypeDeal), "d", b.arg)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	narrowing := orUnnarrowed(population) + " AND " + orUnnarrowed(rowScope) + " AND d.archived_at IS NULL AND h.pipeline_id_at_change = " + b.add(*pipeline)
 	fieldScope, withheld, err := reportingFieldScope(ctx, tx, string(recordTypeDeal), "t", reportingDealFields(reportingStageConversion), &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	start, end := cohortWindow(frame)
 	cutoff := b.add(frame.EvaluatedAt)
@@ -126,9 +126,9 @@ func readReportingStageConversion(ctx context.Context, tx pgx.Tx, frame crmcontr
  WHERE ` + fieldScope + ` ORDER BY e.id LIMIT ` + b.add(reportingFactLimit+1)
 	facts, err := scanStageCohortFacts(ctx, tx, query, b, said)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
-	coverage := crmcontracts.ReportingCoverage{Status: "ok", Withheld: withheld}
+	coverage := commonapi.ReportingCoverage{Status: "ok", Withheld: withheld}
 	for _, fact := range facts {
 		if fact.Outcome == cohortHistoryPartial {
 			coverage = reportingGap(reportingPartial, said.Say(cohortWords.ExitNotRecorded))

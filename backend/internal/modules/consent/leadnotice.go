@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -221,11 +221,11 @@ func writeLeadNoticeTx(ctx context.Context, tx pgx.Tx, row leadNoticeRow) error 
 	if err != nil {
 		return err
 	}
-	recorded := crmcontracts.InternalEventLeadPrivacyNoticeCreated{
-		State: crmcontracts.InternalEventLeadPrivacyNoticeCreatedState(row.state),
+	recorded := eventsapi.InternalEventLeadPrivacyNoticeCreated{
+		State: eventsapi.InternalEventLeadPrivacyNoticeCreatedState(row.state),
 	}
 	if row.failure != "" {
-		failure := crmcontracts.InternalEventLeadPrivacyNoticeCreatedFailure(row.failure)
+		failure := eventsapi.InternalEventLeadPrivacyNoticeCreatedFailure(row.failure)
 		recorded.Failure = &failure
 	}
 	return storekit.EmitPipelinePayload(ctx, tx, auditID, recorded)
@@ -301,7 +301,7 @@ func LeadNoticeBouncedTx(ctx context.Context, tx pgx.Tx, deliveryID ids.UUID) (B
 		return BouncedLeadNotice{}, false, err
 	}
 	if err := storekit.EmitPipelinePayload(ctx, tx, auditID,
-		crmcontracts.InternalEventLeadPrivacyNoticeFailed{}); err != nil {
+		eventsapi.InternalEventLeadPrivacyNoticeFailed{}); err != nil {
 		return BouncedLeadNotice{}, false, err
 	}
 	out := BouncedLeadNotice{DeliveryID: deliveryID}

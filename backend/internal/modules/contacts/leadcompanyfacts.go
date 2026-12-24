@@ -12,7 +12,8 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -45,11 +46,11 @@ func leadCompanyFactsSQL(ctx context.Context) string {
 }
 
 // scanLeadCompanyFacts decodes leadCompanyFactsSQL's column onto the lead.
-func scanLeadCompanyFacts(l *crmcontracts.Lead, raw []byte) error {
+func scanLeadCompanyFacts(l *commonapi.Lead, raw []byte) error {
 	if raw == nil {
 		return nil
 	}
-	var facts crmcontracts.LeadCompanyFacts
+	var facts commonapi.LeadCompanyFacts
 	if err := json.Unmarshal(raw, &facts); err != nil {
 		return fmt.Errorf("decode the company facts of lead %s: %w", l.Id, err)
 	}
@@ -115,7 +116,7 @@ func leadIndustrySQL(companyIndustry string) string {
 func (f LeadCompanyFactFilters) operands() (map[string]string, error) {
 	operands := map[string]string{}
 	if f.Industry != nil {
-		if !crmcontracts.ListLeadsParamsIndustry(*f.Industry).Valid() {
+		if !leadsapi.ListLeadsParamsIndustry(*f.Industry).Valid() {
 			return nil, httperr.Validation(filterIndustry, "not_a_known_value",
 				"filter by one of the industries the contract defines, or leave the parameter off")
 		}
@@ -129,7 +130,7 @@ func (f LeadCompanyFactFilters) operands() (map[string]string, error) {
 		operands[filterCountry] = country
 	}
 	if f.SizeBand != nil {
-		if !crmcontracts.ListLeadsParamsSizeBand(*f.SizeBand).Valid() {
+		if !leadsapi.ListLeadsParamsSizeBand(*f.SizeBand).Valid() {
 			return nil, httperr.Validation(filterSizeBand, "not_a_known_value",
 				"filter by one of the size bands the contract defines, or leave the parameter off")
 		}

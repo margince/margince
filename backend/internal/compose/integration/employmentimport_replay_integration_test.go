@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
@@ -39,15 +39,15 @@ func TestEmploymentImportResolvesRepeatedPurchasedEpisode(t *testing.T) {
 	if len(before.Items) != 1 {
 		t.Fatalf("repeated evidence should show once: %+v", before)
 	}
-	action := crmcontracts.EmploymentImportRequestAction("resolve")
-	after, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{Action: &action, Key: &before.Items[0].Key, CompanyId: &company.Id})
+	action := contactsapi.EmploymentImportRequestAction("resolve")
+	after, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{Action: &action, Key: &before.Items[0].Key, CompanyId: &company.Id})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(after.Items) != 1 || after.Items[0].State != "linked" {
 		t.Fatalf("resolution failed: %+v", after)
 	}
-	replay, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	replay, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestEmploymentImportTrustsExplicitHistoricalDomain(t *testing.T) {
 	subject := seedMergeSubject(t, e, "Explicit history domain")
 	contact := ids.From[ids.ContactKind](subject)
 	employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimJobHistory, Value: []byte(`[{"company_name":"Past Employer","company_domain":"explicit-history.example","job_title":"Engineer","ended_at":"2020-06"}]`)}})
-	report, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	report, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,9 +87,9 @@ func TestEmploymentImportOneMatchResolvesAllRolesAtEmployer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	action := crmcontracts.EmploymentImportRequestAction("resolve")
+	action := contactsapi.EmploymentImportRequestAction("resolve")
 	group := true
-	after, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{Action: &action, Key: &before.Items[0].Key, CompanyId: &company.Id, ResolveGroup: &group})
+	after, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{Action: &action, Key: &before.Items[0].Key, CompanyId: &company.Id, ResolveGroup: &group})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,13 +128,13 @@ func TestEmploymentImportNewSnapshotWithdrawsOldCurrentAssertion(t *testing.T) {
 	subject := seedMergeSubject(t, e, "Changing employer")
 	contact := ids.From[ids.ContactKind](subject)
 	employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_name":"Earlier Employer","company_domain":"snapshot-old.example","job_title":"Lead"}`)}})
-	before, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	before, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	old := ids.UUID(*before.Items[0].RelationshipId)
 	employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_name":"New Employer","company_domain":"snapshot-new.example","job_title":"Director"}`)}})
-	after, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	after, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,14 +199,14 @@ func TestEmploymentImportMergePreservesDifferentHistoricalRoles(t *testing.T) {
 			role = "Director"
 		}
 		employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimJobHistory, Value: []byte(`[{"company_name":"Shared Employer","company_domain":"distinct-merge.example","job_title":"` + role + `","ended_at":"2020-01"}]`)}})
-		if _, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](subject), crmcontracts.EmploymentImportRequest{}); err != nil {
+		if _, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](subject), contactsapi.EmploymentImportRequest{}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if _, err := store.MergeContact(e.Admin(), ids.From[ids.ContactKind](source), ids.From[ids.ContactKind](target), nil); err != nil {
 		t.Fatal(err)
 	}
-	report, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](target), crmcontracts.EmploymentImportRequest{})
+	report, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](target), contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}

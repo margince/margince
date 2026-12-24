@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 func TestScheduleUsesFirstRepeatedTimeAndNextValidTimeAcrossDST(t *testing.T) {
@@ -25,7 +26,7 @@ func TestScheduleUsesFirstRepeatedTimeAndNextValidTimeAcrossDST(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := NextDue(crmcontracts.ReportingScheduleInput{Frequency: "weekly", Day: tc.day, LocalTime: "02:30"}, "Europe/Berlin", after)
+			got, err := NextDue(reportsapi.ReportingScheduleInput{Frequency: "weekly", Day: tc.day, LocalTime: "02:30"}, "Europe/Berlin", after)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -38,7 +39,7 @@ func TestScheduleUsesFirstRepeatedTimeAndNextValidTimeAcrossDST(t *testing.T) {
 
 func TestMonthlyScheduleClampsWithoutSkippingShortMonths(t *testing.T) {
 	after := time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)
-	next, err := NextDue(crmcontracts.ReportingScheduleInput{Frequency: "monthly", Day: 31, LocalTime: "09:00"}, "Europe/Berlin", after)
+	next, err := NextDue(reportsapi.ReportingScheduleInput{Frequency: "monthly", Day: 31, LocalTime: "09:00"}, "Europe/Berlin", after)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +50,7 @@ func TestMonthlyScheduleClampsWithoutSkippingShortMonths(t *testing.T) {
 
 func TestWeekAcrossMonthEndUsesTheEndingMonthsActualForTarget(t *testing.T) {
 	calendar := Calendar{Timezone: "Europe/Berlin", FiscalStartMonth: 1}
-	interval, err := Interval(crmcontracts.ReportingSelection{Period: "last_week"}, calendar, time.Date(2026, 10, 5, 8, 0, 0, 0, time.UTC))
+	interval, err := Interval(commonapi.ReportingSelection{Period: "last_week"}, calendar, time.Date(2026, 10, 5, 8, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +79,7 @@ func TestThisWeekRunsFromLocalMondayToTheCutoff(t *testing.T) {
 		{"a week that began last month", "2026-10-26T00:00:00+01:00", "2026-11-01T00:00:00+01:00", time.Date(2026, 11, 1, 18, 0, 0, 0, zone)},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			interval, err := Interval(crmcontracts.ReportingSelection{Period: "this_week"}, calendar, test.at)
+			interval, err := Interval(commonapi.ReportingSelection{Period: "this_week"}, calendar, test.at)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -106,7 +107,7 @@ func TestThisWeekAtMondayMidnightIsAnEmptyWeekInTheCutoffsMonth(t *testing.T) {
 		t.Fatal(err)
 	}
 	monday := time.Date(2027, 3, 1, 0, 0, 0, 0, zone)
-	interval, err := Interval(crmcontracts.ReportingSelection{Period: "this_week"}, calendar, monday)
+	interval, err := Interval(commonapi.ReportingSelection{Period: "this_week"}, calendar, monday)
 	if err != nil {
 		t.Fatalf("the first instant of a week was refused: %v", err)
 	}
@@ -137,7 +138,7 @@ func TestTheHorizonRunsPastTheCutoffToThePeriodsOwnEnd(t *testing.T) {
 		{"this_week", "2026-10-18T22:00:00Z", "2026-10-25T23:00:00Z"},
 		{"last_month", "2026-08-31T22:00:00Z", "2026-09-30T22:00:00Z"},
 	} {
-		selection := crmcontracts.ReportingSelection{Period: crmcontracts.ReportingSelectionPeriod(tc.period)}
+		selection := commonapi.ReportingSelection{Period: commonapi.ReportingSelectionPeriod(tc.period)}
 		interval, err := Interval(selection, berlin, at)
 		if err != nil {
 			t.Fatal(err)
@@ -179,7 +180,7 @@ func TestLastQuarterAndYearAreTheLastCompletedFiscalPeriods(t *testing.T) {
 		{"year, at the first instant of the fiscal year", "last_year", local(2026, 4, 1), local(2025, 4, 1), local(2026, 4, 1)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			selection := crmcontracts.ReportingSelection{Period: crmcontracts.ReportingSelectionPeriod(tc.period)}
+			selection := commonapi.ReportingSelection{Period: commonapi.ReportingSelectionPeriod(tc.period)}
 			interval, err := Interval(selection, april, tc.at)
 			if err != nil {
 				t.Fatal(err)

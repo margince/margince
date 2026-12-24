@@ -8,13 +8,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListContactCases serves GET /dedupe/contact-cases.
-func (h Handlers) ListContactCases(w http.ResponseWriter, r *http.Request, params crmcontracts.ListContactCasesParams) {
+func (h Handlers) ListContactCases(w http.ResponseWriter, r *http.Request, params contactsapi.ListContactCasesParams) {
 	in := ContactCaseListInput{}
 	if params.Scope != nil {
 		in.Scope = string(*params.Scope)
@@ -30,9 +31,9 @@ func (h Handlers) ListContactCases(w http.ResponseWriter, r *http.Request, param
 		writeStoreErr(w, r, err)
 		return
 	}
-	resp := crmcontracts.ContactCaseListResponse{Data: cases, Page: crmcontracts.PageInfo{HasMore: next != ""}}
+	resp := contactsapi.ContactCaseListResponse{Data: cases, Page: commonapi.PageInfo{HasMore: next != ""}}
 	if resp.Data == nil {
-		resp.Data = []crmcontracts.ContactCase{}
+		resp.Data = []contactsapi.ContactCase{}
 	}
 	if next != "" {
 		resp.Page.NextCursor = &next
@@ -41,7 +42,7 @@ func (h Handlers) ListContactCases(w http.ResponseWriter, r *http.Request, param
 }
 
 // GetContactCase serves GET /dedupe/contact-cases/{contact_id}.
-func (h Handlers) GetContactCase(w http.ResponseWriter, r *http.Request, contactID openapi_types.UUID, _ crmcontracts.GetContactCaseParams) {
+func (h Handlers) GetContactCase(w http.ResponseWriter, r *http.Request, contactID openapi_types.UUID, _ contactsapi.GetContactCaseParams) {
 	out, err := h.store.GetContactCase(r.Context(), ids.UUID(contactID))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -79,7 +80,7 @@ func (h Handlers) MergeContactCase(w http.ResponseWriter, r *http.Request, conta
 }
 
 func decodeCaseDecision(w http.ResponseWriter, r *http.Request) (ContactCaseDecision, bool) {
-	var req crmcontracts.ContactCaseDecisionRequest
+	var req contactsapi.ContactCaseDecisionRequest
 	if !httperr.Decode(w, r, &req) {
 		return ContactCaseDecision{}, false
 	}

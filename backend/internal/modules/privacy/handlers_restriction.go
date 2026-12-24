@@ -11,26 +11,27 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListRestrictedActivities implements (GET /retention/restrictions).
-func (h Handlers) ListRestrictedActivities(w http.ResponseWriter, r *http.Request, params crmcontracts.ListRestrictedActivitiesParams) {
+func (h Handlers) ListRestrictedActivities(w http.ResponseWriter, r *http.Request, params complianceapi.ListRestrictedActivitiesParams) {
 	page, err := ListRestrictedActivities(r.Context(), h.db, params.Cursor, params.Limit)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.RestrictedRecord, 0, len(page.Records))
+	data := make([]complianceapi.RestrictedRecord, 0, len(page.Records))
 	for _, record := range page.Records {
 		data = append(data, restrictedRecordToWire(record))
 	}
 	resp := struct {
-		Data []crmcontracts.RestrictedRecord `json:"data"`
-		Page crmcontracts.PageInfo           `json:"page"`
-	}{Data: data, Page: crmcontracts.PageInfo{HasMore: page.HasMore}}
+		Data []complianceapi.RestrictedRecord `json:"data"`
+		Page commonapi.PageInfo               `json:"page"`
+	}{Data: data, Page: commonapi.PageInfo{HasMore: page.HasMore}}
 	if page.NextCursor != "" {
 		resp.Page.NextCursor = &page.NextCursor
 	}
@@ -60,18 +61,18 @@ func qualifyingRecordsToWire(records []QualifyingRecord) []qualifyingRecordWire 
 // removed", which is a real state and not an unknown. The project list is
 // always present too, for the same reason: an absent list and an empty one
 // would read alike, and only one of them means "no project holds this".
-func restrictedRecordToWire(record RestrictedRecord) crmcontracts.RestrictedRecord {
+func restrictedRecordToWire(record RestrictedRecord) complianceapi.RestrictedRecord {
 	deals := qualifyingRecordsToWire(record.Deals)
 	projects := qualifyingRecordsToWire(record.Projects)
 	redacted := record.RedactedFields
 	if redacted == nil {
 		redacted = []string{}
 	}
-	return crmcontracts.RestrictedRecord{
+	return complianceapi.RestrictedRecord{
 		ActivityId:        openapi_types.UUID(record.ActivityID),
 		Kind:              record.Kind,
 		OccurredAt:        record.OccurredAt,
-		OccurredPrecision: crmcontracts.OccurredPrecision(record.Precision),
+		OccurredPrecision: commonapi.OccurredPrecision(record.Precision),
 		RestrictedAt:      record.RestrictedAt,
 		RestrictedUntil:   record.RestrictedUntil,
 		Reason:            record.Class + " · " + statutoryBasisCorrespondence,
@@ -82,7 +83,7 @@ func restrictedRecordToWire(record RestrictedRecord) crmcontracts.RestrictedReco
 }
 
 // ReleaseRestrictedActivity implements (POST /retention/restrictions/{activityId}/release).
-func (h Handlers) ReleaseRestrictedActivity(w http.ResponseWriter, r *http.Request, activityID openapi_types.UUID, _ crmcontracts.ReleaseRestrictedActivityParams) {
+func (h Handlers) ReleaseRestrictedActivity(w http.ResponseWriter, r *http.Request, activityID openapi_types.UUID, _ complianceapi.ReleaseRestrictedActivityParams) {
 	reason, ok := decodeStatedReason(w, r)
 	if !ok {
 		return
@@ -95,7 +96,7 @@ func (h Handlers) ReleaseRestrictedActivity(w http.ResponseWriter, r *http.Reque
 }
 
 // PinActivityToFloor implements (POST /retention/restrictions/{activityId}/pin).
-func (h Handlers) PinActivityToFloor(w http.ResponseWriter, r *http.Request, activityID openapi_types.UUID, _ crmcontracts.PinActivityToFloorParams) {
+func (h Handlers) PinActivityToFloor(w http.ResponseWriter, r *http.Request, activityID openapi_types.UUID, _ complianceapi.PinActivityToFloorParams) {
 	reason, ok := decodeStatedReason(w, r)
 	if !ok {
 		return
@@ -112,7 +113,7 @@ func (h Handlers) PinActivityToFloor(w http.ResponseWriter, r *http.Request, act
 // ask exactly the same thing of a caller, and two spellings of one refusal
 // drift the first time either changes.
 func decodeStatedReason(w http.ResponseWriter, r *http.Request) (StatedReason, bool) {
-	var req crmcontracts.RetentionOverrideRequest
+	var req commonapi.RetentionOverrideRequest
 	if !httperr.Decode(w, r, &req) {
 		return StatedReason{}, false
 	}

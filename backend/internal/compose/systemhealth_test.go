@@ -15,7 +15,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/margince/margince/backend/internal/compose/healthrank"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -27,11 +27,11 @@ func healthTestContext(objects map[string]principal.ObjectGrant) context.Context
 func TestHealthCompositionNeverReadsAWithheldSource(t *testing.T) {
 	ctx := healthTestContext(map[string]principal.ObjectGrant{"embedding_reindex": {Read: true}})
 	reads := []healthRead{
-		{"jobs", "job_health", func(context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+		{"jobs", "job_health", func(context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 			t.Fatal("read without permission")
-			return crmcontracts.HealthSource{}, nil, nil
+			return identityapi.HealthSource{}, nil, nil
 		}},
-		{"search", "embedding_reindex", func(context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+		{"search", "embedding_reindex", func(context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 			s := healthSource("search", "embedding_reindex")
 			s.Condition = "clear"
 			return s, nil, nil
@@ -50,14 +50,14 @@ func TestHealthCompositionNeverReadsAWithheldSource(t *testing.T) {
 func TestHealthCompositionKeepsReadableEvidenceBesideAFailedSource(t *testing.T) {
 	ctx := healthTestContext(map[string]principal.ObjectGrant{"job_health": {Read: true}})
 	reads := []healthRead{
-		{"jobs", "job_health", func(context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
-			return crmcontracts.HealthSource{}, nil, errors.New("synthetic source unavailable")
+		{"jobs", "job_health", func(context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
+			return identityapi.HealthSource{}, nil, errors.New("synthetic source unavailable")
 		}},
-		{"capture", "job_health", func(context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+		{"capture", "job_health", func(context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 			s := healthSource("capture", "job_health")
 			s.Condition = "technical"
 			f := healthFinding(s, "capture_exhausted", "technical", 3, "records")
-			return s, []crmcontracts.HealthFinding{f}, nil
+			return s, []identityapi.HealthFinding{f}, nil
 		}},
 	}
 	report := composeHealth(ctx, reads, func() time.Time { return time.Time{} })
@@ -67,9 +67,9 @@ func TestHealthCompositionKeepsReadableEvidenceBesideAFailedSource(t *testing.T)
 }
 
 func TestHealthCompositionNeitherClearsAnUnknownSourceNorAlarmsOnInformation(t *testing.T) {
-	unknown, information := crmcontracts.HealthSource{Availability: "unknown", Condition: "unknown"}, crmcontracts.HealthSource{Availability: "available", Condition: healthInformation}
-	for want, s := range map[crmcontracts.SystemHealthAssessment]crmcontracts.HealthSource{"incomplete": unknown, "checked": information} {
-		read := func(context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+	unknown, information := identityapi.HealthSource{Availability: "unknown", Condition: "unknown"}, identityapi.HealthSource{Availability: "available", Condition: healthInformation}
+	for want, s := range map[identityapi.SystemHealthAssessment]identityapi.HealthSource{"incomplete": unknown, "checked": information} {
+		read := func(context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 			return s, nil, nil
 		}
 		report := composeHealth(healthTestContext(map[string]principal.ObjectGrant{"ai_diagnostics": {Read: true}}), []healthRead{{"providers", "ai_diagnostics", read}}, func() time.Time { return time.Time{} })
@@ -130,7 +130,7 @@ func TestHealthSourceBoundCoversEveryRegisteredReader(t *testing.T) {
 
 func TestHealthFindingOrderingIsTransitiveWithMissingCounts(t *testing.T) {
 	source := healthSource("jobs", "job_health")
-	findings := []crmcontracts.HealthFinding{
+	findings := []identityapi.HealthFinding{
 		healthFinding(source, "a", "technical", 1, "runs"),
 		healthFinding(source, "b", "technical", 2, "runs"),
 		healthFinding(source, "c", "technical", 3, "runs"),
@@ -157,12 +157,12 @@ func TestIntakeWindowUsesTheUTCReportingDay(t *testing.T) {
 
 func TestHealthActionsExcludeAutomaticProcessing(t *testing.T) {
 	source := healthSource("jobs", "job_health")
-	for _, condition := range []crmcontracts.HealthSourceCondition{"clear", "processing", "retrying", "unknown", "recovered", "information"} {
+	for _, condition := range []identityapi.HealthSourceCondition{"clear", "processing", "retrying", "unknown", "recovered", "information"} {
 		if healthFinding(source, "queue_checked", condition, 1, "runs").RequiresAction {
 			t.Fatalf("%s unexpectedly requires human action", condition)
 		}
 	}
-	for _, condition := range []crmcontracts.HealthSourceCondition{"technical", "waiting_human", "unverified"} {
+	for _, condition := range []identityapi.HealthSourceCondition{"technical", "waiting_human", "unverified"} {
 		if !healthFinding(source, "queue_overdue", condition, 1, "runs").RequiresAction {
 			t.Fatalf("%s lost its next action", condition)
 		}
@@ -197,10 +197,10 @@ func TestTheZoneFindingSendsAnAdminToTheRegionalSettings(t *testing.T) {
 	if f.Id != "jobs:zone_unresolved" || !f.RequiresAction || f.Count != nil || f.Unit != nil {
 		t.Errorf("finding = %+v, want an uncounted jobs:zone_unresolved that requires action", f)
 	}
-	if f.Responsible != crmcontracts.HealthFindingResponsibleAdministrator || f.Scope != crmcontracts.HealthFindingScopeInstallation {
+	if f.Responsible != identityapi.HealthFindingResponsibleAdministrator || f.Scope != identityapi.HealthFindingScopeInstallation {
 		t.Errorf("the finding is for %q at scope %q, want the administrator and the installation", f.Responsible, f.Scope)
 	}
-	if f.Action.Destination != crmcontracts.HealthActionDestinationRegional || !f.Action.Available {
+	if f.Action.Destination != identityapi.HealthActionDestinationRegional || !f.Action.Available {
 		t.Errorf("the finding's action is %+v, want the regional settings, available", f.Action)
 	}
 }

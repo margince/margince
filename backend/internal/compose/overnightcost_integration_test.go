@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -83,10 +83,10 @@ func (e *reconcileEnv) logProposal(t *testing.T, deal ids.UUID, recipients []str
 	return ids.UUID(mail.Id)
 }
 
-func assertReviewTarget(t *testing.T, task crmcontracts.Activity) {
+func assertReviewTarget(t *testing.T, task commonapi.Activity) {
 	t.Helper()
 	m := task.FollowUpMove
-	if m == nil || m.TaskId == nil || *m.TaskId != task.Id || m.ActivityId == nil || task.SourceActivityId == nil || *m.ActivityId != *task.SourceActivityId || m.Intent == nil || *m.Intent != crmcontracts.WorklistMoveIntentFollowUp || m.Basis == nil || m.Basis.SourceVersion == nil || m.TaskVersion == nil || *m.TaskVersion != *task.Version {
+	if m == nil || m.TaskId == nil || *m.TaskId != task.Id || m.ActivityId == nil || task.SourceActivityId == nil || *m.ActivityId != *task.SourceActivityId || m.Intent == nil || *m.Intent != commonapi.WorklistMoveIntentFollowUp || m.Basis == nil || m.Basis.SourceVersion == nil || m.TaskVersion == nil || *m.TaskVersion != *task.Version {
 		if m != nil && m.Blocker != nil {
 			t.Fatalf("blocked follow-up: %s", *m.Blocker)
 		}
@@ -118,7 +118,7 @@ func TestOfferReviewChecksTheCurrentAudience(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, row := range []crmcontracts.Activity{task, rows[0]} {
+		for _, row := range []commonapi.Activity{task, rows[0]} {
 			if len(addresses) == 1 {
 				assertReviewTarget(t, row)
 				continue

@@ -14,7 +14,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -29,11 +30,11 @@ func (s *stubCompanyTouch) read(_ context.Context, want RowRequest) (RowFacts, e
 	return RowFacts{Companies: s.moments}, s.err
 }
 
-func companyRow(company ids.UUID) crmcontracts.WorklistItem {
-	return crmcontracts.WorklistItem{
+func companyRow(company ids.UUID) briefapi.WorklistItem {
+	return briefapi.WorklistItem{
 		Id:      ids.NewV7().String(),
 		Source:  "deal_suggestion",
-		Subject: &crmcontracts.AttentionSubject{Type: subjectCompany, Id: openapi_types.UUID(company)},
+		Subject: &commonapi.AttentionSubject{Type: subjectCompany, Id: openapi_types.UUID(company)},
 	}
 }
 
@@ -44,9 +45,9 @@ func TestCompanyRowsSayWhenEachSideLastWrote(t *testing.T) {
 	weWrote := rankInstant.Add(-9 * 24 * time.Hour)
 	touch := &stubCompanyTouch{moments: map[ids.UUID]TouchMoments{acme: {LastOutbound: &weWrote}}}
 	svc := (&Service{}).WithRowBatch(touch.read)
-	rows := []crmcontracts.WorklistItem{
+	rows := []briefapi.WorklistItem{
 		companyRow(acme), companyRow(acme), companyRow(hidden),
-		{Id: "deal", Source: "deal_at_risk", Subject: &crmcontracts.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(ids.NewV7())}},
+		{Id: "deal", Source: "deal_at_risk", Subject: &commonapi.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(ids.NewV7())}},
 	}
 
 	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
@@ -74,7 +75,7 @@ func TestCompanyRowsSayWhenEachSideLastWrote(t *testing.T) {
 // A reader who may not read activity is refused the moments, not the page.
 func TestWithheldActivityLeavesTheAccountMomentsNotTheRows(t *testing.T) {
 	svc := (&Service{}).WithRowBatch((&stubCompanyTouch{}).read)
-	rows := []crmcontracts.WorklistItem{companyRow(ids.NewV7())}
+	rows := []briefapi.WorklistItem{companyRow(ids.NewV7())}
 	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("a refusal failed the page: %v", err)
 	}
@@ -90,7 +91,7 @@ func TestWithheldActivityLeavesTheAccountMomentsNotTheRows(t *testing.T) {
 // Unbound, a company row still names its company, and claims no moments.
 func TestAnUnboundReaderStillNamesTheCompany(t *testing.T) {
 	company := ids.NewV7()
-	rows := []crmcontracts.WorklistItem{companyRow(company)}
+	rows := []briefapi.WorklistItem{companyRow(company)}
 	if err := (&Service{}).nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("an unbound pass failed: %v", err)
 	}

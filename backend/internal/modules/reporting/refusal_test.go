@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -56,26 +57,26 @@ func TestRefusedFieldLeavesOtherFailuresAlone(t *testing.T) {
 
 func TestAnIdentityChangeNamesTheFieldThatDiffers(t *testing.T) {
 	start := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
-	window := crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)}
-	before := crmcontracts.ReportingTarget{
-		Definition: crmcontracts.ReportingTargetInput{Metric: "bookings_won", PeriodKind: "month"},
+	window := commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)}
+	before := reportsapi.ReportingTarget{
+		Definition: reportsapi.ReportingTargetInput{Metric: "bookings_won", PeriodKind: "month"},
 		Interval:   window,
 		Unit:       "EUR",
 	}
-	quarter := crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 3, 0)}
-	nextMonth := crmcontracts.ReportingWindow{StartAt: start.AddDate(0, 1, 0), EndAt: start.AddDate(0, 2, 0)}
+	quarter := commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 3, 0)}
+	nextMonth := commonapi.ReportingWindow{StartAt: start.AddDate(0, 1, 0), EndAt: start.AddDate(0, 2, 0)}
 	cases := []struct {
 		name     string
-		change   func(*crmcontracts.ReportingTargetInput)
-		interval crmcontracts.ReportingWindow
+		change   func(*reportsapi.ReportingTargetInput)
+		interval commonapi.ReportingWindow
 		unit     string
 		field    string
 	}{
-		{"metric", func(in *crmcontracts.ReportingTargetInput) { in.Metric = "other" }, window, "EUR", "metric"},
-		{"unit follows the metric", func(*crmcontracts.ReportingTargetInput) {}, window, "count", "metric"},
-		{"scope", func(in *crmcontracts.ReportingTargetInput) { in.Scope.Kind = "team" }, window, "EUR", "scope"},
-		{"period kind with the same start", func(in *crmcontracts.ReportingTargetInput) { in.PeriodKind = "fiscal_quarter" }, quarter, "EUR", "period_kind"},
-		{"period start", func(*crmcontracts.ReportingTargetInput) {}, nextMonth, "EUR", "period_start"},
+		{"metric", func(in *reportsapi.ReportingTargetInput) { in.Metric = "other" }, window, "EUR", "metric"},
+		{"unit follows the metric", func(*reportsapi.ReportingTargetInput) {}, window, "count", "metric"},
+		{"scope", func(in *reportsapi.ReportingTargetInput) { in.Scope.Kind = "team" }, window, "EUR", "scope"},
+		{"period kind with the same start", func(in *reportsapi.ReportingTargetInput) { in.PeriodKind = "fiscal_quarter" }, quarter, "EUR", "period_kind"},
+		{"period start", func(*reportsapi.ReportingTargetInput) {}, nextMonth, "EUR", "period_start"},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {

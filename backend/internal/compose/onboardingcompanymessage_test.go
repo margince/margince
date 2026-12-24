@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -93,13 +93,13 @@ func TestOnboardingCompanyMessageAnswersAndReturnsTheDeterministicNextField(t *t
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode reply: %v", err)
 	}
-	if reply.Kind != crmcontracts.CompanyConversationResponseKindCompanyConversationCorrection || len(reply.ProposedChanges) != 1 ||
-		reply.ProposedChanges[0].Field != crmcontracts.CompanySiteReadSuggestedChangeFieldDisplayName ||
-		reply.NextRequiredField == nil || *reply.NextRequiredField != crmcontracts.OnboardingCompanyMessageReplyNextRequiredFieldOnboardingNextRequiredDisplayName ||
+	if reply.Kind != companiesapi.CompanyConversationResponseKindCompanyConversationCorrection || len(reply.ProposedChanges) != 1 ||
+		reply.ProposedChanges[0].Field != companiesapi.CompanySiteReadSuggestedChangeFieldDisplayName ||
+		reply.NextRequiredField == nil || *reply.NextRequiredField != companiesapi.OnboardingCompanyMessageReplyNextRequiredFieldOnboardingNextRequiredDisplayName ||
 		reply.AvailableAction != nil || runtime.runID != stateID {
 		t.Fatalf("reply = %+v, runtime run = %s", reply, runtime.runID)
 	}
@@ -128,11 +128,11 @@ func TestOnboardingCompanyStatusReportsLiveResearchWithoutCallingTheModel(t *tes
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode reply: %v", err)
 	}
-	if reply.Kind != crmcontracts.CompanyConversationResponseKindCompanyConversationStatus || !strings.Contains(reply.Message, "still researching") ||
+	if reply.Kind != companiesapi.CompanyConversationResponseKindCompanyConversationStatus || !strings.Contains(reply.Message, "still researching") ||
 		len(reply.ProposedChanges) != 0 || len(reply.Citations) != 0 || runtime.runID != readID || brain.request.System != "" {
 		t.Fatalf("status reply = %+v, runtime run = %s, model request = %+v", reply, runtime.runID, brain.request)
 	}
@@ -153,11 +153,11 @@ func TestOnboardingCompanyStatusOffersConfirmationOnlyWhenComplete(t *testing.T)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode reply: %v", err)
 	}
-	if reply.AvailableAction == nil || *reply.AvailableAction != crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionConfirmCompany ||
+	if reply.AvailableAction == nil || *reply.AvailableAction != companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionConfirmCompany ||
 		reply.NextRequiredField != nil || len(reply.RemainingRequiredFields) != 0 || !strings.Contains(reply.Message, "Fehlende Pflichtangaben: 0") {
 		t.Fatalf("complete status reply = %+v", reply)
 	}
@@ -201,7 +201,7 @@ func TestOnboardingCompanyMessageUsesTheLiveDraftAndRequestedLanguage(t *testing
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +304,7 @@ func TestAClickedClarifyOptionIsRecordedEvenWhenTheModelWillNotAnswer(t *testing
 		t.Fatalf("status = %d, body = %s — a verified choice must outlive the prose about it",
 			recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatal(err)
 	}

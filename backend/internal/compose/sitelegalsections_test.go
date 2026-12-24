@@ -9,13 +9,13 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/webread"
 )
 
 func legalHTMLPage(doc string) (crawlPage, pageMenu, snippetIndex) {
-	page := pageFrom(seedURL+"/en/imprint", crmcontracts.SiteReadPageKindImpressum,
+	page := pageFrom(seedURL+"/en/imprint", companiesapi.SiteReadPageKindImpressum,
 		webread.Page{Text: webread.StripTags(doc), Sections: webread.HeadingSections(doc)})
 	menu, _ := menuForKind(page.Kind)
 	excerpt, _ := pageFactsExcerpt(page)

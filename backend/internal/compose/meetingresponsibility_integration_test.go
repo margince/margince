@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/workmeetings"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -412,7 +412,7 @@ func TestAColleagueOnFileAsAContactIsNamedOnceInTheRoom(t *testing.T) {
 	colleagues := 0
 	if next.OtherParticipants != nil {
 		for _, other := range *next.OtherParticipants {
-			if other.Kind == crmcontracts.MeetingOtherParticipantKindColleague {
+			if other.Kind == commonapi.MeetingOtherParticipantKindColleague {
 				colleagues++
 			}
 		}

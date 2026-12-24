@@ -29,7 +29,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/config/configtest"
 )
@@ -187,7 +188,7 @@ func TestAnOversizeUploadIsRefusedWithTheConfiguredNumber(t *testing.T) {
 func TestTheInstallationReadPublishesTheConfiguredCeiling(t *testing.T) {
 	t.Parallel()
 	e := appWithUploads(t)
-	var settings crmcontracts.InstallationSettings
+	var settings identityapi.InstallationSettings
 	if code := e.Call(t, http.MethodGet, "/v1/installation/settings", nil, nil, &settings); code != http.StatusOK {
 		t.Fatalf("reading installation settings answered %d", code)
 	}
@@ -253,7 +254,7 @@ func TestAStoredUploadKeepsItsOwnSizeAndChecksum(t *testing.T) {
 	if code != http.StatusCreated {
 		t.Fatalf("upload answered %d: %s", code, body)
 	}
-	var stored crmcontracts.Attachment
+	var stored commonapi.Attachment
 	if err := json.Unmarshal([]byte(body), &stored); err != nil {
 		t.Fatalf("decoding the stored attachment: %v", err)
 	}

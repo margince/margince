@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -29,7 +29,7 @@ func TestALeadsNextTaskCarriesItsPickedDate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	intent := &crmcontracts.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"}
+	intent := &commonapi.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"}
 	if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: new("Call back"), DueIntent: intent, AssigneeID: &assignee, Source: "manual",
 		Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: ids.UUID(lead.Id)}},

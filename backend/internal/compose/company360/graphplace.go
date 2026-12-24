@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -51,7 +51,7 @@ func (g *graphAssembly) placeContacts() {
 	for _, edge := range kept {
 		g.addContactNode(edge)
 		g.addEdge(g.companyID.UUID, edge.contactID.UUID,
-			crmcontracts.CompanyGraphEdgeKindEmployment, edge.role)
+			companiesapi.CompanyGraphEdgeKindEmployment, edge.role)
 	}
 }
 
@@ -77,13 +77,13 @@ func (g *graphAssembly) placeDeals() {
 	drawn := map[ids.UUID]bool{}
 	for _, deal := range kept {
 		drawn[deal.dealID] = true
-		g.addNode(crmcontracts.CompanyGraphNode{
+		g.addNode(companiesapi.CompanyGraphNode{
 			Id:     openapi_types.UUID(deal.dealID),
-			Kind:   crmcontracts.CompanyGraphNodeKindDeal,
+			Kind:   companiesapi.CompanyGraphNodeKindDeal,
 			Label:  deal.name,
 			Detail: deal.stageName,
 		})
-		g.addEdge(g.companyID.UUID, deal.dealID, crmcontracts.CompanyGraphEdgeKindHasDeal, nil)
+		g.addEdge(g.companyID.UUID, deal.dealID, companiesapi.CompanyGraphEdgeKindHasDeal, nil)
 	}
 	for _, seat := range g.seats {
 		if !drawn[seat.dealID] {
@@ -91,7 +91,7 @@ func (g *graphAssembly) placeDeals() {
 		}
 		g.addContactNode(seat.contact)
 		g.addEdge(seat.dealID, seat.contact.contactID.UUID,
-			crmcontracts.CompanyGraphEdgeKindDealStakeholder, seat.role)
+			companiesapi.CompanyGraphEdgeKindDealStakeholder, seat.role)
 	}
 }
 
@@ -133,9 +133,9 @@ func (g *graphAssembly) placeRelated(related []graphRelatedCompany) {
 	drawn := map[ids.UUID]bool{}
 	for _, row := range related {
 		drawn[row.companyID] = true
-		g.addNode(crmcontracts.CompanyGraphNode{
+		g.addNode(companiesapi.CompanyGraphNode{
 			Id:      openapi_types.UUID(row.companyID),
-			Kind:    crmcontracts.CompanyGraphNodeKindCompany,
+			Kind:    companiesapi.CompanyGraphNodeKindCompany,
 			Label:   row.displayName,
 			LogoUrl: contacts.LogoURL(row.companyID, row.logoObjectKey, contacts.LogoWide),
 		})
@@ -149,20 +149,20 @@ func (g *graphAssembly) placeRelated(related []graphRelatedCompany) {
 // always points parent → child; a partner edge always points from the company
 // that RECORDS it to its counterparty, which is why the arm carries the
 // owner rather than assuming this account is on either side.
-func (g *graphAssembly) relatedEdge(row graphRelatedCompany) (ids.UUID, ids.UUID, crmcontracts.CompanyGraphEdgeKind) {
+func (g *graphAssembly) relatedEdge(row graphRelatedCompany) (ids.UUID, ids.UUID, companiesapi.CompanyGraphEdgeKind) {
 	switch row.relation {
 	case graphRelationParent:
-		return row.companyID, g.companyID.UUID, crmcontracts.CompanyGraphEdgeKindParentOf
+		return row.companyID, g.companyID.UUID, companiesapi.CompanyGraphEdgeKindParentOf
 	case graphRelationChild:
-		return g.companyID.UUID, row.companyID, crmcontracts.CompanyGraphEdgeKindParentOf
+		return g.companyID.UUID, row.companyID, companiesapi.CompanyGraphEdgeKindParentOf
 	default:
 		from, to := g.companyID.UUID, row.companyID
 		if row.edgeOwner != nil && *row.edgeOwner == row.companyID {
 			from, to = row.companyID, g.companyID.UUID
 		}
-		kind := crmcontracts.CompanyGraphEdgeKindPartnerOf
+		kind := companiesapi.CompanyGraphEdgeKindPartnerOf
 		if row.partnerKind != nil {
-			kind = crmcontracts.CompanyGraphEdgeKind(*row.partnerKind)
+			kind = companiesapi.CompanyGraphEdgeKind(*row.partnerKind)
 		}
 		return from, to, kind
 	}
@@ -184,7 +184,7 @@ func (g *graphAssembly) placeOurSide() {
 	if g.accountOwner != nil {
 		g.addUserNode(*g.accountOwner)
 		g.addEdge(g.accountOwner.userID, g.companyID.UUID,
-			crmcontracts.CompanyGraphEdgeKindOwns, nil)
+			companiesapi.CompanyGraphEdgeKindOwns, nil)
 	}
 	drawn := map[ids.UUID]bool{}
 	for _, edge := range g.ourSide {
@@ -200,9 +200,9 @@ func (g *graphAssembly) placeOurSide() {
 // and how this colleague is connected is the EDGE's kind. The owner who also
 // emailed a contact dedupes through nodeIndex into ONE node with two edges.
 func (g *graphAssembly) addUserNode(user graphUser) {
-	g.addNode(crmcontracts.CompanyGraphNode{
+	g.addNode(companiesapi.CompanyGraphNode{
 		Id:    openapi_types.UUID(user.userID),
-		Kind:  crmcontracts.CompanyGraphNodeKindUser,
+		Kind:  companiesapi.CompanyGraphNodeKindUser,
 		Label: user.displayName,
 	})
 }
@@ -234,7 +234,7 @@ func (g *graphAssembly) markSignalRoute() {
 	}
 	onPath := true
 	g.out.Nodes[index].OnSignalRoute = &onPath
-	g.out.SignalRoute = &crmcontracts.CompanyGraphSignalRoute{
+	g.out.SignalRoute = &companiesapi.CompanyGraphSignalRoute{
 		SignalId:  openapi_types.UUID(*g.signalID),
 		ContactId: openapi_types.UUID(contactID),
 	}
@@ -245,15 +245,15 @@ func (g *graphAssembly) markSignalRoute() {
 // employment title is the durable description of who they are, and a
 // stakeholder seat arriving later must not overwrite it.
 func (g *graphAssembly) addContactNode(edge graphContactEdge) {
-	node := crmcontracts.CompanyGraphNode{
+	node := companiesapi.CompanyGraphNode{
 		Id:     openapi_types.UUID(edge.contactID.UUID),
-		Kind:   crmcontracts.CompanyGraphNodeKindContact,
+		Kind:   companiesapi.CompanyGraphNodeKindContact,
 		Label:  edge.fullName,
 		Detail: edge.title,
 	}
 	if strength, ok := g.strengths[edge.contactID]; ok {
 		score := strength.Strength
-		bucket := crmcontracts.CompanyGraphNodeStrengthBucket(
+		bucket := companiesapi.CompanyGraphNodeStrengthBucket(
 			contacts.StrengthBucketToWire(strength.Bucket))
 		node.Strength = &score
 		node.StrengthBucket = &bucket
@@ -264,7 +264,7 @@ func (g *graphAssembly) addContactNode(edge graphContactEdge) {
 // addNode appends a node the graph does not already hold. The first arrival
 // wins, so the node order is the deterministic order the groups were placed
 // in and a client can lay the graph out the same way twice.
-func (g *graphAssembly) addNode(node crmcontracts.CompanyGraphNode) {
+func (g *graphAssembly) addNode(node companiesapi.CompanyGraphNode) {
 	id := ids.UUID(node.Id)
 	if _, held := g.nodeIndex[id]; held {
 		return
@@ -283,11 +283,11 @@ func (g *graphAssembly) addNode(node crmcontracts.CompanyGraphNode) {
 // band and a NULL number on purpose — "we have never spoken" and "we spoke and
 // it went cold" are different facts, and a zero would render them the same.
 func (g *graphAssembly) addContactEdge(edge ourSideEdge) {
-	bucket := crmcontracts.CompanyGraphEdgeStrengthBucket(edge.strength.Bucket)
-	wire := crmcontracts.CompanyGraphEdge{
+	bucket := companiesapi.CompanyGraphEdgeStrengthBucket(edge.strength.Bucket)
+	wire := companiesapi.CompanyGraphEdge{
 		From:           openapi_types.UUID(edge.user.userID),
 		To:             openapi_types.UUID(edge.contactID),
-		Kind:           crmcontracts.CompanyGraphEdgeKindInContactWith,
+		Kind:           companiesapi.CompanyGraphEdgeKindInContactWith,
 		StrengthBucket: &bucket,
 	}
 	if edge.strength.Bucket != relstrength.BucketNone {
@@ -297,8 +297,8 @@ func (g *graphAssembly) addContactEdge(edge ourSideEdge) {
 	g.out.Edges = append(g.out.Edges, wire)
 }
 
-func (g *graphAssembly) addEdge(from, to ids.UUID, kind crmcontracts.CompanyGraphEdgeKind, role *string) {
-	g.out.Edges = append(g.out.Edges, crmcontracts.CompanyGraphEdge{
+func (g *graphAssembly) addEdge(from, to ids.UUID, kind companiesapi.CompanyGraphEdgeKind, role *string) {
+	g.out.Edges = append(g.out.Edges, companiesapi.CompanyGraphEdge{
 		From: openapi_types.UUID(from),
 		To:   openapi_types.UUID(to),
 		Kind: kind,

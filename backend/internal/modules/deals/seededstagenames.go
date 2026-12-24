@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -179,7 +179,7 @@ func translateSeededStage(ctx context.Context, tx pgx.Tx, st untranslatedStage) 
 	if err != nil {
 		return fmt.Errorf("deals: auditing a seeded stage's translations: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, st.id, crmcontracts.PublicEventStageUpdated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, st.id, eventsapi.PublicEventStageUpdated{
 		PipelineId: openapi_types.UUID(st.pipeline),
 	}); err != nil {
 		return fmt.Errorf("deals: announcing a seeded stage's translations: %w", err)

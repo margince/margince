@@ -13,7 +13,8 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/freemail"
@@ -45,11 +46,11 @@ func (h blockedDomainHandlers) ListBlockedDomains(w http.ResponseWriter, r *http
 		return
 	}
 	// Empty answers as [], never null — the contract promises an array.
-	out := make([]crmcontracts.BlockedDomain, 0, len(entries))
+	out := make([]commonapi.BlockedDomain, 0, len(entries))
 	for _, e := range entries {
 		out = append(out, contacts.ToContractBlockedDomain(e))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.BlockedDomainListResponse{Data: out, Total: total})
+	httperr.WriteJSON(w, http.StatusOK, captureapi.BlockedDomainListResponse{Data: out, Total: total})
 }
 
 func (h blockedDomainHandlers) SetBlockedDomain(w http.ResponseWriter, r *http.Request) {
@@ -57,7 +58,7 @@ func (h blockedDomainHandlers) SetBlockedDomain(w http.ResponseWriter, r *http.R
 		httperr.Write(w, r, err)
 		return
 	}
-	var body crmcontracts.SetBlockedDomainRequest
+	var body captureapi.SetBlockedDomainRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

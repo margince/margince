@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
@@ -71,8 +71,8 @@ func offThreadAnswerArms(inbound, until string) []answerArm {
 	  ) answer_address`
 	// A call answers only when it reached somebody (relstrength.CallCountsSQL):
 	// a voicemail or a call nobody took is no answer.
-	touch := `((answer_touch.kind = '` + string(crmcontracts.ActivityKindCall) + `' AND ` + relstrength.CallCountsSQL("answer_touch") + `)
-	      OR (answer_touch.kind = '` + string(crmcontracts.ActivityKindMeeting) + `'
+	touch := `((answer_touch.kind = '` + string(commonapi.ActivityKindCall) + `' AND ` + relstrength.CallCountsSQL("answer_touch") + `)
+	      OR (answer_touch.kind = '` + string(commonapi.ActivityKindMeeting) + `'
 	        AND ` + meetingoutcome.HeldSQL("answer_touch") + `))
 	    AND ` + everyoneReads("answer_touch") + `
 	    AND ` + later("answer_touch")

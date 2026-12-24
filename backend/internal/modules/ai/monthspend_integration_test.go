@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -99,7 +99,7 @@ func (l *spendLedger) handlers() Handlers {
 }
 
 // serveSpend runs one handler as reader and decodes its 200 body into out.
-func serveSpend[Body crmcontracts.AiUsage | crmcontracts.AiUsageSummary](reader context.Context, t *testing.T, serve http.HandlerFunc, out *Body) {
+func serveSpend[Body aiapi.AiUsage | aiapi.AiUsageSummary](reader context.Context, t *testing.T, serve http.HandlerFunc, out *Body) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	serve(rec, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(reader))
@@ -115,9 +115,9 @@ func serveSpend[Body crmcontracts.AiUsage | crmcontracts.AiUsageSummary](reader 
 // lines that carry a cost, or nil when none does.
 func reportLineSum(reader context.Context, t *testing.T, h Handlers) *int {
 	t.Helper()
-	var report crmcontracts.AiUsage
+	var report aiapi.AiUsage
 	serveSpend(reader, t, func(w http.ResponseWriter, r *http.Request) {
-		h.GetAiUsage(w, r, crmcontracts.GetAiUsageParams{})
+		h.GetAiUsage(w, r, aiapi.GetAiUsageParams{})
 	}, &report)
 	var sum *int
 	for _, day := range report.Days {
@@ -134,13 +134,13 @@ func reportLineSum(reader context.Context, t *testing.T, h Handlers) *int {
 	return sum
 }
 
-func readSummary(reader context.Context, t *testing.T, h Handlers) crmcontracts.AiUsageSummary {
+func readSummary(reader context.Context, t *testing.T, h Handlers) aiapi.AiUsageSummary {
 	t.Helper()
-	var summary crmcontracts.AiUsageSummary
+	var summary aiapi.AiUsageSummary
 	// No window: the default is the installation's month, which is what every
 	// case here asserts. A reader's own month is covered by the rail's test.
 	serveSpend(reader, t, func(w http.ResponseWriter, r *http.Request) {
-		h.GetAiUsageSummary(w, r, crmcontracts.GetAiUsageSummaryParams{})
+		h.GetAiUsageSummary(w, r, aiapi.GetAiUsageSummaryParams{})
 	}, &summary)
 	return summary
 }
@@ -237,7 +237,7 @@ func TestMonthSpendRefusesAReaderWithoutTheDiagnosticsGrant(t *testing.T) {
 	rec := httptest.NewRecorder()
 	ledger.handlers().GetAiUsageSummary(
 		rec, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(seat),
-		crmcontracts.GetAiUsageSummaryParams{},
+		aiapi.GetAiUsageSummaryParams{},
 	)
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("GET /ai/usage/summary without ai_diagnostics:read → %d, want 403", rec.Code)

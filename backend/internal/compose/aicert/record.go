@@ -23,8 +23,9 @@ import (
 // produces the same Record byte-for-byte except for whatever the caller
 // puts in RanAt.
 type Record struct {
-	Recovery *RecoveryTally `json:"recovery,omitempty"`
-	Task     string         `json:"task"`
+	Recovery    *RecoveryTally   `json:"recovery,omitempty"`
+	Corrections *CorrectionTally `json:"corrections,omitempty"`
+	Task        string           `json:"task"`
 	// Kind is empty on a completion record, KindDecision on a decision record
 	// and KindRoute on a route record. Kind, Site, Model, Decision and Route are
 	// omitted when empty, so a completion record is written as before them.
@@ -177,9 +178,10 @@ type Record struct {
 // reader — and the readiness report — attribute a task's record to the site
 // each of its rows actually measured.
 type ScenarioRecord struct {
-	Recovery *RecoveryTally `json:"recovery,omitempty"`
-	Scenario string         `json:"scenario"`
-	Site     string         `json:"site"`
+	Recovery    *RecoveryTally   `json:"recovery,omitempty"`
+	Corrections *CorrectionTally `json:"corrections,omitempty"`
+	Scenario    string           `json:"scenario"`
+	Site        string           `json:"site"`
 	// Stamp is THIS scenario's own certification stamp — the scenario whole plus
 	// the candidate and grader requests this build constructs from it
 	// (ScenarioStamps). The record's task-level PromptVersion is the fold of

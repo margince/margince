@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/taskexplain"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -133,7 +133,7 @@ func (c *taskExplainCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
 	if !strings.Contains(folded, strings.ToLower(c.mustName)) {
 		wrong = append(wrong, fmt.Sprintf("the explanation never names %q, so it would read the same about any task", c.mustName))
 	}
-	if !hasNature(sentences, string(crmcontracts.CompanyBriefSentenceNatureRecommendation)) {
+	if !hasNature(sentences, string(commonapi.CompanyBriefSentenceNatureRecommendation)) {
 		wrong = append(wrong, "the explanation names no next step")
 	}
 	leaks := false

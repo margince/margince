@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -42,7 +43,7 @@ type CompanyMatcher interface {
 // CompanyCandidate is one company a customer may be, and why.
 type CompanyCandidate struct {
 	CompanyID ids.CompanyID
-	Reason    crmcontracts.FinanceCustomerMatchReason
+	Reason    commonapi.FinanceCustomerMatchReason
 }
 
 const (
@@ -66,8 +67,8 @@ type unlinkedEntry struct {
 	externalID, name, domain string
 }
 
-func (e unlinkedEntry) match(company crmcontracts.FinanceLinkedCompany, reason crmcontracts.FinanceCustomerMatchReason) crmcontracts.FinanceCustomerMatch {
-	out := crmcontracts.FinanceCustomerMatch{ExternalId: e.externalID, DisplayName: e.name, Company: company, Reason: reason}
+func (e unlinkedEntry) match(company commonapi.FinanceLinkedCompany, reason commonapi.FinanceCustomerMatchReason) commonapi.FinanceCustomerMatch {
+	out := commonapi.FinanceCustomerMatch{ExternalId: e.externalID, DisplayName: e.name, Company: company, Reason: reason}
 	if e.domain != "" {
 		out.Domain = &e.domain
 	}
@@ -89,21 +90,21 @@ func requireMatchReader(ctx context.Context) error {
 // read.
 func (s *Store) SuggestMatches(
 	ctx context.Context, cursor *string, limit *int,
-) ([]crmcontracts.FinanceCustomerMatch, crmcontracts.PageInfo, error) {
+) ([]commonapi.FinanceCustomerMatch, commonapi.PageInfo, error) {
 	if err := requireMatchReader(ctx); err != nil {
-		return nil, crmcontracts.PageInfo{}, err
+		return nil, commonapi.PageInfo{}, err
 	}
 	position, resumes, err := decodeDirectoryCursor(cursor)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, err
+		return nil, commonapi.PageInfo{}, err
 	}
 	var after *directoryPosition
 	if resumes {
 		after = &position
 	}
 	size := storekit.ClampLimit(limit)
-	out := []crmcontracts.FinanceCustomerMatch{}
-	var page crmcontracts.PageInfo
+	out := []commonapi.FinanceCustomerMatch{}
+	var page commonapi.PageInfo
 	err = s.matchTx(ctx, func(tx pgx.Tx) error {
 		conn, connected, err := readConnection(ctx, tx)
 		if err != nil || !connected {
@@ -131,7 +132,7 @@ func (s *Store) SuggestMatches(
 // nextPage points the page past the last entry read. The page is the last one
 // only when no unlinked entry follows; a later page may still suggest nothing.
 func nextPage(
-	ctx context.Context, tx pgx.Tx, connectionID ids.UUID, last directoryPosition, page *crmcontracts.PageInfo,
+	ctx context.Context, tx pgx.Tx, connectionID ids.UUID, last directoryPosition, page *commonapi.PageInfo,
 ) error {
 	following, err := readUnlinkedEntries(ctx, tx, connectionID, &last, 1)
 	if err != nil || len(following) == 0 {
@@ -141,7 +142,7 @@ func nextPage(
 	if err != nil {
 		return err
 	}
-	*page = crmcontracts.PageInfo{HasMore: true, NextCursor: &next}
+	*page = commonapi.PageInfo{HasMore: true, NextCursor: &next}
 	return nil
 }
 
@@ -164,14 +165,14 @@ func decodeDirectoryCursor(cursor *string) (directoryPosition, bool, error) {
 // it would be refused (linkInTx).
 func (s *Store) suggestionFor(
 	ctx context.Context, tx pgx.Tx, entry unlinkedEntry,
-) (crmcontracts.FinanceCustomerMatch, bool, error) {
+) (commonapi.FinanceCustomerMatch, bool, error) {
 	candidates, err := s.matcher.MatchCompanies(ctx, tx, entry.name, entry.domain)
 	if err != nil || len(candidates) == 0 {
-		return crmcontracts.FinanceCustomerMatch{}, false, err
+		return commonapi.FinanceCustomerMatch{}, false, err
 	}
 	visible, err := visibleCompanies(ctx, tx, candidates)
 	if err != nil {
-		return crmcontracts.FinanceCustomerMatch{}, false, err
+		return commonapi.FinanceCustomerMatch{}, false, err
 	}
 	for _, candidate := range candidates {
 		company, ok := visible[candidate.CompanyID]
@@ -180,13 +181,13 @@ func (s *Store) suggestionFor(
 		}
 		writable, err := auth.WritableBy(ctx, tx, "company", candidate.CompanyID.UUID)
 		if err != nil {
-			return crmcontracts.FinanceCustomerMatch{}, false, err
+			return commonapi.FinanceCustomerMatch{}, false, err
 		}
 		if writable {
 			return entry.match(company, candidate.Reason), true, nil
 		}
 	}
-	return crmcontracts.FinanceCustomerMatch{}, false, nil
+	return commonapi.FinanceCustomerMatch{}, false, nil
 }
 
 func readUnlinkedEntries(
@@ -272,7 +273,7 @@ func scanUnlinked(rows pgx.Rows, err error) ([]unlinkedEntry, error) {
 // visibleCompanies answers the live candidates the caller's row scope reaches.
 func visibleCompanies(
 	ctx context.Context, tx pgx.Tx, candidates []CompanyCandidate,
-) (map[ids.CompanyID]crmcontracts.FinanceLinkedCompany, error) {
+) (map[ids.CompanyID]commonapi.FinanceLinkedCompany, error) {
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -296,14 +297,14 @@ func visibleCompanies(
 		return nil, fmt.Errorf("read the suggested companies: %w", err)
 	}
 	defer rows.Close()
-	out := map[ids.CompanyID]crmcontracts.FinanceLinkedCompany{}
+	out := map[ids.CompanyID]commonapi.FinanceLinkedCompany{}
 	for rows.Next() {
 		var id ids.UUID
 		var name string
 		if err := rows.Scan(&id, &name); err != nil {
 			return nil, fmt.Errorf("scan a suggested company: %w", err)
 		}
-		out[ids.From[ids.CompanyKind](id)] = crmcontracts.FinanceLinkedCompany{Id: openapi_types.UUID(id), DisplayName: name}
+		out[ids.From[ids.CompanyKind](id)] = commonapi.FinanceLinkedCompany{Id: openapi_types.UUID(id), DisplayName: name}
 	}
 	return out, rows.Err()
 }
@@ -312,11 +313,11 @@ func visibleCompanies(
 // one, and none when the caller may not write it. The matcher's keys narrow
 // the unlinked directory to the entries that may select this company. The
 // matcher decides each of those as the settings page does.
-func (s *Store) CompanyMatches(ctx context.Context, companyID ids.CompanyID) ([]crmcontracts.FinanceCustomerMatch, error) {
+func (s *Store) CompanyMatches(ctx context.Context, companyID ids.CompanyID) ([]commonapi.FinanceCustomerMatch, error) {
 	if err := requireMatchReader(ctx); err != nil {
 		return nil, err
 	}
-	out := []crmcontracts.FinanceCustomerMatch{}
+	out := []commonapi.FinanceCustomerMatch{}
 	err := s.matchTx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisible(ctx, tx, "company", companyID.UUID); err != nil {
 			return err
@@ -348,7 +349,7 @@ func (s *Store) CompanyMatches(ctx context.Context, companyID ids.CompanyID) ([]
 		}
 		return nil
 	})
-	slices.SortStableFunc(out, func(a, b crmcontracts.FinanceCustomerMatch) int {
+	slices.SortStableFunc(out, func(a, b commonapi.FinanceCustomerMatch) int {
 		return cmp.Compare(reasonRank(a.Reason), reasonRank(b.Reason))
 	})
 	return out, err
@@ -384,8 +385,8 @@ func walkUnlinked(
 	}
 }
 
-func reasonRank(reason crmcontracts.FinanceCustomerMatchReason) int {
-	if reason == crmcontracts.FinanceCustomerMatchReasonDomain {
+func reasonRank(reason commonapi.FinanceCustomerMatchReason) int {
+	if reason == commonapi.FinanceCustomerMatchReasonDomain {
 		return 0
 	}
 	return 1
@@ -396,8 +397,8 @@ func reasonRank(reason crmcontracts.FinanceCustomerMatchReason) int {
 // suggestion links an unlinked customer only: one another administrator linked
 // elsewhere since the page was read is refused, never moved.
 func (s *Store) ConfirmMatches(
-	ctx context.Context, matches []crmcontracts.FinanceCustomerMatchConfirmation,
-) ([]crmcontracts.FinanceSourceCustomer, error) {
+	ctx context.Context, matches []financeapi.FinanceCustomerMatchConfirmation,
+) ([]financeapi.FinanceSourceCustomer, error) {
 	if err := auth.RequireHuman(ctx); err != nil {
 		return nil, err
 	}
@@ -411,7 +412,7 @@ func (s *Store) ConfirmMatches(
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.FinanceSourceCustomer, 0, len(ordered))
+	out := make([]financeapi.FinanceSourceCustomer, 0, len(ordered))
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		for _, each := range ordered {
 			companyID := ids.From[ids.CompanyKind](ids.UUID(each.CompanyId))
@@ -457,14 +458,14 @@ func (s *Store) refuseLinkedElsewhere(ctx context.Context, tx pgx.Tx, externalID
 // confirmationOrder validates the batch and orders it by customer, so two
 // confirmations that share customers take their locks in one order.
 func confirmationOrder(
-	matches []crmcontracts.FinanceCustomerMatchConfirmation,
-) ([]crmcontracts.FinanceCustomerMatchConfirmation, error) {
+	matches []financeapi.FinanceCustomerMatchConfirmation,
+) ([]financeapi.FinanceCustomerMatchConfirmation, error) {
 	if len(matches) == 0 || len(matches) > confirmLimit {
 		return nil, httperr.Validation("matches", "out_of_range",
 			fmt.Sprintf("confirm between 1 and %d matches at once", confirmLimit))
 	}
 	ordered := slices.Clone(matches)
-	slices.SortFunc(ordered, func(a, b crmcontracts.FinanceCustomerMatchConfirmation) int {
+	slices.SortFunc(ordered, func(a, b financeapi.FinanceCustomerMatchConfirmation) int {
 		return cmp.Compare(a.ExternalId, b.ExternalId)
 	})
 	for i, each := range ordered {

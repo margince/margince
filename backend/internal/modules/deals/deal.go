@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -51,7 +52,7 @@ func ensureOpenBirthStage(ctx context.Context, tx pgx.Tx, stageID ids.StageID, p
 // reassignment is a first-class fact, so it emits deal.owner_changed for
 // the owner transition and deal.updated only for the other fields — both
 // on this request's correlation_id when they co-occur.
-func recordDealUpdate(ctx context.Context, tx pgx.Tx, id ids.DealID, current crmcontracts.Deal, in UpdateDealInput, p *storekit.Patch) error {
+func recordDealUpdate(ctx context.Context, tx pgx.Tx, id ids.DealID, current commonapi.Deal, in UpdateDealInput, p *storekit.Patch) error {
 	auditID, err := storekit.AuditWithTrail(ctx, tx, in.Trail, "deal", id.UUID, p.Before(), p.After())
 	if err != nil {
 		return fmt.Errorf("audit deal update: %w", err)
@@ -59,7 +60,7 @@ func recordDealUpdate(ctx context.Context, tx pgx.Tx, id ids.DealID, current crm
 	after := p.After()
 	ownerChanged := in.OwnerID != nil && (current.OwnerId == nil || ids.UUID(*current.OwnerId) != in.OwnerID.UUID)
 	if ownerChanged {
-		payload := crmcontracts.PublicEventDealOwnerChanged{ToOwnerId: openapi_types.UUID(in.OwnerID.UUID)}
+		payload := eventsapi.PublicEventDealOwnerChanged{ToOwnerId: openapi_types.UUID(in.OwnerID.UUID)}
 		payload.Imported, payload.ImportRunId = storekit.ImportMark(ctx)
 		if current.OwnerId != nil {
 			payload.FromOwnerId = current.OwnerId
@@ -76,7 +77,7 @@ func recordDealUpdate(ctx context.Context, tx pgx.Tx, id ids.DealID, current crm
 		rest[field] = v
 	}
 	if len(rest) > 0 {
-		updated := crmcontracts.PublicEventDealUpdated{ChangedFields: rest}
+		updated := eventsapi.PublicEventDealUpdated{ChangedFields: rest}
 		updated.Imported, updated.ImportRunId = storekit.ImportMark(ctx)
 		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, updated); err != nil {
 			return fmt.Errorf("emit deal.updated: %w", err)
@@ -106,7 +107,7 @@ func moved[T comparable](current, supplied *T) bool {
 // as a field patch. Re-pointing the deal at a company (or partner
 // company) is a read of that record, so each link target must be
 // visible under the caller's row scope before it lands in the patch.
-func (s *Store) dealUpdatePatch(ctx context.Context, tx pgx.Tx, current crmcontracts.Deal, in UpdateDealInput) (*storekit.Patch, error) {
+func (s *Store) dealUpdatePatch(ctx context.Context, tx pgx.Tx, current commonapi.Deal, in UpdateDealInput) (*storekit.Patch, error) {
 	p := storekit.NewPatch()
 	// FORGETTING a link is a write about the record it points at, so it needs
 	// the same permission naming that record would — the same rule the
@@ -121,42 +122,22 @@ func (s *Store) dealUpdatePatch(ctx context.Context, tx pgx.Tx, current crmcontr
 	if err := storekit.ApplyClears(p, clears, clearableDealColumns(current)); err != nil {
 		return nil, err
 	}
-	if in.Name != nil {
-		name, err := httperr.RequireNonBlank("name", *in.Name)
-		if err != nil {
-			return nil, err
-		}
-		if err := dealNameWithin(name); err != nil {
-			return nil, err
-		}
-		p.Set(dealNameColumn, current.Name, name)
+	if err := setDealName(p, current, in.Name); err != nil {
+		return nil, err
 	}
 	// The forecast fields are assigned only where the request actually moves
 	// them. Every other column may be re-set freely, since nothing reads a
 	// no-op edit as an event. These three are what a forecast is read from. An
 	// audit entry saying one moved on a day it did not is a move a
 	// reconstruction has to explain.
-	if moved(current.AmountMinor, in.AmountMinor) {
-		p.Set(amountField, current.AmountMinor, *in.AmountMinor)
-	}
-	if moved(current.Currency, in.Currency) {
-		p.Set(currencyField, current.Currency, *in.Currency)
-	}
-	// ARR moves the forecast the same way the one-off amount does, so it is
-	// assigned under the same "only where it actually moved" rule.
-	if moved(current.ExpectedArrMinor, in.ExpectedArrMinor) {
-		p.Set(arrField, current.ExpectedArrMinor, *in.ExpectedArrMinor)
-	}
+	setMovedForecastFields(p, current, in)
 	if err := applyDealLinkPatches(ctx, tx, current, in, p, clearPartner,
 		s.installation.EnsurePartner, s.ensureProjectAttachable,
 		s.installation.EnsureContractsShareCompany); err != nil {
 		return nil, err
 	}
-	if in.Description != nil {
-		if err := dealDescriptionWithin(in.Description); err != nil {
-			return nil, err
-		}
-		p.Set("description", current.Description, *in.Description)
+	if err := setDealDescription(p, current, in.Description); err != nil {
+		return nil, err
 	}
 	if in.CommercialMotion != nil {
 		p.Set(filterCommercialMotion, motionOf(current), *in.CommercialMotion)
@@ -186,31 +167,11 @@ func (s *Store) dealUpdatePatch(ctx context.Context, tx pgx.Tx, current crmcontr
 		p.Set(filterAcquisitionSource, held, *in.AcquisitionSource)
 	}
 	setDealWorkStart(p, current, in.WorkStartsOn)
-	if in.ExpectedClose != nil {
-		// INV-CLOSE-PAST (formulas §11): an open deal never claims a past
-		// close date. Closed deals keep their historical dates editable.
-		if string(current.Status) == string(DealOpen) {
-			if err := s.rejectPastCloseDate(ctx, tx, in.ExpectedClose); err != nil {
-				return nil, err
-			}
-		}
-		if current.ExpectedCloseDate == nil || !current.ExpectedCloseDate.Equal(*in.ExpectedClose) {
-			p.SetDate(closeDateField, storekit.PlainDate(current.ExpectedCloseDate), in.ExpectedClose)
-		}
-		// A human setting the date IS the §11 confirmation — the machine's
-		// provisional guess stops excluding the deal from Commit. This one turns
-		// on the request, not on the date moving: re-sending the provisional date
-		// unchanged is exactly how a human confirms it.
-		if current.CloseDateProvisional != nil && *current.CloseDateProvisional {
-			p.Set("close_date_provisional", true, false)
-		}
+	if err := s.setExpectedClose(ctx, tx, p, current, in.ExpectedClose); err != nil {
+		return nil, err
 	}
-	if in.WinProbability != nil {
-		if string(current.Status) != string(DealOpen) {
-			return nil, &ProbabilityFixedWhenClosedError{}
-		}
-		stored, storedBy := storedWinProbability(current)
-		setWinProbability(p, stored, storedBy, in.WinProbability, SourceHuman)
+	if err := setHumanWinProbability(p, current, in.WinProbability); err != nil {
+		return nil, err
 	}
 	if in.WaitUntil != nil {
 		p.SetDate("wait_until", storekit.PlainDate(current.WaitUntil), in.WaitUntil)
@@ -230,7 +191,7 @@ func (s *Store) dealUpdatePatch(ctx context.Context, tx pgx.Tx, current crmcontr
 // worse than saying no. Re-attributing a deal that already names a partner
 // leaves the link alone and moves only the claim.
 func applyPartnerAttributionPatch(ctx context.Context, tx pgx.Tx,
-	current crmcontracts.Deal, in UpdateDealInput, p *storekit.Patch, clearPartner bool,
+	current commonapi.Deal, in UpdateDealInput, p *storekit.Patch, clearPartner bool,
 	ensurePartner EnsurePartner,
 ) error {
 	if clearPartner {
@@ -290,7 +251,7 @@ func applyPartnerAttributionPatch(ctx context.Context, tx pgx.Tx,
 // partner would quietly decide that the new one — who may well have brought
 // the deal — earns nothing, on the strength of a claim made about somebody
 // else. Re-attributing without moving the partner is the separate path above.
-func resolvedAttribution(current crmcontracts.Deal, in UpdateDealInput) string {
+func resolvedAttribution(current commonapi.Deal, in UpdateDealInput) string {
 	if in.PartnerAttribution != nil {
 		return *in.PartnerAttribution
 	}
@@ -304,7 +265,7 @@ func resolvedAttribution(current crmcontracts.Deal, in UpdateDealInput) string {
 
 // samePartner reports whether the update names the partner the deal already
 // carries, rather than pointing it at a different one.
-func samePartner(current crmcontracts.Deal, in UpdateDealInput) bool {
+func samePartner(current commonapi.Deal, in UpdateDealInput) bool {
 	return current.PartnerCompanyId != nil && in.PartnerCompanyID != nil &&
 		ids.UUID(*current.PartnerCompanyId) == in.PartnerCompanyID.UUID
 }
@@ -325,7 +286,7 @@ func validPartnerAttribution(v string) error {
 // close and then violate deal_closed_fx. Re-pricing a CLOSED deal carries
 // the freeze freezeBaseRate states.
 func (s *Store) applyMoneyInvariants(ctx context.Context, tx pgx.Tx,
-	current crmcontracts.Deal, in UpdateDealInput, p *storekit.Patch,
+	current commonapi.Deal, in UpdateDealInput, p *storekit.Patch,
 ) error {
 	// Read off the PATCH, not off the request. A clear writes its null into the
 	// patch before this runs and never appears on the input struct at all, so a

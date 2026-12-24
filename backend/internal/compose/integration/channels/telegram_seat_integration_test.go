@@ -20,7 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -182,7 +182,7 @@ func TestAMessageOnAHeldAccountStaysFromAnOutsiderAndASharedAccountOpensIt(t *te
 // seat already has, before the link is approved onto it.
 func (c *telegramEnv) assertListedReaders(t *testing.T, link string, team ids.UUID) {
 	t.Helper()
-	var listed crmcontracts.TelegramBusinessConnectionListResponse
+	var listed connectorsapi.TelegramBusinessConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/telegram-business", nil, nil, &listed); status != http.StatusOK {
 		t.Fatalf("listing the links → %d, want 200", status)
 	}

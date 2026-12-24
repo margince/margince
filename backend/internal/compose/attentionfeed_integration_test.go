@@ -28,7 +28,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -41,7 +42,7 @@ import (
 // newAttentionService is the production binding: arranging these seams here
 // instead would let a test keep passing while the shipped feed lost a lane,
 // which is exactly the gap the feed's stub-driven unit tests leave.
-func assembleFeed(ctx context.Context, t *testing.T, e *integration.Env, now time.Time) crmcontracts.Attention {
+func assembleFeed(ctx context.Context, t *testing.T, e *integration.Env, now time.Time) briefapi.Attention {
 	t.Helper()
 	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
 	day, err := feed.Assemble(ctx)
@@ -53,7 +54,7 @@ func assembleFeed(ctx context.Context, t *testing.T, e *integration.Env, now tim
 
 // sourcesOn names what a lane carries, for an assertion that reads as a
 // sentence rather than as an index into a slice.
-func sourcesOn(items []crmcontracts.AttentionItem) []string {
+func sourcesOn(items []briefapi.AttentionItem) []string {
 	out := make([]string, 0, len(items))
 	for _, item := range items {
 		out = append(out, string(item.Source))
@@ -61,7 +62,7 @@ func sourcesOn(items []crmcontracts.AttentionItem) []string {
 	return out
 }
 
-func titlesOn(items []crmcontracts.AttentionItem) []string {
+func titlesOn(items []briefapi.AttentionItem) []string {
 	out := make([]string, 0, len(items))
 	for _, item := range items {
 		if item.Title != nil {
@@ -225,7 +226,7 @@ func TestAPileOfFinishedTasksDoesNotHideAnOverdueOne(t *testing.T) {
 	}
 }
 
-func containsAction(actions []crmcontracts.AttentionItemActions, want string) bool {
+func containsAction(actions []briefapi.AttentionItemActions, want string) bool {
 	for _, action := range actions {
 		if string(action) == want {
 			return true
@@ -387,7 +388,7 @@ func TestAHandledReceiptNamesItsRecord(t *testing.T) {
 
 // stageFor stages one proposal against a contact through the real service.
 func stageFor(t *testing.T, e *integration.Env, svc *approvals.Service,
-	contact crmcontracts.Contact, summary string,
+	contact commonapi.Contact, summary string,
 ) ids.ApprovalID {
 	t.Helper()
 	id, err := svc.Stage(e.Admin(), approvals.StageInput{

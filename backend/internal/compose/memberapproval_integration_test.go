@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -46,7 +46,7 @@ func TestAMemberMergeStagesReviewsApprovesAndRedeemsThroughTheToolDoor(t *testin
 	if err := json.Unmarshal(raw, &envelope); err != nil {
 		t.Fatal(err)
 	}
-	var preview crmcontracts.MemberRetirementPreview
+	var preview identityapi.MemberRetirementPreview
 	if err := json.Unmarshal(envelope.Data, &preview); err != nil {
 		t.Fatal(err)
 	}

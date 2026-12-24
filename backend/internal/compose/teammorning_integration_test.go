@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -43,13 +43,13 @@ func TestTeamDecisionResponsibilityTracksLiveMembership(t *testing.T) {
 	perms := integration.AdminPerms
 	perms.RowScope = principal.RowScopeTeam
 	readCtx := e.As(e.Rep2, []ids.UUID{e.Team1}, perms)
-	assertVisible := func(scope crmcontracts.GetWorklistParamsScope, want bool) {
+	assertVisible := func(scope briefapi.GetWorklistParamsScope, want bool) {
 		t.Helper()
 		ctx := readCtx
 		if scope == "all" {
 			ctx = e.As(e.AdminUser, nil, integration.AdminPerms)
 		}
-		page := readWorklistHTTP(ctx, t, feed, crmcontracts.GetWorklistParams{Scope: &scope})
+		page := readWorklistHTTP(ctx, t, feed, briefapi.GetWorklistParams{Scope: &scope})
 		found := false
 		for _, row := range page.Queue {
 			if row.Id != decision.String() {
@@ -68,7 +68,7 @@ func TestTeamDecisionResponsibilityTracksLiveMembership(t *testing.T) {
 	assertVisible("team", true)
 	assertVisible("all", true)
 	named := openapi_types.UUID(e.Rep1)
-	namedPage := readWorklistHTTP(readCtx, t, feed, crmcontracts.GetWorklistParams{Owner: &named})
+	namedPage := readWorklistHTTP(readCtx, t, feed, briefapi.GetWorklistParams{Owner: &named})
 	found := false
 	for _, row := range namedPage.Queue {
 		if row.Id == decision.String() {
@@ -127,8 +127,8 @@ func TestTeamWorklistExcludesUnlinkedOutsideTasksAndRefusesTheirOwner(t *testing
 			perms := integration.AdminPerms
 			perms.RowScope = tc.scope
 			ctx := e.As(tc.reader, []ids.UUID{tc.team}, perms)
-			scope := crmcontracts.GetWorklistParamsScopeTeam
-			page := readWorklistHTTP(ctx, t, feed, crmcontracts.GetWorklistParams{Scope: &scope})
+			scope := briefapi.GetWorklistParamsScopeTeam
+			page := readWorklistHTTP(ctx, t, feed, briefapi.GetWorklistParams{Scope: &scope})
 			listed := make(map[string]bool)
 			for _, row := range page.Queue {
 				listed[row.Id] = true
@@ -150,7 +150,7 @@ func TestTeamWorklistExcludesUnlinkedOutsideTasksAndRefusesTheirOwner(t *testing
 			}
 			response := httptest.NewRecorder()
 			named := openapi_types.UUID(outside)
-			attention.NewHandlers(feed).GetWorklist(response, httptest.NewRequest(http.MethodGet, "/v1/worklist", nil).WithContext(ctx), crmcontracts.GetWorklistParams{Owner: &named})
+			attention.NewHandlers(feed).GetWorklist(response, httptest.NewRequest(http.MethodGet, "/v1/worklist", nil).WithContext(ctx), briefapi.GetWorklistParams{Owner: &named})
 			if response.Code != http.StatusForbidden || strings.Contains(response.Body.String(), tasks[outside]) {
 				t.Fatalf("outside owner returned HTTP %d: %s", response.Code, response.Body.String())
 			}
@@ -208,11 +208,11 @@ func TestTeamBoardCountsOnlyReadableWaitingMail(t *testing.T) {
 		perms.RowScope = principal.RowScopeTeam
 		ctx := e.As(tc.reader, []ids.UUID{e.Team1}, perms)
 		response := httptest.NewRecorder()
-		attention.NewHandlers(feed).GetTeamBoard(response, httptest.NewRequest(http.MethodGet, "/v1/worklist/team", nil).WithContext(ctx), crmcontracts.GetTeamBoardParams{})
+		attention.NewHandlers(feed).GetTeamBoard(response, httptest.NewRequest(http.MethodGet, "/v1/worklist/team", nil).WithContext(ctx), briefapi.GetTeamBoardParams{})
 		if response.Code != http.StatusOK {
 			t.Fatalf("board HTTP %d: %s", response.Code, response.Body.String())
 		}
-		var board crmcontracts.TeamBoard
+		var board briefapi.TeamBoard
 		if err := json.Unmarshal(response.Body.Bytes(), &board); err != nil {
 			t.Fatal(err)
 		}

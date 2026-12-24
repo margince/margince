@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -240,7 +240,7 @@ func (s *Store) RouteLeadAs(ctx, admit context.Context, leadID ids.LeadID, cfg R
 		if err != nil {
 			return err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, crmcontracts.PublicEventLeadUpdated{
+		if err := storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 			ChangedFields: map[string]any{eventKeyDelta: map[string]any{"owner_id": chosen}},
 		}); err != nil {
 			return err
@@ -374,7 +374,7 @@ func (leadRouting) Match(_ context.Context, ev workflow.Event) (bool, error) {
 	if len(ev.Payload) == 0 {
 		return true, nil
 	}
-	var payload crmcontracts.PublicEventLeadCreated
+	var payload eventsapi.PublicEventLeadCreated
 	if err := json.Unmarshal(ev.Payload, &payload); err != nil {
 		return false, err
 	}

@@ -24,7 +24,7 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents/apps"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -50,8 +50,8 @@ type StagedApproval struct {
 	Summary string `json:"summary,omitempty"`
 	// SummaryParts is Summary taken apart: the sentence and each field value.
 	// Absent where Summary is absent or withheld, or is a sentence alone.
-	SummaryParts *crmcontracts.ApprovalSummaryParts `json:"summary_parts,omitempty"`
-	ProposedBy   string                             `json:"proposed_by"`
+	SummaryParts *commonapi.ApprovalSummaryParts `json:"summary_parts,omitempty"`
+	ProposedBy   string                          `json:"proposed_by"`
 	// TargetType and TargetID are the record the staged change acts on, absent
 	// together for a proposal that names none.
 	//
@@ -88,12 +88,12 @@ type StagedApproval struct {
 	// Changes, Details and Effects are what the inbox card shows approving
 	// does. read_approval carries them while the change is pending and its
 	// preview is ready.
-	Changes    []FieldChange                          `json:"changes,omitempty"`
-	Details    []PreviewDetail                        `json:"details,omitempty"`
-	Effects    []PreviewEffect                        `json:"effects,omitempty"`
-	Conflicts  []crmcontracts.ApprovalPreviewConflict `json:"conflicts,omitempty"`
-	Files      []crmcontracts.ApprovalPreviewFile     `json:"files,omitempty"`
-	ImportRows []PreviewImportRow                     `json:"import_rows,omitempty"`
+	Changes    []FieldChange                       `json:"changes,omitempty"`
+	Details    []PreviewDetail                     `json:"details,omitempty"`
+	Effects    []PreviewEffect                     `json:"effects,omitempty"`
+	Conflicts  []commonapi.ApprovalPreviewConflict `json:"conflicts,omitempty"`
+	Files      []commonapi.ApprovalPreviewFile     `json:"files,omitempty"`
+	ImportRows []PreviewImportRow                  `json:"import_rows,omitempty"`
 	// PreviewState is the card preview's state, and PreviewNote the card's
 	// sentence for one that is not ready, such as who must decide it instead.
 	PreviewState string `json:"preview_state,omitempty"`
@@ -103,7 +103,7 @@ type StagedApproval struct {
 	MergeCandidate *MergeAlternative `json:"-"`
 	// Preview is the card's preview as the engine answered it, which
 	// read_approval puts in words.
-	Preview *crmcontracts.ApprovalPreview `json:"-"`
+	Preview *commonapi.ApprovalPreview `json:"-"`
 }
 
 // StagedEvidence is one thing a proposal was read out of. It travels with the

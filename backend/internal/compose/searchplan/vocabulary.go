@@ -7,19 +7,19 @@ import (
 	"encoding/json"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // Vocabulary carries caller-visible reader catalogs without CRM record values.
 type Vocabulary struct {
-	Now                 time.Time                     `json:"now"`
-	Context             crmcontracts.AnalyticsContext `json:"context"`
-	Metrics             crmcontracts.ReportingCatalog `json:"metrics"`
-	SelfUserID          string                        `json:"self_user_id"`
-	BaseCurrencyScale   int64                         `json:"base_currency_scale"`
-	AnalyticsVocabulary string                        `json:"analytics_vocabulary"`
-	RecordVocabulary    json.RawMessage               `json:"record_vocabulary"`
-	MinorUnitExceptions map[string]int                `json:"minor_unit_exceptions"`
+	Now                 time.Time                  `json:"now"`
+	Context             commonapi.AnalyticsContext `json:"context"`
+	Metrics             commonapi.ReportingCatalog `json:"metrics"`
+	SelfUserID          string                     `json:"self_user_id"`
+	BaseCurrencyScale   int64                      `json:"base_currency_scale"`
+	AnalyticsVocabulary string                     `json:"analytics_vocabulary"`
+	RecordVocabulary    json.RawMessage            `json:"record_vocabulary"`
+	MinorUnitExceptions map[string]int             `json:"minor_unit_exceptions"`
 }
 
 // MarshalJSON adds the money operand rule the admission applies. A field named

@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -85,11 +86,11 @@ func TestAQuotedOnlyBodyContributesNothing(t *testing.T) {
 	}
 }
 
-func activityWith(t *testing.T, subject, body string) crmcontracts.Activity {
+func activityWith(t *testing.T, subject, body string) commonapi.Activity {
 	t.Helper()
-	act := crmcontracts.Activity{
+	act := commonapi.Activity{
 		Id:         openapi_types.UUID(ids.NewV7()),
-		Kind:       crmcontracts.ActivityKindEmail,
+		Kind:       commonapi.ActivityKindEmail,
 		OccurredAt: time.Date(2026, time.August, 11, 12, 0, 0, 0, time.UTC),
 		Subject:    &subject,
 	}
@@ -99,9 +100,9 @@ func activityWith(t *testing.T, subject, body string) crmcontracts.Activity {
 	return act
 }
 
-func viewWithActivities(t *testing.T, acts ...crmcontracts.Activity) crmcontracts.Company360 {
+func viewWithActivities(t *testing.T, acts ...commonapi.Activity) companiesapi.Company360 {
 	t.Helper()
-	return crmcontracts.Company360{
-		Activities: &crmcontracts.ActivityListResponse{Data: acts},
+	return companiesapi.Company360{
+		Activities: &commonapi.ActivityListResponse{Data: acts},
 	}
 }

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,7 +22,7 @@ import (
 
 // DealActivityList retains the limit for each deal, rather than cutting a shared page.
 type DealActivityList struct {
-	Activities []crmcontracts.Activity
+	Activities []commonapi.Activity
 	Truncated  bool
 }
 
@@ -55,7 +55,7 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	}
 	// A message filed on several deals only needs its author and facts once.
 	positions := make(map[ids.UUID]int, len(found.rows))
-	unique := make([]crmcontracts.Activity, 0, len(found.rows))
+	unique := make([]commonapi.Activity, 0, len(found.rows))
 	for id, row := range found.rows {
 		positions[id] = len(unique)
 		unique = append(unique, row)
@@ -80,7 +80,7 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 // once.
 type dealRows struct {
 	byDeal map[ids.UUID][]ids.UUID
-	rows   map[ids.UUID]crmcontracts.Activity
+	rows   map[ids.UUID]commonapi.Activity
 }
 
 // readDealRowsInOneStatement reads the first limit rows of each deal, with the
@@ -113,7 +113,7 @@ func readDealRowsInOneStatement(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 		return dealRows{}, err
 	}
 	defer rows.Close()
-	out := dealRows{byDeal: map[ids.UUID][]ids.UUID{}, rows: map[ids.UUID]crmcontracts.Activity{}}
+	out := dealRows{byDeal: map[ids.UUID][]ids.UUID{}, rows: map[ids.UUID]commonapi.Activity{}}
 	for rows.Next() {
 		var dealID ids.UUID
 		activity, err := scanActivity(ctx, storekit.TrailingColumns{Row: rows, Dest: []any{&dealID}})

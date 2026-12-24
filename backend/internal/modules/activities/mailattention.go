@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -36,12 +37,12 @@ var ShowMailSuggestions = config.Define(config.Spec[bool]{
 })
 
 // SetMailAttention uses the same revision check for the drawer and delegated tools.
-func (h Handlers) SetMailAttention(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) SetMailAttention(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !config.Enabled(r.Context(), ShowMailAttention) {
 		writeStoreErr(w, r, apperrors.ErrNotFound)
 		return
 	}
-	var req crmcontracts.SetMailAttentionRequest
+	var req activitiesapi.SetMailAttentionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -57,7 +58,7 @@ func (h Handlers) SetMailAttention(w http.ResponseWriter, r *http.Request, id cr
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID, asOf time.Time, presentation *crmcontracts.EmailPresentation) error {
+func privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID, asOf time.Time, presentation *activitiesapi.EmailPresentation) error {
 	if !config.Enabled(ctx, ShowMailAttention) {
 		return nil
 	}
@@ -79,9 +80,9 @@ func privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID, asOf time
 	if s.needsLocalAssessment() {
 		d = s.LocalAssessment(asOf)
 	}
-	out := &crmcontracts.MailAttention{
-		Category: crmcontracts.MailAttentionCategory(d.Work), Reason: crmcontracts.MailAttentionReason(d.Reason),
-		Origin: crmcontracts.MailAttentionOrigin(d.Origin), Fresh: d.Fresh, Digest: s.Evidence.Digest, Version: s.Version,
+	out := &activitiesapi.MailAttention{
+		Category: activitiesapi.MailAttentionCategory(d.Work), Reason: activitiesapi.MailAttentionReason(d.Reason),
+		Origin: activitiesapi.MailAttentionOrigin(d.Origin), Fresh: d.Fresh, Digest: s.Evidence.Digest, Version: s.Version,
 	}
 	if config.Enabled(ctx, ShowMailSuggestions) && d.Fresh && s.canShowMailSuggestions(asOf) {
 		out.Requests = d.Suggestions.Requests

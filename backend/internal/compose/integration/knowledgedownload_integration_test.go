@@ -23,7 +23,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -51,7 +52,7 @@ func TestADocumentComesBackByteIdenticalToWhatWasUploaded(t *testing.T) {
 	if upRec.Code != http.StatusAccepted {
 		t.Fatalf("upload: status %d, body %s", upRec.Code, upRec.Body.String())
 	}
-	var doc crmcontracts.KnowledgeDocument
+	var doc knowledgeapi.KnowledgeDocument
 	if err := json.Unmarshal(upRec.Body.Bytes(), &doc); err != nil {
 		t.Fatalf("decode upload response: %v", err)
 	}
@@ -88,7 +89,7 @@ func TestDownloadingWithoutTheDocumentGrantIsRefused(t *testing.T) {
 	upReq := httptest.NewRequest(http.MethodPost, "/v1/knowledge/corpora/x/documents", body).WithContext(admin)
 	upReq.Header.Set("Content-Type", ctype)
 	h.handlers.UploadCorpusDocument(upRec, upReq, made.Id)
-	var doc crmcontracts.KnowledgeDocument
+	var doc knowledgeapi.KnowledgeDocument
 	if err := json.Unmarshal(upRec.Body.Bytes(), &doc); err != nil {
 		t.Fatalf("decode upload response: %v", err)
 	}
@@ -127,7 +128,7 @@ func TestDownloadingAnUnknownDocumentIs404(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	h.handlers.DownloadCorpusDocument(rec,
-		httptest.NewRequest(http.MethodGet, "/v1/knowledge/documents/x", nil).WithContext(ctx), crmcontracts.Id(ids.NewV7()))
+		httptest.NewRequest(http.MethodGet, "/v1/knowledge/documents/x", nil).WithContext(ctx), commonapi.Id(ids.NewV7()))
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("download of an unknown id: status %d, want 404", rec.Code)
 	}

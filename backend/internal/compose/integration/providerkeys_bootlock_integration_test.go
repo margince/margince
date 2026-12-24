@@ -24,7 +24,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/config/configtest"
@@ -111,7 +111,7 @@ func TestAnEnvProviderKeyWinsAndIsNeverCopiedIntoTheVault(t *testing.T) {
 		t.Errorf("the earlier sealed copy reads %q stored=%v (%v); it is ignored, not deleted", ref, stored, err)
 	}
 
-	var listed crmcontracts.AiProviderKeyList
+	var listed aiapi.AiProviderKeyList
 	if status := e.Call(t, http.MethodGet, "/v1/ai/provider-keys", nil, nil, &listed); status != http.StatusOK {
 		t.Fatalf("GET /ai/provider-keys → %d", status)
 	}
@@ -131,11 +131,11 @@ func TestAProviderKeySetByEnvIsLockedAgainstAChange(t *testing.T) {
 	e := apptest.SetupAppWithEnv(t, keyEnviron(), compose.WithKeyvault(vault))
 	e.BootstrapWorkspace(t)
 
-	put := func(body crmcontracts.AiProviderKeyInput) int {
+	put := func(body aiapi.AiProviderKeyInput) int {
 		return e.Call(t, http.MethodPut, "/v1/ai/provider-keys/anthropic", body, nil, nil)
 	}
 	other, own, empty, file := "sk-another", envProviderKey, "", "{}"
-	for name, body := range map[string]crmcontracts.AiProviderKeyInput{
+	for name, body := range map[string]aiapi.AiProviderKeyInput{
 		"another key":           {ApiKey: &other},
 		"the boot key itself":   {ApiKey: &own},
 		"an empty key":          {ApiKey: &empty},
@@ -156,7 +156,7 @@ func TestAProviderKeySetByEnvIsLockedAgainstAChange(t *testing.T) {
 	}
 	// A key no boot source sets is still the admin's to set.
 	if status := e.Call(t, http.MethodPut, "/v1/ai/provider-keys/openai",
-		crmcontracts.AiProviderKeyInput{ApiKey: &other}, nil, nil); status != http.StatusNoContent {
+		aiapi.AiProviderKeyInput{ApiKey: &other}, nil, nil); status != http.StatusNoContent {
 		t.Errorf("PUT of an unlocked key → %d, want 204", status)
 	}
 }
@@ -173,7 +173,7 @@ func TestASecretNeverAppearsInAnErrorALogOrTheOverview(t *testing.T) {
 
 	var refusal, listed json.RawMessage
 	other := "sk-another"
-	e.Call(t, http.MethodPut, "/v1/ai/provider-keys/anthropic", crmcontracts.AiProviderKeyInput{ApiKey: &other}, nil, &refusal)
+	e.Call(t, http.MethodPut, "/v1/ai/provider-keys/anthropic", aiapi.AiProviderKeyInput{ApiKey: &other}, nil, &refusal)
 	e.Call(t, http.MethodGet, "/v1/ai/provider-keys", nil, nil, &listed)
 	seen["the 409 body"], seen["the key list"] = string(refusal), string(listed)
 

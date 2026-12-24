@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/carddoer"
 	"github.com/margince/margince/backend/internal/compose/dueday"
 	"github.com/margince/margince/backend/internal/compose/stillowed"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -127,7 +127,7 @@ func writeCommitmentTask(
 	// approves; a human accepting a proposal files all of it.
 	links, _ := activities.WithoutUnattendedProjectFilings(execCtx, t.Links)
 	in := activities.LogActivityInput{
-		Kind:             string(crmcontracts.ActivityKindTask),
+		Kind:             string(commonapi.ActivityKindTask),
 		Subject:          &t.Summary,
 		SystemText:       t.SystemText,
 		Body:             &t.Body,
@@ -312,7 +312,7 @@ func sourcePrivateToNow(ctx context.Context, tx pgx.Tx, source ids.UUID, staged 
 	if err != nil {
 		return nil, fmt.Errorf("compose: reading a commitment's source thread: %w", err)
 	}
-	if kind != string(crmcontracts.ActivityKindEmail) || key == nil {
+	if kind != string(commonapi.ActivityKindEmail) || key == nil {
 		return staged, nil
 	}
 	reader, err := threadReaderNow(ctx, tx, *key)

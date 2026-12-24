@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -116,7 +116,7 @@ func TestContact360NamesABouncedAddressAndWithholdsWithoutTheGrant(t *testing.T)
 	if blind.DeadAddresses != nil {
 		t.Fatalf("dead_addresses = %v for a caller without the grant, want the section absent", blind.DeadAddresses)
 	}
-	if !slices.Contains(blind.SectionsOmitted, crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedDeadAddresses) {
+	if !slices.Contains(blind.SectionsOmitted, contactsapi.Contact360SectionsOmittedContact360SectionsOmittedDeadAddresses) {
 		t.Fatalf("sections_omitted = %v, want dead_addresses named", blind.SectionsOmitted)
 	}
 

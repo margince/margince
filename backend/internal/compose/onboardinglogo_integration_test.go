@@ -31,7 +31,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -156,9 +156,9 @@ func confirmTheAnchorAsTheAPIDoes(t *testing.T, e *integration.Env, engine *deep
 	offer, icp, website := "Employee onboarding software", "Growing RevOps teams", seedURL
 	request := onboardingPOST(e.As(e.Rep1, nil, integration.AdminPerms), t,
 		"/v1/company/site-reads/"+ready.ID.String()+"/confirm",
-		crmcontracts.ConfirmCompanySiteReadRequest{
+		companiesapi.ConfirmCompanySiteReadRequest{
 			DraftVersion: ready.DraftVersion, ProposalHash: ready.ProposalHash,
-			Profile: crmcontracts.CompanyProfileInput{
+			Profile: companiesapi.CompanyProfileInput{
 				DisplayName: "Acme", OfferSummary: &offer, Icp: &icp, Website: &website,
 			},
 		})
@@ -167,7 +167,7 @@ func confirmTheAnchorAsTheAPIDoes(t *testing.T, e *integration.Env, engine *deep
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("confirm → %d %s, want 200", recorder.Code, recorder.Body.String())
 	}
-	var confirmed crmcontracts.CompanyProfile
+	var confirmed companiesapi.CompanyProfile
 	if err := json.Unmarshal(recorder.Body.Bytes(), &confirmed); err != nil {
 		t.Fatalf("decoding the confirmed company: %v", err)
 	}

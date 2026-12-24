@@ -24,7 +24,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -69,7 +69,7 @@ func coachingRoom(t *testing.T, e *integration.Env, seated ids.UUID) ids.UUID {
 	return meeting
 }
 
-func coachingOn(ctx context.Context, t *testing.T, e *integration.Env, meeting ids.UUID) *crmcontracts.MeetingPlanCoaching {
+func coachingOn(ctx context.Context, t *testing.T, e *integration.Env, meeting ids.UUID) *activitiesapi.MeetingPlanCoaching {
 	t.Helper()
 	brief, err := meetingBriefService(e).Get(ctx, meeting)
 	if err != nil {

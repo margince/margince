@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,11 +22,11 @@ import (
 type UpdateActivityInput struct {
 	doneAt          *time.Time
 	sourceAuthority SourceAuthority
-	FollowUpTask    *crmcontracts.ActivityFollowUpTask
-	DueIntent       *crmcontracts.IntentTime
-	RemindIntent    *crmcontracts.IntentTime
-	MeetingIntent   *crmcontracts.IntentTime
-	DealFiling      *crmcontracts.ActivityDealFiling
+	FollowUpTask    *activitiesapi.ActivityFollowUpTask
+	DueIntent       *commonapi.IntentTime
+	RemindIntent    *commonapi.IntentTime
+	MeetingIntent   *commonapi.IntentTime
+	DealFiling      *activitiesapi.ActivityDealFiling
 	recordedAt      *time.Time
 	// answersHolderReview lets a holder's answer complete the question about a
 	// conversation, which nothing else may mark done.
@@ -50,7 +51,7 @@ type UpdateActivityInput struct {
 	// a DueAt without it is a day (admitPatchTime).
 	DueHasTime *bool
 	// TaskType retypes a task; refused on another kind.
-	TaskType *crmcontracts.TaskType
+	TaskType *commonapi.TaskType
 	// AIAssisted true marks the words as AI-assisted; the mark is never lifted.
 	AIAssisted *bool
 	RemindAt   *time.Time
@@ -83,7 +84,7 @@ type UpdateActivityInput struct {
 	// onAssigneeChanged runs in the patch's transaction once a task has a new
 	// holder. The writers that hand work from a member to a colleague set it
 	// (Store.passTaskWork); a system writer has nobody to pass a right on from.
-	onAssigneeChanged func(context.Context, pgx.Tx, crmcontracts.Activity) error
+	onAssigneeChanged func(context.Context, pgx.Tx, commonapi.Activity) error
 	// handsOverWork marks a handover of a member's work: it passes a reply task
 	// on for its holder (admitReplyTaskReceiver).
 	handsOverWork bool
@@ -95,18 +96,18 @@ type UpdateActivityInput struct {
 }
 
 // UpdateActivity keeps an authorized edit and its audit in one transaction.
-func (s *Store) UpdateActivity(ctx context.Context, id ids.ActivityID, in UpdateActivityInput) (crmcontracts.Activity, error) {
+func (s *Store) UpdateActivity(ctx context.Context, id ids.ActivityID, in UpdateActivityInput) (commonapi.Activity, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := refuseMarkByMachine(ctx, in.AIAssisted != nil && *in.AIAssisted); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	in.sourceAuthority = s.sourceAuthority
 	in.onAssigneeChanged = s.passTaskWork
 	at := s.now()
 	in.recordedAt, in.recordZone = &at, s.recordZone
-	var out crmcontracts.Activity
+	var out commonapi.Activity
 	err := s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		if err := s.readPatchColumns(ctx, tx, &in); err != nil {
 			return err
@@ -150,7 +151,7 @@ func (s *Store) UpdateActivity(ctx context.Context, id ids.ActivityID, in Update
 // EnsureActivityWritable, whose first act is EnsureActivityContentVisibleLive:
 // a principal who may edit the activity may read its content, so the row here is
 // never a withheld one with its subject and body nulled out.
-func activityColumnImage(a crmcontracts.Activity) map[string]any {
+func activityColumnImage(a commonapi.Activity) map[string]any {
 	return map[string]any{
 		fieldSubject:           derefOrNil(a.Subject),
 		fieldBody:              derefOrNil(a.Body),

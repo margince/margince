@@ -25,7 +25,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/introductions"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -60,16 +61,16 @@ var graphPerms = principal.Permissions{
 
 // readGraph drives the real HTTP handler, so the wiring and the JSON shape are
 // exercised rather than the service alone.
-func readGraph(ctx context.Context, t *testing.T, e *Env, contactID ids.UUID) (int, crmcontracts.ContactGraph) {
+func readGraph(ctx context.Context, t *testing.T, e *Env, contactID ids.UUID) (int, contactsapi.ContactGraph) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/contacts/"+contactID.String()+"/graph", nil).WithContext(ctx)
 	// The introductions reader is wired the way compose wires it, so an open
 	// ask reaches the response through the real seam rather than through a
 	// handler assembled only in this file.
-	compose.NewContactGraphReads(e.Pool, e.DB()).GetContactGraph(rec, req, crmcontracts.Id(contactID))
+	compose.NewContactGraphReads(e.Pool, e.DB()).GetContactGraph(rec, req, commonapi.Id(contactID))
 
-	var out crmcontracts.ContactGraph
+	var out contactsapi.ContactGraph
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decoding the graph: %v", err)
@@ -141,7 +142,7 @@ func TestContactGraphAttachesTheMessagesBehindADirectEdge(t *testing.T) {
 
 	var direct int
 	for _, n := range graph.Nodes {
-		if n.Group == crmcontracts.ContactGraphNodeGroupDirect {
+		if n.Group == contactsapi.ContactGraphNodeGroupDirect {
 			direct++
 		}
 	}
@@ -227,7 +228,7 @@ func TestContactGraphStatesWhatTheColleagueSent(t *testing.T) {
 }
 
 // routesOf is the graph's routes, which a graph with an edge always offers.
-func routesOf(t *testing.T, graph crmcontracts.ContactGraph) []crmcontracts.ContactGraphRouteCandidate {
+func routesOf(t *testing.T, graph contactsapi.ContactGraph) []contactsapi.ContactGraphRouteCandidate {
 	t.Helper()
 	if graph.Routes == nil || len(*graph.Routes) == 0 {
 		t.Fatal("a graph with an edge offered no route")
@@ -475,7 +476,7 @@ func TestContactGraphMarksARouteThatAlreadyHasAnOpenAsk(t *testing.T) {
 		t.Fatal("a direct relationship produced no route to stamp")
 	}
 	got := (*graph.Routes)[0].Availability
-	if got != crmcontracts.ContactGraphRouteAvailabilityAlreadyRequested {
+	if got != contactsapi.ContactGraphRouteAvailabilityAlreadyRequested {
 		t.Errorf("the route with a live ask reached the tab as %q; want already_requested — "+
 			"the rep would compose the whole ask and be refused by the guard index", got)
 	}

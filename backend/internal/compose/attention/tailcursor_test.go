@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -105,15 +105,15 @@ func TestTheTailReadsTheWindowItsWalkBeganIn(t *testing.T) {
 	svc := (&Service{}).WithTaskBacklog(recorder)
 	before := time.Date(2026, 10, 30, 23, 55, 0, 0, time.UTC)
 	after := before.Add(10 * time.Minute)
-	bounded := map[crmcontracts.WorklistItemSource]bool{sourceTask: true}
+	bounded := map[briefapi.WorklistItemSource]bool{sourceTask: true}
 
-	first := svc.readingBacklog(t.Context(), crmcontracts.Attention{AsOf: before}, besideDay{until: before.Truncate(24 * time.Hour).Add(24 * time.Hour), zone: time.UTC}, true)
-	rest := first.startTail(tailPage{scope: scopeMine, day: crmcontracts.Attention{AsOf: before}, bounded: bounded, first: true})
+	first := svc.readingBacklog(t.Context(), briefapi.Attention{AsOf: before}, besideDay{until: before.Truncate(24 * time.Hour).Add(24 * time.Hour), zone: time.UTC}, true)
+	rest := first.startTail(tailPage{scope: scopeMine, day: briefapi.Attention{AsOf: before}, bounded: bounded, first: true})
 	if rest == nil {
 		t.Fatal("a cut task lane started no tail")
 	}
-	later := svc.readingBacklog(t.Context(), crmcontracts.Attention{AsOf: after}, besideDay{until: after.Truncate(24 * time.Hour).Add(24 * time.Hour), zone: time.UTC}, false)
-	later.backlogTail(t.Context(), tailPage{scope: scopeMine, day: crmcontracts.Attention{AsOf: after}}, 5, rest, nil)
+	later := svc.readingBacklog(t.Context(), briefapi.Attention{AsOf: after}, besideDay{until: after.Truncate(24 * time.Hour).Add(24 * time.Hour), zone: time.UTC}, false)
+	later.backlogTail(t.Context(), tailPage{scope: scopeMine, day: briefapi.Attention{AsOf: after}}, 5, rest, nil)
 
 	if len(recorder.asked) != 1 {
 		t.Fatalf("the tail read %d windows, want 1", len(recorder.asked))
@@ -163,9 +163,9 @@ func TestAFailedCountLeavesItsCategoryAFloorAndNoPartialTotal(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: the page failed: %v", tc.name, err)
 		}
-		var upcoming *crmcontracts.WorklistCount
+		var upcoming *briefapi.WorklistCount
 		for i := range day.Counts {
-			if day.Counts[i].Category == crmcontracts.WorklistCountCategory(categoryUpcoming) {
+			if day.Counts[i].Category == briefapi.WorklistCountCategory(categoryUpcoming) {
 				upcoming = &day.Counts[i]
 			}
 		}

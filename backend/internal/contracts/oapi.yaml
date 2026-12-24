@@ -1,7 +1,8 @@
 # oapi-codegen config: Go types + chi server interface from the 3.0
-# overlay of contracts/crm.yaml. Regenerate with `make gen`.
+# overlay of contracts/crm.yaml, written to .build for split-contract to
+# partition. Regenerate with `make gen`.
 package: crmcontracts
-output: api_gen.go
+output: .build/api_gen.go
 generate:
   models: true
   chi-server: true

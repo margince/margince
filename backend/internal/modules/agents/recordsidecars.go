@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -18,9 +20,9 @@ import (
 // as the REST reads behind that page answer them. Only the kinds the record
 // type has are filled.
 type RecordSidecars struct {
-	CompanyProfileFields []crmcontracts.CompanyProfileField
-	CompanyFacts         []crmcontracts.CompanyFact
-	ContactProfileFields []crmcontracts.ContactProfileField
+	CompanyProfileFields []companiesapi.CompanyProfileField
+	CompanyFacts         []companiesapi.CompanyFact
+	ContactProfileFields []contactsapi.ContactProfileField
 }
 
 // RecordSidecarsFor reads one record's sidecars through the readers its REST
@@ -35,7 +37,7 @@ func WithRecordSidecars(read RecordSidecarsFor) RegistryOption {
 
 // ProjectHealthFor reads the health reading that stands for one project, nil
 // when nobody has judged it: the reader the project page's health uses.
-type ProjectHealthFor func(ctx context.Context, id ids.ProjectID) (*crmcontracts.ProjectHealthAssessment, error)
+type ProjectHealthFor func(ctx context.Context, id ids.ProjectID) (*projectsapi.ProjectHealthAssessment, error)
 
 // WithProjectHealth injects the project health read. A registry composed
 // without one answers a project's read_record with no health.
@@ -87,14 +89,14 @@ func withSidecars(ctx context.Context, read RecordSidecarsFor, rec recordWithOwn
 	for _, pf := range sidecars.CompanyProfileFields {
 		out.ProfileFields = append(out.ProfileFields, recordProfileField{
 			Field: string(pf.Field), Value: pf.Value, Source: string(pf.Source),
-			Confirmed: pf.VerifiedAt != nil || pf.Source == crmcontracts.CompanyProfileFieldSourceHuman,
+			Confirmed: pf.VerifiedAt != nil || pf.Source == companiesapi.CompanyProfileFieldSourceHuman,
 		})
 	}
 	for _, fact := range sidecars.CompanyFacts {
 		out.Facts = append(out.Facts, recordFact{
 			FactKey: string(fact.Field) + ":" + fact.ValueKey, Category: string(fact.Category),
 			Field: string(fact.Field), Value: fact.Value, Source: string(fact.Source),
-			Confirmed: fact.VerifiedAt != nil || fact.Source == crmcontracts.CompanyFactSourceHuman,
+			Confirmed: fact.VerifiedAt != nil || fact.Source == companiesapi.CompanyFactSourceHuman,
 		})
 	}
 	contactFields, err := contactOnlyProfileFields(rec.Fields, sidecars.ContactProfileFields)
@@ -121,7 +123,7 @@ func addProjectHealth(ctx context.Context, read ProjectHealthFor, out readRecord
 // contactOnlyProfileFields keeps the contact profile fields no field of the
 // contact's own row carries, since those are in Fields already. A suppressed
 // claim is one the page no longer shows.
-func contactOnlyProfileFields(fields json.RawMessage, rows []crmcontracts.ContactProfileField) ([]recordProfileField, error) {
+func contactOnlyProfileFields(fields json.RawMessage, rows []contactsapi.ContactProfileField) ([]recordProfileField, error) {
 	if len(rows) == 0 {
 		return nil, nil
 	}
@@ -134,7 +136,7 @@ func contactOnlyProfileFields(fields json.RawMessage, rows []crmcontracts.Contac
 		if _, carried := own[string(pf.Field)]; carried {
 			continue
 		}
-		if pf.Verdict != nil && *pf.Verdict == crmcontracts.ContactProfileFieldVerdictSuppressed {
+		if pf.Verdict != nil && *pf.Verdict == contactsapi.ContactProfileFieldVerdictSuppressed {
 			continue
 		}
 		out = append(out, recordProfileField{

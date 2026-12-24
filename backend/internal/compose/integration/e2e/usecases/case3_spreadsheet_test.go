@@ -32,7 +32,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/importjobtest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/agents"
 )
 
@@ -62,7 +62,7 @@ Alpenblick Sensorik GmbH,München,11-50
 // importOutcome is what one preview-then-commit produced.
 type importOutcome struct {
 	runID  string
-	report crmcontracts.ImportRunReport
+	report importapi.ImportRunReport
 }
 
 // previewImport runs the dry pass and returns what it says WILL happen.
@@ -90,7 +90,7 @@ func (s *scenario) previewImport(t *testing.T, csv string) agents.ImportPreviewR
 
 // readReport reads a run's report, which is the same shape before and after the
 // commit — so what WILL happen and what DID compares like with like.
-func (s *scenario) readReport(t *testing.T, runID string) crmcontracts.ImportRunReport {
+func (s *scenario) readReport(t *testing.T, runID string) importapi.ImportRunReport {
 	t.Helper()
 	got := s.MCP.CallOK(t, "read_import_report", map[string]any{"run_id": runID})
 	var report agents.ImportReportResult
@@ -335,7 +335,7 @@ func (s *scenario) readStringWhere(t *testing.T, sql, arg string) string {
 
 // mentionsTheMissingName says whether an issue explains what was wrong with the
 // row, rather than merely that something was.
-func mentionsTheMissingName(issue crmcontracts.ImportRowIssue) bool {
+func mentionsTheMissingName(issue importapi.ImportRowIssue) bool {
 	haystack := strings.ToLower(issue.Reason)
 	if issue.Column != nil {
 		haystack += " " + strings.ToLower(*issue.Column)
@@ -349,7 +349,7 @@ func mentionsTheMissingName(issue crmcontracts.ImportRowIssue) bool {
 }
 
 // lineLabel names an issue's line; a part-level issue has none.
-func lineLabel(issue crmcontracts.ImportRowIssue) string {
+func lineLabel(issue importapi.ImportRowIssue) string {
 	if issue.Line == nil {
 		return "(none)"
 	}
@@ -357,7 +357,7 @@ func lineLabel(issue crmcontracts.ImportRowIssue) string {
 }
 
 // linesOf names which lines were reported, for a failure worth reading.
-func linesOf(issues []crmcontracts.ImportRowIssue) []string {
+func linesOf(issues []importapi.ImportRowIssue) []string {
 	out := make([]string, 0, len(issues))
 	for _, issue := range issues {
 		out = append(out, lineLabel(issue))

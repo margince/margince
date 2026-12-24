@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -118,9 +118,9 @@ func TestStageConversionLeavesOutImportedMoves(t *testing.T) {
 	legacyExit := f.deal(t, rep1, s0, s1)
 	f.forgetProvenance(t, legacyExit, &s1)
 
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at.Add(time.Hour)}
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: f.at.Add(time.Hour)}
 	at := f.at.Add(2 * time.Hour)
-	result := f.evaluate(t, newReportingService(f.env.Pool, func() time.Time { return at }), crmcontracts.ReportingScope{Kind: "workspace"}, interval)
+	result := f.evaluate(t, newReportingService(f.env.Pool, func() time.Time { return at }), commonapi.ReportingScope{Kind: "workspace"}, interval)
 	rows := cohortRows(t, result)
 
 	first := rows[s0.String()]
@@ -149,9 +149,9 @@ func TestStageConversionLeavesOutSyncedMoves(t *testing.T) {
 	movedOnBySync := f.deal(t, f.env.Rep1, s0)
 	f.syncMove(t, movedOnBySync, s1)
 
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at.Add(time.Hour)}
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: f.at.Add(time.Hour)}
 	at := f.at.Add(2 * time.Hour)
-	result := f.evaluate(t, newReportingService(f.env.Pool, func() time.Time { return at }), crmcontracts.ReportingScope{Kind: "workspace"}, interval)
+	result := f.evaluate(t, newReportingService(f.env.Pool, func() time.Time { return at }), commonapi.ReportingScope{Kind: "workspace"}, interval)
 	rows := cohortRows(t, result)
 	if first := rows[s0.String()]; first.observations != 6 || first.outcomes[cohortAdvanced] != 5 || first.outcomes[cohortHistoryPartial] != 1 {
 		t.Fatalf("first stage: %+v, want five advanced and one exit by sync", first)
@@ -177,9 +177,9 @@ func TestStageConversionIsPartialWhenAnEntryPredatesProvenance(t *testing.T) {
 	legacy := f.deal(t, f.env.Rep1, s0, s1)
 	f.forgetProvenance(t, legacy, nil)
 
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at.Add(time.Hour)}
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: f.at.Add(time.Hour)}
 	at := f.at.Add(2 * time.Hour)
-	result := f.evaluate(t, newReportingService(f.env.Pool, func() time.Time { return at }), crmcontracts.ReportingScope{Kind: "workspace"}, interval)
+	result := f.evaluate(t, newReportingService(f.env.Pool, func() time.Time { return at }), commonapi.ReportingScope{Kind: "workspace"}, interval)
 	first := cohortRows(t, result)[s0.String()]
 	if first.observations != 6 || first.outcomes[cohortAdvanced] != 6 {
 		t.Fatalf("first stage: %+v, want the five moves with provenance and the legacy one", first)
@@ -200,7 +200,7 @@ func TestStageConversionIsPartialWhenALegacyExitFallsAfterTheWindow(t *testing.T
 		f.deal(t, f.env.Rep1, s0, s1)
 	}
 	late := f.deal(t, f.env.Rep1, s0)
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at}
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: f.at}
 	f.at = f.at.Add(2 * time.Hour)
 	if _, err := f.store.AdvanceDeal(f.writer, late, deals.AdvanceDealInput{ToStageID: ids.From[ids.StageKind](s1)}); err != nil {
 		t.Fatal(err)
@@ -208,7 +208,7 @@ func TestStageConversionIsPartialWhenALegacyExitFallsAfterTheWindow(t *testing.T
 	f.forgetProvenance(t, late, &s1)
 
 	at := f.at.Add(time.Hour)
-	result := f.evaluate(t, newReportingService(f.env.Pool, func() time.Time { return at }), crmcontracts.ReportingScope{Kind: "workspace"}, interval)
+	result := f.evaluate(t, newReportingService(f.env.Pool, func() time.Time { return at }), commonapi.ReportingScope{Kind: "workspace"}, interval)
 	if first := cohortRows(t, result)[s0.String()]; first.observations != 6 || first.outcomes[cohortAdvanced] != 6 {
 		t.Fatalf("first stage: %+v, want the late deal advanced by its legacy exit", first)
 	}

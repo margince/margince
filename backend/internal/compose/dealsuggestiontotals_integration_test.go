@@ -23,7 +23,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/contact360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -91,7 +92,7 @@ func reportedFigures(t *testing.T, body []byte) string {
 	return encoded(t, report)
 }
 
-func encoded[T crmcontracts.Company360 | crmcontracts.Contact360 | reportFigureSet](t *testing.T, v T) string {
+func encoded[T companiesapi.Company360 | contactsapi.Contact360 | reportFigureSet](t *testing.T, v T) string {
 	t.Helper()
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(v); err != nil {

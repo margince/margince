@@ -9,7 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -18,14 +19,14 @@ import (
 // the same error, because both ask CheckKindFields.
 func TestTheImportAndTheWireRefuseTheSameKindFields(t *testing.T) {
 	seconds := func(n int) *int { return &n }
-	held := crmcontracts.CreateActivityRequestMeetingStatus("held")
+	held := activitiesapi.CreateActivityRequestMeetingStatus("held")
 	transport := "whatsapp"
-	reached := crmcontracts.CreateActivityRequestCallOutcome("reached")
+	reached := activitiesapi.CreateActivityRequestCallOutcome("reached")
 	cases := map[string]struct {
 		kind     string
 		duration *int
-		status   *crmcontracts.CreateActivityRequestMeetingStatus
-		outcome  *crmcontracts.CreateActivityRequestCallOutcome
+		status   *activitiesapi.CreateActivityRequestMeetingStatus
+		outcome  *activitiesapi.CreateActivityRequestCallOutcome
 		provider *string
 	}{
 		"no kind":                     {kind: ""},
@@ -43,8 +44,8 @@ func TestTheImportAndTheWireRefuseTheSameKindFields(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, wire := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-				Kind: crmcontracts.CreateActivityRequestKind(c.kind), Source: "manual",
+			_, wire := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+				Kind: activitiesapi.CreateActivityRequestKind(c.kind), Source: "manual",
 				DurationSeconds: c.duration, MeetingStatus: c.status, ChannelProvider: c.provider,
 				CallOutcome: c.outcome, Subject: new("Spoke to the buyer"),
 			})
@@ -65,16 +66,16 @@ func TestTheImportAndTheWireRefuseTheSameKindFields(t *testing.T) {
 // field, and a status on a call before a transport.
 func TestTheWireReportsASourceBeforeAKindField(t *testing.T) {
 	seconds := 600
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind: crmcontracts.CreateActivityRequestKind("note"), Source: " ", DurationSeconds: &seconds,
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind: activitiesapi.CreateActivityRequestKind("note"), Source: " ", DurationSeconds: &seconds,
 	})
 	if _, isKindField := errors.AsType[*KindFieldError](err); err == nil || isKindField {
 		t.Fatalf("a blank source was answered with %v, want the source refusal", err)
 	}
-	held := crmcontracts.CreateActivityRequestMeetingStatus("held")
+	held := activitiesapi.CreateActivityRequestMeetingStatus("held")
 	transport := "whatsapp"
-	_, err = LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind: crmcontracts.CreateActivityRequestKind("note"), Source: "manual",
+	_, err = LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind: activitiesapi.CreateActivityRequestKind("note"), Source: "manual",
 		MeetingStatus: &held, ChannelProvider: &transport,
 	})
 	if _, ok := errors.AsType[*MeetingStatusKindError](err); !ok {
@@ -111,7 +112,7 @@ func TestATaskOnlyFieldOnANoteNamesTheField(t *testing.T) {
 	if err := checkTaskFieldsKind("note", taskFields{isDone: &notDone}); err != nil {
 		t.Errorf("is_done false is what a note already holds, got %v", err)
 	}
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Kind: "note", Source: "manual", DueAt: &due})
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Kind: "note", Source: "manual", DueAt: &due})
 	if refusal, ok := errors.AsType[*KindFieldError](err); !ok || refusal.Field != "due_at" {
 		t.Errorf("create of a note with a due date answered %v, want a refusal naming due_at", err)
 	}
@@ -119,7 +120,7 @@ func TestATaskOnlyFieldOnANoteNamesTheField(t *testing.T) {
 
 func TestTheTaskTypeRefusalNamesOnlyTypesTheContractHolds(t *testing.T) {
 	for name := range strings.SplitSeq(taskTypeList, ", ") {
-		if !crmcontracts.TaskType(name).Valid() {
+		if !commonapi.TaskType(name).Valid() {
 			t.Errorf("the task_type refusal offers %q, which the contract refuses", name)
 		}
 	}

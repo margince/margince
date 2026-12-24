@@ -33,7 +33,14 @@ import (
 	"strconv"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
+	relationshipsapi "github.com/margince/margince/backend/internal/contracts/relationships"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
@@ -43,17 +50,17 @@ import (
 // type the seam does not serve would be describing nothing.
 var (
 	createShapes = map[datasource.EntityType]reflect.Type{
-		datasource.EntityContact:       reflect.TypeFor[crmcontracts.CreateContactRequest](),
-		datasource.EntityCompany:       reflect.TypeFor[crmcontracts.CreateCompanyRequest](),
-		datasource.EntityDeal:          reflect.TypeFor[crmcontracts.CreateDealRequest](),
-		datasource.EntityLead:          reflect.TypeFor[crmcontracts.CreateLeadRequest](),
-		datasource.EntityActivity:      reflect.TypeFor[crmcontracts.CreateActivityRequest](),
-		datasource.EntityProject:       reflect.TypeFor[crmcontracts.CreateProjectRequest](),
-		datasource.EntityRelationship:  reflect.TypeFor[crmcontracts.CreateRelationshipRequest](),
-		datasource.EntityProduct:       reflect.TypeFor[crmcontracts.CreateProductRequest](),
-		datasource.EntityOfferTemplate: reflect.TypeFor[crmcontracts.CreateOfferTemplateRequest](),
-		datasource.EntityOffer:         reflect.TypeFor[crmcontracts.CreateOfferRequest](),
-		datasource.EntityDealRoom:      reflect.TypeFor[crmcontracts.CreateDealRoomRequest](),
+		datasource.EntityContact:       reflect.TypeFor[contactsapi.CreateContactRequest](),
+		datasource.EntityCompany:       reflect.TypeFor[companiesapi.CreateCompanyRequest](),
+		datasource.EntityDeal:          reflect.TypeFor[dealsapi.CreateDealRequest](),
+		datasource.EntityLead:          reflect.TypeFor[leadsapi.CreateLeadRequest](),
+		datasource.EntityActivity:      reflect.TypeFor[activitiesapi.CreateActivityRequest](),
+		datasource.EntityProject:       reflect.TypeFor[projectsapi.CreateProjectRequest](),
+		datasource.EntityRelationship:  reflect.TypeFor[relationshipsapi.CreateRelationshipRequest](),
+		datasource.EntityProduct:       reflect.TypeFor[offersapi.CreateProductRequest](),
+		datasource.EntityOfferTemplate: reflect.TypeFor[offersapi.CreateOfferTemplateRequest](),
+		datasource.EntityOffer:         reflect.TypeFor[offersapi.CreateOfferRequest](),
+		datasource.EntityDealRoom:      reflect.TypeFor[dealsapi.CreateDealRoomRequest](),
 	}
 	// An activity patch cannot reach its LINKS: UpdateActivityRequest declares
 	// no link field, so this list has none to describe. A relationship patch
@@ -61,16 +68,16 @@ var (
 	// domain one — an edge's ends are what it IS, so moving one is an archive
 	// plus a new edge, never an update.
 	updateShapes = map[datasource.EntityType]reflect.Type{
-		datasource.EntityContact:       reflect.TypeFor[crmcontracts.UpdateContactRequest](),
-		datasource.EntityCompany:       reflect.TypeFor[crmcontracts.UpdateCompanyRequest](),
-		datasource.EntityDeal:          reflect.TypeFor[crmcontracts.UpdateDealRequest](),
-		datasource.EntityLead:          reflect.TypeFor[crmcontracts.UpdateLeadRequest](),
-		datasource.EntityActivity:      reflect.TypeFor[crmcontracts.UpdateActivityRequest](),
-		datasource.EntityProject:       reflect.TypeFor[crmcontracts.UpdateProjectRequest](),
-		datasource.EntityRelationship:  reflect.TypeFor[crmcontracts.UpdateRelationshipRequest](),
-		datasource.EntityProduct:       reflect.TypeFor[crmcontracts.UpdateProductRequest](),
-		datasource.EntityOfferTemplate: reflect.TypeFor[crmcontracts.UpdateOfferTemplateRequest](),
-		datasource.EntityOffer:         reflect.TypeFor[crmcontracts.UpdateOfferRequest](),
+		datasource.EntityContact:       reflect.TypeFor[contactsapi.UpdateContactRequest](),
+		datasource.EntityCompany:       reflect.TypeFor[companiesapi.UpdateCompanyRequest](),
+		datasource.EntityDeal:          reflect.TypeFor[dealsapi.UpdateDealRequest](),
+		datasource.EntityLead:          reflect.TypeFor[leadsapi.UpdateLeadRequest](),
+		datasource.EntityActivity:      reflect.TypeFor[activitiesapi.UpdateActivityRequest](),
+		datasource.EntityProject:       reflect.TypeFor[projectsapi.UpdateProjectRequest](),
+		datasource.EntityRelationship:  reflect.TypeFor[relationshipsapi.UpdateRelationshipRequest](),
+		datasource.EntityProduct:       reflect.TypeFor[offersapi.UpdateProductRequest](),
+		datasource.EntityOfferTemplate: reflect.TypeFor[offersapi.UpdateOfferTemplateRequest](),
+		datasource.EntityOffer:         reflect.TypeFor[offersapi.UpdateOfferRequest](),
 	}
 )
 

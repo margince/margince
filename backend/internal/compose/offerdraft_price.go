@@ -18,7 +18,7 @@ import (
 	"strconv"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -34,7 +34,7 @@ import (
 // *deals.Store serves it in production; the rules below are gated
 // against a fixture that serves it from a map.
 type rateCardLookup interface {
-	GetProduct(ctx context.Context, id ids.ProductID, archived storekit.ArchivedFilter) (crmcontracts.Product, error)
+	GetProduct(ctx context.Context, id ids.ProductID, archived storekit.ArchivedFilter) (offersapi.Product, error)
 	ProductNamesIn(ctx context.Context, language string, products []ids.UUID) (map[ids.UUID]string, error)
 }
 
@@ -136,7 +136,7 @@ func priceEvidencedInSnippet(snippet string, priceMinor int64, currency string) 
 // nameFromProduct gives a line grounded on a product the product's name in
 // the offer's language, where the product has a translation into it. Without
 // one the line keeps the customer's own wording for what they asked for.
-func (d offerDrafter) nameFromProduct(ctx context.Context, product crmcontracts.Product, language string, line *deals.StagedOfferLineInput) error {
+func (d offerDrafter) nameFromProduct(ctx context.Context, product offersapi.Product, language string, line *deals.StagedOfferLineInput) error {
 	id := ids.UUID(product.Id)
 	names, err := d.rateCard.ProductNamesIn(ctx, language, []ids.UUID{id})
 	if err != nil {

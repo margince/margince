@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -159,7 +159,7 @@ func TestAnInvitedOwnerOnTheLosingSideKeepsAccessAndPreviewAgrees(t *testing.T) 
 	if err != nil {
 		t.Fatalf("merging: %v", err)
 	}
-	for name, out := range map[string]crmcontracts.ContactCaseOutcome{"preview": preview, "merge": merged} {
+	for name, out := range map[string]contactsapi.ContactCaseOutcome{"preview": preview, "merge": merged} {
 		if len(out.Skipped) != 0 || len(out.Shares) != 1 || ids.UUID(out.Shares[0].UserId) != c.e.Rep2 {
 			t.Errorf("%s: skipped %+v shares %+v, want one share for the invited former owner", name, out.Skipped, out.Shares)
 		}

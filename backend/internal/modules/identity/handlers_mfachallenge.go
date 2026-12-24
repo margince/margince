@@ -7,9 +7,9 @@ import (
 	"errors"
 	"net/http"
 
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,7 +39,7 @@ func (h Handlers) writeMFAChallenge(w http.ResponseWriter, r *http.Request, owed
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusAccepted, crmcontracts.MfaChallenge{MfaChallenge: challenge})
+	httperr.WriteJSON(w, http.StatusAccepted, identityapi.MfaChallenge{MfaChallenge: challenge})
 }
 
 // CompleteMfaChallenge implements POST /auth/mfa: verify the challenge and the
@@ -64,7 +64,7 @@ func (h Handlers) CompleteMfaChallenge(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, ratelimit.Refused(h.mfaPerIP))
 		return
 	}
-	var req crmcontracts.MfaLoginRequest
+	var req identityapi.MfaLoginRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

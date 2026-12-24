@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -229,7 +229,7 @@ func emitInvited(
 		return nil
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, newUserID.UUID,
-		crmcontracts.PublicEventUserGreetingNameChanged{GreetingName: in.GreetingName})
+		eventsapi.PublicEventUserGreetingNameChanged{GreetingName: in.GreetingName})
 }
 
 // readMemberTx is GetUser's read inside a transaction the caller holds, so a

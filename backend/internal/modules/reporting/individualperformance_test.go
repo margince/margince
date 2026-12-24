@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -19,17 +20,17 @@ func TestEvidenceKeepsAWithheldOwnerOutOfItsGroupAndItsRows(t *testing.T) {
 	reader, colleague := ids.NewV7(), ids.NewV7()
 	readerID, colleagueID := openapi_types.UUID(reader), openapi_types.UUID(colleague)
 	facts := []Fact{
-		{Metric: "bookings_won", ContextID: "interval", OwnerID: reader, Row: crmcontracts.ReportingEvidenceRow{Key: "mine", OwnerId: &readerID}},
-		{Metric: "bookings_won", ContextID: "interval", OwnerID: colleague, OwnerLabel: "Hidden colleague", StageLabel: "Proposal", OwnerWithheld: true, Row: crmcontracts.ReportingEvidenceRow{Key: "theirs", OwnerId: &colleagueID}},
+		{Metric: "bookings_won", ContextID: "interval", OwnerID: reader, Row: reportsapi.ReportingEvidenceRow{Key: "mine", OwnerId: &readerID}},
+		{Metric: "bookings_won", ContextID: "interval", OwnerID: colleague, OwnerLabel: "Hidden colleague", StageLabel: "Proposal", OwnerWithheld: true, Row: reportsapi.ReportingEvidenceRow{Key: "theirs", OwnerId: &colleagueID}},
 	}
-	grouped, err := evidencePage(crmcontracts.ReportingContext{}, facts, "bookings_won", "interval", "owner:"+colleague.String(), nil, nil, 50)
+	grouped, err := evidencePage(commonapi.ReportingContext{}, facts, "bookings_won", "interval", "owner:"+colleague.String(), nil, nil, 50)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(grouped.Rows) != 0 {
 		t.Errorf("evidence for a withheld owner opened %d rows, want none", len(grouped.Rows))
 	}
-	all, err := evidencePage(crmcontracts.ReportingContext{}, facts, "bookings_won", "interval", "", nil, nil, 50)
+	all, err := evidencePage(commonapi.ReportingContext{}, facts, "bookings_won", "interval", "", nil, nil, 50)
 	if err != nil {
 		t.Fatal(err)
 	}

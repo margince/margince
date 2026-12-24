@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -30,7 +30,7 @@ type signerMail struct {
 	// private seeds an owner-scoped contact and mail only its owner imported.
 	private bool
 	cc      string // another party on the mail
-	address *crmcontracts.Address
+	address *commonapi.Address
 }
 
 // signedMail seeds a contact and one mail they wrote, and answers both.
@@ -120,12 +120,12 @@ func TestASignatureFillsAnEmptyAddressAndNeverOneAColleagueDecided(t *testing.T)
 	}
 
 	street := "Somewhere 1"
-	typed, mail := e.signedMail(ctx, t, "Dana Typed", signerMail{address: &crmcontracts.Address{Line1: &street}})
+	typed, mail := e.signedMail(ctx, t, "Dana Typed", signerMail{address: &commonapi.Address{Line1: &street}})
 	cleared, clearedMail := e.signedMail(ctx, t, "Dana Cleared", signerMail{})
-	if _, err := e.store.UpdateContact(ctx, cleared, UpdateContactInput{Address: &crmcontracts.Address{Line1: &street}}); err != nil {
+	if _, err := e.store.UpdateContact(ctx, cleared, UpdateContactInput{Address: &commonapi.Address{Line1: &street}}); err != nil {
 		t.Fatalf("typing an address: %v", err)
 	}
-	if _, err := e.store.UpdateContact(ctx, cleared, UpdateContactInput{Address: &crmcontracts.Address{}}); err != nil {
+	if _, err := e.store.UpdateContact(ctx, cleared, UpdateContactInput{Address: &commonapi.Address{}}); err != nil {
 		t.Fatalf("clearing the address: %v", err)
 	}
 	e.applySigned(ctx, t, typed, mail, signed(fieldAddress, signedAddress))
@@ -313,10 +313,10 @@ func TestASignatureFillsItsOneEmployersEmptyStreet(t *testing.T) {
 	refused("a street a colleague cleared", signerMail{domain: "acme-docks.example"}, "Acme Docks", "Acme Docks",
 		func(_ ids.ContactID, company ids.CompanyID) {
 			city := "Bremen"
-			if _, err := e.store.UpdateCompany(ctx, company, UpdateCompanyInput{Address: &crmcontracts.Address{City: &city}}); err != nil {
+			if _, err := e.store.UpdateCompany(ctx, company, UpdateCompanyInput{Address: &commonapi.Address{City: &city}}); err != nil {
 				t.Fatalf("typing the company's address: %v", err)
 			}
-			if _, err := e.store.UpdateCompany(ctx, company, UpdateCompanyInput{Address: &crmcontracts.Address{}}); err != nil {
+			if _, err := e.store.UpdateCompany(ctx, company, UpdateCompanyInput{Address: &commonapi.Address{}}); err != nil {
 				t.Fatalf("clearing the company's address: %v", err)
 			}
 		})
@@ -436,7 +436,7 @@ func TestANarrowingKeepsAnAddressAColleagueSetAgain(t *testing.T) {
 	other, signedStreet := "Elsewhere 2", "Hafenstrasse 12"
 	city, code, country := "Hamburg", "20457", "DE"
 	for _, line := range []*string{&other, &signedStreet} {
-		if _, err := e.store.UpdateContact(ctx, contactID, UpdateContactInput{Address: &crmcontracts.Address{
+		if _, err := e.store.UpdateContact(ctx, contactID, UpdateContactInput{Address: &commonapi.Address{
 			Line1: line, City: &city, PostalCode: &code, Country: &country,
 		}}); err != nil {
 			t.Fatalf("setting the address: %v", err)

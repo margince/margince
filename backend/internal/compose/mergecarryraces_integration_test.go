@@ -27,7 +27,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -171,7 +171,7 @@ func (c *carryEnv) pressStatus(token string) error {
 	req := httptest.NewRequest(http.MethodPost, "/v1/public/preferences/"+token+"/unsubscribe",
 		strings.NewReader("List-Unsubscribe=One-Click")).WithContext(c.publicCtx())
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	consent.NewHandlers(c.e.DB()).OneClickUnsubscribe(rec, req, token, crmcontracts.OneClickUnsubscribeParams{})
+	consent.NewHandlers(c.e.DB()).OneClickUnsubscribe(rec, req, token, publicapi.OneClickUnsubscribeParams{})
 	if rec.Code != http.StatusOK {
 		return errors.New(rec.Body.String())
 	}

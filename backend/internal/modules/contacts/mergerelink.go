@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/recordmerge"
 	"github.com/margince/margince/backend/internal/platform/sweepreach"
@@ -155,17 +155,17 @@ func relinkContactReferences(ctx context.Context, tx pgx.Tx, reached sweepreach.
 // returns itself; an archived one returns its redirect pointer (nil when
 // it was plain-archived, not merged). readCompanyMergeState (merge_company.go)
 // is its company twin.
-func readContactMergeState(ctx context.Context, tx pgx.Tx, id ids.ContactID) (crmcontracts.Contact, *ids.UUID, error) {
+func readContactMergeState(ctx context.Context, tx pgx.Tx, id ids.ContactID) (commonapi.Contact, *ids.UUID, error) {
 	// A merge-state read feeds the resolution decision, never the wire —
 	// core columns suffice.
 	p, err := readContactRow(ctx, tx, id, storekit.IncludeArchived, nil)
 	if err != nil {
-		return crmcontracts.Contact{}, nil, err
+		return commonapi.Contact{}, nil, err
 	}
 	if p.ArchivedAt == nil {
 		return p, nil, nil
 	}
-	return crmcontracts.Contact{}, (*ids.UUID)(p.MergedIntoId), apperrors.ErrNotFound
+	return commonapi.Contact{}, (*ids.UUID)(p.MergedIntoId), apperrors.ErrNotFound
 }
 
 // relinkDemotingPrimary runs a relink UPDATE whose SET clause demotes the

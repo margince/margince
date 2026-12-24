@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -66,7 +66,7 @@ func TestLongImmutableProposalFactsRetainTheFullPreviewAndGenericDisplay(t *test
 	component := systemtext.Sentence("approval.enrichmentOf", systemtext.Text(fact))
 	in.Summary = systemtext.Canonical(component, textlang.English)
 	in.SystemText = &systemtext.Message{Subject: component}
-	in.SummaryParts = &crmcontracts.ApprovalSummaryParts{Sentence: in.Summary, Fields: []crmcontracts.ApprovalSummaryField{}}
+	in.SummaryParts = &commonapi.ApprovalSummaryParts{Sentence: in.Summary, Fields: []commonapi.ApprovalSummaryField{}}
 	staged, _, err := e.svc.StageAgentCall(e.asPassport(passport), in)
 	if err != nil {
 		t.Fatal(err)

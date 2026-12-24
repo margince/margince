@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -29,7 +30,7 @@ func (h Handlers) WithPayloadCaptureFlag(enabled bool) Handlers {
 func (h Handlers) ListAiCalls(
 	w http.ResponseWriter,
 	r *http.Request,
-	params crmcontracts.ListAiCallsParams,
+	params aiapi.ListAiCallsParams,
 ) {
 	read, err := callListOf(params)
 	if err != nil {
@@ -41,13 +42,13 @@ func (h Handlers) ListAiCalls(
 		httperr.Write(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.AiCallSummary, 0, len(page.Items))
+	data := make([]aiapi.AiCallSummary, 0, len(page.Items))
 	for _, item := range page.Items {
 		data = append(data, wireAiCallSummary(item))
 	}
-	response := crmcontracts.AiCallListResponse{
+	response := aiapi.AiCallListResponse{
 		Data:                  data,
-		Page:                  crmcontracts.PageInfo{HasMore: page.HasMore},
+		Page:                  commonapi.PageInfo{HasMore: page.HasMore},
 		PayloadCaptureEnabled: h.capturePayloads,
 		Tasks:                 page.Tasks,
 		TaskOptions:           wireAiCallTaskOptions(page.Tasks),
@@ -68,7 +69,7 @@ type callListRead struct {
 
 // callListOf checks what the generated binding cannot: an outcome off the
 // enum and a window that ends before it starts, which would match nothing.
-func callListOf(params crmcontracts.ListAiCallsParams) (callListRead, error) {
+func callListOf(params aiapi.ListAiCallsParams) (callListRead, error) {
 	filter := CallListFilter{
 		Task: deref(params.Task), Provider: deref(params.Provider), Model: deref(params.Model),
 		ServedModel: deref(params.ServedModel), ServedProvider: deref(params.ServedProvider), Tier: deref(params.Tier),
@@ -88,7 +89,7 @@ func callListOf(params crmcontracts.ListAiCallsParams) (callListRead, error) {
 }
 
 // GetAiCall implements (GET /ai/calls/{id}).
-func (h Handlers) GetAiCall(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetAiCall(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	detail, err := h.calls.GetCall(r.Context(), ids.UUID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -103,8 +104,8 @@ func (h Handlers) GetAiCall(w http.ResponseWriter, r *http.Request, id crmcontra
 	httperr.WriteJSON(w, http.StatusOK, wire)
 }
 
-func wireAiCallSummary(summary CallSummary) crmcontracts.AiCallSummary {
-	return crmcontracts.AiCallSummary{
+func wireAiCallSummary(summary CallSummary) aiapi.AiCallSummary {
+	return aiapi.AiCallSummary{
 		Id: openapi_types.UUID(summary.ID), OccurredAt: summary.OccurredAt,
 		Task: summary.Task, Kind: summary.Kind, Tier: summary.Tier, Provider: summary.Provider,
 		ModelId: summary.ModelID, ServedModel: summary.ServedModel,
@@ -115,22 +116,22 @@ func wireAiCallSummary(summary CallSummary) crmcontracts.AiCallSummary {
 		ErrorSentinel: summary.ErrorSentinel, HasPayload: summary.HasPayload,
 		DecisionAttempted:     summary.DecisionAttempted,
 		TaskDisplayName:       taskDisplayName(Task(summary.Task)),
-		Outcome:               crmcontracts.AiCallOutcome(summary.Outcome),
+		Outcome:               aiapi.AiCallOutcome(summary.Outcome),
 		EstimatedCostMicrousd: summary.CostMicroUSD,
 	}
 }
 
-func wireAiCallTaskOptions(tasks []string) []crmcontracts.AiCallTaskOption {
-	options := make([]crmcontracts.AiCallTaskOption, 0, len(tasks))
+func wireAiCallTaskOptions(tasks []string) []aiapi.AiCallTaskOption {
+	options := make([]aiapi.AiCallTaskOption, 0, len(tasks))
 	for _, task := range tasks {
-		options = append(options, crmcontracts.AiCallTaskOption{Task: task, DisplayName: taskDisplayName(Task(task))})
+		options = append(options, aiapi.AiCallTaskOption{Task: task, DisplayName: taskDisplayName(Task(task))})
 	}
 	return options
 }
 
-func wireAiCall(detail CallDetail) crmcontracts.AiCall {
+func wireAiCall(detail CallDetail) aiapi.AiCall {
 	summary := wireAiCallSummary(detail.CallSummary)
-	out := crmcontracts.AiCall{
+	out := aiapi.AiCall{
 		Id: summary.Id, OccurredAt: summary.OccurredAt, Task: summary.Task, TaskDisplayName: summary.TaskDisplayName,
 		Kind: summary.Kind, Tier: summary.Tier, Provider: summary.Provider, ModelId: summary.ModelId,
 		ServedModel: summary.ServedModel, CallsAttempted: summary.CallsAttempted,
@@ -143,14 +144,14 @@ func wireAiCall(detail CallDetail) crmcontracts.AiCall {
 		ContextScopes:         detail.ContextScopes,
 		ContextFingerprint:    detail.ContextFingerprint,
 		LogicalCallId:         openapi_types.UUID(detail.LogicalCallID),
-		Attempts:              make([]crmcontracts.AiCallAttempt, 0, len(detail.Attempts)),
+		Attempts:              make([]aiapi.AiCallAttempt, 0, len(detail.Attempts)),
 		PayloadCaptured:       detail.Payload != nil,
 		DecisionAttempted:     summary.DecisionAttempted,
 		Outcome:               summary.Outcome,
 		EstimatedCostMicrousd: summary.EstimatedCostMicrousd,
 	}
 	if o := detail.Override; o != nil {
-		out.SiteOverride = &crmcontracts.AiCallSiteOverride{Unit: o.Unit, Hash: o.Hash, Reason: o.Reason}
+		out.SiteOverride = &aiapi.AiCallSiteOverride{Unit: o.Unit, Hash: o.Hash, Reason: o.Reason}
 	}
 	if detail.CorrelationID != nil {
 		value := openapi_types.UUID(*detail.CorrelationID)
@@ -172,8 +173,8 @@ func wireAiCall(detail CallDetail) crmcontracts.AiCall {
 	return out
 }
 
-func wireAiCallAttempt(attempt CallAttempt) crmcontracts.AiCallAttempt {
-	out := crmcontracts.AiCallAttempt{
+func wireAiCallAttempt(attempt CallAttempt) aiapi.AiCallAttempt {
+	out := aiapi.AiCallAttempt{
 		Attempt: attempt.Attempt, IsTerminal: attempt.IsTerminal, Kind: attempt.Kind,
 		Tier: optionalText(attempt.Tier), Provider: optionalText(attempt.Provider),
 		ModelId:       optionalText(attempt.ModelID),
@@ -211,7 +212,7 @@ func deref(v *string) string {
 const defaultStatsWindow = "7d"
 
 // GetAiCallStats implements (GET /ai/call-stats).
-func (h Handlers) GetAiCallStats(w http.ResponseWriter, r *http.Request, params crmcontracts.GetAiCallStatsParams) {
+func (h Handlers) GetAiCallStats(w http.ResponseWriter, r *http.Request, params aiapi.GetAiCallStatsParams) {
 	window, span, err := statsWindow((*string)(params.Window))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -229,9 +230,9 @@ func (h Handlers) GetAiCallStats(w http.ResponseWriter, r *http.Request, params 
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.AiCallStats{Window: window, Group: group, Rows: make([]crmcontracts.AiCallStatsRow, 0, len(rows))}
+	out := aiapi.AiCallStats{Window: window, Group: group, Rows: make([]aiapi.AiCallStatsRow, 0, len(rows))}
 	for _, row := range rows {
-		out.Rows = append(out.Rows, crmcontracts.AiCallStatsRow{
+		out.Rows = append(out.Rows, aiapi.AiCallStatsRow{
 			Key: row.Key, Calls: row.Calls, Failed: row.Failed, Timeouts: row.Timeouts, P50Ms: row.P50Ms, P95Ms: row.P95Ms,
 			TokensIn: row.TokensIn, TokensOut: row.TokensOut, CostMicrousd: row.CostMicroUSD, Unpriced: row.Unpriced,
 			Switched: row.Switched, SwitchedTo: optionalText(row.SwitchedTo),
@@ -241,7 +242,7 @@ func (h Handlers) GetAiCallStats(w http.ResponseWriter, r *http.Request, params 
 }
 
 // GetAiTaskFlow implements (GET /ai/call-stats/flow).
-func (h Handlers) GetAiTaskFlow(w http.ResponseWriter, r *http.Request, params crmcontracts.GetAiTaskFlowParams) {
+func (h Handlers) GetAiTaskFlow(w http.ResponseWriter, r *http.Request, params aiapi.GetAiTaskFlowParams) {
 	if _, known := taskLadders[Task(params.Task)]; !known {
 		httperr.Write(w, r, apperrors.ErrNotFound)
 		return
@@ -261,9 +262,9 @@ func (h Handlers) GetAiTaskFlow(w http.ResponseWriter, r *http.Request, params c
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.AiTaskFlow{Task: params.Task, Window: window, Total: flow.Total, Unanswered: flow.Unanswered, Steps: make([]crmcontracts.AiFlowStep, 0, len(flow.Steps))}
+	out := aiapi.AiTaskFlow{Task: params.Task, Window: window, Total: flow.Total, Unanswered: flow.Unanswered, Steps: make([]aiapi.AiFlowStep, 0, len(flow.Steps))}
 	for _, step := range flow.Steps {
-		wire := crmcontracts.AiFlowStep{
+		wire := aiapi.AiFlowStep{
 			Decision: step.Decision, Tier: string(step.Tier), Provider: step.Provider, Model: step.Model,
 			Attempts: step.Attempts, Answered: step.Answered, P50Ms: step.P50Ms, GaveUp: step.GaveUp,
 			Switched: step.Switched, SwitchedTo: optionalText(step.SwitchedTo),

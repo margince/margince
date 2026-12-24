@@ -7,19 +7,21 @@ import (
 	"net/http"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (h Handlers) UpdatePipeline(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdatePipelineParams) {
+// UpdatePipeline implements PATCH /pipelines/{id}.
+func (h Handlers) UpdatePipeline(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ pipelinesapi.UpdatePipelineParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdatePipelineRequest
+	var req pipelinesapi.UpdatePipelineRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -35,7 +37,8 @@ func (h Handlers) UpdatePipeline(w http.ResponseWriter, r *http.Request, id crmc
 	httperr.WriteJSON(w, http.StatusOK, pipeline)
 }
 
-func (h Handlers) ListStages(w http.ResponseWriter, r *http.Request, params crmcontracts.ListStagesParams) {
+// ListStages implements GET /stages.
+func (h Handlers) ListStages(w http.ResponseWriter, r *http.Request, params pipelinesapi.ListStagesParams) {
 	pipelineID := idArg[ids.PipelineKind](params.PipelineId)
 	archived := storekit.LiveOnly
 	if params.IncludeArchived != nil && *params.IncludeArchived {
@@ -47,13 +50,14 @@ func (h Handlers) ListStages(w http.ResponseWriter, r *http.Request, params crmc
 		return
 	}
 	if stages == nil {
-		stages = []crmcontracts.Stage{}
+		stages = []commonapi.Stage{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": stages, "page": crmcontracts.PageInfo{}})
+	httperr.WriteJSON(w, http.StatusOK, pipelinesapi.StageListResponse{Data: stages, Page: commonapi.PageInfo{}})
 }
 
-func (h Handlers) CreateStage(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateStageParams) {
-	var req crmcontracts.CreateStageRequest
+// CreateStage implements POST /stages.
+func (h Handlers) CreateStage(w http.ResponseWriter, r *http.Request, _ pipelinesapi.CreateStageParams) {
+	var req pipelinesapi.CreateStageRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -70,7 +74,8 @@ func (h Handlers) CreateStage(w http.ResponseWriter, r *http.Request, _ crmcontr
 	httperr.WriteJSON(w, http.StatusCreated, stage)
 }
 
-func (h Handlers) GetStage(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// GetStage implements GET /stages/{id}.
+func (h Handlers) GetStage(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	stage, err := h.store.GetStage(r.Context(), pathID[ids.StageKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -79,12 +84,13 @@ func (h Handlers) GetStage(w http.ResponseWriter, r *http.Request, id crmcontrac
 	httperr.WriteJSON(w, http.StatusOK, stage)
 }
 
-func (h Handlers) UpdateStage(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateStageParams) {
+// UpdateStage implements PATCH /stages/{id}.
+func (h Handlers) UpdateStage(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ pipelinesapi.UpdateStageParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateStageRequest
+	var req pipelinesapi.UpdateStageRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -113,7 +119,7 @@ func (h Handlers) UpdateStage(w http.ResponseWriter, r *http.Request, id crmcont
 // their own verdict — StageOccupiedError and TerminalStageError are
 // MessageFaults — so nothing is mapped by hand here: the sentinel choke
 // point renders them, and the datasource seam reads the same verdict.
-func (h Handlers) ArchiveStage(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveStageParams) {
+func (h Handlers) ArchiveStage(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ pipelinesapi.ArchiveStageParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -128,7 +134,7 @@ func (h Handlers) ArchiveStage(w http.ResponseWriter, r *http.Request, id crmcon
 // ArchivePipeline retires a pipeline. The single refusal — the default cannot
 // be retired while it is the default — carries its own verdict as a
 // values.ParseError, so nothing is mapped by hand here.
-func (h Handlers) ArchivePipeline(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchivePipelineParams) {
+func (h Handlers) ArchivePipeline(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ pipelinesapi.ArchivePipelineParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -142,7 +148,7 @@ func (h Handlers) ArchivePipeline(w http.ResponseWriter, r *http.Request, id crm
 
 // RestorePipeline puts a retired pipeline back in use, and answers the
 // pipeline so a caller sees the state it is in rather than having to re-read.
-func (h Handlers) RestorePipeline(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RestorePipeline(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	pipeline, err := h.store.RestorePipeline(r.Context(), pathID[ids.PipelineKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)

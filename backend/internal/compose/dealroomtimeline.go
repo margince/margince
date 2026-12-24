@@ -36,7 +36,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -191,7 +191,7 @@ const roomDecisionConfirm = "confirm_version"
 func (w *DealRoomTimeline) write(ctx context.Context, env events.Envelope, note roomNoteText) error {
 	system, id := roomTimelineSource, env.EventID.String()
 	_, _, err := w.activities.LogActivity(ctx, activities.LogActivityInput{
-		Kind:         string(crmcontracts.ActivityKindNote),
+		Kind:         string(commonapi.ActivityKindNote),
 		SystemText:   note.metadata,
 		Subject:      &note.subject,
 		Body:         &note.body,

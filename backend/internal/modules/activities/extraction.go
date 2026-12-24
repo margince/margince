@@ -18,7 +18,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -38,7 +39,7 @@ import (
 // entity_type: a non-deal attachment reads fine, since only accepting fields
 // onto a deal (not this op) is deal-only.
 func (h Handlers) GetAttachmentExtraction(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.GetAttachmentExtractionParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, params attachmentsapi.GetAttachmentExtractionParams,
 ) {
 	question := ExtractionQuestionDealFacts
 	if params.Question != nil {
@@ -51,7 +52,7 @@ func (h Handlers) GetAttachmentExtraction(
 // GetAttachmentExtractionReading reports one named reading, so a screen that
 // started a reading polls that reading and not whichever is newest.
 func (h Handlers) GetAttachmentExtractionReading(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, extractionID openapi_types.UUID,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, extractionID openapi_types.UUID,
 ) {
 	read, err := h.store.GetExtractionRead(r.Context(), ids.UUID(id), ids.UUID(extractionID))
 	h.writeExtraction(w, r, read, err)
@@ -80,32 +81,32 @@ func (h Handlers) writeExtraction(w http.ResponseWriter, r *http.Request, read E
 // so the wire body is `[]`, never `null`. Stalled is derived here against
 // `now` and never stored, for the reason the AI-activity rail derives its own:
 // nothing has to remember to mark a reading whose worker died.
-func extractionReport(read ExtractionRead, now time.Time) crmcontracts.AttachmentExtraction {
-	out := crmcontracts.AttachmentExtraction{
+func extractionReport(read ExtractionRead, now time.Time) attachmentsapi.AttachmentExtraction {
+	out := attachmentsapi.AttachmentExtraction{
 		Id:           openapi_types.UUID(read.ID),
-		Question:     crmcontracts.AttachmentExtractionQuestion(read.Question),
-		Status:       crmcontracts.AttachmentExtractionStatus(read.Status),
+		Question:     attachmentsapi.AttachmentExtractionQuestion(read.Question),
+		Status:       attachmentsapi.AttachmentExtractionStatus(read.Status),
 		Stalled:      read.Abandoned(now),
 		StatusDetail: read.StatusDetail,
 		CreatedAt:    read.CreatedAt,
 		FinishedAt:   read.FinishedAt,
-		Fields:       make([]crmcontracts.ExtractedField, 0, len(read.Fields)),
-		Omitted:      make([]crmcontracts.OmittedExtractionField, 0),
+		Fields:       make([]attachmentsapi.ExtractedField, 0, len(read.Fields)),
+		Omitted:      make([]attachmentsapi.OmittedExtractionField, 0),
 	}
 	for _, f := range read.Fields {
 		if f.Omitted {
-			out.Omitted = append(out.Omitted, crmcontracts.OmittedExtractionField{
+			out.Omitted = append(out.Omitted, attachmentsapi.OmittedExtractionField{
 				Field:  f.Field,
-				Reason: crmcontracts.OmittedExtractionFieldReason(f.OmittedReason),
+				Reason: attachmentsapi.OmittedExtractionFieldReason(f.OmittedReason),
 			})
 			continue
 		}
-		out.Fields = append(out.Fields, crmcontracts.ExtractedField{
+		out.Fields = append(out.Fields, attachmentsapi.ExtractedField{
 			Field:         f.Field,
 			Value:         f.Value,
 			SourceQuote:   f.SourceQuote,
 			PageOrSection: f.PageOrSection,
-			Confidence:    crmcontracts.ExtractedFieldConfidence(f.Confidence),
+			Confidence:    attachmentsapi.ExtractedFieldConfidence(f.Confidence),
 		})
 	}
 	return out
@@ -122,9 +123,9 @@ const requestAccessSource = "attachment_access_request"
 // column for its own kind, so the note is written unlinked for those —
 // still findable through the parent's own audit trail, just not surfaced on
 // its timeline.
-func requestAccessLinks(entityType crmcontracts.AttachmentEntityType, entityID ids.UUID) []ActivityLinkInput {
+func requestAccessLinks(entityType commonapi.AttachmentEntityType, entityID ids.UUID) []ActivityLinkInput {
 	switch entityType {
-	case crmcontracts.AttachmentEntityTypeContact, crmcontracts.AttachmentEntityTypeCompany, crmcontracts.AttachmentEntityTypeDeal:
+	case commonapi.AttachmentEntityTypeContact, commonapi.AttachmentEntityTypeCompany, commonapi.AttachmentEntityTypeDeal:
 		return []ActivityLinkInput{{EntityType: string(entityType), EntityID: entityID}}
 	default:
 		return nil
@@ -147,14 +148,14 @@ func requestAccessBody(filename string) *string {
 // see: it is a courtesy audit trail for a caller who can already see the
 // row, gated identically to every other attachment read (an invisible or
 // missing parent answers 404, exactly as if the attachment did not exist).
-func (h Handlers) RequestAttachmentAccess(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RequestAttachmentAccess(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	att, err := h.store.GetAttachmentMeta(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
 	_, _, err = h.store.LogActivity(r.Context(), LogActivityInput{
-		Kind:       string(crmcontracts.ActivityKindNote),
+		Kind:       string(commonapi.ActivityKindNote),
 		Body:       requestAccessBody(att.Filename),
 		SystemText: &systemtext.Message{Body: systemtext.Sentence("activity.access_requested", systemtext.Label(att.Filename))},
 		Links:      requestAccessLinks(att.EntityType, ids.UUID(att.EntityId)),
@@ -164,5 +165,5 @@ func (h Handlers) RequestAttachmentAccess(w http.ResponseWriter, r *http.Request
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RequestAccessResponse{Requested: true})
+	httperr.WriteJSON(w, http.StatusOK, attachmentsapi.RequestAccessResponse{Requested: true})
 }

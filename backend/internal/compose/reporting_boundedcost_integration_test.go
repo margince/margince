@@ -15,7 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -67,15 +68,15 @@ func reportingTeamOwnerCost(t *testing.T, extra int) map[string]ownerCostReading
 	want := map[string]float64{}
 	for i, owner := range owners {
 		value := int64(1000000 * (i + 1))
-		if _, err := service.CreateTarget(admin, crmcontracts.ReportingTargetInput{Metric: "bookings_won", Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(owner)}, PeriodKind: "month", PeriodStart: month, Value: value, Reason: "Owner commitment"}); err != nil {
+		if _, err := service.CreateTarget(admin, reportsapi.ReportingTargetInput{Metric: "bookings_won", Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(owner)}, PeriodKind: "month", PeriodStart: month, Value: value, Reason: "Owner commitment"}); err != nil {
 			t.Fatal(err)
 		}
 		want[owner.String()] = float64(value)
 	}
-	if _, err := service.CreateTarget(admin, crmcontracts.ReportingTargetInput{Metric: "bookings_won", Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, PeriodKind: "month", PeriodStart: month, Value: 90000000, Reason: "Team commitment"}); err != nil {
+	if _, err := service.CreateTarget(admin, reportsapi.ReportingTargetInput{Metric: "bookings_won", Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, PeriodKind: "month", PeriodStart: month, Value: 90000000, Reason: "Team commitment"}); err != nil {
 		t.Fatal(err)
 	}
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won", "closed_win_rate", "open_pipeline"}, Blocks: []crmcontracts.ReportingBlockKind{"owner_attainment", "target_progress"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won", "closed_win_rate", "open_pipeline"}, Blocks: []commonapi.ReportingBlockKind{"owner_attainment", "target_progress"}}
 	readings := map[string]ownerCostReading{}
 	for name, reader := range map[string]context.Context{"admin": admin, "team lead": reportingTieredReader(admin, principal.RowScopeTeam), "rep": reportingTieredReader(admin, principal.RowScopeOwn)} {
 		reading := evaluateOwnerCost(reader, t, e.Pool, service, selection)
@@ -103,7 +104,7 @@ func reportingTeamOwnerCost(t *testing.T, extra int) map[string]ownerCostReading
 // evaluateOwnerCost evaluates selection as reader on the service built over
 // pool. The installation proof lapses on the wall clock, so every evaluation
 // pays it cold and two evaluations compare equal.
-func evaluateOwnerCost(reader context.Context, t *testing.T, pool *pgxpool.Pool, service *reporting.Service, selection crmcontracts.ReportingSelection) ownerCostReading {
+func evaluateOwnerCost(reader context.Context, t *testing.T, pool *pgxpool.Pool, service *reporting.Service, selection commonapi.ReportingSelection) ownerCostReading {
 	t.Helper()
 	database.ForgetInstallationProof(pool)
 	metered, meter := database.WithStatementMeter(reader)
@@ -164,8 +165,8 @@ func TestReportingTargetCostDoesNotGrowWithTheMetricsHeldAgainstTargets(t *testi
 	actor, _ := principal.Actor(blind)
 	actor.Permissions.Objects["sales_target"] = principal.ObjectGrant{}
 	blind = principal.WithActor(blind, actor)
-	targetCost := func(metrics ...crmcontracts.ReportingMetricID) int64 {
-		selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []crmcontracts.ReportingBlockKind{"target_progress"}}
+	targetCost := func(metrics ...commonapi.ReportingMetricID) int64 {
+		selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []commonapi.ReportingBlockKind{"target_progress"}}
 		return evaluateOwnerCost(admin, t, e.Pool, service, selection).statements - evaluateOwnerCost(blind, t, e.Pool, service, selection).statements
 	}
 	few := targetCost("bookings_won", "meetings_held")
@@ -185,20 +186,20 @@ func TestReportingBatchedTargetsKeepEveryExclusion(t *testing.T) {
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	admin := reportingActor(e)
 	seedTargetExclusions(admin, t, service, e)
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won", "meetings_held", "qualified_pipeline_created", "accepted_opportunities", "partner_pipeline"}, Blocks: []crmcontracts.ReportingBlockKind{"owner_attainment", "target_progress"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won", "meetings_held", "qualified_pipeline_created", "accepted_opportunities", "partner_pipeline"}, Blocks: []commonapi.ReportingBlockKind{"owner_attainment", "target_progress"}}
 	result, err := service.Evaluate(admin, selection)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// The October and the pipeline target of sales won, the retired partner
 	// target and Rep1's own credit target must all stay out.
-	want := map[crmcontracts.ReportingMetricID]*float64{"bookings_won": new(float64(30000000)), "meetings_held": new(float64(12)), "qualified_pipeline_created": new(float64(5000000)), "accepted_opportunities": nil, "partner_pipeline": nil}
+	want := map[commonapi.ReportingMetricID]*float64{"bookings_won": new(float64(30000000)), "meetings_held": new(float64(12)), "qualified_pipeline_created": new(float64(5000000)), "accepted_opportunities": nil, "partner_pipeline": nil}
 	for _, metric := range result.Metrics {
 		if expected := want[metric.Id]; (expected == nil) != (metric.Target == nil) || (expected != nil && *expected != *metric.Target) {
 			t.Errorf("%s: target = %s, want %s", metric.Id, valueOf(metric.Target), valueOf(expected))
 		}
 	}
-	reading := evaluateOwnerCost(admin, t, e.Pool, service, crmcontracts.ReportingSelection{Scope: selection.Scope, Period: selection.Period, TargetBasis: selection.TargetBasis, CloseWindow: selection.CloseWindow, Metrics: []crmcontracts.ReportingMetricID{"bookings_won"}, Blocks: []crmcontracts.ReportingBlockKind{"owner_attainment"}})
+	reading := evaluateOwnerCost(admin, t, e.Pool, service, commonapi.ReportingSelection{Scope: selection.Scope, Period: selection.Period, TargetBasis: selection.TargetBasis, CloseWindow: selection.CloseWindow, Metrics: []commonapi.ReportingMetricID{"bookings_won"}, Blocks: []commonapi.ReportingBlockKind{"owner_attainment"}})
 	if !maps.Equal(reading.targets, map[string]float64{e.Rep1.String(): 20000000}) {
 		t.Errorf("owner targets = %v, want only Rep1's sales target", reading.targets)
 	}
@@ -210,11 +211,11 @@ func seedTargetExclusions(admin context.Context, t *testing.T, service *reportin
 	t.Helper()
 	september := openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}
 	october := openapi_types.Date{Time: time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)}
-	workspace := crmcontracts.ReportingScope{Kind: "workspace"}
-	rep1 := crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}
-	create := func(metric crmcontracts.ReportingMetricID, scope crmcontracts.ReportingScope, pipeline *openapi_types.UUID, start openapi_types.Date, value int64) crmcontracts.ReportingTarget {
+	workspace := commonapi.ReportingScope{Kind: "workspace"}
+	rep1 := commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}
+	create := func(metric commonapi.ReportingMetricID, scope commonapi.ReportingScope, pipeline *openapi_types.UUID, start openapi_types.Date, value int64) reportsapi.ReportingTarget {
 		t.Helper()
-		target, err := service.CreateTarget(admin, crmcontracts.ReportingTargetInput{Metric: metric, Scope: scope, PipelineId: pipeline, PeriodKind: "month", PeriodStart: start, Value: value, Reason: "Fixture target"})
+		target, err := service.CreateTarget(admin, reportsapi.ReportingTargetInput{Metric: metric, Scope: scope, PipelineId: pipeline, PeriodKind: "month", PeriodStart: start, Value: value, Reason: "Fixture target"})
 		if err != nil {
 			t.Fatalf("%s target: %v", metric, err)
 		}

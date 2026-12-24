@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -160,19 +160,19 @@ func TestReplyReviewPredictionsStopOrDegradeOnModelErrors(t *testing.T) {
 
 func TestReplyReviewScopeRefusesAnEmptyOrOversizedIdList(t *testing.T) {
 	empty := []openapi_types.UUID{}
-	if _, err := previewReviewScope(crmcontracts.PreviewHomeRepairJSONBody{ActivityIds: &empty}); !errors.Is(err, apperrors.ErrInvalidArgument) {
+	if _, err := previewReviewScope(identityapi.PreviewHomeRepairJSONBody{ActivityIds: &empty}); !errors.Is(err, apperrors.ErrInvalidArgument) {
 		t.Fatalf("empty list: %v", err)
 	}
 	many := make([]openapi_types.UUID, maxPreviewActivityIDs+1)
-	if _, err := previewReviewScope(crmcontracts.PreviewHomeRepairJSONBody{ActivityIds: &many}); !errors.Is(err, apperrors.ErrInvalidArgument) {
+	if _, err := previewReviewScope(identityapi.PreviewHomeRepairJSONBody{ActivityIds: &many}); !errors.Is(err, apperrors.ErrInvalidArgument) {
 		t.Fatalf("oversized list: %v", err)
 	}
 	one := []openapi_types.UUID{openapi_types.UUID(ids.NewV7())}
-	scope, err := previewReviewScope(crmcontracts.PreviewHomeRepairJSONBody{ActivityIds: &one})
+	scope, err := previewReviewScope(identityapi.PreviewHomeRepairJSONBody{ActivityIds: &one})
 	if err != nil || len(scope.IDs) != 1 || !scope.Narrowed() {
 		t.Fatalf("one id: %+v %v", scope, err)
 	}
-	if scope, err = previewReviewScope(crmcontracts.PreviewHomeRepairJSONBody{}); err != nil || scope.Narrowed() {
+	if scope, err = previewReviewScope(identityapi.PreviewHomeRepairJSONBody{}); err != nil || scope.Narrowed() {
 		t.Fatalf("no scope: %+v %v", scope, err)
 	}
 }

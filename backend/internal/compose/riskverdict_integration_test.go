@@ -31,7 +31,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -154,7 +154,7 @@ type atRiskFigure struct {
 	RecordedSince  *openapi_types.Date
 }
 
-func figureOf(m crmcontracts.ResponseMetrics) atRiskFigure {
+func figureOf(m briefapi.ResponseMetrics) atRiskFigure {
 	if m.AtRiskJudged == nil || m.AtRiskBookedSameDay == nil {
 		return atRiskFigure{}
 	}

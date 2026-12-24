@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,8 +23,8 @@ import (
 
 // edition reads one edition as owners, the reader's measurable owners, may see
 // it today.
-func (s *Service) edition(ctx context.Context, tx pgx.Tx, owners MeasurableOwners, id ids.UUID) (crmcontracts.ReportingEdition, []Fact, error) {
-	var out crmcontracts.ReportingEdition
+func (s *Service) edition(ctx context.Context, tx pgx.Tx, owners MeasurableOwners, id ids.UUID) (reportsapi.ReportingEdition, []Fact, error) {
+	var out reportsapi.ReportingEdition
 	if err := editionPublishedToReader(ctx, tx, id); err != nil {
 		return out, nil, err
 	}
@@ -38,7 +39,7 @@ func (s *Service) edition(ctx context.Context, tx pgx.Tx, owners MeasurableOwner
 		return out, nil, err
 	}
 	if !s.evaluator.FeaturesAvailable(ctx, out.Evaluation.Selection) {
-		return crmcontracts.ReportingEdition{}, nil, errFeatureUnavailable
+		return reportsapi.ReportingEdition{}, nil, errFeatureUnavailable
 	}
 	facts, err := editionFacts(ctx, tx, id)
 	if err != nil {
@@ -100,16 +101,16 @@ func editionFacts(ctx context.Context, tx pgx.Tx, id ids.UUID) ([]Fact, error) {
 }
 
 // GetEdition rechecks current disclosure authority before returning frozen data.
-func (s *Service) GetEdition(ctx context.Context, id ids.UUID) (crmcontracts.ReportingEdition, error) {
-	var out crmcontracts.ReportingEdition
+func (s *Service) GetEdition(ctx context.Context, id ids.UUID) (reportsapi.ReportingEdition, error) {
+	var out reportsapi.ReportingEdition
 	err := s.store.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error { var err error; out, err = s.GetEditionTx(ctx, tx, id); return err })
 	return out, err
 }
 
 // EditionExport is GetEdition with the reader's language, read in its snapshot.
 // A file built from it names catalog entries as the reader's screen does.
-func (s *Service) EditionExport(ctx context.Context, id ids.UUID) (crmcontracts.ReportingEdition, langcopy.Spoken, error) {
-	var out crmcontracts.ReportingEdition
+func (s *Service) EditionExport(ctx context.Context, id ids.UUID) (reportsapi.ReportingEdition, langcopy.Spoken, error) {
+	var out reportsapi.ReportingEdition
 	var names langcopy.Spoken
 	err := s.store.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		var err error
@@ -121,13 +122,13 @@ func (s *Service) EditionExport(ctx context.Context, id ids.UUID) (crmcontracts.
 }
 
 // GetEditionTx shares the caller’s snapshot while applying edition read authority.
-func (s *Service) GetEditionTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.ReportingEdition, error) {
+func (s *Service) GetEditionTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (reportsapi.ReportingEdition, error) {
 	if err := auth.Require(ctx, "report_edition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingEdition{}, err
+		return reportsapi.ReportingEdition{}, err
 	}
 	owners, err := s.authority.MeasurableOwnerSet(ctx, tx)
 	if err != nil {
-		return crmcontracts.ReportingEdition{}, err
+		return reportsapi.ReportingEdition{}, err
 	}
 	out, _, err := s.edition(ctx, tx, owners, id)
 	if err != nil {
@@ -137,8 +138,8 @@ func (s *Service) GetEditionTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (crm
 }
 
 // ListEditions projects retained editions through the current reader’s permissions.
-func (s *Service) ListEditions(ctx context.Context, reportID ids.UUID, after *ids.UUID, limit int) (crmcontracts.ReportingEditionList, error) {
-	out := crmcontracts.ReportingEditionList{Data: []crmcontracts.ReportingEdition{}}
+func (s *Service) ListEditions(ctx context.Context, reportID ids.UUID, after *ids.UUID, limit int) (reportsapi.ReportingEditionList, error) {
+	out := reportsapi.ReportingEditionList{Data: []reportsapi.ReportingEdition{}}
 	if err := auth.Require(ctx, "report_edition", principal.ActionRead); err != nil {
 		return out, err
 	}
@@ -191,11 +192,11 @@ func (s *Service) ListEditions(ctx context.Context, reportID ids.UUID, after *id
 }
 
 // EditionEvidence returns only currently authorized contributions from the saved capture.
-func (s *Service) EditionEvidence(ctx context.Context, id ids.UUID, metric crmcontracts.ReportingMetricID, contextID, group string, through *time.Time, cursor *string, limit int) (crmcontracts.ReportingEvidence, error) {
+func (s *Service) EditionEvidence(ctx context.Context, id ids.UUID, metric commonapi.ReportingMetricID, contextID, group string, through *time.Time, cursor *string, limit int) (reportsapi.ReportingEvidence, error) {
 	if err := auth.Require(ctx, "report_edition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingEvidence{}, err
+		return reportsapi.ReportingEvidence{}, err
 	}
-	var out crmcontracts.ReportingEvidence
+	var out reportsapi.ReportingEvidence
 	err := s.store.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		owners, err := s.authority.MeasurableOwnerSet(ctx, tx)
 		if err != nil {
@@ -212,8 +213,8 @@ func (s *Service) EditionEvidence(ctx context.Context, id ids.UUID, metric crmco
 }
 
 // Compare withholds deltas when edition contexts cannot be compared honestly.
-func (s *Service) Compare(ctx context.Context, left, right ids.UUID) (crmcontracts.ReportingComparison, error) {
-	out := crmcontracts.ReportingComparison{Deltas: []crmcontracts.ReportingDelta{}}
+func (s *Service) Compare(ctx context.Context, left, right ids.UUID) (reportsapi.ReportingComparison, error) {
+	out := reportsapi.ReportingComparison{Deltas: []reportsapi.ReportingDelta{}}
 	if err := auth.Require(ctx, "report_edition", principal.ActionRead); err != nil {
 		return out, err
 	}
@@ -243,7 +244,7 @@ func (s *Service) Compare(ctx context.Context, left, right ids.UUID) (crmcontrac
 	return out, err
 }
 
-func (s *Service) editionContextWithheld(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope) (bool, error) {
+func (s *Service) editionContextWithheld(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope) (bool, error) {
 	if _, scopeErr := s.authority.Scope(ctx, tx, scope, false); scopeErr != nil {
 		if !errors.Is(scopeErr, apperrors.ErrNotFound) && !errors.Is(scopeErr, apperrors.ErrPermissionDenied) {
 			return false, scopeErr

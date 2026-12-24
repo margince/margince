@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -164,7 +164,7 @@ func readCompanyEvidence(ctx context.Context, tx pgx.Tx, subject *ids.CompanyID,
 	evidence := map[ids.CompanyID]companyEvidence{}
 	for rows.Next() {
 		var id ids.CompanyID
-		var address crmcontracts.Address
+		var address commonapi.Address
 		var phones []string
 		var held companyEvidence
 		if err := rows.Scan(&id, &address.Line1, &address.Line2, &address.City, &address.Region,
@@ -184,7 +184,7 @@ func readCompanyEvidence(ctx context.Context, tx pgx.Tx, subject *ids.CompanyID,
 // streetAddressKey is a postal address folded part by part, suite line
 // included, so two suites at one street are two addresses. It is asked only of
 // an address with a street line: one city or postal code is not one door.
-func streetAddressKey(a crmcontracts.Address) string {
+func streetAddressKey(a commonapi.Address) string {
 	if foldedNameKey(derefOr(a.Line1)) == "" {
 		return ""
 	}

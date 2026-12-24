@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -65,7 +65,7 @@ func (f *followUpMailEnv) taskOn(t *testing.T, mail, deal ids.UUID, named bool) 
 	t.Helper()
 	subject, system, sourceID := "Follow up on Acme", provenance.OvernightReconcileSource, provenance.FollowUpSourceID(deal, mail)
 	in := LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindTask), Subject: &subject, Source: system,
+		Kind: string(commonapi.ActivityKindTask), Subject: &subject, Source: system,
 		SourceSystem: &system, SourceID: &sourceID,
 		Links: []ActivityLinkInput{{EntityType: "deal", EntityID: deal}},
 	}
@@ -157,7 +157,7 @@ func TestAFollowUpTaskDraftsOnlyOnMailsFiledOnItsOwnDeal(t *testing.T) {
 	onlyOther := f.onDeal(t, f.mail(t, "outbound", f.thread, time.Hour), other)
 	mine, theirs := f.taskOn(t, shared, f.deal, true), f.taskOn(t, shared, other, true)
 
-	kind := string(crmcontracts.ActivityKindTask)
+	kind := string(commonapi.ActivityKindTask)
 	rows, _, err := f.store.ListActivities(f.e.asSeat(f.e.rep), ListActivitiesInput{Kind: &kind})
 	if err != nil {
 		t.Fatalf("listing the follow-up tasks: %v", err)

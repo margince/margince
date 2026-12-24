@@ -11,20 +11,20 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type recordingCases struct{ asked []ContactCaseCommand }
 
-func (c *recordingCases) PreviewContactCaseMerge(_ context.Context, cmd ContactCaseCommand) (crmcontracts.ContactCaseOutcome, error) {
+func (c *recordingCases) PreviewContactCaseMerge(_ context.Context, cmd ContactCaseCommand) (contactsapi.ContactCaseOutcome, error) {
 	c.asked = append(c.asked, cmd)
-	return crmcontracts.ContactCaseOutcome{SurvivorId: openapi_types.UUID(cmd.SurvivorID)}, nil
+	return contactsapi.ContactCaseOutcome{SurvivorId: openapi_types.UUID(cmd.SurvivorID)}, nil
 }
 
-func (c *recordingCases) MergeContactCase(_ context.Context, cmd ContactCaseCommand) (crmcontracts.ContactCaseOutcome, error) {
+func (c *recordingCases) MergeContactCase(_ context.Context, cmd ContactCaseCommand) (contactsapi.ContactCaseOutcome, error) {
 	c.asked = append(c.asked, cmd)
-	return crmcontracts.ContactCaseOutcome{Committed: true, SurvivorId: openapi_types.UUID(cmd.SurvivorID)}, nil
+	return contactsapi.ContactCaseOutcome{Committed: true, SurvivorId: openapi_types.UUID(cmd.SurvivorID)}, nil
 }
 
 func caseCallArgs(member, survivor ids.UUID, preview bool) json.RawMessage {
