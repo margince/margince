@@ -198,7 +198,13 @@ func TestAPatchedPrecisionAloneAnchorsTheStoredDate(t *testing.T) {
 	ctx := e.as(principal.RowScopeAll)
 	zone := zoneNamed(t, "Pacific/Auckland")
 	store := e.zonedStore(zone)
-	note := loggedNote(ctx, t, e)
+	subject := noteSubject
+	// Already the next day in Auckland, and long past at any hour the test runs.
+	at := pastDay.Add(time.Hour)
+	note, _, err := store.LogActivity(ctx, LogActivityInput{Kind: "note", Subject: &subject, OccurredAt: &at, Source: "manual"})
+	if err != nil {
+		t.Fatalf("LogActivity: %v", err)
+	}
 	day := PrecisionDay
 
 	out := patchActivity(ctx, t, store, note, UpdateActivityInput{OccurredPrecision: &day})
