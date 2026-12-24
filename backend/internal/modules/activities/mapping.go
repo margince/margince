@@ -79,20 +79,6 @@ func (e *ReservedMailIdentityError) FieldFault() (field, code, message string) {
 	return "source_system", "reserved_source_system", e.Error()
 }
 
-// ReservedCaptureIdentityError refuses a client write under a key capture files
-// calendar events and chat messages by. A row planted there would be handed back
-// in place of the real message.
-type ReservedCaptureIdentityError struct{ System string }
-
-func (e *ReservedCaptureIdentityError) Error() string {
-	return "source_system " + e.System + " is reserved for captured records; omit it, or use a value that names your own system"
-}
-
-// FieldFault states the refusal as caller-fixable.
-func (e *ReservedCaptureIdentityError) FieldFault() (field, code, message string) {
-	return "source_system", "reserved_source_system", e.Error()
-}
-
 // fieldBody names the activity body field in a FieldFault, the one spelling
 // every 422 that refuses something about it shares (mirrors activity.go's
 // fieldKind).
