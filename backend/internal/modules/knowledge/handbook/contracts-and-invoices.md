@@ -56,6 +56,7 @@ Also called: terminate a contract, give notice.
 ### How do I edit or archive a contract?
 To edit a contract in Margince, open the company's **Documents** tab and choose **Edit** from the actions menu on the contract's row. Change the fields in **Edit contract** and click **Save changes**. To archive it, choose **Archive** from the same menu and confirm "Archive this contract?".
 "“{title}” leaves the lists and the company totals. The record and its history are kept; nothing is deleted."
+If the contract changed after you opened the form, Margince refuses the save: "This record changed after you opened it. Reload it to see the change, then make yours again." Close the form and open it again from the contract's row. Check the values, then make your change. **Renew**, **Change status** and **Cancel contract** work the same way.
 Also called: correct a contract, remove a contract, delete a contract.
 
 ### The two value bases
