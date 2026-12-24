@@ -29,7 +29,7 @@ import {
   type TimelineEntry,
   type TimelineGroup,
 } from "./timelineentry";
-import { RowVerbs, RunVerbs, useOpenedRuns } from "./timelinehidden";
+import { holdsOf, RowVerbs, RunVerbs, useOpenedRuns } from "./timelinehidden";
 import { RowLineSlot } from "./timelinerowline";
 import { TimelineBody } from "./timelinetext";
 import { ThreadRow } from "./timelinethread";
@@ -156,12 +156,7 @@ function BulkGroupRow({
   };
   const Icon = TIMELINE_ICON[newest.kind];
   return (
-    // The copies folded in it have no row of their own for focus to land on.
-    <li
-      className={sideClass(newest)}
-      data-holds={group.entries.map((entry) => entry.id).join(" ")}
-      tabIndex={-1}
-    >
+    <li className={sideClass(newest)} data-holds={holdsOf(group)} tabIndex={-1}>
       {/* The kind's icon rather than a ring: the group is one event made of
           several messages, and a ring would say it was one. */}
       <TimelineWhen entry={newest} zone={zone} />

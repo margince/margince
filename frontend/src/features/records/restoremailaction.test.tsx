@@ -66,11 +66,14 @@ function serve(
     refusals = 0,
     grant = ["read", "update"],
     reread = () => Promise.resolve(),
+    joins = [],
   }: {
     refusals?: number;
     grant?: ("read" | "update")[];
     /** What a read after a restore waits for. */
     reread?: () => Promise<void>;
+    /** Rows the server folds into another copy once they are restored. */
+    joins?: readonly string[];
   } = {},
 ): Call[] {
   const back = new Set<string>();
@@ -96,9 +99,10 @@ function serve(
     "GET /activities": async () => {
       if (back.size > 0) await reread();
       return jsonResponse({
-        data: rows.map((row) =>
-          back.has(row.thread_key ?? "") ? restored(row) : row,
-        ),
+        data: rows.flatMap((row) => {
+          if (!back.has(row.thread_key ?? "")) return [row];
+          return joins.includes(row.id) ? [] : [restored(row)];
+        }),
         page: { next_cursor: null, has_more: false },
       });
     },
@@ -178,7 +182,7 @@ it("focuses the new row of a mail restored out of the middle of a run", async ()
   await user.keyboard("{Enter}");
 
   await waitFor(() =>
-    expect(document.activeElement).toHaveAttribute("data-holds", "n2"),
+    expect(document.activeElement).toHaveAttribute("data-holds", "n2 t-news-2"),
   );
 });
 
@@ -252,9 +256,29 @@ it("keeps an opened run open while its mails are restored from the top", async (
     await user.click(button);
     await waitFor(() => expect(button).not.toBeInTheDocument());
   }
-  const rest = document.querySelector<HTMLElement>('[data-holds="n1"]');
+  const rest = document.querySelector<HTMLElement>('[data-holds~="n1"]');
   expect(
     rest &&
       within(rest).getByRole("button", { name: en["timeline.group.collapse"] }),
   ).toBeInTheDocument();
+});
+
+it.each<[string, readonly string[]]>([
+  ["folds behind its newest message", []],
+  ["becomes one copy of a mail already there", ["m1"]],
+])("focuses the visible row when the restored mail %s", async (_, joins) => {
+  const [newest, earlier] = hiddenThread;
+  serve([restored(newest), earlier], { joins });
+  draw();
+  const user = userEvent.setup();
+  const button = await screen.findByRole("button", {
+    name: restoreNamed("Renewal terms"),
+  });
+  button.focus();
+  await user.keyboard("{Enter}");
+
+  await waitFor(() => expect(button).not.toBeInTheDocument());
+  const row = document.querySelector('[data-holds~="m2"]');
+  expect(row).toBeInTheDocument();
+  expect(document.activeElement).toBe(row);
 });

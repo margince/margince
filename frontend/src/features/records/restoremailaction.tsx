@@ -29,7 +29,7 @@ export function RestoreMailAction({
   });
   const rereading = useIsFetching({ predicate: showsAMessage }) > 0;
   const button = useRef<HTMLButtonElement>(null);
-  useFocusHandoff(button, () => rowAfterRestore(activity.id));
+  useFocusHandoff(button, () => rowAfterRestore(activity));
   const threadKey = activity.thread_key;
   if (!allowed || !threadKey) {
     return null;
@@ -51,17 +51,25 @@ export function RestoreMailAction({
   );
 }
 
-// A message restored out of a run of hidden mail leaves that run, so its row is
-// a new one. It is looked up once the commit that removes this row is done.
-function rowAfterRestore(activityId: string): HTMLElement | null {
+// A restored message leaves its hidden row, or joins the visible row of its
+// thread. That row is looked up once the commit that removes this row is done.
+function rowAfterRestore({
+  id,
+  thread_key: threadKey,
+}: Pick<Activity, "id" | "thread_key">): HTMLElement | null {
   const row =
     document.activeElement?.closest<HTMLElement>("li[tabindex]") ?? null;
   queueMicrotask(() => {
     if (row?.isConnected) return;
-    const id = CSS.escape(activityId);
+    const rowOf = (attribute: string, value: string) =>
+      document.querySelector<HTMLElement>(
+        `[${attribute}="${CSS.escape(value)}"]`,
+      );
+    // A copy of a visible mail joins that mail's row and gives up its own id.
     const moved =
-      document.querySelector<HTMLElement>(`[data-entry="${id}"]`) ??
-      document.querySelector<HTMLElement>(`[data-holds~="${id}"]`);
+      rowOf("data-entry", id) ??
+      rowOf("data-holds~", id) ??
+      rowOf("data-holds~", threadKey ?? "");
     moved?.focus();
   });
   return row;

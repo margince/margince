@@ -75,28 +75,30 @@ it("opens no hidden message, and leaves it out of the tab order", () => {
   expect(document.querySelector(".tl-msg-open")).toBeNull();
 });
 
-it("marks each hidden message of a partly hidden thread, and offers both verbs", async () => {
-  const [newest, earlier] = hiddenThread;
-  draw([restored(newest), earlier]);
-  expect(screen.getByText(NEEDS_REPLY)).toBeInTheDocument();
-  expect(screen.queryByText(HIDDEN)).toBeNull();
-  expect(verbs()).toEqual(["Verb m1", "Verb m2"]);
+it.each(["first", "last"])(
+  "keeps a visible mail's own row whole when its hidden copy sorts %s",
+  (place) => {
+    const at = "2026-08-13T16:40:00Z";
+    const visible = restored(mail("seen", at));
+    const copy = mail("copy", at);
+    draw(place === "first" ? [copy, visible] : [visible, copy]);
 
-  await userEvent
-    .setup()
-    .click(screen.getByRole("button", { name: /earlier message/ }));
-  const message = document.querySelector<HTMLElement>('[data-entry="m1"]');
-  expect(message && within(message).getByText(HIDDEN)).toBeInTheDocument();
-  expect(screen.getAllByText(HIDDEN)).toHaveLength(1);
-});
-
-it("claims no move for a thread whose newest message is hidden", () => {
-  const [newest, earlier] = hiddenThread;
-  draw([newest, restored(earlier)]);
-  expect(screen.getByText(HIDDEN)).toBeInTheDocument();
-  expect(screen.queryByText(NEEDS_REPLY)).toBeNull();
-  expect(verbs()).toEqual(["Verb m2"]);
-});
+    const rowOf = (id: string) => {
+      const row = document.querySelector<HTMLElement>(`[data-holds~="${id}"]`);
+      if (!row) throw new Error(`no row holds ${id}`);
+      return within(row);
+    };
+    const seen = rowOf("seen");
+    expect(seen.getByText("1 message")).toBeInTheDocument();
+    expect(seen.getByText(NEEDS_REPLY)).toBeInTheDocument();
+    expect(seen.queryByText(HIDDEN)).toBeNull();
+    expect(seen.getByRole("button", { name: "Verb seen" })).toBeInTheDocument();
+    const hidden = rowOf("copy");
+    expect(hidden.getByText(HIDDEN)).toBeInTheDocument();
+    expect(hidden.queryByText(NEEDS_REPLY)).toBeNull();
+    expect(verbs()).toHaveLength(2);
+  },
+);
 
 it("marks a lone hidden invitation in place of its invitation badge", () => {
   const invite = mail("i1", "2026-08-13T16:40:00Z");
@@ -197,7 +199,7 @@ it("holds an opened run open for the older mail a later page adds to it", async 
   expect(verbs()).toEqual(["Verb n3", "Verb n2", "Verb n1"]);
   rerender(listOf([restored(top), middle, last]));
 
-  const rest = document.querySelector<HTMLElement>('[data-holds="n2 n1"]');
+  const rest = document.querySelector<HTMLElement>('[data-holds~="n2"]');
   if (!rest) throw new Error("the rest of the run has no row");
   const inRest = within(rest);
   await user.click(
@@ -205,7 +207,7 @@ it("holds an opened run open for the older mail a later page adds to it", async 
   );
   // Closed by hand, it stays closed when its newest mail leaves it.
   rerender(listOf([restored(top), restored(middle), last]));
-  const oldest = document.querySelector<HTMLElement>('[data-holds="n1"]');
+  const oldest = document.querySelector<HTMLElement>('[data-holds~="n1"]');
   expect(
     oldest &&
       within(oldest).getByRole("button", { name: en["timeline.group.expand"] }),

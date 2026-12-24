@@ -13,6 +13,7 @@ import {
 } from "../testing/hiddenmail.testkit";
 import { activityTimeline } from "./activitytimeline";
 import { Button, Card } from "./atoms";
+import { OverflowMenu } from "./overflowmenu";
 import { GroupedTimelineList, TimelineList } from "./timeline";
 import { groupChronology } from "./timelinegroups";
 
@@ -20,18 +21,22 @@ type Activity = components["schemas"]["Activity"];
 
 const ZONE = "Europe/Berlin";
 
-// A record page passes RestoreMailAction as the hidden row's one verb. The
-// button here stands in its place, so only where it sits is the picture.
+// A record page passes RestoreMailAction as a hidden row's one verb, and a menu
+// on the others. These stand in for them, so only where they sit is the picture.
 function HiddenRows({
   activities,
   flat = false,
 }: Readonly<{ activities: readonly Activity[]; flat?: boolean }>) {
   const t = useT();
-  const entries = activityTimeline([...activities], undefined, (activity) => (
-    <Button>
-      {t(activity.mail_hidden ? "hiddenMail.restore" : "compose.reply")}
-    </Button>
-  ));
+  const entries = activityTimeline([...activities], undefined, (activity) =>
+    activity.mail_hidden ? (
+      <Button>{t("hiddenMail.restore")}</Button>
+    ) : (
+      <OverflowMenu label={t("record.moreActions")}>
+        <Button>{t("compose.reply")}</Button>
+      </OverflowMenu>
+    ),
+  );
   return flat ? (
     <TimelineList zone={ZONE} entries={entries} />
   ) : (
@@ -69,14 +74,14 @@ export const ThreadPhone: Story = {
   globals: { viewport: { value: "phone" } },
 };
 
-/** The newest message is visible: Restore stands beside its own verbs. */
-export const PartlyHiddenThread: Story = {
+/** Two rows: the visible messages as ever, and the hidden ones with Restore. */
+export const PartlyHiddenConversation: Story = {
   args: { activities: [restored(newest), earlier] },
 };
 
-/** The newest message alone is hidden, so it carries the badge itself. */
-export const NewestMessageHidden: Story = {
-  args: { activities: [newest, restored(earlier)] },
+export const PartlyHiddenConversationPhone: Story = {
+  ...PartlyHiddenConversation,
+  globals: { viewport: { value: "phone" } },
 };
 
 export const LoneEmail: Story = {
@@ -104,7 +109,7 @@ export const NewsletterRunOpen: Story = {
   },
 };
 
-/** One mail of the run was restored: it leaves the hidden mail around it. */
+/** The restored mail has its own row, and the hidden ones around it stay one run. */
 export const NewsletterRunSplit: Story = {
   args: {
     activities: hiddenNewsletters.map((issue, at) =>

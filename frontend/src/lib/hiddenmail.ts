@@ -82,8 +82,7 @@ export function useRestoreThread({
   const t = useT();
   const toast = useOwnToast();
   const mutation = useHideThread();
-  // The caller may be gone by the time this settles, and React Query drops the
-  // callbacks of an unmounted observer. The awaited promise still settles.
+  // Awaited: callbacks passed to `mutate()` are dropped once the caller unmounts.
   const restore = async (threadKey: string) => {
     toast.withdraw();
     try {

@@ -383,20 +383,40 @@ describe("hidden mail beside visible mail", () => {
   const members = (entries: TimelineEntry[]) =>
     groupChronology(entries).map((g) => [g.kind, g.entries.map((e) => e.id)]);
 
-  it("splits a newsletter run where the mail turns hidden or visible", () => {
-    const inbound = { direction: "inbound" } as const;
-    const hidden = { ...inbound, mailHidden: true };
+  const inbound = { direction: "inbound" } as const;
+  const hiddenInbound = { ...inbound, mailHidden: true };
+
+  it("folds alternating newsletters into one hidden and one visible run", () => {
     expect(
       members([
-        issue("e", 28, hidden),
-        issue("d", 27, hidden),
-        issue("c", 26, inbound),
-        issue("b", 25, hidden),
+        issue("e", 28, hiddenInbound),
+        issue("d", 27, inbound),
+        issue("c", 26, hiddenInbound),
+        issue("b", 25, inbound),
+        issue("a", 24, hiddenInbound),
       ]),
     ).toEqual([
-      ["newsletters", ["e", "d"]],
+      ["newsletters", ["e", "c", "a"]],
+      ["newsletters", ["d", "b"]],
+    ]);
+  });
+
+  it("ends both runs at an entry that is not mail", () => {
+    const call = mail("call", "Call", "2026-10-26T08:00:00Z", { kind: "call" });
+    expect(
+      members([
+        issue("d", 28, hiddenInbound),
+        issue("c", 27, inbound),
+        call,
+        issue("b", 25, hiddenInbound),
+        issue("a", 24, inbound),
+      ]),
+    ).toEqual([
+      ["newsletters", ["d"]],
       ["newsletters", ["c"]],
+      ["single", ["call"]],
       ["newsletters", ["b"]],
+      ["newsletters", ["a"]],
     ]);
   });
 
@@ -415,17 +435,38 @@ describe("hidden mail beside visible mail", () => {
     ]);
   });
 
-  it("keeps one conversation whole when only some of it is hidden", () => {
-    const thread = { threadKey: "t-1" };
-    expect(
-      members([
-        mail("b", "Re: Pricing", "2026-07-02T10:00:00Z", thread),
-        mail("a", "Pricing", "2026-07-01T10:00:00Z", {
-          ...thread,
-          mailHidden: true,
-        }),
-      ]),
-    ).toEqual([["thread", ["b", "a"]]]);
+  const thread = { threadKey: "t-1" };
+  const noon = "2026-07-02T10:00:00Z";
+  const seen = mail("seen", "Pricing", noon, thread);
+  const hiddenCopy = mail("copy", "Pricing", noon, {
+    ...thread,
+    mailHidden: true,
+  });
+
+  it("draws a partly hidden conversation as a visible row and a hidden one", () => {
+    const earlier = mail("a", "Pricing", "2026-07-01T10:00:00Z", thread);
+    expect(members([seen, hiddenCopy, earlier])).toEqual([
+      ["thread", ["seen", "a"]],
+      ["thread", ["copy"]],
+    ]);
+  });
+
+  it("groups visible mail the same with the hidden mail listed or not", () => {
+    const held = (id: string, day: number) =>
+      mail(id, "Not shared with you", `2026-07-0${day}T09:00:00Z`, {
+        ...thread,
+        withheld: true,
+        subject: null,
+      });
+    const visible = [held("w2", 3), held("w1", 1)];
+    const [newest, oldest] = visible;
+    const visibleGroups = (entries: TimelineEntry[]) =>
+      groupChronology(entries, true).filter(
+        (group) => !group.entries[0]?.mailHidden,
+      );
+    expect(visibleGroups([newest, hiddenCopy, oldest, hiddenCopy])).toEqual(
+      visibleGroups(visible),
+    );
   });
 });
 
