@@ -108,6 +108,12 @@ export const UnassignedWebsiteLeads: Story = {
   beforeEach: ({ args }) => {
     installFetchStub({
       "GET /me": meRoute({ lead: ["read", "update"] }),
+      "GET /activities/new-request": () =>
+        jsonResponse({
+          id: "new-request",
+          kind: "email",
+          body: "Can you price the installation for six sites before Friday?",
+        }),
       "GET /home/deals": () => jsonResponse(args.day),
     });
   },
@@ -117,6 +123,7 @@ export const UnassignedWebsiteLeads: Story = {
         data={withLeads(day, [
           leadRow("lead-1", {
             name: "Vera Lindqvist",
+            last_inbound_id: "new-request",
             company: "Alpenrad GmbH",
             unassigned: true,
           }),
@@ -126,6 +133,10 @@ export const UnassignedWebsiteLeads: Story = {
       />
     </div>
   ),
+};
+export const UnassignedWebsiteLeadsDark: Story = {
+  ...UnassignedWebsiteLeads,
+  globals: { theme: "dark" },
 };
 export const UnassignedWebsiteLeadsPhone: Story = {
   ...UnassignedWebsiteLeads,
@@ -435,6 +446,10 @@ const reviewedDay: HomeDeals = {
 };
 
 export const ReviewedFrontPage: Story = { args: { day: reviewedDay } };
+export const ReviewedFrontPageDark: Story = {
+  ...ReviewedFrontPage,
+  globals: { theme: "dark" },
+};
 
 /** The review's other recommendations, after the one the lead names. */
 export const UpNextList: Story = {
@@ -448,35 +463,41 @@ export const UpNextList: Story = {
   },
 };
 
+function foldedPicks() {
+  const { advice } = dailyFront(reviewedDay, queue);
+  const recs = advice.state === "reviewed" ? advice.upNext : [];
+  return [
+    ...recs,
+    ...recs.map((rec) => ({ ...rec, obligation: `${rec.obligation}:again` })),
+  ];
+}
+
 /** More recommendations than fit, so the list folds behind "Show more". */
 export const UpNextFolded: Story = {
   play: async ({ canvasElement }) => {
-    // browser: layout, Up next folds after its limit and opens on "Show more"
-    const rows = [
-      ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-list > li"),
-    ];
-    const shown = () => rows.filter((row) => row.checkVisibility()).length;
-    await expect(shown()).toBeLessThan(rows.length);
+    // browser: layout, only visible rows count on a narrow screen
+    const shown = () =>
+      [
+        ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-list > li"),
+      ].filter((row) => row.checkVisibility()).length;
+    const total = foldedPicks().length;
+    const closed = shown();
+    await expect(closed).toBeGreaterThan(0);
+    await expect(closed).toBeLessThan(total);
     const more = [
       ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-more"),
     ].find((button) => button.checkVisibility());
     if (!more) throw new Error("Up next folds rows but offers no Show more");
     await userEvent.click(more);
-    await waitFor(() => expect(shown()).toBe(rows.length));
+    await waitFor(() => expect(shown()).toBe(total));
+    await userEvent.click(more);
+    await waitFor(() => expect(shown()).toBe(closed));
   },
-  render: () => {
-    const { advice } = dailyFront(reviewedDay, queue);
-    const recs = advice.state === "reviewed" ? advice.upNext : [];
-    const twice = [
-      ...recs,
-      ...recs.map((rec) => ({ ...rec, obligation: `${rec.obligation}:again` })),
-    ];
-    return (
-      <div className="daily">
-        <UpNext recs={twice} />
-      </div>
-    );
-  },
+  render: () => (
+    <div className="daily">
+      <UpNext recs={foldedPicks()} />
+    </div>
+  ),
 };
 
 // Eight meetings over the next four days, so the page always has them in range.

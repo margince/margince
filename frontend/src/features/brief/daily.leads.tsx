@@ -4,7 +4,7 @@
 import { ArrowRight } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
-import { LeadArrival, LeadInquiry } from "../../components/leadinquiry";
+import { LeadArrival } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -167,9 +167,6 @@ function LeadCard({
             }
           />
         </button>
-      )}
-      {row.last_inbound_id && (
-        <LeadInquiry key={row.last_inbound_id} id={row.last_inbound_id} />
       )}
       <LeadSpam id={row.id} />
       {!row.unassigned && row.suggest_deal && (

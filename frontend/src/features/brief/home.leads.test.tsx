@@ -66,6 +66,7 @@ it("reserves the front page for sales enquiries and keeps the vendor on Leads", 
 
 it("shows the original enquiry before the first assessment", async () => {
   const id = "01a00000-aaaa-7000-8000-000000000039";
+  const request = "Can you quote for six sites?".padEnd(318, "a");
   stubApi({
     "GET /home/deals": () =>
       jsonResponse(homeWith(leadRow("new", { last_inbound_id: id }))),
@@ -74,11 +75,11 @@ it("shows the original enquiry before the first assessment", async () => {
         id,
         kind: "email",
         subject: "Request for a proposal",
-        body: "Can you quote for six sites?",
+        body: `${request}🇩🇪 Further details inside.`,
       }),
   });
   render(<BriefScreen />);
-  expect(await screen.findByText(/Can you quote for six sites/)).toBeVisible();
+  expect(await screen.findByText(`${request}🇩🇪…`)).toBeVisible();
 });
 
 it("keeps the reply status when the incoming message is withheld", async () => {
