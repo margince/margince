@@ -125,9 +125,11 @@ function slippingCard(answer: Record<string, unknown>): HTMLElement {
   const stake = atStake(deals);
   const quiet = deals.filter((d) =>
     asList(d.evidence).some((e) =>
-      ["deal.last_activity_at", "deal.created_at"].includes(
-        asText(asRecord(e).source),
-      ),
+      [
+        "deal.last_activity_at",
+        "deal.created_at",
+        "activity.stakeholder",
+      ].includes(asText(asRecord(e).source)),
     ),
   ).length;
   body.appendChild(

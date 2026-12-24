@@ -10,6 +10,7 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { subjectByMargince } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
+import { reviewWords } from "./daily.review";
 import { everySourceAnswered } from "./home.model";
 import {
   activeDecisions,
@@ -141,7 +142,7 @@ export function recommendations(
         obligation,
         ...named,
         action,
-        ...wordsOf(why, decision.headline),
+        ...reviewWords(why, decision.headline),
         // The review or the lead's own assessment may ask for the deal check.
         suggestDeal:
           decision.suggest_deal === true || target?.lead?.suggest_deal === true,
@@ -156,14 +157,6 @@ function parseObligation(obligation: string) {
   const [prefix = "", id = "", ...extra] = obligation.split(":");
   const kind = kindOf(prefix);
   return kind && extra.length === 0 && isUuid(id) ? { kind, id } : undefined;
-}
-
-/** The short headline as the title, and the reason after it as the rest. */
-function wordsOf(why: string, headline: string | undefined) {
-  const title = headline?.trim();
-  if (!title) return { title: why, more: "" };
-  const more = why.startsWith(title) ? why.slice(title.length).trim() : why;
-  return { title, more };
 }
 
 function adviceOf(
@@ -225,7 +218,11 @@ function urgentTasks(
 export type NextRow = Pick<
   Recommendation,
   "kind" | "id" | "obligation" | "title" | "entry" | "deal" | "lead" | "item"
-> & { worklist?: boolean };
+> &
+  (
+    | (Pick<Recommendation, "more" | "action"> & { worklist?: false })
+    | { worklist: true; more?: never; action?: never }
+  );
 
 export function nextRows(
   front: DailyFront,
@@ -382,7 +379,10 @@ export function entrySentence(
   if (entry.kind === "lead") {
     const typed =
       entry.lead.state === "attempt_due" && !!entry.lead.next_attempt?.subject;
-    return { text: leadSentence(entry.lead, t), voice: !typed };
+    return {
+      text: leadSentence(entry.lead, t),
+      voice: !typed && !!entry.lead.assessment_reason?.trim(),
+    };
   }
   return undefined;
 }
