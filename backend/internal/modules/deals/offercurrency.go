@@ -18,8 +18,8 @@ import (
 	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 )
 
-// refuseOfferCurrencyChange vets a draft's new currency: a known code, lines
-// typed on the offer rather than copied from its deal, and no priced line to re-mean.
+// refuseOfferCurrencyChange vets a draft's new currency. The code must be known,
+// the lines typed on the offer, and no priced line left to re-mean.
 func refuseOfferCurrencyChange(ctx context.Context, tx pgx.Tx, current offersapi.Offer, next *string) error {
 	if next == nil || *next == current.Currency {
 		return nil

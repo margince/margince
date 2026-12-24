@@ -70,8 +70,8 @@ func cleanStageUpdate(in UpdateStageInput) (UpdateStageInput, error) {
 }
 
 // refuseStageUpdate applies every rule a stage edit must pass against the
-// locked row: the semantic changes the ladder cannot absorb, and a move on a
-// gated ladder.
+// locked row. It refuses a semantic change the ladder cannot absorb, and a move
+// on a gated ladder.
 func refuseStageUpdate(ctx context.Context, tx pgx.Tx, id ids.StageID, pipelineID ids.PipelineID, current stageConfig, in UpdateStageInput) error {
 	if err := refuseBillingStageRetype(ctx, tx, id, in.Semantic); err != nil {
 		return err

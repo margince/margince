@@ -243,12 +243,13 @@ func (s *Store) dealCommercialForCaller(ctx context.Context, tx pgx.Tx, dealID i
 	if stated {
 		out.AmountBasis = &basis
 	}
-	out.Lines, err = dealLinesWire(lines, inputs, figures, readable, currencyReadable)
+	out.Lines, err = dealLinesWire(lines, inputs, figures, readable)
 	if err != nil {
 		return dealsapi.DealCommercial{}, err
 	}
 	if !currencyReadable {
 		out.Currency = nil
+		withholdLineCurrencies(out.Lines)
 	}
 	if readable && head.Mode == modeLines {
 		out.CommittedNetMinor, out.ArrMinor = figures.CommittedNetMinor, figures.ArrMinor
@@ -267,9 +268,9 @@ func commercialMissing(reasons []string) []dealsapi.DealCommercialMissing {
 	return out
 }
 
-// dealLinesWire renders the lines in the caller's view: money only where the
-// amount is readable, and no currency where the currency is masked.
-func dealLinesWire(lines []dealLineRow, inputs []DealLineInput, figures DealCommercialFigures, readable, currencyReadable bool) ([]dealsapi.DealLine, error) {
+// dealLinesWire renders the lines with their money shown only where the
+// caller may read the amount.
+func dealLinesWire(lines []dealLineRow, inputs []DealLineInput, figures DealCommercialFigures, readable bool) ([]dealsapi.DealLine, error) {
 	out := make([]dealsapi.DealLine, 0, len(lines))
 	for i, line := range lines {
 		line.TaxRate = inputs[i].TaxRate
@@ -277,12 +278,17 @@ func dealLinesWire(lines []dealLineRow, inputs []DealLineInput, figures DealComm
 		if err != nil {
 			return nil, err
 		}
-		if !currencyReadable {
-			wire.Currency = ""
-		}
 		out = append(out, wire)
 	}
 	return out, nil
+}
+
+// withholdLineCurrencies blanks each line's currency for a caller the deal's
+// currency is masked from.
+func withholdLineCurrencies(lines []dealsapi.DealLine) {
+	for i := range lines {
+		lines[i].Currency = ""
+	}
 }
 
 // commercialCurrency is the currency the lines are priced in, else the deal's.
