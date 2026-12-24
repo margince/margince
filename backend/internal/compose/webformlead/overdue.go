@@ -71,14 +71,14 @@ func (a *Announcer) Waiting(ctx context.Context, late Overdue) (now Overdue, own
 	return late, owner, err == nil, err
 }
 
-// RemindTeam tells the team that hands out a lead nobody has, and the backup at
-// the same moment. False means no team hands it out, or nobody could be told.
+// RemindTeam tells whoever hands out a lead nobody has, and the backup at the
+// same moment. False means nobody hands it out, or nobody could be told.
 func (a *Announcer) RemindTeam(ctx context.Context, late Overdue, backup *ids.UUID) (bool, error) {
 	arrived, found, err := a.newestPost(ctx, late.target())
-	if err != nil || !found || arrived.form == nil || arrived.form.ClaimTeam() == nil {
+	if err != nil || !found || arrived.form == nil || !arrived.form.HandsOutPost(arrived.filed) {
 		return false, err
 	}
-	team, err := a.forms.Claimants(ctx, *arrived.form.ClaimTeam())
+	team, err := a.forms.Claimants(ctx, *arrived.form)
 	if err != nil || len(team) == 0 {
 		return false, err
 	}

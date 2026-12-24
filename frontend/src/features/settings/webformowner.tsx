@@ -1,113 +1,39 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Users } from "lucide-react";
-import { useRecordOwnerOptions } from "../../components/assigneepicker";
-import {
-  EntityRef,
-  OwnerName,
-  RosterFailedLine,
-  RosterPartialNote,
-  useRosterPartial,
-} from "../../components/entityref";
-import { type RosterEntry, useRoster } from "../../components/roster";
+import { EntityRef, OwnerName } from "../../components/entityref";
 import { Checkbox, Field } from "../../design-system/atoms";
-import { Select, type SelectOption } from "../../design-system/select";
-import { useT } from "../../i18n";
-import { useDepartedName } from "../../lib/membernames";
+import { AvatarStack } from "../../design-system/avatarstack";
+import { CellStack } from "../../design-system/cellstack";
+import { formatNumber } from "../../format/format";
+import { listFormat } from "../../format/formatters";
+import { useLocale, useT } from "../../i18n";
+import { useMemberAvatars, useMemberSeats } from "../../lib/membernames";
+import { ColleaguesField } from "./webformcolleagues";
 import type { WebForm } from "./webformkinds";
 
-// A team's option carries its id behind this prefix, since one list offers
-// colleagues and teams and their ids look alike.
-const TEAM_OPTION = "team:";
-
 export type LeadDestination = Readonly<{
-  ownerId: string;
+  colleagues: readonly string[];
   claimTeamId: string;
 }>;
 
-function destinationOf(option: string): LeadDestination {
-  return option.startsWith(TEAM_OPTION)
-    ? { ownerId: "", claimTeamId: option.slice(TEAM_OPTION.length) }
-    : { ownerId: option, claimTeamId: "" };
-}
-
-// Who each new lead from the form goes to: a colleague, a team whose first
-// taker gets it, or nobody. Any colleague may be named, since the installation
-// writes the lead, not the one who set up the form. A saved owner the list does
-// not hold stays chosen; one the server names as departed is shown as such,
-// since their leads arrive unassigned.
-function OwnerField({
-  ownerId,
-  claimTeamId,
-  error,
-  onChange,
-}: Readonly<
-  LeadDestination & {
-    error?: string;
-    onChange: (destination: LeadDestination) => void;
-  }
->) {
-  const t = useT();
-  const { options, roster } = useRecordOwnerOptions();
-  const teams = useRoster("team", true);
-  const usersPartial = useRosterPartial("user", true);
-  const teamsPartial = useRosterPartial("team", true);
-  const departed = useDepartedName(ownerId || null);
-  const unlisted =
-    ownerId !== "" && !options.some((option) => option.value === ownerId);
-  return (
-    <div className="form-stack webform-part">
-      <Field
-        label={t("webForms.field.owner")}
-        hint={t(
-          claimTeamId === ""
-            ? "webForms.field.ownerHint"
-            : "webForms.field.claimTeamHint",
-        )}
-        error={error}
-      >
-        {(field) => (
-          <Select
-            {...field}
-            options={[
-              { value: "", label: t("webForms.field.ownerNone") },
-              ...teamOptions(teams.data ?? [], claimTeamId, t),
-              ...(unlisted
-                ? [
-                    {
-                      value: ownerId,
-                      label: departed
-                        ? t("webForms.field.ownerGone", { name: departed })
-                        : t("webForms.field.ownerKept"),
-                    },
-                  ]
-                : []),
-              ...options,
-            ]}
-            value={claimTeamId === "" ? ownerId : TEAM_OPTION + claimTeamId}
-            onChange={(option) => onChange(destinationOf(option))}
-          />
-        )}
-      </Field>
-      <RosterFailedLine kind="team" roster={teams} />
-      <RosterFailedLine kind="user" roster={roster} />
-      <RosterPartialNote partial={usersPartial || teamsPartial} />
-    </div>
-  );
-}
-
 // The drawer's part on where new leads go. A handling plan decides who gets the
-// work, so the owner field goes. A team still named stays on show, because its
-// archive waits for this form. A team is always told, so only an owner can be
-// told or not.
+// work, so the colleagues field goes. A team still named stays on show, because its
+// archive waits for this form. Whoever hands leads out is always told, so only
+// a single owner can be told or not.
 export function DestinationFields({
   form,
   draft,
   errors,
   onChange,
 }: Readonly<{
-  form?: Pick<WebForm, "claim_team_id" | "handling_automation_id">;
+  form?: Pick<
+    WebForm,
+    | "claim_team_id"
+    | "claimant_ids"
+    | "handling_automation_id"
+    | "idle_owner_ids"
+  >;
   draft: LeadDestination & Readonly<{ notifyOwner: boolean }>;
   errors: ReadonlyMap<string, string>;
   onChange: (
@@ -116,17 +42,34 @@ export function DestinationFields({
 }>) {
   const t = useT();
   const planned = Boolean(form?.handling_automation_id);
+  const handsOut = draft.claimTeamId !== "" || draft.colleagues.length > 1;
+  // Somebody the saved form always tells should not go quiet by becoming its one
+  // owner.
+  const alwaysTold = Boolean(form?.claim_team_id || form?.claimant_ids?.length);
+  const setColleagues = (colleagues: readonly string[]) =>
+    onChange({
+      colleagues,
+      claimTeamId: "",
+      ...(alwaysTold && handsOut && colleagues.length === 1
+        ? { notifyOwner: true }
+        : {}),
+    });
   return (
     <>
       {(!planned || form?.claim_team_id) && (
-        <OwnerField
-          ownerId={draft.ownerId}
+        <ColleaguesField
+          colleagues={draft.colleagues}
           claimTeamId={draft.claimTeamId}
-          error={errors.get("owner_id") ?? errors.get("claim_team_id")}
-          onChange={onChange}
+          idle={form?.idle_owner_ids ?? []}
+          error={
+            errors.get("claimant_ids") ??
+            errors.get("owner_id") ??
+            errors.get("claim_team_id")
+          }
+          onChange={setColleagues}
         />
       )}
-      {(planned || draft.claimTeamId === "") && (
+      {(planned || !handsOut) && (
         <Field
           label={t("webForms.field.notifyOwner")}
           hint={t("webForms.field.notifyOwnerHint")}
@@ -147,65 +90,119 @@ export function DestinationFields({
   );
 }
 
-// The teams to choose from. A saved team the list has not named yet keeps an
-// entry of its own, so the closed face never reads as unassigned.
-function teamOptions(
-  roster: readonly RosterEntry[],
-  chosen: string,
-  t: ReturnType<typeof useT>,
-): SelectOption[] {
-  const listed = roster.flatMap((team) =>
-    "name" in team
-      ? [
-          {
-            value: TEAM_OPTION + team.id,
-            label: t("webForms.field.claimTeam", { team: team.name }),
-            adornment: <Users aria-hidden />,
-          },
-        ]
-      : [],
-  );
-  const known =
-    chosen === "" || listed.some(({ value }) => value === TEAM_OPTION + chosen);
-  return known
-    ? listed
-    : [
-        {
-          value: TEAM_OPTION + chosen,
-          label: t("webForms.field.claimTeamKept"),
-          adornment: <Users aria-hidden />,
-        },
-        ...listed,
-      ];
-}
-
 // Where the form's new leads go. An inquiry-handling policy decides that for
-// itself, and an owner who left is named as gone rather than as a destination.
+// itself, and a colleague who can take no lead is named as such rather than as a
+// destination.
 export function FormOwnerCell({
   form,
 }: Readonly<{
-  form: Pick<WebForm, "owner_id" | "claim_team_id" | "handling_automation_id">;
+  form: Pick<
+    WebForm,
+    | "owner_id"
+    | "claim_team_id"
+    | "claimant_ids"
+    | "idle_owner_ids"
+    | "handling_automation_id"
+  >;
 }>) {
-  const { owner_id: ownerId, claim_team_id: claimTeamId } = form;
-  const handled = Boolean(form.handling_automation_id);
   const t = useT();
-  const departed = useDepartedName(handled ? null : (ownerId ?? null));
-  if (handled) {
+  if (form.handling_automation_id) {
     return <span>{t("inquiry.handling")}</span>;
   }
-  if (claimTeamId) {
+  if (form.claim_team_id) {
     return (
       <span>
-        <EntityRef kind="team" id={claimTeamId} />
+        <EntityRef kind="team" id={form.claim_team_id} />
         {" · "}
         {t("webForms.row.claimTeam")}
       </span>
     );
   }
-  if (departed) {
-    return <span>{t("webForms.row.ownerLeft", { name: departed })}</span>;
+  const colleagues = form.owner_id
+    ? [form.owner_id]
+    : (form.claimant_ids ?? []);
+  if (colleagues.length === 0) {
+    return (
+      <OwnerName ownerId={null} unowned={t("webForms.field.ownerNone")} face />
+    );
   }
   return (
-    <OwnerName ownerId={ownerId} unowned={t("webForms.field.ownerNone")} face />
+    <ColleaguesCell colleagues={colleagues} idle={form.idle_owner_ids ?? []} />
+  );
+}
+
+function ColleaguesCell({
+  colleagues,
+  idle,
+}: Readonly<{ colleagues: readonly string[]; idle: readonly string[] }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const seats = useMemberSeats(colleagues);
+  const photos = useMemberAvatars(colleagues);
+  const and = listFormat(locale);
+  const gone = colleagues.filter(
+    (id) => idle.includes(id) || seats.get(id)?.departed,
+  );
+  const live = colleagues.filter((id) => !gone.includes(id));
+  const reasons = and.format(
+    gone.flatMap((id) => {
+      const seat = seats.get(id);
+      if (!seat) return [];
+      const key = seat.departed
+        ? "webForms.row.ownerLeft"
+        : "webForms.row.ownerIdle";
+      return [t(key, { name: seat.name })];
+    }),
+  );
+  const [first] = live;
+  if (first === undefined) {
+    return (
+      <span>
+        {reasons === ""
+          ? t("webForms.row.nobodyLeft")
+          : t("webForms.row.ownerNobody", { reasons })}
+      </span>
+    );
+  }
+  if (colleagues.length === 1) {
+    return (
+      <OwnerName ownerId={first} unowned={t("webForms.field.ownerNone")} face />
+    );
+  }
+  const names = live.flatMap((id) => seats.get(id)?.name ?? []);
+  let shown = and.format(names);
+  if (names.length < live.length) {
+    // Names still on their way, or a read that failed.
+    shown = t("webForms.row.claimantsCount", {
+      count: formatNumber(live.length, locale),
+    });
+  } else if (live.length > 2) {
+    shown = t("webForms.row.claimantsMore", {
+      name: names[0] ?? "",
+      count: formatNumber(live.length - 1, locale),
+    });
+  }
+  return (
+    <CellStack>
+      <span className="webform-colleagues">
+        <AvatarStack
+          max={3}
+          contacts={live.map((id) => ({
+            identity: id,
+            name: seats.get(id)?.name ?? "",
+            photo: photos.get(id),
+          }))}
+        />
+        {shown}
+      </span>
+      <span className="t-caption">
+        {t(
+          live.length === 1
+            ? "webForms.row.claimTeam"
+            : "webForms.row.claimants",
+        )}
+        {reasons && ` · ${reasons}`}
+      </span>
+    </CellStack>
   );
 }

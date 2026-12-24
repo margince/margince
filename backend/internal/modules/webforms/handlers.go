@@ -85,6 +85,10 @@ func (h Handlers) ListWebForms(w http.ResponseWriter, r *http.Request, params cr
 		writeErr(w, r, err)
 		return
 	}
+	if err := h.store.MarkIdle(r.Context(), forms); err != nil {
+		writeErr(w, r, err)
+		return
+	}
 	data := make([]crmcontracts.WebForm, 0, len(forms))
 	for _, f := range forms {
 		data = append(data, h.wireWithIntake(r.Context(), f))
@@ -104,6 +108,9 @@ func (h Handlers) CreateWebForm(w http.ResponseWriter, r *http.Request) {
 		OwnerID: uuidOf(req.OwnerId), ClaimTeamID: uuidOf(req.ClaimTeamId), ProductID: uuidOf(req.ProductId), ConsentPolicyVersion: req.ConsentPolicyVersion,
 		ConsentWording: req.ConsentWording, PrivacyNotice: req.PrivacyNotice, PrivacyNoticeURL: req.PrivacyNoticeUrl,
 		RedirectURL: req.RedirectUrl, SuccessMessage: req.SuccessMessage,
+	}
+	if named := uuidsOf(req.ClaimantIds); named != nil {
+		in.ClaimantIDs = *named
 	}
 	if req.AllowedOrigins != nil {
 		in.AllowedOrigins = *req.AllowedOrigins
@@ -130,7 +137,12 @@ func (h Handlers) GetWebForm(w http.ResponseWriter, r *http.Request, id crmcontr
 		writeErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, h.wireWithIntake(r.Context(), f))
+	one := []Form{f}
+	if err := h.store.MarkIdle(r.Context(), one); err != nil {
+		writeErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, h.wireWithIntake(r.Context(), one[0]))
 }
 
 // UpdateWebForm changes a form under the If-Match version.
@@ -150,7 +162,7 @@ func (h Handlers) UpdateWebForm(w http.ResponseWriter, r *http.Request, id crmco
 	in := UpdateInput{
 		NotifyOwner: req.NotifyOwner,
 		Name:        req.Name, AllowedOrigins: req.AllowedOrigins, SenderSecret: req.SenderSecret,
-		LeadOrigin: req.LeadOrigin, OwnerID: uuidOf(req.OwnerId), ClaimTeamID: uuidOf(req.ClaimTeamId), ProductID: uuidOf(req.ProductId), FieldMap: req.FieldMap,
+		LeadOrigin: req.LeadOrigin, OwnerID: uuidOf(req.OwnerId), ClaimTeamID: uuidOf(req.ClaimTeamId), ClaimantIDs: uuidsOf(req.ClaimantIds), ProductID: uuidOf(req.ProductId), FieldMap: req.FieldMap,
 		ConsentRequired: req.ConsentRequired, ConsentPolicyVersion: req.ConsentPolicyVersion,
 		ConsentWording: req.ConsentWording, PrivacyNotice: req.PrivacyNotice, PrivacyNoticeURL: req.PrivacyNoticeUrl,
 		RedirectURL: req.RedirectUrl, SuccessMessage: req.SuccessMessage,
@@ -167,7 +179,12 @@ func (h Handlers) UpdateWebForm(w http.ResponseWriter, r *http.Request, id crmco
 		return
 	}
 	h.formChanged(f.Key)
-	httperr.WriteJSON(w, http.StatusOK, WireForm(f))
+	one := []Form{f}
+	if err := h.store.MarkIdle(r.Context(), one); err != nil {
+		writeErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, WireForm(one[0]))
 }
 
 // ArchiveWebForm retires a form; its address answers 404 from then on.

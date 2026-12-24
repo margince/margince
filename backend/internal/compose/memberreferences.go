@@ -31,6 +31,8 @@ type memberReference struct {
 	disposition, live string
 	remedy            crmcontracts.MemberRetirementBlocker
 	guardColumn       string
+	// list marks a column that holds several members.
+	list bool
 }
 
 // Historical attribution and personal settings remain on the retired identity;
@@ -186,6 +188,7 @@ var memberReferences = map[string]memberReference{
 	"user_record_view.user_id":                 {disposition: referenceRetain},
 	"voice_build.requested_by":                 {disposition: referenceRetain},
 	"voice_profile.owner_id":                   {disposition: referenceResolve, live: memberLiveRows, remedy: "voice_profiles"},
+	"web_form.claimant_ids":                    {disposition: referenceResolve, live: `archived_at IS NULL AND state = 'active'`, remedy: "web_forms", list: true},
 	"web_form.owner_id":                        {disposition: referenceResolve, live: `archived_at IS NULL AND state = 'active'`, remedy: "web_forms"},
 	"webhook_subscription.owner_id":            {disposition: referenceResolve, live: `archived_at IS NULL AND state = 'active'`, remedy: "webhooks"},
 	"weekly_plan.owner_id":                     {disposition: referenceResolve, live: `status = 'open'`, remedy: "weekly_plans"},
@@ -216,7 +219,7 @@ func memberRetirementBlockers(ctx context.Context, tx pgx.Tx, source ids.UUID) (
 		if !ok {
 			return retirementblockers.Found{}, fmt.Errorf("invalid member-reference policy %q", ref)
 		}
-		refs = append(refs, retirementblockers.Reference{Table: table, Column: column, Live: policy.live, Blocker: policy.remedy})
+		refs = append(refs, retirementblockers.Reference{Table: table, Column: column, Live: policy.live, Blocker: policy.remedy, List: policy.list})
 	}
 	return retirementblockers.Find(ctx, tx, source, refs, agents.RecordLinkOrigin(ctx))
 }

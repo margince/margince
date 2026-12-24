@@ -48,14 +48,13 @@ func NewAnnouncer(
 
 // Tell announces an accepted post. A record with an owner tells that owner,
 // never the form's fallback or the coordinator who only holds a task. A record
-// nobody owns is offered to each member of the form's team, to keep or hand on.
+// nobody owns is offered to each colleague who hands out the form's leads.
 func (a *Announcer) Tell(ctx context.Context, formID, source ids.UUID, target notices.Target) error {
 	form, err := a.forms.GetForm(ctx, formID)
 	if err != nil {
 		return err
 	}
-	team := form.ClaimTeam()
-	if !form.NotifyOwner && team == nil {
+	if !form.NotifyOwner && !form.HandsOut() {
 		return nil
 	}
 	return database.WithWriteTx(ctx, a.db.Pool(), func(bound context.Context) error {
@@ -68,10 +67,10 @@ func (a *Announcer) Tell(ctx context.Context, formID, source ids.UUID, target no
 			_, err := a.notify(bound, post, *owner)
 			return err
 		}
-		if team == nil {
+		if !form.HandsOut() {
 			return nil
 		}
-		claimants, err := a.forms.Claimants(bound, *team)
+		claimants, err := a.forms.Claimants(bound, form)
 		if err != nil {
 			return err
 		}
@@ -80,23 +79,22 @@ func (a *Announcer) Tell(ctx context.Context, formID, source ids.UUID, target no
 	})
 }
 
-// LeaveToTeam says a form leaves a new lead for its team to hand out, so lead
-// routing hands it to nobody. The team is told here too, because the form may
-// have got its team after the post landed. A member already told hears nothing
-// new. A team that has lost everyone who could claim leaves its leads to the
-// routing again.
+// LeaveToTeam says a form leaves a new lead for its colleagues or team to hand
+// out, so lead routing hands it to nobody. They are told here too, because the
+// form may have named them after the post landed. A colleague already told hears
+// nothing new. A form that has lost everyone who could claim leaves its leads to
+// the routing again.
 func (a *Announcer) LeaveToTeam(ctx context.Context, formID, source ids.UUID, target notices.Target) (bool, error) {
 	form, err := a.forms.GetForm(ctx, formID)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return false, nil
 	}
-	team := form.ClaimTeam()
-	if err != nil || team == nil {
+	if err != nil || !form.HandsOut() {
 		return false, err
 	}
 	var left bool
 	err = database.WithWriteTx(ctx, a.db.Pool(), func(bound context.Context) error {
-		claimants, err := a.forms.Claimants(bound, *team)
+		claimants, err := a.forms.Claimants(bound, form)
 		if err != nil || len(claimants) == 0 {
 			return err
 		}
@@ -111,7 +109,7 @@ func (a *Announcer) LeaveToTeam(ctx context.Context, formID, source ids.UUID, ta
 	return left, err
 }
 
-// offer tells each of the team's claimants about a record nobody owns, and
+// offer tells each claimant about a record nobody owns, and
 // counts the lines it wrote.
 func (a *Announcer) offer(ctx context.Context, post websitePost, claimants []ids.UUID) (int64, error) {
 	var written int64

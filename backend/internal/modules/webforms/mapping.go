@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 
@@ -27,6 +28,10 @@ func WireForm(f Form) crmcontracts.WebForm {
 	if origins == nil {
 		origins = []string{}
 	}
+	var idle *[]openapi_types.UUID
+	if len(f.IdleIDs) > 0 {
+		idle = wireUUIDs(f.IdleIDs)
+	}
 	return crmcontracts.WebForm{
 		Id:                   openapi_types.UUID(f.ID),
 		Name:                 f.Name,
@@ -37,6 +42,8 @@ func WireForm(f Form) crmcontracts.WebForm {
 		LeadOrigin:           f.LeadOrigin,
 		OwnerId:              wireUUID(f.OwnerID),
 		ClaimTeamId:          wireUUID(f.ClaimTeamID),
+		ClaimantIds:          wireUUIDs(f.ClaimantIDs),
+		IdleOwnerIds:         idle,
 		HandlingAutomationId: wireUUID(f.HandlingAutomationID),
 		HandlingCutoverAt:    f.HandlingCutoverAt,
 		ProductId:            wireUUID(f.ProductID),
@@ -65,7 +72,7 @@ func wireCreated(f Form, secret string) crmcontracts.WebFormCreated {
 	out := crmcontracts.WebFormCreated{
 		Id: w.Id, Name: w.Name, FormKey: w.FormKey, Sender: w.Sender, AllowedOrigins: w.AllowedOrigins,
 		HandlingAutomationId: w.HandlingAutomationId, HandlingCutoverAt: w.HandlingCutoverAt,
-		SecretConfigured: w.SecretConfigured, LeadOrigin: w.LeadOrigin, OwnerId: w.OwnerId, ClaimTeamId: w.ClaimTeamId, ProductId: w.ProductId, FieldMap: w.FieldMap,
+		SecretConfigured: w.SecretConfigured, LeadOrigin: w.LeadOrigin, OwnerId: w.OwnerId, ClaimTeamId: w.ClaimTeamId, ClaimantIds: w.ClaimantIds, ProductId: w.ProductId, FieldMap: w.FieldMap,
 		ConsentRequired: w.ConsentRequired, NotifyOwner: w.NotifyOwner, ConsentPolicyVersion: w.ConsentPolicyVersion,
 		ConsentWording: w.ConsentWording, PrivacyNotice: w.PrivacyNotice, PrivacyNoticeUrl: w.PrivacyNoticeUrl,
 		RedirectUrl: w.RedirectUrl, SuccessMessage: w.SuccessMessage,
@@ -86,6 +93,27 @@ func wireUUID(id *ids.UUID) *openapi_types.UUID {
 	return &v
 }
 
+// wireUUIDs is never null, so a reader can tell a form that names nobody from a
+// server that does not know the field.
+func wireUUIDs(named []ids.UUID) *[]openapi_types.UUID {
+	out := make([]openapi_types.UUID, 0, len(named))
+	for _, id := range named {
+		out = append(out, openapi_types.UUID(id))
+	}
+	return &out
+}
+
+func uuidsOf(named *[]openapi_types.UUID) *[]ids.UUID {
+	if named == nil {
+		return nil
+	}
+	out := make([]ids.UUID, 0, len(*named))
+	for _, id := range *named {
+		out = append(out, ids.UUID(id))
+	}
+	return &out
+}
+
 func uuidOf(id *openapi_types.UUID) *ids.UUID {
 	if id == nil {
 		return nil
@@ -100,6 +128,17 @@ func uuidOf(id *openapi_types.UUID) *ids.UUID {
 func refusal(err error) error {
 	if bad, ok := errors.AsType[*BadInputError](err); ok {
 		return httperr.Validation(bad.Field, "invalid", bad.Reason)
+	}
+	if refused, ok := errors.AsType[*colleagueRefusedError](err); ok {
+		named := map[string]string{"name": refused.name}
+		if refused.inactive {
+			return httperr.Validation(refused.field, codeNotActive, refused.Error()).WithParams(named)
+		}
+		return httperr.Validation(refused.field, codeNoLeadRights, refused.Error()).WithParams(named)
+	}
+	if errors.Is(err, errTooManyClaimants) {
+		return httperr.Validation(colClaimantIDs, codeTooManyClaimants, fmt.Sprintf("may name at most %d colleagues", maxClaimants)).
+			WithParams(map[string]string{"count": strconv.Itoa(maxClaimants)})
 	}
 	if throttled, ok := errors.AsType[*throttledError](err); ok {
 		return &httperr.DetailedError{

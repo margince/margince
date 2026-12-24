@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 376 |
-| Columns | 4611 |
+| Columns | 4613 |
 | Foreign keys | 666 |
 | Owning areas | 40 |
 
@@ -499,7 +499,7 @@ erDiagram
 | [`voice_profile`](ai.md#voice_profile) | ai | 16 | 5 |
 | [`voice_profile_delta`](ai.md#voice_profile_delta) | ai | 10 | 0 |
 | [`voice_profile_version`](ai.md#voice_profile_version) | ai | 24 | 5 |
-| [`web_form`](webforms.md#web_form) | webforms | 27 | 1 |
+| [`web_form`](webforms.md#web_form) | webforms | 29 | 1 |
 | [`web_form_last_post`](webforms.md#web_form_last_post) | webforms | 2 | 0 |
 | [`webhook_delivery`](webhooks.md#webhook_delivery) | webhooks | 19 | 0 |
 | [`webhook_subscription`](webhooks.md#webhook_subscription) | webhooks | 13 | 1 |

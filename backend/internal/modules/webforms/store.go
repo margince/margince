@@ -60,6 +60,7 @@ type CreateInput struct {
 	LeadOrigin           *string
 	OwnerID              *ids.UUID
 	ClaimTeamID          *ids.UUID
+	ClaimantIDs          []ids.UUID
 	ProductID            *ids.UUID
 	FieldMap             map[string]string
 	ConsentRequired      bool
@@ -96,7 +97,8 @@ func (in *CreateInput) normalize() error {
 		origin := defaultLeadOrigin
 		in.LeadOrigin = &origin
 	}
-	if err := checkDestination(in.OwnerID, in.ClaimTeamID); err != nil {
+	in.ClaimantIDs = distinct(in.ClaimantIDs)
+	if err := checkDestination(in.OwnerID, in.ClaimTeamID, in.ClaimantIDs); err != nil {
 		return err
 	}
 	if err := checkPrivacyNotice(in.PrivacyNotice, in.PrivacyNoticeURL); err != nil {
@@ -158,18 +160,21 @@ func (s *Store) CreateForm(ctx context.Context, in CreateInput) (Form, string, e
 		if err := s.checkClaimTeam(ctx, tx, in.ClaimTeamID); err != nil {
 			return err
 		}
+		if err := s.checkLeadRights(ctx, tx, Form{}, Form{OwnerID: in.OwnerID, ClaimantIDs: in.ClaimantIDs}); err != nil {
+			return err
+		}
 		if in.FieldMap == nil {
 			in.FieldMap = map[string]string{}
 		}
 		args := []any{
 			in.Name, key, in.Sender, in.AllowedOrigins, ref, in.LeadOrigin, in.OwnerID, in.ProductID,
 			in.FieldMap, in.ConsentRequired, in.ConsentPolicyVersion, in.ConsentWording, in.PrivacyNotice,
-			in.PrivacyNoticeURL, in.RedirectURL, in.SuccessMessage, by, in.NotifyOwner, in.ClaimTeamID,
+			in.PrivacyNoticeURL, in.RedirectURL, in.SuccessMessage, by, in.NotifyOwner, in.ClaimTeamID, in.ClaimantIDs,
 		}
 		row := tx.QueryRow(ctx, `
 			INSERT INTO web_form (name, form_key, sender, allowed_origins, secret_ref, lead_origin, owner_id,
 			  product_id, field_map, consent_required, consent_policy_version, consent_wording, privacy_notice,
-			  privacy_notice_url, redirect_url, success_message, captured_by, notify_owner, claim_team_id)
+			  privacy_notice_url, redirect_url, success_message, captured_by, notify_owner, claim_team_id, claimant_ids)
 			VALUES (`+storekit.Placeholders(args)+`)
 			RETURNING `+formColumns, args...)
 		if out, err = scanForm(row); err != nil {
@@ -238,7 +243,7 @@ func checkReferences(ctx context.Context, tx pgx.Tx, origin *string, owner, prod
 func auditImage(f Form) map[string]any {
 	return map[string]any{
 		"name": f.Name, "sender": f.Sender, "allowed_origins": f.AllowedOrigins,
-		colLeadOrigin: f.LeadOrigin, colOwnerID: f.OwnerID, colClaimTeamID: f.ClaimTeamID, colProductID: f.ProductID, "field_map": f.FieldMap,
+		colLeadOrigin: f.LeadOrigin, colOwnerID: f.OwnerID, colClaimTeamID: f.ClaimTeamID, colClaimantIDs: f.ClaimantIDs, colProductID: f.ProductID, "field_map": f.FieldMap,
 		colHandlingAutomationID: f.HandlingAutomationID, colHandlingCutoverAt: f.HandlingCutoverAt,
 		"consent_required": f.ConsentRequired, "notify_owner": f.NotifyOwner, colConsentPolicyVersion: f.ConsentPolicyVersion,
 		colConsentWording: f.ConsentWording,

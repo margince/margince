@@ -114,9 +114,13 @@ func (in *Intake) landPost(ctx context.Context, a Arrival) (Receipt, error) {
 	if err := checkEnquiry(f, e); err != nil {
 		return receipt, err
 	}
+	owner, err := in.store.ownerWithRights(ctx, f)
+	if err != nil {
+		return receipt, err
+	}
 	err = in.lander.Land(ctx, Landing{
 		FormID: f.ID, FormName: f.Name, SourceKey: sourceKey(f.ID, key),
-		LeadOrigin: f.LeadOrigin, OwnerID: f.OwnerID, ProductID: f.ProductID, Enquiry: e,
+		LeadOrigin: f.LeadOrigin, OwnerID: owner, ProductID: f.ProductID, Enquiry: e,
 		HandlingAutomationID: f.HandlingAutomationID,
 		ConsentWording:       f.ConsentWording, ConsentPolicyVersion: f.ConsentPolicyVersion,
 	})

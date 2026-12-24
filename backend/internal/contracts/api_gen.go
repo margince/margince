@@ -52716,14 +52716,18 @@ type CreateWebFormRequest struct {
 	// AllowedOrigins Required, and only allowed, for a `browser` form.
 	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
 
-	// ClaimTeamId The team that hands out this form's new leads. Refused beside an owner_id.
-	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
-	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
-	ConsentRequired      *bool               `json:"consent_required,omitempty"`
-	ConsentWording       *string             `json:"consent_wording,omitempty"`
-	FieldMap             *map[string]string  `json:"field_map,omitempty"`
-	LeadOrigin           *string             `json:"lead_origin,omitempty"`
-	Name                 string              `json:"name" singleline:"true"`
+	// ClaimTeamId The team that hands out this form's new leads. Refused beside an owner_id. Deprecated: name the colleagues in claimant_ids.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	ClaimTeamId *openapi_types.UUID `json:"claim_team_id,omitempty"`
+
+	// ClaimantIds Two or more colleagues who hand out this form's new leads. Refused beside an owner_id or a claim_team_id. Name one colleague alone as owner_id.
+	ClaimantIds          *[]openapi_types.UUID `json:"claimant_ids,omitempty"`
+	ConsentPolicyVersion *string               `json:"consent_policy_version,omitempty"`
+	ConsentRequired      *bool                 `json:"consent_required,omitempty"`
+	ConsentWording       *string               `json:"consent_wording,omitempty"`
+	FieldMap             *map[string]string    `json:"field_map,omitempty"`
+	LeadOrigin           *string               `json:"lead_origin,omitempty"`
+	Name                 string                `json:"name" singleline:"true"`
 
 	// NotifyOwner Tell the final active owner about accepted posts through their notification preference. Defaults to false.
 	NotifyOwner      *bool               `json:"notify_owner,omitempty"`
@@ -79503,12 +79507,16 @@ type UpdateVoiceProfileRequest struct {
 type UpdateWebFormRequest struct {
 	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
 
-	// ClaimTeamId The team that hands out this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
-	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
-	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
-	ConsentRequired      *bool               `json:"consent_required,omitempty"`
-	ConsentWording       *string             `json:"consent_wording,omitempty"`
-	FieldMap             *map[string]string  `json:"field_map,omitempty"`
+	// ClaimTeamId The team that hands out this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back. Deprecated: name the colleagues in claimant_ids.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	ClaimTeamId *openapi_types.UUID `json:"claim_team_id,omitempty"`
+
+	// ClaimantIds Two or more colleagues who hand out this form's new leads, replacing the ones it names. Refused beside an owner_id or a claim_team_id. Send owner_id null with it to move from an owner to several colleagues, and an empty list with an owner_id to move back.
+	ClaimantIds          *[]openapi_types.UUID `json:"claimant_ids,omitempty"`
+	ConsentPolicyVersion *string               `json:"consent_policy_version,omitempty"`
+	ConsentRequired      *bool                 `json:"consent_required,omitempty"`
+	ConsentWording       *string               `json:"consent_wording,omitempty"`
+	FieldMap             *map[string]string    `json:"field_map,omitempty"`
 
 	// HandlingAutomationId Explicit conversion to a reviewed inquiry policy for this form. Clear only through a reviewed return to legacy handling.
 	HandlingAutomationId *openapi_types.UUID `json:"handling_automation_id,omitempty"`
@@ -80236,8 +80244,17 @@ type WebForm struct {
 	// may take it is told through their notification preference, and keeps it or assigns it to a colleague.
 	// Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
 	// is named. A handling plan decides instead of it.
-	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
-	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
+	// Deprecated: name the colleagues in `claimant_ids`.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	ClaimTeamId *openapi_types.UUID `json:"claim_team_id,omitempty"`
+
+	// ClaimantIds The colleagues who hand out this form's new leads, in the order they were named. Each lead arrives
+	// unassigned. Every one of them who may take it is told through their notification preference, and the
+	// first to keep it or assign it to a colleague settles it. Lead routing assigns it instead when none
+	// of them may take it. Empty when an owner, a team or nobody is named. A handling plan decides
+	// instead of them.
+	ClaimantIds          *[]openapi_types.UUID `json:"claimant_ids,omitempty"`
+	ConsentPolicyVersion *string               `json:"consent_policy_version,omitempty"`
 
 	// ConsentRequired A submission without `consent` ticked is refused with 422.
 	ConsentRequired bool `json:"consent_required"`
@@ -80258,6 +80275,9 @@ type WebForm struct {
 	// HandlingCutoverAt When the handling reference last changed; completed submissions retain their original handling.
 	HandlingCutoverAt *time.Time         `json:"handling_cutover_at,omitempty"`
 	Id                openapi_types.UUID `json:"id"`
+
+	// IdleOwnerIds The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads.
+	IdleOwnerIds *[]openapi_types.UUID `json:"idle_owner_ids,omitempty"`
 
 	// Intake Present only while the intake refuses posts to this form with 429. `throttled`: too many posts lately, so some are refused; `since` is when that began. `blocked`: every post is refused until `until`. `paused_all`: every form of your company or installation refuses posts until `until`, because all forms together receive too many. Answered on the list and on one form's read.
 	Intake *struct {
@@ -80341,8 +80361,17 @@ type WebFormCreated struct {
 	// may take it is told through their notification preference, and keeps it or assigns it to a colleague.
 	// Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
 	// is named. A handling plan decides instead of it.
-	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
-	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
+	// Deprecated: name the colleagues in `claimant_ids`.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	ClaimTeamId *openapi_types.UUID `json:"claim_team_id,omitempty"`
+
+	// ClaimantIds The colleagues who hand out this form's new leads, in the order they were named. Each lead arrives
+	// unassigned. Every one of them who may take it is told through their notification preference, and the
+	// first to keep it or assign it to a colleague settles it. Lead routing assigns it instead when none
+	// of them may take it. Empty when an owner, a team or nobody is named. A handling plan decides
+	// instead of them.
+	ClaimantIds          *[]openapi_types.UUID `json:"claimant_ids,omitempty"`
+	ConsentPolicyVersion *string               `json:"consent_policy_version,omitempty"`
 
 	// ConsentRequired A submission without `consent` ticked is refused with 422.
 	ConsentRequired bool `json:"consent_required"`
@@ -80363,6 +80392,9 @@ type WebFormCreated struct {
 	// HandlingCutoverAt When the handling reference last changed; completed submissions retain their original handling.
 	HandlingCutoverAt *time.Time         `json:"handling_cutover_at,omitempty"`
 	Id                openapi_types.UUID `json:"id"`
+
+	// IdleOwnerIds The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads.
+	IdleOwnerIds *[]openapi_types.UUID `json:"idle_owner_ids,omitempty"`
 
 	// Intake Present only while the intake refuses posts to this form with 429. `throttled`: too many posts lately, so some are refused; `since` is when that began. `blocked`: every post is refused until `until`. `paused_all`: every form of your company or installation refuses posts until `until`, because all forms together receive too many. Answered on the list and on one form's read.
 	Intake *struct {

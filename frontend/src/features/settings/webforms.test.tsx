@@ -272,12 +272,13 @@ describe("WebFormsCard", () => {
     await user.click(await screen.findByTestId("new-web-form"));
     await user.type(screen.getByLabelText(/^Name/), "Demo request");
     await user.type(screen.getByLabelText(/^Websites/), "https://acme.test");
-    await user.click(screen.getByLabelText(/^Owner of new leads/));
-    await screen.findByRole("option", { name: "Jane Doe" });
-    expect(screen.getByRole("option", { name: "Sam Field" })).toBeTruthy();
-    expect(screen.queryByRole("option", { name: "Rita Reader" })).toBeNull();
-    expect(screen.queryByRole("option", { name: "Runner Bot" })).toBeNull();
-    await user.click(screen.getByRole("option", { name: "Jane Doe" }));
+    await user.click(screen.getByRole("button", { name: "Add colleagues" }));
+    await screen.findByRole("checkbox", { name: /^Jane Doe/ });
+    expect(screen.getByRole("checkbox", { name: /^Sam Field/ })).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /^Rita Reader/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /^Runner Bot/ })).toBeNull();
+    await user.click(screen.getByRole("checkbox", { name: /^Jane Doe/ }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
     await user.click(screen.getByTestId("save-web-form"));
 
     await waitFor(() => expect(backend.sent).toHaveLength(1));
@@ -492,10 +493,9 @@ describe("WebFormsCard", () => {
       ),
     ).toBeTruthy();
     await user.click(screen.getByTestId("web-form-wf-1"));
+    expect(await screen.findByText("Max Former (left)")).toBeTruthy();
     expect(
-      await screen.findByText(
-        "Max Former (left, so new leads arrive unassigned)",
-      ),
+      screen.getByText(en["webForms.field.claimantsAllGone"]),
     ).toBeTruthy();
   });
 
@@ -807,9 +807,26 @@ describe("web form settings", () => {
       "owner_id",
     );
     expect(
-      webFormBodyOf({ ...draftFor(owned), ownerId: "" }, owned).owner_id,
+      webFormBodyOf({ ...draftFor(owned), colleagues: [] }, owned).owner_id,
     ).toBeNull();
     expect(webFormBodyOf(draftFor())).not.toHaveProperty("owner_id");
+  });
+
+  it("sends several colleagues as a list, and one of them as the owner", () => {
+    const owned = { ...contactForm, owner_id: "u-42" };
+    expect(
+      webFormBodyOf(
+        { ...draftFor(owned), colleagues: ["u-42", "u-77"] },
+        owned,
+      ),
+    ).toMatchObject({ owner_id: null, claimant_ids: ["u-42", "u-77"] });
+    const shared = { ...contactForm, claimant_ids: ["u-42", "u-77"] };
+    expect(webFormBodyOf(draftFor(shared), shared)).not.toHaveProperty(
+      "claimant_ids",
+    );
+    expect(
+      webFormBodyOf({ ...draftFor(shared), colleagues: ["u-77"] }, shared),
+    ).toMatchObject({ owner_id: "u-77", claimant_ids: [] });
   });
 
   it("clears an emptied optional setting instead of storing blank text", () => {
