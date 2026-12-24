@@ -72,12 +72,13 @@ export function ColleaguesField({
     team && "name" in team
       ? t("webForms.field.claimTeam", { team: team.name })
       : t("webForms.field.claimTeamKept");
+  // Several colleagues share the leads out, and a single one owns them.
+  const shared = colleagues.length > 1;
   const hint = () => {
     if (claimTeamId !== "") return t("webForms.field.claimTeamHint");
+    if (planned && shared) return t("webForms.field.claimantsPlanned");
     if (planned && colleagues.length > 0) {
-      return colleagues.length > 1
-        ? t("webForms.field.claimantsPlanned")
-        : t("webForms.field.ownerPlanned");
+      return t("webForms.field.ownerPlanned");
     }
     return colleaguesHint(
       colleagues.filter((id) => !isGone(id)),
