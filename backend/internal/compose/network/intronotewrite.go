@@ -151,14 +151,15 @@ func noteRequest(facts noteFacts, teamRules string) model.Request {
 // (backend/gates/draftreplyreader_test.go), which fails when a third reader of
 // this envelope appears without stating how its contract differs.
 func parseIntroNote(raw string, facts noteFacts) (introNote, error) {
-	// The recipient is ADDRESSED, so their first name is what a greeting
-	// carries; the colleague is TALKED ABOUT, so they are named in full. The
-	// asymmetry is company360's, and it is not cosmetic: requiring the recipient's
-	// surname refused this site's own template, whose greeting is "Hi Philipp,".
+	// The recipient is addressed, so the greeting carries their first name. The
+	// colleague is talked about, so they are named in full.
 	subject, body, err := draftreply.Parse(raw,
 		draftfloor.FirstName(facts.contact), facts.requester)
 	if err != nil {
 		return introNote{}, fmt.Errorf("network: %w", err)
+	}
+	if err := checkSurnameGreeting(body, facts); err != nil {
+		return introNote{}, err
 	}
 	return introNote{subject: subject, body: body}, nil
 }

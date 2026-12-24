@@ -149,6 +149,9 @@ func wireAiCall(detail CallDetail) crmcontracts.AiCall {
 		Outcome:               summary.Outcome,
 		EstimatedCostMicrousd: summary.EstimatedCostMicrousd,
 	}
+	if o := detail.Override; o != nil {
+		out.SiteOverride = &crmcontracts.AiCallSiteOverride{Unit: o.Unit, Hash: o.Hash, Reason: o.Reason}
+	}
 	if detail.CorrelationID != nil {
 		value := openapi_types.UUID(*detail.CorrelationID)
 		out.CorrelationId = &value
