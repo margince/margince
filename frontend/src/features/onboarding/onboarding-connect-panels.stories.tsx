@@ -17,7 +17,6 @@ import {
 } from "./onboarding-connect-panels";
 import { ConnectScene } from "./onboarding-conversation/connect-scene";
 import type { MailProvider } from "./onboarding-conversation/connect-vendor";
-import "./onboarding-conversation/conversation.css";
 
 // The onboarding connect panels for the fe-uat render gate (G-10). They show
 // the idle IMAP form, its post-connect state (the "building itself" framing,

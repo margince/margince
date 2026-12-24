@@ -10,8 +10,6 @@ import {
 import { initialConversationState } from "./conversation-machine";
 import type { ConversationState } from "./conversation-types";
 import { InviteAct } from "./invite-act";
-import "../onboarding.css";
-import "./conversation.css";
 
 // The question between the company and the personal steps. One state worth
 // reviewing, in two languages: the surface is the same whichever card is
