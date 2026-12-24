@@ -30,10 +30,10 @@ type ownInstructionBlock struct {
 }
 
 // withOwnInstructions adds the writer's own notes to a request of a task that
-// takes them, as a fenced data block in the opening user turn, next to the
-// company context. Mail assessment places its notes itself, so it is skipped
-// here. A caller that is nobody's own reader drafts under the core prompt alone.
-// Any other failed read fails the call, so a draft never ignores notes silently.
+// takes them. They go in as a fenced data block in the opening user turn, next
+// to the company context. Mail assessment places its notes itself, so it is
+// skipped here. A caller that is nobody's own reader drafts under the core
+// prompt alone. Any other failed read fails the call, so notes are never dropped.
 func (p *companyContextProvider) withOwnInstructions(ctx context.Context, task ai.Task, req model.Request) (model.Request, error) {
 	if p == nil || p.instructions == nil || task == ai.TaskMailAssessment || !ai.TakesInstructions(task) {
 		return req, nil
@@ -61,4 +61,20 @@ func (p *companyContextProvider) withOwnInstructions(ctx context.Context, task a
 	content := "The writer's own notes:\n" + fence.Wrap(string(body))
 	req.Messages = alternatingTurns(append([]model.Message{{Role: chatRoleUser, Content: content}}, req.Messages...))
 	return req, nil
+}
+
+// prepareOrAnnounce is the seams' shared preparation step: a
+// preparation failure is a failure of work the user asked for, so it reaches
+// the rail before the error reaches the caller — and a seam that prepares
+// through this helper cannot forget the announce.
+func prepareOrAnnounce(ctx context.Context, router *ai.Router, cc *companyContextProvider, task ai.Task, req model.Request) (model.Request, error) {
+	prepared, err := cc.Prepare(ctx, task, req)
+	if err == nil {
+		prepared, err = cc.withOwnInstructions(ctx, task, prepared)
+	}
+	if err != nil {
+		router.AnnounceRequestFailure(ctx, task, err)
+		return model.Request{}, err
+	}
+	return prepared, nil
 }

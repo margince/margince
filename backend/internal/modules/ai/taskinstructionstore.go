@@ -66,7 +66,7 @@ func checkMemberTask(task Task) error {
 func (i Instruction) checkedFor(task Task) (Instruction, error) {
 	i, err := i.Checked()
 	if err == nil && task != TaskMailAssessment && len(i.CountAsBusiness)+len(i.CountAsNotBusiness) > 0 {
-		return Instruction{}, &values.ParseError{Field: "count_as_business", Code: "invalid", Message: "this task takes text only"}
+		return Instruction{}, &values.ParseError{Field: "count_as_business", Code: "text_only", Message: "this task takes text only"}
 	}
 	return i, err
 }

@@ -193,13 +193,13 @@ function InstructionForm({
 function InstructionCard({
   toast,
   task,
-  title,
-  help,
+  titleKey,
+  helpKey,
 }: Readonly<{
   toast: Toast;
   task: string;
-  title: MessageKey;
-  help: MessageKey;
+  titleKey: MessageKey;
+  helpKey: MessageKey;
 }>) {
   const t = useT();
   const query = useQuery({
@@ -212,10 +212,10 @@ function InstructionCard({
       ),
   });
   return (
-    <Panel title={t(title)}>
+    <Panel title={t(titleKey)}>
       <PanelBody>
-        <PanelIntro>{t(help)}</PanelIntro>
-        <QueryStates query={query} pendingLabel={t(title)}>
+        <PanelIntro>{t(helpKey)}</PanelIntro>
+        <QueryStates query={query} pendingLabel={t(titleKey)}>
           {query.data?.configuration && (
             <InstructionForm
               key={`${query.data.configuration}${query.data.updated_at ?? ""}`}
@@ -237,8 +237,8 @@ export function AiInstructionsPanel({ toast }: Readonly<{ toast: Toast }>) {
     <InstructionCard
       toast={toast}
       task={MAIL_TASK}
-      title="aiInstructions.title"
-      help="aiInstructions.help"
+      titleKey="aiInstructions.title"
+      helpKey="aiInstructions.help"
     />
   );
 }
@@ -250,8 +250,8 @@ export function AiDraftNotesPanel({ toast }: Readonly<{ toast: Toast }>) {
     <InstructionCard
       toast={toast}
       task={DRAFT_TASK}
-      title="aiInstructions.draftTitle"
-      help="aiInstructions.draftHelp"
+      titleKey="aiInstructions.draftTitle"
+      helpKey="aiInstructions.draftHelp"
     />
   );
 }

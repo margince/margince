@@ -456,22 +456,6 @@ func (b routerBrain) Complete(ctx context.Context, req model.Request) (model.Res
 	return resp, err
 }
 
-// prepareOrAnnounce is the seams' shared preparation step: a
-// preparation failure is a failure of work the user asked for, so it reaches
-// the rail before the error reaches the caller — and a seam that prepares
-// through this helper cannot forget the announce.
-func prepareOrAnnounce(ctx context.Context, router *ai.Router, cc *companyContextProvider, task ai.Task, req model.Request) (model.Request, error) {
-	prepared, err := cc.Prepare(ctx, task, req)
-	if err == nil {
-		prepared, err = cc.withOwnInstructions(ctx, task, prepared)
-	}
-	if err != nil {
-		router.AnnounceRequestFailure(ctx, task, err)
-		return model.Request{}, err
-	}
-	return prepared, nil
-}
-
 // CompleteValidated exposes the §5.2 structured-output pipeline
 // (validate → retry with feedback → escalate a tier) on the lane's own
 // task label.
