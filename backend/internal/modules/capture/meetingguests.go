@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -157,7 +157,7 @@ func SettleMeetingRosterTx(
 		return LaterGuests{}, fmt.Errorf("capture: auditing the guests settled on a meeting: %w", err)
 	}
 	// The interaction graph refolds the meeting's participants on this event.
-	return settled, storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventActivityUpdated{})
+	return settled, storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, eventsapi.PublicEventActivityUpdated{})
 }
 
 // settleRosterRows retires who left, adds who joined, names a crowd's outside

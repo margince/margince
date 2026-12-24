@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -26,7 +26,7 @@ func TestAContactCreatedWithACompanyHasACurrentEmployment(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.as()
 
-	in, err := ContactCreationInput(crmcontracts.CreateContactRequest{
+	in, err := ContactCreationInput(contactsapi.CreateContactRequest{
 		LinkedinUrl: new("https://www.linkedin.com/in/fixture-nora"), FullName: "Nora Newhire", Source: "manual", CompanyName: new("Newhire Works GmbH"),
 	})
 	if err != nil {
@@ -43,7 +43,7 @@ func TestAContactCreatedWithACompanyHasACurrentEmployment(t *testing.T) {
 	assertEmployedAt(ctx, t, e, contactID, ids.From[ids.CompanyKind](ids.UUID(created.Employer.CompanyId)))
 
 	existing := e.createNamedCompany(ctx, t, "Picked Employer AG")
-	in, err = ContactCreationInput(crmcontracts.CreateContactRequest{
+	in, err = ContactCreationInput(contactsapi.CreateContactRequest{
 		LinkedinUrl: new("https://www.linkedin.com/in/fixture-paul"), FullName: "Paul Picked", Source: "manual", CompanyId: new(openapiUUID(existing)),
 	})
 	if err != nil {
@@ -70,7 +70,7 @@ func TestACreateWhoseCompanyCannotBeReadLeavesNoContact(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			ctx := e.as()
 			fullName := "Refused " + name
-			in, err := ContactCreationInput(crmcontracts.CreateContactRequest{
+			in, err := ContactCreationInput(contactsapi.CreateContactRequest{
 				LinkedinUrl: new("https://www.linkedin.com/in/fixture-refused"), FullName: fullName, Source: "manual", CompanyId: new(openapi_types.UUID(companyID)),
 			})
 			if err != nil {

@@ -13,7 +13,8 @@ import (
 	"net/http"
 	"path"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -36,7 +37,7 @@ type Handler struct {
 	Caller   func(w http.ResponseWriter, r *http.Request) (ids.UserID, bool)
 	Schedule func(ctx context.Context, start func(context.Context, capture.EnqueueBackfill) (capture.BackfillRun, error)) (capture.BackfillRun, error)
 	Fail     func(w http.ResponseWriter, r *http.Request, err error)
-	Status   func(run *capture.BackfillRun) crmcontracts.BackfillStatus
+	Status   func(run *capture.BackfillRun) commonapi.BackfillStatus
 	// Seat decides whether the member may import a file now. Left nil it is
 	// the registry's check, which needs the database, so a test replaces it.
 	Seat func(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID) (capture.FileSeat, error)
@@ -136,7 +137,7 @@ func (h Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 
 // ready runs the checks both routes share. provider is empty for a shared
 // mailbox, whose seat checks it.
-func (h Handler) ready(w http.ResponseWriter, r *http.Request, op string, provider crmcontracts.CaptureProvider, seat seatFunc) (ids.UserID, capture.FileSeat, bool) {
+func (h Handler) ready(w http.ResponseWriter, r *http.Request, op string, provider commonapi.CaptureProvider, seat seatFunc) (ids.UserID, capture.FileSeat, bool) {
 	if h.Wired == nil || !h.Wired(w, r, op) {
 		if h.Wired == nil {
 			httperr.NotImplemented(w, r, op)
@@ -164,17 +165,17 @@ func (h Handler) ready(w http.ResponseWriter, r *http.Request, op string, provid
 }
 
 // UploadConnectorHistoryFile stores an uploaded data file and previews it.
-func (h Handler) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.UploadConnectorHistoryFileParams) {
+func (h Handler) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params captureapi.UploadConnectorHistoryFileParams) {
 	mailbox := capture.MailboxNamed(string(provider), params.ConnectionId)
 	h.upload(w, r, "UploadConnectorHistoryFile", provider, h.memberSeat(mailbox), h.memberReplace(mailbox))
 }
 
 // UploadSharedMailboxHistoryFile stores an admin's data file for a shared mailbox.
-func (h Handler) UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handler) UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.upload(w, r, "UploadSharedMailboxHistoryFile", "", h.sharedSeat(ids.UUID(id)), h.sharedReplace(ids.UUID(id)))
 }
 
-func (h Handler) upload(w http.ResponseWriter, r *http.Request, op string, provider crmcontracts.CaptureProvider, seatOf seatFunc, replaceOf replaceFunc) {
+func (h Handler) upload(w http.ResponseWriter, r *http.Request, op string, provider commonapi.CaptureProvider, seatOf seatFunc, replaceOf replaceFunc) {
 	userID, seat, ok := h.ready(w, r, op, provider, seatOf)
 	if !ok {
 		return
@@ -233,7 +234,7 @@ func (h Handler) storeFailed(w http.ResponseWriter, r *http.Request, err error) 
 }
 
 // StartConnectorHistoryFile opens a history run over a stored file.
-func (h Handler) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.StartConnectorHistoryFileParams) {
+func (h Handler) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params captureapi.StartConnectorHistoryFileParams) {
 	mailbox := capture.MailboxNamed(string(provider), params.ConnectionId)
 	h.start(w, r, "StartConnectorHistoryFile", provider, h.memberSeat(mailbox),
 		func(ctx context.Context, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, stored func(context.Context) error, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error) {
@@ -242,19 +243,19 @@ func (h Handler) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Reques
 }
 
 // StartSharedMailboxHistoryFile opens a history run over a stored file on a shared mailbox.
-func (h Handler) StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handler) StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.start(w, r, "StartSharedMailboxHistoryFile", "", h.sharedSeat(ids.UUID(id)),
 		func(ctx context.Context, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, stored func(context.Context) error, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error) {
 			return h.Registry.StartSharedFileBackfill(ctx, ids.UUID(id), userID, source, estimate, stored, enqueue)
 		})
 }
 
-func (h Handler) start(w http.ResponseWriter, r *http.Request, op string, provider crmcontracts.CaptureProvider, seatOf seatFunc, begin beginFunc) {
+func (h Handler) start(w http.ResponseWriter, r *http.Request, op string, provider commonapi.CaptureProvider, seatOf seatFunc, begin beginFunc) {
 	userID, seat, ok := h.ready(w, r, op, provider, seatOf)
 	if !ok {
 		return
 	}
-	var req crmcontracts.StartHistoryFileRequest
+	var req commonapi.StartHistoryFileRequest
 	if err := httperr.DecodeOrRefusal(w, r, &req); err != nil {
 		httperr.Write(w, r, err)
 		return

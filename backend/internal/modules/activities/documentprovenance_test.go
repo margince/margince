@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -42,7 +42,7 @@ func TestOnlyACapturedFileCanCarryAProvenanceCategory(t *testing.T) {
 		{"a captured file read as a contract", "imap", "contract", false},
 	} {
 		err := refuseAssertedProvenance(
-			crmcontracts.Attachment{Source: c.source}, DocumentMetadata{Category: &c.category})
+			commonapi.Attachment{Source: c.source}, DocumentMetadata{Category: &c.category})
 		if c.refused && err == nil {
 			t.Errorf("%s: allowed, want refused", c.name)
 		}
@@ -53,7 +53,7 @@ func TestOnlyACapturedFileCanCarryAProvenanceCategory(t *testing.T) {
 	// A patch that never mentions the category cannot be refused by a rule about
 	// categories — the guard must read "absent", not "empty".
 	if err := refuseAssertedProvenance(
-		crmcontracts.Attachment{Source: "upload"}, DocumentMetadata{}); err != nil {
+		commonapi.Attachment{Source: "upload"}, DocumentMetadata{}); err != nil {
 		t.Errorf("a patch with no category was refused: %v", err)
 	}
 }
@@ -64,7 +64,7 @@ func TestOnlyACapturedFileCanCarryAProvenanceCategory(t *testing.T) {
 func TestTheProvenanceRefusalNamesTheFieldAndWhatToDo(t *testing.T) {
 	category := "message_attachment"
 	err := refuseAssertedProvenance(
-		crmcontracts.Attachment{Source: "upload"}, DocumentMetadata{Category: &category})
+		commonapi.Attachment{Source: "upload"}, DocumentMetadata{Category: &category})
 	var refusal *values.ParseError
 	if !errors.As(err, &refusal) {
 		t.Fatalf("refusal = %#v, want a values.ParseError so it maps to a 422", err)

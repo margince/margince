@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -55,7 +55,7 @@ import (
 // makes that half moot — that path never reaches here — and the panel sends
 // one; this is what protects every OTHER client.
 func refuseStaleVisibility(
-	ctx context.Context, tx pgx.Tx, id ids.ContactID, current crmcontracts.Contact,
+	ctx context.Context, tx pgx.Tx, id ids.ContactID, current commonapi.Contact,
 ) error {
 	var live string
 	if err := tx.QueryRow(ctx,
@@ -99,7 +99,7 @@ func refuseStaleVisibility(
 // Refused rather than repaired by naming the caller. Whose contact it becomes
 // is a decision, and quietly answering it for somebody would hand the row to
 // whoever happened to press the button.
-func refuseUnreadableResult(current crmcontracts.Contact, in UpdateContactInput) error {
+func refuseUnreadableResult(current commonapi.Contact, in UpdateContactInput) error {
 	if err := refuseUnknownVisibility(in.Visibility); err != nil {
 		return err
 	}
@@ -141,7 +141,7 @@ func refuseUnreadableResult(current crmcontracts.Contact, in UpdateContactInput)
 // their own audiences, which is what the contract says.
 func (s *Store) carryHistoryIfPublished(
 	ctx context.Context, tx pgx.Tx, id ids.ContactID,
-	current crmcontracts.Contact, in UpdateContactInput,
+	current commonapi.Contact, in UpdateContactInput,
 ) error {
 	if in.Visibility == nil || *in.Visibility != visibilityWorkspace {
 		return nil
@@ -169,7 +169,7 @@ func (s *Store) carryHistoryIfPublished(
 // staleness refusal, then the narrowing reason the write implies.
 func guardVisibilityWrite(
 	ctx context.Context, tx pgx.Tx, p *storekit.Patch, id ids.ContactID,
-	current crmcontracts.Contact, visibility *string,
+	current commonapi.Contact, visibility *string,
 ) error {
 	if visibility == nil {
 		return nil

@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -19,7 +20,7 @@ import (
 func TestFixedMoveCopyUsesTheReaderWhileTheStoredCardStaysCanonical(t *testing.T) {
 	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, lang: "en", openTasks: []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send pricing"}}}
 	canonical := decideMove(f)
-	card := crmcontracts.DealStatusCard{Next: &canonical}
+	card := dealsapi.DealStatusCard{Next: &canonical}
 	english := presentMove(systemtext.WithLocale(context.Background(), textlang.English), f, card)
 	vietnamese := presentMove(systemtext.WithLocale(context.Background(), textlang.Vietnamese), f, card)
 	if english.Next.Reason != "Complete the existing task: Send pricing" {
@@ -46,7 +47,7 @@ func TestLocalizedTaskArgumentsKeepTheirAssessedRecommendation(t *testing.T) {
 		t.Fatalf("fixture has no proposed task: %+v", canonical)
 	}
 	for _, locale := range []textlang.Lang{textlang.English, textlang.Vietnamese} {
-		card := presentMove(systemtext.WithLocale(context.Background(), locale), f, crmcontracts.DealStatusCard{Next: &canonical})
+		card := presentMove(systemtext.WithLocale(context.Background(), locale), f, dealsapi.DealStatusCard{Next: &canonical})
 		if card.Next.Arguments == nil || !reflect.DeepEqual((*card.Next.Arguments)["recommendation"], (*canonical.Arguments)["recommendation"]) {
 			t.Fatal("localized task lost recommendation provenance")
 		}
@@ -55,13 +56,13 @@ func TestLocalizedTaskArgumentsKeepTheirAssessedRecommendation(t *testing.T) {
 
 func TestReaderWordingKeepsTheMoveAndItsRecommendationBasis(t *testing.T) {
 	closed := openDeal()
-	closed.Status = crmcontracts.DealStatusWon
+	closed.Status = commonapi.DealStatusWon
 	for _, f := range []facts{
 		{deal: openDeal()},
 		{deal: closed},
 		{deal: openDeal(), openTasks: []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send pricing"}}},
 		{deal: openDeal(), nextMeeting: booked(testNow.Add(time.Hour))},
-		{deal: openDeal(), requests: []crmcontracts.Activity{inboundMail(testNow.Add(-time.Hour))}},
+		{deal: openDeal(), requests: []commonapi.Activity{inboundMail(testNow.Add(-time.Hour))}},
 	} {
 		f.now, f.loc, f.lang = testNow, time.UTC, "en"
 		canonical, err := assessMove(f, decideMove(f))

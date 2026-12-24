@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -34,7 +34,7 @@ func logDirected(t *testing.T, e *integration.Env, acct quietAccount, direction 
 	}
 }
 
-func isDay(precision *crmcontracts.OccurredPrecision) bool {
+func isDay(precision *commonapi.OccurredPrecision) bool {
 	return precision != nil && occurredday.IsDay(*precision)
 }
 

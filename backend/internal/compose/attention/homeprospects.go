@@ -6,7 +6,8 @@ package attention
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -15,12 +16,12 @@ func quietPriority(entry homeLeadEntry) int {
 	if reviewedProspect(entry) {
 		return 0
 	}
-	if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(entry.lead.AssessmentStatus)) || (d.LeadIntent != nil && *d.LeadIntent == crmcontracts.LeadIntentSpam) {
+	if contacts.LeadNotice(commonapi.LeadAssessmentStatus(entry.lead.AssessmentStatus)) || (d.LeadIntent != nil && *d.LeadIntent == commonapi.LeadIntentSpam) {
 		return 4
 	}
 	if d.LeadEngagement != nil {
 		switch *d.LeadEngagement {
-		case crmcontracts.LeadEngagementRejection, crmcontracts.LeadEngagementIrrelevant:
+		case commonapi.LeadEngagementRejection, commonapi.LeadEngagementIrrelevant:
 			return 4
 		}
 	}
@@ -38,26 +39,26 @@ func quietPriority(entry homeLeadEntry) int {
 	return 2
 }
 
-func colleagueLeadRank(d crmcontracts.HomeDecision) int {
-	if d.LeadEngagement != nil && *d.LeadEngagement == crmcontracts.LeadEngagementColleague {
+func colleagueLeadRank(d briefapi.HomeDecision) int {
+	if d.LeadEngagement != nil && *d.LeadEngagement == commonapi.LeadEngagementColleague {
 		return 1
 	}
 	return 0
 }
 
-func previewBasis(entry homeLeadEntry) *crmcontracts.HomeQuietLeadPreviewBasis {
+func previewBasis(entry homeLeadEntry) *briefapi.HomeQuietLeadPreviewBasis {
 	switch entry.preview {
 	case 0:
 		return nil
 	case sharedThreadPriority:
-		return new(crmcontracts.HomeQuietLeadPreviewBasisShared)
+		return new(briefapi.HomeQuietLeadPreviewBasisShared)
 	case 3:
 		if entry.lead.UpcomingMeeting != nil {
-			return new(crmcontracts.HomeQuietLeadPreviewBasisMeeting)
+			return new(briefapi.HomeQuietLeadPreviewBasisMeeting)
 		}
-		return new(crmcontracts.HomeQuietLeadPreviewBasisTask)
+		return new(briefapi.HomeQuietLeadPreviewBasisTask)
 	default:
-		return new(crmcontracts.HomeQuietLeadPreviewBasisInquiry)
+		return new(briefapi.HomeQuietLeadPreviewBasisInquiry)
 	}
 }
 
@@ -67,12 +68,12 @@ func reviewedProspect(entry homeLeadEntry) bool {
 	l, d := entry.lead, entry.decision
 	return entry.preview == 0 && l.OwnerID != nil && l.Name != "" && (l.HasEmail || l.HasPhone) &&
 		l.AssessmentStatus == "review" && l.LastActivityAt != nil && d.Why != "" &&
-		d.Action == crmcontracts.HomeDecisionActionRoutine && !outsideSales(d.LeadIntent) &&
-		d.LeadEngagement != nil && *d.LeadEngagement == crmcontracts.LeadEngagementCommercial
+		d.Action == briefapi.HomeDecisionActionRoutine && !outsideSales(d.LeadIntent) &&
+		d.LeadEngagement != nil && *d.LeadEngagement == commonapi.LeadEngagementCommercial
 }
 
-func reviewedProspects(folded []homeLeadEntry, loc *time.Location) *[]crmcontracts.HomeQuietLead {
-	var rows []crmcontracts.HomeQuietLead
+func reviewedProspects(folded []homeLeadEntry, loc *time.Location) *[]briefapi.HomeQuietLead {
+	var rows []briefapi.HomeQuietLead
 	for _, entry := range folded {
 		if !reviewedProspect(entry) {
 			continue

@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/modules/webhooks"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -496,7 +496,7 @@ func TestAReviewedInquiryPolicySavedUnchangedWritesNothing(t *testing.T) {
 	}
 	body := AnyMap{"name": "Website inquiries", "enabled": true, "policy": AnyMap{"form_id": form.ID, "mode": "coordinator", "routing": AnyMap{}, "coordinator_id": apptest.SessionUserID(t, e), "task_title": "Review the website inquiry", "due_in_days": 1, "timezone": "Europe/Berlin"}}
 	path := "/v1/web-forms/" + form.ID + "/handling"
-	var first crmcontracts.WebsiteInquiryHandling
+	var first webformsapi.WebsiteInquiryHandling
 	if status := e.Call(t, "PUT", path, body, map[string]string{"If-Match": strconv.FormatInt(form.Version, 10)}, &first); status != http.StatusOK {
 		t.Fatalf("first save: %d", status)
 	}
@@ -510,7 +510,7 @@ func TestAReviewedInquiryPolicySavedUnchangedWritesNothing(t *testing.T) {
 		return result
 	}
 	before := counts()
-	var second crmcontracts.WebsiteInquiryHandling
+	var second webformsapi.WebsiteInquiryHandling
 	if status := e.Call(t, "PUT", path, body, map[string]string{"If-Match": strconv.FormatInt(first.Form.Version, 10)}, &second); status != http.StatusOK {
 		t.Fatalf("unchanged save: %d", status)
 	}

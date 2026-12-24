@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -60,7 +60,7 @@ func TestCompletingOneSourceRequestPreservesOtherDocumentsAndRecipients(t *testi
 			if err != nil {
 				t.Fatal(err)
 			}
-			if summaries[first].Move == crmcontracts.EmailSummaryMoveNeedsReply || summaries[second].Move != crmcontracts.EmailSummaryMoveNeedsReply {
+			if summaries[first].Move == commonapi.EmailSummaryMoveNeedsReply || summaries[second].Move != commonapi.EmailSummaryMoveNeedsReply {
 				t.Fatal("source summaries disagree with their separate task states")
 			}
 		})

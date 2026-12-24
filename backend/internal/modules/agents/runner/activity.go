@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -192,7 +192,7 @@ func announceActivity(ctx context.Context, tx pgx.Tx, o occurrence) error {
 	if o.spec == HomeReviewSpec().Name {
 		task = o.spec
 	}
-	payload := crmcontracts.InternalEventAiTaskStateChanged{
+	payload := eventsapi.InternalEventAiTaskStateChanged{
 		Source:        ActivitySource,
 		OccurrenceKey: o.key(),
 		// The spec's catalog name is the display kind: the rail's copy is keyed

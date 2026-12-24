@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/carddoer"
 	"github.com/margince/margince/backend/internal/compose/promiseband"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/approvalsubject"
@@ -22,9 +22,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (r approvalPreviewReader) commitmentPreview(ctx context.Context, approval crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-	out := &crmcontracts.ApprovalPreview{Version: 1, State: previewIncompleteState, Changes: []crmcontracts.ApprovalPreviewChange{}, ReviewerReason: previewReviewer(ctx, approval)}
-	out.Evidence = &[]crmcontracts.ApprovalEvidence{}
+func (r approvalPreviewReader) commitmentPreview(ctx context.Context, approval commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+	out := &commonapi.ApprovalPreview{Version: 1, State: previewIncompleteState, Changes: []commonapi.ApprovalPreviewChange{}, ReviewerReason: previewReviewer(ctx, approval)}
+	out.Evidence = &[]commonapi.ApprovalEvidence{}
 	raw, err := json.Marshal(approval.ProposedChange)
 	if err != nil {
 		return nil, err
@@ -48,8 +48,8 @@ func (r approvalPreviewReader) commitmentPreview(ctx context.Context, approval c
 		out.State = previewStaleState
 		return out, nil
 	}
-	sourceType := crmcontracts.ApprovalEvidenceSourceType(string(recordTypeActivity))
-	citation := crmcontracts.ApprovalEvidence{SourceType: &sourceType, SourceId: new(openapi_types.UUID(proposal.SourceActivityID)), EvidenceSnippet: proposal.Quote}
+	sourceType := commonapi.ApprovalEvidenceSourceType(string(recordTypeActivity))
+	citation := commonapi.ApprovalEvidence{SourceType: &sourceType, SourceId: new(openapi_types.UUID(proposal.SourceActivityID)), EvidenceSnippet: proposal.Quote}
 	citation, err = r.currentCitation(ctx, citation)
 	if state := evidenceFailureState(err); state != "" {
 		out.State = state
@@ -66,15 +66,21 @@ func (r approvalPreviewReader) commitmentPreview(ctx context.Context, approval c
 	if err != nil {
 		return nil, err
 	}
+	return r.commitmentChangePreview(ctx, raw, proposal, out, recipients, citation)
+}
+
+// commitmentChangePreview previews the task a still-open, cited promise would
+// gain recipients on, or else the task it would create.
+func (r approvalPreviewReader) commitmentChangePreview(ctx context.Context, raw []byte, proposal CommitmentTaskProposal, out *commonapi.ApprovalPreview, recipients []string, citation commonapi.ApprovalEvidence) (*commonapi.ApprovalPreview, error) {
 	if proposal.ExistingTaskID != nil {
-		out, err = r.commitmentRecipientAttachment(ctx, proposal, out, recipients)
+		attached, err := r.commitmentRecipientAttachment(ctx, proposal, out, recipients)
 		if err != nil {
 			return nil, err
 		}
-		if out.State == previewReadyState {
-			out.Evidence = &[]crmcontracts.ApprovalEvidence{citation}
+		if attached.State == previewReadyState {
+			attached.Evidence = &[]commonapi.ApprovalEvidence{citation}
 		}
-		return out, nil
+		return attached, nil
 	}
 	asked, named := approvalsubject.CommitmentAskedOf(raw)
 	if !named {
@@ -92,8 +98,8 @@ func (r approvalPreviewReader) commitmentPreview(ctx context.Context, approval c
 
 // commitmentCreationPreview names who keeps the promise, for every reader: the
 // colleague the accepter chose, else the promiser.
-func (r approvalPreviewReader) commitmentCreationPreview(ctx context.Context, proposal CommitmentTaskProposal, assignee ids.UUID, out *crmcontracts.ApprovalPreview, recipients []string, citation crmcontracts.ApprovalEvidence) (*crmcontracts.ApprovalPreview, error) {
-	changes := []crmcontracts.ApprovalPreviewChange{commitmentCreateValue("summary", previewValueText, proposal.Summary)}
+func (r approvalPreviewReader) commitmentCreationPreview(ctx context.Context, proposal CommitmentTaskProposal, assignee ids.UUID, out *commonapi.ApprovalPreview, recipients []string, citation commonapi.ApprovalEvidence) (*commonapi.ApprovalPreview, error) {
+	changes := []commonapi.ApprovalPreviewChange{commitmentCreateValue("summary", previewValueText, proposal.Summary)}
 	owner, err := r.referenceValue(ctx, bulkParamOwner, assignee.String())
 	if previewUnavailable(err) {
 		out.State = previewUnavailableState
@@ -102,7 +108,7 @@ func (r approvalPreviewReader) commitmentCreationPreview(ctx context.Context, pr
 	if err != nil {
 		return nil, err
 	}
-	changes = append(changes, crmcontracts.ApprovalPreviewChange{Field: bulkParamOwner, Before: crmcontracts.ApprovalPreviewValue{Kind: previewValueEmpty}, After: owner})
+	changes = append(changes, commonapi.ApprovalPreviewChange{Field: bulkParamOwner, Before: commonapi.ApprovalPreviewValue{Kind: previewValueEmpty}, After: owner})
 
 	if proposal.DueDate != "" {
 		changes = append(changes, commitmentCreateValue("due_date", previewValueDate, proposal.DueDate))
@@ -110,8 +116,8 @@ func (r approvalPreviewReader) commitmentCreationPreview(ctx context.Context, pr
 	if len(recipients) > 0 {
 		changes = append(changes, commitmentCreateValue("recipients", previewValueText, strings.Join(recipients, ", ")))
 	}
-	out.Changes, out.Evidence, out.State = changes, &[]crmcontracts.ApprovalEvidence{citation}, previewReadyState
-	var details []crmcontracts.ApprovalPreviewDetail
+	out.Changes, out.Evidence, out.State = changes, &[]commonapi.ApprovalEvidence{citation}, previewReadyState
+	var details []commonapi.ApprovalPreviewDetail
 	if proposal.Tentative {
 		details = append(details, previewDetail(promiseStrengthField, string(promiseband.Tentative)))
 	}
@@ -131,8 +137,8 @@ const oddDueDateField = "odd_due_date"
 // promiseStrengthField says on the card how firmly the promise was made.
 const promiseStrengthField = "promise_strength"
 
-func commitmentCreateValue(field, kind, text string) crmcontracts.ApprovalPreviewChange {
-	return crmcontracts.ApprovalPreviewChange{Field: field, Before: crmcontracts.ApprovalPreviewValue{Kind: previewValueEmpty}, After: crmcontracts.ApprovalPreviewValue{Kind: kind, Text: approvals.SanitizeSummary(text)}}
+func commitmentCreateValue(field, kind, text string) commonapi.ApprovalPreviewChange {
+	return commonapi.ApprovalPreviewChange{Field: field, Before: commonapi.ApprovalPreviewValue{Kind: previewValueEmpty}, After: commonapi.ApprovalPreviewValue{Kind: kind, Text: approvals.SanitizeSummary(text)}}
 }
 
 // commitmentRecipientNames names who the promise was made to, once its claims
@@ -172,7 +178,7 @@ func (r approvalPreviewReader) commitmentRecipientNames(ctx context.Context, raw
 	return names, nil
 }
 
-func (r approvalPreviewReader) commitmentRecipientAttachment(ctx context.Context, proposal CommitmentTaskProposal, out *crmcontracts.ApprovalPreview, recipients []string) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) commitmentRecipientAttachment(ctx context.Context, proposal CommitmentTaskProposal, out *commonapi.ApprovalPreview, recipients []string) (*commonapi.ApprovalPreview, error) {
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		_, err := commitmentRecipientTarget(ctx, tx, r.activities, proposal)
 		return err
@@ -195,7 +201,7 @@ func (r approvalPreviewReader) commitmentRecipientAttachment(ctx context.Context
 	if err != nil {
 		return nil, err
 	}
-	out.Changes = []crmcontracts.ApprovalPreviewChange{
+	out.Changes = []commonapi.ApprovalPreviewChange{
 		{Field: "existing_task_id", Before: task, After: task},
 		commitmentCreateValue("recipients", previewValueText, strings.Join(recipients, ", ")),
 	}
@@ -204,7 +210,7 @@ func (r approvalPreviewReader) commitmentRecipientAttachment(ctx context.Context
 	return out, nil
 }
 
-func commitmentPreviewIdentityMatches(approval crmcontracts.Approval, proposal CommitmentTaskProposal) bool {
+func commitmentPreviewIdentityMatches(approval commonapi.Approval, proposal CommitmentTaskProposal) bool {
 	return !proposal.SourceActivityID.IsZero() && proposal.Locator != "" && strings.TrimSpace(proposal.Summary) != "" && proposal.Quote != "" &&
 		approval.TargetEntityType != nil && *approval.TargetEntityType == string(recordTypeActivity) &&
 		approval.TargetEntityId != nil && ids.UUID(*approval.TargetEntityId) == proposal.SourceActivityID

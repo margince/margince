@@ -31,7 +31,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/assurancefloor"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -106,8 +106,8 @@ func (h assuranceRunHandlers) StartForecastAssuranceRun(w http.ResponseWriter, r
 		})
 		return
 	}
-	httperr.WriteJSON(w, http.StatusAccepted, crmcontracts.AssuranceRunAccepted{
-		Status: crmcontracts.AssuranceRunAcceptedStatusAssuranceRunEnqueued,
+	httperr.WriteJSON(w, http.StatusAccepted, reportsapi.AssuranceRunAccepted{
+		Status: reportsapi.AssuranceRunAcceptedStatusAssuranceRunEnqueued,
 	})
 }
 
@@ -127,23 +127,23 @@ func assuranceRunInsertOpts() *river.InsertOpts {
 	}
 }
 
-func previewToWire(in assurance.Preview) crmcontracts.ForecastAssurancePreview {
-	findings := make([]crmcontracts.AssuranceFindingCount, 0, len(in.Counts))
+func previewToWire(in assurance.Preview) reportsapi.ForecastAssurancePreview {
+	findings := make([]reportsapi.AssuranceFindingCount, 0, len(in.Counts))
 	for _, c := range in.Counts {
-		findings = append(findings, crmcontracts.AssuranceFindingCount{
+		findings = append(findings, reportsapi.AssuranceFindingCount{
 			Type:     c.Type,
-			Severity: crmcontracts.AssuranceFindingCountSeverity(c.Severity),
+			Severity: reportsapi.AssuranceFindingCountSeverity(c.Severity),
 			Count:    c.Count,
 		})
 	}
-	out := crmcontracts.ForecastAssurancePreview{
+	out := reportsapi.ForecastAssurancePreview{
 		Started:       in.Started,
 		EligibleDeals: in.EligibleDeals,
 		Findings:      findings,
 		Sources:       assurance.CoverageToWire(in.Coverage),
 	}
 	if in.Readiness != "" {
-		readiness := crmcontracts.ForecastAssurancePreviewReadiness(in.Readiness)
+		readiness := reportsapi.ForecastAssurancePreviewReadiness(in.Readiness)
 		out.Readiness = &readiness
 	}
 	return out

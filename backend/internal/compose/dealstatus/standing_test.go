@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
@@ -24,7 +24,7 @@ func standingFacts() facts {
 	return facts{deal: openDeal(), now: standingNow, loc: time.UTC}
 }
 
-func requestTask(request crmcontracts.Activity, due time.Time) activities.OpenTask {
+func requestTask(request commonapi.Activity, due time.Time) activities.OpenTask {
 	at := due
 	source := ids.UUID(request.Id)
 	return activities.OpenTask{
@@ -49,7 +49,7 @@ func standingOfFacts(f facts, x standingExtras) Standing {
 func TestARequestWithoutADateIsActNowForToday(t *testing.T) {
 	f := standingFacts()
 	request := inboundMail(standingNow.Add(-time.Hour))
-	got := standingOfFacts(f, standingExtras{requests: []crmcontracts.Activity{request}})
+	got := standingOfFacts(f, standingExtras{requests: []commonapi.Activity{request}})
 	if got.State != StateActNow || got.Owner != OwnerBuyer || got.Source != (Source{Kind: SourceRequest, ActivityID: ids.UUID(request.Id)}) {
 		t.Fatalf("an undated request = %+v, want Act now, the buyer's, citing the mail", got)
 	}
@@ -61,7 +61,7 @@ func TestARequestWithoutADateIsActNowForToday(t *testing.T) {
 func TestARequestDatedForALaterDayIsScheduledAndActNowOnItsDay(t *testing.T) {
 	request := inboundMail(standingNow.Add(-time.Hour))
 	monday := time.Date(2026, 8, 31, 9, 0, 0, 0, time.UTC)
-	x := standingExtras{requests: []crmcontracts.Activity{request}, tasks: []activities.OpenTask{requestTask(request, monday)}}
+	x := standingExtras{requests: []commonapi.Activity{request}, tasks: []activities.OpenTask{requestTask(request, monday)}}
 	got := standingOfFacts(standingFacts(), x)
 	if got.State != StateScheduled || got.DueAt == nil || !got.DueAt.Equal(monday) || got.Owner != OwnerBuyer {
 		t.Fatalf("a request for next week = %+v, want Scheduled for %v", got, monday)
@@ -76,7 +76,7 @@ func TestARequestDatedForALaterDayIsScheduledAndActNowOnItsDay(t *testing.T) {
 func TestATimedRequestIsDueAtItsTimeAndLateAfterIt(t *testing.T) {
 	request := inboundMail(standingNow.Add(-time.Hour))
 	eleven := time.Date(2026, 8, 26, 11, 0, 0, 0, time.UTC)
-	x := standingExtras{requests: []crmcontracts.Activity{request}, tasks: []activities.OpenTask{requestTask(request, eleven)}}
+	x := standingExtras{requests: []commonapi.Activity{request}, tasks: []activities.OpenTask{requestTask(request, eleven)}}
 	got := standingOfFacts(standingFacts(), x)
 	if got.State != StateActNow || got.DueAt == nil || !got.DueAt.Equal(eleven) || !got.DueHasTime {
 		t.Fatalf("a request before 11:00 = %+v, want Act now due at 11:00", got)
@@ -87,7 +87,7 @@ func TestTwoOpenRequestsStayInActNowAndShowTheEarlierOneWithACount(t *testing.T)
 	first, second := inboundMail(standingNow.Add(-3*time.Hour)), inboundMail(standingNow.Add(-time.Hour))
 	noon := time.Date(2026, 8, 26, 12, 0, 0, 0, time.UTC)
 	x := standingExtras{
-		requests: []crmcontracts.Activity{second, first},
+		requests: []commonapi.Activity{second, first},
 		tasks:    []activities.OpenTask{requestTask(second, noon)},
 	}
 	got := standingOfFacts(standingFacts(), x)
@@ -181,7 +181,7 @@ func TestTwoSentencesOfOneMailAreOnePieceOfReadiness(t *testing.T) {
 func TestAnOpenRequestMakesActNowAndKeepsTheSuggestionInTheDetail(t *testing.T) {
 	request := inboundMail(standingNow.Add(-time.Hour))
 	x := standingExtras{
-		requests: []crmcontracts.Activity{request},
+		requests: []commonapi.Activity{request},
 		readiness: []signals.Readiness{
 			readinessFrom(ids.NewV7(), buyerreadiness.BudgetConfirmed, standingNow.Add(-72*time.Hour)),
 			readinessFrom(ids.NewV7(), buyerreadiness.LegalCleared, standingNow.Add(-48*time.Hour)),
@@ -195,8 +195,8 @@ func TestAnOpenRequestMakesActNowAndKeepsTheSuggestionInTheDetail(t *testing.T) 
 
 func TestASuggestionLapsesOnceTheSellerHasBeenInTouchSince(t *testing.T) {
 	f := standingFacts()
-	sent := crmcontracts.ActivityDirectionOutbound
-	reply := act(crmcontracts.ActivityKindEmail, standingNow.Add(-time.Hour))
+	sent := commonapi.ActivityDirectionOutbound
+	reply := act(commonapi.ActivityKindEmail, standingNow.Add(-time.Hour))
 	reply.Direction = &sent
 	f.lastExchange = &reply
 	x := standingExtras{readiness: []signals.Readiness{
@@ -210,7 +210,7 @@ func TestASuggestionLapsesOnceTheSellerHasBeenInTouchSince(t *testing.T) {
 
 func TestAReviewRequestWithNoOpenRequestIsReview(t *testing.T) {
 	f := standingFacts()
-	f.requests = []crmcontracts.Activity{inboundMail(standingNow.Add(-2 * time.Hour))}
+	f.requests = []commonapi.Activity{inboundMail(standingNow.Add(-2 * time.Hour))}
 	got := standingOfFacts(f, standingExtras{})
 	if got.State != StateReview || got.Source.Kind != SourceReview || got.EventAt == nil {
 		t.Fatalf("a request awaiting review = %+v, want Review", got)
@@ -226,7 +226,7 @@ func TestADealWithNothingDatedIsWaitingAndCitesTheLastExchange(t *testing.T) {
 		t.Fatalf("a quiet deal = %+v, want Waiting on the buyer, citing the last exchange", got)
 	}
 	closed := standingFacts()
-	closed.deal.Status = crmcontracts.DealStatusLost
+	closed.deal.Status = commonapi.DealStatusLost
 	if got := standingOfFacts(closed, standingExtras{}); got.State != StateWaiting {
 		t.Fatalf("a closed deal = %s, want Waiting", got.State)
 	}
@@ -273,9 +273,9 @@ func TestTheMoveActsOnTheSameObligationAsTheSource(t *testing.T) {
 	f := standingFacts()
 	f.nextMeeting = booked(standingNow.Add(24 * time.Hour))
 	request := inboundMail(standingNow.Add(-time.Hour))
-	f.currentRequests = []crmcontracts.Activity{request}
+	f.currentRequests = []commonapi.Activity{request}
 	due := time.Date(2026, 8, 26, 11, 0, 0, 0, time.UTC)
-	x := standingExtras{requests: []crmcontracts.Activity{request}, tasks: []activities.OpenTask{requestTask(request, due)}}
+	x := standingExtras{requests: []commonapi.Activity{request}, tasks: []activities.OpenTask{requestTask(request, due)}}
 	got := standingOfFacts(f, x)
 	if got.State != StateActNow || got.Source.Kind != SourceRequest {
 		t.Fatalf("a request due today with a meeting tomorrow = %+v, want Act now on the request", got)
@@ -291,7 +291,7 @@ func TestTheMoveActsOnTheSameObligationAsTheSource(t *testing.T) {
 }
 
 func TestACutReadStillShowsTheEarliestRequestAndSaysItIsAFloor(t *testing.T) {
-	var newest []crmcontracts.Activity
+	var newest []commonapi.Activity
 	for i := range 8 {
 		newest = append(newest, inboundMail(standingNow.Add(-time.Duration(i+1)*time.Hour)))
 	}
@@ -310,8 +310,8 @@ func TestACutReadStillShowsTheEarliestRequestAndSaysItIsAFloor(t *testing.T) {
 func TestARequestWhoseReminderIsAColleaguesIsNotOurs(t *testing.T) {
 	request := inboundMail(standingNow.Add(-time.Hour))
 	held := true
-	request.EmailSummary = &crmcontracts.EmailSummary{RequestHasReminder: &held}
-	got := standingOfFacts(standingFacts(), standingExtras{requests: []crmcontracts.Activity{request}})
+	request.EmailSummary = &commonapi.EmailSummary{RequestHasReminder: &held}
+	got := standingOfFacts(standingFacts(), standingExtras{requests: []commonapi.Activity{request}})
 	if got.State == StateActNow {
 		t.Fatalf("a request with its reminder on a colleague = %+v, want it off this seat's list", got)
 	}
@@ -319,7 +319,7 @@ func TestARequestWhoseReminderIsAColleaguesIsNotOurs(t *testing.T) {
 
 func TestAClosedDealIsNeverSuggested(t *testing.T) {
 	f := standingFacts()
-	f.deal.Status = crmcontracts.DealStatusWon
+	f.deal.Status = commonapi.DealStatusWon
 	a, b := ids.NewV7(), ids.NewV7()
 	x := standingExtras{readiness: []signals.Readiness{
 		readinessFrom(a, buyerreadiness.BudgetConfirmed, standingNow.Add(-2*time.Hour)),
@@ -381,7 +381,7 @@ func TestTwoPiecesOfReadinessOlderThanTheLimitDoNotSuggest(t *testing.T) {
 
 func TestAHeldMeetingDoesNotCreateADeadlineOrReplaceTheTask(t *testing.T) {
 	f := standingFacts()
-	f.lastHeld = &crmcontracts.Activity{Kind: crmcontracts.ActivityKindMeeting, MeetingStatus: new(crmcontracts.ActivityMeetingStatusHeld), OccurredAt: standingNow.Add(-20 * time.Hour)}
+	f.lastHeld = &commonapi.Activity{Kind: commonapi.ActivityKindMeeting, MeetingStatus: new(commonapi.ActivityMeetingStatusHeld), OccurredAt: standingNow.Add(-20 * time.Hour)}
 	if got := standingOfFacts(f, standingExtras{}); got.State == StateActNow || got.DueAt != nil || got.Move.Action == ActionDraftEmail {
 		t.Fatalf("unsolicited follow-up: %+v", got)
 	}

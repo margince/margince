@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -41,7 +41,7 @@ func TestARecordedMeetingTakesTheTranscriptsNamedProjectOverTheDeals(t *testing.
 			t.Fatalf("seeding the account: %v", err)
 		}
 	}
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	meeting := customerMeeting(t, e, customer, "Quarterly review", clocktest.Now(t).Add(-2*time.Hour), &booked)
 
 	links := fmt.Sprintf(`[{"entity_type": "contact", "entity_id": %q}, {"entity_type": "deal", "entity_id": %q},

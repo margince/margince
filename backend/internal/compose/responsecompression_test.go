@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 type responseCodecServer struct {
@@ -20,7 +21,7 @@ type responseCodecServer struct {
 	serve http.HandlerFunc
 }
 
-func (s responseCodecServer) GetCurrentPrincipal(w http.ResponseWriter, r *http.Request, _ crmcontracts.GetCurrentPrincipalParams) {
+func (s responseCodecServer) GetCurrentPrincipal(w http.ResponseWriter, r *http.Request, _ identityapi.GetCurrentPrincipalParams) {
 	s.serve(w, r)
 }
 

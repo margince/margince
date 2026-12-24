@@ -12,13 +12,13 @@ import (
 
 	"github.com/go-pdf/fpdf"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 )
 
 // writeOfferPDFLineItems writes the line-items section: each line's
 // description, then its quantity, unit, unit price and discount, then its net,
 // tax and total.
-func writeOfferPDFLineItems(pdf *fpdf.Fpdf, tr pdfTranslator, lines []crmcontracts.OfferLineItem, currency string, labels pdfLabels) error {
+func writeOfferPDFLineItems(pdf *fpdf.Fpdf, tr pdfTranslator, lines []offersapi.OfferLineItem, currency string, labels pdfLabels) error {
 	pdf.SetFont(offerFontFamily, "B", 12)
 	pdf.Cell(0, 6, tr(labels.lineItems))
 	pdf.Ln(7)
@@ -63,7 +63,7 @@ func keepOnOnePage(pdf *fpdf.Fpdf, texts []string, lineHeight float64) {
 // pdfLineTexts are the lines printed under a line's description. A line whose
 // price could not be grounded prints its quantity alone: its zero price is a
 // sentinel, never an amount to show a buyer.
-func pdfLineTexts(li crmcontracts.OfferLineItem, currency string, labels pdfLabels) ([]string, error) {
+func pdfLineTexts(li offersapi.OfferLineItem, currency string, labels pdfLabels) ([]string, error) {
 	quantity := strings.TrimSpace(pdfFormatQuantity(li.Quantity, labels) + " " + pdfUnitName(li.Unit, labels))
 	if li.PriceGrounded != nil && !*li.PriceGrounded {
 		return []string{quantity}, nil
@@ -106,8 +106,8 @@ func pdfUnitName(unit string, labels pdfLabels) string {
 //
 // An interval outside the four the schema admits prints nothing, for that
 // reason.
-func pdfLineCadence(li crmcontracts.OfferLineItem, labels pdfLabels) string {
-	if li.BillingModel == nil || *li.BillingModel != crmcontracts.OfferLineItemBillingModelRecurring {
+func pdfLineCadence(li offersapi.OfferLineItem, labels pdfLabels) string {
+	if li.BillingModel == nil || *li.BillingModel != offersapi.OfferLineItemBillingModelRecurring {
 		return ""
 	}
 	if li.BillingIntervalMonths == nil {
@@ -126,7 +126,7 @@ func pdfLineCadence(li crmcontracts.OfferLineItem, labels pdfLabels) string {
 // The multiplication is CommittedNetMinor's, which is where the offer's own
 // total gets it. A figure it cannot hold refuses the render, as it refuses
 // that total.
-func pdfLineCommitment(li crmcontracts.OfferLineItem, currency string, labels pdfLabels) (string, error) {
+func pdfLineCommitment(li offersapi.OfferLineItem, currency string, labels pdfLabels) (string, error) {
 	if pdfLineCadence(li, labels) == "" || li.IntervalCount == nil || li.LineNetMinor == nil {
 		return "", nil
 	}

@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -39,7 +39,7 @@ func TestADeliveredSendAgainMakesTheBouncedCopyReadAsSent(t *testing.T) {
 	t.Parallel()
 	f := newBounceFixture(t)
 	original := ids.MustParse(f.e.WsScalar(t, `SELECT activity_id::text FROM comms_outbound WHERE id = $1`, f.bounceID))
-	if state := f.copyState(t, original); state.Move != crmcontracts.EmailSummaryMoveNone {
+	if state := f.copyState(t, original); state.Move != commonapi.EmailSummaryMoveNone {
 		t.Fatalf("the bounced copy reads %q, want it waiting on nobody", state.Move)
 	}
 
@@ -47,7 +47,7 @@ func TestADeliveredSendAgainMakesTheBouncedCopyReadAsSent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SendAgain: %v", err)
 	}
-	if state := f.copyState(t, original); state.Move != crmcontracts.EmailSummaryMoveNone || state.Delivery.BouncedAt == nil {
+	if state := f.copyState(t, original); state.Move != commonapi.EmailSummaryMoveNone || state.Delivery.BouncedAt == nil {
 		t.Fatalf("with the repeat on its way the copy reads %q (bounced at %v), want it still bounced", state.Move, state.Delivery.BouncedAt)
 	}
 
@@ -55,7 +55,7 @@ func TestADeliveredSendAgainMakesTheBouncedCopyReadAsSent(t *testing.T) {
 	if err := f.svc.Bounces.RecordSent(f.rep, repeat, connector.SendReceipt{ProviderMessageID: "repeat-1"}); err != nil {
 		t.Fatalf("recording the repeat sent: %v", err)
 	}
-	if move := f.copyState(t, ids.UUID(sent.Id)).Move; move != crmcontracts.EmailSummaryMoveWaitingForThem {
+	if move := f.copyState(t, ids.UUID(sent.Id)).Move; move != commonapi.EmailSummaryMoveWaitingForThem {
 		t.Errorf("the delivered repeat reads %q, want it waiting for their reply", move)
 	}
 	state := f.copyState(t, original)

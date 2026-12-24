@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -70,11 +70,11 @@ func (r Routing) Within(ctx context.Context, form ids.UUID, run func(context.Con
 
 // Validate checks a policy before it is saved, every owner in its routing
 // pool included.
-func (r Routing) Validate(ctx context.Context, policy crmcontracts.WebsiteInquiryPolicy) error {
+func (r Routing) Validate(ctx context.Context, policy commonapi.WebsiteInquiryPolicy) error {
 	return r.validatePolicy(ctx, policy, true)
 }
 
-func (r Routing) validatePolicy(ctx context.Context, policy crmcontracts.WebsiteInquiryPolicy, requirePool bool) error {
+func (r Routing) validatePolicy(ctx context.Context, policy commonapi.WebsiteInquiryPolicy, requirePool bool) error {
 	if _, err := webforms.NewStore(r.db, slog.Default()).GetForm(ctx, ids.UUID(policy.FormId)); err != nil {
 		return err
 	}
@@ -86,7 +86,7 @@ func (r Routing) validatePolicy(ctx context.Context, policy crmcontracts.Website
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
 		return err
 	}
-	if policy.Mode != crmcontracts.WebsiteInquiryModeCoordinator {
+	if policy.Mode != commonapi.WebsiteInquiryModeCoordinator {
 		if err := auth.Require(ctx, leadObject, principal.ActionUpdate); err != nil {
 			return err
 		}
@@ -114,7 +114,7 @@ func (r Routing) validatePolicy(ctx context.Context, policy crmcontracts.Website
 
 // Choose picks the recipient of an inquiry and the reason, and writes the lead
 // routing it decides.
-func (r Routing) Choose(ctx, admit context.Context, policy crmcontracts.WebsiteInquiryPolicy, target datasource.EntityRef, source ids.UUID) (ids.UUID, string, error) {
+func (r Routing) Choose(ctx, admit context.Context, policy commonapi.WebsiteInquiryPolicy, target datasource.EntityRef, source ids.UUID) (ids.UUID, string, error) {
 	recipient, reason, err := r.pickRecipient(ctx, admit, policy, target, source, true)
 	if err == nil && r.arrival != nil {
 		err = r.arrival(ctx, ids.UUID(policy.FormId), source, target)
@@ -123,7 +123,7 @@ func (r Routing) Choose(ctx, admit context.Context, policy crmcontracts.WebsiteI
 }
 
 // Preview picks the recipient as Choose does and writes nothing.
-func (r Routing) Preview(ctx, admit context.Context, policy crmcontracts.WebsiteInquiryPolicy, target datasource.EntityRef, source ids.UUID) (ids.UUID, string, error) {
+func (r Routing) Preview(ctx, admit context.Context, policy commonapi.WebsiteInquiryPolicy, target datasource.EntityRef, source ids.UUID) (ids.UUID, string, error) {
 	return r.pickRecipient(ctx, admit, policy, target, source, false)
 }
 
@@ -143,7 +143,7 @@ func (r Routing) ensureEligible(ctx context.Context, candidates []ids.UUID) erro
 	})
 }
 
-func (r Routing) pickRecipient(ctx, admit context.Context, policy crmcontracts.WebsiteInquiryPolicy, target datasource.EntityRef, source ids.UUID, apply bool) (ids.UUID, string, error) {
+func (r Routing) pickRecipient(ctx, admit context.Context, policy commonapi.WebsiteInquiryPolicy, target datasource.EntityRef, source ids.UUID, apply bool) (ids.UUID, string, error) {
 	owner, err := r.owner(admit, target)
 	if err != nil {
 		return ids.Nil, "", err
@@ -151,7 +151,7 @@ func (r Routing) pickRecipient(ctx, admit context.Context, policy crmcontracts.W
 	if owner != nil {
 		return r.existingOwner(admit, *owner, ids.UUID(policy.CoordinatorId), target, source)
 	}
-	if target.Type != datasource.EntityLead || policy.Mode == crmcontracts.WebsiteInquiryModeCoordinator {
+	if target.Type != datasource.EntityLead || policy.Mode == commonapi.WebsiteInquiryModeCoordinator {
 		return ids.UUID(policy.CoordinatorId), "coordinator_review", nil
 	}
 	denied, err := r.poolDenied(admit, policy, target, source)
@@ -183,7 +183,7 @@ func (r Routing) pickRecipient(ctx, admit context.Context, policy crmcontracts.W
 
 // routeLead runs the policy's lead routing, and writes its decision only when
 // apply is set.
-func (r Routing) routeLead(ctx, admit context.Context, policy crmcontracts.WebsiteInquiryPolicy, target datasource.EntityRef, apply bool) (contacts.RoutingDecision, error) {
+func (r Routing) routeLead(ctx, admit context.Context, policy commonapi.WebsiteInquiryPolicy, target datasource.EntityRef, apply bool) (contacts.RoutingDecision, error) {
 	raw, err := json.Marshal(policy.Routing)
 	if err != nil {
 		return contacts.RoutingDecision{}, err
@@ -201,7 +201,7 @@ func (r Routing) routeLead(ctx, admit context.Context, policy crmcontracts.Websi
 
 // poolDenied reports whether any owner in the routing pool may no longer
 // receive this inquiry.
-func (r Routing) poolDenied(admit context.Context, policy crmcontracts.WebsiteInquiryPolicy, target datasource.EntityRef, source ids.UUID) (bool, error) {
+func (r Routing) poolDenied(admit context.Context, policy commonapi.WebsiteInquiryPolicy, target datasource.EntityRef, source ids.UUID) (bool, error) {
 	if policy.Routing.Owners == nil {
 		return false, nil
 	}
@@ -283,7 +283,7 @@ func (r Routing) ReuseArrivalTask(ctx, admit context.Context, key string, source
 	return activities.NewStore(r.db).ReuseWebsiteArrivalTask(ctx, admit, key, source, recipient, due)
 }
 
-func (r Routing) checkRequestType(ctx context.Context, policy crmcontracts.WebsiteInquiryPolicy) error {
+func (r Routing) checkRequestType(ctx context.Context, policy commonapi.WebsiteInquiryPolicy) error {
 	if policy.RequestTypeField == nil {
 		return nil
 	}
@@ -306,14 +306,14 @@ func (r Routing) checkRequestType(ctx context.Context, policy crmcontracts.Websi
 
 // ExistingTask finds the task already filed for a submission key. A task the
 // caller cannot read is reported as found, with the refusal.
-func (r Routing) ExistingTask(ctx, admit context.Context, key string) (crmcontracts.Activity, bool, error) {
+func (r Routing) ExistingTask(ctx, admit context.Context, key string) (commonapi.Activity, bool, error) {
 	store := activities.NewStore(r.db)
 	task, found, err := store.WebsiteInquiryTask(admit, key)
 	if err != nil || !found {
 		return task, found, err
 	}
 	if _, err := store.GetActivityContent(ctx, ids.From[ids.ActivityKind](ids.UUID(task.Id)), storekit.IncludeArchived); err != nil {
-		return crmcontracts.Activity{}, true, err
+		return commonapi.Activity{}, true, err
 	}
 	return task, true, nil
 }

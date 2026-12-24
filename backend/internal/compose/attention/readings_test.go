@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -19,7 +19,7 @@ import (
 // over the rows a page carries, and it is the invariant a future refactor is
 // most likely to break by reaching for the nearest slice.
 func TestTheReadingsDoNotShrinkAsAReaderPagesThroughTheQueue(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("d1", "deal_at_risk", withDeal(100_00)),
@@ -32,7 +32,7 @@ func TestTheReadingsDoNotShrinkAsAReaderPagesThroughTheQueue(t *testing.T) {
 	whole := readingsOf(considered, considered, "", nil, nil)
 	// The same day read one row at a time. `pageFrom` is what a page cut is, so
 	// this walks the real one rather than a slice invented here.
-	var pages []crmcontracts.WorklistReadings
+	var pages []briefapi.WorklistReadings
 	for at := range considered {
 		shown, _, _ := pageFrom(append([]ranked(nil), considered...), 1, worklistCursor{At: at})
 		if len(shown) == 0 {
@@ -56,9 +56,9 @@ func TestTheReadingsDoNotShrinkAsAReaderPagesThroughTheQueue(t *testing.T) {
 // A filter narrows what the queue DRAWS, never what the day HOLDS. Opening the
 // decisions pill must not report the buyers waiting as gone.
 func TestAFilterDoesNotEmptyTheOtherReadings(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("a1", "approval", withKind("capture_counterparty"), decidable()),
 		},
 		AtRisk: lane(item("d1", "deal_at_risk", withDeal(500_00))),
@@ -67,7 +67,7 @@ func TestAFilterDoesNotEmptyTheOtherReadings(t *testing.T) {
 
 	// What a page filtered to decisions would carry, against the snapshot the
 	// readings are actually taken over.
-	narrowed := keepFiltered(considered, crmcontracts.WorklistFilter(categoryDecisions))
+	narrowed := keepFiltered(considered, briefapi.WorklistFilter(categoryDecisions))
 	overNarrowed := readingsOf(narrowed, narrowed, "", nil, nil)
 	overConsidered := readingsOf(considered, considered, "", nil, nil)
 
@@ -86,7 +86,7 @@ func TestAFilterDoesNotEmptyTheOtherReadings(t *testing.T) {
 // reports a safer pipeline than the one that exists — the direction a money
 // figure must never fail in.
 func TestAnUnpricedDealIsLeftOutRatherThanCountedAsZero(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("priced", "deal_at_risk", withDeal(400_00)),
@@ -108,7 +108,7 @@ func TestAnUnpricedDealIsLeftOutRatherThanCountedAsZero(t *testing.T) {
 // Null is not zero. Zero says the pipeline is safe; absence says nobody can
 // tell, and the two must not render alike.
 func TestADayThatCouldPriceNothingStatesNoFigure(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("d", "deal_at_risk")),
 	}
@@ -127,7 +127,7 @@ func TestADayThatCouldPriceNothingStatesNoFigure(t *testing.T) {
 // the sum is raw minor units in no one currency, and naming one would assert a
 // conversion that never happened.
 func TestAnUnconvertedSumClaimsNoCurrency(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("d", "deal_at_risk", withDeal(700_00))),
 	}
@@ -144,7 +144,7 @@ func TestAnUnconvertedSumClaimsNoCurrency(t *testing.T) {
 
 // Once the day is priced, the figure travels with the units it is genuinely in.
 func TestAConvertedSumNamesTheBaseCurrency(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("d1", "deal_at_risk", withDeal(100_00)),
@@ -173,10 +173,10 @@ func TestAConvertedSumNamesTheBaseCurrency(t *testing.T) {
 // prices it exactly the way `classifyRisk` prices the identical fact for its
 // own lane, so the strip's sum covers both.
 func TestTheSumCoversBothDealsAtRiskLanes(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("priced", "deal_at_risk", withDeal(300_00))),
-		ThisMorning: []crmcontracts.AttentionItem{
+		ThisMorning: []briefapi.AttentionItem{
 			item("brief", "brief_item", withCurrentIntervention(), withDeal(900_00)),
 		},
 	}
@@ -186,7 +186,7 @@ func TestTheSumCoversBothDealsAtRiskLanes(t *testing.T) {
 	for _, row := range rows {
 		if row.item.Source == "brief_item" {
 			brief++
-			if row.item.Category != crmcontracts.WorklistItemCategoryDealsAtRisk {
+			if row.item.Category != briefapi.WorklistItemCategoryDealsAtRisk {
 				t.Fatalf("a brief row now classifies as %q; this test's premise is gone", row.item.Category)
 			}
 		}
@@ -212,7 +212,7 @@ func TestTheSumCoversBothDealsAtRiskLanes(t *testing.T) {
 // exactly why it is a test rather than a comment: the claim that the rows agree
 // is a fact about the current classifier, and a later one is free to break it.
 func TestPricedRowsThatDisagreeAboutUnitsNameNoCurrency(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("d1", "deal_at_risk", withDeal(100_00)),
@@ -250,12 +250,12 @@ func TestPricedRowsThatDisagreeAboutUnitsNameNoCurrency(t *testing.T) {
 // The strip counts the work, not the rows. A hundred alike approvals fold to one
 // row in the queue and are still a hundred decisions to get through.
 func TestReviewCountsTheFoldedWorkRatherThanTheRowsDrawn(t *testing.T) {
-	needs := make([]crmcontracts.AttentionItem, 0, 12)
+	needs := make([]briefapi.AttentionItem, 0, 12)
 	for i := range 12 {
 		needs = append(needs, item(string(rune('a'+i)), "approval",
 			withKind("capture_counterparty"), decidable()))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: needs}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: needs}
 	considered := classifyDay(day, rankInstant, dayMoney{})
 
 	folded := foldRoutineDecisionsBounded(append([]ranked(nil), considered...), nil)
@@ -280,14 +280,14 @@ func TestReviewCountsTheFoldedWorkRatherThanTheRowsDrawn(t *testing.T) {
 // exact count over a scan that stopped early tells a rep the opposite of the
 // truth: that they have reached the end of something they have not.
 func TestATruncatedSourceMarksTheWholeRowAsAFloor(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("d", "deal_at_risk", withDeal(100_00))),
 	}
 	considered := classifyDay(day, rankInstant, dayMoney{})
 
-	complete := readingsOf(considered, considered, "", map[crmcontracts.WorklistItemSource]bool{sourceAtRisk: false}, nil)
-	cut := readingsOf(considered, considered, "", map[crmcontracts.WorklistItemSource]bool{sourceAtRisk: true}, nil)
+	complete := readingsOf(considered, considered, "", map[briefapi.WorklistItemSource]bool{sourceAtRisk: false}, nil)
+	cut := readingsOf(considered, considered, "", map[briefapi.WorklistItemSource]bool{sourceAtRisk: true}, nil)
 
 	if complete.MoreAvailable {
 		t.Fatal("called the row a floor over sources that all read to the end")
@@ -323,16 +323,16 @@ func TestALaneThisReaderWasRefusedMakesTheFiguresAFloor(t *testing.T) {
 		t.Run(refused.name, func(t *testing.T) {
 			// A day whose own lanes all answered. Only the source read beside it
 			// was refused, which is exactly the case the omitted-lane list misses.
-			day := crmcontracts.Attention{AsOf: rankInstant}
-			withheld := &crmcontracts.WorklistSourceUnavailable{
+			day := briefapi.Attention{AsOf: rankInstant}
+			withheld := &briefapi.WorklistSourceUnavailable{
 				Source: refused.source,
-				Reason: crmcontracts.WorklistSourceUnavailableReasonWithheld,
+				Reason: briefapi.WorklistSourceUnavailableReasonWithheld,
 			}
 
 			out := (&Service{}).worklistFrom(
 				t.Context(), day, scopeAll, "", 25,
 				waitingRead{}, worklistCursor{},
-				[]*crmcontracts.WorklistSourceUnavailable{withheld})
+				[]*briefapi.WorklistSourceUnavailable{withheld})
 
 			if !out.Readings.MoreAvailable {
 				t.Fatalf(
@@ -349,16 +349,16 @@ func TestALaneThisReaderWasRefusedMakesTheFiguresAFloor(t *testing.T) {
 // after the readings were built passed every check that looked at
 // SourcesUnavailable while the strip above it printed a zero.
 func TestARefusedLaneReachesBothTheWarningListAndTheFigures(t *testing.T) {
-	day := crmcontracts.Attention{AsOf: rankInstant}
-	withheld := &crmcontracts.WorklistSourceUnavailable{
+	day := briefapi.Attention{AsOf: rankInstant}
+	withheld := &briefapi.WorklistSourceUnavailable{
 		Source: sourceWaiting,
-		Reason: crmcontracts.WorklistSourceUnavailableReasonWithheld,
+		Reason: briefapi.WorklistSourceUnavailableReasonWithheld,
 	}
 
 	out := (&Service{}).worklistFrom(
 		t.Context(), day, scopeAll, "", 25,
 		waitingRead{}, worklistCursor{},
-		[]*crmcontracts.WorklistSourceUnavailable{withheld})
+		[]*briefapi.WorklistSourceUnavailable{withheld})
 
 	named := false
 	for _, source := range out.SourcesUnavailable {
@@ -379,8 +379,8 @@ func TestARefusedLaneReachesBothTheWarningListAndTheFigures(t *testing.T) {
 // which drowns the warning — and it hides no work these four readings count,
 // because DSR rows classify as `system` and none of the four counts that.
 func TestThePermanentlyWithheldPrivacyLaneDoesNotMarkEveryDayAFloor(t *testing.T) {
-	omitted := []crmcontracts.AttentionLanesOmitted{laneDSR}
-	day := crmcontracts.Attention{AsOf: rankInstant, LanesOmitted: &omitted}
+	omitted := []briefapi.AttentionLanesOmitted{laneDSR}
+	day := briefapi.Attention{AsOf: rankInstant, LanesOmitted: &omitted}
 
 	got := readingsOf(
 		classifyDay(day, rankInstant, dayMoney{}), classifyDay(day, rankInstant, dayMoney{}), "", boundedSources(day),
@@ -394,9 +394,9 @@ func TestThePermanentlyWithheldPrivacyLaneDoesNotMarkEveryDayAFloor(t *testing.T
 // Each reading counts its own kind of work. A test that let two categories share
 // a count would pass while the strip put buyer replies under prospecting.
 func TestEachReadingCountsItsOwnCategory(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("a1", "approval", withKind("capture_counterparty"), decidable()),
 		},
 		AtRisk: lane(item("d1", "deal_at_risk", withDeal(100_00))),
@@ -428,9 +428,9 @@ func TestEachReadingCountsItsOwnCategory(t *testing.T) {
 // write both sides, and an approval carries its verbs only where the inbox
 // admits them, so a row with no action is one somebody else has to settle.
 func TestTheDecisionCountLeavesOutWhatThisReaderCannotSettle(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("mine", "approval", withKind("capture_counterparty"), decidable()),
 			// Pairs the reader can see and cannot merge: duplicateItem offered
 			// no verb because they may not write both records.
@@ -454,9 +454,9 @@ func TestTheDecisionCountLeavesOutWhatThisReaderCannotSettle(t *testing.T) {
 // still clear it as a false positive. Counting only the mergeable rows would
 // leave the headline short by exactly the pairs nobody else is going to answer.
 func TestTheDecisionCountKeepsAPairOnlyTheDismissalCanSettle(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("blocked", "dedupe_candidate", withKind("company"), dismissable()),
 		},
 	}
@@ -475,7 +475,7 @@ func TestProspectingCountsAndFiltersPlannedLeadTasks(t *testing.T) {
 	if got.Prospecting != 1 {
 		t.Fatalf("prospecting tasks = %d", got.Prospecting)
 	}
-	if !keepsRow(leadTask, crmcontracts.WorklistFilterLeads) || keepsRow(otherTask, crmcontracts.WorklistFilterLeads) {
+	if !keepsRow(leadTask, briefapi.WorklistFilterLeads) || keepsRow(otherTask, briefapi.WorklistFilterLeads) {
 		t.Fatal("prospecting filter disagrees with planned lead work")
 	}
 }
@@ -484,9 +484,9 @@ func TestProspectingCountsAndFiltersPlannedLeadTasks(t *testing.T) {
 // still counts when the exact decisions total is missing. The lane raises it
 // only for its owners, so the viewer's right to merge it whole does not decide.
 func TestTheDecisionCountKeepsEveryContactCaseItsLaneRaised(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("mergeable", "contact_case", withCase(true)),
 			item("too-large", "contact_case", withCase(false)),
 		},
@@ -499,8 +499,8 @@ func TestTheDecisionCountKeepsEveryContactCaseItsLaneRaised(t *testing.T) {
 	}
 }
 
-func withCase(canMerge bool) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) {
-		i.ContactCase = &crmcontracts.AttentionContactCase{CanMerge: canMerge}
+func withCase(canMerge bool) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) {
+		i.ContactCase = &briefapi.AttentionContactCase{CanMerge: canMerge}
 	}
 }

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -47,9 +47,9 @@ func TestAChangeThatTookOverReadsAsTheLengthInForce(t *testing.T) {
 // An unset naming no count is refused rather than dropped, which would answer
 // a save that never happened as a success.
 func TestAnUnsetNamingNoCountIsRefused(t *testing.T) {
-	unset := []crmcontracts.AgentRoleAllowanceSetUnset{"agent_reads_per_window"}
+	unset := []identityapi.AgentRoleAllowanceSetUnset{"agent_reads_per_window"}
 
-	_, err := roleAllowanceSets([]crmcontracts.AgentRoleAllowanceSet{{RoleKey: "rep", Unset: &unset}})
+	_, err := roleAllowanceSets([]identityapi.AgentRoleAllowanceSet{{RoleKey: "rep", Unset: &unset}})
 
 	refused, ok := errors.AsType[*httperr.DetailedError](err)
 	if !ok || refused.Status != http.StatusUnprocessableEntity {

@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,9 +25,9 @@ func TestCreationPreviewResolvesTheProposersLiveAuthority(t *testing.T) {
 	ctx := e.Admin()
 	reader := newApprovalPreviewReader(e.DB())
 	payload := map[string]any{"record_type": "lead", "fields": map[string]any{"full_name": "Proposed Buyer", "source": "manual"}}
-	proposals := []crmcontracts.Approval{
+	proposals := []commonapi.Approval{
 		{Status: "pending", Kind: "create_record", ProposedBy: "human:" + e.Rep1.String(), TargetEntityType: new("lead"), ProposedChange: &payload},
-		{Status: "pending", Kind: "create_record", ProposedBy: "agent:proposal", OnBehalfOf: new(crmcontracts.Id(e.Rep1)), TargetEntityType: new("lead"), ProposedChange: &payload},
+		{Status: "pending", Kind: "create_record", ProposedBy: "agent:proposal", OnBehalfOf: new(commonapi.Id(e.Rep1)), TargetEntityType: new("lead"), ProposedChange: &payload},
 	}
 	for _, proposal := range proposals {
 		actor, err := reader.creationAuthority(ctx, proposal)

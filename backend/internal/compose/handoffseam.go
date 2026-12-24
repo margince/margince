@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/project360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -24,10 +24,10 @@ import (
 
 // handoffSections are the page sections a handoff reads. Its other sections
 // (health, contracts, the timeline) are not part of the briefing.
-var handoffSections = []crmcontracts.Project360Section{
-	crmcontracts.Project360SectionDeals,
-	crmcontracts.Project360SectionStakeholders,
-	crmcontracts.Project360SectionCommitments,
+var handoffSections = []projectsapi.Project360Section{
+	projectsapi.Project360SectionDeals,
+	projectsapi.Project360SectionStakeholders,
+	projectsapi.Project360SectionCommitments,
 }
 
 // handoffReader assembles one project's handover material.

@@ -13,18 +13,19 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	integrationsapi "github.com/margince/margince/backend/internal/contracts/integrations"
 	"github.com/margince/margince/backend/internal/modules/integrations"
 )
 
-func toProviderConnection(c integrations.Connection) crmcontracts.ProviderConnection {
-	cats := crmcontracts.ProviderCategorySelection{}
+func toProviderConnection(c integrations.Connection) integrationsapi.ProviderConnection {
+	cats := commonapi.ProviderCategorySelection{}
 	for _, name := range c.Categories {
 		cats[name] = true
 	}
 
-	cfg := crmcontracts.ProviderConfiguration{
-		Mode:                      crmcontracts.ProviderConnectionMode(c.Mode),
+	cfg := commonapi.ProviderConfiguration{
+		Mode:                      commonapi.ProviderConnectionMode(c.Mode),
 		Preset:                    c.Preset,
 		AutomaticIndividualCreate: c.AutomaticCreate,
 		AutomaticImport:           c.AutomaticImport,
@@ -36,9 +37,9 @@ func toProviderConnection(c integrations.Connection) crmcontracts.ProviderConnec
 	// Budgets and credits are two readings of the same pools: what the
 	// customer told us to spend, and what the provider says is left.
 	if len(c.Budgets) > 0 {
-		budgets := map[string]crmcontracts.ProviderPoolBudget{}
+		budgets := map[string]commonapi.ProviderPoolBudget{}
 		for _, b := range c.Budgets {
-			budgets[b.Pool] = crmcontracts.ProviderPoolBudget{
+			budgets[b.Pool] = commonapi.ProviderPoolBudget{
 				MonthlyCeiling:    b.MonthlyCeiling,
 				PauseBelowBalance: b.PauseBelowBalance,
 			}
@@ -46,7 +47,7 @@ func toProviderConnection(c integrations.Connection) crmcontracts.ProviderConnec
 		cfg.Budgets = &budgets
 	}
 
-	credits := crmcontracts.ProviderCredits{Pools: map[string]*int{}}
+	credits := integrationsapi.ProviderCredits{Pools: map[string]*int{}}
 	for _, b := range c.Budgets {
 		credits.Pools[b.Pool] = b.LastKnownBalance
 		if b.BalanceReadAt != nil && credits.ReadAt == nil {
@@ -54,9 +55,9 @@ func toProviderConnection(c integrations.Connection) crmcontracts.ProviderConnec
 		}
 	}
 
-	out := crmcontracts.ProviderConnection{
-		Provider:      crmcontracts.Provider(c.Provider),
-		Status:        crmcontracts.ProviderConnectionStatus(c.Status),
+	out := integrationsapi.ProviderConnection{
+		Provider:      commonapi.Provider(c.Provider),
+		Status:        integrationsapi.ProviderConnectionStatus(c.Status),
 		Configuration: cfg,
 		Credits:       credits,
 		// Ours, not theirs. The balance above is what the PROVIDER says is
@@ -81,7 +82,7 @@ func toProviderConnection(c integrations.Connection) crmcontracts.ProviderConnec
 		out.SafeStatusCode = &code
 	}
 	if c.Version != 0 {
-		v := crmcontracts.RowVersion(c.Version)
+		v := commonapi.RowVersion(c.Version)
 		out.Version = &v
 	}
 	return out
@@ -90,10 +91,10 @@ func toProviderConnection(c integrations.Connection) crmcontracts.ProviderConnec
 // toProviderSpend renders the consumption series. Always a value, never
 // absent: a card with no history yet shows an empty series and says so, where
 // an omitted field would read as "we do not track this".
-func toProviderSpend(months []integrations.MonthlySpend) *crmcontracts.ProviderSpend {
-	out := crmcontracts.ProviderSpend{Months: []crmcontracts.ProviderMonthlySpend{}}
+func toProviderSpend(months []integrations.MonthlySpend) *integrationsapi.ProviderSpend {
+	out := integrationsapi.ProviderSpend{Months: []integrationsapi.ProviderMonthlySpend{}}
 	for _, m := range months {
-		out.Months = append(out.Months, crmcontracts.ProviderMonthlySpend{
+		out.Months = append(out.Months, integrationsapi.ProviderMonthlySpend{
 			Month:          openapi_types.Date{Time: m.Month},
 			Pool:           m.Pool,
 			ChargedCredits: m.Charged,
@@ -106,7 +107,7 @@ func toProviderSpend(months []integrations.MonthlySpend) *crmcontracts.ProviderS
 
 // fromProviderConfig maps a connect body's optional configuration. Absent
 // resolves to the descriptor's defaults inside the store, so nil stays nil.
-func fromProviderConfig(in *crmcontracts.ProviderConfiguration) *integrations.ConfigInput {
+func fromProviderConfig(in *commonapi.ProviderConfiguration) *integrations.ConfigInput {
 	if in == nil {
 		return nil
 	}
@@ -126,7 +127,7 @@ func fromProviderConfig(in *crmcontracts.ProviderConfiguration) *integrations.Co
 // fromProviderConfigPatch maps a sparse PATCH body. Every field is optional
 // here: an absent one means "leave it alone", which is what makes the patch
 // sparse rather than a full replacement.
-func fromProviderConfigPatch(in crmcontracts.ProviderConfigurationPatch) integrations.ConfigPatch {
+func fromProviderConfigPatch(in integrationsapi.ProviderConfigurationPatch) integrations.ConfigPatch {
 	out := integrations.ConfigPatch{
 		AutomaticCreate:  in.AutomaticIndividualCreate,
 		AutomaticImport:  in.AutomaticImport,
@@ -155,7 +156,7 @@ func fromProviderConfigPatch(in crmcontracts.ProviderConfigurationPatch) integra
 // carries a map of booleans, so an explicit false is a deselection rather
 // than a selection — dropping it here is what makes "at least one selected"
 // mean what it says.
-func selectedCategories(sel crmcontracts.ProviderCategorySelection) []string {
+func selectedCategories(sel commonapi.ProviderCategorySelection) []string {
 	out := make([]string, 0, len(sel))
 	for name, on := range sel {
 		if on {
@@ -165,7 +166,7 @@ func selectedCategories(sel crmcontracts.ProviderCategorySelection) []string {
 	return out
 }
 
-func fromProviderBudgets(in *map[string]crmcontracts.ProviderPoolBudget) []integrations.PoolBudget {
+func fromProviderBudgets(in *map[string]commonapi.ProviderPoolBudget) []integrations.PoolBudget {
 	if in == nil {
 		return nil
 	}
@@ -193,12 +194,12 @@ func derefString(s *string) string {
 // catalogWire renders the category price list. Present on every connection,
 // including a disconnected one: an admin deciding whether to connect at all is
 // exactly who needs to know what it would cost.
-func catalogWire(catalog []integrations.CategoryCost) *[]crmcontracts.ProviderCategoryCost {
-	out := make([]crmcontracts.ProviderCategoryCost, 0, len(catalog))
+func catalogWire(catalog []integrations.CategoryCost) *[]integrationsapi.ProviderCategoryCost {
+	out := make([]integrationsapi.ProviderCategoryCost, 0, len(catalog))
 	for _, entry := range catalog {
 		cost := map[string]int{}
 		maps.Copy(cost, entry.Cost)
-		wire := crmcontracts.ProviderCategoryCost{
+		wire := integrationsapi.ProviderCategoryCost{
 			Category: entry.Category,
 			Free:     entry.Free,
 			Cost:     cost,
@@ -215,9 +216,9 @@ func catalogWire(catalog []integrations.CategoryCost) *[]crmcontracts.ProviderCa
 }
 
 // toProviderBacklog maps how much of the installation is still waiting.
-func toProviderBacklog(b *integrations.BacklogCount) *crmcontracts.ProviderLookupBacklog {
+func toProviderBacklog(b *integrations.BacklogCount) *integrationsapi.ProviderLookupBacklog {
 	if b == nil {
 		return nil
 	}
-	return &crmcontracts.ProviderLookupBacklog{Remaining: b.Remaining, Paused: b.Paused}
+	return &integrationsapi.ProviderLookupBacklog{Remaining: b.Remaining, Paused: b.Paused}
 }

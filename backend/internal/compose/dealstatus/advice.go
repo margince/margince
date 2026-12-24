@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
 )
@@ -47,9 +47,9 @@ func (r StoredRead) ReadinessOf() []Readiness {
 
 // GivesAdvice says a state names something to do, which a reader may call not
 // right. A waiting or scheduled deal names nothing.
-func GivesAdvice(state crmcontracts.HomeDealRowState) bool {
+func GivesAdvice(state commonapi.HomeDealRowState) bool {
 	switch state {
-	case crmcontracts.HomeDealRowStateActNow, crmcontracts.HomeDealRowStateSuggested, crmcontracts.HomeDealRowStateReview:
+	case commonapi.HomeDealRowStateActNow, commonapi.HomeDealRowStateSuggested, commonapi.HomeDealRowStateReview:
 		return true
 	}
 	return false
@@ -64,7 +64,7 @@ const markSource = "source"
 // each piece of readiness evidence with its kind. It leaves out every time that
 // moves on its own, so a recompute on the same evidence keeps the name. Any
 // other change gives a new one.
-func AdviceID(row crmcontracts.HomeDealRow, ev Evidence) string {
+func AdviceID(row commonapi.HomeDealRow, ev Evidence) string {
 	marks := []owedwork.Mark{
 		{Kind: "state", ID: string(row.State)},
 		{Kind: markSource, ID: string(row.Source.Kind)},
@@ -95,7 +95,7 @@ func AdviceID(row crmcontracts.HomeDealRow, ev Evidence) string {
 // AdviceDecision names the decision a line carries: the recommendation plus
 // the words and times the reader reads. The sentence changes with the clock, so
 // a deal whose day came round is a new decision.
-func AdviceDecision(row crmcontracts.HomeDealRow) string {
+func AdviceDecision(row commonapi.HomeDealRow) string {
 	id := ""
 	if row.RecommendationId != nil {
 		id = *row.RecommendationId

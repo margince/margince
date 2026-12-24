@@ -17,7 +17,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
@@ -86,7 +87,7 @@ func TestOutcomeHTTPRequiresTheLinkedChannelAndPersonalConsent(t *testing.T) {
 		t.Helper()
 		request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"conversation_id":"PRIVATE","message_ids":["M1"]}`)).WithContext(ctx)
 		response := httptest.NewRecorder()
-		s.DraftMessengerOutcome(response, request, crmcontracts.MessengerProvider("slack"), crmcontracts.ChannelLinkRecordType("company"), crmcontracts.Id(company))
+		s.DraftMessengerOutcome(response, request, commonapi.MessengerProvider("slack"), connectorsapi.ChannelLinkRecordType("company"), commonapi.Id(company))
 		if response.Code != wantStatus || !strings.Contains(response.Body.String(), wantCode) {
 			t.Fatalf("outcome: got %d %s, want %d %s", response.Code, response.Body.String(), wantStatus, wantCode)
 		}

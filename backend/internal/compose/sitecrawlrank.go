@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // Priority bands: probes always lead (their order encodes the one-page-
@@ -27,13 +27,13 @@ const (
 	companyWord    = "company"
 )
 
-var kindPriority = map[crmcontracts.SiteReadPageKind]int{
-	crmcontracts.SiteReadPageKindImpressum: 70,
-	crmcontracts.SiteReadPageKindAbout:     60,
-	crmcontracts.SiteReadPageKindTeam:      55,
-	crmcontracts.SiteReadPageKindContact:   50,
-	crmcontracts.SiteReadPageKindServices:  45,
-	crmcontracts.SiteReadPageKindProducts:  40,
+var kindPriority = map[companiesapi.SiteReadPageKind]int{
+	companiesapi.SiteReadPageKindImpressum: 70,
+	companiesapi.SiteReadPageKindAbout:     60,
+	companiesapi.SiteReadPageKindTeam:      55,
+	companiesapi.SiteReadPageKindContact:   50,
+	companiesapi.SiteReadPageKindServices:  45,
+	companiesapi.SiteReadPageKindProducts:  40,
 }
 
 // depthDemotion ranks an index above its own leaves. /solutions enumerates
@@ -369,40 +369,45 @@ func hostLabel(host string) string {
 	return label
 }
 
-// classifyKind names what a discovered page probably is, from its path alone.
-// Keyword order mirrors the probe list; the first family that matches wins.
-func classifyKind(rawURL string) crmcontracts.SiteReadPageKind {
-	parsed, err := url.Parse(rawURL)
-	if err != nil {
-		return crmcontracts.SiteReadPageKindOther
-	}
-	segments := pathSegments(parsed.Path)
+// pageSegment is a path's first segment past any locale prefix, and whether the
+// path stays within two segments of the site's root.
+func pageSegment(path string) (string, bool) {
+	segments := pathSegments(path)
 	if len(segments) > 0 && localePrefixes[segments[0]] {
 		segments = segments[1:]
 	}
-	first := ""
-	if len(segments) > 0 {
-		first = segments[0]
+	if len(segments) == 0 {
+		return "", true
 	}
-	shallow := len(segments) <= 2
+	return segments[0], len(segments) <= 2
+}
+
+// classifyKind names what a discovered page probably is, from its path alone.
+// Keyword order mirrors the probe list; the first family that matches wins.
+func classifyKind(rawURL string) companiesapi.SiteReadPageKind {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return companiesapi.SiteReadPageKindOther
+	}
+	first, shallow := pageSegment(parsed.Path)
 	switch {
 	case legalIdentityPath(rawURL):
-		return crmcontracts.SiteReadPageKindImpressum
+		return companiesapi.SiteReadPageKindImpressum
 	case shallow && (containsAny(first, "about", "ueber") ||
 		namedSegment(first, parsed.Host, aboutSegments)):
-		return crmcontracts.SiteReadPageKindAbout
+		return companiesapi.SiteReadPageKindAbout
 	case shallow && (containsAny(first, "team", "leadership") ||
 		namedSegment(first, parsed.Host, teamSegments)):
-		return crmcontracts.SiteReadPageKindTeam
+		return companiesapi.SiteReadPageKindTeam
 	case shallow && (containsAny(first, "kontakt", "contact") ||
 		namedSegment(first, parsed.Host, contactSegments)):
-		return crmcontracts.SiteReadPageKindContact
+		return companiesapi.SiteReadPageKindContact
 	case containsAny(first, "service", "leistung", "solution", "loesung", "lösung"):
-		return crmcontracts.SiteReadPageKindServices
+		return companiesapi.SiteReadPageKindServices
 	case containsAny(first, "produkt", "product"):
-		return crmcontracts.SiteReadPageKindProducts
+		return companiesapi.SiteReadPageKindProducts
 	default:
-		return crmcontracts.SiteReadPageKindOther
+		return companiesapi.SiteReadPageKindOther
 	}
 }
 

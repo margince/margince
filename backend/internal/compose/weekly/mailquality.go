@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 )
@@ -16,8 +16,8 @@ import (
 func MailUseful(review Review) bool {
 	f := figuresOf(review, mailcopy.For("en"))
 	c := review.Counts
-	measured := func(source *crmcontracts.WeeklyFigureCoverage) bool {
-		return source == nil || source.Status != crmcontracts.WeeklyFigureCoverageStatusNotRecorded
+	measured := func(source *briefapi.WeeklyFigureCoverage) bool {
+		return source == nil || source.Status != briefapi.WeeklyFigureCoverageStatusNotRecorded
 	}
 	tasks := c.TasksDue+c.TasksDone+c.TasksCarriedOver > 0 || (c.TasksCompleted != nil && *c.TasksCompleted > 0)
 	deals := c.DealsLost+c.DealsMoved > 0 || len(review.Deals) > 0 || (c.DealsWon > 0 && f.readableBookings())
@@ -33,7 +33,7 @@ func NarrativeCovered(review Review) bool {
 		return false
 	}
 	coverage := review.NumericSummary.FigureCoverage
-	for _, source := range []*crmcontracts.WeeklyFigureCoverage{coverage.Tasks, coverage.Deals, coverage.Meetings, coverage.Leads, coverage.Commitments} {
+	for _, source := range []*briefapi.WeeklyFigureCoverage{coverage.Tasks, coverage.Deals, coverage.Meetings, coverage.Leads, coverage.Commitments} {
 		if source == nil || source.Status != "recorded" {
 			return false
 		}

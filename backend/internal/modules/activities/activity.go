@@ -11,7 +11,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -32,9 +34,9 @@ const (
 )
 
 // Website consumers need the accepted identity, never a copy of the submitted text.
-func activityCapturedPayload(ctx context.Context, in LogActivityInput) (crmcontracts.PublicEventActivityCaptured, error) {
-	p := crmcontracts.PublicEventActivityCaptured{Kind: in.Kind}
-	if in.Kind == string(crmcontracts.ActivityKindNote) && in.SourceSystem != nil && *in.SourceSystem == provenance.WebFormSource && in.SourceID != nil {
+func activityCapturedPayload(ctx context.Context, in LogActivityInput) (eventsapi.PublicEventActivityCaptured, error) {
+	p := eventsapi.PublicEventActivityCaptured{Kind: in.Kind}
+	if in.Kind == string(commonapi.ActivityKindNote) && in.SourceSystem != nil && *in.SourceSystem == provenance.WebFormSource && in.SourceID != nil {
 		p.SourceSystem = in.SourceSystem
 		p.WebsiteSubmissionKey = in.SourceID
 		owner, err := workflow.AcceptedInquiryOwner(in.Raw)
@@ -42,12 +44,12 @@ func activityCapturedPayload(ctx context.Context, in LogActivityInput) (crmcontr
 			return p, err
 		}
 		if owner != nil {
-			id := crmcontracts.Id(*owner)
+			id := commonapi.Id(*owner)
 			p.HandlingAutomationId = &id
 		}
 	}
 	// A business account's conversation plan hands out the reply task it names.
-	if in.Kind == string(crmcontracts.ActivityKindTask) && in.SourceSystem != nil && *in.SourceSystem == provenance.BusinessReplyTaskSource {
+	if in.Kind == string(commonapi.ActivityKindTask) && in.SourceSystem != nil && *in.SourceSystem == provenance.BusinessReplyTaskSource {
 		p.SourceSystem = in.SourceSystem
 	}
 	// An import's activities are history, so consumers that react to new work
@@ -62,11 +64,11 @@ func activityCapturedPayload(ctx context.Context, in LogActivityInput) (crmcontr
 }
 
 type LogActivityInput struct {
-	followUpGuard   *crmcontracts.FollowUpGuard
+	followUpGuard   *commonapi.FollowUpGuard
 	sourceAuthority SourceAuthority
-	DueIntent       *crmcontracts.IntentTime
-	RemindIntent    *crmcontracts.IntentTime
-	MeetingIntent   *crmcontracts.IntentTime
+	DueIntent       *commonapi.IntentTime
+	RemindIntent    *commonapi.IntentTime
+	MeetingIntent   *commonapi.IntentTime
 	// Queued mail keeps its original entity when the sender changes company.
 	correspondenceEntity ids.UUID
 	// statedCountries are the recipient countries the sender stated for this
@@ -74,9 +76,9 @@ type LogActivityInput struct {
 	statedCountries    []commsauthz.CountryOverride
 	SystemText         *systemtext.Message
 	identityProver     AddressProver
-	DealFiling         *crmcontracts.ActivityDealFiling
+	DealFiling         *activitiesapi.ActivityDealFiling
 	dealFilingResolver DealFilingResolver
-	Recommendation     *crmcontracts.RecommendationReceipt
+	Recommendation     *commonapi.RecommendationReceipt
 	FollowUpTask       *LogActivityInput
 	recordedAt         *time.Time
 	// Internal creation policy; public activity input cannot set an audience.
@@ -139,7 +141,7 @@ type LogActivityInput struct {
 	DueHasTime bool
 	// TaskType is the work a task asks for; nil leaves the read to derive it
 	// from the task's maker (storekit.TaskTypeSQL).
-	TaskType *crmcontracts.TaskType
+	TaskType *commonapi.TaskType
 	// AIAssisted says a model rewrote the subject or body before the rep saved it.
 	AIAssisted bool
 	// AIAssistedOn is the record the words were polished on, one of Links.
@@ -254,11 +256,11 @@ const (
 // (data-model §7) are maintained in the schema, not here. Idempotent on
 // (source_system, source_id): replaying a capture returns the existing
 // activity.
-func (s *Store) LogActivity(ctx context.Context, in LogActivityInput) (crmcontracts.Activity, bool, error) {
+func (s *Store) LogActivity(ctx context.Context, in LogActivityInput) (commonapi.Activity, bool, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
-	var out crmcontracts.Activity
+	var out commonapi.Activity
 	created := true
 	isolation := pgx.ReadCommitted
 	if in.Recommendation != nil {
@@ -282,12 +284,12 @@ func (s *Store) LogActivity(ctx context.Context, in LogActivityInput) (crmcontra
 }
 
 // LogActivityTx keeps the activity and its derived work in the caller’s transaction.
-func (s *Store) LogActivityTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) (crmcontracts.Activity, bool, error) {
+func (s *Store) LogActivityTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commonapi.Activity, bool, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if err := s.withCustomColumns(ctx, tx, &in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	out, created, err := s.logActivityAndReadTranscript(ctx, tx, in)
 	if err == nil {
@@ -299,16 +301,16 @@ func (s *Store) LogActivityTx(ctx context.Context, tx pgx.Tx, in LogActivityInpu
 // All activity writers share transcript processing and recommendation admission.
 func (s *Store) logActivityAndReadTranscript(
 	ctx context.Context, tx pgx.Tx, in LogActivityInput,
-) (crmcontracts.Activity, bool, error) {
+) (commonapi.Activity, bool, error) {
 	if err := CheckEntryHasContent(in.Kind, in.Subject, in.Body, in.CallOutcome); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if err := checkTaskTypeKind(in.Kind, in.TaskType); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if in.RequestActivityID != nil {
 		if err := validateFollowUpShape(in); err != nil {
-			return crmcontracts.Activity{}, false, err
+			return commonapi.Activity{}, false, err
 		}
 		return s.takeEmailRequest(ctx, tx, in)
 	}
@@ -319,29 +321,29 @@ func (s *Store) logActivityAndReadTranscript(
 		return s.existingTaskOn(ctx, tx, err)
 	}
 	if err := refuseOwnThreadKeys(in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if err := threadOnReplyTx(ctx, tx, &in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	at := s.now()
 	in.recordedAt = &at
 	in.dealFilingResolver = s.dealFilingResolver
 	in.identityProver = s.identityProver
 	in.sourceAuthority = s.sourceAuthority
-	var recorded crmcontracts.Activity
+	var recorded commonapi.Activity
 	if in.recordsMeeting != nil {
 		// A stored transcript has already marked its meeting held, so a retry
 		// replays before admission would refuse that meeting.
 		replay, err := replayedActivity(ctx, tx, in)
 		if err != nil {
-			return crmcontracts.Activity{}, false, err
+			return commonapi.Activity{}, false, err
 		}
 		if replay != nil {
 			return *replay, false, nil
 		}
 		if recorded, err = admitRecordedMeeting(ctx, tx, &in); err != nil {
-			return crmcontracts.Activity{}, false, err
+			return commonapi.Activity{}, false, err
 		}
 	}
 	out, created, err := logActivityInTx(ctx, tx, in)
@@ -433,14 +435,14 @@ func meetingHost(ctx context.Context, in LogActivityInput) *ids.UserID {
 // update grant a PATCH asks for. The create grant that admitted the log only
 // covers a replay that changes nothing.
 
-func replayedActivity(ctx context.Context, tx pgx.Tx, in LogActivityInput) (*crmcontracts.Activity, error) {
+func replayedActivity(ctx context.Context, tx pgx.Tx, in LogActivityInput) (*commonapi.Activity, error) {
 	if in.SourceSystem == nil || in.SourceID == nil {
 		return nil, nil
 	}
 	return replayedSourceActivity(ctx, tx, *in.SourceSystem, *in.SourceID, orWallClock(in.recordedAt))
 }
 
-func replayedSourceActivity(ctx context.Context, tx pgx.Tx, source, key string, asOf time.Time) (*crmcontracts.Activity, error) {
+func replayedSourceActivity(ctx context.Context, tx pgx.Tx, source, key string, asOf time.Time) (*commonapi.Activity, error) {
 	var existing ids.ActivityID
 	err := tx.QueryRow(ctx,
 		`SELECT id FROM activity

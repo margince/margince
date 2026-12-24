@@ -8,15 +8,15 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // MergeEmploymentSupport keeps employment evidence visible before a contact merge.
 type MergeEmploymentSupport struct {
-	Source          crmcontracts.Relationship
-	Target          crmcontracts.Relationship
+	Source          commonapi.Relationship
+	Target          commonapi.Relationship
 	Resolutions     int64
 	AppliedFields   int64
 	CollapsedFields int64

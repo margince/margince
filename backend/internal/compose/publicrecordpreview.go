@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/readerlocale"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
@@ -71,7 +71,7 @@ func publicRecordPreviews(s Server, svc *identity.Service) func(http.Handler) ht
 				return
 			}
 			ctx = withCardWithheld(ctx, fieldmask.Withheld(fieldmask.Deal, masked))
-			s.GetPublicRecordPreview(w, r.WithContext(ctx), parts[0], crmcontracts.Id(id))
+			s.GetPublicRecordPreview(w, r.WithContext(ctx), parts[0], commonapi.Id(id))
 		})
 	}
 }
@@ -141,7 +141,7 @@ var previewCardHTML = template.Must(template.New("preview-card").Parse(`<!doctyp
 </body></html>`))
 
 // GetPublicRecordPreview exposes only the card; its destination uses normal session and record gates.
-func (s Server) GetPublicRecordPreview(w http.ResponseWriter, r *http.Request, kind string, id crmcontracts.Id) {
+func (s Server) GetPublicRecordPreview(w http.ResponseWriter, r *http.Request, kind string, id commonapi.Id) {
 	preview, err := s.recordPreview(r.Context(), kind, ids.UUID(id))
 	if err != nil {
 		preview = recordPreview{Title: "Margince", Href: "/#/" + kind + "/" + id.String()}

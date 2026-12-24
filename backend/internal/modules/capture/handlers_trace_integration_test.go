@@ -14,7 +14,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -30,12 +30,12 @@ func TestThePersonalReadAnswersTheCallersOwnWindow(t *testing.T) {
 	handlers := capture.NewTraceHandlers(capture.NewTraceStore(db), false, nil)
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/v1/capture/activity", nil).WithContext(memberCtx)
-	handlers.ListMyCaptureActivity(w, r, crmcontracts.ListMyCaptureActivityParams{})
+	handlers.ListMyCaptureActivity(w, r, captureapi.ListMyCaptureActivityParams{})
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200: %s", w.Code, w.Body.String())
 	}
-	var body crmcontracts.CaptureActivityResponse
+	var body captureapi.CaptureActivityResponse
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decoding the answer: %v", err)
 	}
@@ -64,12 +64,12 @@ func TestTheWorkspaceReadAnswersOnlySharedChannels(t *testing.T) {
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/v1/capture/activity/workspace", nil).
 		WithContext(managerContext(ctx, ws, manager))
-	handlers.ListWorkspaceCaptureActivity(w, r, crmcontracts.ListWorkspaceCaptureActivityParams{})
+	handlers.ListWorkspaceCaptureActivity(w, r, captureapi.ListWorkspaceCaptureActivityParams{})
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200: %s", w.Code, w.Body.String())
 	}
-	var body crmcontracts.CaptureActivityResponse
+	var body captureapi.CaptureActivityResponse
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decoding the answer: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestTheWorkspaceReadRefusesASeatWithoutTheGrantOverHTTP(t *testing.T) {
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/v1/capture/activity/workspace", nil).
 		WithContext(memberContext(ctx, ws, ids.NewV7()))
-	handlers.ListWorkspaceCaptureActivity(w, r, crmcontracts.ListWorkspaceCaptureActivityParams{})
+	handlers.ListWorkspaceCaptureActivity(w, r, captureapi.ListWorkspaceCaptureActivityParams{})
 
 	// A refusal, not an empty page: an empty page reads as "your workspace has
 	// no shared channels", which is a claim about the data rather than about

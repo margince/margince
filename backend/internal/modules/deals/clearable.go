@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,7 +30,7 @@ import (
 // dealClearPairs, which owns the pair.
 //
 //nolint:goconst // wire field names against column names, each its own vocabulary — see clearableContactColumns
-func clearableDealColumns(current crmcontracts.Deal) map[string]storekit.Clearable {
+func clearableDealColumns(current commonapi.Deal) map[string]storekit.Clearable {
 	return map[string]storekit.Clearable{
 		"work_starts_on":      {Column: "work_starts_on", Current: current.WorkStartsOn},
 		"expected_close_date": {Column: "expected_close_date", Current: current.ExpectedCloseDate},
@@ -65,7 +65,7 @@ func clearableDealColumns(current crmcontracts.Deal) map[string]storekit.Clearab
 // the store.
 //
 //nolint:goconst // the clearable census reads these literals out of the source
-func dealClearPairs(current crmcontracts.Deal) map[string][]storekit.Clearable {
+func dealClearPairs(current commonapi.Deal) map[string][]storekit.Clearable {
 	partner := []storekit.Clearable{
 		{Column: "partner_company_id", Current: current.PartnerCompanyId},
 		{Column: "partner_attribution", Current: current.PartnerAttribution},
@@ -132,7 +132,7 @@ func dealClearPairs(current crmcontracts.Deal) map[string][]storekit.Clearable {
 // forgets the partner while naming a claim about them has nobody left to
 // attribute it to, and that is a refusal rather than a race between two writes
 // to the same column.
-func splitDealClears(p *storekit.Patch, fields []string, current crmcontracts.Deal) (rest []string, clearedPartner bool) {
+func splitDealClears(p *storekit.Patch, fields []string, current commonapi.Deal) (rest []string, clearedPartner bool) {
 	pairs := dealClearPairs(current)
 	rest = make([]string, 0, len(fields))
 	for _, field := range fields {
@@ -186,7 +186,7 @@ func writesPartner(pair []storekit.Clearable) bool {
 // because winning the deal advances that project's phase and writes its history;
 // detaching advances nothing and discloses nothing, so the asymmetry is the rule
 // rather than a gap in it.
-func ensureClearedLinksVisible(ctx context.Context, tx pgx.Tx, current crmcontracts.Deal, cleared []string) error {
+func ensureClearedLinksVisible(ctx context.Context, tx pgx.Tx, current commonapi.Deal, cleared []string) error {
 	for _, field := range cleared {
 		var target *openapi_types.UUID
 		switch field {

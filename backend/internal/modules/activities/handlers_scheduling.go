@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,7 +32,7 @@ func (h Handlers) GetSchedulingProfile(w http.ResponseWriter, r *http.Request) {
 
 // PutSchedulingProfile validates calendar access before enabling the public link.
 func (h Handlers) PutSchedulingProfile(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.SchedulingProfile
+	var req activitiesapi.SchedulingProfile
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -58,7 +60,7 @@ func (h Handlers) PutSchedulingProfile(w http.ResponseWriter, r *http.Request) {
 // PutSchedulingAlias claims, changes or clears the caller's own friendly
 // booking address.
 func (h Handlers) PutSchedulingAlias(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.SchedulingAliasRequest
+	var req activitiesapi.SchedulingAliasRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -85,8 +87,8 @@ func (h Handlers) MarkBookingPageShared(w http.ResponseWriter, r *http.Request) 
 }
 
 // CreateMeetingInvitation queues delivery through the shared booking engine.
-func (h Handlers) CreateMeetingInvitation(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateMeetingInvitationParams) {
-	var req crmcontracts.MeetingInvitationRequest
+func (h Handlers) CreateMeetingInvitation(w http.ResponseWriter, r *http.Request, _ activitiesapi.CreateMeetingInvitationParams) {
+	var req activitiesapi.MeetingInvitationRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -100,7 +102,7 @@ func (h Handlers) CreateMeetingInvitation(w http.ResponseWriter, r *http.Request
 }
 
 // GetMeetingInvitation applies activity visibility before returning delivery status.
-func (h Handlers) GetMeetingInvitation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetMeetingInvitation(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	out, err := h.store.Invitation(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -110,8 +112,8 @@ func (h Handlers) GetMeetingInvitation(w http.ResponseWriter, r *http.Request, i
 }
 
 // ChangeMeetingInvitation uses version checks to prevent stale lifecycle changes.
-func (h Handlers) ChangeMeetingInvitation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.MeetingInvitationChange
+func (h Handlers) ChangeMeetingInvitation(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req commonapi.MeetingInvitationChange
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -124,7 +126,7 @@ func (h Handlers) ChangeMeetingInvitation(w http.ResponseWriter, r *http.Request
 }
 
 // GetMeetingAvailability excludes the invitation itself from rescheduling occupancy.
-func (h Handlers) GetMeetingAvailability(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.GetMeetingAvailabilityParams) {
+func (h Handlers) GetMeetingAvailability(w http.ResponseWriter, r *http.Request, id commonapi.Id, params activitiesapi.GetMeetingAvailabilityParams) {
 	host, err := schedulingHost(r.Context())
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -134,7 +136,7 @@ func (h Handlers) GetMeetingAvailability(w http.ResponseWriter, r *http.Request,
 }
 
 // GetPublicMeetingAvailability offers alternatives only through a valid management capability.
-func (h Handlers) GetPublicMeetingAvailability(w http.ResponseWriter, r *http.Request, token string, params crmcontracts.GetPublicMeetingAvailabilityParams) {
+func (h Handlers) GetPublicMeetingAvailability(w http.ResponseWriter, r *http.Request, token string, params publicapi.GetPublicMeetingAvailabilityParams) {
 	id, host, err := h.store.ResolveMeetingToken(r.Context(), token)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -156,7 +158,7 @@ func (h Handlers) writeMeetingAvailability(w http.ResponseWriter, r *http.Reques
 }
 
 // GetSchedulingCalendars lists calendars available on the acting host’s connection.
-func (h Handlers) GetSchedulingCalendars(w http.ResponseWriter, r *http.Request, params crmcontracts.GetSchedulingCalendarsParams) {
+func (h Handlers) GetSchedulingCalendars(w http.ResponseWriter, r *http.Request, params activitiesapi.GetSchedulingCalendarsParams) {
 	host, err := schedulingHost(r.Context())
 	if err != nil {
 		writeStoreErr(w, r, err)

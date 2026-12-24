@@ -12,7 +12,9 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -33,7 +35,7 @@ func readOnlyCtx() context.Context {
 // It does so before anything is probed or stored: the nil-pool registry here
 // would fail any persistence with a 500.
 func TestConnectRefusesARoleThatCannotCaptureOnEveryBranch(t *testing.T) {
-	for _, provider := range []crmcontracts.CaptureProvider{"gmail", "gcal", "imap", "test_mailbox"} {
+	for _, provider := range []commonapi.CaptureProvider{"gmail", "gcal", "imap", "test_mailbox"} {
 		t.Run(string(provider), func(t *testing.T) {
 			h := wiredHandlers()
 			rec := httptest.NewRecorder()
@@ -60,12 +62,12 @@ func TestTheRosterReportsARoleThatCannotCapture(t *testing.T) {
 	h := wiredHandlers()
 	ctx := readOnlyCtx()
 	seat := seatCapture(ctx)
-	if seat.Allowed || seat.Reason == nil || *seat.Reason != crmcontracts.SeatCaptureReasonRoleCannotCapture ||
-		seat.Missing == nil || *seat.Missing != crmcontracts.SeatCaptureMissingActivity {
+	if seat.Allowed || seat.Reason == nil || *seat.Reason != connectorsapi.SeatCaptureReasonRoleCannotCapture ||
+		seat.Missing == nil || *seat.Missing != connectorsapi.SeatCaptureMissingActivity {
 		t.Fatalf("seat_capture = %+v, want refused for role_cannot_capture, missing activity", seat)
 	}
 	for _, p := range *h.providerAvailability(ctx) {
-		if p.Reason != crmcontracts.CaptureProviderAvailabilityReasonRoleCannotCapture {
+		if p.Reason != connectorsapi.CaptureProviderAvailabilityReasonRoleCannotCapture {
 			t.Errorf("%s reason = %s, want role_cannot_capture", p.Provider, p.Reason)
 		}
 	}
@@ -88,7 +90,7 @@ func TestCallbackRefusesARoleThatCannotCaptureBeforeExchangingTheCode(t *testing
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/gmail/callback", nil)
 	req.AddCookie(&http.Cookie{Name: csrfCookieName(providerGmail), Value: nonce})
 
-	h.ConnectorOAuthCallback(rec, req, "gmail", crmcontracts.ConnectorOAuthCallbackParams{State: state, Code: &code})
+	h.ConnectorOAuthCallback(rec, req, "gmail", connectorsapi.ConnectorOAuthCallbackParams{State: state, Code: &code})
 
 	if oauth.exchanges > 0 {
 		t.Error("the code was spent for a member whose role cannot capture")
@@ -102,7 +104,7 @@ func TestCallbackRefusesARoleThatCannotCaptureBeforeExchangingTheCode(t *testing
 // nil-pool registry here would fail any read of the connection row.
 func TestABackfillPreviewAndStartRefuseARoleThatCannotCapture(t *testing.T) {
 	h := backfillHandlers{registry: capture.NewRegistry(nil, nil, grantedAuthority{seat: principal.SeatFull}, nil)}
-	preview, start, folders := crmcontracts.PreviewConnectorBackfillParams{}, crmcontracts.StartConnectorBackfillParams{}, crmcontracts.ListConnectorBackfillFoldersParams{}
+	preview, start, folders := captureapi.PreviewConnectorBackfillParams{}, captureapi.StartConnectorBackfillParams{}, captureapi.ListConnectorBackfillFoldersParams{}
 	for op, invoke := range map[string]func(http.ResponseWriter, *http.Request){
 		"preview": func(w http.ResponseWriter, r *http.Request) { h.PreviewConnectorBackfill(w, r, "gmail", preview) },
 		"start":   func(w http.ResponseWriter, r *http.Request) { h.StartConnectorBackfill(w, r, "gmail", start) },

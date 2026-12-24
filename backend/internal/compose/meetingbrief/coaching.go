@@ -36,7 +36,7 @@ import (
 	"errors"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -157,7 +157,7 @@ func (said briefCopy) coachingFailureMode(plan Plan) string {
 		return said.Say(coachingWords.History)
 	case len(plan.LikelyAsks) >= 2:
 		return said.Say(coachingWords.Asks)
-	case plan.Type.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown:
+	case plan.Type.Value == activitiesapi.MeetingPlanTypeValueMeetingPlanTypeUnknown:
 		return said.Say(coachingWords.Assume)
 	case len(plan.Arc) == 0:
 		return said.Say(coachingWords.Silence)
@@ -176,11 +176,11 @@ func (said briefCopy) coachingWatchFor(plan Plan) string {
 // wireCoaching renders the layer. It carries no citations of its own: every
 // fact it rests on is in the plan beside it, and inventing a citation here
 // would claim a record supports a reading of the REP rather than of the account.
-func wireCoaching(coaching *Coaching) *crmcontracts.MeetingPlanCoaching {
+func wireCoaching(coaching *Coaching) *activitiesapi.MeetingPlanCoaching {
 	if coaching == nil {
 		return nil
 	}
-	return &crmcontracts.MeetingPlanCoaching{
+	return &activitiesapi.MeetingPlanCoaching{
 		Focus:       coaching.Focus,
 		FailureMode: coaching.FailureMode,
 		ListenFor:   coaching.ListenFor,

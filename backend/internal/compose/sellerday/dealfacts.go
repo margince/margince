@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -69,7 +69,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	in.Partial = in.Partial || moreMeetings
 	for _, history := range touches {
 		for _, a := range history.Activities {
-			if a.Kind == crmcontracts.ActivityKindTask && a.AssigneeId != nil && ids.UUID(*a.AssigneeId) != reader && (a.IsDone == nil || !*a.IsDone) {
+			if a.Kind == commonapi.ActivityKindTask && a.AssigneeId != nil && ids.UUID(*a.AssigneeId) != reader && (a.IsDone == nil || !*a.IsDone) {
 				owners = append(owners, ids.From[ids.UserKind](ids.UUID(*a.AssigneeId)))
 			}
 		}
@@ -169,7 +169,7 @@ func nameDealOwner(f *homereview.Fact, d deals.HomeDeal, names map[ids.UUID]stri
 	}
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]filing, openTasks map[string]bool, record, ownerZone *time.Location) homereview.Fact {
+func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []commonapi.Activity, filings map[ids.UUID]filing, openTasks map[string]bool, record, ownerZone *time.Location) homereview.Fact {
 	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader), ReaderRole: string(d.ReaderRole(reader))}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
@@ -179,7 +179,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	for _, a := range history {
 		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
 		e.Open = justHeld(a, now)
-		if a.Kind == crmcontracts.ActivityKindTask {
+		if a.Kind == commonapi.ActivityKindTask {
 			e.Head += taskStatus(a, reader, now, record, filings[ids.UUID(a.Id)].assignee)
 		}
 		if writtenByOtherOwner(a, d.OwnerID, reader) {
@@ -194,7 +194,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 }
 
 // writtenByOtherOwner says the deal's owner, who is not the reader, wrote a.
-func writtenByOtherOwner(a crmcontracts.Activity, owner *ids.UUID, reader ids.UUID) bool {
+func writtenByOtherOwner(a commonapi.Activity, owner *ids.UUID, reader ids.UUID) bool {
 	if owner == nil || *owner == reader || a.Voice == nil || a.Voice.Author == nil || a.Voice.Author.UserId == nil {
 		return false
 	}
@@ -223,7 +223,7 @@ func dealSummary(d deals.HomeDeal, now time.Time, ownerZone *time.Location) stri
 	return b.String()
 }
 
-func taskStatus(a crmcontracts.Activity, reader ids.UUID, now time.Time, record *time.Location, name string) string {
+func taskStatus(a commonapi.Activity, reader ids.UUID, now time.Time, record *time.Location, name string) string {
 	assigned := "unassigned"
 	if a.AssigneeId != nil {
 		assigned = "another seller"
@@ -241,14 +241,14 @@ func taskStatus(a crmcontracts.Activity, reader ids.UUID, now time.Time, record 
 }
 
 // Inspect the full admitted history before the model's view is shortened.
-func quietDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]filing) bool {
-	if d.ReaderRole(reader) != crmcontracts.HomeDealRowReaderRoleAccountOwner || d.OwnerID == nil || d.PauseEndsAt != nil || len(touches) == 0 {
+func quietDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []commonapi.Activity, filings map[ids.UUID]filing) bool {
+	if d.ReaderRole(reader) != commonapi.HomeDealRowReaderRoleAccountOwner || d.OwnerID == nil || d.PauseEndsAt != nil || len(touches) == 0 {
 		return false
 	}
 	cutoff := time.Date(now.Year(), now.Month(), now.Day()-recapDays, 0, 0, 0, 0, now.Location())
 	for _, a := range touches {
-		if a.OccurredAt.IsZero() || !a.OccurredAt.Before(cutoff) || a.Kind == crmcontracts.ActivityKindTask ||
-			filings[ids.UUID(a.Id)].count != 1 || a.ContentState != nil && *a.ContentState == crmcontracts.ActivityContentStateWithheld {
+		if a.OccurredAt.IsZero() || !a.OccurredAt.Before(cutoff) || a.Kind == commonapi.ActivityKindTask ||
+			filings[ids.UUID(a.Id)].count != 1 || a.ContentState != nil && *a.ContentState == commonapi.ActivityContentStateWithheld {
 			return false
 		}
 		if !quietSource(a) {
@@ -258,11 +258,11 @@ func quietDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmco
 	return true
 }
 
-func quietSource(a crmcontracts.Activity) bool {
+func quietSource(a commonapi.Activity) bool {
 	if a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.IsReader {
 		return false
 	}
-	if mail := a.EmailSummary; mail != nil && (mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld || mail.Move != crmcontracts.EmailSummaryMoveNone) {
+	if mail := a.EmailSummary; mail != nil && (mail.DisplayStatus == commonapi.EmailAccessStatusWithheld || mail.Move != commonapi.EmailSummaryMoveNone) {
 		return false
 	}
 	return true

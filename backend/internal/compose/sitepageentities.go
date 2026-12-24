@@ -15,7 +15,7 @@ import (
 	"strings"
 	"unicode"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 func gatePageEntities(parsed pageFactsReply, page crawlPage, idx snippetIndex, drop func(lane, field, value, reason string)) []corpusLegalEntity {
@@ -31,7 +31,7 @@ func gatePageEntities(parsed pageFactsReply, page crawlPage, idx snippetIndex, d
 		switch {
 		case name == "":
 			drop(laneLegal, e.N, "", dropEmptyValue)
-		case page.Kind != crmcontracts.SiteReadPageKindImpressum || !legalAuthorityPage(page.URL):
+		case page.Kind != companiesapi.SiteReadPageKindImpressum || !legalAuthorityPage(page.URL):
 			drop(laneLegal, name, "", dropLegalNotFromLegalPage)
 		case groundedDetail(pageNorm, name) == "":
 			// The same whole-token rule the details get, so a name cannot

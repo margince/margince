@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -30,7 +30,7 @@ func recipientClaim(t *testing.T, k keptCommitment, owner ids.UUID) ids.UUID {
 
 	quote := k.wsString(t, `SELECT source_quote FROM conversation_claim WHERE id=$1`, k.claim)
 	locator := k.wsString(t, `SELECT evidence_fingerprint FROM conversation_claim WHERE id=$1`, k.claim)
-	var claim crmcontracts.ConversationClaim
+	var claim contactsapi.ConversationClaim
 	err := InstallationDB(k.Pool).Tx(k.Admin(), func(tx pgx.Tx) error {
 		var err error
 		claim, _, err = k.Contacts.RecordConversationClaimTx(k.Admin(), tx, contacts.ClaimInput{

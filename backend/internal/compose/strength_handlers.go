@@ -31,7 +31,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -62,22 +62,22 @@ type receiptHandlers struct {
 // count. A page that degraded to an unopenable number, wearing a 200, is the
 // defect this field removes.
 func (h receiptHandlers) namedStrength(
-	ctx context.Context, wire crmcontracts.RelationshipStrength,
-) (crmcontracts.RelationshipStrength, error) {
+	ctx context.Context, wire commonapi.RelationshipStrength,
+) (commonapi.RelationshipStrength, error) {
 	if wire.ContributingActivityIds == nil {
 		return wire, nil
 	}
 	ids := activityIDsOf(*wire.ContributingActivityIds)
 	named, err := namedActivitiesFor(ctx, h.pool, ids)
 	if err != nil {
-		return crmcontracts.RelationshipStrength{}, err
+		return commonapi.RelationshipStrength{}, err
 	}
 	wire.ContributingActivities = &named
 	return wire, nil
 }
 
 // GetContactStrength implements GET /contacts/{id}/strength.
-func (h receiptHandlers) GetContactStrength(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h receiptHandlers) GetContactStrength(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	contactID := ids.From[ids.ContactKind](ids.UUID(id))
 	if _, err := h.contacts.GetContact(r.Context(), contactID, storekit.IncludeArchived); err != nil {
 		httperr.Write(w, r, err)
@@ -98,7 +98,7 @@ func (h receiptHandlers) GetContactStrength(w http.ResponseWriter, r *http.Reque
 }
 
 // GetCompanyStrength implements GET /companies/{id}/strength.
-func (h receiptHandlers) GetCompanyStrength(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h receiptHandlers) GetCompanyStrength(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	companyID := ids.From[ids.CompanyKind](ids.UUID(id))
 	if _, err := h.contacts.GetCompany(r.Context(), companyID, storekit.IncludeArchived); err != nil {
 		httperr.Write(w, r, err)

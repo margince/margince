@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -145,8 +145,8 @@ func (e *Eraser) eraseCommitmentTask(ctx context.Context, tx pgx.Tx, task ids.UU
 		if err != nil {
 			return false, err
 		}
-		return false, storekit.EmitEvent(ctx, tx, auditID, task, crmcontracts.PublicEventActivityUpdated{
-			ChangedFields: crmcontracts.PublicEventActivityChangedFields{CommitmentAdmissionsChanged: new(true)},
+		return false, storekit.EmitEvent(ctx, tx, auditID, task, eventsapi.PublicEventActivityUpdated{
+			ChangedFields: eventsapi.PublicEventActivityChangedFields{CommitmentAdmissionsChanged: new(true)},
 		})
 	}
 	if err := clearActivityContent(ctx, tx, task); err != nil {
@@ -163,7 +163,7 @@ func (e *Eraser) eraseCommitmentTask(ctx context.Context, tx pgx.Tx, task ids.UU
 	if err := storekit.RedactAuditHistory(ctx, tx, auditID); err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEventForEntity(ctx, tx, auditID, "activity", task, retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &act.collateralReason))
+	return true, storekit.EmitEventForEntity(ctx, tx, auditID, "activity", task, retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &act.collateralReason))
 }
 
 // The activity and evidence locator the erasure statements name.
@@ -195,7 +195,7 @@ func eraseCommitmentClaims(ctx context.Context, tx pgx.Tx, item commitmentErasur
 		if err != nil {
 			return err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, claim.contact, crmcontracts.PublicEventConversationClaimChanged{
+		if err := storekit.EmitEvent(ctx, tx, auditID, claim.contact, eventsapi.PublicEventConversationClaimChanged{
 			ClaimId: openapi_types.UUID(claim.id), Status: "erased",
 		}); err != nil {
 			return err
@@ -218,8 +218,8 @@ func eraseCommitmentDecision(ctx context.Context, tx pgx.Tx, item commitmentEras
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, item.source, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{CommitmentAdmissionsChanged: new(true)},
+	return storekit.EmitEvent(ctx, tx, auditID, item.source, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{CommitmentAdmissionsChanged: new(true)},
 	})
 }
 
@@ -252,8 +252,8 @@ func redactCommitmentDecision(ctx context.Context, tx pgx.Tx, item commitmentEra
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, item.source, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{CommitmentAdmissionsChanged: new(true)},
+	return storekit.EmitEvent(ctx, tx, auditID, item.source, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{CommitmentAdmissionsChanged: new(true)},
 	})
 }
 

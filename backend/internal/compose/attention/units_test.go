@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // itemsOn counts the underlying items a page's cards stand for, the way the
 // contract's units table tells a client to.
-func itemsOn(queue []crmcontracts.WorklistItem) int {
+func itemsOn(queue []briefapi.WorklistItem) int {
 	items := 0
 	for _, card := range queue {
 		if card.Batch != nil {
@@ -28,7 +28,7 @@ func itemsOn(queue []crmcontracts.WorklistItem) int {
 	return items
 }
 
-func consideredOf(counts []crmcontracts.WorklistCount) int {
+func consideredOf(counts []briefapi.WorklistCount) int {
 	total := 0
 	for _, count := range counts {
 		total += count.Considered
@@ -38,7 +38,7 @@ func consideredOf(counts []crmcontracts.WorklistCount) int {
 
 // aWalkDay is tasks ahead of eight duplicate pairs, with three tag suggestions
 // ranked behind the folded group so it is never the walk's last card.
-func aWalkDay(tasks int) crmcontracts.Attention {
+func aWalkDay(tasks int) briefapi.Attention {
 	day := aDayOfTasks(tasks)
 	day.NeedsYou = aDayOfAlikeDecisions(8).NeedsYou
 	for i := range 3 {
@@ -49,9 +49,9 @@ func aWalkDay(tasks int) crmcontracts.Attention {
 
 // checkDecisionUnits fails a page whose decisions figure is not the items its
 // decision cards stand for.
-func checkDecisionUnits(t *testing.T, page crmcontracts.Worklist) {
+func checkDecisionUnits(t *testing.T, page briefapi.Worklist) {
 	t.Helper()
-	cards := []crmcontracts.WorklistItem{}
+	cards := []briefapi.WorklistItem{}
 	for _, card := range page.Queue {
 		if card.Category == "decisions" {
 			cards = append(cards, card)
@@ -133,16 +133,16 @@ func reconcileAWalk(t *testing.T, ahead int) {
 // says so too. A client summing members must never present that sum as exact.
 func TestALowerBoundGroupLeavesItsCategoryAFloor(t *testing.T) {
 	t.Parallel()
-	pairs := make([]crmcontracts.AttentionItem, 0, batchScanDepth)
+	pairs := make([]briefapi.AttentionItem, 0, batchScanDepth)
 	for i := range batchScanDepth {
 		pairs = append(pairs, item(fmt.Sprintf("pair-%d", i), "dedupe_candidate"))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: pairs}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: pairs}
 	day.Counts.DuplicatesOpen = new(batchScanDepth + 1)
 
 	got := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 25, waitingRead{}, worklistCursor{}, nil)
 
-	var group *crmcontracts.WorklistBatch
+	var group *briefapi.WorklistBatch
 	for _, card := range got.Queue {
 		if card.Batch != nil {
 			group = card.Batch

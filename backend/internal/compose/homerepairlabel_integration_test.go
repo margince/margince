@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -60,11 +60,11 @@ func TestReviewedLabelRewritesOnlyWhatTheRecordProves(t *testing.T) {
 	}
 	brain := replyReviewBrain{text: `{"results":[{"id":"m1","label":"meeting","confidence":0.95,"reply":"neutral"}]}`}
 	server := &Server{dataTaskHandlers: dataTaskHandlers{pool: e.Pool, clock: func() time.Time { return now }, replyBrain: brain}, log: slog.Default()}
-	preview := func(id ids.UUID) (int, []crmcontracts.HomeRepairTask) {
+	preview := func(id ids.UUID) (int, []identityapi.HomeRepairTask) {
 		body := fmt.Sprintf(`{"source":"label","limit":25,"activity_ids":[%q]}`, id)
 		response := httptest.NewRecorder()
 		server.PreviewHomeRepair(response, httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", bytes.NewBufferString(body)).WithContext(operator))
-		var wire crmcontracts.HomeRepairReview
+		var wire identityapi.HomeRepairReview
 		if response.Code == http.StatusOK {
 			if err := json.Unmarshal(response.Body.Bytes(), &wire); err != nil {
 				t.Fatal(err)
@@ -77,11 +77,11 @@ func TestReviewedLabelRewritesOnlyWhatTheRecordProves(t *testing.T) {
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("an unnarrowed label review answered %d, want 400", response.Code)
 	}
-	if _, tasks := preview(bare); len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionHumanReview || tasks[0].Reason != "human_changed_or_provenance_missing" {
+	if _, tasks := preview(bare); len(tasks) != 1 || tasks[0].Action != identityapi.HomeRepairTaskActionHumanReview || tasks[0].Reason != "human_changed_or_provenance_missing" {
 		t.Fatalf("a label with no record is not protected: %+v", tasks)
 	}
 	code, tasks := preview(proven)
-	if code != http.StatusOK || len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionReclassifyMessage || tasks[0].BeforeLabel == nil || *tasks[0].AfterLabel != "meeting" {
+	if code != http.StatusOK || len(tasks) != 1 || tasks[0].Action != identityapi.HomeRepairTaskActionReclassifyMessage || tasks[0].BeforeLabel == nil || *tasks[0].AfterLabel != "meeting" {
 		t.Fatalf("proven label: status %d tasks %+v", code, tasks)
 	}
 	activateReviewedLabel(operator, system, t, e, now, proven, brain)

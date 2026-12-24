@@ -11,16 +11,17 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func viewOf(contact crmcontracts.Contact) crmcontracts.Contact360 {
-	return crmcontracts.Contact360{Contact: contact}
+func viewOf(contact commonapi.Contact) contactsapi.Contact360 {
+	return contactsapi.Contact360{Contact: contact}
 }
 
-func contactNamed(full string, first, last *string) crmcontracts.Contact {
-	return crmcontracts.Contact{Id: openapi_types.UUID(ids.NewV7()), FullName: full, FirstName: first, LastName: last}
+func contactNamed(full string, first, last *string) commonapi.Contact {
+	return commonapi.Contact{Id: openapi_types.UUID(ids.NewV7()), FullName: full, FirstName: first, LastName: last}
 }
 
 // With no stored first name, the display name is still split.

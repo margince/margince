@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -24,14 +24,14 @@ import (
 func TestSitePageFactsCaseRefusesAnUnreachableExpectation(t *testing.T) {
 	cases := []struct {
 		name       string
-		kind       crmcontracts.SiteReadPageKind
+		kind       companiesapi.SiteReadPageKind
 		text       string
 		want       map[string]string
 		wantReason string
 	}{
 		{
 			name:       "a field this page kind's menu never offers",
-			kind:       crmcontracts.SiteReadPageKindServices,
+			kind:       companiesapi.SiteReadPageKindServices,
 			text:       sitePageFactsText,
 			want:       map[string]string{contacts.FactFoundedYear: "1998"},
 			wantReason: "never offers",
@@ -40,14 +40,14 @@ func TestSitePageFactsCaseRefusesAnUnreachableExpectation(t *testing.T) {
 			// A team page is called for its contacts and told its facts must be empty,
 			// so a fact expectation over one could never be answered.
 			name:       "any fact at all on a page whose menu carries none",
-			kind:       crmcontracts.SiteReadPageKindTeam,
+			kind:       companiesapi.SiteReadPageKindTeam,
 			text:       sitePageFactsText,
 			want:       sitePageFactsWantAudit,
 			wantReason: "a team page's menu never offers",
 		},
 		{
 			name:       "an empty value, which the gate drops from every reply",
-			kind:       crmcontracts.SiteReadPageKindServices,
+			kind:       companiesapi.SiteReadPageKindServices,
 			text:       sitePageFactsText,
 			want:       map[string]string{contacts.FactService: "   "},
 			wantReason: "empty value",
@@ -57,21 +57,21 @@ func TestSitePageFactsCaseRefusesAnUnreachableExpectation(t *testing.T) {
 			// carries the pre-animation figure, so the gate drops one — whichever
 			// passage cites it.
 			name:       "a measured zero, which the gate drops as a pre-animation figure",
-			kind:       crmcontracts.SiteReadPageKindHome,
+			kind:       companiesapi.SiteReadPageKindHome,
 			text:       sitePageFactsText,
 			want:       map[string]string{contacts.FactQuantifiedOutcome: "0 B + GMV enabled"},
 			wantReason: "animated up from zero",
 		},
 		{
 			name:       "a value whose name no passage of this page carries",
-			kind:       crmcontracts.SiteReadPageKindServices,
+			kind:       companiesapi.SiteReadPageKindServices,
 			text:       sitePageFactsText,
 			want:       map[string]string{contacts.FactService: "Phishing Simulation"},
 			wantReason: "no passage of this fixture",
 		},
 		{
 			name:       "no expectation at all",
-			kind:       crmcontracts.SiteReadPageKindServices,
+			kind:       companiesapi.SiteReadPageKindServices,
 			text:       sitePageFactsText,
 			want:       map[string]string{},
 			wantReason: "expects no fact",
@@ -96,7 +96,7 @@ func TestSitePageFactsCaseRefusesAnUnreachableExpectation(t *testing.T) {
 func TestSitePageFactsCaseRefusesAPageThatWouldIssueNoCall(t *testing.T) {
 	cases := []struct {
 		name       string
-		kind       crmcontracts.SiteReadPageKind
+		kind       companiesapi.SiteReadPageKind
 		text       string
 		wantReason string
 	}{
@@ -104,13 +104,13 @@ func TestSitePageFactsCaseRefusesAPageThatWouldIssueNoCall(t *testing.T) {
 			// Boilerplate and unclassified pages state few facts and their calls would
 			// dominate cost rather than quality, so the lane skips them entirely.
 			name:       "a page kind the menu routes to no call",
-			kind:       crmcontracts.SiteReadPageKindOther,
+			kind:       companiesapi.SiteReadPageKindOther,
 			text:       sitePageFactsText,
 			wantReason: "never issues",
 		},
 		{
 			name:       "a page whose text carries no passage",
-			kind:       crmcontracts.SiteReadPageKindServices,
+			kind:       companiesapi.SiteReadPageKindServices,
 			text:       "   \n\n ",
 			wantReason: "no passage",
 		},
@@ -118,7 +118,7 @@ func TestSitePageFactsCaseRefusesAPageThatWouldIssueNoCall(t *testing.T) {
 			// The kind is not decoration: it selects the menu, which is half this
 			// call's prompt and half its schema.
 			name:       "a page kind the crawler never assigns",
-			kind:       crmcontracts.SiteReadPageKind("careers"),
+			kind:       companiesapi.SiteReadPageKind("careers"),
 			text:       sitePageFactsText,
 			wantReason: "careers",
 		},

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -130,7 +130,7 @@ func NewRunnerService(pool *pgxpool.Pool, brain runner.Brain, draftBrain complet
 	for _, opt := range opts {
 		opt(svc)
 	}
-	svc.features.lists = svc.features.lists && svc.features.coreFeatures.Enabled(crmcontracts.CoreFeatureFilters)
+	svc.features.lists = svc.features.lists && svc.features.coreFeatures.Enabled(commonapi.CoreFeatureFilters)
 	tools := registryWithDraftBrain(pool, draftBrain, send, svc.features)
 	svc.runner = runner.New(tools, brain)
 	if svc.homeBrain != nil {

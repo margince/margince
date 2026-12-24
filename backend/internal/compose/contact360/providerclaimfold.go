@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
@@ -78,7 +78,7 @@ func (s *Service) storedClaims(ctx context.Context, tx pgx.Tx, contactID ids.Con
 // produces, so a failure here means the writer and the reader have drifted —
 // and a page that quietly dropped the claim would render a purchase as an
 // absence, which is the one thing this section must never do.
-func foldClaims(claims []storedClaim, out *crmcontracts.ContactProviderProfile) error {
+func foldClaims(claims []storedClaim, out *contactsapi.ContactProviderProfile) error {
 	for _, c := range claims {
 		if err := foldOne(c, out); err != nil {
 			return err
@@ -132,7 +132,7 @@ func statableConfidence(score float64) bool {
 // foldOne decodes one claim onto the profile. An unreadable value is an error
 // rather than a silent omission: the row was paid for, and a page that quietly
 // dropped it would tell the reader the provider returned nothing.
-func foldOne(c storedClaim, out *crmcontracts.ContactProviderProfile) error {
+func foldOne(c storedClaim, out *contactsapi.ContactProviderProfile) error {
 	switch provider.ClaimKey(c.key) {
 	case provider.ClaimProfessionalEmails, provider.ClaimPersonalEmails:
 		return foldEmails(c, out)
@@ -147,9 +147,9 @@ func foldOne(c storedClaim, out *crmcontracts.ContactProviderProfile) error {
 	case provider.ClaimLocation:
 		return foldLocation(c, out)
 	case provider.ClaimDepartments:
-		return foldStrings(c, &out.Departments, out, crmcontracts.ContactProviderAttributeKindDepartment)
+		return foldStrings(c, &out.Departments, out, contactsapi.ContactProviderAttributeKindDepartment)
 	case provider.ClaimSeniorities:
-		return foldStrings(c, &out.Seniorities, out, crmcontracts.ContactProviderAttributeKindSeniority)
+		return foldStrings(c, &out.Seniorities, out, contactsapi.ContactProviderAttributeKindSeniority)
 	default:
 		// Unreachable today: the nine ClaimKey constants and the nine keys
 		// the CHECK constraint admits are the same nine, and each has a case
@@ -171,27 +171,27 @@ type providerEmail struct {
 // foldEmails appends the addresses. email_type may be ABSENT even under the
 // professional cascade — the provider omits it — so the platform labels the
 // address from the request policy and never claims the provider said so.
-func foldEmails(c storedClaim, out *crmcontracts.ContactProviderProfile) error {
+func foldEmails(c storedClaim, out *contactsapi.ContactProviderProfile) error {
 	var addresses []providerEmail
 	if err := json.Unmarshal(c.value, &addresses); err != nil {
 		return fmt.Errorf("contact360: reading the %s claim: %w", c.key, err)
 	}
 	requested := c.key == string(provider.ClaimProfessionalEmails)
 	for _, a := range addresses {
-		email := crmcontracts.ContactProviderEmail{
+		email := contactsapi.ContactProviderEmail{
 			Value:            openapi_types.Email(a.Value),
 			ValidationStatus: a.ValidationStatus,
 		}
 		switch {
 		case a.EmailType != nil:
-			email.EmailType = new(crmcontracts.ContactProviderEmailEmailType(*a.EmailType))
-			email.EmailTypeSource = new(crmcontracts.ContactProviderEmailEmailTypeSourceProvider)
+			email.EmailType = new(contactsapi.ContactProviderEmailEmailType(*a.EmailType))
+			email.EmailTypeSource = new(contactsapi.ContactProviderEmailEmailTypeSourceProvider)
 		case requested:
 			// Labeled from what we ASKED for, and marked as such: the
 			// professional cascade returned it, so it is professional by
 			// request rather than by the provider's word.
-			email.EmailType = new(crmcontracts.ContactProviderEmailEmailTypeContactProviderEmailEmailTypeProfessional)
-			email.EmailTypeSource = new(crmcontracts.ContactProviderEmailEmailTypeSourceRequestedCascade)
+			email.EmailType = new(contactsapi.ContactProviderEmailEmailTypeContactProviderEmailEmailTypeProfessional)
+			email.EmailTypeSource = new(contactsapi.ContactProviderEmailEmailTypeSourceRequestedCascade)
 		}
 		out.Emails = append(out.Emails, email)
 	}
@@ -204,7 +204,7 @@ type providerPhone struct {
 	Confidence *float64 `json:"confidence"`
 }
 
-func foldPhones(c storedClaim, out *crmcontracts.ContactProviderProfile) error {
+func foldPhones(c storedClaim, out *contactsapi.ContactProviderProfile) error {
 	var phones []providerPhone
 	if err := json.Unmarshal(c.value, &phones); err != nil {
 		return fmt.Errorf("contact360: reading the %s claim: %w", c.key, err)
@@ -214,7 +214,7 @@ func foldPhones(c storedClaim, out *crmcontracts.ContactProviderProfile) error {
 		if confidence == nil {
 			confidence = c.confidence
 		}
-		phone := crmcontracts.ContactProviderPhone{Value: p.Value}
+		phone := contactsapi.ContactProviderPhone{Value: p.Value}
 		if confidence != nil && statableConfidence(*confidence) {
 			// The contract carries a float32 because a confidence is a band,
 			// not a measurement; the extra precision would imply one.
@@ -232,12 +232,12 @@ type providerEmployment struct {
 	JobTitle      string `json:"job_title"`
 }
 
-func foldEmployment(c storedClaim, out *crmcontracts.ContactProviderProfile) error {
+func foldEmployment(c storedClaim, out *contactsapi.ContactProviderProfile) error {
 	var e providerEmployment
 	if err := json.Unmarshal(c.value, &e); err != nil {
 		return fmt.Errorf("contact360: reading the %s claim: %w", c.key, err)
 	}
-	out.CurrentEmployment = &crmcontracts.ContactProviderEmployment{
+	out.CurrentEmployment = &contactsapi.ContactProviderEmployment{
 		CompanyName:   emptyToNil(e.CompanyName),
 		CompanyDomain: emptyToNil(e.CompanyDomain),
 		JobTitle:      emptyToNil(e.JobTitle),
@@ -258,13 +258,13 @@ type providerJob struct {
 // fields it does not have, and an empty string is not a value: it renders as
 // a blank line on the page and would export as one in an Art. 15 package.
 // Normalizing them to absent is the platform's job.
-func foldJobHistory(c storedClaim, out *crmcontracts.ContactProviderProfile) error {
+func foldJobHistory(c storedClaim, out *contactsapi.ContactProviderProfile) error {
 	var jobs []providerJob
 	if err := json.Unmarshal(c.value, &jobs); err != nil {
 		return fmt.Errorf("contact360: reading the %s claim: %w", c.key, err)
 	}
 	for _, j := range jobs {
-		out.JobHistory = append(out.JobHistory, crmcontracts.ContactProviderJobHistory{
+		out.JobHistory = append(out.JobHistory, contactsapi.ContactProviderJobHistory{
 			CompanyName: j.CompanyName,
 			JobTitle:    emptyToNil(j.JobTitle),
 			LinkedinUrl: emptyToNil(j.LinkedInURL),
@@ -298,23 +298,23 @@ func monthStart(value string) *time.Time {
 // are not the same shape — and inventing a city from a string we cannot read
 // would assert something the provider never said. The typed parts stay absent
 // until a provider returns them as parts.
-func foldLocation(c storedClaim, out *crmcontracts.ContactProviderProfile) error {
+func foldLocation(c storedClaim, out *contactsapi.ContactProviderProfile) error {
 	var location string
 	if err := json.Unmarshal(c.value, &location); err != nil {
 		return fmt.Errorf("contact360: reading the %s claim: %w", c.key, err)
 	}
 	out.Location = emptyToNil(location)
-	keepAttributes(out, func(a crmcontracts.ContactProviderAttribute) bool {
-		return a.Kind != crmcontracts.ContactProviderAttributeKindLocation
+	keepAttributes(out, func(a contactsapi.ContactProviderAttribute) bool {
+		return a.Kind != contactsapi.ContactProviderAttributeKindLocation
 	})
 	if out.Location != nil {
-		dateAttribute(out, crmcontracts.ContactProviderAttributeKindLocation, location, c.retrievedAt)
+		dateAttribute(out, contactsapi.ContactProviderAttributeKindLocation, location, c.retrievedAt)
 	}
 	return nil
 }
 
-func foldStrings(c storedClaim, into *[]string, out *crmcontracts.ContactProviderProfile,
-	kind crmcontracts.ContactProviderAttributeKind,
+func foldStrings(c storedClaim, into *[]string, out *contactsapi.ContactProviderProfile,
+	kind contactsapi.ContactProviderAttributeKind,
 ) error {
 	var values []string
 	if err := json.Unmarshal(c.value, &values); err != nil {
@@ -331,19 +331,19 @@ func foldStrings(c storedClaim, into *[]string, out *crmcontracts.ContactProvide
 
 // dateAttribute dates a value by the claim that reported it. Claims fold oldest
 // first, so an earlier entry for the same value gives way to the later run.
-func dateAttribute(out *crmcontracts.ContactProviderProfile, kind crmcontracts.ContactProviderAttributeKind,
+func dateAttribute(out *contactsapi.ContactProviderProfile, kind contactsapi.ContactProviderAttributeKind,
 	value string, at time.Time,
 ) {
-	keepAttributes(out, func(a crmcontracts.ContactProviderAttribute) bool {
+	keepAttributes(out, func(a contactsapi.ContactProviderAttribute) bool {
 		return a.Kind != kind || a.Value != value
 	})
-	*out.Attributes = append(*out.Attributes, crmcontracts.ContactProviderAttribute{
+	*out.Attributes = append(*out.Attributes, contactsapi.ContactProviderAttribute{
 		Kind: kind, Value: value, RetrievedAt: at,
 	})
 }
 
-func keepAttributes(out *crmcontracts.ContactProviderProfile, keep func(crmcontracts.ContactProviderAttribute) bool) {
-	kept := []crmcontracts.ContactProviderAttribute{}
+func keepAttributes(out *contactsapi.ContactProviderProfile, keep func(contactsapi.ContactProviderAttribute) bool) {
+	kept := []contactsapi.ContactProviderAttribute{}
 	for _, a := range *out.Attributes {
 		if keep(a) {
 			kept = append(kept, a)

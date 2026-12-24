@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,7 +21,7 @@ import (
 )
 
 // listedContact is one row of the contact list, by id.
-func listedContact(ctx context.Context, t *testing.T, e *Env, contact ids.UUID) crmcontracts.Contact {
+func listedContact(ctx context.Context, t *testing.T, e *Env, contact ids.UUID) commonapi.Contact {
 	t.Helper()
 	page, _, err := e.Contacts.ListContacts(ctx, contacts.ListContactsInput{})
 	if err != nil {
@@ -33,7 +33,7 @@ func listedContact(ctx context.Context, t *testing.T, e *Env, contact ids.UUID) 
 		}
 	}
 	t.Fatalf("the contact list returned %d rows, none of them the contact under test", len(page))
-	return crmcontracts.Contact{}
+	return commonapi.Contact{}
 }
 
 // Today's employer, on the list row and on the record read alike — the two
@@ -56,7 +56,7 @@ func TestAContactNamesTheEmployerTheyHoldToday(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the contact: %v", err)
 	}
-	for name, got := range map[string]*crmcontracts.ContactEmployer{
+	for name, got := range map[string]*commonapi.ContactEmployer{
 		"the list row": row.Employer,
 		"the record":   record.Employer,
 	} {

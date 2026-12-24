@@ -18,7 +18,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,7 +43,7 @@ func setupClaimTeam(t *testing.T) claimFixture {
 	e := setupFormsApp(t)
 	e.DescribeCompany(t)
 	f := claimFixture{admin: e}
-	var team crmcontracts.Team
+	var team identityapi.Team
 	if status := e.Call(t, "POST", "/v1/teams", integration.AnyMap{"name": "Sales"}, nil, &team); status != http.StatusCreated {
 		t.Fatalf("create team: %d", status)
 	}
@@ -60,7 +62,7 @@ func (f claimFixture) join(t *testing.T, email, name string) (*apptest.AppEnv, s
 
 func (f claimFixture) joinAs(t *testing.T, email, name, role string) (*apptest.AppEnv, string) {
 	t.Helper()
-	var user crmcontracts.User
+	var user identityapi.User
 	if status := f.admin.Call(t, "POST", "/v1/users", integration.AnyMap{"email": email, "display_name": name, "role": role}, nil, &user); status != http.StatusCreated {
 		t.Fatalf("invite %s: %d", name, status)
 	}
@@ -115,7 +117,7 @@ func (f claimFixture) told(t *testing.T) []string {
 // nameTeam sets who claims the form's leads and answers the form's new version.
 func (f claimFixture) nameTeam(t *testing.T, team *string) int64 {
 	t.Helper()
-	var saved crmcontracts.WebForm
+	var saved webformsapi.WebForm
 	headers := map[string]string{"If-Match": strconv.FormatInt(f.form.Version, 10)}
 	if status := f.admin.Call(t, "PATCH", "/v1/web-forms/"+f.form.ID, integration.AnyMap{"claim_team_id": team}, headers, &saved); status != http.StatusOK {
 		t.Fatalf("name the claiming team: %d", status)
@@ -259,7 +261,7 @@ func TestATeamNoticeFollowsEachMembersDeliveryChoice(t *testing.T) {
 func TestAFormNamesAnOwnerOrATeamThatCanAnswer(t *testing.T) {
 	t.Parallel()
 	f := setupClaimTeam(t)
-	var created crmcontracts.WebFormCreated
+	var created webformsapi.WebFormCreated
 	if status := f.admin.Call(t, "POST", "/v1/web-forms", integration.AnyMap{"name": "Second form", "sender": "browser", "allowed_origins": []string{siteOrigin}, "claim_team_id": f.team}, nil, &created); status != http.StatusCreated || created.ClaimTeamId == nil {
 		t.Fatalf("create a team form: %d with team %v", status, created.ClaimTeamId)
 	}
@@ -270,7 +272,7 @@ func TestAFormNamesAnOwnerOrATeamThatCanAnswer(t *testing.T) {
 	if status := f.admin.Call(t, "PATCH", path, integration.AnyMap{"owner_id": f.miaID}, version, nil); status != http.StatusUnprocessableEntity {
 		t.Fatalf("owner beside a team: %d, want 422", status)
 	}
-	var empty crmcontracts.Team
+	var empty identityapi.Team
 	if status := f.admin.Call(t, "POST", "/v1/teams", integration.AnyMap{"name": "Nobody yet"}, nil, &empty); status != http.StatusCreated {
 		t.Fatalf("create empty team: %d", status)
 	}
@@ -280,7 +282,7 @@ func TestAFormNamesAnOwnerOrATeamThatCanAnswer(t *testing.T) {
 	if status := f.admin.Call(t, "PATCH", "/v1/teams/"+f.team, integration.AnyMap{"archived": true}, nil, nil); status != http.StatusConflict {
 		t.Fatalf("archive a claiming team: %d, want 409", status)
 	}
-	var moved crmcontracts.WebForm
+	var moved webformsapi.WebForm
 	if status := f.admin.Call(t, "PATCH", path, integration.AnyMap{"claim_team_id": nil, "owner_id": f.miaID}, version, &moved); status != http.StatusOK || moved.ClaimTeamId != nil || moved.OwnerId == nil {
 		t.Fatalf("move from the team to an owner: %d %+v", status, moved)
 	}
@@ -320,7 +322,7 @@ func TestATeamNobodyIsLeftOnHandsItsLeadsToRouting(t *testing.T) {
 // contact is a contact with one address, and the owner given or none.
 func (f claimFixture) contact(t *testing.T, name, email string, owner *string) string {
 	t.Helper()
-	var contact crmcontracts.Contact
+	var contact commonapi.Contact
 	if status := f.admin.Call(t, "POST", "/v1/contacts", integration.AnyMap{"full_name": name, "source": "manual", "emails": []integration.AnyMap{{"email": email, "email_type": "work", "is_primary": true}}}, nil, &contact); status != http.StatusCreated {
 		t.Fatalf("create contact: %d", status)
 	}

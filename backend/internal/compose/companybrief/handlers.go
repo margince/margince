@@ -13,7 +13,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -31,13 +32,13 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // GetCompanyBrief implements GET /companies/{id}/brief.
-func (h Handlers) GetCompanyBrief(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.GetCompanyBriefParams) {
+func (h Handlers) GetCompanyBrief(w http.ResponseWriter, r *http.Request, id commonapi.Id, params companiesapi.GetCompanyBriefParams) {
 	h.serve(w, r, id, false, projectScope(params.ProjectId))
 }
 
 // RegenerateCompanyBrief implements POST /companies/{id}/brief —
 // the explicit refresh behind "outdated — refresh".
-func (h Handlers) RegenerateCompanyBrief(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.RegenerateCompanyBriefParams) {
+func (h Handlers) RegenerateCompanyBrief(w http.ResponseWriter, r *http.Request, id commonapi.Id, params companiesapi.RegenerateCompanyBriefParams) {
 	h.serve(w, r, id, true, projectScope(params.ProjectId))
 }
 
@@ -52,8 +53,8 @@ func projectScope(raw *openapi_types.UUID) *ids.ProjectID {
 }
 
 // AskAboutCompany implements POST /companies/{id}/ask.
-func (h Handlers) AskAboutCompany(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AskAboutCompanyJSONRequestBody
+func (h Handlers) AskAboutCompany(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req companiesapi.AskAboutCompanyJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -65,7 +66,7 @@ func (h Handlers) AskAboutCompany(w http.ResponseWriter, r *http.Request, id crm
 	httperr.WriteJSON(w, http.StatusOK, answer)
 }
 
-func (h Handlers) serve(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, force bool, projectID *ids.ProjectID) {
+func (h Handlers) serve(w http.ResponseWriter, r *http.Request, id commonapi.Id, force bool, projectID *ids.ProjectID) {
 	brief, err := h.svc.GetScoped(r.Context(), ids.From[ids.CompanyKind](ids.UUID(id)), force, projectID)
 	if err != nil {
 		modelfailure.Write(w, r, err)

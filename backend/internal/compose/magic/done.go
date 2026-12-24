@@ -31,7 +31,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -182,7 +182,7 @@ func notShownSince(ctx context.Context, tx pgx.Tx, since time.Time) (map[string]
 		return nil, false, err
 	}
 	if unplaceable := UnplacedTotal(changes); unplaceable > 0 {
-		notShown[string(crmcontracts.MagicNotShownReasonMagicNotShownUnknownEntityType)] = unplaceable
+		notShown[string(briefapi.MagicNotShownReasonMagicNotShownUnknownEntityType)] = unplaceable
 	}
 	return notShown, false, nil
 }

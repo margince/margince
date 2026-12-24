@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
@@ -72,7 +73,7 @@ func (b bookedCopyShape) outcomeToCarry() (carry *string, mergeable bool) {
 	if isMeetingOutcome(b.BookingStatus) {
 		return nil, *b.CopyStatus == *b.BookingStatus
 	}
-	open := b.BookingStatus == nil || *b.BookingStatus == string(crmcontracts.ActivityMeetingStatusBooked)
+	open := b.BookingStatus == nil || *b.BookingStatus == string(commonapi.ActivityMeetingStatusBooked)
 	return b.CopyStatus, open
 }
 
@@ -219,7 +220,7 @@ func auditCarry(ctx context.Context, tx pgx.Tx, survivor ids.ActivityID, patch *
 	if err != nil {
 		return fmt.Errorf("activities: auditing the work a booking took from its calendar copy: %w", err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, survivor.UUID, crmcontracts.PublicEventActivityUpdated{})
+	return storekit.EmitEvent(ctx, tx, auditID, survivor.UUID, eventsapi.PublicEventActivityUpdated{})
 }
 
 // carryMissingLinksTx files the booking under every record the copy is filed

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -271,28 +271,28 @@ func insertContactEmails(ctx context.Context, tx pgx.Tx, wsID ids.WorkspaceID, c
 
 // readContactRow resolves one contact row. active names the custom-field
 // columns to carry. It is nil for an internal read that never reaches the wire.
-func readContactRow(ctx context.Context, tx pgx.Tx, id ids.ContactID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Contact, error) {
+func readContactRow(ctx context.Context, tx pgx.Tx, id ids.ContactID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (commonapi.Contact, error) {
 	return readContactProjection(ctx, tx, id, archived, active, false)
 }
 
 func readContactProjection(
 	ctx context.Context, tx pgx.Tx, id ids.ContactID, archived storekit.ArchivedFilter,
 	active []fieldcatalog.Column, withChannelIdentities bool,
-) (crmcontracts.Contact, error) {
+) (commonapi.Contact, error) {
 	// The id binds first, so the gate's own parameters count from there.
 	args := []any{id}
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	columns, err := contactColumns(ctx, tx, id, arg)
 	if err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	columns += storekit.SelectSuffix(active)
 	var extra []any
-	var identities []crmcontracts.ContactChannelIdentity
+	var identities []commonapi.ContactChannelIdentity
 	if withChannelIdentities {
 		identityColumns, err := contactChannelDetailsSQL(ctx, tx, arg)
 		if err != nil {
-			return crmcontracts.Contact{}, err
+			return commonapi.Contact{}, err
 		}
 		columns += ", " + identityColumns
 		extra = append(extra, &identities)
@@ -304,21 +304,21 @@ func readContactProjection(
 	row := tx.QueryRow(ctx, q, args...)
 	p, err := scanContact(row, active, extra...)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Contact{}, apperrors.ErrNotFound
+		return commonapi.Contact{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 
 	if len(identities) != 0 {
 		p.ChannelIdentities = &identities
 	}
-	contacts := []crmcontracts.Contact{p}
+	contacts := []commonapi.Contact{p}
 	if err := attachContactChildren(ctx, tx, contacts); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	if err := attachBoughtFields(ctx, tx, &contacts[0]); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	return contacts[0], nil
 }
@@ -326,11 +326,11 @@ func readContactProjection(
 // scanContact scans core + active custom columns; extra receives any
 // trailing expressions the caller's SELECT appended (the sorted list's
 // cursor key).
-func scanContact(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontracts.Contact, error) {
-	var p crmcontracts.Contact
+func scanContact(row pgx.Row, active []fieldcatalog.Column, extra ...any) (commonapi.Contact, error) {
+	var p commonapi.Contact
 	var id ids.UUID
 	var ownerID, mergedInto, fromLead *ids.UUID
-	var addr crmcontracts.Address
+	var addr commonapi.Address
 	var resolvedCountries []string
 	var version int64
 	var visibility string
@@ -364,7 +364,7 @@ func scanContact(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmco
 	p.Id = openapi_types.UUID(id)
 	p.CreatedFromActivityId = uuidPtr(createdFrom)
 	p.OwnerId = uuidPtr(ownerID)
-	if v := crmcontracts.ContactVisibility(visibility); v != "" {
+	if v := commonapi.ContactVisibility(visibility); v != "" {
 		p.Visibility = &v
 	}
 	p.MergedIntoId = uuidPtr(mergedInto)
@@ -375,11 +375,11 @@ func scanContact(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmco
 	p.AddressCountryMismatch = addressCountryMismatch(addr.Country, resolvedCountries)
 	p.Version = &version
 	if mark != nil {
-		m := crmcontracts.ContactRelationshipMark(*mark)
+		m := commonapi.ContactRelationshipMark(*mark)
 		p.RelationshipMark = &m
 	}
 	if greetingRegister != nil {
-		g := crmcontracts.ContactGreetingRegister(*greetingRegister)
+		g := commonapi.ContactGreetingRegister(*greetingRegister)
 		p.GreetingRegister = &g
 	}
 	p.ImpersonationWarning = impersonationWarningOf(warnedAt, warnedFor)
@@ -389,20 +389,20 @@ func scanContact(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmco
 }
 
 // attachContactChildren attaches the same child facts to lists and record reads.
-func attachContactChildren(ctx context.Context, tx pgx.Tx, contacts []crmcontracts.Contact) error {
+func attachContactChildren(ctx context.Context, tx pgx.Tx, contacts []commonapi.Contact) error {
 	if len(contacts) == 0 {
 		return nil
 	}
 	if _, err := auth.StampRecordAffordances(ctx, tx, auth.ContactArchive, contacts,
-		func(p crmcontracts.Contact) ids.UUID { return ids.UUID(p.Id) },
-		func(p *crmcontracts.Contact, may bool) { p.Writable = &may },
-		func(p *crmcontracts.Contact, may bool) { p.Archivable = &may }); err != nil {
+		func(p commonapi.Contact) ids.UUID { return ids.UUID(p.Id) },
+		func(p *commonapi.Contact, may bool) { p.Writable = &may },
+		func(p *commonapi.Contact, may bool) { p.Archivable = &may }); err != nil {
 		return err
 	}
 	if err := stampContactAttachable(ctx, tx, contacts); err != nil {
 		return err
 	}
-	idx := make(map[openapi_types.UUID]*crmcontracts.Contact, len(contacts))
+	idx := make(map[openapi_types.UUID]*commonapi.Contact, len(contacts))
 	contactIDs := make([]ids.UUID, len(contacts))
 	for i := range contacts {
 		idx[contacts[i].Id] = &contacts[i]
@@ -415,28 +415,28 @@ func attachContactChildren(ctx context.Context, tx pgx.Tx, contacts []crmcontrac
 		return err
 	}
 	return storekit.AttachRowTags(ctx, tx, contactEntity, contacts,
-		func(p crmcontracts.Contact) ids.UUID { return ids.UUID(p.Id) },
-		func(p *crmcontracts.Contact, tags []storekit.RowTag) { p.Tags = wireRowTags(tags) })
+		func(p commonapi.Contact) ids.UUID { return ids.UUID(p.Id) },
+		func(p *commonapi.Contact, tags []storekit.RowTag) { p.Tags = wireRowTags(tags) })
 }
 
-func attachContactPhones(phoneRows pgx.Rows, idx map[openapi_types.UUID]*crmcontracts.Contact) error {
+func attachContactPhones(phoneRows pgx.Rows, idx map[openapi_types.UUID]*commonapi.Contact) error {
 	for phoneRows.Next() {
 		var contactID, phoneID ids.UUID
-		var ph crmcontracts.ContactPhone
+		var ph commonapi.ContactPhone
 		if err := phoneRows.Scan(&contactID, &phoneID, &ph.Phone, &ph.PhoneType, &ph.IsPrimary, &ph.Position, &ph.Source, &ph.CapturedBy); err != nil {
 			return err
 		}
 		ph.Id = openapi_types.UUID(phoneID)
 		p := idx[openapi_types.UUID(contactID)]
 		if p.Phones == nil {
-			p.Phones = &[]crmcontracts.ContactPhone{}
+			p.Phones = &[]commonapi.ContactPhone{}
 		}
 		*p.Phones = append(*p.Phones, ph)
 	}
 	return phoneRows.Err()
 }
 
-func attachContactSocial(socialRows pgx.Rows, idx map[openapi_types.UUID]*crmcontracts.Contact) error {
+func attachContactSocial(socialRows pgx.Rows, idx map[openapi_types.UUID]*commonapi.Contact) error {
 	for socialRows.Next() {
 		var contactID ids.UUID
 		var platform, handle string
@@ -461,7 +461,7 @@ func attachContactSocial(socialRows pgx.Rows, idx map[openapi_types.UUID]*crmcon
 // one. A blocked identity is still a live row (archived_at IS NULL), so it
 // still appears here, with reachable=false — the record must keep showing
 // that a conversation exists even when a reply cannot currently be delivered.
-func attachContactReachability(rows pgx.Rows, idx map[openapi_types.UUID]*crmcontracts.Contact) error {
+func attachContactReachability(rows pgx.Rows, idx map[openapi_types.UUID]*commonapi.Contact) error {
 	for rows.Next() {
 		var contactID ids.UUID
 		var provider string
@@ -475,14 +475,14 @@ func attachContactReachability(rows pgx.Rows, idx map[openapi_types.UUID]*crmcon
 			blockedAt = *blockedAtPtr
 			since = blockedAt
 		}
-		r := crmcontracts.ContactReachability{
+		r := commonapi.ContactReachability{
 			Provider:  provider,
 			Reachable: blockedAtPtr == nil,
 			Since:     since,
 		}
 		p := idx[openapi_types.UUID(contactID)]
 		if p.Reachability == nil {
-			p.Reachability = &[]crmcontracts.ContactReachability{}
+			p.Reachability = &[]commonapi.ContactReachability{}
 		}
 		*p.Reachability = append(*p.Reachability, r)
 	}

@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/editaccess"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -154,7 +154,7 @@ func ProjectDealLink(store *deals.Store) (projects.CheckDeal, projects.AttachDea
 // dealForNewProject reads the deal and refuses it for the create. The caller
 // must be able to write it, and it must be open or won (open only for an
 // import), unlinked and on company.
-func dealForNewProject(ctx context.Context, tx pgx.Tx, store *deals.Store, dealID ids.DealID, company ids.CompanyID, dealStatuses projects.DealStatuses) (crmcontracts.Deal, error) {
+func dealForNewProject(ctx context.Context, tx pgx.Tx, store *deals.Store, dealID ids.DealID, company ids.CompanyID, dealStatuses projects.DealStatuses) (commonapi.Deal, error) {
 	deal, err := store.GetDealTx(ctx, tx, dealID, storekit.LiveOnly, deals.CustomColumns{})
 	if err != nil {
 		return deal, auth.NameMissingReference("deal_id", err)

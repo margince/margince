@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -63,7 +63,7 @@ func TestMeetingGridDoesNotRepeatInstantsAcrossAutumnClockChange(t *testing.T) {
 }
 
 func TestEveryRequiredMeetingBodyIDIsNamedWhenAbsent(t *testing.T) {
-	err := validateInvitation(crmcontracts.MeetingInvitationRequest{AttendeeEmail: "guest@example.test", Subject: "Discovery"})
+	err := validateInvitation(activitiesapi.MeetingInvitationRequest{AttendeeEmail: "guest@example.test", Subject: "Discovery"})
 	fault, _ := httperr.Classify(err)
 	if fault.Status != 422 || len(fault.Fields) != 1 || fault.Fields[0].Field != "contact_id" || fault.Fields[0].Code != "required" {
 		t.Fatalf("missing contact was not identified: %+v", fault)

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -45,18 +45,18 @@ func TestAReplayThatMovesAMeetingNeedsTheUpdateGrant(t *testing.T) {
 	e := setupSend(t)
 	start := clocktest.Now(t).Add(-48 * time.Hour)
 	first := deliverMeeting(t, e, "evt-grant-1", "Northgate review", start,
-		crmcontracts.ActivityMeetingStatusBooked)
+		commonapi.ActivityMeetingStatusBooked)
 
-	replay := func(status crmcontracts.ActivityMeetingStatus) (crmcontracts.Activity, error) {
+	replay := func(status commonapi.ActivityMeetingStatus) (commonapi.Activity, error) {
 		subject, system, key, s := "Northgate review", "calendar-test", "evt-grant-1", string(status)
 		out, _, err := meetingStore(e).LogActivity(createOnlyCtx(e), LogActivityInput{
-			Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
+			Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
 			MeetingStatus: &s, SourceSystem: &system, SourceID: &key, Source: "sync",
 		})
 		return out, err
 	}
 
-	if _, err := replay(crmcontracts.ActivityMeetingStatusHeld); !errors.Is(err, apperrors.ErrPermissionDenied) {
+	if _, err := replay(commonapi.ActivityMeetingStatusHeld); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a create-only replay moving the status answered %v, want permission denied", err)
 	}
 	var stored string
@@ -68,7 +68,7 @@ func TestAReplayThatMovesAMeetingNeedsTheUpdateGrant(t *testing.T) {
 		t.Fatalf("the stored meeting_status is %q after a refused replay, want booked", stored)
 	}
 
-	same, err := replay(crmcontracts.ActivityMeetingStatusBooked)
+	same, err := replay(commonapi.ActivityMeetingStatusBooked)
 	if err != nil || ids.UUID(same.Id) != ids.UUID(first.Id) {
 		t.Fatalf("a create-only replay that moves nothing answered %v, %v; want the same row", same.Id, err)
 	}

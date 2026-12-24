@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/commissions"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -33,17 +34,17 @@ type commissionCredit struct {
 // readReportingPartnerCommission reads the ledger through commissions.AccrualsTx,
 // which owns the commission_entry table and its visibility. This reader only
 // narrows the entries to the picked scope by their deal's owner and prices them.
-func readReportingPartnerCommission(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingPartnerCommission(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
 	accruals, withheld, err := commissions.AccrualsTx(ctx, tx, reportingEarliest(frame), frame.EvaluatedAt, reportingFactLimit)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	credits, err := commissionCredits(ctx, tx, frame, accruals)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	facts := make([]reporting.Fact, 0, len(accruals))
 	for _, accrual := range accruals {
@@ -53,16 +54,16 @@ func readReportingPartnerCommission(ctx context.Context, tx pgx.Tx, frame crmcon
 		}
 		fact, err := commissionFact(frame, accrual, credit)
 		if err != nil {
-			return nil, crmcontracts.ReportingCoverage{}, err
+			return nil, commonapi.ReportingCoverage{}, err
 		}
 		facts = append(facts, fact)
 	}
-	return reportingCohorts(frame, facts), crmcontracts.ReportingCoverage{Status: "ok", Withheld: withheld}, nil
+	return reportingCohorts(frame, facts), commonapi.ReportingCoverage{Status: "ok", Withheld: withheld}, nil
 }
 
 // commissionCredits keeps the entries whose deal's owner is in the picked scope,
 // keyed by entry id. The ledger already admitted only deals this reader may see.
-func commissionCredits(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, accruals []commissions.Accrual) (map[ids.UUID]commissionCredit, error) {
+func commissionCredits(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, accruals []commissions.Accrual) (map[ids.UUID]commissionCredit, error) {
 	out := map[ids.UUID]commissionCredit{}
 	if len(accruals) == 0 {
 		return out, nil
@@ -108,10 +109,10 @@ func commissionCredits(ctx context.Context, tx pgx.Tx, frame crmcontracts.Report
 // commissionFact prices one entry in the reporting currency. Another currency
 // converts at the rate the entry kept when it accrued. An entry with no usable
 // rate counts without a value, which marks the figure partial.
-func commissionFact(frame crmcontracts.ReportingContext, accrual commissions.Accrual, credit commissionCredit) (reporting.Fact, error) {
+func commissionFact(frame commonapi.ReportingContext, accrual commissions.Accrual, credit commissionCredit) (reporting.Fact, error) {
 	fact := reporting.Fact{Metric: reportingPartnerCommission, SourceType: string(recordTypeDeal), SourceID: accrual.DealID, OwnerLabel: credit.ownerLabel, Provenance: "commission_accrual", GroupKey: credit.groupKey, GroupLabel: credit.groupLabel}
 	at := accrual.AccruedAt
-	fact.Row = crmcontracts.ReportingEvidenceRow{Key: accrual.ID.String(), Label: credit.deal, OccurredAt: &at, SourceId: ptrUUID(accrual.DealID), SourceType: &fact.SourceType}
+	fact.Row = reportsapi.ReportingEvidenceRow{Key: accrual.ID.String(), Label: credit.deal, OccurredAt: &at, SourceId: ptrUUID(accrual.DealID), SourceType: &fact.SourceType}
 	if credit.owner != nil {
 		fact.OwnerID = *credit.owner
 		fact.Row.OwnerId = ptrUUID(*credit.owner)

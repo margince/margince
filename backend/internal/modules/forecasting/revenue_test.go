@@ -14,25 +14,26 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestRevenueJSONAndCSVShareTheReadersExactAmounts(t *testing.T) {
 	month := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
-	report := crmcontracts.RevenueByMonth{BaseCurrency: "EUR", Months: []openapi_types.Date{{Time: month}}, Totals: []int64{10001}, Rows: []crmcontracts.MonthlyRevenueDeal{{DealId: crmcontracts.Id(ids.NewV7()), Name: "=unsafe formula", Status: "won", Amounts: []int64{10001}, CloseDateUsed: true}}, CannotSpread: []crmcontracts.MonthlyRevenueDeal{}}
-	handlers := (Handlers{}).WithRevenueReader(func(context.Context, *time.Time, *time.Time, Scope) (crmcontracts.RevenueByMonth, error) {
+	report := reportsapi.RevenueByMonth{BaseCurrency: "EUR", Months: []openapi_types.Date{{Time: month}}, Totals: []int64{10001}, Rows: []reportsapi.MonthlyRevenueDeal{{DealId: commonapi.Id(ids.NewV7()), Name: "=unsafe formula", Status: "won", Amounts: []int64{10001}, CloseDateUsed: true}}, CannotSpread: []reportsapi.MonthlyRevenueDeal{}}
+	handlers := (Handlers{}).WithRevenueReader(func(context.Context, *time.Time, *time.Time, Scope) (reportsapi.RevenueByMonth, error) {
 		return report, nil
 	})
 	jsonResponse := httptest.NewRecorder()
-	handlers.GetRevenueByMonth(jsonResponse, httptest.NewRequest("GET", "/forecast/revenue-by-month", nil), crmcontracts.GetRevenueByMonthParams{})
-	var jsonReport crmcontracts.RevenueByMonth
+	handlers.GetRevenueByMonth(jsonResponse, httptest.NewRequest("GET", "/forecast/revenue-by-month", nil), reportsapi.GetRevenueByMonthParams{})
+	var jsonReport reportsapi.RevenueByMonth
 	if err := json.Unmarshal(jsonResponse.Body.Bytes(), &jsonReport); err != nil {
 		t.Fatal(err)
 	}
 	csvResponse := httptest.NewRecorder()
-	format := crmcontracts.GetRevenueByMonthParamsFormatCsv
-	handlers.GetRevenueByMonth(csvResponse, httptest.NewRequest("GET", "/forecast/revenue-by-month?format=csv", nil), crmcontracts.GetRevenueByMonthParams{Format: &format})
+	format := reportsapi.GetRevenueByMonthParamsFormatCsv
+	handlers.GetRevenueByMonth(csvResponse, httptest.NewRequest("GET", "/forecast/revenue-by-month?format=csv", nil), reportsapi.GetRevenueByMonthParams{Format: &format})
 	records, err := csv.NewReader(strings.NewReader(csvResponse.Body.String())).ReadAll()
 	if err != nil {
 		t.Fatal(err)

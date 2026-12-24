@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -65,12 +65,12 @@ func (e *forecastEnv) shareReaders() (company, teamLens context.Context) {
 	return company, teamLens
 }
 
-func (e *forecastEnv) openShare(reader context.Context, t *testing.T, token string) crmcontracts.SharedForecastView {
+func (e *forecastEnv) openShare(reader context.Context, t *testing.T, token string) reportsapi.SharedForecastView {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, "/v1/forecast/shared/"+token, nil).WithContext(reader)
 	rec := httptest.NewRecorder()
 	e.shareRoutes().OpenForecastShare(rec, req, token)
-	var view crmcontracts.SharedForecastView
+	var view reportsapi.SharedForecastView
 	decodeWire(t, rec, http.StatusOK, &view)
 	return view
 }
@@ -116,7 +116,7 @@ func (e *forecastEnv) freezeMeasured(t *testing.T) ids.UUID {
 // assertShareCall holds the call and landing one reader is given. A reader who
 // may see the call gets its record and lands on it. Any other reader gets
 // call_withheld and the records' projection with the call_withheld caveat.
-func assertShareCall(t *testing.T, who string, readings crmcontracts.ForecastReadings, seen bool) {
+func assertShareCall(t *testing.T, who string, readings reportsapi.ForecastReadings, seen bool) {
 	t.Helper()
 	landing, call := readings.Landing, readings.CurrentCall
 	if seen {

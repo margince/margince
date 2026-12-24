@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -16,7 +16,7 @@ import (
 // out. An offer's totals are the deal's amount by another name, and its lines
 // rebuild it. So a reader masked from the amount gets the header, zero totals
 // and money_withheld, with no lines, other amounts, rate or PDF.
-func withholdOfferMoney(ctx context.Context, tx pgx.Tx, offers []crmcontracts.Offer) error {
+func withholdOfferMoney(ctx context.Context, tx pgx.Tx, offers []offersapi.Offer) error {
 	readable := map[ids.UUID]bool{}
 	for i := range offers {
 		deal := ids.UUID(offers[i].DealId)
@@ -35,12 +35,12 @@ func withholdOfferMoney(ctx context.Context, tx pgx.Tx, offers []crmcontracts.Of
 	return nil
 }
 
-func withholdMoneyOf(o *crmcontracts.Offer) {
+func withholdMoneyOf(o *offersapi.Offer) {
 	// The contract requires the three totals, so a withheld offer carries zeros
 	// beside money_withheld.
 	o.NetMinor, o.TaxMinor, o.GrossMinor = new(int64(0)), new(int64(0)), new(int64(0))
 	o.ArrMinor, o.NetTcvMinor = nil, nil
 	o.FxRateToBase, o.FxRateDate, o.PdfAssetRef, o.DiffFromPrevious = nil, nil, nil, nil
-	o.LineItems = &[]crmcontracts.OfferLineItem{}
+	o.LineItems = &[]offersapi.OfferLineItem{}
 	o.MoneyWithheld = new(true)
 }

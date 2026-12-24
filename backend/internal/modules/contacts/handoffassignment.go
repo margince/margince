@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -17,8 +17,8 @@ import (
 )
 
 // HandoffAssignmentTx reads current assignment state through the prospect's scope.
-func HandoffAssignmentTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.HandoffAssignee, error) {
-	var result crmcontracts.HandoffAssignee
+func HandoffAssignmentTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (leadsapi.HandoffAssignee, error) {
+	var result leadsapi.HandoffAssignee
 	if err := auth.Require(ctx, HandoffObject, principal.ActionRead); err != nil {
 		return result, err
 	}

@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 // StateCall puts the standing call this seat sees on the readings, and answers
@@ -17,7 +17,7 @@ import (
 // state the call through it.
 func StateCall(
 	ctx context.Context, tx pgx.Tx, store *Store, mayAssert bool,
-	period Period, scope Scope, out *crmcontracts.ForecastReadings,
+	period Period, scope Scope, out *reportsapi.ForecastReadings,
 ) (SeenCall, error) {
 	call, seen, err := CallSeen(ctx, tx, store, mayAssert, period, scope)
 	if err != nil {

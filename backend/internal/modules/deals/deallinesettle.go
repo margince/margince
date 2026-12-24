@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -117,7 +118,7 @@ func (s *Store) leaveLinesMode(ctx context.Context, tx pgx.Tx, open openedDealLi
 // one `line` row per product, summing every line that names it. A product
 // with an incomplete line has no amount and keeps its known part. Custom items
 // name no product and stay out of the split.
-func projectDealLineProducts(ctx context.Context, tx pgx.Tx, open openedDealLines, lines []dealLineRow, figures DealCommercialFigures) ([]crmcontracts.DealProduct, error) {
+func projectDealLineProducts(ctx context.Context, tx pgx.Tx, open openedDealLines, lines []dealLineRow, figures DealCommercialFigures) ([]dealsapi.DealProduct, error) {
 	if _, err := tx.Exec(ctx, `DELETE FROM deal_product WHERE deal_id = $1`, open.DealID); err != nil {
 		return nil, fmt.Errorf("clear the deal's products: %w", err)
 	}
@@ -211,7 +212,7 @@ func dealLineImage(line *dealLineRow) map[string]any {
 }
 
 // productMove is the deal's product split before and after a line write.
-type productMove struct{ Before, After []crmcontracts.DealProduct }
+type productMove struct{ Before, After []dealsapi.DealProduct }
 
 // recordDealLineWrite audits the deal's move and publishes it as one
 // deal.updated. The event carries the commercial revision on every write, so
@@ -227,7 +228,7 @@ func recordDealLineWrite(ctx context.Context, tx pgx.Tx, open openedDealLines, p
 	}
 	changed := maps.Clone(after)
 	maps.Copy(changed, event)
-	updated := crmcontracts.PublicEventDealUpdated{ChangedFields: changed}
+	updated := eventsapi.PublicEventDealUpdated{ChangedFields: changed}
 	updated.Imported, updated.ImportRunId = storekit.ImportMark(ctx)
 	if err := storekit.EmitEvent(ctx, tx, auditID, open.DealID.UUID, updated); err != nil {
 		return fmt.Errorf("emit deal.updated for the deal's lines: %w", err)

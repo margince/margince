@@ -19,7 +19,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
@@ -211,7 +212,7 @@ const draftInputSnippetRunes = 400
 // draft is about. It returns the recipient it resolved, or an error naming the
 // field, so the caller's own refusal comes from one place.
 func FromView(
-	view crmcontracts.Company360, req Request,
+	view companiesapi.Company360, req Request,
 ) (Input, error) {
 	contact, err := findContact(view, req.ContactID)
 	if err != nil {
@@ -259,7 +260,7 @@ func FromView(
 // The scoped read has already refused a project the caller cannot see; what
 // is left to refuse here is a project the caller CAN see that is not this
 // account's, which a draft about this account may not be grounded in.
-func findProject(view crmcontracts.Company360, projectID ids.ProjectID) (ProjectIn, error) {
+func findProject(view companiesapi.Company360, projectID ids.ProjectID) (ProjectIn, error) {
 	if view.Projects == nil {
 		return ProjectIn{}, fieldError("project_id", "the account's projects are not readable by you")
 	}
@@ -275,7 +276,7 @@ func findProject(view crmcontracts.Company360, projectID ids.ProjectID) (Project
 // projectFact is the one project as the draft reads it. The open-commitment
 // count comes from the SCOPED next-steps section, which is this project's
 // open tasks and the unfiled ones — never another project's.
-func projectFact(project crmcontracts.Company360Project, view crmcontracts.Company360) ProjectIn {
+func projectFact(project commonapi.Company360Project, view companiesapi.Company360) ProjectIn {
 	out := ProjectIn{
 		ID:    project.ProjectId.String(),
 		Name:  project.Name,
@@ -297,7 +298,7 @@ func projectFact(project crmcontracts.Company360Project, view crmcontracts.Compa
 // because a project's target end has no time of day.
 const isoDate = "2006-01-02"
 
-func recipientOf(contact crmcontracts.Company360Contact) RecipientIn {
+func recipientOf(contact companiesapi.Company360Contact) RecipientIn {
 	_, first, last := draftfloor.SplitName(contact.FullName)
 	out := RecipientIn{
 		ID:        contact.ContactId.String(),
@@ -323,7 +324,7 @@ const rfc3339 = "2006-01-02T15:04:05Z"
 // foldCommitment takes the soonest open task. `next_steps.data` arrives
 // ordered overdue → due → undated, so the head is it and this makes no
 // ordering decision of its own.
-func foldCommitment(view crmcontracts.Company360) *TaskIn {
+func foldCommitment(view companiesapi.Company360) *TaskIn {
 	if view.NextSteps == nil || len(view.NextSteps.Data) == 0 {
 		return nil
 	}
@@ -343,8 +344,8 @@ func foldCommitment(view crmcontracts.Company360) *TaskIn {
 // here: a caller who cannot see the history has no basis for a draft that
 // refers to it.
 // logged carries the newest logged touch read past the timeline page.
-func ConversationState(view crmcontracts.Company360, now time.Time, zone *time.Location, logged ...crmcontracts.Activity) convstate.State {
-	var activities []crmcontracts.Activity
+func ConversationState(view companiesapi.Company360, now time.Time, zone *time.Location, logged ...commonapi.Activity) convstate.State {
+	var activities []commonapi.Activity
 	if view.Activities != nil {
 		activities = view.Activities.Data
 	}
@@ -356,14 +357,14 @@ func ConversationState(view crmcontracts.Company360, now time.Time, zone *time.L
 // languageEvidence is what the account's correspondence language is read from.
 // This drafter opens a new conversation, so the text is evidence about the
 // ACCOUNT's language rather than about a thread being answered.
-func languageEvidence(view crmcontracts.Company360, now time.Time, zone *time.Location) []string {
+func languageEvidence(view companiesapi.Company360, now time.Time, zone *time.Location) []string {
 	if view.Activities == nil {
 		return nil
 	}
 	return draftcore.LanguageEvidenceOf(view.Activities.Data, now, zone)
 }
 
-func foldRecent(view crmcontracts.Company360) []ActIn {
+func foldRecent(view companiesapi.Company360) []ActIn {
 	if view.Activities == nil {
 		return nil
 	}
@@ -380,7 +381,7 @@ func foldRecent(view crmcontracts.Company360) []ActIn {
 			Kind:    string(act.Kind),
 			At:      activitywhen.Text(act),
 			Inbound: draftcore.FromThem(act),
-			OurMail: act.Kind == crmcontracts.ActivityKindEmail && wroteItOurSide(act),
+			OurMail: act.Kind == commonapi.ActivityKindEmail && wroteItOurSide(act),
 		}
 		if act.Subject != nil {
 			item.Subject = *act.Subject
@@ -399,10 +400,10 @@ func foldRecent(view crmcontracts.Company360) []ActIn {
 // 422 as a contact id that names nobody. Deliberately not a separate contacts
 // read — that would find contacts the 360 deliberately withheld.
 func findContact(
-	view crmcontracts.Company360, contactID string,
-) (crmcontracts.Company360Contact, error) {
+	view companiesapi.Company360, contactID string,
+) (companiesapi.Company360Contact, error) {
 	if view.Contacts == nil {
-		return crmcontracts.Company360Contact{}, fieldError("contact_id",
+		return companiesapi.Company360Contact{}, fieldError("contact_id",
 			"the account's contacts are not readable by you, so there is nobody here to write to")
 	}
 	for _, contact := range view.Contacts.Data {
@@ -410,7 +411,7 @@ func findContact(
 			return contact, nil
 		}
 	}
-	return crmcontracts.Company360Contact{}, fieldError("contact_id",
+	return companiesapi.Company360Contact{}, fieldError("contact_id",
 		"that contact is not a contact you can see at this company")
 }
 
@@ -418,7 +419,7 @@ func findContact(
 // unnamed one before calling: a draft about the account in general is an
 // ordinary case rather than a missing field, so it is not this function's
 // business to answer "nothing, and that is fine".
-func findDeal(view crmcontracts.Company360, dealID string) (DealIn, error) {
+func findDeal(view companiesapi.Company360, dealID string) (DealIn, error) {
 	if view.Deals == nil {
 		return DealIn{}, fieldError("deal_id",
 			"the account's deals are not readable by you")
@@ -461,7 +462,7 @@ func (in Input) RequestedSubject() string {
 func (Input) Booked() bool { return false }
 
 // wroteItOurSide is true only where the row names our side as its author.
-func wroteItOurSide(act crmcontracts.Activity) bool {
+func wroteItOurSide(act commonapi.Activity) bool {
 	ours, known := activities.WroteItOurSide(act)
 	return known && ours
 }

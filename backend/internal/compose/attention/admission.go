@@ -7,7 +7,7 @@ import (
 	"context"
 	"log/slog"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // ownerAnswers is the set of owner kinds one source may state.
@@ -29,10 +29,10 @@ func answers(kinds ...ownerKind) ownerAnswers {
 // admitBySource applies each kind's owner answers to every classified row, before
 // scope, counts, Focus and paging read them, so all of them see one answer. It
 // returns the kept rows and one failed-source entry per lane that lost a row.
-func admitBySource(ctx context.Context, rows []ranked) ([]ranked, []crmcontracts.WorklistSourceUnavailable) {
+func admitBySource(ctx context.Context, rows []ranked) ([]ranked, []briefapi.WorklistSourceUnavailable) {
 	kept := rows[:0:0]
-	var refused []crmcontracts.WorklistSourceUnavailable
-	failed := map[crmcontracts.WorklistItemSource]bool{}
+	var refused []briefapi.WorklistSourceUnavailable
+	failed := map[briefapi.WorklistItemSource]bool{}
 	for _, row := range rows {
 		allowed, known := ownerAnswersOf(row.item.Source)
 		if known && allowed[row.ownerRef.kind] {
@@ -44,7 +44,7 @@ func admitBySource(ctx context.Context, rows []ranked) ([]ranked, []crmcontracts
 		lane := reportedLane(row)
 		if !failed[lane] {
 			failed[lane] = true
-			refused = append(refused, crmcontracts.WorklistSourceUnavailable{Source: string(lane), Reason: "failed"})
+			refused = append(refused, briefapi.WorklistSourceUnavailable{Source: string(lane), Reason: "failed"})
 		}
 	}
 	return kept, refused
@@ -52,7 +52,7 @@ func admitBySource(ctx context.Context, rows []ranked) ([]ranked, []crmcontracts
 
 // reportedLane names the lane a refused row is reported under. That is the
 // lane that read it, or its own source for a row read outside the day's lanes.
-func reportedLane(row ranked) crmcontracts.WorklistItemSource {
+func reportedLane(row ranked) briefapi.WorklistItemSource {
 	if row.lane != "" {
 		return row.lane
 	}

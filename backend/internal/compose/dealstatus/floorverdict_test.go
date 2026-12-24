@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +32,7 @@ func healthyFacts() facts {
 	}
 }
 
-func floorCall(t *testing.T, f facts) *crmcontracts.DealStatusCardVerdict {
+func floorCall(t *testing.T, f facts) *dealsapi.DealStatusCardVerdict {
 	t.Helper()
 	card := composeDeterministic(f, moveNone())
 	if card.Verdict == nil {
@@ -43,7 +44,7 @@ func floorCall(t *testing.T, f facts) *crmcontracts.DealStatusCardVerdict {
 	return card.Verdict
 }
 
-func driverKind(v *crmcontracts.DealStatusCardVerdict) crmcontracts.DealVerdictDriverKind {
+func driverKind(v *dealsapi.DealStatusCardVerdict) dealsapi.DealVerdictDriverKind {
 	if v == nil || v.Driver == nil {
 		return ""
 	}
@@ -52,7 +53,7 @@ func driverKind(v *crmcontracts.DealStatusCardVerdict) crmcontracts.DealVerdictD
 
 func TestAHealthyOpenDealWithAMeetingBookedIsLiveAndSaysSo(t *testing.T) {
 	got := floorCall(t, healthyFacts())
-	if got == nil || got.Standing != standingLive || driverKind(got) != crmcontracts.DealVerdictDriverKindMeetingBooked {
+	if got == nil || got.Standing != standingLive || driverKind(got) != dealsapi.DealVerdictDriverKindMeetingBooked {
 		t.Fatalf("verdict = %+v, want live on the booked meeting", got)
 	}
 	if got.Driver.Days == nil || *got.Driver.Days != 3 || !strings.Contains(got.Because.Sentences[0].Text, "in 3 days") {
@@ -65,7 +66,7 @@ func TestAnOpenTaskIsTheAgreedStepThatKeepsADealLive(t *testing.T) {
 	f.nextMeeting = nil
 	f.openTasks = []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send the revised offer"}}
 	got := floorCall(t, f)
-	if got == nil || got.Standing != standingLive || driverKind(got) != crmcontracts.DealVerdictDriverKindNextStepOpen {
+	if got == nil || got.Standing != standingLive || driverKind(got) != dealsapi.DealVerdictDriverKindNextStepOpen {
 		t.Fatalf("verdict = %+v, want live on the open task", got)
 	}
 }
@@ -75,26 +76,26 @@ func TestAnOpenTaskIsTheAgreedStepThatKeepsADealLive(t *testing.T) {
 func TestAnOpenRiskIsNeverCalledLiveAndDrivesTheCall(t *testing.T) {
 	cases := map[string]struct {
 		arrange func(*facts)
-		want    crmcontracts.DealVerdictDriverKind
+		want    dealsapi.DealVerdictDriverKind
 		days    int
 	}{
 		"buyer waiting": {func(f *facts) {
-			f.currentRequests = []crmcontracts.Activity{inboundMail(testNow.AddDate(0, 0, -4))}
-		}, crmcontracts.DealVerdictDriverKindReplyOwed, 4},
+			f.currentRequests = []commonapi.Activity{inboundMail(testNow.AddDate(0, 0, -4))}
+		}, dealsapi.DealVerdictDriverKindReplyOwed, 4},
 		"task overdue": {func(f *facts) {
 			f.openTasks = []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send the offer", Overdue: true}}
-		}, crmcontracts.DealVerdictDriverKindOverdueTask, -1},
-		"nothing filed":  {func(f *facts) { f.health.Evidence.LastActivityAt = nil }, crmcontracts.DealVerdictDriverKindNoActivity, -1},
-		"stalled":        {func(f *facts) { f.health.Evidence.Stalled = true }, crmcontracts.DealVerdictDriverKindStalled, 2},
-		"close passed":   {func(f *facts) { f.deal.ExpectedCloseDate = closeDate(testNow.AddDate(0, 0, -5)) }, crmcontracts.DealVerdictDriverKindClosePassed, 5},
-		"nothing agreed": {func(f *facts) { f.nextMeeting = nil }, crmcontracts.DealVerdictDriverKindNoNextStep, -1},
+		}, dealsapi.DealVerdictDriverKindOverdueTask, -1},
+		"nothing filed":  {func(f *facts) { f.health.Evidence.LastActivityAt = nil }, dealsapi.DealVerdictDriverKindNoActivity, -1},
+		"stalled":        {func(f *facts) { f.health.Evidence.Stalled = true }, dealsapi.DealVerdictDriverKindStalled, 2},
+		"close passed":   {func(f *facts) { f.deal.ExpectedCloseDate = closeDate(testNow.AddDate(0, 0, -5)) }, dealsapi.DealVerdictDriverKindClosePassed, 5},
+		"nothing agreed": {func(f *facts) { f.nextMeeting = nil }, dealsapi.DealVerdictDriverKindNoNextStep, -1},
 		"no engaged champion": {func(f *facts) {
 			f.coverageRisks = []CoverageRisk{{Kind: "coverage_gap", Summary: "No engaged champion."}}
-		}, crmcontracts.DealVerdictDriverKindCoverageGap, -1},
+		}, dealsapi.DealVerdictDriverKindCoverageGap, -1},
 		"single-threaded": {func(f *facts) {
 			f.coverageRisks = []CoverageRisk{{Kind: "single_threaded_theirs", Summary: "The deal rests on one relationship."}}
-		}, crmcontracts.DealVerdictDriverKindSingleThreadedTheirs, -1},
-		"health at risk": {func(f *facts) { f.health.AtRisk = true }, crmcontracts.DealVerdictDriverKindHealth, -1},
+		}, dealsapi.DealVerdictDriverKindSingleThreadedTheirs, -1},
+		"health at risk": {func(f *facts) { f.health.AtRisk = true }, dealsapi.DealVerdictDriverKindHealth, -1},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -120,7 +121,7 @@ func TestADriftingCallSaysWhatDrivesIt(t *testing.T) {
 		return func(f *facts) {
 			mail := inboundMail(testNow.AddDate(0, 0, -4))
 			mail.Subject = &subject
-			f.currentRequests = []crmcontracts.Activity{mail}
+			f.currentRequests = []commonapi.Activity{mail}
 		}
 	}
 	cases := map[string]struct {
@@ -164,11 +165,11 @@ func TestTheMostUrgentOpenRiskDrivesTheCall(t *testing.T) {
 	f.nextMeeting = nil
 	f.coverageRisks = []CoverageRisk{{Kind: "coverage_gap", Summary: "No engaged champion."}}
 	f.deal.ExpectedCloseDate = closeDate(testNow.AddDate(0, 0, -1))
-	if got := floorCall(t, f); driverKind(got) != crmcontracts.DealVerdictDriverKindClosePassed {
+	if got := floorCall(t, f); driverKind(got) != dealsapi.DealVerdictDriverKindClosePassed {
 		t.Fatalf("driver = %s, want the passed close date ahead of nothing agreed and the coverage gap", driverKind(got))
 	}
 	f.deal.ExpectedCloseDate = nil
-	if got := floorCall(t, f); driverKind(got) != crmcontracts.DealVerdictDriverKindNoNextStep {
+	if got := floorCall(t, f); driverKind(got) != dealsapi.DealVerdictDriverKindNoNextStep {
 		t.Fatalf("driver = %s, want nothing agreed ahead of the coverage gap", driverKind(got))
 	}
 }
@@ -179,7 +180,7 @@ func TestNothingAgreedCountsFromTheLastRecordedExchange(t *testing.T) {
 	last := inboundMail(testNow.AddDate(0, 0, -19))
 	f.contactChecked, f.lastExchange = true, &last
 	got := floorCall(t, f)
-	if driverKind(got) != crmcontracts.DealVerdictDriverKindNoNextStep || got.Driver.Days == nil || *got.Driver.Days != 19 {
+	if driverKind(got) != dealsapi.DealVerdictDriverKindNoNextStep || got.Driver.Days == nil || *got.Driver.Days != 19 {
 		t.Fatalf("verdict = %+v, want nothing agreed for 19 days", got)
 	}
 	if !strings.Contains(got.Because.Sentences[0].Text, "19 days ago") || len(got.Because.Sentences[0].Evidence) != 1 {
@@ -198,7 +199,7 @@ func TestAFindingWithNoCodeStillKeepsTheDealOffLive(t *testing.T) {
 
 func TestAClosedDealGetsNoCallFromTheFloor(t *testing.T) {
 	f := healthyFacts()
-	f.deal.Status = crmcontracts.DealStatusWon
+	f.deal.Status = commonapi.DealStatusWon
 	if got := floorCall(t, f); got != nil {
 		t.Fatalf("a won deal was called %+v; its outcome is the call", got)
 	}
@@ -212,16 +213,16 @@ func TestAWrittenLiveCallGivesWayToAnOpenRisk(t *testing.T) {
 		f            facts
 		written      string
 		wantStanding string
-		wantDriver   crmcontracts.DealVerdictDriverKind
+		wantDriver   dealsapi.DealVerdictDriverKind
 	}{
-		"live over a risk":      {risky, standingLive, standingDrifting, crmcontracts.DealVerdictDriverKindCoverageGap},
-		"blocked over a risk":   {risky, "blocked", "blocked", crmcontracts.DealVerdictDriverKindCoverageGap},
-		"live with no risk":     {calm, standingLive, standingLive, crmcontracts.DealVerdictDriverKindMeetingBooked},
+		"live over a risk":      {risky, standingLive, standingDrifting, dealsapi.DealVerdictDriverKindCoverageGap},
+		"blocked over a risk":   {risky, "blocked", "blocked", dealsapi.DealVerdictDriverKindCoverageGap},
+		"live with no risk":     {calm, standingLive, standingLive, dealsapi.DealVerdictDriverKindMeetingBooked},
 		"drifting with no risk": {calm, standingDrifting, standingDrifting, ""},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			written := &crmcontracts.DealStatusCardVerdict{Standing: tc.written, Because: crmcontracts.DealStatusCardSection{
+			written := &dealsapi.DealStatusCardVerdict{Standing: tc.written, Because: dealsapi.DealStatusCardSection{
 				Sentences: []sentence{plain("The model's reason.")},
 			}}
 			got := writtenVerdict(floorVerdict(tc.f), written)

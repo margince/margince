@@ -10,17 +10,17 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
 const sessionPromise = "Lan Pham scheduled an introductory session on the archive solution for Northwind on October 30, 2026."
 
-func promiseFor(body string, due time.Time) crmcontracts.ConversationClaim {
-	return crmcontracts.ConversationClaim{
-		Kind: crmcontracts.ConversationClaimKind(kindCommitmentOurs), Body: body,
-		Status: crmcontracts.ConversationClaimStatus(statusOpen), DueAt: &due,
+func promiseFor(body string, due time.Time) contactsapi.ConversationClaim {
+	return contactsapi.ConversationClaim{
+		Kind: contactsapi.ConversationClaimKind(kindCommitmentOurs), Body: body,
+		Status: contactsapi.ConversationClaimStatus(statusOpen), DueAt: &due,
 		SourceActivityId: openapi_types.UUID(ids.NewV7()),
 	}
 }
@@ -31,11 +31,11 @@ func TestOnePromiseToSeveralAttendeesIsAskedOnce(t *testing.T) {
 	due := at(20)
 	names := []string{"Ana Roth", "Ben Ito", "Cleo Marx"}
 	room := meeting{ID: ids.MustParse(meetingID), Subject: "Second demo", StartsAt: at(12)}
-	perAttendee := map[ids.UUID][]crmcontracts.ConversationClaim{}
+	perAttendee := map[ids.UUID][]contactsapi.ConversationClaim{}
 	for _, name := range names {
 		contact := ids.NewV7()
 		room.Attendees = append(room.Attendees, attendeeRow{ContactID: contact, FullName: name})
-		perAttendee[contact] = []crmcontracts.ConversationClaim{promiseFor(sessionPromise, due)}
+		perAttendee[contact] = []contactsapi.ConversationClaim{promiseFor(sessionPromise, due)}
 	}
 	perAttendee[room.Attendees[1].ContactID] = append(perAttendee[room.Attendees[1].ContactID],
 		promiseFor("Lan Pham will send the pricing sheet.", due))

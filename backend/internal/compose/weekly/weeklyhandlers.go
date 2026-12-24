@@ -16,7 +16,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -40,17 +41,17 @@ func (h Handlers) ListWeeklyReviews(w http.ResponseWriter, r *http.Request) {
 	// Never null on the wire: a reader seeing `null` has to decide whether it
 	// means "no weeks yet" or "the list was not read".
 	out := make([]openapi_types.Date, 0, len(weeks))
-	entries := make([]crmcontracts.WeeklyReviewIndexEntry, 0, len(weeks))
+	entries := make([]briefapi.WeeklyReviewIndexEntry, 0, len(weeks))
 	for _, week := range weeks {
 		out = append(out, openapi_types.Date{Time: week.Week})
 		entries = append(entries, indexEntryToWire(week))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WeeklyReviewIndex{Weeks: out, Entries: &entries})
+	httperr.WriteJSON(w, http.StatusOK, briefapi.WeeklyReviewIndex{Weeks: out, Entries: &entries})
 }
 
 // indexEntryToWire serves a week's won value only when the week priced it.
-func indexEntryToWire(week WeekEntry) crmcontracts.WeeklyReviewIndexEntry {
-	entry := crmcontracts.WeeklyReviewIndexEntry{
+func indexEntryToWire(week WeekEntry) briefapi.WeeklyReviewIndexEntry {
+	entry := briefapi.WeeklyReviewIndexEntry{
 		Week:     openapi_types.Date{Time: week.Week},
 		DealsWon: week.DealsWon,
 	}
@@ -63,7 +64,7 @@ func indexEntryToWire(week WeekEntry) crmcontracts.WeeklyReviewIndexEntry {
 
 // GetLatestWeeklyReview implements (GET /weekly-reviews/latest): one week.
 func (h Handlers) GetLatestWeeklyReview(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetLatestWeeklyReviewParams,
+	w http.ResponseWriter, r *http.Request, params briefapi.GetLatestWeeklyReviewParams,
 ) {
 	var week *time.Time
 	if params.Week != nil {
@@ -91,12 +92,12 @@ func nullableText(text string) *string {
 	return &text
 }
 
-func reviewToWire(review Review) crmcontracts.WeeklyReview {
-	deals := make([]crmcontracts.WeeklyReviewDeal, 0, len(review.Deals))
+func reviewToWire(review Review) briefapi.WeeklyReview {
+	deals := make([]briefapi.WeeklyReviewDeal, 0, len(review.Deals))
 	for _, line := range review.Deals {
 		deals = append(deals, dealLineToWire(line))
 	}
-	out := crmcontracts.WeeklyReview{
+	out := briefapi.WeeklyReview{
 		NumericSummary: review.NumericSummary,
 		Id:             openapi_types.UUID(review.ID),
 		LocalWeekStart: openapi_types.Date{Time: review.LocalWeekStart},
@@ -116,7 +117,7 @@ func reviewToWire(review Review) crmcontracts.WeeklyReview {
 		out.DailyActivity = &review.DailyActivity
 	}
 	if review.Prior != nil {
-		out.Prior = &crmcontracts.WeeklyReviewPrior{
+		out.Prior = &briefapi.WeeklyReviewPrior{
 			LocalWeekStart: openapi_types.Date{Time: review.Prior.LocalWeekStart},
 			Counts:         countsToWire(review.Prior.Counts),
 			LeadsWithheld:  &review.Prior.LeadsWithheld,
@@ -124,7 +125,7 @@ func reviewToWire(review Review) crmcontracts.WeeklyReview {
 		}
 	}
 	if len(review.Outlook) > 0 {
-		outlook := make([]crmcontracts.WeeklyReviewOutlook, 0, len(review.Outlook))
+		outlook := make([]briefapi.WeeklyReviewOutlook, 0, len(review.Outlook))
 		for _, horizon := range review.Outlook {
 			outlook = append(outlook, outlookToWire(horizon))
 		}
@@ -142,31 +143,31 @@ func reviewToWire(review Review) crmcontracts.WeeklyReview {
 // ALWAYS present, unlike the scorecard beside it: the state is the answer even
 // when the list is empty, and omitting the whole object would make "no pass has
 // run" indistinguishable from an older review that predates the lane.
-func learningsToWire(review Review) *crmcontracts.WeeklyReviewLearnings {
+func learningsToWire(review Review) *briefapi.WeeklyReviewLearnings {
 	state := review.LearningsState
 	if state == "" {
 		// A review row written before this column existed. It has not been
 		// learned from, which is exactly what not_run says.
 		state = LearningsNotRun
 	}
-	items := make([]crmcontracts.WeeklyReviewLearning, 0, len(review.Learnings))
+	items := make([]briefapi.WeeklyReviewLearning, 0, len(review.Learnings))
 	for _, item := range review.Learnings {
-		cites := make([]crmcontracts.WeeklyLearningCitation, 0, len(item.Citations))
+		cites := make([]briefapi.WeeklyLearningCitation, 0, len(item.Citations))
 		for _, c := range item.Citations {
-			cites = append(cites, crmcontracts.WeeklyLearningCitation{
-				SubjectType: crmcontracts.WeeklyLearningCitationSubjectType(c.SubjectType),
+			cites = append(cites, briefapi.WeeklyLearningCitation{
+				SubjectType: briefapi.WeeklyLearningCitationSubjectType(c.SubjectType),
 				SubjectId:   openapi_types.UUID(c.SubjectID),
 				Label:       c.Label,
 			})
 		}
-		items = append(items, crmcontracts.WeeklyReviewLearning{
-			Kind:      crmcontracts.WeeklyReviewLearningKind(item.Kind),
+		items = append(items, briefapi.WeeklyReviewLearning{
+			Kind:      briefapi.WeeklyReviewLearningKind(item.Kind),
 			Text:      item.Text,
 			Citations: cites,
 		})
 	}
-	return &crmcontracts.WeeklyReviewLearnings{
-		State: crmcontracts.WeeklyReviewLearningsState(state),
+	return &briefapi.WeeklyReviewLearnings{
+		State: briefapi.WeeklyReviewLearningsState(state),
 		Items: items,
 	}
 }
@@ -176,10 +177,10 @@ func learningsToWire(review Review) *crmcontracts.WeeklyReviewLearnings {
 // Each block travels only when it is present. An absent block is omitted rather
 // than sent as zeros, because a reader that received zeros would draw a rep who
 // carried no leads as having failed at the funnel.
-func scorecardToWire(card Scorecard) *crmcontracts.WeeklyReviewScorecard {
-	out := &crmcontracts.WeeklyReviewScorecard{}
+func scorecardToWire(card Scorecard) *briefapi.WeeklyReviewScorecard {
+	out := &briefapi.WeeklyReviewScorecard{}
 	if l := card.Lead; l != nil {
-		out.Lead = &crmcontracts.WeeklyScorecardLeadBlock{
+		out.Lead = &briefapi.WeeklyScorecardLeadBlock{
 			Advanced: l.Advanced, Disqualified: l.Disqualified, Promoted: l.Promoted,
 			Arrived:          l.Arrived,
 			AnsweredInTarget: l.AnsweredInTarget, Breached: l.Breached,
@@ -189,7 +190,7 @@ func scorecardToWire(card Scorecard) *crmcontracts.WeeklyReviewScorecard {
 		}
 	}
 	if d := card.Deal; d != nil {
-		out.Deal = &crmcontracts.WeeklyScorecardDealBlock{
+		out.Deal = &briefapi.WeeklyScorecardDealBlock{
 			Advances: d.Advances, Regressions: d.Regressions,
 			MedianDaysInStage: d.MedianDaysInStage,
 			WithNextStep:      d.WithNextStep, Open: d.Open,
@@ -206,9 +207,9 @@ func scorecardToWire(card Scorecard) *crmcontracts.WeeklyReviewScorecard {
 // The opening side is omitted rather than zeroed when no Monday snapshot
 // existed: the two are different facts, and a zero opening draws a week that
 // started from nothing and made everything.
-func outlookToWire(horizon Outlook) crmcontracts.WeeklyReviewOutlook {
-	out := crmcontracts.WeeklyReviewOutlook{
-		PeriodKind:    crmcontracts.WeeklyReviewOutlookPeriodKind(horizon.PeriodKind),
+func outlookToWire(horizon Outlook) briefapi.WeeklyReviewOutlook {
+	out := briefapi.WeeklyReviewOutlook{
+		PeriodKind:    briefapi.WeeklyReviewOutlookPeriodKind(horizon.PeriodKind),
 		PeriodStart:   openapi_types.Date{Time: horizon.PeriodStart},
 		PeriodEnd:     openapi_types.Date{Time: horizon.PeriodEnd},
 		BaseCurrency:  horizon.BaseCurrency,
@@ -226,24 +227,24 @@ func outlookToWire(horizon Outlook) crmcontracts.WeeklyReviewOutlook {
 		out.ClosingLandingMinor = &closing
 	}
 	if horizon.ForwardMeasure != "" {
-		measure := crmcontracts.WeeklyReviewOutlookForwardMeasure(horizon.ForwardMeasure)
+		measure := briefapi.WeeklyReviewOutlookForwardMeasure(horizon.ForwardMeasure)
 		out.ForwardMeasure = &measure
 	}
 	return out
 }
 
 // movementToWire renders the bars, each with the deals behind it.
-func movementToWire(bars []Movement) []crmcontracts.WeeklyReviewMovement {
-	out := make([]crmcontracts.WeeklyReviewMovement, 0, len(bars))
+func movementToWire(bars []Movement) []briefapi.WeeklyReviewMovement {
+	out := make([]briefapi.WeeklyReviewMovement, 0, len(bars))
 	for _, bar := range bars {
-		wire := crmcontracts.WeeklyReviewMovement{
-			Bar:        crmcontracts.WeeklyReviewMovementBar(bar.Bar),
+		wire := briefapi.WeeklyReviewMovement{
+			Bar:        briefapi.WeeklyReviewMovementBar(bar.Bar),
 			DeltaMinor: bar.DeltaMinor,
 		}
 		if len(bar.Drivers) > 0 {
-			drivers := make([]crmcontracts.WeeklyReviewDriver, 0, len(bar.Drivers))
+			drivers := make([]briefapi.WeeklyReviewDriver, 0, len(bar.Drivers))
 			for _, driver := range bar.Drivers {
-				drivers = append(drivers, crmcontracts.WeeklyReviewDriver{
+				drivers = append(drivers, briefapi.WeeklyReviewDriver{
 					DealId:     openapi_types.UUID(driver.DealID),
 					DealLabel:  driver.DealLabel,
 					DeltaMinor: driver.DeltaMinor,
@@ -256,8 +257,8 @@ func movementToWire(bars []Movement) []crmcontracts.WeeklyReviewMovement {
 	return out
 }
 
-func countsToWire(c Counts) crmcontracts.WeeklyReviewCounts {
-	return crmcontracts.WeeklyReviewCounts{
+func countsToWire(c Counts) briefapi.WeeklyReviewCounts {
+	return briefapi.WeeklyReviewCounts{
 		TasksDue: c.TasksDue, TasksDone: c.TasksDone, TasksCompleted: c.TasksCompleted,
 		TasksCarriedOver: c.TasksCarriedOver,
 		DealsMoved:       c.DealsMoved, DealsWon: c.DealsWon, DealsLost: c.DealsLost,
@@ -277,7 +278,7 @@ func countsToWire(c Counts) crmcontracts.WeeklyReviewCounts {
 // "we could not work it out", and only one of those is true.
 // pipelineCoverageToWire says which deals the week's money leaves out. Absent
 // for a review frozen before it said so: coverage not assessed.
-func pipelineCoverageToWire(money Money) *crmcontracts.ReportRowCoverage {
+func pipelineCoverageToWire(money Money) *commonapi.ReportRowCoverage {
 	if !money.Assessed {
 		return nil
 	}
@@ -285,17 +286,17 @@ func pipelineCoverageToWire(money Money) *crmcontracts.ReportRowCoverage {
 	if money.MissingCurrencies != "" {
 		currencies = strings.Split(money.MissingCurrencies, ",")
 	}
-	return &crmcontracts.ReportRowCoverage{
+	return &commonapi.ReportRowCoverage{
 		Aggregates: []string{"created_minor", "won_minor", "lost_minor"}, Partial: money.NoValueDeals+money.NoRateDeals > 0,
 		NoValueDeals: money.NoValueDeals, NoRateDeals: money.NoRateDeals, MissingCurrencies: currencies,
 	}
 }
 
-func pipelineToWire(money Money) *crmcontracts.WeeklyReviewPipeline {
+func pipelineToWire(money Money) *briefapi.WeeklyReviewPipeline {
 	if !money.Known {
 		return nil
 	}
-	return &crmcontracts.WeeklyReviewPipeline{
+	return &briefapi.WeeklyReviewPipeline{
 		CreatedMinor: money.CreatedMinor,
 		WonMinor:     money.WonMinor,
 		LostMinor:    money.LostMinor,
@@ -303,11 +304,11 @@ func pipelineToWire(money Money) *crmcontracts.WeeklyReviewPipeline {
 	}
 }
 
-func dealLineToWire(line DealLine) crmcontracts.WeeklyReviewDeal {
-	out := crmcontracts.WeeklyReviewDeal{
+func dealLineToWire(line DealLine) briefapi.WeeklyReviewDeal {
+	out := briefapi.WeeklyReviewDeal{
 		DealId:     openapi_types.UUID(line.DealID),
 		Label:      line.Label,
-		Outcome:    crmcontracts.WeeklyReviewDealOutcome(line.Outcome),
+		Outcome:    briefapi.WeeklyReviewDealOutcome(line.Outcome),
 		OccurredAt: line.OccurredAt,
 	}
 	if line.ToStageLabel != "" {

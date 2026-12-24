@@ -8,17 +8,16 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/margince/margince/backend/internal/platform/ratelimit"
-
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // WireForm turns a stored form into its API shape.
-func WireForm(f Form) crmcontracts.WebForm {
+func WireForm(f Form) webformsapi.WebForm {
 	fieldMap := f.FieldMap
 	if fieldMap == nil {
 		fieldMap = map[string]string{}
@@ -27,11 +26,11 @@ func WireForm(f Form) crmcontracts.WebForm {
 	if origins == nil {
 		origins = []string{}
 	}
-	return crmcontracts.WebForm{
+	return webformsapi.WebForm{
 		Id:                   openapi_types.UUID(f.ID),
 		Name:                 f.Name,
 		FormKey:              f.Key,
-		Sender:               crmcontracts.WebFormSender(f.Sender),
+		Sender:               webformsapi.WebFormSender(f.Sender),
 		AllowedOrigins:       origins,
 		SecretConfigured:     f.SecretConfigured(),
 		LeadOrigin:           f.LeadOrigin,
@@ -49,7 +48,7 @@ func WireForm(f Form) crmcontracts.WebForm {
 		PrivacyNoticeUrl:     f.PrivacyNoticeURL,
 		RedirectUrl:          f.RedirectURL,
 		SuccessMessage:       f.SuccessMessage,
-		State:                crmcontracts.WebFormState(f.State),
+		State:                webformsapi.WebFormState(f.State),
 		Version:              f.Version,
 		CreatedAt:            f.CreatedAt,
 		UpdatedAt:            f.UpdatedAt,
@@ -60,16 +59,16 @@ func WireForm(f Form) crmcontracts.WebForm {
 
 // wireCreated is the form plus a server form's secret, which the caller sees
 // this once.
-func wireCreated(f Form, secret string) crmcontracts.WebFormCreated {
+func wireCreated(f Form, secret string) webformsapi.WebFormCreated {
 	w := WireForm(f)
-	out := crmcontracts.WebFormCreated{
+	out := webformsapi.WebFormCreated{
 		Id: w.Id, Name: w.Name, FormKey: w.FormKey, Sender: w.Sender, AllowedOrigins: w.AllowedOrigins,
 		HandlingAutomationId: w.HandlingAutomationId, HandlingCutoverAt: w.HandlingCutoverAt,
 		SecretConfigured: w.SecretConfigured, LeadOrigin: w.LeadOrigin, OwnerId: w.OwnerId, ClaimTeamId: w.ClaimTeamId, ProductId: w.ProductId, FieldMap: w.FieldMap,
 		ConsentRequired: w.ConsentRequired, NotifyOwner: w.NotifyOwner, ConsentPolicyVersion: w.ConsentPolicyVersion,
 		ConsentWording: w.ConsentWording, PrivacyNotice: w.PrivacyNotice, PrivacyNoticeUrl: w.PrivacyNoticeUrl,
 		RedirectUrl: w.RedirectUrl, SuccessMessage: w.SuccessMessage,
-		State: crmcontracts.WebFormCreatedState(w.State), Version: w.Version,
+		State: webformsapi.WebFormCreatedState(w.State), Version: w.Version,
 		CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt, ArchivedAt: w.ArchivedAt,
 	}
 	if secret != "" {

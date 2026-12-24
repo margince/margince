@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
 
@@ -34,7 +34,7 @@ func TestTheCompanyReadPromptAndSchemaNameTheSameFields(t *testing.T) {
 
 	fields := companyReadChangeFields()
 	for _, field := range fields {
-		if !crmcontracts.CompanySiteReadSuggestedChangeField(field).Valid() {
+		if !companiesapi.CompanySiteReadSuggestedChangeField(field).Valid() {
 			t.Errorf("the schema offers %q, which the contract's change enum refuses", field)
 		}
 	}

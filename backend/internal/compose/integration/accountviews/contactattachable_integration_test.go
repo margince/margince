@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -111,10 +111,10 @@ func TestContactAttachableFlagMatchesTheAttachGate(t *testing.T) {
 				t.Fatal("the contact has no Next bar answer")
 			}
 			action := page.Moment.RecommendedAction
-			if action.Kind != crmcontracts.ContactMomentActionKindLogActivity {
+			if action.Kind != commonapi.ContactMomentActionKindLogActivity {
 				t.Fatalf("the empty contact offers %s, want logging", action.Kind)
 			}
-			blocked := action.State == crmcontracts.ContactMomentActionStateBlocked
+			blocked := action.State == commonapi.ContactMomentActionStateBlocked
 			if blocked == tc.want {
 				t.Fatal("the Next bar and the attach flag disagree")
 			}

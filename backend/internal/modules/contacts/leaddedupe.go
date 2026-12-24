@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/namematch"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -66,7 +66,7 @@ type leadNearMatch struct {
 // detector saw. It runs inside the caller's transaction so the lead and its
 // review trail commit or roll back together. A lead with no name has nothing
 // to be near — the exact keys are its whole identity, and those are 409s.
-func (s *Store) recordLeadNearMatch(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, by string) error {
+func (s *Store) recordLeadNearMatch(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, by string) error {
 	if deref(lead.FullName) == "" {
 		return nil
 	}
@@ -95,7 +95,7 @@ func leadEmailDomain(email *string) *string {
 // contact weight, and the "same employer" term is answered from what a lead
 // has — the free-text company name, or a shared non-consumer mail domain —
 // since a lead holds no company edge by design.
-func (s *Store) fuzzyLead(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead) (leadNearMatch, error) {
+func (s *Store) fuzzyLead(ctx context.Context, tx pgx.Tx, lead commonapi.Lead) (leadNearMatch, error) {
 	consumerMail, err := s.consumerMailMatcher(ctx, tx)
 	if err != nil {
 		return leadNearMatch{}, err

@@ -7,12 +7,12 @@ import (
 	"context"
 	"maps"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
-func presentMove(ctx context.Context, f facts, card crmcontracts.DealStatusCard) crmcontracts.DealStatusCard {
+func presentMove(ctx context.Context, f facts, card dealsapi.DealStatusCard) dealsapi.DealStatusCard {
 	if card.Next == nil {
 		return card
 	}
@@ -40,7 +40,7 @@ func presentMove(ctx context.Context, f facts, card crmcontracts.DealStatusCard)
 // reading is the deal as its card is written from it, and its fingerprint.
 type reading struct {
 	facts       facts
-	move        crmcontracts.DealStatusCardMove
+	move        dealsapi.DealStatusCardMove
 	input       StatusInput
 	fingerprint string
 }
@@ -65,15 +65,15 @@ func (s *Service) read(ctx context.Context, userID ids.UserID, dealID ids.DealID
 
 func (s *Service) cardAndFacts(
 	ctx context.Context, dealID ids.DealID, policy cardReadPolicy,
-) (crmcontracts.DealStatusCard, facts, error) {
+) (dealsapi.DealStatusCard, facts, error) {
 	userID, err := actingUser(ctx)
 	if err != nil {
-		return crmcontracts.DealStatusCard{}, facts{}, err
+		return dealsapi.DealStatusCard{}, facts{}, err
 	}
 	// Authorize fresh facts before consulting a cached card.
 	read, err := s.read(ctx, userID, dealID)
 	if err != nil {
-		return crmcontracts.DealStatusCard{}, facts{}, err
+		return dealsapi.DealStatusCard{}, facts{}, err
 	}
 	f, mv, in, fingerprint := read.facts, read.move, read.input, read.fingerprint
 	verdict := s.decideFromCache(ctx, userID, dealID, fingerprint, policy, f.now)
@@ -113,7 +113,7 @@ func (s *Service) cardAndFacts(
 		again, err := s.read(ctx, userID, dealID)
 		return again.fingerprint, err
 	}); err != nil {
-		return crmcontracts.DealStatusCard{}, facts{}, err
+		return dealsapi.DealStatusCard{}, facts{}, err
 	}
 	return presentMove(ctx, f, card), f, nil
 }

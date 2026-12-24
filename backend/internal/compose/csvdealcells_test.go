@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -19,27 +19,27 @@ import (
 type stageFixture struct {
 	id       ids.UUID
 	name     string
-	semantic crmcontracts.StageSemantic
+	semantic commonapi.StageSemantic
 }
 
-func pipelineOf(name string, isDefault bool, stages ...stageFixture) crmcontracts.Pipeline {
-	out := make([]crmcontracts.Stage, 0, len(stages))
+func pipelineOf(name string, isDefault bool, stages ...stageFixture) commonapi.Pipeline {
+	out := make([]commonapi.Stage, 0, len(stages))
 	for _, s := range stages {
-		out = append(out, crmcontracts.Stage{Id: openapi_types.UUID(s.id), Name: s.name, Semantic: s.semantic})
+		out = append(out, commonapi.Stage{Id: openapi_types.UUID(s.id), Name: s.name, Semantic: s.semantic})
 	}
-	return crmcontracts.Pipeline{Id: openapi_types.UUID(ids.NewV7()), Name: name, IsDefault: isDefault, Stages: &out}
+	return commonapi.Pipeline{Id: openapi_types.UUID(ids.NewV7()), Name: name, IsDefault: isDefault, Stages: &out}
 }
 
 var (
-	salesQualified = stageFixture{ids.NewV7(), "Qualified", crmcontracts.StageSemanticOpen}
-	salesWon       = stageFixture{ids.NewV7(), "Won", crmcontracts.StageSemanticWon}
-	salesLost      = stageFixture{ids.NewV7(), "Lost", crmcontracts.StageSemanticLost}
-	renewalClosing = stageFixture{ids.NewV7(), "Closing", crmcontracts.StageSemanticOpen}
+	salesQualified = stageFixture{ids.NewV7(), "Qualified", commonapi.StageSemanticOpen}
+	salesWon       = stageFixture{ids.NewV7(), "Won", commonapi.StageSemanticWon}
+	salesLost      = stageFixture{ids.NewV7(), "Lost", commonapi.StageSemanticLost}
+	renewalClosing = stageFixture{ids.NewV7(), "Closing", commonapi.StageSemanticOpen}
 	importToday    = time.Date(2026, 7, 4, 0, 0, 0, 0, time.UTC)
 )
 
 func testDealStages() dealStages {
-	return dealStagesFrom([]crmcontracts.Pipeline{
+	return dealStagesFrom([]commonapi.Pipeline{
 		pipelineOf("Sales", true, salesQualified, salesWon, salesLost),
 		pipelineOf("Renewals", false, renewalClosing),
 	}, importToday)

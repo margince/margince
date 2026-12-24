@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/companydossier"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -85,7 +85,7 @@ func setupOffering(t *testing.T) *offeringEnv {
 
 // secondOffering creates a further legal entity. A nil icp leaves it
 // unconfirmed.
-func (o *offeringEnv) secondOffering(t *testing.T, icp *string) crmcontracts.LegalEntity {
+func (o *offeringEnv) secondOffering(t *testing.T, icp *string) companiesapi.LegalEntity {
 	t.Helper()
 	entity, err := o.Contacts.CreateLegalEntity(o.ctx, contacts.LegalEntityInput{
 		DisplayName: new("Wien"), LegalName: new("Wien GmbH"), Country: new("at"),
@@ -124,7 +124,7 @@ func (o *offeringEnv) customer(t *testing.T, name string) (ids.CompanyID, string
 	return id, fields[0].Value
 }
 
-func (o *offeringEnv) judge(t *testing.T, id ids.CompanyID, citedValue string) crmcontracts.CompanyGrowthFit {
+func (o *offeringEnv) judge(t *testing.T, id ids.CompanyID, citedValue string) companiesapi.CompanyGrowthFit {
 	t.Helper()
 	o.lane.reply = func(req model.Request) string {
 		return `{"band":"strong","positive_factors":[{"text":"They run hot processes.","nature":"fact",
@@ -144,7 +144,7 @@ func (o *offeringEnv) choose(t *testing.T, id ids.CompanyID, entity ids.LegalEnt
 	}
 }
 
-func entityID(e crmcontracts.LegalEntity) ids.LegalEntityID {
+func entityID(e companiesapi.LegalEntity) ids.LegalEntityID {
 	return ids.From[ids.LegalEntityKind](ids.UUID(e.Id))
 }
 
@@ -243,7 +243,7 @@ func TestAnOfferingWithoutAnIdealCustomerCapsTheBand(t *testing.T) {
 	o.choose(t, company, entityID(wien))
 
 	fit := o.judge(t, company, cited)
-	if fit.Band == crmcontracts.GrowthFitBandStrong || fit.BandCappedReason == nil {
+	if fit.Band == companiesapi.GrowthFitBandStrong || fit.BandCappedReason == nil {
 		t.Fatalf("band = %s, reason = %v; an unconfirmed offering must cap the band", fit.Band, fit.BandCappedReason)
 	}
 

@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -32,11 +32,11 @@ type Reader struct{ Store *activities.Store }
 // a contact it is also the newest meeting they attended, which a calendar may
 // not have linked. A caller who may not read activity gets nothing, as the
 // draft's own view omits its timeline for them.
-func (r Reader) NewestLoggedTouch(ctx context.Context, on draftcore.LoggedOn, now time.Time) ([]crmcontracts.Activity, error) {
+func (r Reader) NewestLoggedTouch(ctx context.Context, on draftcore.LoggedOn, now time.Time) ([]commonapi.Activity, error) {
 	recordType, id := on.RecordType, on.ID
 	filed, err := r.newest(ctx, activities.ListActivitiesInput{
 		EntityType: &recordType, EntityID: &id,
-		Kinds: []string{string(crmcontracts.ActivityKindMeeting)},
+		Kinds: []string{string(commonapi.ActivityKindMeeting)},
 	}, on, now)
 	if err != nil || on.RecordType != recordContact {
 		return filed, err
@@ -44,13 +44,13 @@ func (r Reader) NewestLoggedTouch(ctx context.Context, on draftcore.LoggedOn, no
 	party := ids.From[ids.ContactKind](on.ID)
 	attended, err := r.newest(ctx, activities.ListActivitiesInput{
 		PartyContactID: &party,
-		Kinds:          []string{string(crmcontracts.ActivityKindMeeting)},
+		Kinds:          []string{string(commonapi.ActivityKindMeeting)},
 	}, on, now)
 	if err != nil {
 		return nil, err
 	}
 	for _, row := range attended {
-		if !slices.ContainsFunc(filed, func(seen crmcontracts.Activity) bool { return seen.Id == row.Id }) {
+		if !slices.ContainsFunc(filed, func(seen commonapi.Activity) bool { return seen.Id == row.Id }) {
 			filed = append(filed, row)
 		}
 	}
@@ -58,7 +58,7 @@ func (r Reader) NewestLoggedTouch(ctx context.Context, on draftcore.LoggedOn, no
 }
 
 // newest is the one newest row of in, read as the draft reads.
-func (r Reader) newest(ctx context.Context, in activities.ListActivitiesInput, on draftcore.LoggedOn, now time.Time) ([]crmcontracts.Activity, error) {
+func (r Reader) newest(ctx context.Context, in activities.ListActivitiesInput, on draftcore.LoggedOn, now time.Time) ([]commonapi.Activity, error) {
 	limit := 1
 	in.Limit, in.WrittenByHuman, in.ConversationAsOf, in.WithinProjectID = &limit, true, &now, on.ProjectID
 	rows, _, err := r.Store.ListActivities(ctx, in)

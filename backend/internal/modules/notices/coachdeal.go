@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/targettype"
@@ -21,7 +21,7 @@ const fieldDeal = "deal_id"
 // CoachAsk is one coaching notice as the coach asked for it.
 type CoachAsk struct {
 	Recipient ids.UserID
-	Kind      crmcontracts.NoticeKind
+	Kind      noticesapi.NoticeKind
 	Note      string
 	// Deal is the deal the notice is about: required on the next-step kind,
 	// refused on every other.
@@ -62,7 +62,7 @@ type coachLine struct {
 // checkCoachDeal holds the request's shape. The next-step kind names its deal,
 // and no other kind names one, since its headline would ignore it.
 func checkCoachDeal(ask CoachAsk) error {
-	wantsDeal := ask.Kind == crmcontracts.NoticeKindCoachDealNeedsNextStep
+	wantsDeal := ask.Kind == noticesapi.NoticeKindCoachDealNeedsNextStep
 	switch {
 	case wantsDeal && ask.Deal.IsZero():
 		return &values.ParseError{

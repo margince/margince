@@ -10,17 +10,18 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type stubTagSuggestions struct {
-	rows []crmcontracts.TagSuggestion
+	rows []tagsapi.TagSuggestion
 	err  error
 }
 
-func (s *stubTagSuggestions) OpenTagSuggestions(_ context.Context, limit int) ([]crmcontracts.TagSuggestion, error) {
+func (s *stubTagSuggestions) OpenTagSuggestions(_ context.Context, limit int) ([]tagsapi.TagSuggestion, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -31,19 +32,19 @@ func (s *stubTagSuggestions) CountOpenTagSuggestions(context.Context) (int, erro
 	return len(s.rows), s.err
 }
 
-func tagSuggestionRow(entityType crmcontracts.TagSuggestionEntityType) crmcontracts.TagSuggestion {
-	return crmcontracts.TagSuggestion{
+func tagSuggestionRow(entityType tagsapi.TagSuggestionEntityType) tagsapi.TagSuggestion {
+	return tagsapi.TagSuggestion{
 		Id: openapi_types.UUID(ids.NewV7()), State: "open", EntityType: entityType,
 		EntityId: openapi_types.UUID(ids.NewV7()), EntityName: "Acme", CreatedAt: readInstant,
-		Tag: crmcontracts.RowTag{TagId: openapi_types.UUID(ids.NewV7()), Name: "Product X"},
+		Tag: commonapi.RowTag{TagId: openapi_types.UUID(ids.NewV7()), Name: "Product X"},
 	}
 }
 
 func TestATagSuggestionWaitsInNeedsYouOnTheRecordItWouldTag(t *testing.T) {
-	onCompany := tagSuggestionRow(crmcontracts.TagSuggestionEntityTypeCompany)
-	onContact := tagSuggestionRow(crmcontracts.TagSuggestionEntityTypeContact)
+	onCompany := tagSuggestionRow(tagsapi.TagSuggestionEntityTypeCompany)
+	onContact := tagSuggestionRow(tagsapi.TagSuggestionEntityTypeContact)
 	svc := decisionsService(stubApprovals{}, stubDuplicates{}).
-		WithTagSuggestions(&stubTagSuggestions{rows: []crmcontracts.TagSuggestion{onCompany, onContact}})
+		WithTagSuggestions(&stubTagSuggestions{rows: []tagsapi.TagSuggestion{onCompany, onContact}})
 
 	day, err := svc.Assemble(pageReader())
 	if err != nil {
@@ -54,7 +55,7 @@ func TestATagSuggestionWaitsInNeedsYouOnTheRecordItWouldTag(t *testing.T) {
 		t.Fatalf("needs_you = %d rows, %d counted, %v tag suggestions; want 2, 2, 2",
 			len(day.NeedsYou), day.Counts.NeedsYou, day.Counts.TagSuggestionsOpen)
 	}
-	subjects := map[string]crmcontracts.AttentionSubjectType{}
+	subjects := map[string]commonapi.AttentionSubjectType{}
 	for _, item := range day.NeedsYou {
 		if item.Source != sourceTagSuggestion || item.Subject == nil {
 			t.Fatalf("row %+v is not a tag suggestion naming its record", item)
@@ -67,7 +68,7 @@ func TestATagSuggestionWaitsInNeedsYouOnTheRecordItWouldTag(t *testing.T) {
 }
 
 func TestAFailedTagSuggestionReadCostsOnlyItsOwnRows(t *testing.T) {
-	svc := decisionsService(stubApprovals{rows: []crmcontracts.Approval{approval("a staged send")}}, stubDuplicates{}).
+	svc := decisionsService(stubApprovals{rows: []commonapi.Approval{approval("a staged send")}}, stubDuplicates{}).
 		WithTagSuggestions(&stubTagSuggestions{err: errors.New("statement timeout")})
 
 	day, err := svc.Assemble(pageReader())

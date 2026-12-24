@@ -7,7 +7,7 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -15,7 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func (r approvalPreviewReader) recordArchiveDetails(ctx context.Context, approval crmcontracts.Approval) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) recordArchiveDetails(ctx context.Context, approval commonapi.Approval) ([]commonapi.ApprovalPreviewDetail, error) {
 	if approval.TargetEntityId == nil || approval.TargetVersion == nil {
 		return nil, apperrors.ErrInvalidArgument
 	}
@@ -23,13 +23,13 @@ func (r approvalPreviewReader) recordArchiveDetails(ctx context.Context, approva
 	if err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.ApprovalPreviewDetail
+	var out []commonapi.ApprovalPreviewDetail
 	for _, id := range scope.Relationships {
 		record, err := r.records.Read(ctx, datasource.EntityRef{Type: datasource.EntityRelationship, ID: id})
 		if err != nil {
 			return nil, err
 		}
-		var edge crmcontracts.Relationship
+		var edge commonapi.Relationship
 		if err := json.Unmarshal(record.Fields, &edge); err != nil {
 			return nil, err
 		}
@@ -48,13 +48,13 @@ func (r approvalPreviewReader) recordArchiveDetails(ctx context.Context, approva
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, crmcontracts.ApprovalPreviewDetail{Field: "archive_" + group.kind, Value: value})
+			out = append(out, commonapi.ApprovalPreviewDetail{Field: "archive_" + group.kind, Value: value})
 		}
 	}
 	return out, nil
 }
 
-func (r approvalPreviewReader) recordArchiveScope(ctx context.Context, approval crmcontracts.Approval) (storekit.ArchiveScope, error) {
+func (r approvalPreviewReader) recordArchiveScope(ctx context.Context, approval commonapi.Approval) (storekit.ArchiveScope, error) {
 	if approval.TargetEntityType == nil || approval.TargetEntityId == nil || approval.TargetVersion == nil {
 		return storekit.ArchiveScope{}, apperrors.ErrInvalidArgument
 	}
@@ -73,8 +73,8 @@ func (r approvalPreviewReader) recordArchiveScope(ctx context.Context, approval 
 	}
 }
 
-func (r approvalPreviewReader) archiveRelationshipDetails(ctx context.Context, approval crmcontracts.Approval, edge crmcontracts.Relationship) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	var out []crmcontracts.ApprovalPreviewDetail
+func (r approvalPreviewReader) archiveRelationshipDetails(ctx context.Context, approval commonapi.Approval, edge commonapi.Relationship) ([]commonapi.ApprovalPreviewDetail, error) {
+	var out []commonapi.ApprovalPreviewDetail
 	if *approval.TargetEntityType == string(recordTypeContact) || *approval.TargetEntityType == string(recordTypeCompany) {
 		target, counterparty := edge.ContactId, edge.CounterpartyContactId
 		if *approval.TargetEntityType == string(recordTypeCompany) {
@@ -90,7 +90,7 @@ func (r approvalPreviewReader) archiveRelationshipDetails(ctx context.Context, a
 		return details, nil
 	}
 	target := edge.DealId
-	var kind crmcontracts.RelationshipKind = "deal_stakeholder"
+	var kind commonapi.RelationshipKind = "deal_stakeholder"
 	if *approval.TargetEntityType == string(recordTypeProject) {
 		target, kind = edge.ProjectId, "project_stakeholder"
 	}
@@ -101,13 +101,13 @@ func (r approvalPreviewReader) archiveRelationshipDetails(ctx context.Context, a
 	if err != nil {
 		return nil, err
 	}
-	out = append(out, crmcontracts.ApprovalPreviewDetail{Field: "archive_stakeholder", Value: contact})
+	out = append(out, commonapi.ApprovalPreviewDetail{Field: "archive_stakeholder", Value: contact})
 	if edge.Role != nil {
-		out = append(out, crmcontracts.ApprovalPreviewDetail{Field: "archive_role", Value: crmcontracts.ApprovalPreviewValue{Kind: previewValueText, Text: *edge.Role}})
+		out = append(out, commonapi.ApprovalPreviewDetail{Field: "archive_role", Value: commonapi.ApprovalPreviewValue{Kind: previewValueText, Text: *edge.Role}})
 	}
 	return out, nil
 }
 
-func archiveRelationshipTargets(approval crmcontracts.Approval, target, counterparty *crmcontracts.Id) bool {
+func archiveRelationshipTargets(approval commonapi.Approval, target, counterparty *commonapi.Id) bool {
 	return (target != nil && *target == *approval.TargetEntityId) || (counterparty != nil && *counterparty == *approval.TargetEntityId)
 }

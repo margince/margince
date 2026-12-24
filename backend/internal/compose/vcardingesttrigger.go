@@ -32,7 +32,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -68,7 +69,7 @@ func (t *VCardIngestTrigger) HandleEvent(ctx context.Context, env events.Envelop
 	if !events.VCardIngestTypes.Has(env.Type) {
 		return nil
 	}
-	var payload crmcontracts.PublicEventActivityCaptured
+	var payload eventsapi.PublicEventActivityCaptured
 	if err := json.Unmarshal(env.Payload, &payload); err != nil {
 		// A payload this consumer cannot read is not a reason to wedge the
 		// group. Nothing else imports mailed cards, so this one is lost — said
@@ -81,7 +82,7 @@ func (t *VCardIngestTrigger) HandleEvent(ctx context.Context, env events.Envelop
 	// The contract's own spelling of the kind, since this is reading a contract
 	// payload: a literal here and a renamed enum there would compile and match
 	// nothing.
-	if payload.Kind != string(crmcontracts.ActivityKindEmail) {
+	if payload.Kind != string(commonapi.ActivityKindEmail) {
 		return nil
 	}
 	if time.Since(env.OccurredAt) > vcardIngestFreshWindow {

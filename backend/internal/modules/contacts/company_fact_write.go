@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -32,9 +32,9 @@ type FactWriteInput struct {
 // write to keep in step.
 func (s *Store) UpdateCompanyFact(
 	ctx context.Context, companyID ids.CompanyID, factKey string, in FactWriteInput,
-) (crmcontracts.CompanyFact, error) {
+) (companiesapi.CompanyFact, error) {
 	if in.Value == nil {
-		return crmcontracts.CompanyFact{}, fmt.Errorf(
+		return companiesapi.CompanyFact{}, fmt.Errorf(
 			"a correction carries a value; use the confirm operation to agree without changing one: %w",
 			apperrors.ErrConflict)
 	}
@@ -44,17 +44,17 @@ func (s *Store) UpdateCompanyFact(
 // ConfirmCompanyFact records that a human read the fact and agreed.
 func (s *Store) ConfirmCompanyFact(
 	ctx context.Context, companyID ids.CompanyID, factKey string, in FactWriteInput,
-) (crmcontracts.CompanyFact, error) {
+) (companiesapi.CompanyFact, error) {
 	in.Value = nil
 	return s.writeFact(ctx, companyID, factKey, in)
 }
 
 func (s *Store) writeFact(
 	ctx context.Context, companyID ids.CompanyID, factKey string, in FactWriteInput,
-) (crmcontracts.CompanyFact, error) {
+) (companiesapi.CompanyFact, error) {
 	// No canonical hook: the whole claim lives in the sidecar, so the row IS
 	// the value and there is no second write to keep in step.
-	return writeEvidence(ctx, s, companyID, evidenceWrite[crmcontracts.CompanyFact]{
+	return writeEvidence(ctx, s, companyID, evidenceWrite[companiesapi.CompanyFact]{
 		entity:     tableCompanyFact,
 		archived:   storekit.NoArchiveColumn,
 		changedKey: factKey,
@@ -70,7 +70,7 @@ func (s *Store) writeFact(
 		readLocked: func(ctx context.Context, tx pgx.Tx, id ids.UUID) (evidenceRow, error) {
 			return readFactRowLocked(ctx, tx, companyID, id)
 		},
-		readAfter: func(ctx context.Context, tx pgx.Tx) (crmcontracts.CompanyFact, error) {
+		readAfter: func(ctx context.Context, tx pgx.Tx) (companiesapi.CompanyFact, error) {
 			return readFactWire(ctx, tx, companyID, factKey)
 		},
 	})
@@ -171,9 +171,9 @@ func readFactRowLocked(
 
 func readFactWire(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, factKey string,
-) (crmcontracts.CompanyFact, error) {
+) (companiesapi.CompanyFact, error) {
 	var (
-		f           crmcontracts.CompanyFact
+		f           companiesapi.CompanyFact
 		id          ids.UUID
 		category    string
 		field, srcV string
@@ -197,8 +197,8 @@ func readFactWire(
 	}
 	wireID := openapi_types.UUID(id)
 	f.Id = &wireID
-	f.Category = crmcontracts.CompanyFactCategory(category)
-	f.Field = crmcontracts.CompanyFactField(field)
-	f.Source = crmcontracts.CompanyFactSource(srcV)
+	f.Category = companiesapi.CompanyFactCategory(category)
+	f.Field = companiesapi.CompanyFactField(field)
+	f.Source = companiesapi.CompanyFactSource(srcV)
 	return f, nil
 }

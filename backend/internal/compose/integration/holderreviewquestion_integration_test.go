@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -256,7 +256,7 @@ func TestAnAnsweredQuestionIsNotAskedAgainWhenAnOlderHiddenMailLeavesTheEvidence
 	}
 }
 
-func (h *holderReviewEnv) answersOf(reader context.Context, t *testing.T) []crmcontracts.ActivityHeldConversationAnswers {
+func (h *holderReviewEnv) answersOf(reader context.Context, t *testing.T) []commonapi.ActivityHeldConversationAnswers {
 	t.Helper()
 	task, err := ids.Parse(h.e.WsScalar(t, `SELECT id::text FROM activity WHERE source_system = $1`, reviewSource))
 	if err != nil {
@@ -277,10 +277,10 @@ func TestTheHolderIsOfferedTheAnswersTheyCanGiveAndNobodyElseIs(t *testing.T) {
 	h := newHolderReviewEnv(t, func(e *integration.Env) ids.UUID { return e.Rep1 })
 	h.capture(t, "thread-a", time.Hour, h.e.Rep2)
 	h.recompute(t)
-	want := []crmcontracts.ActivityHeldConversationAnswers{
-		crmcontracts.ActivityHeldConversationAnswersShare,
-		crmcontracts.ActivityHeldConversationAnswersKeepPrivate,
-		crmcontracts.ActivityHeldConversationAnswersNotAboutDeal,
+	want := []commonapi.ActivityHeldConversationAnswers{
+		commonapi.ActivityHeldConversationAnswersShare,
+		commonapi.ActivityHeldConversationAnswersKeepPrivate,
+		commonapi.ActivityHeldConversationAnswersNotAboutDeal,
 	}
 	if got := h.answersOf(integration.OnSeat(h.holder(), principal.SeatFull), t); !slices.Equal(got, want) {
 		t.Errorf("the holder is offered %v, want %v", got, want)
@@ -296,7 +296,7 @@ func TestTheColleagueWhoWorksASharedMailboxIsOfferedTheDeclineAndCanGiveIt(t *te
 	box := h.sharedMailbox(t)
 	mail := h.captureShared(t, "thread-shared", time.Hour, box)
 	h.recompute(t)
-	want := []crmcontracts.ActivityHeldConversationAnswers{crmcontracts.ActivityHeldConversationAnswersNotAboutDeal}
+	want := []commonapi.ActivityHeldConversationAnswers{commonapi.ActivityHeldConversationAnswersNotAboutDeal}
 	if got := h.answersOf(h.holder(), t); !slices.Equal(got, want) {
 		t.Errorf("the shared mailbox's colleague is offered %v, want %v", got, want)
 	}

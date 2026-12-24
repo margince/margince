@@ -8,12 +8,12 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-func readApprovalOf(t *testing.T, preview *crmcontracts.ApprovalPreview) StagedApproval {
+func readApprovalOf(t *testing.T, preview *commonapi.ApprovalPreview) StagedApproval {
 	t.Helper()
 	tool := readApprovalTool{inbox: &fakeInbox{one: StagedApproval{
 		StagedActionID: ids.NewV7(), Kind: "promote_lead", Status: "pending", Preview: preview,
@@ -30,13 +30,13 @@ func readApprovalOf(t *testing.T, preview *crmcontracts.ApprovalPreview) StagedA
 }
 
 func TestReadApprovalSaysWhatTheCardSaysApprovingDoes(t *testing.T) {
-	details := []crmcontracts.ApprovalPreviewDetail{
-		{Field: "promotion_contact_name", Value: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "Pat Typed"}},
-		{Field: "body", Value: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "Hello"}},
+	details := []commonapi.ApprovalPreviewDetail{
+		{Field: "promotion_contact_name", Value: commonapi.ApprovalPreviewValue{Kind: "text", Text: "Pat Typed"}},
+		{Field: "body", Value: commonapi.ApprovalPreviewValue{Kind: "text", Text: "Hello"}},
 	}
 	effects := []string{"promote_lead_archive_source", "an_effect_without_words"}
-	got := readApprovalOf(t, &crmcontracts.ApprovalPreview{
-		Version: 2, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{}, Details: &details, Effects: &effects,
+	got := readApprovalOf(t, &commonapi.ApprovalPreview{
+		Version: 2, State: "ready", Changes: []commonapi.ApprovalPreviewChange{}, Details: &details, Effects: &effects,
 	})
 
 	if got.PreviewState != "ready" || got.PreviewNote != "" {
@@ -60,13 +60,13 @@ func TestReadApprovalSaysWhatTheCardSaysApprovingDoes(t *testing.T) {
 func TestReadApprovalSaysWhoMustDecideAPreviewItCannotShow(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
-		preview crmcontracts.ApprovalPreview
+		preview commonapi.ApprovalPreview
 		state   string
 	}{
-		{"wider sight", crmcontracts.ApprovalPreview{Version: 2, State: "needs_wider_sight"}, "needs_wider_sight"},
-		{"stale", crmcontracts.ApprovalPreview{Version: 1, State: "stale"}, "stale"},
-		{"unknown state", crmcontracts.ApprovalPreview{Version: 1, State: "conflict"}, "conflict"},
-		{"unknown version", crmcontracts.ApprovalPreview{Version: 9, State: "ready"}, "unavailable"},
+		{"wider sight", commonapi.ApprovalPreview{Version: 2, State: "needs_wider_sight"}, "needs_wider_sight"},
+		{"stale", commonapi.ApprovalPreview{Version: 1, State: "stale"}, "stale"},
+		{"unknown state", commonapi.ApprovalPreview{Version: 1, State: "conflict"}, "conflict"},
+		{"unknown version", commonapi.ApprovalPreview{Version: 9, State: "ready"}, "unavailable"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := readApprovalOf(t, &tc.preview)

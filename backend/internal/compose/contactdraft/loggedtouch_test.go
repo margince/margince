@@ -13,7 +13,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -22,8 +23,8 @@ import (
 
 const fairNote = "Met at the trade fair. Wants a demo. Proposed slots: Wednesday 15:00 or Friday 14:00 CET."
 
-func logged(kind crmcontracts.ActivityKind, occurred time.Time, body string) crmcontracts.Activity {
-	return crmcontracts.Activity{
+func logged(kind commonapi.ActivityKind, occurred time.Time, body string) commonapi.Activity {
+	return commonapi.Activity{
 		Id:         openapi_types.UUID(ids.NewV7()),
 		Kind:       kind,
 		Subject:    new("Trade fair"),
@@ -33,11 +34,11 @@ func logged(kind crmcontracts.ActivityKind, occurred time.Time, body string) crm
 }
 
 // viewWith is a contact with no correspondence at all, only what was logged.
-func viewWith(acts ...crmcontracts.Activity) crmcontracts.Contact360 {
-	view := crmcontracts.Contact360{}
+func viewWith(acts ...commonapi.Activity) contactsapi.Contact360 {
+	view := contactsapi.Contact360{}
 	view.Activities = &struct {
-		Data []crmcontracts.Activity `json:"data"`
-		Page crmcontracts.PageInfo   `json:"page"`
+		Data []commonapi.Activity `json:"data"`
+		Page commonapi.PageInfo   `json:"page"`
 	}{Data: acts}
 	view.Contact.Id = openapi_types.UUID(ids.NewV7())
 	view.Contact.FullName = "Jonas Becker"
@@ -47,7 +48,7 @@ func viewWith(acts ...crmcontracts.Activity) crmcontracts.Contact360 {
 // The reported case: the slots live in the note, so the note's text has to
 // reach the model, inside the fence with the rest of the record.
 func TestANotesTextReachesTheBuiltRequest(t *testing.T) {
-	view := viewWith(logged(crmcontracts.ActivityKindNote, draftedAt.Add(-48*time.Hour), fairNote))
+	view := viewWith(logged(commonapi.ActivityKindNote, draftedAt.Add(-48*time.Hour), fairNote))
 	in := FromView(view, Request{Envelope: envelopeAt(textlang.English, convstate.BandFresh)})
 
 	req, err := GroundedRequest(in, draftvoice.Context{})
@@ -74,8 +75,8 @@ func TestANotesTextReachesTheBuiltRequest(t *testing.T) {
 
 // A logged meeting's text reaches the model by the same rule as a note's.
 func TestALoggedMeetingsTextIsFolded(t *testing.T) {
-	recent := FoldRecent([]crmcontracts.Activity{
-		logged(crmcontracts.ActivityKindMeeting, draftedAt.Add(-time.Hour), "Agreed to send the pilot scope by Friday."),
+	recent := FoldRecent([]commonapi.Activity{
+		logged(commonapi.ActivityKindMeeting, draftedAt.Add(-time.Hour), "Agreed to send the pilot scope by Friday."),
 	}, draftedAt, time.UTC)
 	if len(recent) != 1 || recent[0].Record != "Agreed to send the pilot scope by Friday." {
 		t.Errorf("the meeting's record = %+v", recent)
@@ -84,8 +85,8 @@ func TestALoggedMeetingsTextIsFolded(t *testing.T) {
 
 // A note's text is bounded, so a long meeting log does not fill the prompt.
 func TestANotesTextIsBounded(t *testing.T) {
-	recent := FoldRecent([]crmcontracts.Activity{
-		logged(crmcontracts.ActivityKindNote, draftedAt, strings.Repeat("slot ", draftcore.TurnTextRunes)),
+	recent := FoldRecent([]commonapi.Activity{
+		logged(commonapi.ActivityKindNote, draftedAt, strings.Repeat("slot ", draftcore.TurnTextRunes)),
 	}, draftedAt, time.UTC)
 	if got := len([]rune(recent[0].Record)); got > draftcore.TurnTextRunes {
 		t.Errorf("the note's record is %d runes, bounded at %d", got, draftcore.TurnTextRunes)
@@ -95,12 +96,12 @@ func TestANotesTextIsBounded(t *testing.T) {
 // A contact known only from an internal note has had no exchange, so the draft
 // is a first touch. A past meeting is an exchange.
 func TestANoteOnlyContactIsAFirstTouch(t *testing.T) {
-	view := viewWith(logged(crmcontracts.ActivityKindNote, draftedAt.Add(-10*24*time.Hour), fairNote))
+	view := viewWith(logged(commonapi.ActivityKindNote, draftedAt.Add(-10*24*time.Hour), fairNote))
 	if state := ConversationState(view, draftedAt, time.UTC); state.Band != convstate.BandNone {
 		t.Fatalf("band = %v after a note and no exchange, want %v", state.Band, convstate.BandNone)
 	}
 
-	view = viewWith(logged(crmcontracts.ActivityKindMeeting, draftedAt.Add(-10*24*time.Hour), fairNote))
+	view = viewWith(logged(commonapi.ActivityKindMeeting, draftedAt.Add(-10*24*time.Hour), fairNote))
 	state := ConversationState(view, draftedAt, time.UTC)
 	if state.Band == convstate.BandNone || state.SilenceDays != 10 {
 		t.Errorf("state = %+v, want ten days since the meeting", state)
@@ -108,8 +109,8 @@ func TestANoteOnlyContactIsAFirstTouch(t *testing.T) {
 }
 
 // meetingWith is a logged meeting carrying a status.
-func meetingWith(status crmcontracts.ActivityMeetingStatus, occurred time.Time, body string) crmcontracts.Activity {
-	meeting := logged(crmcontracts.ActivityKindMeeting, occurred, body)
+func meetingWith(status commonapi.ActivityMeetingStatus, occurred time.Time, body string) commonapi.Activity {
+	meeting := logged(commonapi.ActivityKindMeeting, occurred, body)
 	meeting.MeetingStatus = &status
 	return meeting
 }
@@ -117,12 +118,12 @@ func meetingWith(status crmcontracts.ActivityMeetingStatus, occurred time.Time, 
 // notContact lists logged activities that record no contact which happened:
 // a meeting still ahead, one that was canceled, one they did not attend, and a
 // task.
-func notContact() []crmcontracts.Activity {
-	return []crmcontracts.Activity{
-		meetingWith(crmcontracts.ActivityMeetingStatusBooked, draftedAt.Add(48*time.Hour), "Future demo agenda"),
-		meetingWith(crmcontracts.ActivityMeetingStatusCanceled, draftedAt.Add(-24*time.Hour), "Canceled demo agenda"),
-		meetingWith(crmcontracts.ActivityMeetingStatusNoShow, draftedAt.Add(-48*time.Hour), "Missed demo agenda"),
-		logged(crmcontracts.ActivityKindTask, draftedAt.Add(-time.Hour), "Prepare the demo"),
+func notContact() []commonapi.Activity {
+	return []commonapi.Activity{
+		meetingWith(commonapi.ActivityMeetingStatusBooked, draftedAt.Add(48*time.Hour), "Future demo agenda"),
+		meetingWith(commonapi.ActivityMeetingStatusCanceled, draftedAt.Add(-24*time.Hour), "Canceled demo agenda"),
+		meetingWith(commonapi.ActivityMeetingStatusNoShow, draftedAt.Add(-48*time.Hour), "Missed demo agenda"),
+		logged(commonapi.ActivityKindTask, draftedAt.Add(-time.Hour), "Prepare the demo"),
 	}
 }
 
@@ -131,7 +132,7 @@ func TestOnlyAPastNoteOrMeetingThatHappenedCountsAsContact(t *testing.T) {
 	if state := ConversationState(viewWith(notContact()...), draftedAt, time.UTC); state.Band != convstate.BandNone {
 		t.Errorf("state = %v for a contact with no contact that happened", state.Band)
 	}
-	held := viewWith(meetingWith(crmcontracts.ActivityMeetingStatusHeld, draftedAt.Add(-24*time.Hour), "Demo"))
+	held := viewWith(meetingWith(commonapi.ActivityMeetingStatusHeld, draftedAt.Add(-24*time.Hour), "Demo"))
 	if state := ConversationState(held, draftedAt, time.UTC); state.Band == convstate.BandNone {
 		t.Error("a held meeting did not count as contact")
 	}
@@ -141,7 +142,7 @@ func TestOnlyAPastNoteOrMeetingThatHappenedCountsAsContact(t *testing.T) {
 // in the window a real exchange could fill.
 func TestOnlyAPastNoteOrMeetingThatHappenedIsSentAsARecord(t *testing.T) {
 	for _, act := range FoldRecent(notContact(), draftedAt, time.UTC) {
-		if act.Kind == string(crmcontracts.ActivityKindMeeting) || act.Record != "" {
+		if act.Kind == string(commonapi.ActivityKindMeeting) || act.Record != "" {
 			t.Errorf("a %s that records no contact reached the window: %+v", act.Kind, act)
 		}
 	}
@@ -157,7 +158,7 @@ func TestAnUngreetedDraftIsServedWithTheFloorGreeting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if by != crmcontracts.WrittenByModel || lane.calls != 2 {
+	if by != commonapi.WrittenByModel || lane.calls != 2 {
 		t.Fatalf("written by %s after %d calls, want the model's draft after one retry", by, lane.calls)
 	}
 	if want := "Hi Sarah,\n\nIt has been a while since the fair."; !strings.HasPrefix(draft.Body, want) {

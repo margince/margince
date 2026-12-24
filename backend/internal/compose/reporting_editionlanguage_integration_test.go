@@ -8,7 +8,7 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -57,7 +57,7 @@ func TestAnEditionExportNamesItsMetricsAsTheReadersScreenDoes(t *testing.T) {
 		t.Fatalf("captured in %s with headline rows %q, want another language and at least one row", captured, headlines)
 	}
 	for _, row := range headlines {
-		if row[2] != shown[row[0]] || row[2] == reportingMetricNames[crmcontracts.ReportingMetricID(row[0])].En {
+		if row[2] != shown[row[0]] || row[2] == reportingMetricNames[commonapi.ReportingMetricID(row[0])].En {
 			t.Errorf("the file names %s %q, the German screen %q", row[0], row[2], shown[row[0]])
 		}
 	}

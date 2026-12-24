@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
@@ -80,7 +80,7 @@ func TestTheCompanySummaryEmptiesWhatTheSeatsMaskWithholds(t *testing.T) {
 		},
 	}
 	legal := "Shown AG"
-	company := crmcontracts.Company{Id: openapi_types.UUID(ids.NewV7()), DisplayName: "Shown", LegalName: &legal}
+	company := companiesapi.Company{Id: openapi_types.UUID(ids.NewV7()), DisplayName: "Shown", LegalName: &legal}
 	got := summarizeCompany(principal.WithActor(context.Background(), seat), company, outsideID{system: "erp", id: "1"})
 	if got.Name != "Shown" || got.SourceID != "1" || got.LegalName != "" {
 		t.Errorf("summary = %+v, want the name and outside id and no legal name", got)

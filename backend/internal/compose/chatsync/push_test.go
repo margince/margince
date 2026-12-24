@@ -14,7 +14,7 @@ import (
 
 	"github.com/riverqueue/river"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/webhooks"
@@ -144,11 +144,11 @@ func notice(kind, team, slug string) string {
 	return fmt.Sprintf(`{"type":%q,"workspace_id":%q,"channel_slug":%q,"seq":42,"message_id":"0c2f5a1e-6d3b-4e7a-9b1f-2a4d6c8e0f12","event_id":"1794620204214-0","ts":"2026-11-13T10:00:00.123Z"}`, kind, team, slug)
 }
 
-func (e *pushEnv) receive(d chatlinks.Delivery) (crmcontracts.DispactChannelEventReceipt, error) {
+func (e *pushEnv) receive(d chatlinks.Delivery) (connectorsapi.DispactChannelEventReceipt, error) {
 	return e.receiver.Receive(context.Background(), d)
 }
 
-func statusOf(r crmcontracts.DispactChannelEventReceipt) string {
+func statusOf(r connectorsapi.DispactChannelEventReceipt) string {
 	if r.Status == nil {
 		return ""
 	}

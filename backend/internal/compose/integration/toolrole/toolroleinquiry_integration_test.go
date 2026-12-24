@@ -15,7 +15,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -91,16 +93,16 @@ func holdNoBusyForm(t *testing.T, verb string, got apptest.MCPResult) {
 }
 
 func seedExistingWebsiteInquiry(s sweepSeed) string {
-	var form crmcontracts.WebForm
+	var form webformsapi.WebForm
 	s.call("POST", "/v1/web-forms", integration.AnyMap{"name": uniqueName(), "sender": "browser", "allowed_origins": []string{"https://example.test"}}, nil, &form)
 	s.call("POST", "/v1/public/forms/"+form.FormKey, integration.AnyMap{"email": ids.NewV7().String() + "@visitor.example", "message": "Please call"}, map[string]string{"Origin": "https://example.test"}, nil)
-	var sources crmcontracts.ActivityListResponse
+	var sources commonapi.ActivityListResponse
 	s.call("GET", "/v1/activities?website_form_id="+form.Id.String(), nil, nil, &sources)
 	if len(sources.Data) != 1 || sources.Data[0].Version == nil {
 		s.t.Fatalf("accepted inquiry fixture has no versioned source: %+v", sources)
 	}
 	source := sources.Data[0]
-	var saved crmcontracts.WebsiteInquiryHandling
+	var saved webformsapi.WebsiteInquiryHandling
 	s.call("PUT", "/v1/web-forms/"+form.Id.String()+"/handling", integration.AnyMap{
 		"name": "Review old website inquiries", "enabled": false, "policy": integration.AnyMap{
 			"form_id": form.Id, "mode": "coordinator", "routing": integration.AnyMap{}, "coordinator_id": apptest.SessionUserID(s.t, s.e), "task_title": "Review the inquiry", "due_in_days": 1, "timezone": "Etc/UTC",
@@ -120,7 +122,7 @@ func seedExistingWebsiteInquiry(s sweepSeed) string {
 func seedAssignableWebsiteInquiry(s sweepSeed) string {
 	form := seedExistingWebsiteInquiry(s)
 	source := s.pool.fact(form, "source")
-	var handled crmcontracts.WebsiteInquiryHandlingResults
+	var handled webformsapi.WebsiteInquiryHandlingResults
 	s.call("POST", "/v1/web-forms/"+form+"/handling/existing", integration.AnyMap{
 		"automation_id": s.pool.fact(form, "policy"), "automation_version": versionOf(s.pool, form),
 		"selected": []integration.AnyMap{{"id": source, "version": versionOf(s.pool, source)}},
@@ -130,7 +132,7 @@ func seedAssignableWebsiteInquiry(s sweepSeed) string {
 	}
 	id := handled.Items[0].TaskId.String()
 	recipient := apptest.SessionUserID(s.t, s.e)
-	var preview crmcontracts.WebsiteInquiryAssignment
+	var preview activitiesapi.WebsiteInquiryAssignment
 	s.call("POST", "/v1/activities/"+id+"/inquiry-assignment/preview", integration.AnyMap{"mode": "assign_and_follow_up", "recipient_id": recipient}, nil, &preview)
 	if preview.Task.Version == nil || preview.RecordVersion == nil {
 		s.t.Fatalf("assignment preview has no reviewed versions: %+v", preview)
@@ -170,12 +172,12 @@ func TestSelectedWebsiteInquiryToolUsesTheSavedPausedPolicy(t *testing.T) {
 	if got.IsError || len(refused) != 0 {
 		t.Fatalf("selected inquiry tool refused: %v %s", refused, got.Text)
 	}
-	var result crmcontracts.WebsiteInquiryHandlingResults
+	var result webformsapi.WebsiteInquiryHandlingResults
 	got.JSON(t, &result)
-	if len(result.Items) != 1 || result.Items[0].Status != crmcontracts.WebsiteInquiryHandlingItemStatusTaskCreated || result.Items[0].TaskId == nil {
+	if len(result.Items) != 1 || result.Items[0].Status != webformsapi.WebsiteInquiryHandlingItemStatusTaskCreated || result.Items[0].TaskId == nil {
 		t.Fatalf("selected inquiry tool did not create its task: %+v", result)
 	}
-	var policy crmcontracts.Automation
+	var policy commonapi.Automation
 	sweepSeed{t: t, e: d.E, pool: pool}.call("GET", "/v1/automations/"+pool.fact(form, "policy"), nil, nil, &policy)
 	if policy.Status != "paused" {
 		t.Fatalf("selected inquiry tool enabled the paused rule: %s", policy.Status)

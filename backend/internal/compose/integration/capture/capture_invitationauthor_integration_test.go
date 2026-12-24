@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,12 +61,12 @@ func TestAColleaguesInvitationNamesTheColleagueAsItsAuthor(t *testing.T) {
 	env.sync(t, colleagueInvite(colleagueLogin, "invite-unauth@search.test"))
 
 	author := listedAuthor(t, e, e.Rep1, "invite-1@search.test")
-	if author == nil || author.Kind != crmcontracts.ActivityAuthorKindColleague ||
+	if author == nil || author.Kind != commonapi.ActivityAuthorKindColleague ||
 		author.UserId == nil || ids.UUID(*author.UserId) != e.Rep3 {
 		t.Errorf("the invitation names author %+v, want the colleague who organised it", author)
 	}
 	if author := listedAuthor(t, e, e.Rep1, "invite-unauth@search.test"); author != nil &&
-		author.Kind == crmcontracts.ActivityAuthorKindColleague {
+		author.Kind == commonapi.ActivityAuthorKindColleague {
 		t.Errorf("an unauthenticated invitation names colleague %+v; a sender types From", author)
 	}
 
@@ -109,7 +109,7 @@ func claimOwnDomain(t *testing.T, e *testworkspace.TwoTeams) {
 
 // listedAuthor is the author the activity list names on one captured mail,
 // read as seat.
-func listedAuthor(t *testing.T, e *testworkspace.TwoTeams, seat ids.UUID, sourceID string) *crmcontracts.ActivityAuthor {
+func listedAuthor(t *testing.T, e *testworkspace.TwoTeams, seat ids.UUID, sourceID string) *commonapi.ActivityAuthor {
 	t.Helper()
 	reader := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: principal.HumanIDPrefix + seat.String(), UserID: seat, SeatType: principal.SeatFull,
@@ -118,7 +118,7 @@ func listedAuthor(t *testing.T, e *testworkspace.TwoTeams, seat ids.UUID, source
 			RowScope: principal.RowScopeAll,
 		},
 	})
-	var listed []crmcontracts.Activity
+	var listed []commonapi.Activity
 	if err := database.WithTx(reader, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		listed, _, err = activities.ListActivitiesTx(reader, tx, activities.ListActivitiesInput{})

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,8 +23,8 @@ import (
 // can tell a withheld target from one nobody set. The reader must measure
 // scope and every owner, as an owner attainment chart must.
 func (s *Service) OwnerTargets(
-	ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope, metric crmcontracts.ReportingMetricID,
-	window crmcontracts.ReportingWindow, owners []ids.UUID,
+	ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope, metric commonapi.ReportingMetricID,
+	window commonapi.ReportingWindow, owners []ids.UUID,
 ) (targets map[ids.UUID]int64, readable bool, err error) {
 	if err := auth.Require(ctx, "sales_target", principal.ActionRead); errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil, false, nil
@@ -39,7 +39,7 @@ func (s *Service) OwnerTargets(
 	if err != nil {
 		return nil, false, err
 	}
-	frame := crmcontracts.ReportingContext{Scope: scope, TargetInterval: &window}
+	frame := commonapi.ReportingContext{Scope: scope, TargetInterval: &window}
 	keys := make([]targetKey, 0, len(owners))
 	subjects := make([]openapi_types.UUID, 0, len(owners))
 	for _, owner := range owners {

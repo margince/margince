@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -123,7 +123,7 @@ func previewAllowedForCaller(ctx context.Context) error {
 
 // stampCapabilities shares the deal's row authority between editing and preview.
 // Preview also requires the room grant and a human who may hold a buyer seat.
-func stampCapabilities(ctx context.Context, tx pgx.Tx, rooms []crmcontracts.DealRoom) error {
+func stampCapabilities(ctx context.Context, tx pgx.Tx, rooms []dealsapi.DealRoom) error {
 	if len(rooms) == 0 {
 		return nil
 	}

@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,16 +22,16 @@ func TestTheContactTimelineStampsWhichMeetingsAwaitAnOutcome(t *testing.T) {
 	e := integration.Setup(t)
 	now := clocktest.Now(t)
 	contact := e.SeedContact(t, "Dana Buyer", nil)
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	logged := map[string]bool{}
-	subjectOf := map[crmcontracts.Id]string{}
+	subjectOf := map[commonapi.Id]string{}
 	for subject, meeting := range map[string]struct {
 		days int
 		owed bool
 	}{"Booked last month": {-30, true}, "Booked next week": {7, false}} {
 		at := now.AddDate(0, 0, meeting.days)
 		out, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
-			Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &at,
+			Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &at,
 			MeetingStatus: &booked, Source: "manual",
 			Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
 		})

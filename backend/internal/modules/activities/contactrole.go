@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -20,13 +20,13 @@ import (
 // in. A blind copy is not here: who was blind-copied is not disclosed by a row.
 var contactRolePrecedence = []struct {
 	stored string
-	role   crmcontracts.ActivityVoiceContactRole
+	role   commonapi.ActivityVoiceContactRole
 }{
-	{roleFrom, crmcontracts.ActivityVoiceContactRoleAuthor},
-	{roleTo, crmcontracts.ActivityVoiceContactRoleAddressee},
-	{roleCc, crmcontracts.ActivityVoiceContactRoleCc},
-	{"organizer", crmcontracts.ActivityVoiceContactRoleOrganizer},
-	{"attendee", crmcontracts.ActivityVoiceContactRoleAttendee},
+	{roleFrom, commonapi.ActivityVoiceContactRoleAuthor},
+	{roleTo, commonapi.ActivityVoiceContactRoleAddressee},
+	{roleCc, commonapi.ActivityVoiceContactRoleCc},
+	{"organizer", commonapi.ActivityVoiceContactRoleOrganizer},
+	{"attendee", commonapi.ActivityVoiceContactRoleAttendee},
 }
 
 // WithContactRole sets `voice.contact_role` on a page read for one contact.
@@ -34,7 +34,7 @@ var contactRolePrecedence = []struct {
 // `none`. Run it after WithEmailRowFacts, which fills the voice and the move.
 // A row that records no header at all gets no role and keeps its move: mail of
 // unknown provenance loses nothing without proof.
-func WithContactRole(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, contact ids.UUID) error {
+func WithContactRole(ctx context.Context, tx pgx.Tx, page []commonapi.Activity, contact ids.UUID) error {
 	var voiced []ids.UUID
 	for i := range page {
 		if page[i].Voice != nil {
@@ -82,22 +82,22 @@ func WithContactRole(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activit
 }
 
 // contactRoleOf is the strongest visible role among a contact's stored ones.
-func contactRoleOf(stored []string) crmcontracts.ActivityVoiceContactRole {
+func contactRoleOf(stored []string) commonapi.ActivityVoiceContactRole {
 	for _, candidate := range contactRolePrecedence {
 		if slices.Contains(stored, candidate.stored) {
 			return candidate.role
 		}
 	}
-	return crmcontracts.ActivityVoiceContactRoleOther
+	return commonapi.ActivityVoiceContactRoleOther
 }
 
 // moveForContact keeps a message's move only on the page of a contact it is
 // owed to or awaited from: its author or a direct addressee.
-func moveForContact(role crmcontracts.ActivityVoiceContactRole, move crmcontracts.EmailSummaryMove) crmcontracts.EmailSummaryMove {
+func moveForContact(role commonapi.ActivityVoiceContactRole, move commonapi.EmailSummaryMove) commonapi.EmailSummaryMove {
 	switch role {
-	case crmcontracts.ActivityVoiceContactRoleAuthor, crmcontracts.ActivityVoiceContactRoleAddressee:
+	case commonapi.ActivityVoiceContactRoleAuthor, commonapi.ActivityVoiceContactRoleAddressee:
 		return move
 	default:
-		return crmcontracts.EmailSummaryMoveNone
+		return commonapi.EmailSummaryMoveNone
 	}
 }

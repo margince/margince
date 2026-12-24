@@ -21,7 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/assurancetools"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/assurance"
@@ -361,7 +361,7 @@ func TestAReadingFromBeforeTheTrackingIsUnknownUntilTheNextPass(t *testing.T) {
 	}
 
 	f := e.freshness(t)
-	if got := assurance.FreshnessToWire(f).State; got != crmcontracts.AssuranceFreshnessStateUnknown {
+	if got := assurance.FreshnessToWire(f).State; got != reportsapi.AssuranceFreshnessStateUnknown {
 		t.Fatalf("a reading no run recorded the inputs of is %q, want unknown", got)
 	}
 	for _, finding := range e.findings(t) {
@@ -373,7 +373,7 @@ func TestAReadingFromBeforeTheTrackingIsUnknownUntilTheNextPass(t *testing.T) {
 	if err := e.scan(t); err != nil {
 		t.Fatalf("the next pass: %v", err)
 	}
-	if got := assurance.FreshnessToWire(e.freshness(t)).State; got != crmcontracts.AssuranceFreshnessStateCurrent {
+	if got := assurance.FreshnessToWire(e.freshness(t)).State; got != reportsapi.AssuranceFreshnessStateCurrent {
 		t.Fatalf("after a complete pass the reading is %q, want current", got)
 	}
 }

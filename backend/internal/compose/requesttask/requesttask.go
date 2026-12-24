@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -64,7 +64,7 @@ func (w Writer) OpenRequestTaskTx(ctx context.Context, tx pgx.Tx, task consent.R
 	source, key := provenance.PrivacyRequestTaskSource, task.Right+":"+task.Key
 	due := task.DueAt
 	in := activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindTask), Subject: &subjectLine, Body: &bodyLine,
+		Kind: string(commonapi.ActivityKindTask), Subject: &subjectLine, Body: &bodyLine,
 		SystemText:   &systemtext.Message{Version: 1, Subject: subject, Body: body},
 		SourceSystem: &source, SourceID: &key, Source: source,
 		DueAt: &due, AssigneeID: assignee, Origin: activities.OriginSystemRemediation,

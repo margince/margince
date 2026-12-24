@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -56,10 +56,10 @@ func TestArchivingAMemberRecordsItsRemovalAndTheUndoItsReturn(t *testing.T) {
 }
 
 // addToShortlist is a bulk change adding contacts to a Shortlist with a note.
-func addToShortlist(items []crmcontracts.BulkItem, list ids.ListID, note string) bulkChange {
+func addToShortlist(items []bulkapi.BulkItem, list ids.ListID, note string) bulkChange {
 	id := list.UUID
 	return bulkChange{
-		recordType: crmcontracts.BulkRecordTypeContact, verb: crmcontracts.BulkVerbAddToList,
+		recordType: bulkapi.BulkRecordTypeContact, verb: bulkapi.BulkVerbAddToList,
 		items: items, listID: &id, note: &note,
 	}
 }
@@ -97,7 +97,7 @@ func TestABulkChangeAddsASelectionToAShortlistAndItsUndoTakesItOff(t *testing.T)
 		t.Fatalf("%d of three additions were recorded as a bulk change with its note", noted)
 	}
 	again, err := engine.Execute(e.Admin(), addToShortlist(items, list.ID, "again"))
-	if err != nil || again.Changed != 0 || len(again.Skipped) != 3 || again.Skipped[0].Reason != crmcontracts.BulkSkipReasonNoChange {
+	if err != nil || again.Changed != 0 || len(again.Skipped) != 3 || again.Skipped[0].Reason != bulkapi.BulkSkipReasonNoChange {
 		t.Fatalf("adding members already on the list → %+v, %v, want three no_change skips", again, err)
 	}
 

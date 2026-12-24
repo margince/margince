@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,7 +24,7 @@ import (
 type PromiseThread struct {
 	Contact ids.ContactID
 	Address string
-	Claim   crmcontracts.ConversationClaim
+	Claim   contactsapi.ConversationClaim
 	SentAt  time.Time
 }
 

@@ -27,7 +27,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
@@ -46,7 +46,7 @@ type VCardEntry struct {
 	Address string
 	// PostalAddress is the same ADR property in its parts, as the record's
 	// address columns hold them.
-	PostalAddress crmcontracts.Address
+	PostalAddress commonapi.Address
 	// addressRank is how strongly the card prefers the ADR read so far; zero
 	// until one is read.
 	addressRank int

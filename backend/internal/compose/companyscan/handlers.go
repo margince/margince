@@ -10,7 +10,8 @@ package companyscan
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -26,7 +27,7 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // GetCompanyScan implements GET /companies/{id}/scan.
-func (h Handlers) GetCompanyScan(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCompanyScan(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	scan, err := h.svc.Get(r.Context(), ids.From[ids.CompanyKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -37,8 +38,8 @@ func (h Handlers) GetCompanyScan(w http.ResponseWriter, r *http.Request, id crmc
 
 // EnsureCompanyScan implements POST /companies/{id}/scan. The body
 // is optional: an open with nothing to say sends none.
-func (h Handlers) EnsureCompanyScan(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.CompanyScanRequest
+func (h Handlers) EnsureCompanyScan(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req companiesapi.CompanyScanRequest
 	if r.ContentLength != 0 && !httperr.Decode(w, r, &req) {
 		return
 	}

@@ -30,18 +30,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/margince/margince/backend/internal/platform/ratelimit"
-
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/identity/internal/password"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/mailer"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
+	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -373,8 +372,8 @@ func (s *Service) RedeemPasswordReset(ctx context.Context, rawToken, newPassword
 // userActivatedPayload builds user.activated's typed payload. No `by`:
 // possession of the single-use token is the authority on this path, so the
 // member activated themselves and there is no admin actor to name.
-func userActivatedPayload(userID ids.UserID) crmcontracts.PublicEventUserActivated {
-	return crmcontracts.PublicEventUserActivated{UserId: openapi_types.UUID(userID.UUID)}
+func userActivatedPayload(userID ids.UserID) eventsapi.PublicEventUserActivated {
+	return eventsapi.PublicEventUserActivated{UserId: openapi_types.UUID(userID.UUID)}
 }
 
 // OperatorResetPassword is the operator-only recovery path (A107/ADR-0061

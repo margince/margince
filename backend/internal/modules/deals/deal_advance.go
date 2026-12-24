@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -142,8 +143,8 @@ func (s *Store) advanceOnTx(
 
 	var out AdvancedDeal
 	// A closure rather than the body inline: fourteen early returns below say
-	// `return err`, and unwrapping them into `return crmcontracts.Deal{}, err`
-	// would be fourteen chances to return a half-built deal beside an error.
+	// `return err`. Unwrapped into `return commonapi.Deal{}, err`, each would be
+	// a chance to return a half-built deal beside an error.
 	err = func() error {
 		if err := lockThenEnsureWritable(ctx, tx, id); err != nil {
 			return err
@@ -249,7 +250,7 @@ func (s *Store) advanceOnTx(
 
 // pipelineAfterMove is the pipeline the deal stands in after the move.
 // The history row records it as the pipeline at the change.
-func pipelineAfterMove(current crmcontracts.Deal, in AdvanceDealInput) ids.UUID {
+func pipelineAfterMove(current commonapi.Deal, in AdvanceDealInput) ids.UUID {
 	if in.toPipeline != nil {
 		return in.toPipeline.UUID
 	}
@@ -261,8 +262,8 @@ func pipelineAfterMove(current crmcontracts.Deal, in AdvanceDealInput) ids.UUID 
 // that maps AdvanceDeal's local values onto the published schema, so a
 // future field rename shows up here (and at its call site) rather than at
 // two independently-drifting map literals.
-func dealStageChangedPayload(current crmcontracts.Deal, toStageID ids.StageID, toStatus string, winProbability int, frozenFx *string) crmcontracts.PublicEventDealStageChanged {
-	payload := crmcontracts.PublicEventDealStageChanged{
+func dealStageChangedPayload(current commonapi.Deal, toStageID ids.StageID, toStatus string, winProbability int, frozenFx *string) eventsapi.PublicEventDealStageChanged {
+	payload := eventsapi.PublicEventDealStageChanged{
 		DealName:            &current.Name,
 		FromStageId:         current.StageId,
 		ToStageId:           openapi_types.UUID(toStageID.UUID),
@@ -289,7 +290,7 @@ func dealStageChangedPayload(current crmcontracts.Deal, toStageID ids.StageID, t
 // to_status records the won/lost class.
 func announceStageAdvance(
 	ctx context.Context, tx pgx.Tx, id ids.DealID, in AdvanceDealInput,
-	current crmcontracts.Deal, p *storekit.Patch, status string, winProbability int,
+	current commonapi.Deal, p *storekit.Patch, status string, winProbability int,
 ) (string, ids.UUID, error) {
 	if err := releaseLossNote(ctx, tx, p, current); err != nil {
 		return "", ids.Nil, err
@@ -363,7 +364,7 @@ func (s *Store) onStatusChange(
 				return fmt.Errorf("stamp won deal's correspondence: %w", err)
 			}
 		case effectStartDelivery:
-			if err := s.startDeliveryForWonDeal(ctx, tx, id, by); err != nil {
+			if err := s.startDeliveryForWonDeal(ctx, tx, id); err != nil {
 				return fmt.Errorf("start delivery on the won deal's project: %w", err)
 			}
 		}
@@ -377,7 +378,7 @@ func (s *Store) onStatusChange(
 // the freeze happens IN this transaction: the snapshot predates it, and a
 // consumer reading the deal back afterwards can lose the rate entirely — a
 // reopen clears the column.
-func frozenFxFromPatch(p *storekit.Patch, current crmcontracts.Deal) *string {
+func frozenFxFromPatch(p *storekit.Patch, current commonapi.Deal) *string {
 	rate, changed := p.After()[fxRateColumn]
 	if !changed {
 		return current.FxRateToBase
@@ -393,7 +394,7 @@ func frozenFxFromPatch(p *storekit.Patch, current crmcontracts.Deal) *string {
 // buildStageAdvance checks a win's evidence, then builds the stage move's row
 // changes plus the probability the target stage sets.
 func (s *Store) buildStageAdvance(ctx context.Context, tx pgx.Tx, id ids.DealID,
-	current crmcontracts.Deal, in AdvanceDealInput, semantic string,
+	current commonapi.Deal, in AdvanceDealInput, semantic string,
 ) (*storekit.Patch, string, error) {
 	if StageSemantic(semantic) == SemanticWon {
 		if err := ensureWinEvidence(ctx, tx, id, in); err != nil {
@@ -422,7 +423,7 @@ func (s *Store) buildStageAdvance(ctx context.Context, tx pgx.Tx, id ids.DealID,
 // frozen FX) are set when the target semantic closes the deal and
 // cleared when a won/lost deal reopens.
 func (s *Store) stageTransitionPatch(ctx context.Context, tx pgx.Tx,
-	current crmcontracts.Deal, in AdvanceDealInput, semantic string,
+	current commonapi.Deal, in AdvanceDealInput, semantic string,
 ) (*storekit.Patch, string, error) {
 	status := string(StageSemantic(semantic).Status())
 	var closedAt *time.Time

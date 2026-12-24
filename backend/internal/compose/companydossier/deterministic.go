@@ -17,7 +17,8 @@ import (
 	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -33,19 +34,19 @@ type Section struct {
 // so a rename upstream fails to compile here instead of laundering a
 // hand-typed string past the type.
 var (
-	sectionSummary         = string(crmcontracts.CompanyDossierSectionKindSummary)
-	sectionProductsService = string(crmcontracts.CompanyDossierSectionKindProductsServices)
-	sectionMarkets         = string(crmcontracts.CompanyDossierSectionKindMarkets)
-	sectionBuyingCenter    = string(crmcontracts.CompanyDossierSectionKindBuyingCenter)
-	sectionDifferentiation = string(crmcontracts.CompanyDossierSectionKindDifferentiation)
-	sectionFirmographics   = string(crmcontracts.CompanyDossierSectionKindFirmographics)
+	sectionSummary         = string(companiesapi.CompanyDossierSectionKindSummary)
+	sectionProductsService = string(companiesapi.CompanyDossierSectionKindProductsServices)
+	sectionMarkets         = string(companiesapi.CompanyDossierSectionKindMarkets)
+	sectionBuyingCenter    = string(companiesapi.CompanyDossierSectionKindBuyingCenter)
+	sectionDifferentiation = string(companiesapi.CompanyDossierSectionKindDifferentiation)
+	sectionFirmographics   = string(companiesapi.CompanyDossierSectionKindFirmographics)
 )
 
 // natureFact is the only nature the floor produces. The floor restates recorded
 // values and draws no conclusions, so every sentence it writes is a fact by
 // construction — labelling one an assessment would be a claim about a judgment
 // nobody made.
-var natureFact = string(crmcontracts.CompanyBriefSentenceNatureFact)
+var natureFact = string(commonapi.CompanyBriefSentenceNatureFact)
 
 // fieldSections routes a profile field to the section a reader would look for
 // it under. A field with no home here still reaches the summary, because
@@ -56,22 +57,22 @@ var natureFact = string(crmcontracts.CompanyBriefSentenceNatureFact)
 // that names no real field routes nothing, silently, and the section it points
 // at then looks merely unpopulated rather than unreachable — which is how a
 // heading nobody could ever see survives review.
-var fieldSections = map[crmcontracts.CompanyProfileFieldField]string{
-	crmcontracts.CompanyProfileFieldFieldIcp:               sectionMarkets,
-	crmcontracts.CompanyProfileFieldFieldIndustry:          sectionMarkets,
-	crmcontracts.CompanyProfileFieldFieldCustomerPains:     sectionMarkets,
-	crmcontracts.CompanyProfileFieldFieldDesiredOutcomes:   sectionMarkets,
-	crmcontracts.CompanyProfileFieldFieldOfferSummary:      sectionProductsService,
-	crmcontracts.CompanyProfileFieldFieldBuyingCenter:      sectionBuyingCenter,
-	crmcontracts.CompanyProfileFieldFieldBuyingIntents:     sectionBuyingCenter,
-	crmcontracts.CompanyProfileFieldFieldSalesMotion:       sectionBuyingCenter,
-	crmcontracts.CompanyProfileFieldFieldCommonObjections:  sectionBuyingCenter,
-	crmcontracts.CompanyProfileFieldFieldUsp:               sectionDifferentiation,
-	crmcontracts.CompanyProfileFieldFieldValueProposition:  sectionDifferentiation,
-	crmcontracts.CompanyProfileFieldFieldLegalName:         sectionFirmographics,
-	crmcontracts.CompanyProfileFieldFieldRegisterVat:       sectionFirmographics,
-	crmcontracts.CompanyProfileFieldFieldRegisteredAddress: sectionFirmographics,
-	crmcontracts.CompanyProfileFieldFieldHistory:           sectionFirmographics,
+var fieldSections = map[companiesapi.CompanyProfileFieldField]string{
+	companiesapi.CompanyProfileFieldFieldIcp:               sectionMarkets,
+	companiesapi.CompanyProfileFieldFieldIndustry:          sectionMarkets,
+	companiesapi.CompanyProfileFieldFieldCustomerPains:     sectionMarkets,
+	companiesapi.CompanyProfileFieldFieldDesiredOutcomes:   sectionMarkets,
+	companiesapi.CompanyProfileFieldFieldOfferSummary:      sectionProductsService,
+	companiesapi.CompanyProfileFieldFieldBuyingCenter:      sectionBuyingCenter,
+	companiesapi.CompanyProfileFieldFieldBuyingIntents:     sectionBuyingCenter,
+	companiesapi.CompanyProfileFieldFieldSalesMotion:       sectionBuyingCenter,
+	companiesapi.CompanyProfileFieldFieldCommonObjections:  sectionBuyingCenter,
+	companiesapi.CompanyProfileFieldFieldUsp:               sectionDifferentiation,
+	companiesapi.CompanyProfileFieldFieldValueProposition:  sectionDifferentiation,
+	companiesapi.CompanyProfileFieldFieldLegalName:         sectionFirmographics,
+	companiesapi.CompanyProfileFieldFieldRegisterVat:       sectionFirmographics,
+	companiesapi.CompanyProfileFieldFieldRegisteredAddress: sectionFirmographics,
+	companiesapi.CompanyProfileFieldFieldHistory:           sectionFirmographics,
 }
 
 // sectionOrder is the order a reader asks the questions, and therefore the
@@ -111,7 +112,7 @@ func Deterministic(in Input, lang string) []Section {
 // columnIndustrySentence states the company column's industry, which replaces
 // the industry profile field in the input, so the floor still says it.
 func columnIndustrySentence(in Input, lang string) (claims.Sentence, bool) {
-	label, ok := labelFor(crmcontracts.CompanyProfileFieldFieldIndustry, lang)
+	label, ok := labelFor(companiesapi.CompanyProfileFieldFieldIndustry, lang)
 	if in.Industry == "" || in.CompanyID == "" || !ok {
 		return claims.Sentence{}, false
 	}
@@ -136,7 +137,7 @@ func columnIndustrySentence(in Input, lang string) (claims.Sentence, bool) {
 // page's own heading, and "display name: Acme." restates it under a label
 // nobody wrote for a reader, six lines below where it is already the
 // biggest text on the page.
-func fieldSentence(field crmcontracts.CompanyProfileField, lang string) (claims.Sentence, bool) {
+func fieldSentence(field companiesapi.CompanyProfileField, lang string) (claims.Sentence, bool) {
 	value := strings.TrimSpace(field.Value)
 	if value == "" || field.Id == nil {
 		return claims.Sentence{}, false
@@ -165,7 +166,7 @@ func fieldSentence(field crmcontracts.CompanyProfileField, lang string) (claims.
 // with none rather than guess), a receipt already open needs SOME label for
 // whatever field it names, so an unmapped one falls back to its own column
 // name with the underscores opened out.
-func fieldLabel(field crmcontracts.CompanyProfileFieldField, lang string) string {
+func fieldLabel(field companiesapi.CompanyProfileFieldField, lang string) string {
 	if label, ok := labelFor(field, lang); ok {
 		return label
 	}

@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -163,7 +163,7 @@ func TestTheModelWritesTheExplanationFromTheSourceItWasShown(t *testing.T) {
 		sentence(natureFact, "Jonas Keller promised the signed acceptance once his shift leads sign off on the rota export.", sourceID),
 	)}
 	got, by, failed := Write(context.Background(), lane, in, string(textlang.English))
-	if failed || by != crmcontracts.WrittenByModel || len(got) != 1 {
+	if failed || by != commonapi.WrittenByModel || len(got) != 1 {
 		t.Fatalf("Write = %v by %s (failed %v), want the model's one sentence", got, by, failed)
 	}
 	if !strings.Contains(lane.asked.Messages[0].Content, "rota export") {
@@ -183,12 +183,12 @@ func TestAFailedOrEmptyAnswerFallsBackToTheFloor(t *testing.T) {
 		"not json":   {reply: "I cannot help with that."},
 	} {
 		got, by, failed := Write(context.Background(), lane, in, string(textlang.English))
-		if !failed || by != crmcontracts.WrittenByDeterministic || len(got) != len(floor) {
+		if !failed || by != commonapi.WrittenByDeterministic || len(got) != len(floor) {
 			t.Errorf("%s: Write = %v by %s (failed %v), want the floor marked failed", name, got, by, failed)
 		}
 	}
 	if got, by, failed := Write(context.Background(), nil, in, string(textlang.English)); failed ||
-		by != crmcontracts.WrittenByDeterministic || len(got) != len(floor) {
+		by != commonapi.WrittenByDeterministic || len(got) != len(floor) {
 		t.Errorf("without a lane Write = %v by %s (failed %v), want the floor, not a failure", got, by, failed)
 	}
 }

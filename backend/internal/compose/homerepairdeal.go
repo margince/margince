@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -370,7 +370,7 @@ func (h dataTaskHandlers) previewDeals(ctx context.Context, after ids.UUID, scop
 
 // configurationHolds refuses a reviewed page whose configuration is no longer
 // the one the acting member is under.
-func (h dataTaskHandlers) configurationHolds(ctx context.Context, review crmcontracts.HomeRepairReview) error {
+func (h dataTaskHandlers) configurationHolds(ctx context.Context, review identityapi.HomeRepairReview) error {
 	if review.Configuration == nil {
 		return nil
 	}
@@ -385,7 +385,7 @@ func (h dataTaskHandlers) configurationHolds(ctx context.Context, review crmcont
 }
 
 // dealCorrectionsWire lists what a deal item would write and what it only shows.
-func dealCorrectionsWire(task homeRepairTaskRef) *[]crmcontracts.HomeRepairCorrection {
+func dealCorrectionsWire(task homeRepairTaskRef) *[]identityapi.HomeRepairCorrection {
 	if task.Source != repairSourceDeal || task.Plan == "" {
 		return nil
 	}
@@ -393,16 +393,16 @@ func dealCorrectionsWire(task homeRepairTaskRef) *[]crmcontracts.HomeRepairCorre
 	if json.Unmarshal([]byte(task.Plan), &plan) != nil {
 		return nil
 	}
-	out := make([]crmcontracts.HomeRepairCorrection, 0, len(plan.Changes)+len(plan.Proposed))
+	out := make([]identityapi.HomeRepairCorrection, 0, len(plan.Changes)+len(plan.Proposed))
 	for _, change := range plan.Changes {
 		value := change.CloseDate
 		if change.Correction == deals.VerdictProbabilityCorrection {
 			value = strconv.Itoa(change.Probability)
 		}
-		out = append(out, crmcontracts.HomeRepairCorrection{Correction: crmcontracts.HomeRepairCorrectionCorrection(change.Correction), Value: value, Applies: true})
+		out = append(out, identityapi.HomeRepairCorrection{Correction: identityapi.HomeRepairCorrectionCorrection(change.Correction), Value: value, Applies: true})
 	}
 	for _, proposal := range plan.Proposed {
-		out = append(out, crmcontracts.HomeRepairCorrection{Correction: crmcontracts.HomeRepairCorrectionCorrection(proposal.Correction), Value: proposal.Value})
+		out = append(out, identityapi.HomeRepairCorrection{Correction: identityapi.HomeRepairCorrectionCorrection(proposal.Correction), Value: proposal.Value})
 	}
 	return &out
 }

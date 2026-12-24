@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -38,7 +38,7 @@ func (s *Service) WithReferenceNames(names ReferenceNames) *Service {
 
 // readAs states how a change's value is read. A money change takes the
 // currency the write's own image carries; held currencies fill the rest.
-func readAs(change *crmcontracts.MagicFieldChange, reading fieldReading, before, after map[string]any) {
+func readAs(change *commonapi.MagicFieldChange, reading fieldReading, before, after map[string]any) {
 	if reading.kind == "" {
 		return
 	}
@@ -46,7 +46,7 @@ func readAs(change *crmcontracts.MagicFieldChange, reading fieldReading, before,
 	if reading.precision != "" {
 		change.Precision = new(reading.precision)
 	}
-	if reading.kind != crmcontracts.MagicFieldChangeTypeMoney {
+	if reading.kind != commonapi.MagicFieldChangeTypeMoney {
 		return
 	}
 	for _, image := range []map[string]any{after, before} {
@@ -118,11 +118,11 @@ func heldCurrencies(ctx context.Context, tx pgx.Tx, entries []entry) (map[ids.UU
 
 // typedChangesOf is changesOf with each money change's currency settled from
 // the deal when the image did not carry one.
-func typedChangesOf(e entry, held map[ids.UUID]heldCurrency) []crmcontracts.MagicFieldChange {
+func typedChangesOf(e entry, held map[ids.UUID]heldCurrency) []commonapi.MagicFieldChange {
 	changes := changesOf(e)
 	for i := range changes {
 		c := &changes[i]
-		if c.Type == nil || *c.Type != crmcontracts.MagicFieldChangeTypeMoney || c.Currency != nil {
+		if c.Type == nil || *c.Type != commonapi.MagicFieldChangeTypeMoney || c.Currency != nil {
 			continue
 		}
 		if code, ok := held[e.EntityID].at(e.OccurredAt); ok {
@@ -133,14 +133,14 @@ func typedChangesOf(e entry, held map[ids.UUID]heldCurrency) []crmcontracts.Magi
 }
 
 // labelledTypes are the change kinds named by a record of another type.
-var labelledTypes = map[crmcontracts.MagicFieldChangeType]string{
-	crmcontracts.MagicFieldChangeTypeStage:  "stage",
-	crmcontracts.MagicFieldChangeTypeMember: "user",
+var labelledTypes = map[commonapi.MagicFieldChangeType]string{
+	commonapi.MagicFieldChangeTypeStage:  "stage",
+	commonapi.MagicFieldChangeTypeMember: "user",
 }
 
 // labelReferences names the stages and members the changes point at, one read
 // per kind. It opens its own reads, so it runs after the page's transaction.
-func (s *Service) labelReferences(ctx context.Context, lists [][]crmcontracts.MagicFieldChange) error {
+func (s *Service) labelReferences(ctx context.Context, lists [][]commonapi.MagicFieldChange) error {
 	if s.names == nil {
 		return nil
 	}
@@ -175,7 +175,7 @@ func (s *Service) labelReferences(ctx context.Context, lists [][]crmcontracts.Ma
 	return nil
 }
 
-func labelledType(c crmcontracts.MagicFieldChange) (string, bool) {
+func labelledType(c commonapi.MagicFieldChange) (string, bool) {
 	if c.Type == nil {
 		return "", false
 	}

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -20,19 +20,19 @@ import (
 
 func monthlyRevenueReader(pool *pgxpool.Pool) forecasting.RevenueReader {
 	store := deals.NewStore(InstallationDB(pool), DealsInstallation())
-	return func(ctx context.Context, from, to *time.Time, scope forecasting.Scope) (crmcontracts.RevenueByMonth, error) {
+	return func(ctx context.Context, from, to *time.Time, scope forecasting.Scope) (reportsapi.RevenueByMonth, error) {
 		population := func(ctx context.Context, tx pgx.Tx, arg func(any) int) (string, error) {
 			_, _, clause, err := forecastPopulationClauses(ctx, tx, scope, nil, arg)
 			return clause, err
 		}
-		privacy := func(ctx context.Context, tx pgx.Tx, report crmcontracts.RevenueByMonth) error {
+		privacy := func(ctx context.Context, tx pgx.Tx, report reportsapi.RevenueByMonth) error {
 			return monthlyRevenuePrivacy(ctx, tx, scope, report)
 		}
 		return store.RevenueByMonth(ctx, from, to, population, privacy)
 	}
 }
 
-func monthlyRevenuePrivacy(ctx context.Context, tx pgx.Tx, scope forecasting.Scope, report crmcontracts.RevenueByMonth) error {
+func monthlyRevenuePrivacy(ctx context.Context, tx pgx.Tx, scope forecasting.Scope, report reportsapi.RevenueByMonth) error {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return err
 	}

@@ -14,7 +14,7 @@ package deals
 // now keeps shut.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -82,7 +82,7 @@ func moneyPairError(amount, arr *int64, currency *string) error {
 // `restated` says which of the three the request actually carried, so
 // re-sending the currency a deal already holds is not a change and asks for
 // nothing.
-func currencyRestatementError(current crmcontracts.Deal,
+func currencyRestatementError(current commonapi.Deal,
 	resultingCurrency *string, restated moneyRestatement,
 ) error {
 	if !restated.Currency {
@@ -159,7 +159,7 @@ func patchedMoney(after map[string]any, column string, current *int64) *int64 {
 //
 // Every other field stays editable. This is a lock on one figure, not on the
 // deal.
-func refuseManualArrEdit(current crmcontracts.Deal, resultingArr *int64, moved arrEditMove) error {
+func refuseManualArrEdit(current commonapi.Deal, resultingArr *int64, moved arrEditMove) error {
 	if current.ArrSourceOfferId == nil {
 		return nil
 	}

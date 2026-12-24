@@ -23,7 +23,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/imagenorm"
@@ -56,7 +56,7 @@ func getLogo(ctx context.Context, t *testing.T, handlers contacts.Handlers, comp
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/companies/"+companyID.String()+"/logo", nil).WithContext(ctx)
-	handlers.GetCompanyLogo(rec, req, crmcontracts.Id(companyID.UUID))
+	handlers.GetCompanyLogo(rec, req, commonapi.Id(companyID.UUID))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET logo = %d, want 200: %s", rec.Code, rec.Body.String())
 	}

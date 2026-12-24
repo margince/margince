@@ -6,15 +6,15 @@ package compose
 import (
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
-func contactArchiveDetails(raw json.RawMessage) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	var contact crmcontracts.Contact
+func contactArchiveDetails(raw json.RawMessage) ([]commonapi.ApprovalPreviewDetail, error) {
+	var contact commonapi.Contact
 	if err := json.Unmarshal(raw, &contact); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.ApprovalPreviewDetail
+	var out []commonapi.ApprovalPreviewDetail
 	if contact.Emails != nil {
 		for _, email := range *contact.Emails {
 			out = append(out, previewDetail("archive_email", string(email.Email)))

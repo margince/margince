@@ -11,22 +11,22 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func stagedFixture() crmcontracts.Approval {
+func stagedFixture() commonapi.Approval {
 	summary := "Archive contact \"Queue Subject\""
 	target := "contact"
 	targetID := openapi_types.UUID(ids.NewV7())
 	change := map[string]any{"record_type": "contact"}
-	snippet := crmcontracts.ApprovalEvidence{EvidenceSnippet: "as the transcript reads"}
-	return crmcontracts.Approval{
+	snippet := commonapi.ApprovalEvidence{EvidenceSnippet: "as the transcript reads"}
+	return commonapi.Approval{
 		Id: openapi_types.UUID(ids.NewV7()), Kind: "archive_record", Status: "pending",
 		ProposedBy: "agent:test", CreatedAt: time.Now(), Summary: &summary,
 		TargetEntityType: &target, TargetEntityId: &targetID,
-		ProposedChange: &change, Evidence: &[]crmcontracts.ApprovalEvidence{snippet}, AwaitingAgent: new(true),
+		ProposedChange: &change, Evidence: &[]commonapi.ApprovalEvidence{snippet}, AwaitingAgent: new(true),
 	}
 }
 
@@ -66,7 +66,7 @@ func TestReadApprovalWithholdsTheStagedDocumentWhenThePreviewDoes(t *testing.T) 
 		{previewReadyState, 9, true},
 	} {
 		staged := stagedFixture()
-		staged.Preview = &crmcontracts.ApprovalPreview{Version: tc.version, State: tc.state, Changes: []crmcontracts.ApprovalPreviewChange{}}
+		staged.Preview = &commonapi.ApprovalPreview{Version: tc.version, State: tc.state, Changes: []commonapi.ApprovalPreviewChange{}}
 		read := stagedActionFrom(staged, true)
 		if shown := read.ProposedChange != nil || read.Evidence != nil || read.Summary != ""; shown == tc.withheld {
 			t.Errorf("%s v%d: proposed_change %s, evidence %v, summary %q, want withheld=%v", tc.state, tc.version, read.ProposedChange, read.Evidence, read.Summary, tc.withheld)

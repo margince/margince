@@ -24,7 +24,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -44,7 +44,7 @@ func TestSettlingAClaimReachesTheContactRead(t *testing.T) {
 		t.Fatalf("settling the promise: %v", err)
 	}
 
-	var rows []crmcontracts.ConversationClaim
+	var rows []contactsapi.ConversationClaim
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
 		rows, err = store.ClaimsForContact(e.Admin(), tx, ids.From[ids.ContactKind](contact), nil, 20)
@@ -52,11 +52,11 @@ func TestSettlingAClaimReachesTheContactRead(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("reading the contact's claims: %v", err)
 	}
-	statuses := make(map[ids.UUID]crmcontracts.ConversationClaimStatus)
+	statuses := make(map[ids.UUID]contactsapi.ConversationClaimStatus)
 	for _, row := range rows {
 		statuses[ids.UUID(row.Id)] = row.Status
 	}
-	if statuses[kept] != crmcontracts.ConversationClaimStatusDone || statuses[open] != crmcontracts.ConversationClaimStatusOpen {
+	if statuses[kept] != contactsapi.ConversationClaimStatusDone || statuses[open] != contactsapi.ConversationClaimStatusOpen {
 		t.Fatalf("claim statuses after settlement: %v", statuses)
 	}
 }

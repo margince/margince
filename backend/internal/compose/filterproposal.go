@@ -19,7 +19,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/filterpropose"
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
+	viewsapi "github.com/margince/margince/backend/internal/contracts/views"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/customfields"
@@ -54,10 +55,10 @@ type filterProposalHandlers struct {
 // filterProposalResponse is FilterProposal with the tree typed: the generated
 // type holds it as a map, and the gate already answers a storekit.Predicate.
 type filterProposalResponse struct {
-	Resource    crmcontracts.FilterProposalResource      `json:"resource"`
-	Filter      *storekit.Predicate                      `json:"filter"`
-	Unsupported []crmcontracts.FilterProposalUnsupported `json:"unsupported"`
-	ModelUsed   *string                                  `json:"model_used,omitempty"`
+	Resource    viewsapi.FilterProposalResource      `json:"resource"`
+	Filter      *storekit.Predicate                  `json:"filter"`
+	Unsupported []viewsapi.FilterProposalUnsupported `json:"unsupported"`
+	ModelUsed   *string                              `json:"model_used,omitempty"`
 }
 
 // withFilterProposalLane binds the nl_search lane, the WithRoleLane shape.
@@ -72,7 +73,7 @@ func (h filterProposalHandlers) ProposeFilter(w http.ResponseWriter, r *http.Req
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.FilterProposalRequest
+	var req viewsapi.FilterProposalRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -142,7 +143,7 @@ func withCompanyContextIfReadable(ctx context.Context, req model.Request) (model
 
 // proposalText is the sentence, trimmed and bounded the way the contract
 // declares, refused with the field named.
-func proposalText(req crmcontracts.FilterProposalRequest) (string, error) {
+func proposalText(req viewsapi.FilterProposalRequest) (string, error) {
 	if !req.Resource.Valid() {
 		return "", httperr.Validation("resource", "invalid_enum", "resource must be one of contact, company, deal, lead")
 	}
@@ -186,7 +187,7 @@ func (h filterProposalHandlers) vocabulary(ctx context.Context, resource string)
 
 // language is the reader's own interface language when the client sent it, and
 // the language they chose for their seat otherwise.
-func (h filterProposalHandlers) language(ctx context.Context, locale *crmcontracts.FilterProposalRequestLocale) string {
+func (h filterProposalHandlers) language(ctx context.Context, locale *viewsapi.FilterProposalRequestLocale) string {
 	if locale != nil {
 		return string(*locale)
 	}
@@ -194,16 +195,16 @@ func (h filterProposalHandlers) language(ctx context.Context, locale *crmcontrac
 }
 
 func wireProposal(
-	resource crmcontracts.FilterProposalRequestResource, proposal filterpropose.Proposal, served string,
+	resource viewsapi.FilterProposalRequestResource, proposal filterpropose.Proposal, served string,
 ) filterProposalResponse {
 	out := filterProposalResponse{
-		Resource:    crmcontracts.FilterProposalResource(resource),
+		Resource:    viewsapi.FilterProposalResource(resource),
 		Filter:      proposal.Tree,
-		Unsupported: make([]crmcontracts.FilterProposalUnsupported, 0, len(proposal.Unsupported)),
+		Unsupported: make([]viewsapi.FilterProposalUnsupported, 0, len(proposal.Unsupported)),
 	}
 	for _, dropped := range proposal.Unsupported {
-		item := crmcontracts.FilterProposalUnsupported{
-			Phrase: dropped.Phrase, Code: crmcontracts.FilterProposalUnsupportedCode(dropped.Code), Reason: dropped.Reason,
+		item := viewsapi.FilterProposalUnsupported{
+			Phrase: dropped.Phrase, Code: viewsapi.FilterProposalUnsupportedCode(dropped.Code), Reason: dropped.Reason,
 		}
 		if dropped.Field != "" {
 			field := dropped.Field
@@ -222,7 +223,7 @@ func wireProposal(
 // under their column names — and anything else is the caller's to see.
 func catalogLabels(catalog *customfields.Service) customFieldLabels {
 	return func(ctx context.Context, resource string) (map[string]string, error) {
-		active, limit := string(crmcontracts.CustomFieldStatusActive), 200
+		active, limit := string(customfieldsapi.CustomFieldStatusActive), 200
 		rows, _, err := catalog.List(ctx, customfields.ListInput{Object: resource, Status: &active, Limit: &limit})
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
 			return map[string]string{}, nil

@@ -17,7 +17,8 @@ import (
 	"net/http"
 
 	"github.com/margince/margince/backend/internal/compose/programsettings"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
@@ -45,7 +46,7 @@ type connectorAppComposition struct {
 	// vendor's OAuth client, derived from the functions that BUILD them rather
 	// than restated here — a second spelling of a URL whose whole job is to be
 	// byte-identical to what the vendor receives is the drift this avoids.
-	redirectURIs []crmcontracts.ConnectorAppRedirectUri
+	redirectURIs []identityapi.ConnectorAppRedirectUri
 	// envTenant is the directory the DEPLOYMENT pinned its app to, empty for one
 	// that authorizes any company and for a vendor with no directories.
 	//
@@ -86,10 +87,10 @@ func (h *connectorAppHandlers) composeEnvApp(p capture.AppProvider, clientID, te
 // order an operator registers them; a map would randomize the rows between boots
 // of the same binary.
 func (h *connectorAppHandlers) addRedirectURI(
-	p capture.AppProvider, purpose crmcontracts.ConnectorAppRedirectUriPurpose, url string,
+	p capture.AppProvider, purpose identityapi.ConnectorAppRedirectUriPurpose, url string,
 ) {
 	c := h.entry(p)
-	c.redirectURIs = append(c.redirectURIs, crmcontracts.ConnectorAppRedirectUri{Purpose: purpose, Url: url})
+	c.redirectURIs = append(c.redirectURIs, identityapi.ConnectorAppRedirectUri{Purpose: purpose, Url: url})
 	h.composed[p] = c
 }
 
@@ -126,7 +127,7 @@ func (h connectorAppHandlers) ListOauthApps(w http.ResponseWriter, r *http.Reque
 	for _, app := range h.extensions.oauthApps() {
 		providers = append(providers, capture.AppProvider(app.Provider))
 	}
-	list := crmcontracts.ConnectorAppList{Data: make([]crmcontracts.ConnectorApp, 0, len(providers))}
+	list := identityapi.ConnectorAppList{Data: make([]identityapi.ConnectorApp, 0, len(providers))}
 	for _, p := range providers {
 		view, err := h.view(r.Context(), p)
 		if err != nil {
@@ -140,18 +141,18 @@ func (h connectorAppHandlers) ListOauthApps(w http.ResponseWriter, r *http.Reque
 
 // view reads one vendor's app and renders it, with a unit app's title, unit
 // and callback URL in place of the core vendors' environment half.
-func (h connectorAppHandlers) view(ctx context.Context, p capture.AppProvider) (crmcontracts.ConnectorApp, error) {
+func (h connectorAppHandlers) view(ctx context.Context, p capture.AppProvider) (identityapi.ConnectorApp, error) {
 	status, err := h.store.Read(ctx, p)
 	if err != nil {
-		return crmcontracts.ConnectorApp{}, err
+		return identityapi.ConnectorApp{}, err
 	}
 	unit, app, isUnitApp := h.extensions.oauthApp(string(p))
 	composed := h.composed[p]
 	if isUnitApp {
 		composed = connectorAppComposition{}
 		if uri := extOAuthCallbackURL(h.unitCallbackAPIBase, h.unitCallbackPublicBase, app.Provider); uri != "" {
-			composed.redirectURIs = []crmcontracts.ConnectorAppRedirectUri{
-				{Purpose: crmcontracts.ConnectorAppRedirectUriPurposeExtensionConnect, Url: uri},
+			composed.redirectURIs = []identityapi.ConnectorAppRedirectUri{
+				{Purpose: identityapi.ConnectorAppRedirectUriPurposeExtensionConnect, Url: uri},
 			}
 		}
 	}
@@ -159,10 +160,10 @@ func (h connectorAppHandlers) view(ctx context.Context, p capture.AppProvider) (
 	if isUnitApp {
 		view.Title, view.Unit = &app.Title, optionalString(string(unit.Name))
 	}
-	locks := []crmcontracts.SettingLock{}
+	locks := []commonapi.SettingLock{}
 	// Built here, not by Locks: a connector app is no registered setting.
 	if lock, ok := h.envLock(ctx, p); ok {
-		locks = append(locks, crmcontracts.SettingLock{Key: lock.Key, Origin: settingOrigin(lock.Origin)})
+		locks = append(locks, commonapi.SettingLock{Key: lock.Key, Origin: settingOrigin(lock.Origin)})
 	}
 	view.Locks = &locks
 	return view, nil
@@ -178,7 +179,7 @@ func (h connectorAppHandlers) SetOauthApp(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	var body crmcontracts.ConnectorAppInput
+	var body identityapi.ConnectorAppInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -347,19 +348,19 @@ func sent(v *string) string {
 // on the stored app.
 func connectorAppView(
 	p capture.AppProvider, stored capture.ConnectorAppStatus, composed connectorAppComposition,
-) crmcontracts.ConnectorApp {
-	app := crmcontracts.ConnectorApp{
+) identityapi.ConnectorApp {
+	app := identityapi.ConnectorApp{
 		Provider:     string(p),
 		Configured:   stored.Configured,
 		ClientId:     stored.ClientID,
 		Tenant:       optionalString(stored.Tenant),
 		ConfigId:     optionalString(stored.ConfigID),
-		Source:       crmcontracts.ConnectorAppSourceNone,
+		Source:       identityapi.ConnectorAppSourceNone,
 		RedirectUris: composed.redirectURIs,
 	}
 	switch {
 	case composed.envClientID != "":
-		app.Source = crmcontracts.ConnectorAppSourceEnvironment
+		app.Source = identityapi.ConnectorAppSourceEnvironment
 		app.Configured = true
 		app.ClientId = composed.envClientID
 		// The environment's OWN directory, never the stored app's: pairing one
@@ -367,12 +368,12 @@ func connectorAppView(
 		// registration that is not the one in use.
 		app.Tenant = optionalString(composed.envTenant)
 	case stored.Configured:
-		app.Source = crmcontracts.ConnectorAppSourceStored
+		app.Source = identityapi.ConnectorAppSourceStored
 	}
 	// An empty LIST and not null: the field is contract-required, and a client
 	// that has to test for null before iterating is one the contract lied to.
 	if app.RedirectUris == nil {
-		app.RedirectUris = []crmcontracts.ConnectorAppRedirectUri{}
+		app.RedirectUris = []identityapi.ConnectorAppRedirectUri{}
 	}
 	return app
 }

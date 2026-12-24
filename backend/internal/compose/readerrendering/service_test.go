@@ -13,7 +13,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -23,9 +24,9 @@ import (
 )
 
 // oneActivity answers the one activity a test hands it.
-type oneActivity struct{ activity crmcontracts.Activity }
+type oneActivity struct{ activity commonapi.Activity }
 
-func (o oneActivity) GetActivityContent(context.Context, ids.ActivityID, storekit.ArchivedFilter) (crmcontracts.Activity, error) {
+func (o oneActivity) GetActivityContent(context.Context, ids.ActivityID, storekit.ArchivedFilter) (commonapi.Activity, error) {
 	return o.activity, nil
 }
 
@@ -43,9 +44,9 @@ func (l *recordingLane) Complete(_ context.Context, req model.Request) (model.Re
 const germanBody = "Wir haben über die Verlängerung gesprochen. Sie möchten das Angebot bis Freitag sehen, " +
 	"und der Einkauf ist nicht mehr gegen den Preis."
 
-func note(kind crmcontracts.ActivityKind, body string, language *crmcontracts.ActivityLanguage) crmcontracts.Activity {
+func note(kind commonapi.ActivityKind, body string, language *commonapi.ActivityLanguage) commonapi.Activity {
 	subject := "Gespräch"
-	return crmcontracts.Activity{
+	return commonapi.Activity{
 		Id: openapi_types.UUID(ids.NewV7()), Kind: kind, Subject: &subject, Body: &body, Language: language,
 	}
 }
@@ -56,7 +57,7 @@ func reader(locale string) context.Context {
 	})
 }
 
-func render(ctx context.Context, t *testing.T, activity crmcontracts.Activity, lane *recordingLane) (crmcontracts.ActivityReaderRendering, error) {
+func render(ctx context.Context, t *testing.T, activity commonapi.Activity, lane *recordingLane) (activitiesapi.ActivityReaderRendering, error) {
 	t.Helper()
 	now := clocktest.Now(t)
 	svc := NewService(nil, oneActivity{activity}, func() time.Time { return now })
@@ -75,7 +76,7 @@ func TestTheRenderingIsWrittenInTheReadersOwnLanguage(t *testing.T) {
 		if locale == "vi" {
 			lane.reply = `{"already_in_target": false, "subject": "Cuộc trò chuyện", "body": "Chúng tôi đã nói về việc gia hạn hợp đồng."}`
 		}
-		got, err := render(reader(locale), t, note(crmcontracts.ActivityKindNote, germanBody, nil), lane)
+		got, err := render(reader(locale), t, note(commonapi.ActivityKindNote, germanBody, nil), lane)
 		if err != nil {
 			t.Fatalf("%s reader: %v", locale, err)
 		}
@@ -92,9 +93,9 @@ func TestTheRenderingIsWrittenInTheReadersOwnLanguage(t *testing.T) {
 }
 
 func TestTextAlreadyInTheReadersLanguageAsksNoModel(t *testing.T) {
-	de := crmcontracts.ActivityLanguageDe
+	de := commonapi.ActivityLanguageDe
 	lane := &recordingLane{reply: englishReply}
-	got, err := render(reader("de"), t, note(crmcontracts.ActivityKindNote, germanBody, &de), lane)
+	got, err := render(reader("de"), t, note(commonapi.ActivityKindNote, germanBody, &de), lane)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,14 +105,14 @@ func TestTextAlreadyInTheReadersLanguageAsksNoModel(t *testing.T) {
 	if len(lane.sent) != 0 {
 		t.Errorf("a German note shown to a German reader made %d model calls", len(lane.sent))
 	}
-	if _, err := render(reader("de"), t, note(crmcontracts.ActivityKindNote, germanBody, &de), nil); err != nil {
+	if _, err := render(reader("de"), t, note(commonapi.ActivityKindNote, germanBody, &de), nil); err != nil {
 		t.Errorf("with no model bound, text already in the reader's language still answers: %v", err)
 	}
 }
 
 func TestAnUnknownLanguageTheModelJudgesUnchangedShowsTheOriginal(t *testing.T) {
 	lane := &recordingLane{reply: `{"already_in_target": true, "subject": "", "body": ""}`}
-	got, err := render(reader("de"), t, note(crmcontracts.ActivityKindNote, "Termin steht.", nil), lane)
+	got, err := render(reader("de"), t, note(commonapi.ActivityKindNote, "Termin steht.", nil), lane)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,24 +122,24 @@ func TestAnUnknownLanguageTheModelJudgesUnchangedShowsTheOriginal(t *testing.T) 
 }
 
 func TestARenderingIsRefusedBeforeAnyModelCall(t *testing.T) {
-	withheld := note(crmcontracts.ActivityKindEmail, germanBody, nil)
-	withheld.ContentState = new(crmcontracts.ActivityContentStateWithheld)
+	withheld := note(commonapi.ActivityKindEmail, germanBody, nil)
+	withheld.ContentState = new(commonapi.ActivityContentStateWithheld)
 	cases := []struct {
 		name     string
 		ctx      context.Context
-		activity crmcontracts.Activity
+		activity commonapi.Activity
 		lane     *recordingLane
 		want     error
 	}{
 		{
 			"an agent", principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalAgent, ID: "agent:test"}),
-			note(crmcontracts.ActivityKindNote, germanBody, nil), &recordingLane{}, apperrors.ErrPermissionDenied,
+			note(commonapi.ActivityKindNote, germanBody, nil), &recordingLane{}, apperrors.ErrPermissionDenied,
 		},
 		{"a withheld message", reader("en"), withheld, &recordingLane{}, apperrors.ErrNotFound},
-		{"an attachment", reader("en"), note(crmcontracts.ActivityKind("attachment"), germanBody, nil), &recordingLane{}, apperrors.ErrNotFound},
-		{"no model", reader("en"), note(crmcontracts.ActivityKindNote, germanBody, nil), nil, ErrNoModel},
+		{"an attachment", reader("en"), note(commonapi.ActivityKind("attachment"), germanBody, nil), &recordingLane{}, apperrors.ErrNotFound},
+		{"no model", reader("en"), note(commonapi.ActivityKindNote, germanBody, nil), nil, ErrNoModel},
 		{
-			"text past the limit", reader("en"), note(crmcontracts.ActivityKindNote, strings.Repeat("ü ", MaxSourceRunes), nil),
+			"text past the limit", reader("en"), note(commonapi.ActivityKindNote, strings.Repeat("ü ", MaxSourceRunes), nil),
 			&recordingLane{}, ErrTooLong,
 		},
 	}
@@ -156,7 +157,7 @@ func TestARenderingIsRefusedBeforeAnyModelCall(t *testing.T) {
 func TestAMailIsRenderedWithoutItsQuotedHistory(t *testing.T) {
 	body := germanBody + "\n\nAm 28.11.2026 schrieb Tom Weber <tom.weber@example.com>:\n> Unser Lager ist voll."
 	lane := &recordingLane{reply: englishReply}
-	if _, err := render(reader("en"), t, note(crmcontracts.ActivityKindEmail, body, nil), lane); err != nil {
+	if _, err := render(reader("en"), t, note(commonapi.ActivityKindEmail, body, nil), lane); err != nil {
 		t.Fatal(err)
 	}
 	if prompt := lane.sent[0].Messages[0].Content; strings.Contains(prompt, "Lager") || !strings.Contains(prompt, "Verlängerung") {

@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -18,7 +18,7 @@ import (
 // over. The account card tells the reader's promises from a colleague's by it.
 func TestEachPromiseOnTheAccountNamesWhoHoldsIt(t *testing.T) {
 	assignee, taker := ids.NewV7(), ids.NewV7()
-	tasks := []crmcontracts.Company360NextStep{{
+	tasks := []companiesapi.Company360NextStep{{
 		ActivityId: openapi_types.UUID(ids.NewV7()), AssigneeId: new(openapi_types.UUID(assignee)),
 	}}
 	claims := []contacts.CompanyCommitment{{ID: ids.NewV7(), TakenBy: &taker}, {ID: ids.NewV7()}}

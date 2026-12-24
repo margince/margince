@@ -19,7 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -107,7 +108,7 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 	taskLeads := in.Subjects.Leads
 	for _, lead := range attention.ReviewLeadOrder(leads, now) {
 		state, visible := attention.ReviewLead(lead, now)
-		if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
+		if contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {
 				in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 			}
@@ -148,7 +149,7 @@ func reviewInstant(at *time.Time, loc *time.Location) string {
 
 // taskDue names a dated task's day in the record zone that stored it, and a
 // timed one on the reader's clock.
-func taskDue(at *time.Time, timed bool, intent *crmcontracts.IntentTime, record, clock *time.Location) string {
+func taskDue(at *time.Time, timed bool, intent *commonapi.IntentTime, record, clock *time.Location) string {
 	if at != nil && !timed {
 		return deadline.TaskDueOn(at, timed, storekit.WallClock(intent), record).In(record).Format(time.DateOnly)
 	}
@@ -181,8 +182,8 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *t
 	return f
 }
 
-func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location, state crmcontracts.HomeLeadRowState) homereview.Fact {
-	needsReview := l.OwesReply || state == crmcontracts.HomeLeadRowStateAnswered
+func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location, state briefapi.HomeLeadRowState) homereview.Fact {
+	needsReview := l.OwesReply || state == briefapi.HomeLeadRowStateAnswered
 	detail := cmp.Or(string(state), l.AssessmentStatus, "no action due")
 	loc := now.Location()
 	var b strings.Builder
@@ -207,7 +208,7 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *tim
 		f.Summary += "; linked task (assignee unverified) " + derefString(l.NextTaskSubject)
 		if due := taskDue(l.NextTaskDueAt, l.NextTaskHasTime, l.NextTaskDueIntent, record, now.Location()); due != "" {
 			f.Summary += " due " + due
-			if state == crmcontracts.HomeLeadRowStateAttemptDue {
+			if state == briefapi.HomeLeadRowStateAttemptDue {
 				f.Due = due
 			}
 		}
@@ -306,7 +307,7 @@ func (m personalMail) include(in *homereview.Input) {
 func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Time) (personalMail, error) {
 	var m personalMail
 	var rows []activities.WaitingReply
-	var summaries map[ids.UUID]crmcontracts.EmailSummary
+	var summaries map[ids.UUID]commonapi.EmailSummary
 	var cut bool
 	// Each seller binds the same waiting query. Release the snapshot before reading sent mail.
 	err := database.WithSnapshot(ctx, s.DB.Pool(), func(ctx context.Context) error {
@@ -322,7 +323,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 	m.partial = cut
 	for _, row := range rows {
 		mail := summaries[row.ActivityID]
-		if row.AddressedElsewhere || row.BccOnly || row.JudgeWithheld || row.OwnerID != reader || mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+		if row.AddressedElsewhere || row.BccOnly || row.JudgeWithheld || row.OwnerID != reader || mail.DisplayStatus == commonapi.EmailAccessStatusWithheld {
 			continue
 		}
 		sender := row.Sender
@@ -394,7 +395,7 @@ func (s Scheduler) promiseMail(ctx context.Context, tx pgx.Tx, tasks []activitie
 	return nil
 }
 
-func linkDelivery(in *homereview.Input, f *homereview.Fact, created time.Time, q momentaction.TaskAsked, mail crmcontracts.EmailSummary, loc *time.Location) {
+func linkDelivery(in *homereview.Input, f *homereview.Fact, created time.Time, q momentaction.TaskAsked, mail commonapi.EmailSummary, loc *time.Location) {
 	id := q.Sent.EmailID
 	if !sentEvidence(&mail) || mail.Preview == nil || ids.UUID(mail.ActivityId) != id ||
 		mail.CounterpartyContactId == nil || ids.UUID(*mail.CounterpartyContactId) != q.Contact ||
@@ -414,8 +415,8 @@ func linkDelivery(in *homereview.Input, f *homereview.Fact, created time.Time, q
 	in.Subjects.Contacts = append(in.Subjects.Contacts, q.Contact)
 }
 
-func sentEvidence(mail *crmcontracts.EmailSummary) bool {
-	return mail != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld &&
+func sentEvidence(mail *commonapi.EmailSummary) bool {
+	return mail != nil && mail.DisplayStatus != commonapi.EmailAccessStatusWithheld &&
 		mail.CalendarInvitation == nil && mail.CalendarChange == nil && sentLabel(mail.Delivery) == entrySent
 }
 

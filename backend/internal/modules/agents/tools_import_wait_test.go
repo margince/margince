@@ -12,7 +12,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -32,15 +32,15 @@ func (c firingClock) After(time.Duration) <-chan time.Time {
 type testedImports struct {
 	stubImports
 	run   ids.UUID
-	reads []crmcontracts.ImportRun
+	reads []importapi.ImportRun
 	read  *int
 }
 
-func (s testedImports) StageRun(context.Context, crmcontracts.CreateImportRunRequest) (crmcontracts.ImportRun, error) {
-	return crmcontracts.ImportRun{Id: openapi_types.UUID(s.run), Status: crmcontracts.ImportRunStatusValidating}, nil
+func (s testedImports) StageRun(context.Context, importapi.CreateImportRunRequest) (importapi.ImportRun, error) {
+	return importapi.ImportRun{Id: openapi_types.UUID(s.run), Status: importapi.ImportRunStatusValidating}, nil
 }
 
-func (s testedImports) ReadRun(context.Context, ids.UUID) (crmcontracts.ImportRun, error) {
+func (s testedImports) ReadRun(context.Context, ids.UUID) (importapi.ImportRun, error) {
 	at := min(*s.read, len(s.reads)-1)
 	*s.read++
 	return s.reads[at], nil
@@ -48,14 +48,14 @@ func (s testedImports) ReadRun(context.Context, ids.UUID) (crmcontracts.ImportRu
 
 // ReadReport answers the last state read with a report of rowsRead rows, as
 // the seam answers a run that has reached awaiting_approval.
-func (s testedImports) ReadReport(context.Context, ids.UUID) (crmcontracts.ImportRun, *crmcontracts.ImportRunReport, error) {
+func (s testedImports) ReadReport(context.Context, ids.UUID) (importapi.ImportRun, *importapi.ImportRunReport, error) {
 	run := s.reads[max(min(*s.read, len(s.reads))-1, 0)]
-	return run, &crmcontracts.ImportRunReport{RunId: openapi_types.UUID(s.run), RowsRead: rowsRead}, nil
+	return run, &importapi.ImportRunReport{RunId: openapi_types.UUID(s.run), RowsRead: rowsRead}, nil
 }
 
 const rowsRead = 300
 
-func newTestedImports(states ...crmcontracts.ImportRun) testedImports {
+func newTestedImports(states ...importapi.ImportRun) testedImports {
 	run := ids.NewV7()
 	for i := range states {
 		states[i].Id = openapi_types.UUID(run)
@@ -79,7 +79,7 @@ func previewOnce(ctx context.Context, imports Imports, wait importWait) (ImportP
 
 func TestPreviewAnswersValidatingPastTheWait(t *testing.T) {
 	asked := 0
-	imports := newTestedImports(crmcontracts.ImportRun{Status: crmcontracts.ImportRunStatusAwaitingApproval})
+	imports := newTestedImports(importapi.ImportRun{Status: importapi.ImportRunStatusAwaitingApproval})
 	got, err := previewOnce(t.Context(), imports, importWait{clock: firingClock{asked: &asked}})
 	if err != nil {
 		t.Fatalf("preview: %v", err)
@@ -96,8 +96,8 @@ func TestPreviewAnswersValidatingPastTheWait(t *testing.T) {
 func TestPreviewWaitsUntilTheReportIsReady(t *testing.T) {
 	asked := 0
 	imports := newTestedImports(
-		crmcontracts.ImportRun{Status: crmcontracts.ImportRunStatusValidating},
-		crmcontracts.ImportRun{Status: crmcontracts.ImportRunStatusAwaitingApproval},
+		importapi.ImportRun{Status: importapi.ImportRunStatusValidating},
+		importapi.ImportRun{Status: importapi.ImportRunStatusAwaitingApproval},
 	)
 	got, err := previewOnce(t.Context(), imports, importWait{clock: firingClock{asked: &asked}, within: previewWait})
 	if err != nil {
@@ -116,7 +116,7 @@ func TestPreviewWaitsUntilTheReportIsReady(t *testing.T) {
 
 func TestPreviewStopsWaitingAtItsBound(t *testing.T) {
 	asked := 0
-	imports := newTestedImports(crmcontracts.ImportRun{Status: crmcontracts.ImportRunStatusValidating})
+	imports := newTestedImports(importapi.ImportRun{Status: importapi.ImportRunStatusValidating})
 	got, err := previewOnce(t.Context(), imports, importWait{clock: firingClock{asked: &asked}, within: 3 * previewPoll})
 	if err != nil {
 		t.Fatalf("preview: %v", err)
@@ -131,9 +131,9 @@ func TestPreviewStopsWaitingAtItsBound(t *testing.T) {
 
 func TestATestThatEndedWithoutAReportSaysWhatToDo(t *testing.T) {
 	superseded := "superseded"
-	for name, ended := range map[string]crmcontracts.ImportRun{
-		"stopped by a human": {Status: crmcontracts.ImportRunStatusPending},
-		"replaced":           {Status: crmcontracts.ImportRunStatusCancelled, Error: &superseded},
+	for name, ended := range map[string]importapi.ImportRun{
+		"stopped by a human": {Status: importapi.ImportRunStatusPending},
+		"replaced":           {Status: importapi.ImportRunStatusCancelled, Error: &superseded},
 	} {
 		t.Run(name, func(t *testing.T) {
 			asked := 0
@@ -150,8 +150,8 @@ func TestATestThatEndedWithoutAReportSaysWhatToDo(t *testing.T) {
 }
 
 func TestTheWaitCopyNamesEveryStateATestEndsIn(t *testing.T) {
-	for _, state := range []crmcontracts.ImportRunStatus{
-		crmcontracts.ImportRunStatusAwaitingApproval, crmcontracts.ImportRunStatusPending, crmcontracts.ImportRunStatusCancelled,
+	for _, state := range []importapi.ImportRunStatus{
+		importapi.ImportRunStatusAwaitingApproval, importapi.ImportRunStatusPending, importapi.ImportRunStatusCancelled,
 	} {
 		if !strings.Contains(stillTesting, string(state)) {
 			t.Errorf("stillTesting = %q, want it to name %s, a state a test can end in", stillTesting, state)
@@ -165,7 +165,7 @@ func TestTheWaitCopyNamesEveryStateATestEndsIn(t *testing.T) {
 func TestPreviewStopsWaitingWhenTheCallerLeaves(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	imports := newTestedImports(crmcontracts.ImportRun{Status: crmcontracts.ImportRunStatusAwaitingApproval})
+	imports := newTestedImports(importapi.ImportRun{Status: importapi.ImportRunStatusAwaitingApproval})
 	blocked := importWait{clock: neverClock{}, within: previewWait}
 	got, err := previewOnce(ctx, imports, blocked)
 	if err != nil {
@@ -184,7 +184,7 @@ func (neverClock) After(time.Duration) <-chan time.Time { return nil }
 func TestARefusedTestAnswersItsReason(t *testing.T) {
 	asked := 0
 	reason := "the file has no header row"
-	imports := newTestedImports(crmcontracts.ImportRun{Status: crmcontracts.ImportRunStatusPending, Error: &reason})
+	imports := newTestedImports(importapi.ImportRun{Status: importapi.ImportRunStatusPending, Error: &reason})
 	_, err := previewOnce(t.Context(), imports, importWait{clock: firingClock{asked: &asked}, within: previewWait})
 	if err == nil || !strings.Contains(err.Error(), reason) || !strings.Contains(err.Error(), imports.run.String()) {
 		t.Fatalf("err = %v, want the refusal naming run %s and its reason", err, imports.run)

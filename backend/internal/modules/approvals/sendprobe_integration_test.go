@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -57,5 +57,5 @@ func TestAnAgentMailIsAskedAboutTheMailboxItSendsFrom(t *testing.T) {
 			t.Errorf("%s: mailbox_send_capable = %v, want blocked=%v", tc.name, got.MailboxSendCapable, tc.blocked)
 		}
 	}
-	var _ crmcontracts.Approval
+	var _ commonapi.Approval
 }

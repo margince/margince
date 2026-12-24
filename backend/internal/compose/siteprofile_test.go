@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 )
@@ -25,11 +25,11 @@ import (
 func profileFixtureIndex() snippetIndex {
 	return newSnippetIndex([]crawlPage{
 		{
-			URL: seedURL, Kind: crmcontracts.SiteReadPageKindHome,
+			URL: seedURL, Kind: companiesapi.SiteReadPageKindHome,
 			Text: "Acme ships industrial robots and automation lines for manufacturers across Europe since 1998, with in-house engineering.",
 		},
 		{
-			URL: seedURL + "/impressum", Kind: crmcontracts.SiteReadPageKindImpressum,
+			URL: seedURL + "/impressum", Kind: companiesapi.SiteReadPageKindImpressum,
 			Text: "Impressum. Acme Robotics GmbH, Werkstr. 1, 70435 Stuttgart. USt-ID DE123456789 nach Paragraf 27a UStG.",
 		},
 	})
@@ -174,13 +174,13 @@ func TestProfileExcerptPagesBoundLegalPagesAndReserveCommercialEvidence(t *testi
 	var pages []crawlPage
 	for i := range 8 {
 		pages = append(pages, crawlPage{
-			URL: seedURL + "/about" + string(rune('a'+i)), Kind: crmcontracts.SiteReadPageKindAbout,
+			URL: seedURL + "/about" + string(rune('a'+i)), Kind: companiesapi.SiteReadPageKindAbout,
 			Text: string(make([]byte, 0)) + string(bytesOfRunes('a', 9000)),
 		})
 	}
 	for i := range 6 {
 		pages = append(pages, crawlPage{
-			URL: seedURL + "/legal" + string(rune('a'+i)), Kind: crmcontracts.SiteReadPageKindImpressum,
+			URL: seedURL + "/legal" + string(rune('a'+i)), Kind: companiesapi.SiteReadPageKindImpressum,
 			Text: string(bytesOfRunes('l', 9000)),
 		})
 	}
@@ -190,7 +190,7 @@ func TestProfileExcerptPagesBoundLegalPagesAndReserveCommercialEvidence(t *testi
 	total := 0
 	for _, page := range excerpts {
 		total += len([]rune(page.Text))
-		if page.Kind == crmcontracts.SiteReadPageKindImpressum {
+		if page.Kind == companiesapi.SiteReadPageKindImpressum {
 			imprints++
 		} else {
 			commercial++
@@ -226,9 +226,9 @@ func bytesOfRunes(r byte, n int) []byte {
 // they cost one. That is the trade this pins: one commercial page, against
 // reaching the actual Impressum on a multi-locale site.
 func TestThreeLegalPagesCostAtMostOneCommercialPage(t *testing.T) {
-	corpus := func(legalPages int) map[crmcontracts.SiteReadPageKind]int {
+	corpus := func(legalPages int) map[companiesapi.SiteReadPageKind]int {
 		var pages []crawlPage
-		add := func(kind crmcontracts.SiteReadPageKind, path string, n int) {
+		add := func(kind companiesapi.SiteReadPageKind, path string, n int) {
 			for i := range n {
 				pages = append(pages, crawlPage{
 					URL:  fmt.Sprintf("https://example.com/%s%d", path, i),
@@ -237,11 +237,11 @@ func TestThreeLegalPagesCostAtMostOneCommercialPage(t *testing.T) {
 				})
 			}
 		}
-		add(crmcontracts.SiteReadPageKindImpressum, "impressum", legalPages)
-		add(crmcontracts.SiteReadPageKindServices, "services", 8)
-		add(crmcontracts.SiteReadPageKindProducts, "products", 8)
-		add(crmcontracts.SiteReadPageKindAbout, "about", 2)
-		out := map[crmcontracts.SiteReadPageKind]int{}
+		add(companiesapi.SiteReadPageKindImpressum, "impressum", legalPages)
+		add(companiesapi.SiteReadPageKindServices, "services", 8)
+		add(companiesapi.SiteReadPageKindProducts, "products", 8)
+		add(companiesapi.SiteReadPageKindAbout, "about", 2)
+		out := map[companiesapi.SiteReadPageKind]int{}
 		for _, page := range profileExcerptPages(pages) {
 			out[page.Kind]++
 		}
@@ -249,22 +249,22 @@ func TestThreeLegalPagesCostAtMostOneCommercialPage(t *testing.T) {
 	}
 
 	withLegal := corpus(5)
-	if got := withLegal[crmcontracts.SiteReadPageKindImpressum]; got != profileMaxImpressumPages {
+	if got := withLegal[companiesapi.SiteReadPageKindImpressum]; got != profileMaxImpressumPages {
 		t.Errorf("legal pages read = %d, want the bound %d", got, profileMaxImpressumPages)
 	}
 	// The commercial half must survive. Anything at or below one page is the
 	// starvation the narrow-read carve-out exists to prevent.
-	services := withLegal[crmcontracts.SiteReadPageKindServices]
+	services := withLegal[companiesapi.SiteReadPageKindServices]
 	if services < 2 {
 		t.Errorf("services pages read = %d — the legal pages starved the commercial evidence", services)
 	}
-	if withLegal[crmcontracts.SiteReadPageKindAbout] < 2 {
+	if withLegal[companiesapi.SiteReadPageKindAbout] < 2 {
 		t.Error("the About pages were crowded out")
 	}
 	// And the whole point of reading three: a site that publishes several
 	// legal pages gets more than the first one, which on a large site is
 	// routinely a privacy policy naming no address at all.
-	if corpus(1)[crmcontracts.SiteReadPageKindImpressum] != 1 {
+	if corpus(1)[companiesapi.SiteReadPageKindImpressum] != 1 {
 		t.Error("a site with one legal page must still get it")
 	}
 }

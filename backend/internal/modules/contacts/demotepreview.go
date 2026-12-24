@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -19,7 +19,7 @@ import (
 // LeadDemotionPreview makes promotion unwinding reviewable under the writer’s row locks.
 type LeadDemotionPreview struct {
 	ContactID ids.ContactID
-	Unwind    crmcontracts.DemoteLeadResponseUnwind
+	Unwind    leadsapi.DemoteLeadResponseUnwind
 }
 
 // PreviewLeadDemotion takes the writer's locks so both sides describe one current promotion.
@@ -73,7 +73,7 @@ func (s *Store) PreviewLeadDemotion(ctx context.Context, id ids.LeadID, opts ...
 	return out, nil
 }
 
-func demotionUnwind(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, contactID ids.ContactID, outcome promotionOutcome) (crmcontracts.DemoteLeadResponseUnwind, error) {
+func demotionUnwind(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, contactID ids.ContactID, outcome promotionOutcome) (leadsapi.DemoteLeadResponseUnwind, error) {
 	if err := ensureNoLiveDeal(ctx, tx, contactID); err != nil {
 		return "", err
 	}
@@ -87,7 +87,7 @@ func demotionUnwind(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, contactID
 	if shared {
 		return "", &ContactStaysError{}
 	}
-	return crmcontracts.DemoteLeadResponseUnwindDemoteUnwindReversed, nil
+	return leadsapi.DemoteLeadResponseUnwindDemoteUnwindReversed, nil
 }
 
 func demotionFieldsWritable(ctx context.Context) error {

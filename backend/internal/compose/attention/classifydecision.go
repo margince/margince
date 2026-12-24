@@ -13,12 +13,14 @@ package attention
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func classifyDecision(item crmcontracts.AttentionItem, asOf time.Time) ranked {
-	level, consequence, why := levelRoutine, crmcontracts.WorklistItemConsequence("data_drifts"), "routine"
+func classifyDecision(item briefapi.AttentionItem, asOf time.Time) ranked {
+	level, consequence, why := levelRoutine, briefapi.WorklistItemConsequence("data_drifts"), "routine"
 	if item.Kind != nil {
 		switch *item.Kind {
 		case "advance_deal", "progress_deal":
@@ -39,7 +41,7 @@ func classifyDecision(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 	}
 	row := base(item, level, "decisions", consequence)
 	if why != "" {
-		row.Because = []crmcontracts.WorklistReason{reason(crmcontracts.WorklistReasonKind(why), nil)}
+		row.Because = []briefapi.WorklistReason{reason(briefapi.WorklistReasonKind(why), nil)}
 	}
 	// The two facts a routine contact decision is grouped by, from the typed
 	// field the feed fills out of the staged payload — the verdict engine
@@ -55,7 +57,7 @@ func classifyDecision(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 	}
 }
 
-func decisionOwner(item crmcontracts.AttentionItem) ownerRef {
+func decisionOwner(item briefapi.AttentionItem) ownerRef {
 	if item.RequestedDeciderId != nil {
 		return ownedBy(ids.UUID(*item.RequestedDeciderId))
 	}
@@ -74,7 +76,7 @@ func decisionOwner(item crmcontracts.AttentionItem) ownerRef {
 // kind this question is never asked about. Both read false here, which is the
 // same answer for grouping and the safe direction: an ungrouped question is
 // still shown, where a wrongly grouped one disappears behind a fold.
-func stagedFactsOf(item crmcontracts.AttentionItem) StagedFacts {
+func stagedFactsOf(item briefapi.AttentionItem) StagedFacts {
 	if item.Staged == nil {
 		return StagedFacts{}
 	}
@@ -89,7 +91,7 @@ func stagedFactsOf(item crmcontracts.AttentionItem) StagedFacts {
 //
 // The list is the approval kinds whose SUBJECT is an outbound act. A kind absent
 // here does not assert that somebody outside is waiting on the decision.
-func blocksCustomerWork(item crmcontracts.AttentionItem) bool {
+func blocksCustomerWork(item briefapi.AttentionItem) bool {
 	if item.Kind == nil {
 		return false
 	}
@@ -122,13 +124,13 @@ func blocksCustomerWork(item crmcontracts.AttentionItem) bool {
 	}
 }
 
-func accountTerminationPreview(approval crmcontracts.Approval) bool {
+func accountTerminationPreview(approval commonapi.Approval) bool {
 	if approval.Kind != "lifecycle_change" || approval.RequestedDeciderId == nil ||
 		approval.Preview == nil || approval.Preview.State != "ready" {
 		return false
 	}
 	for _, change := range approval.Preview.Changes {
-		if change.Field == "status" && change.After.Text == string(crmcontracts.CompanyStatusFormerCustomer) {
+		if change.Field == "status" && change.After.Text == string(companiesapi.CompanyStatusFormerCustomer) {
 			return true
 		}
 	}

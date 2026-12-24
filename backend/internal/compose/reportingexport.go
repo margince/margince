@@ -13,7 +13,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/reportingcsv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/formulacell"
@@ -27,7 +28,7 @@ type reportingHandlers = reporting.Handlers
 
 type reportingExportHandlers struct{ service *reporting.Service }
 
-func (s reportingExportHandlers) ExportReportingEvaluation(w http.ResponseWriter, r *http.Request, params crmcontracts.ExportReportingEvaluationParams) {
+func (s reportingExportHandlers) ExportReportingEvaluation(w http.ResponseWriter, r *http.Request, params reportsapi.ExportReportingEvaluationParams) {
 	selection, err := reporting.SelectionFromQuery(r.URL.Query(), openingSelection())
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -42,7 +43,7 @@ func (s reportingExportHandlers) ExportReportingEvaluation(w http.ResponseWriter
 	writeReportingCSV(w, r, reportingcsv.Filename(evaluation.Context), raw, err)
 }
 
-func (s reportingExportHandlers) ExportReportingEdition(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (s reportingExportHandlers) ExportReportingEdition(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	edition, names, err := s.service.EditionExport(r.Context(), ids.UUID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -52,19 +53,19 @@ func (s reportingExportHandlers) ExportReportingEdition(w http.ResponseWriter, r
 	writeReportingCSV(w, r, reportingcsv.Filename(edition.Evaluation.Context), raw, err)
 }
 
-func reportingCSV(evaluation crmcontracts.ReportingEvaluation) ([]byte, error) {
+func reportingCSV(evaluation commonapi.ReportingEvaluation) ([]byte, error) {
 	return encodeReportingCSV(reportingCSVRows(evaluation, reporting.ExplanationCopy(evaluation.Context)))
 }
 
 // editionCSV is the edition's readings, then each question card's kept
 // answer in page order, as GetEdition judged it for this reader. Catalog
 // names follow the reader's language; text frozen with the edition stays.
-func editionCSV(edition crmcontracts.ReportingEdition, names langcopy.Spoken) ([]byte, error) {
+func editionCSV(edition reportsapi.ReportingEdition, names langcopy.Spoken) ([]byte, error) {
 	return encodeReportingCSV(append(reportingCSVRows(edition.Evaluation, names), questionCSVRows(edition)...))
 }
 
 // reportingCSVRows writes metric and label names from the catalog in names.
-func reportingCSVRows(evaluation crmcontracts.ReportingEvaluation, names langcopy.Spoken) [][]string {
+func reportingCSVRows(evaluation commonapi.ReportingEvaluation, names langcopy.Spoken) [][]string {
 	rows := [][]string{{reportingMetric, "block", "label", extractionValueKey, reportingTarget, "comparison", "upper", "unit", reportingCurrency, "context", "coverage", reportingWithheld, "coverage_reason", "captured_at"}}
 	appendRow := func(metric, block, label string, value, target, comparison, upper *float64, unit, context string, coverage csvCoverage) {
 		// A count or a duration has no currency; naming one would read as money.
@@ -108,15 +109,15 @@ func reportingCSVRows(evaluation crmcontracts.ReportingEvaluation, names langcop
 	return rows
 }
 
-const assessmentRow = string(crmcontracts.ReportingCardKindAssessment)
+const assessmentRow = string(commonapi.ReportingCardKindAssessment)
 
-func placesAssessment(selection crmcontracts.ReportingSelection) bool {
+func placesAssessment(selection commonapi.ReportingSelection) bool {
 	if selection.Layout == nil {
 		return false
 	}
 	for _, section := range *selection.Layout {
-		if slices.ContainsFunc(section.Cards, func(card crmcontracts.ReportingCard) bool {
-			return card.Kind == crmcontracts.ReportingCardKindAssessment
+		if slices.ContainsFunc(section.Cards, func(card commonapi.ReportingCard) bool {
+			return card.Kind == commonapi.ReportingCardKindAssessment
 		}) {
 			return true
 		}
@@ -132,7 +133,7 @@ type csvCoverage struct {
 	withheld       bool
 }
 
-func csvCoverageOf(coverage crmcontracts.ReportingCoverage) csvCoverage {
+func csvCoverageOf(coverage commonapi.ReportingCoverage) csvCoverage {
 	out := csvCoverage{status: string(coverage.Status), withheld: coverage.Withheld}
 	if coverage.Reason != nil {
 		out.reason = *coverage.Reason
@@ -187,7 +188,7 @@ type comparisonFigure struct {
 
 // targetComparisonCSV is a comparison's status, then each figure it carries.
 // A figure it does not carry has no row, so no blank reads as a zero.
-func targetComparisonCSV(comparison crmcontracts.ReportingTargetComparison, unit string) []comparisonFigure {
+func targetComparisonCSV(comparison commonapi.ReportingTargetComparison, unit string) []comparisonFigure {
 	status := string(comparison.Status)
 	why := ""
 	if comparison.Incompatibility != nil {
@@ -212,7 +213,7 @@ func targetComparisonCSV(comparison crmcontracts.ReportingTargetComparison, unit
 // forecastBasisCSV is the measure the landing used, the figures it rests on
 // and the modelled range, each on its own row. A legacy reading without a
 // basis has none of the basis rows, so no blank reads as a measure.
-func forecastBasisCSV(metric crmcontracts.ReportingMetric) []comparisonFigure {
+func forecastBasisCSV(metric commonapi.ReportingMetric) []comparisonFigure {
 	out := []comparisonFigure{}
 	add := func(label, context string, minor *int64) {
 		figure := comparisonFigure{label: label, context: context}

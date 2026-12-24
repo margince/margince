@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -132,7 +132,7 @@ func TestPrivacyReasonProjectionMatchesEvents(t *testing.T) {
 		 jsonb_build_object('reason', $1::text))->>'reason'`, reason).Scan(&stored); err != nil {
 			t.Fatal(err)
 		}
-		event := retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &reason)
+		event := retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &reason)
 		if !reflect.DeepEqual(stored, event.Reason) {
 			t.Errorf("reason %q: certificate=%v event=%v", reason, stored, event.Reason)
 		}

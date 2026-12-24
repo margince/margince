@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -82,7 +82,7 @@ func withLead(in *Input, lead attendeeRow) {
 // withContact adds the contact attendee's page, read under the brief's scope.
 // A meeting on one engagement must not take the account's other engagement as
 // this room's recent history.
-func (s *Service) withContact(ctx context.Context, in *Input, lead attendeeRow, scope *ids.ProjectID) (*crmcontracts.ProjectScope, error) {
+func (s *Service) withContact(ctx context.Context, in *Input, lead attendeeRow, scope *ids.ProjectID) (*commonapi.ProjectScope, error) {
 	view, err := s.view.AssembleScoped(ctx, ids.From[ids.ContactKind](lead.ContactID),
 		contact360.AssembleOptions{ProjectID: scope})
 	if err != nil {
@@ -97,7 +97,7 @@ func (s *Service) withContact(ctx context.Context, in *Input, lead attendeeRow, 
 // are nil when the read is unscoped.
 func roomScope(
 	ctx context.Context, tx pgx.Tx, room meeting, requested *ids.ProjectID,
-) (*ids.ProjectID, *crmcontracts.ProjectScope, error) {
+) (*ids.ProjectID, *commonapi.ProjectScope, error) {
 	chosen, err := resolveScope(room, requested)
 	if err != nil || chosen.project == nil {
 		return nil, nil, err
@@ -115,10 +115,10 @@ func roomScope(
 // scopeWithoutContact reports the scope for a room no contact leads, which the
 // contact page cannot report. It counts the lead record's conversations, or
 // the meeting alone when nobody in the room may be seen.
-func scopeWithoutContact(ctx context.Context, tx pgx.Tx, room meeting, scope ids.ProjectID) (crmcontracts.ProjectScope, error) {
+func scopeWithoutContact(ctx context.Context, tx pgx.Tx, room meeting, scope ids.ProjectID) (commonapi.ProjectScope, error) {
 	// The contact page gates a filed project the same way before it reports it.
 	if err := activities.RequireProjectScope(ctx, tx, scope); err != nil {
-		return crmcontracts.ProjectScope{}, err
+		return commonapi.ProjectScope{}, err
 	}
 	anchor := func(arg func(any) int) string { return fmt.Sprintf("a.id = $%d", arg(room.ID)) }
 	if lead, ok := room.lead(); ok && !lead.LeadID.IsZero() {
@@ -126,7 +126,7 @@ func scopeWithoutContact(ctx context.Context, tx pgx.Tx, room meeting, scope ids
 	}
 	report, err := activities.ReadProjectScope(ctx, tx, scope, anchor)
 	if err != nil {
-		return crmcontracts.ProjectScope{}, err
+		return commonapi.ProjectScope{}, err
 	}
 	return report.Wire(), nil
 }

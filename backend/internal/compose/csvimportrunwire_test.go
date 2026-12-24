@@ -6,7 +6,7 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -14,12 +14,12 @@ import (
 func TestARunCarriesTheContextTagAndLinkPolicyItWasStagedWith(t *testing.T) {
 	tag := ids.NewV7()
 	run := toContractImportRun(migration.Run{Mapping: &migration.RunMapping{
-		Object: migration.ObjectContact, ContextTag: tag.String(), OnBrokenLink: string(crmcontracts.ImportOnBrokenLinkDropLink),
+		Object: migration.ObjectContact, ContextTag: tag.String(), OnBrokenLink: string(importapi.ImportOnBrokenLinkDropLink),
 	}})
 	if run.ContextTagId == nil || run.ContextTagId.String() != tag.String() {
 		t.Errorf("context_tag_id = %v, want %s", run.ContextTagId, tag)
 	}
-	if run.OnBrokenLink == nil || *run.OnBrokenLink != crmcontracts.ImportOnBrokenLinkDropLink {
+	if run.OnBrokenLink == nil || *run.OnBrokenLink != importapi.ImportOnBrokenLinkDropLink {
 		t.Errorf("on_broken_link = %v, want drop_link", run.OnBrokenLink)
 	}
 	bare := toContractImportRun(migration.Run{Mapping: &migration.RunMapping{Object: migration.ObjectContact}})
@@ -34,7 +34,7 @@ func TestARunSaysTheRowsItWroteOnlyOnceItHasWritten(t *testing.T) {
 		Skipped: []migration.SkippedRow{{ExternalID: "a"}, {ExternalID: "b"}},
 	}}}
 	mapping := &migration.RunMapping{Object: migration.ObjectContact}
-	partOf := func(status string) crmcontracts.ImportRunPart {
+	partOf := func(status string) importapi.ImportRunPart {
 		run := toContractImportRun(migration.Run{Status: status, Mapping: mapping, Report: report})
 		return (*run.Parts)[0]
 	}

@@ -21,7 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -166,7 +166,7 @@ func TestBusinessCaptureRetryOnlyCountsEventsFromTheCurrentSession(t *testing.T)
 	 SET state='discarded', attempt=max_attempts, finalized_at=now() WHERE kind='whatsapp_ingest'`); err != nil {
 		t.Fatal(err)
 	}
-	var result crmcontracts.ChatCaptureRetryResponse
+	var result connectorsapi.ChatCaptureRetryResponse
 	if status := f.env.Call(t, http.MethodPost, "/v1/channel-connections/"+account.id+"/retry", nil, nil, &result); status != http.StatusOK || result.Retried != 1 {
 		t.Fatalf("retry returned %d and queued %d events, want 200 and 1 eligible event", status, result.Retried)
 	}

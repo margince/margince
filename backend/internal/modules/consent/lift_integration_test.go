@@ -23,7 +23,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -360,7 +360,7 @@ func TestALiftNeedsAReasonSomebodyCanReview(t *testing.T) {
 // lastLiftPayload decodes the consent.suppression_lifted envelope the lift just
 // staged. Read from the outbox rather than returned by the store, because the
 // row a consumer will actually receive is the thing under test.
-func lastLiftPayload(t *testing.T, e *channelConsentEnv) crmcontracts.PublicEventConsentSuppressionLifted {
+func lastLiftPayload(t *testing.T, e *channelConsentEnv) eventsapi.PublicEventConsentSuppressionLifted {
 	t.Helper()
 	var raw []byte
 	if err := e.owner.QueryRow(context.Background(), `
@@ -370,7 +370,7 @@ func lastLiftPayload(t *testing.T, e *channelConsentEnv) crmcontracts.PublicEven
 		 LIMIT 1`).Scan(&raw); err != nil {
 		t.Fatalf("reading the staged lift event: %v", err)
 	}
-	var payload crmcontracts.PublicEventConsentSuppressionLifted
+	var payload eventsapi.PublicEventConsentSuppressionLifted
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		t.Fatalf("decoding the lift payload: %v", err)
 	}

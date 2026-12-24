@@ -26,7 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -194,10 +194,10 @@ func auditMergeClosedAsk(ctx context.Context, tx pgx.Tx, id, about ids.UUID, bef
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, about, crmcontracts.PublicEventIntroRequestClosed{
+	return storekit.EmitEvent(ctx, tx, auditID, about, eventsapi.PublicEventIntroRequestClosed{
 		IntroRequestId: openapi_types.UUID(id),
 		ContactId:      openapi_types.UUID(about),
-		Reason:         crmcontracts.IntroRequestClosedCancelled,
+		Reason:         eventsapi.IntroRequestClosedCancelled,
 	})
 }
 

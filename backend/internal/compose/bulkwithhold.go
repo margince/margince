@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -28,9 +28,9 @@ import (
 // reader may see now — the object grant and row scope of recordType — and, for
 // a list, tag or link left behind, whose reference they may see too.
 func withholdUnseen(
-	ctx context.Context, tx pgx.Tx, recordType crmcontracts.BulkRecordType,
-	skipped []crmcontracts.BulkSkip, left []crmcontracts.BulkLeftBehind,
-) ([]crmcontracts.BulkSkip, []crmcontracts.BulkLeftBehind, error) {
+	ctx context.Context, tx pgx.Tx, recordType bulkapi.BulkRecordType,
+	skipped []bulkapi.BulkSkip, left []bulkapi.BulkLeftBehind,
+) ([]bulkapi.BulkSkip, []bulkapi.BulkLeftBehind, error) {
 	named := make([]ids.UUID, 0, len(skipped)+len(left))
 	var lists []ids.UUID
 	for _, skip := range skipped {
@@ -38,7 +38,7 @@ func withholdUnseen(
 	}
 	for _, entry := range left {
 		named = append(named, ids.UUID(entry.Id))
-		if entry.Kind == crmcontracts.BulkLeftBehindKindList {
+		if entry.Kind == bulkapi.BulkLeftBehindKindList {
 			lists = append(lists, ids.UUID(entry.RefId))
 		}
 	}
@@ -47,7 +47,7 @@ func withholdUnseen(
 		return nil, nil, err
 	}
 	seen := func(id openapi_types.UUID) bool { return visible[ids.UUID(id)] }
-	outSkipped := make([]crmcontracts.BulkSkip, 0, len(skipped))
+	outSkipped := make([]bulkapi.BulkSkip, 0, len(skipped))
 	for _, skip := range skipped {
 		if seen(skip.Id) {
 			outSkipped = append(outSkipped, skip)
@@ -57,7 +57,7 @@ func withholdUnseen(
 	if err != nil {
 		return nil, nil, err
 	}
-	outLeft := make([]crmcontracts.BulkLeftBehind, 0, len(left))
+	outLeft := make([]bulkapi.BulkLeftBehind, 0, len(left))
 	for _, entry := range left {
 		if seen(entry.Id) && refSeen(entry) {
 			outLeft = append(outLeft, entry)
@@ -70,7 +70,7 @@ func withholdUnseen(
 // refers to. A child row of the record (an email, a domain) is the record's
 // own and needs nothing more; a list is row-scoped; a tag or a link needs its
 // object's read grant.
-func referencesSeen(ctx context.Context, tx pgx.Tx, lists []ids.UUID) (func(crmcontracts.BulkLeftBehind) bool, error) {
+func referencesSeen(ctx context.Context, tx pgx.Tx, lists []ids.UUID) (func(bulkapi.BulkLeftBehind) bool, error) {
 	visibleLists, err := auth.VisibleSubset(ctx, tx, "list", lists)
 	if err != nil {
 		return nil, err
@@ -83,13 +83,13 @@ func referencesSeen(ctx context.Context, tx pgx.Tx, lists []ids.UUID) (func(crmc
 	if err != nil {
 		return nil, err
 	}
-	return func(entry crmcontracts.BulkLeftBehind) bool {
+	return func(entry bulkapi.BulkLeftBehind) bool {
 		switch entry.Kind {
-		case crmcontracts.BulkLeftBehindKindList:
+		case bulkapi.BulkLeftBehindKindList:
 			return visibleLists[ids.UUID(entry.RefId)]
-		case crmcontracts.BulkLeftBehindKindTag:
+		case bulkapi.BulkLeftBehindKindTag:
 			return tags
-		case crmcontracts.BulkLeftBehindKindRelationship:
+		case bulkapi.BulkLeftBehindKindRelationship:
 			return links
 		}
 		return true

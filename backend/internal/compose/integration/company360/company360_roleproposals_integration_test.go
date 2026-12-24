@@ -27,7 +27,7 @@ import (
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -69,7 +69,7 @@ func TestADealWithNoCompanyHasNobodyToPropose(t *testing.T) {
 	if err != nil {
 		t.Fatalf("proposing roles on a deal with no company: %v", err)
 	}
-	if len(got.Written) != 0 || got.Skipped != 0 || got.GeneratedBy != crmcontracts.WrittenByDeterministic || len(lane.asked) != 0 {
+	if len(got.Written) != 0 || got.Skipped != 0 || got.GeneratedBy != commonapi.WrittenByDeterministic || len(lane.asked) != 0 {
 		t.Errorf("the answer reads %+v, want the empty one no model wrote", got)
 	}
 }

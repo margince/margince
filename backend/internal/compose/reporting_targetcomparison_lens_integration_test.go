@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -19,15 +19,15 @@ import (
 // The comparison answers for the population asked for, under the reader's own
 // row scope and the individual-performance switch.
 
-func (q targetQuarter) ownerSelection() crmcontracts.ReportingSelection {
+func (q targetQuarter) ownerSelection() commonapi.ReportingSelection {
 	selection := q.selection()
-	selection.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(q.env.Rep1)}
+	selection.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(q.env.Rep1)}
 	return selection
 }
 
-func (q targetQuarter) teamSelection() crmcontracts.ReportingSelection {
+func (q targetQuarter) teamSelection() commonapi.ReportingSelection {
 	selection := q.selection()
-	selection.Scope = crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(q.env.Team1)}
+	selection.Scope = commonapi.ReportingScope{Kind: "team", Id: ptrUUID(q.env.Team1)}
 	return selection
 }
 
@@ -35,7 +35,7 @@ func TestARepOnTheirOwnRowsComparesTheirOwnQuarter(t *testing.T) {
 	t.Parallel()
 	q := seedTargetQuarter(t)
 	q.openDeal(t, q.env.Rep3, "A colleague's deal", 5_000_000)
-	q.quarterTarget(t, crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(q.env.Rep1)}, 80_000_000)
+	q.quarterTarget(t, commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(q.env.Rep1)}, 80_000_000)
 	rep := reportingTieredReader(q.human, principal.RowScopeOwn)
 	_, got := q.comparisonFor(rep, t, q.ownerSelection())
 	if got.Status != "compared" || *got.OpenPipeline != 136_000_000 {
@@ -56,7 +56,7 @@ func TestAReaderWhoCannotSeeADealsAmountGetsNoComparisonOfItsScope(t *testing.T)
 	t.Parallel()
 	q := seedTargetQuarter(t)
 	q.openDeal(t, q.env.Rep3, "Another team's deal", 5_000_000)
-	q.quarterTarget(t, crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(q.env.Rep1)}, 80_000_000)
+	q.quarterTarget(t, commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(q.env.Rep1)}, 80_000_000)
 	_, got := q.comparisonFor(q.maskedLead(), t, q.selection())
 	if got.Status != "partial_visibility" || got.Gap != nil {
 		t.Fatalf("company quarter with another team's amount hidden %+v, want partial visibility and no gap", got)
@@ -89,8 +89,8 @@ func TestACallBelowWhatIsWonGivesNeitherReachedNorShort(t *testing.T) {
 func TestWithIndividualPerformanceOffAComparisonNeverShowsOneColleague(t *testing.T) {
 	t.Parallel()
 	q := seedTargetQuarter(t)
-	q.quarterTarget(t, crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(q.env.Rep1)}, 80_000_000)
-	q.quarterTarget(t, crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(q.env.Team1)}, 90_000_000)
+	q.quarterTarget(t, commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(q.env.Rep1)}, 80_000_000)
+	q.quarterTarget(t, commonapi.ReportingScope{Kind: "team", Id: ptrUUID(q.env.Team1)}, 90_000_000)
 	colleagues := q.env.addMembers(t, q.env.Team1, "colleague1@forecast.test", "colleague2@forecast.test")
 	q.openDeal(t, colleagues[0], "First colleague's deal", 5_000_000)
 	q.env.showIndividualPerformance(t, false)
@@ -113,7 +113,7 @@ func TestWithIndividualPerformanceOffAComparisonNeverShowsOneColleague(t *testin
 func TestWithIndividualPerformanceOffOneColleaguesOpenPipelineIsWithheld(t *testing.T) {
 	t.Parallel()
 	q := seedTargetQuarter(t)
-	q.quarterTarget(t, crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(q.env.Team1)}, 90_000_000)
+	q.quarterTarget(t, commonapi.ReportingScope{Kind: "team", Id: ptrUUID(q.env.Team1)}, 90_000_000)
 	colleagues := q.env.addMembers(t, q.env.Team1, "colleague1@forecast.test", "colleague2@forecast.test", "colleague3@forecast.test")
 	q.openDeal(t, colleagues[0], "First colleague's deal", 5_000_000)
 	q.win(t, q.openDeal(t, colleagues[1], "Second colleague's win", 5_000_000))

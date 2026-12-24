@@ -20,7 +20,8 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -92,18 +93,18 @@ func profileSystemFor(fence promptfence.Fence) string {
 // value must itself appear in the cited passage; every other field is
 // a paraphrase and gets the warning-only overlap check.
 var hardGateProfileFields = map[string]bool{
-	string(crmcontracts.ColdStartFieldFieldDisplayName):       true,
-	string(crmcontracts.ColdStartFieldFieldLegalName):         true,
-	string(crmcontracts.ColdStartFieldFieldRegisteredAddress): true,
-	string(crmcontracts.ColdStartFieldFieldRegisterVat):       true,
+	string(commonapi.ColdStartFieldFieldDisplayName):       true,
+	string(commonapi.ColdStartFieldFieldLegalName):         true,
+	string(commonapi.ColdStartFieldFieldRegisteredAddress): true,
+	string(commonapi.ColdStartFieldFieldRegisterVat):       true,
 	// The rest of the imprint block. Each is copied off the page verbatim —
 	// a legal form, a court's name and a register entry are quotations, not
 	// paraphrases — so each earns the same gate the two beside it have. A
 	// register entry that reached the warning-only path would be a legal
 	// identity nobody printed, appended with a drop already reported.
-	string(crmcontracts.ColdStartFieldFieldLegalForm):      true,
-	string(crmcontracts.ColdStartFieldFieldRegisterCourt):  true,
-	string(crmcontracts.ColdStartFieldFieldRegisterNumber): true,
+	string(commonapi.ColdStartFieldFieldLegalForm):      true,
+	string(commonapi.ColdStartFieldFieldRegisterCourt):  true,
+	string(commonapi.ColdStartFieldFieldRegisterNumber): true,
 }
 
 // profileReply is the profile call's JSON shape.
@@ -159,7 +160,7 @@ func profileExcerptPages(pages []crawlPage) excerptPages {
 	selected := map[string]bool{}
 	addPage := func(page crawlPage) bool {
 		capRunes := profilePageExcerptRunes
-		legal := page.Kind == crmcontracts.SiteReadPageKindImpressum
+		legal := page.Kind == companiesapi.SiteReadPageKindImpressum
 		if legal {
 			if legalPages >= profileMaxImpressumPages {
 				return false
@@ -210,7 +211,7 @@ func profileExcerptPages(pages []crawlPage) excerptPages {
 	// First pass buys breadth: one legal, About, team, home, contact,
 	// services, and products page before another locale or another team
 	// page can spend the profile's entire prompt budget.
-	seenKind := map[crmcontracts.SiteReadPageKind]bool{}
+	seenKind := map[companiesapi.SiteReadPageKind]bool{}
 	for _, page := range ranked {
 		if seenKind[page.Kind] {
 			continue

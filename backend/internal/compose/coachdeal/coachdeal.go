@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/stillowed"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -52,7 +52,7 @@ func (s Reader) DealToCoach(ctx context.Context, id ids.UUID) (notices.CoachDeal
 	}
 	facts := notices.CoachDeal{
 		Name:            deal.Name,
-		Open:            deal.Status == crmcontracts.DealStatusOpen,
+		Open:            deal.Status == commonapi.DealStatusOpen,
 		NextStepPlanned: !unplanned[id],
 		QuietSince:      idlebase.Since(deal.CreatedAt, deal.LastActivityAt),
 	}

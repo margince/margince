@@ -9,7 +9,8 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -53,14 +54,14 @@ func (h Handlers) GetEmailSignatureTemplate(w http.ResponseWriter, r *http.Reque
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.EmailSignatureTemplate{
+	httperr.WriteJSON(w, http.StatusOK, contactsapi.EmailSignatureTemplate{
 		Template: template, Locks: h.settingLocks(r.Context(), SignatureTemplate),
 	})
 }
 
 // SaveEmailSignatureTemplate implements PUT /email-signature-template (admin/ops, human only).
 func (h Handlers) SaveEmailSignatureTemplate(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.EmailSignatureTemplate
+	var body contactsapi.EmailSignatureTemplate
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -69,19 +70,19 @@ func (h Handlers) SaveEmailSignatureTemplate(w http.ResponseWriter, r *http.Requ
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.EmailSignatureTemplate{
+	httperr.WriteJSON(w, http.StatusOK, contactsapi.EmailSignatureTemplate{
 		Template: template, Locks: h.settingLocks(r.Context(), SignatureTemplate),
 	})
 }
 
 // WithLocks binds what reports the settings a boot source sets.
-func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock) Handlers {
+func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock) Handlers {
 	h.locks = locks
 	return h
 }
 
 // settingLocks are the locks among surface, the settings one response carries.
-func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]crmcontracts.SettingLock {
+func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]commonapi.SettingLock {
 	if h.locks == nil {
 		return nil
 	}
