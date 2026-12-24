@@ -16,6 +16,7 @@ import {
 } from "../lib/deliveryreason";
 import { useViewerZone } from "../lib/viewerzone";
 import { Badge, Button } from "./atoms";
+import { HiddenMailBadge } from "./hiddenmailbadge";
 import { useLineClamped } from "./lineclamp";
 import { MeetingChange } from "./meetingchange";
 import { VisibilityBadge } from "./visibility";
@@ -234,25 +235,19 @@ function rowFields(summary: EmailSummary, t: ReturnType<typeof useT>) {
 }
 
 /**
- * Why a row does not open, for the two cases where that is the honest answer.
+ * Why a row does not open.
  *
- * `noDetail` — the row has no message to open: a thread projection standing
- * for several messages, or an entry the server gave no activity id.
- * `noReader` — the surface itself mounts no drawer, so there is nowhere to
- * open INTO. The Brief is the one such surface.
- * `withheld` — the message exists and its content is not this reader's. The
- * row keeps its shape and loses its words, which is what `rowFields` already
- * does to every field the status governs; this makes the OPENER honest about
- * the same fact. Borrowing `noDetail` here would say there is no message,
- * and `noReader` would blame the surface for a limit that belongs to the
- * message — both are the wrong sentence about a row a reader will ask about.
+ * `noDetail`: the row has no message to open. It stands for several messages,
+ * or the server gave the entry no activity id.
+ * `noReader`: the surface mounts no drawer to open into.
+ * `withheld`: the message exists and its content is not this reader's.
+ * `hidden`: the thread is hidden as not relevant, so its timeline gives the row
+ * no opener. The row draws the Hidden badge in place of its status.
  *
- * Naming the reason is the point. An optional opener could not tell these
- * apart from a surface that simply forgot to pass one, and a forgotten opener
- * renders a full-fidelity preview that does nothing — the defect this union
- * exists to make unwritable.
+ * A surface names the reason, or a forgotten opener would draw a full preview
+ * that does nothing.
  */
-type NoOpenReason = "noDetail" | "noReader" | "withheld";
+type NoOpenReason = "noDetail" | "noReader" | "withheld" | "hidden";
 
 // Thread cards reuse rowFields so withheld messages lose their words here too.
 export function EmailWords({ summary }: Readonly<{ summary: EmailSummary }>) {
@@ -366,6 +361,21 @@ export function EmailFiles({
   );
 }
 
+function StatusBadges({ summary }: Readonly<{ summary: EmailSummary }>) {
+  const t = useT();
+  const { invitation, move } = rowFields(summary, t);
+  return (
+    <>
+      {invitation && <Badge tone="info">{t("email.invitation.badge")}</Badge>}
+      {move && (
+        <Badge tone={summary.move === "needs_reply" ? "warning" : undefined}>
+          {t(move)}
+        </Badge>
+      )}
+    </>
+  );
+}
+
 export function EmailEntry({
   summary,
   timestamp,
@@ -409,15 +419,14 @@ export function EmailEntry({
     </div>
   );
   const Kind = row.invitation || row.change ? CalendarClock : Mail;
+  const hidden =
+    "whyNotOpenable" in opener && opener.whyNotOpenable === "hidden";
 
   const content = (
     <>
       <span className="emailentry__lead">
         <Kind aria-hidden="true" />
-        {/* The row's KIND, for a reader who cannot see the envelope. Every
-            other timeline kind announces itself through a Badge; this one
-            said "email" in an icon and nothing else, so a screen reader was
-            told what happened without being told what kind of thing it was. */}
+        {/* The envelope is hidden from a screen reader, which hears the kind. */}
         <span className="sr-only">{t("timeline.kind.email")}</span>
         <span className="emailentry__who">{row.who}</span>
         {timestamp && <span className="emailentry__when">{timestamp}</span>}
@@ -427,9 +436,8 @@ export function EmailEntry({
       ) : (
         <span className="emailentry__subject">{row.subject}</span>
       )}
-      {/* No preview on a withheld row, and none invented when the message has
-          no text of its own: the server composes this line, so an empty one
-          means the sender wrote nothing rather than that the row is loading. */}
+      {/* The server composes this line, so an empty one means the sender
+          wrote nothing, not that the row is loading. */}
       {row.preview && (
         <span
           ref={setEl}
@@ -445,20 +453,10 @@ export function EmailEntry({
             vocabulary contains every value of it, so the row prints the state
             it was sent and never re-derives one. */}
         <VisibilityBadge state={summary.display_status} />
-        {row.invitation && (
-          <Badge tone="info">{t("email.invitation.badge")}</Badge>
-        )}
-        {row.move && (
-          <Badge tone={summary.move === "needs_reply" ? "warning" : undefined}>
-            {t(row.move)}
-          </Badge>
-        )}
+        {hidden ? <HiddenMailBadge /> : <StatusBadges summary={summary} />}
         <EmailFiles summaries={[summary]} />
       </span>
-      {/* Why it did not arrive. The lead line above already says that it did
-          not; this is the part a rep can act on, and it is the message the
-          park or the bounce was recorded with rather than a phrase invented
-          here. */}
+      {/* The lead line says it did not arrive; this is the part a rep can act on. */}
       {row.trouble && <DeliveryTrouble reason={row.trouble} />}
     </>
   );

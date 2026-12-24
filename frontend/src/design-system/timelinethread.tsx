@@ -34,6 +34,7 @@ import {
   type TimelineGroup,
   threadSides,
 } from "./timelineentry";
+import { holdsOf, RowVerbs } from "./timelinehidden";
 import { TimelineBody } from "./timelinetext";
 import {
   otherSideOf,
@@ -384,6 +385,7 @@ export function ThreadRow({
     <li
       id={`${prefix}-${group.id}`}
       className={sideClass(newest)}
+      data-holds={holdsOf(group)}
       tabIndex={-1}
     >
       <TimelineWhen entry={newest} zone={zone} />
@@ -465,7 +467,7 @@ export function ThreadRow({
         )}
         {/* The newest member's verbs stand for the conversation: Reply
             answers it, and Relink on it offers to move the rest. */}
-        {newest.actions && <span className="tl-actions">{newest.actions}</span>}
+        <RowVerbs entry={newest} />
       </div>
     </li>
   );
