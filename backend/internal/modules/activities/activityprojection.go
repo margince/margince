@@ -305,6 +305,20 @@ func activityScanTargets(s *activityScan) []any {
 	return dests
 }
 
+// projectTaskFields sets the fields only a task carries.
+func (s *activityScan) projectTaskFields(a *commonapi.Activity) {
+	if s.kind != string(commonapi.ActivityKindTask) {
+		return
+	}
+	a.DueHasTime = new(s.dueHasTime)
+	if s.taskType != nil {
+		a.TaskType = new(commonapi.TaskType(*s.taskType))
+	}
+	if s.replyChannel != nil {
+		a.ReplyChannel = new(commonapi.ActivityReplyChannel(*s.replyChannel))
+	}
+}
+
 // record finishes the row: the conversions the scan could not do, and the
 // content withholding the audience test decided.
 func (s *activityScan) record(ctx context.Context) commonapi.Activity {
@@ -314,15 +328,7 @@ func (s *activityScan) record(ctx context.Context) commonapi.Activity {
 	threadKey, captureLabel, audienceReason := s.contentProjection(ctx, &a)
 	a.Id = openapi_types.UUID(s.id)
 	a.AssigneeId = uuidPtr(s.assigneeID)
-	if s.kind == string(commonapi.ActivityKindTask) {
-		a.DueHasTime = new(s.dueHasTime)
-		if s.taskType != nil {
-			a.TaskType = new(commonapi.TaskType(*s.taskType))
-		}
-		if s.replyChannel != nil {
-			a.ReplyChannel = new(commonapi.ActivityReplyChannel(*s.replyChannel))
-		}
-	}
+	s.projectTaskFields(&a)
 	// The meeting a task was read out of. A marker, not content: which record
 	// produced this one is a fact like its date, and opening it is a separate
 	// read under the caller's own scope.
