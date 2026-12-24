@@ -20018,7 +20018,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.failed": "Deine Anweisungen konnten nicht gespeichert werden",
   "aiInstructions.kind.business": "Geschäftlich",
   "aiInstructions.kind.schedule": "Termin",
-  "aiInstructions.kind.delivered": "Fertige Arbeit oder Unterlagen",
+  "aiInstructions.kind.delivered": "Gelieferte Ergebnisse",
   "aiInstructions.kind.assignment": "Aufgabe",
   "aiInstructions.kind.legal": "Recht",
   "aiInstructions.kind.finance": "Finanzen",
