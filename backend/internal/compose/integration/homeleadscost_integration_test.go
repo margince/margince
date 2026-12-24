@@ -77,10 +77,19 @@ func TestHomeLeadRowsStayInsideTheStatementBudgetWhateverTheNumberOfLeads(t *tes
 		w := newLeadWorld(t)
 		w.grownLeads(t, n)
 		costs[n] = w.leadPartCost(t)
-		t.Logf("%d owned leads and 100 pool leads: %d statements, %d exchanges", n, costs[n].Statements, costs[n].Exchanges)
+		t.Logf("%d owned leads and 100 pool leads: %d statements, %d exchanges, %.3fs in the database",
+			n, costs[n].Statements, costs[n].Exchanges, costs[n].DB.Sum())
+		// A failed read also pays its rollback, so its count says nothing of the read.
+		if costs[n].Failed > 0 {
+			t.Errorf("%d owned leads: %d lead statements failed; one the lane budget cancels is too slow, not one too many",
+				n, costs[n].Failed)
+		}
 		if costs[n].Statements > homeLeadStatementBudget {
 			t.Errorf("%d owned leads: %d statements, budget %d", n, costs[n].Statements, homeLeadStatementBudget)
 		}
+	}
+	if costs[2].Failed+costs[100].Failed > 0 {
+		return
 	}
 	if costs[100].Statements > costs[2].Statements || costs[100].Exchanges > costs[2].Exchanges {
 		t.Errorf("the cost grows with the leads: 2 owned = %+v, 100 owned = %+v", costs[2], costs[100])
