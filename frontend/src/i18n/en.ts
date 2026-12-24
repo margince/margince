@@ -18278,6 +18278,10 @@ export const en = {
   "extAccess.chat.recapRecord":
     "The provider, the channel’s name and the record it is linked to",
   "extAccess.chat.recapNote": "The recap note so far",
+  "extAccess.brings.aiOverrides": "Changes AI wording",
+  "extAccess.override.append": "adds to the core text",
+  "extAccess.override.prepend": "goes before the core text",
+  "extAccess.override.replace": "replaces the core text",
   "extAccess.need.models": "AI models",
   "extAccess.need.objects": "File storage",
   "extAccess.brings.none": "None",

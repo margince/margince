@@ -29,6 +29,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -83,8 +84,10 @@ func (h extensionsHandlers) ListExtensions(w http.ResponseWriter, r *http.Reques
 		}
 	}
 	units := composedExtensionInventory(exts, h.extensions.Verbs(), h.extensions.servedJobs())
+	overrides := ai.SiteOverrides()
 	for i := range units {
 		units[i].SetupMissing = missing[units[i].Name]
+		units[i].AiTaskOverrides = unitSiteOverrides(units[i].Name, overrides)
 	}
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ExtensionDirectory{Extensions: units})
 }
@@ -200,6 +203,26 @@ func unitNeeds(e extension.Extension) *[]crmcontracts.ComposedExtensionNeed {
 	}
 	slices.SortFunc(needs, func(a, b crmcontracts.ComposedExtensionNeed) int { return strings.Compare(a.Capability, b.Capability) })
 	return &needs
+}
+
+// unitSiteOverrides lists the unit's own entries of the registered site
+// overrides in their given order, or nil for a unit that declares none, so the
+// field is absent on the wire.
+func unitSiteOverrides(unit string, all []extension.AITaskOverride) *[]crmcontracts.ComposedExtensionAiTaskOverride {
+	var out []crmcontracts.ComposedExtensionAiTaskOverride
+	for _, o := range all {
+		if string(o.Unit) != unit {
+			continue
+		}
+		out = append(out, crmcontracts.ComposedExtensionAiTaskOverride{
+			Task: o.Task, Site: o.Site, Reason: o.Reason, Hash: o.ContentHash(),
+			Mode: crmcontracts.ComposedExtensionAiTaskOverrideMode(o.Mode),
+		})
+	}
+	if out == nil {
+		return nil
+	}
+	return &out
 }
 
 // unitMailHooks is what of each captured mail the unit's hooks read, or nil

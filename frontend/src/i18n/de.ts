@@ -18503,6 +18503,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extAccess.chat.recapRecord":
     "Den Anbieter, den Kanalnamen und den verknüpften Datensatz",
   "extAccess.chat.recapNote": "Die bisherige Zusammenfassungsnotiz",
+  "extAccess.brings.aiOverrides": "Ändert KI-Formulierungen",
+  "extAccess.override.append": "ergänzt den Kerntext",
+  "extAccess.override.prepend": "steht vor dem Kerntext",
+  "extAccess.override.replace": "ersetzt den Kerntext",
   "extAccess.need.models": "KI-Modelle",
   "extAccess.need.objects": "Dateispeicher",
   "extAccess.brings.none": "Keine",

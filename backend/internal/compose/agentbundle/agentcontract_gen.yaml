@@ -52637,6 +52637,11 @@ components:
           $ref: '#/components/schemas/ComposedExtensionMailHooks'
         chat_hooks:
           $ref: '#/components/schemas/ComposedExtensionChatHooks'
+        ai_task_overrides:
+          type: array
+          description: >-
+            The core AI sites whose wording the unit changes, each with the reason its author gave. Sorted by task, then site. Absent for a unit that overrides none.
+          items: {$ref: '#/components/schemas/ComposedExtensionAiTaskOverride'}
     ComposedExtensionSetupItem:
       type: object
       additionalProperties: false
@@ -52700,6 +52705,28 @@ components:
           type: array
           description: The reason keys the unit's answers may give, sorted.
           items: {type: string}
+    ComposedExtensionAiTaskOverride:
+      type: object
+      additionalProperties: false
+      required: [task, site, mode, reason, hash]
+      description: One override a unit makes to the system text of a core AI site.
+      properties:
+        task:
+          type: string
+          description: The core AI task the site belongs to.
+        site:
+          type: string
+          description: The site of that task whose system text the unit changes.
+        mode:
+          type: string
+          enum: [append, prepend, replace]
+          description: How the unit's text meets the core text. `replace` puts it in place of the core text.
+        reason:
+          type: string
+          description: Why the unit changes the site, in its author's words.
+        hash:
+          type: string
+          description: The hash of the text in force. The same hash is on each call log row the override touched.
     ComposedExtensionNeed:
       type: object
       additionalProperties: false

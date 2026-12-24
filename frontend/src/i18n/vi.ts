@@ -17976,6 +17976,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "extAccess.chat.recapRecord":
     "Nhà cung cấp, tên kênh và bản ghi mà kênh được liên kết",
   "extAccess.chat.recapNote": "Ghi chú tóm tắt hiện có",
+  "extAccess.brings.aiOverrides": "Thay đổi lời dẫn của AI",
+  "extAccess.override.append": "bổ sung vào văn bản của lõi",
+  "extAccess.override.prepend": "đặt trước văn bản của lõi",
+  "extAccess.override.replace": "thay văn bản của lõi",
   "extAccess.need.models": "Mô hình AI",
   "extAccess.need.objects": "Lưu trữ tệp",
   "extAccess.brings.none": "Không có",
