@@ -19741,7 +19741,7 @@ export const en = {
   "aiInstructions.failed": "Your notes could not be saved",
   "aiInstructions.kind.business": "Business",
   "aiInstructions.kind.schedule": "Schedule",
-  "aiInstructions.kind.delivered": "Delivery or shipping",
+  "aiInstructions.kind.delivered": "Delivered work",
   "aiInstructions.kind.assignment": "Assignment",
   "aiInstructions.kind.legal": "Legal",
   "aiInstructions.kind.finance": "Finance",

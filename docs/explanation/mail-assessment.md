@@ -164,8 +164,13 @@ these notes. Follow-up checks and the privacy review receive no preferences.
 
 The last matching layer wins. A matching written exception takes precedence over a broad kind in the same layer.
 The worker applies the preference after checking for an action. An exclusion cannot dismiss
-a request, a promise, protected mail or a message with incomplete evidence. The reader's
-choice changes no one's access. A recorded review can replay the match without a new call.
+a request, a promise or a message with incomplete evidence. It can dismiss sensitive mail,
+because the result ranks one reader's own mail and changes no one's access. An inclusion also
+counts for a message with incomplete evidence. A recorded review can replay the match without a new call.
+
+If the model leaves out an answer about a rule, or gives one that was not offered, the worker
+ignores every rule for that message and keeps the core decision. One lost answer could be the
+exception to another rule.
 
 `configuration` in the API answer is the fingerprint of the layers, workspace and reader together: `core` with nothing added,
 otherwise a hash of the text and kinds. A reviewed re-run reads it with

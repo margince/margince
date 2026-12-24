@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
@@ -31,13 +32,36 @@ func beforeDispatchError(task Task, err error) error {
 	return errors.Join(ErrMailNotAttempted, err)
 }
 
-// MailVerdict accepts a group atomically. The classifier uses the individual
+// MailKindQuestion names the question that matches a mail to the reader's kinds.
+const MailKindQuestion = "matched_kind"
+
+// OptionalMailQuestion reports whether name asks about a reader's own rule. The
+// mail is decided without it, so losing its answer costs only the rule.
+func OptionalMailQuestion(name string) bool {
+	return name == MailKindQuestion || name == LayerMember || name == LayerWorkspace
+}
+
+// MailVerdict accepts the required answers atomically; an optional answer can
+// neither refuse the group nor stand in for a required one. The classifier uses the individual
 // scores to choose the next question, including low-confidence answers. The
 // router has already held the answer to the bound model (mailDecisionVerdict).
 func MailVerdict(q decision.Request, resp decision.Response) DecisionVerdict {
 	if len(q.Questions) == 0 || resp.InputTokens <= 0 {
 		return DecisionOffEnum
 	}
+	required := make(map[string]decision.Question, len(q.Questions))
+	answers := maps.Clone(resp.Answers)
+	for name, question := range q.Questions {
+		if OptionalMailQuestion(name) {
+			delete(answers, name)
+			continue
+		}
+		required[name] = question
+	}
+	if len(required) == 0 {
+		return DecisionOffEnum
+	}
+	q.Questions, resp.Answers = required, answers
 	for name := range q.Questions {
 		if _, verdict := MailVote(q, resp, name, math.SmallestNonzeroFloat64); verdict != DecisionAccepted {
 			return verdict

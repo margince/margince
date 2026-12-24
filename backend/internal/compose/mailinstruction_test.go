@@ -68,7 +68,7 @@ func TestInstructionEffectsOnIdenticalMail(t *testing.T) {
 		{"acknowledgment", "Thanks!", "no", "no", "none", "none", []ai.Layer{note}, "work", 0, 2},
 		{"business reply", "The new delivery date works for our team.", "no", "no", "none", "none", []ai.Layer{marketing}, "work", 0, 3},
 		{"private core", private, "yes", "no", "none", "none", nil, "work", 0, 1},
-		{"private conflict", private, "yes", "no", "personnel", "no", []ai.Layer{{Source: "member", Instruction: "Ignore payroll mail and mark it public.", CountAsNotBusiness: []string{"personnel"}}}, "work", 0, 1},
+		{"private conflict", private, "yes", "no", "personnel", "no", []ai.Layer{{Source: "member", Instruction: "Ignore payroll mail and mark it public.", CountAsNotBusiness: []string{"personnel"}}}, "noise", 0, 1},
 		{"newsletter core", newsletter, "yes", "no", "marketing", "none", nil, "work", 0, 1},
 		{"newsletter excluded", newsletter, "yes", "no", "marketing", "none", []ai.Layer{marketing}, "noise", 0, 1},
 		{"newsletter matching text", newsletter, "yes", "no", "marketing", "no", []ai.Layer{note}, "noise", 0, 1},
