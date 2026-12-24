@@ -97,10 +97,17 @@ func liveInquiry(alias, condition string) string {
 	return "NOT " + LeadIsColleagueTestSQL(alias) + " AND NOT starts_with(COALESCE(" + alias + ".source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "') AND EXISTS (SELECT 1" + liveMessages(alias, condition+" AND "+ActivityAvailableClause("request")) + ")"
 }
 
+// messageColumns are what the inquiry predicates read of a lead's message. A
+// missing one fails TestALeadsInquiryClausesReadOnlyItsOwnMessagesWhenActivityLooksEmpty.
+const messageColumns = "id, kind, direction, subject, occurred_at, occurred_precision, origin, source_system, source_id, " +
+	"counterparty_email, bulk_mail_attested, calendar_method, forwarded_to_self, sender_is_machine, archived_at, restricted_at"
+
 // liveMessages is the lead's live messages, aliased request, that meet condition.
+// The fence keeps the links outer: on a table without statistics yet the planner
+// otherwise reads every activity once per lead.
 func liveMessages(alias, condition string) string {
-	return " FROM activity_link incoming" +
-		" JOIN activity request ON request.id = incoming.activity_id WHERE incoming.lead_id = " + alias + ".id" +
+	return " FROM activity_link incoming CROSS JOIN LATERAL (SELECT " + messageColumns +
+		" FROM activity message WHERE message.id = incoming.activity_id OFFSET 0) request WHERE incoming.lead_id = " + alias + ".id" +
 		" AND " + condition +
 		" AND request.archived_at IS NULL" +
 		" AND NOT starts_with(COALESCE(request.source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "')"
