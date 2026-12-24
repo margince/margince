@@ -103,3 +103,16 @@ func TestGuidanceKindsLetTheLaterLayerWin(t *testing.T) {
 		t.Fatalf("business %v, not business %v", b, n)
 	}
 }
+
+func TestOnlyMailTakesKinds(t *testing.T) {
+	in := Instruction{Text: "short", CountAsBusiness: []string{"cold"}}
+	if _, err := in.checkedFor(TaskDraftReply); err == nil {
+		t.Fatal("reply drafting saved kinds of mail")
+	}
+	if _, err := in.checkedFor(TaskMailAssessment); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := (Instruction{Text: " short "}).checkedFor(TaskDraftReply); err != nil || got.Text != "short" {
+		t.Fatalf("text alone must save: %+v %v", got, err)
+	}
+}

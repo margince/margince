@@ -19745,6 +19745,11 @@ export const en = {
   "aiInstructions.saved": "Notes saved",
   "aiInstructions.cleared": "Notes cleared",
   "aiInstructions.failed": "Your notes could not be saved",
+  "aiInstructions.draftTitle": "Your notes for drafts",
+  "aiInstructions.draftHelp":
+    "Add your own notes on top of the standard reply drafter. They apply to the drafts written for you only. They never change the answer format, the language rules or a safety rule.",
+  "aiInstructions.draftHint":
+    "Up to 600 characters. Write how you like your drafts, for example how to greet or sign off.",
   "aiInstructions.kind.business": "Business",
   "aiInstructions.kind.schedule": "Schedule",
   "aiInstructions.kind.delivered": "Delivered work",

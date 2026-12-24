@@ -19473,7 +19473,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the workspace instructions are for. Only `mail_assessment` takes them. */
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` and `draft_reply` take them. */
                 task: string;
             };
             cookie?: never;
@@ -28264,7 +28264,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the instructions are for. Only `mail_assessment` takes them. */
+                /** @description The AI task the instructions are for. Only `mail_assessment` and `draft_reply` take them. */
                 task: string;
             };
             cookie?: never;
@@ -103403,7 +103403,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the workspace instructions are for. Only `mail_assessment` takes them. */
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` and `draft_reply` take them. */
                 task: string;
             };
             cookie?: never;
@@ -103429,7 +103429,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the workspace instructions are for. Only `mail_assessment` takes them. */
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` and `draft_reply` take them. */
                 task: string;
             };
             cookie?: never;
@@ -116767,7 +116767,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the instructions are for. Only `mail_assessment` takes them. */
+                /** @description The AI task the instructions are for. Only `mail_assessment` and `draft_reply` take them. */
                 task: string;
             };
             cookie?: never;
@@ -116793,7 +116793,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the instructions are for. Only `mail_assessment` takes them. */
+                /** @description The AI task the instructions are for. Only `mail_assessment` and `draft_reply` take them. */
                 task: string;
             };
             cookie?: never;

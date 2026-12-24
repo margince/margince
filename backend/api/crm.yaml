@@ -29280,7 +29280,7 @@ paths:
       - name: task
         in: path
         required: true
-        description: The AI task the workspace instructions are for. Only `mail_assessment` takes them.
+        description: The AI task the workspace instructions are for. Only `mail_assessment` and `draft_reply` take them.
         schema: { type: string, maxLength: 80 }
     get:
       tags: [AI]
@@ -42055,7 +42055,7 @@ paths:
       - name: task
         in: path
         required: true
-        description: The AI task the instructions are for. Only `mail_assessment` takes them.
+        description: The AI task the instructions are for. Only `mail_assessment` and `draft_reply` take them.
         schema: { type: string, maxLength: 80 }
     get:
       tags: [AI]
