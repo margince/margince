@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // Announcer tells colleagues about an accepted website post.
@@ -230,6 +231,9 @@ func NoticeStands(ctx context.Context, db *database.DB, attempt notices.EmailAtt
 func stillOffered(ctx context.Context, db *database.DB, target notices.Target, reader ids.UUID) (offered bool, err error) {
 	if target.Type != leadType {
 		return true, nil
+	}
+	if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
+		return false, err
 	}
 	err = db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM lead WHERE id = $1 AND "+auth.OfferedWebsiteLeadSQL("lead", "$2")+")", target.ID, reader).Scan(&offered)
