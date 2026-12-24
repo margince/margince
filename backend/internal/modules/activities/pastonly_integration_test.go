@@ -28,21 +28,23 @@ func noonStore(t *testing.T, e *sendEnv) (*Store, time.Time) {
 }
 
 // A note or a call records what already happened, so a time still to come is
-// refused whoever logs it.
+// refused whoever logs it, a pasted call transcript included.
 func TestALoggedExchangeDatedAheadIsRefused(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	customer := seedCustomer(t, e)
 	store, noon := noonStore(t, e)
 	subject, body := "Deal at risk", "No reply since the proposal."
-	for _, kind := range []crmcontracts.ActivityKind{crmcontracts.ActivityKindNote, crmcontracts.ActivityKindCall} {
-		in := LogActivityInput{
-			Kind: string(kind), Subject: &subject, Body: &body, OccurredAt: new(noon.Add(6 * time.Hour)), Source: "manual",
-			Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
-		}
+	for name, in := range map[string]LogActivityInput{
+		"note":            {Kind: string(crmcontracts.ActivityKindNote)},
+		"call":            {Kind: string(crmcontracts.ActivityKindCall)},
+		"call transcript": {Kind: string(crmcontracts.ActivityKindCall), SourceSystem: new(transcriptSourceSystem)},
+	} {
+		in.Subject, in.Body, in.OccurredAt, in.Source = &subject, &body, new(noon.Add(6*time.Hour)), "manual"
+		in.Links = []ActivityLinkInput{{EntityType: "contact", EntityID: customer}}
 		_, _, err := store.LogActivity(meetingCtx(e), in)
 		if _, ok := errors.AsType[*LoggedAheadError](err); !ok {
-			t.Errorf("a %s six hours ahead answered %v, want LoggedAheadError", kind, err)
+			t.Errorf("a %s six hours ahead answered %v, want LoggedAheadError", name, err)
 		}
 	}
 }

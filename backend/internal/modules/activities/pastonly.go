@@ -39,11 +39,10 @@ func (e *LoggedAheadError) FieldFault() (field, code, message string) {
 	return auditFieldOccurredAt, codeInFuture, e.Error()
 }
 
-// refuseLoggedAhead refuses a typed entry dated ahead. An entry with a source
-// system keeps the time its source stated. The activity clocks already skip
-// what lies ahead.
+// refuseLoggedAhead refuses a typed entry dated ahead. An entry synced from a
+// source system keeps the time its source stated; a pasted transcript is typed.
 func refuseLoggedAhead(ctx context.Context, tx pgx.Tx, in LogActivityInput) error {
-	if in.SourceSystem != nil || in.OccurredAt == nil {
+	if (in.SourceSystem != nil && *in.SourceSystem != transcriptSourceSystem) || in.OccurredAt == nil {
 		return nil
 	}
 	return refuseAheadAt(ctx, tx, in.Kind, *in.OccurredAt, storedPrecision(in.OccurredPrecision), orWallClock(in.recordedAt))
