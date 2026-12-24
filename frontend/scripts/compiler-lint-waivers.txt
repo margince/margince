@@ -79,16 +79,6 @@
 1 react-hooks/refs src/features/leads/leadvocab.reasons.tsx
 1 react-hooks/refs src/features/leads/leadvocab.origins.tsx
 5 react-hooks/refs src/features/lists/listpage.tsx
-2 react-hooks/refs src/features/onboarding/onboarding-conversation/company-act-state.ts
-3 react-hooks/refs src/features/onboarding/onboarding-conversation/company-act.tsx
-1 react-hooks/refs src/features/onboarding/onboarding-conversation/narration.ts
-14 react-hooks/refs src/features/onboarding/onboarding-conversation/review-deck.tsx
-1 react-hooks/set-state-in-effect src/features/onboarding/onboarding-conversation/use-company-read.ts
-1 react-hooks/refs src/features/onboarding/onboarding-conversation/use-confirm-recovery.ts
-1 react-hooks/refs src/features/onboarding/onboarding-conversation/voice-act.tsx
-1 react-hooks/refs src/features/onboarding/onboarding-conversation/voice-scenes.build.tsx
-2 react-hooks/refs src/features/onboarding/onboarding-gate.ticker.tsx
-1 react-hooks/set-state-in-effect src/features/onboarding/onboarding-ignition.tsx
 1 react-hooks/set-state-in-effect src/features/settings/preferences.tsx
 1 react-hooks/refs src/lib/privacycaselink.ts
 1 react-hooks/refs src/features/projects/projecthealthmodal.tsx

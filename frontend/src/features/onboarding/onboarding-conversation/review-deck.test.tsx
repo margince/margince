@@ -2,8 +2,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
-import { afterEach, expect, it } from "vitest";
+import { useEffect, useState } from "react";
+import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
 import type { CompanyFieldName } from "../onboarding";
@@ -29,6 +29,17 @@ const LABELS: Readonly<Record<string, string>> = {
 };
 const FIELDS = Object.keys(LABELS) as CompanyFieldName[];
 
+function ShownCard({
+  active,
+  onShown,
+}: Readonly<{
+  active: CompanyFieldName | undefined;
+  onShown: (field: CompanyFieldName | undefined) => void;
+}>) {
+  useEffect(() => onShown(active), [active, onShown]);
+  return null;
+}
+
 /**
  * The deck under the parent's own arrangement: `cards` is what is still
  * outstanding, `cardOf` answers for every field, and the value the reader types
@@ -39,10 +50,14 @@ function Deck({
   prefilled = {},
   settled = 0,
   openQuestions = 0,
+  goTo,
+  onShown,
 }: Readonly<{
   prefilled?: Readonly<Partial<Record<string, string>>>;
   settled?: number;
   openQuestions?: number;
+  goTo?: CompanyFieldName;
+  onShown?: (field: CompanyFieldName | undefined) => void;
 }>) {
   const [typed, setTyped] = useState<Readonly<Record<string, string>>>({});
   const cardFor = (field: CompanyFieldName): DeckCard => ({
@@ -67,7 +82,12 @@ function Deck({
         blockers={[]}
         held={false}
         openQuestions={openQuestions}
-        digest={() => null}
+        goTo={goTo}
+        digest={(active) =>
+          onShown === undefined ? null : (
+            <ShownCard active={active} onShown={onShown} />
+          )
+        }
       />
     </LocaleProvider>
   );
@@ -128,4 +148,28 @@ it.each([
   const answered = Object.fromEntries(FIELDS.map((field) => [field, "set"]));
   render(<Deck prefilled={answered} settled={count} />);
   expect(screen.getByText(line)).toBeInTheDocument();
+});
+
+it("opens straight on the field it is sent to, showing no other card first", () => {
+  const onShown = vi.fn();
+  render(<Deck goTo="icp" onShown={onShown} />);
+
+  expect(onShown.mock.calls).toEqual([["icp"]]);
+  expect(screen.getByText("3 of 3 left")).toBeInTheDocument();
+});
+
+it("jumps once per target, so the reader can walk on from it", async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(<Deck goTo="icp" />);
+  await user.click(screen.getByRole("button", { name: "Next" }));
+
+  rerender(<Deck goTo="icp" settled={1} />);
+  expect(
+    screen.getByRole("textbox", { name: "Products and services" }),
+  ).toBeInTheDocument();
+
+  rerender(<Deck goTo="display_name" settled={1} />);
+  expect(
+    screen.getByRole("textbox", { name: "Company name" }),
+  ).toBeInTheDocument();
 });

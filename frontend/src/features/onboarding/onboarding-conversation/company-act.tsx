@@ -1,5 +1,5 @@
 import type { Dispatch } from "react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { components } from "../../../api/schema";
 import { ErrorLine } from "../../../design-system/errorline";
 import { useLocale, useT } from "../../../i18n";
@@ -76,11 +76,9 @@ export function CompanyAct({
     draftRef,
   );
   const machine = useRef(state);
-  machine.current = state;
 
   const proposalRef = useRef<Proposal | null | undefined>(undefined);
-  // The read's own candidates for the legal-entity fill, kept current once
-  // `read` is computed below.
+  // The read's own candidates for the legal-entity fill.
   const legalEntitiesRef = useRef<readonly LegalEntity[]>([]);
   const clarify = useClarifyAnswers({
     locale,
@@ -104,7 +102,6 @@ export function CompanyAct({
     proposalJoin,
     adoptedRead,
   });
-  proposalRef.current = proposal.data;
 
   // Picking a legal entity also retires the sibling questions it settles, but
   // only the authorization can know the choice was confirmed
@@ -144,7 +141,12 @@ export function CompanyAct({
   });
 
   const read = siteRead.data ?? startRead.data ?? null;
-  legalEntitiesRef.current = read?.legal_entities ?? [];
+  // A layout effect, so the hooks' passive effects of this commit read them.
+  useLayoutEffect(() => {
+    machine.current = state;
+    proposalRef.current = proposal.data;
+    legalEntitiesRef.current = read?.legal_entities ?? [];
+  }, [state, proposal.data, read]);
   const missing = missingRequiredFields(draft.values);
   const readBroken = startRead.isError || siteRead.isError;
   const review = useReviewRows({
