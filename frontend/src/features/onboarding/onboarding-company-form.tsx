@@ -24,6 +24,7 @@ import {
   provenanceOf,
   SALES_FIELDS,
 } from "./onboarding";
+import { draftedLegalEntity } from "./onboarding-conversation/company-proposal";
 import {
   CapNotice,
   type FactSelection,
@@ -284,17 +285,21 @@ function LegalEntityChoice({
   if (entities.length < 2) {
     return null;
   }
-  const chosen = chosenEntity(entities, draft);
+  // By position, because two entities may share every word they print.
+  const plates = entities.map((entity, position) => ({
+    entity,
+    id: `entity-${position}`,
+  }));
+  const chosen = draftedLegalEntity(draft, entities);
   return (
     <ChoiceList
       className="legal-choice"
       legend={t("ob.legalTitle")}
       detail={<p className="ob-sub">{t("ob.legalSub")}</p>}
       layout="cards"
-      value={chosen === undefined ? "" : String(entities.indexOf(chosen))}
-      choices={entities.map((entity, index) => ({
-        // The position, because two entities may share every word they print.
-        value: String(index),
+      value={plates.find(({ entity }) => entity === chosen)?.id ?? ""}
+      choices={plates.map(({ entity, id }) => ({
+        value: id,
         label: entity.name,
         // Both numbers, because either may be the only one a notice printed.
         description: choiceLines([
@@ -303,36 +308,13 @@ function LegalEntityChoice({
           entity.vat_number,
         ]),
       }))}
-      onChange={(index) => {
-        const picked = entities[Number(index)];
+      onChange={(pressed) => {
+        const picked = plates.find(({ id }) => id === pressed);
         if (picked !== undefined) {
-          onPick(picked);
+          onPick(picked.entity);
         }
       }}
     />
-  );
-}
-
-// The entity the draft names. Where several share that name, the page and the
-// address the draft took with it say which one was picked.
-function chosenEntity(
-  entities: readonly CompanySiteReadLegalEntity[],
-  draft: CompanyDraft,
-): CompanySiteReadLegalEntity | undefined {
-  const name = draft.values.legal_name.trim();
-  const named = entities.filter(
-    (entity) => name !== "" && entity.name === name,
-  );
-  const samePage = named.filter(
-    (entity) => entity.source_url === draft.grounded.legal_name?.source_url,
-  );
-  return (
-    samePage.find(
-      (entity) =>
-        entity.registered_address === draft.values.registered_address,
-    ) ??
-    samePage[0] ??
-    named[0]
   );
 }
 

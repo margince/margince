@@ -13,9 +13,10 @@ import { useT } from "../i18n";
 import { problemMessageOf } from "../lib/problem";
 import { type ButtonVariant, SearchField } from "./atoms";
 import { ErrorLine } from "./errorline";
+import { ResultStatus, useInlineListbox } from "./inlinelistbox";
 import { PopoverSheet, type SheetOpener } from "./popover";
 import { type CandidateSearch, useCandidateSearch } from "./recordpicker";
-import { ResultStatus, SuggestOption, useInlineListbox } from "./suggestlist";
+import { SuggestOption } from "./suggestlist";
 import "./listpopover.css";
 
 export type ListPopoverOption = Readonly<{
@@ -220,6 +221,7 @@ function ListSearch({
     <div className="listpopover">
       <SearchField
         {...listbox.fieldAria}
+        type="search"
         aria-label={searchLabel}
         placeholder={searchLabel}
         value={term}

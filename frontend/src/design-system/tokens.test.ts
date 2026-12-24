@@ -573,7 +573,7 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
 
     // The edge is what says a toggle is on (WCAG 1.4.11). A resting one shows
     // its own hairline there, or the ground it lies on.
-    it("parts a pressed control's edge from a resting one at 3:1, both themes", () => {
+    it("gives every pressed control one ground, and an edge 3:1 from a resting one, both themes", () => {
       const rules = rulesOf(
         ["filterpills.css", "base.css", "listtable.css", "richtext.css"].map(
           (sheet) => join(here, sheet),
@@ -581,7 +581,7 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
       );
       const tokenOf = (value: string) =>
         /var\((--[\w-]+)\)/.exec(value)?.[1] ?? value;
-      const edgesOf = (selector: string, properties: readonly string[]) =>
+      const tokensOf = (selector: string, properties: readonly string[]) =>
         rules
           .filter((rule) => rule.selector === selector)
           .flatMap(({ body }) =>
@@ -589,8 +589,8 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
           )
           .map(tokenOf);
       const resting = [
-        ...edgesOf(".filterpill", ["border"]),
-        ...edgesOf(".btn-ghost", ["--ghostEdge"]),
+        ...tokensOf(".filterpill", ["border"]),
+        ...tokensOf(".btn-ghost", ["--ghostEdge"]),
       ];
       expect(resting).toHaveLength(2);
       const isPressed = /(?:\[aria-pressed="true"\]|\.lt-pager button\.on)$/;
@@ -608,8 +608,15 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
       );
       const failures: string[] = [];
       for (const selector of pressed) {
-        const edges = edgesOf(selector, ["border-color", "box-shadow"]);
+        const edges = tokensOf(selector, ["border-color", "box-shadow"]);
         expect(edges, `${selector} draws no edge`).not.toEqual([]);
+        // A ghost paints its ground through --btnFill.
+        expect(
+          tokensOf(selector, ["--btnFill", "background"]).filter(
+            (ground) => ground !== "--btnFill",
+          ),
+          `${selector} ground`,
+        ).toEqual(["--bgInset"]);
         for (const [theme, pal] of Object.entries(themes)) {
           for (const edge of edges) {
             for (const behind of [...resting, ...grounds]) {

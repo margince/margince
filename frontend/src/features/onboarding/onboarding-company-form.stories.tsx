@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { translate } from "../../i18n";
 import { StoryProviders } from "../../testing/story-utils";
 import {
   type CompanyDraft,
@@ -282,15 +283,17 @@ const LONG_FACTS: readonly CompanySiteReadFact[] = [
   },
 ];
 
-const openFacts: Story["play"] = async ({ canvasElement }) => {
-  // state: the fact list opens only on its summary, so no arg reaches it
-  const canvas = within(canvasElement);
-  await userEvent.click(
-    await canvas.findByText(/Other facts found|Weitere gefundene Fakten/, {
-      selector: "summary *",
-    }),
-  );
-};
+const openFacts =
+  (locale: "en" | "de"): Story["play"] =>
+  async ({ canvasElement }) => {
+    // state: the fact list opens only on its summary, so no arg reaches it
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByText(translate(locale, "ob.factsTitle"), {
+        selector: "summary *",
+      }),
+    );
+  };
 
 /** The fact list opened: each plate names the kind of fact, the fact and the
  *  words it was read from. */
@@ -302,7 +305,7 @@ export const FactsOpen: Story = {
       selected={["company:founded_year:1998"]}
     />
   ),
-  play: openFacts,
+  play: openFacts("en"),
 };
 export const FactsOpenDark: Story = {
   ...FactsOpen,
@@ -318,7 +321,7 @@ export const FactsOpenPhone: Story = {
       locale="de"
     />
   ),
-  play: openFacts,
+  play: openFacts("de"),
 };
 
 const OVER_THE_CAP: readonly CompanySiteReadFact[] = Array.from(
@@ -346,5 +349,5 @@ export const FactsAtTheCap: Story = {
       )}
     />
   ),
-  play: openFacts,
+  play: openFacts("en"),
 };

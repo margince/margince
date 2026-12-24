@@ -283,6 +283,65 @@ export function draftWithLegalEntity(
   return { values, grounded, edited };
 }
 
+// A register or VAT number names one company; one address can house several.
+const NUMBERS = ["register_number", "register_vat"] as const;
+const DETAILS = [...NUMBERS, "registered_address"] as const;
+
+/**
+ * The candidate the draft's legal block belongs to. Picking that candidate
+ * again changes nothing, which rules out any whose own details would. A block
+ * that no pick wrote is matched instead, by what the reader has not edited.
+ * None, when only an edited field told the candidates apart.
+ */
+export function draftedLegalEntity(
+  draft: CompanyDraft,
+  entities: readonly LegalEntity[],
+): LegalEntity | undefined {
+  const name = draft.values.legal_name.trim();
+  const named = entities.filter(
+    (entity) => name !== "" && entity.name.trim() === name,
+  );
+  const settled = named.filter((entity) => changesNothing(draft, entity));
+  const holds = (field: (typeof DETAILS)[number]) => (entity: LegalEntity) =>
+    !draft.edited.has(field) &&
+    entityCarries(entity, field) &&
+    printedDetail(entity, field) === draft.values[field];
+  const page = draft.grounded.legal_name?.source_url;
+
+  let left = settled.length > 0 ? settled : named;
+  for (const matches of [
+    ...NUMBERS.map(holds),
+    (entity: LegalEntity) => entity.source_url === page,
+    holds("registered_address"),
+  ]) {
+    const matching = left.filter(matches);
+    left = matching.length > 0 ? matching : left;
+  }
+  const [first, ...rest] = left;
+  if (first === undefined) {
+    return undefined;
+  }
+  const alike = rest.every((other) =>
+    DETAILS.every(
+      (field) => printedDetail(other, field) === printedDetail(first, field),
+    ),
+  );
+  return alike ? first : undefined;
+}
+
+function changesNothing(draft: CompanyDraft, entity: LegalEntity): boolean {
+  const again = draftWithLegalEntity(draft, entity);
+  return [...LEGAL_PAGE_FIELDS].every((field) => {
+    const before = provenanceOf(draft, field);
+    const after = provenanceOf(again, field);
+    return (
+      again.values[field] === draft.values[field] &&
+      after?.source_url === before?.source_url &&
+      after?.evidence_snippet === before?.evidence_snippet
+    );
+  });
+}
+
 // One entity on the whole site is not a question, so nothing is asked and
 // nothing is guessed: the read printed a company off its own imprint, and its
 // block is a read-back value like any other. It is applied because the two
@@ -397,13 +456,24 @@ function legalBlockChosen(draft: CompanyDraft): boolean {
 }
 
 function entityCarries(entity: LegalEntity, field: CompanyFieldName): boolean {
-  const carried =
-    field === "legal_name"
-      ? entity.name
-      : field === "registered_address"
-        ? entity.registered_address
-        : field === "register_number"
-          ? entity.register_number
-          : entity.vat_number;
+  const carried = printedDetail(entity, field);
   return carried !== undefined && carried.trim() !== "";
+}
+
+function printedDetail(
+  entity: LegalEntity,
+  field: CompanyFieldName,
+): string | undefined {
+  switch (field) {
+    case "legal_name":
+      return entity.name;
+    case "registered_address":
+      return entity.registered_address;
+    case "register_number":
+      return entity.register_number;
+    case "register_vat":
+      return entity.vat_number;
+    default:
+      return undefined;
+  }
 }

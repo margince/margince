@@ -145,6 +145,9 @@
    active option through `aria-activedescendant`, whichever input moved it. */
 .select-option.is-active {
   background: var(--groundHover);
+  /* Forced colours drop the ground, and draw this outline instead. */
+  outline: var(--focus-ring-forced);
+  outline-offset: -2px;
 }
 /* The held option is marked by its tick and weight in the primary ink: a
    chosen value is where the reader is, so it stays neutral. */

@@ -287,9 +287,8 @@ test.describe("§3.8: 390px mobile", () => {
     }
   });
 
-  // Two 24px title lines, one 18px facts line, and 29px of inset, gap and rule:
-  // a title may wrap once, and nothing else may stack into the row.
-  const ROW_CEILING = 2 * 24 + 18 + 29;
+  // A row is its title's 24px lines, at most two, one 18px line for any facts,
+  // and 29px of inset, gap and rule. One more line of anything is over.
   for (const view of ["today", "decisions", "focus"]) {
     test(`AC-WORKLIST-SDR-07: no row outgrows its ceiling at 390x844 (${view})`, async ({
       page,
@@ -300,19 +299,25 @@ test.describe("§3.8: 390px mobile", () => {
       await expect(rows.first()).toBeVisible();
       await settleAnimations(page);
 
-      const tall = await rows.evaluateAll(
-        (found, ceiling) =>
-          found
-            .map((row) => ({
+      const tall = await rows.evaluateAll((found) =>
+        found
+          .map((row) => {
+            const title = row.querySelector(".daily-entry-name");
+            const lines = Math.floor(
+              (title?.getBoundingClientRect().height ?? 0) / 24,
+            );
+            const facts = row.querySelector(".daily-entry-meta")?.textContent;
+            return {
               height: row.getBoundingClientRect().height,
-              title: (row.textContent ?? "").trim().slice(0, 40),
-            }))
-            .filter(({ height }) => height > ceiling)
-            .map(
-              ({ height, title }) =>
-                `${title}: ${Math.round(height)}px over a ${ceiling}px ceiling`,
-            ),
-        ROW_CEILING,
+              ceiling: Math.min(lines, 2) * 24 + (facts ? 18 : 0) + 29,
+              title: (title?.textContent ?? "").trim().slice(0, 40),
+            };
+          })
+          .filter(({ height, ceiling }) => height > ceiling)
+          .map(
+            ({ height, ceiling, title }) =>
+              `${title}: ${Math.round(height)}px over a ${ceiling}px ceiling`,
+          ),
       );
       expect(tall).toEqual([]);
     });

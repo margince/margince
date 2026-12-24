@@ -11,7 +11,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider, translate } from "../../i18n";
 import type { CompanyDraft } from "./onboarding";
-import { EMPTY_DRAFT, MAX_SELECTED_FACTS } from "./onboarding";
+import {
+  changeDraftField,
+  EMPTY_DRAFT,
+  MAX_SELECTED_FACTS,
+} from "./onboarding";
 import { CompanyStep } from "./onboarding-company-form";
 import { draftWithLegalEntity } from "./onboarding-conversation/company-proposal";
 
@@ -149,7 +153,9 @@ function LiveForm({
   return (
     <CompanyStep
       draft={draft}
-      setField={vi.fn()}
+      setField={(field, value) =>
+        setDraft(changeDraftField(draft, field, value))
+      }
       onPickEntity={(entity) => setDraft(draftWithLegalEntity(draft, entity))}
       read={read}
       missingRequired={[]}
@@ -284,9 +290,7 @@ describe("the legal entity picker", () => {
     registered_address: "Am Wall 1, Bremen",
   };
   const picker = (...entities: CompanySiteReadLegalEntity[]) =>
-    render(
-      <LiveForm read={{ ...siteRead(1), legal_entities: entities }} />,
-    );
+    render(<LiveForm read={{ ...siteRead(1), legal_entities: entities }} />);
 
   it("asks one question with nothing picked, and explains it on each answer", () => {
     picker(STUTTGART, HAMBURG);
@@ -299,9 +303,7 @@ describe("the legal entity picker", () => {
     for (const radio of radios) {
       expect(question).toContainElement(radio);
       expect(radio).not.toBeChecked();
-      expect(radio).toHaveAccessibleDescription(
-        translate("en", "ob.legalSub"),
-      );
+      expect(radio).toHaveAccessibleDescription(translate("en", "ob.legalSub"));
     }
     expect(
       screen.getByRole("radio", {
@@ -339,6 +341,53 @@ describe("the legal entity picker", () => {
 
     expect(screen.getByRole("radio", { name: /Werkstraße 14/ })).toBeChecked();
     expect(screen.getByRole("radio", { name: /Hafenkai 3/ })).not.toBeChecked();
+  });
+
+  const plateOf = (printed: RegExp) =>
+    screen.getByRole("radio", { name: printed });
+
+  it("keeps the pick on its plate while the reader corrects the address", async () => {
+    const user = userEvent.setup();
+    picker({ ...HAMBURG, register_number: "HRB 1" }, BREMEN);
+    await user.click(plateOf(/Am Wall 1/));
+
+    await user.type(
+      screen.getByLabelText(translate("en", "ob.field.registered_address"), {
+        exact: false,
+      }),
+      "a",
+    );
+
+    expect(plateOf(/Am Wall 1/)).toBeChecked();
+    expect(plateOf(/Hafenkai 3/)).not.toBeChecked();
+  });
+
+  it("picks an entity that prints no address, first or after one that does", async () => {
+    const user = userEvent.setup();
+    picker(HAMBURG, {
+      ...HAMBURG,
+      registered_address: undefined,
+      register_number: "HRB 3",
+    });
+
+    await user.click(plateOf(/HRB 3/));
+    expect(plateOf(/HRB 3/)).toBeChecked();
+
+    await user.click(plateOf(/Hafenkai 3/));
+    await user.click(plateOf(/HRB 3/));
+    expect(plateOf(/HRB 3/)).toBeChecked();
+  });
+
+  it("tells two entities without an address apart by their register numbers", async () => {
+    const user = userEvent.setup();
+    const bare = { ...HAMBURG, registered_address: undefined };
+    picker(
+      { ...bare, register_number: "HRB 1" },
+      { ...bare, register_number: "HRB 2" },
+    );
+
+    await user.click(plateOf(/HRB 2/));
+    expect(plateOf(/HRB 2/)).toBeChecked();
   });
 
   it("asks nothing when the notice names one entity", () => {

@@ -12,7 +12,9 @@ import { problemMessageOf } from "../lib/problem";
 import { SearchField } from "./atoms";
 import { SEARCH_DEBOUNCE_MS } from "./debouncedsearch";
 import { ErrorLine } from "./errorline";
-import { ResultStatus, SuggestOption, useInlineListbox } from "./suggestlist";
+import { ResultStatus, useInlineListbox } from "./inlinelistbox";
+import { spokenLabel } from "./spokenlabel";
+import { SuggestOption } from "./suggestlist";
 
 // `detail` is the line under the name that tells two look-alike names apart
 // (a contact's company and address, a company's domain).
@@ -128,20 +130,9 @@ export function useCandidateSearch<T>(
 // the typed text.
 function labelTextOf(fieldId: string | undefined): string | undefined {
   const field = fieldId ? document.getElementById(fieldId) : null;
-  if (!(field instanceof HTMLInputElement)) {
-    return undefined;
-  }
-  const words = [...(field.labels?.[0]?.childNodes ?? [])]
-    .filter(
-      (node) =>
-        !(
-          node instanceof Element && node.getAttribute("aria-hidden") === "true"
-        ),
-    )
-    .map((node) => node.textContent)
-    .join("")
-    .trim();
-  return words || undefined;
+  return field instanceof HTMLInputElement
+    ? spokenLabel(field) || undefined
+    : undefined;
 }
 
 const neverNotifies = () => () => undefined;
@@ -230,6 +221,7 @@ export function RecordPicker<
     onOpen: () => setOpen(true),
     onPick: pick,
   });
+  // The label is outside this component: a store read sees it after commit.
   const fieldLabel = useSyncExternalStore(neverNotifies, () => labelTextOf(id));
 
   const onKeyDown = (event: ReactKeyboardEvent) => {
@@ -267,6 +259,7 @@ export function RecordPicker<
         aria-required={required || undefined}
         autoComplete="off"
         {...listbox.fieldAria}
+        type="search"
         value={term}
         // Not closed on blur: the page would shift under the press that blurs.
         onFocus={() => setOpen(true)}

@@ -124,10 +124,6 @@ export { Panel, PanelBody } from "../design-system/panel";
 //   - It ignores a stale answer; it does not ABORT the request. Rapid typing
 //     still reaches the server, so a searchTargets that is expensive to answer
 //     needs a bound of its own.
-//   - Its failed-search line is the component's own English, from the caught
-//     error. A unit that needs that line translated cannot supply it here yet
-//     — the honest workaround is a searchTargets that resolves empty and says
-//     so in the unit's own copy.
 //
 // It carries NO transport of its own — the caller supplies searchTargets — so
 // exporting it publishes a rendering promise and no data one. A unit reaches
