@@ -25,24 +25,24 @@ func TestOwnerRouteSelectsOneIndependentReview(t *testing.T) {
 		second     OwnerVote
 		want       Ranking
 	}{
-		{"ordinary decision", "direct", Signals{}, negative, "", OwnerVote{}, Ranking{"no", "no", "no", false}},
-		{"list request", "list", Signals{}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no", false}},
-		{"verified broadcast", "list", Signals{"authenticated": true}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no", false}},
-		{"verified list correspondence", "list", Signals{"authenticated": true, "reply": true}, candidate, "", OwnerVote{}, Ranking{"yes", "no", "no", false}},
-		{"list document", "list", Signals{"authenticated": true, "document": true}, candidate, "", OwnerVote{}, Ranking{"yes", "no", "no", false}},
-		{"newsletter with a document", "list", Signals{"authenticated": true, "document": true, "marketing": true}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no", false}},
-		{"machine list", "list", Signals{"authenticated": true, "auto": true}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no", false}},
-		{"request retracted", "direct", Signals{}, candidate, ReviewStage, negative, Ranking{"no", "no", "no", false}},
-		{"uncertain action", "direct", Signals{}, OwnerVote{Work: "yes", Protection: "no", Action: labelAbstain}, ReviewStage, candidate, Ranking{"yes", "no", "yes", false}},
-		{"copy cannot owe work", "copy", Signals{}, candidate, ReviewStage, candidate, Ranking{"yes", "no", "no", false}},
-		{"service notice", "direct", Signals{"service": true, "auto": true}, work, ReviewStage, negative, Ranking{"no", "no", "no", false}},
-		{"personal reply", "author", Signals{"sent": true, "thread": true, "reply": true}, negative, StrongStage, personal, Ranking{"no", "yes", "no", false}},
-		{"calendar uncertainty", "direct", Signals{"calendar": true}, uncertain, ContextStage, personal, Ranking{"no", "yes", "no", false}},
-		{"calendar invitation", "direct", Signals{"calendar": true}, work, "", OwnerVote{}, Ranking{"no", "no", "no", false}},
-		{"forwarded document", "direct", Signals{"reply": true, "document": true, "forward": true}, negative, ContextStage, candidate, Ranking{"yes", "no", "no", false}},
-		{"clear protected work", "direct", Signals{"reply": true, "document": true}, protected, "", OwnerVote{}, Ranking{"yes", "yes", "no", false}},
-		{"sensitive material", "unknown", Signals{"authenticated": true}, negative, ContextStage, personal, Ranking{"no", "yes", "no", false}},
-		{"masked role on advert", "unknown", Signals{"authenticated": true, "marketing": true}, negative, "", OwnerVote{}, Ranking{"no", "no", "no", false}},
+		{"ordinary decision", "direct", Signals{}, negative, "", OwnerVote{}, Ranking{"no", "no", "no"}},
+		{"list request", "list", Signals{}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no"}},
+		{"verified broadcast", "list", Signals{"authenticated": true}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no"}},
+		{"verified list correspondence", "list", Signals{"authenticated": true, "reply": true}, candidate, "", OwnerVote{}, Ranking{"yes", "no", "no"}},
+		{"list document", "list", Signals{"authenticated": true, "document": true}, candidate, "", OwnerVote{}, Ranking{"yes", "no", "no"}},
+		{"newsletter with a document", "list", Signals{"authenticated": true, "document": true, "marketing": true}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no"}},
+		{"machine list", "list", Signals{"authenticated": true, "auto": true}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no"}},
+		{"request retracted", "direct", Signals{}, candidate, ReviewStage, negative, Ranking{"no", "no", "no"}},
+		{"uncertain action", "direct", Signals{}, OwnerVote{Work: "yes", Protection: "no", Action: labelAbstain}, ReviewStage, candidate, Ranking{"yes", "no", "yes"}},
+		{"copy cannot owe work", "copy", Signals{}, candidate, ReviewStage, candidate, Ranking{"yes", "no", "no"}},
+		{"service notice", "direct", Signals{"service": true, "auto": true}, work, ReviewStage, negative, Ranking{"no", "no", "no"}},
+		{"personal reply", "author", Signals{"sent": true, "thread": true, "reply": true}, negative, StrongStage, personal, Ranking{"no", "yes", "no"}},
+		{"calendar uncertainty", "direct", Signals{"calendar": true}, uncertain, ContextStage, personal, Ranking{"no", "yes", "no"}},
+		{"calendar invitation", "direct", Signals{"calendar": true}, work, "", OwnerVote{}, Ranking{"no", "no", "no"}},
+		{"forwarded document", "direct", Signals{"reply": true, "document": true, "forward": true}, negative, ContextStage, candidate, Ranking{"yes", "no", "no"}},
+		{"clear protected work", "direct", Signals{"reply": true, "document": true}, protected, "", OwnerVote{}, Ranking{"yes", "yes", "no"}},
+		{"sensitive material", "unknown", Signals{"authenticated": true}, negative, ContextStage, personal, Ranking{"no", "yes", "no"}},
+		{"masked role on advert", "unknown", Signals{"authenticated": true, "marketing": true}, negative, "", OwnerVote{}, Ranking{"no", "no", "no"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := OwnerEvidence{Readable: true, Role: tc.role, Direction: labelInbound, Flags: tc.flags}
@@ -68,7 +68,7 @@ func TestOwnerRouteSelectsOneIndependentReview(t *testing.T) {
 func TestOwnerRouteKeepsAccessAndAssignmentIndependent(t *testing.T) {
 	e := OwnerEvidence{Role: "direct", Direction: labelInbound, Flags: Signals{"confidential": true}}
 	got, err := RouteOwnerMail(e, false, nil)
-	if err != nil || got != (Ranking{labelAbstain, labelYes, labelAbstain, false}) {
+	if err != nil || got != (Ranking{labelAbstain, labelYes, labelAbstain}) {
 		t.Fatalf("unreadable mail: %v %v", got, err)
 	}
 	e.Readable = true
@@ -78,7 +78,7 @@ func TestOwnerRouteKeepsAccessAndAssignmentIndependent(t *testing.T) {
 		}
 		return OwnerVote{Work: "yes", Protection: "no", Action: "yes", Topic: "assignment"}, nil
 	})
-	if err != nil || got != (Ranking{"yes", "yes", labelAbstain, false}) {
+	if err != nil || got != (Ranking{"yes", "yes", labelAbstain}) {
 		t.Fatalf("context supplied an assignment or lost protection: %v %v", got, err)
 	}
 	e.LocalWork, e.LocalAssignment = true, true
@@ -88,7 +88,7 @@ func TestOwnerRouteKeepsAccessAndAssignmentIndependent(t *testing.T) {
 		}
 		return OwnerVote{Work: "no", Protection: "no", Action: "no"}, nil
 	})
-	if err != nil || got != (Ranking{"yes", "yes", "yes", false}) {
+	if err != nil || got != (Ranking{"yes", "yes", "yes"}) {
 		t.Fatalf("lost assignment: %v %v", got, err)
 	}
 }
@@ -130,7 +130,7 @@ func TestOwnerReplayChargesRetriesAcrossMessages(t *testing.T) {
 	if err != nil || got.Attempts != 4 || got.ExtraMicros != 12 || got.ExtraLimitMicros != 12 || got.TotalMicros != 61 ||
 		len(got.Routes) != 2 || !slices.Equal(got.Routes[0], []OwnerStage{DecisionStage, ReviewStage}) ||
 		!slices.Equal(got.Routes[1], []OwnerStage{DecisionStage}) || len(got.Rankings) != 2 ||
-		got.Rankings[0] != (Ranking{"no", "no", "no", false}) || got.Rankings[1] != got.Rankings[0] {
+		got.Rankings[0] != (Ranking{"no", "no", "no"}) || got.Rankings[1] != got.Rankings[0] {
 		t.Fatalf("unexpected replay: %+v %v", got, err)
 	}
 	for _, base := range []int64{0, -1, 25, 47, math.MaxInt64} {

@@ -245,7 +245,9 @@ type RouteSample struct {
 
 // RouteRecord keeps the votes separate from the facts available before inference.
 type RouteRecord struct {
-	Local             OwnerEvidence
+	Local OwnerEvidence
+	// Preference records the resolved first-pass match without retaining the reader’s words.
+	Preference        string
 	DirectionDisputed bool
 	Calls             map[OwnerStage]RecordedCall
 }
@@ -265,6 +267,9 @@ type RouteReport struct {
 }
 
 func (row RouteRecord) validateCalls(checkFirst bool) error {
+	if !valid(row.Preference, "", "no", labelYes) {
+		return errors.New("invalid recorded work preference")
+	}
 	if !row.Local.Readable && len(row.Calls) > 0 {
 		return errors.New("cannot supply calls for unreadable mail")
 	}
@@ -322,6 +327,9 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 		})
 		if err != nil {
 			return RouteReport{}, err
+		}
+		if len(stages) > 0 && stages[0] == DecisionStage && !row.Local.Partial && !row.Local.LocalWork && !row.Local.Flags.has("calendar", "service", meetingNotesCue) {
+			ranking.Work = PreferredWork(ranking.Work, ranking.ActionCandidate, ranking.Protection, row.Preference)
 		}
 		report.Routes = append(report.Routes, stages)
 		report.Rankings = append(report.Rankings, ranking)

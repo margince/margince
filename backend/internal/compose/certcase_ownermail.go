@@ -49,6 +49,7 @@ const (
 // ownerMailFixture is a message as capture stores it. The defaults describe a
 // verified human writing straight to the reader with no files.
 type ownerMailFixture struct {
+	Workspace, Member     ai.Instruction
 	Subject, Body         string
 	Direction, Sender     string
 	Bulk, Calendar, Files bool
@@ -136,7 +137,18 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	if err != nil {
 		return nil, err
 	}
+	workspace, err := row.Workspace.Checked()
+	if err != nil {
+		return nil, err
+	}
+	member, err := row.Member.Checked()
+	if err != nil {
+		return nil, err
+	}
+	outer := workspace.Layer()
+	outer.Source = ai.LayerWorkspace
 	input := ownerEvidence(e)
+	input.guidance = applicableGuidance(activities.MailSnapshot{Evidence: e}, ai.NewGuidance(outer, member.Layer()).Scrubbed(ownerHide))
 	if f.site == ownerContext && !input.Full.QuotedHistory {
 		return nil, errors.New("context review needs quoted correspondence")
 	}
@@ -190,6 +202,7 @@ func (*ownerMailCase) EvaluateDecision(decision.Answer) aitasks.Outcome {
 func (c *ownerMailCase) EvaluateGroup(resp decision.Response) aitasks.Outcome {
 	pass := c.pass
 	v, err := pass.readDecision(c.stage, c.request, resp, c.parts)
+	v.Work = maileval.PreferredWork(v.Work, v.Action, v.Protection, pass.preference)
 	return c.grade(v, err, pass.clause)
 }
 
