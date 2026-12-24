@@ -6,7 +6,7 @@ package capture
 // The question a company chat account asks a colleague who forwarded messages
 // that name no author, and the follow-up when an answer names no batch. One
 // sweep per workspace forms the batches, asks about each once and sends the
-// follow-ups. Nothing is sent from the webhook.
+// follow-ups, hints and answers. Nothing is sent from the webhook.
 //
 // A send is claimed before the provider is called. A refused send releases its
 // claim and is tried again after a pause. A send that ended in doubt keeps its
@@ -45,10 +45,18 @@ type MemberAccounts interface {
 	AccountOf(ctx context.Context, tx pgx.Tx, provider string, member ids.UUID) (MemberAccount, bool, error)
 }
 
-// ChatAsker asks colleagues who wrote the messages they forwarded.
+// ContactNames answers the name of a contact as one member may read it now, and
+// false when that member may not.
+type ContactNames interface {
+	NameFor(ctx context.Context, member, contact ids.UUID) (string, bool, error)
+}
+
+// ChatAsker asks colleagues who wrote the messages they forwarded, and tells them
+// what became of each message they sent.
 type ChatAsker struct {
 	DB      *database.DB
 	Members MemberAccounts
+	Names   ContactNames
 	Senders ChatSenders
 	Now     func() time.Time
 	Log     *slog.Logger
@@ -82,9 +90,10 @@ func replyWindowOf(provider string) time.Duration {
 	return 0
 }
 
-// Sweep forms the settled batches, asks about each one not yet asked, and sends
-// the follow-ups owed. One batch that cannot be asked does not stop the rest.
+// Sweep sends everything members are owed. The acknowledgements go last, so no set
+// is told that a question comes after it was asked. One failure stops no other send.
 func (a *ChatAsker) Sweep(ctx context.Context) error {
+	noticed := a.sendNotices(ctx)
 	var due []ClarifyBatch
 	err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := FormClarifyBatchesTx(ctx, tx); err != nil {
@@ -95,15 +104,15 @@ func (a *ChatAsker) Sweep(ctx context.Context) error {
 		return err
 	})
 	if err != nil {
-		return err
+		return errors.Join(noticed, err)
 	}
-	var failed error
+	failed := noticed
 	for _, batch := range due {
 		if err := a.ask(ctx, batch); err != nil {
 			failed = errors.Join(failed, err)
 		}
 	}
-	return errors.Join(failed, a.sendFollowUps(ctx), a.sendHints(ctx))
+	return errors.Join(failed, a.sendFollowUps(ctx), a.sendHints(ctx), a.sendAcks(ctx))
 }
 
 // recipient is the member's verified account, read at the moment of sending.

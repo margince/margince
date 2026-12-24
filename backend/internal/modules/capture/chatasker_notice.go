@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+// The answers the sweep sends to members. Each is claimed before the send, and a
+// refused or doubtful one is not repeated.
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+)
+
+// noticeScanLimit bounds the answers one sweep sends. The rest waits a minute.
+const noticeScanLimit = 500
+
+// dueNotice is one answer owed, as noteNoticeTx recorded it.
+type dueNotice struct {
+	id, member ids.UUID
+	connection *ids.UUID
+	provider   string
+	kind       chatNoticeKind
+	forward    *ids.UUID
+	wrote      time.Time
+}
+
+func (n dueNotice) account() ids.UUID {
+	if n.connection == nil {
+		return ids.Nil
+	}
+	return *n.connection
+}
+
+// sendNotices answers each member on each account, and forgets the answers no
+// echo or quote can still name.
+func (a *ChatAsker) sendNotices(ctx context.Context) error {
+	var due []dueNotice
+	if err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM capture_chat_notice WHERE created_at < now() - make_interval(secs => $1)`, pendingforward.Window.Seconds()); err != nil {
+			return fmt.Errorf("capture: deleting old answers to members: %w", err)
+		}
+		rows, err := tx.Query(ctx, `SELECT id, member_id, connection_id, channel_provider, kind, activity_id, written_at
+			FROM capture_chat_notice WHERE claimed_at IS NULL ORDER BY id LIMIT $1`, noticeScanLimit)
+		if err != nil {
+			return fmt.Errorf("capture: reading the answers owed to members: %w", err)
+		}
+		due, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (n dueNotice, err error) {
+			err = row.Scan(&n.id, &n.member, &n.connection, &n.provider, &n.kind, &n.forward, &n.wrote)
+			return n, err
+		})
+		return err
+	}); err != nil {
+		return err
+	}
+	type key struct{ member, connection ids.UUID }
+	groups := map[key][]dueNotice{}
+	var order []key
+	for _, n := range due {
+		k := key{n.member, n.account()}
+		if _, seen := groups[k]; !seen {
+			order = append(order, k)
+		}
+		groups[k] = append(groups[k], n)
+	}
+	var failed error
+	for _, k := range order {
+		failed = errors.Join(failed, a.answerMember(ctx, groups[k]))
+	}
+	return failed
+}
+
+// answerMember sends what one member on one account is owed. Answers that read
+// the same go out as one message, so three plain texts get one reply.
+func (a *ChatAsker) answerMember(ctx context.Context, owed []dueNotice) error {
+	first := owed[0]
+	account, verified, err := a.recipient(ctx, first.provider, first.member)
+	if err != nil {
+		return err
+	}
+	ready, texts, failed := a.wordNotices(ctx, account.Locale, owed)
+	if ready, err = a.claimNotices(ctx, ready); err != nil {
+		return errors.Join(failed, err)
+	}
+	// The answer to a former member is claimed and dropped, never kept for later.
+	if connector.AllowChannelSend(connector.PurposeClarification, first.provider, "", connector.SendStanding{RecipientIsVerifiedMember: verified}) != nil {
+		return failed
+	}
+	byText := map[string][]ids.UUID{}
+	var order []string
+	for _, n := range ready {
+		text := texts[n.id]
+		if pastReplyWindow(n.provider, n.wrote, a.Now()) {
+			continue
+		}
+		if _, seen := byText[text]; !seen {
+			order = append(order, text)
+		}
+		byText[text] = append(byText[text], n.id)
+	}
+	for _, text := range order {
+		failed = errors.Join(failed, a.sendNotice(ctx, first, account, text, byText[text]))
+	}
+	return failed
+}
+
+// wordNotices words each answer before any is claimed. One whose words cannot be
+// read now is left out, so it stays owed and the next sweep tries it again.
+func (a *ChatAsker) wordNotices(ctx context.Context, locale string, owed []dueNotice) (ready []dueNotice, texts map[ids.UUID]string, failed error) {
+	texts = map[ids.UUID]string{}
+	for _, n := range owed {
+		text, err := a.noticeText(ctx, locale, n)
+		if err != nil {
+			failed = errors.Join(failed, err)
+			continue
+		}
+		texts[n.id] = text
+		ready = append(ready, n)
+	}
+	return ready, texts, failed
+}
+
+// claimNotices marks answers as sent before any is, and keeps the ones this sweep
+// got.
+func (a *ChatAsker) claimNotices(ctx context.Context, owed []dueNotice) ([]dueNotice, error) {
+	named := make([]ids.UUID, 0, len(owed))
+	for _, n := range owed {
+		named = append(named, n.id)
+	}
+	won := map[ids.UUID]bool{}
+	err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `UPDATE capture_chat_notice SET claimed_at = now() WHERE id = ANY($1) AND claimed_at IS NULL RETURNING id`, named)
+		if err != nil {
+			return err
+		}
+		claimed, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+		for _, id := range claimed {
+			won[id] = true
+		}
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("capture: claiming the answers owed to a member: %w", err)
+	}
+	var mine []dueNotice
+	for _, n := range owed {
+		if won[n.id] {
+			mine = append(mine, n)
+		}
+	}
+	return mine, nil
+}
+
+func (a *ChatAsker) sendNotice(ctx context.Context, to dueNotice, account MemberAccount, text string, notices []ids.UUID) error {
+	receipt, err := a.send(ctx, to.provider, to.account(), account, text, "notice:"+notices[0].String(), 0)
+	if err != nil {
+		a.Log.WarnContext(ctx, "capture: an answer to a member was not delivered", "err", err)
+		return nil
+	}
+	if receipt.ProviderMessageID == "" {
+		return nil
+	}
+	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE capture_chat_notice SET message_id = $2 WHERE id = ANY($1)`, notices, chatMessageID(to.provider, receipt.ProviderMessageID))
+		return err
+	})
+}
+
+// noticeText words one answer. A set that is filed nowhere any more gets the word
+// on how to file a message, since it may have expired.
+func (a *ChatAsker) noticeText(ctx context.Context, locale string, n dueNotice) (string, error) {
+	words := wordsFor(locale)
+	switch n.kind {
+	case noticeConfirmed:
+		return words.confirmed, nil
+	case noticeGuide:
+		return words.guide, nil
+	}
+	filed, contact, err := a.filedOn(ctx, n.forward)
+	if err != nil {
+		return "", err
+	}
+	if !filed && n.kind == noticeSettled {
+		return words.guide, nil
+	}
+	name := ""
+	if !contact.IsZero() && a.Names != nil {
+		if name, _, err = a.Names.NameFor(ctx, n.member, contact); err != nil {
+			return "", fmt.Errorf("capture: reading the name a member's messages are filed on: %w", err)
+		}
+	}
+	return filedText(words, n.kind, name), nil
+}
+
+// filedOn says whether the set a forward belongs to is filed on a record, and on
+// which contact. The contact is zero when the set is on none or on several.
+func (a *ChatAsker) filedOn(ctx context.Context, forward *ids.UUID) (filed bool, contact ids.UUID, err error) {
+	if forward == nil {
+		return false, ids.Nil, nil
+	}
+	var contacts []ids.UUID
+	err = a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `WITH named AS (
+			  SELECT f.id, r.held_by, r.ask_batch_id FROM activity f LEFT JOIN raw_capture r ON r.id = f.raw_capture_id
+			   WHERE f.id = $1 AND f.restricted_at IS NULL),
+			told AS (
+			  SELECT id FROM named
+			  UNION SELECT s.id FROM named JOIN raw_capture r ON r.held_by = named.held_by AND r.ask_batch_id = named.ask_batch_id
+			    JOIN activity s ON s.raw_capture_id = r.id AND s.restricted_at IS NULL)
+			SELECT count(*) > 0, coalesce(array_agg(DISTINCT l.contact_id) FILTER (WHERE l.contact_id IS NOT NULL), '{}')
+			  FROM told JOIN activity a ON a.id = told.id AND a.archived_at IS NULL AND a.restricted_at IS NULL
+			  JOIN activity_link l ON l.activity_id = a.id`, *forward).Scan(&filed, &contacts)
+	})
+	if err != nil {
+		return false, ids.Nil, fmt.Errorf("capture: reading where a member's messages are filed: %w", err)
+	}
+	if len(contacts) == 1 {
+		contact = contacts[0]
+	}
+	return filed, contact, nil
+}
+
+// sendAcks tells each member once per set that their forwards arrived. A set that
+// has its batch is asked about, or was, and is told nothing more.
+func (a *ChatAsker) sendAcks(ctx context.Context) error {
+	var open [][]heldForward
+	if err := a.DB.Tx(ctx, func(tx pgx.Tx) (err error) {
+		open, err = unbatchedRunsTx(ctx, tx)
+		return err
+	}); err != nil {
+		return err
+	}
+	var failed error
+	for _, run := range open {
+		acked := false
+		for _, h := range run {
+			acked = acked || h.acked
+		}
+		if !acked {
+			failed = errors.Join(failed, a.sendAck(ctx, run))
+		}
+	}
+	return failed
+}
+
+func (a *ChatAsker) sendAck(ctx context.Context, run []heldForward) error {
+	last, raws := run[len(run)-1], rawsOf(run)
+	account, verified, err := a.recipient(ctx, last.provider, last.group.member)
+	if err != nil {
+		return err
+	}
+	if connector.AllowChannelSend(connector.PurposeClarification, last.provider, last.thread, connector.SendStanding{RecipientIsVerifiedMember: verified}) != nil ||
+		pastReplyWindow(last.provider, last.wrote, a.Now()) {
+		return nil
+	}
+	var claimed int64
+	if err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_acked_at = now() FROM activity a
+			 WHERE a.raw_capture_id = r.id AND r.id = ANY($1) AND r.ask_batch_id IS NULL AND r.ask_acked_at IS NULL AND `+pendingforward.Predicate("a"), raws)
+		claimed = tag.RowsAffected()
+		return err
+	}); err != nil || claimed == 0 {
+		return err
+	}
+	receipt, err := a.send(ctx, last.provider, last.group.connection, account, wordsFor(account.Locale).received, "ack:"+raws[0].String(), 0)
+	if err != nil {
+		a.Log.WarnContext(ctx, "capture: the word that forwards arrived was not delivered", "err", err)
+		return nil
+	}
+	if receipt.ProviderMessageID == "" {
+		return nil
+	}
+	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_message_ids = array_append(ask_message_ids, $2) WHERE id = ANY($1)`,
+			raws, clarifyMessageKey(last.provider, last.thread, receipt.ProviderMessageID))
+		return err
+	})
+}

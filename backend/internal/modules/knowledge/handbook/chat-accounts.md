@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/chatidentities.tsx backend/internal/modules/identity/chatidentity.go backend/internal/modules/capture/chatforward.go backend/internal/modules/capture/chatasker.go backend/internal/modules/capture/chatclarifyreply.go -->
+<!-- describes: frontend/src/features/settings/chatidentities.tsx backend/internal/modules/identity/chatidentity.go backend/internal/modules/capture/chatforward.go backend/internal/modules/capture/chatasker.go backend/internal/modules/capture/chatclarifyreply.go backend/internal/modules/capture/chatnotice.go backend/internal/modules/capture/chatasker_notice.go backend/internal/modules/capture/chatclarifycopy.go -->
 # Your chat accounts
 
 The code you enter here only tells Margince who forwarded a customer message to a company account. It does not connect your account to Margince or sync its chats. Confirm each of your own WhatsApp, Telegram and Zalo accounts before you forward customer messages to a company account. Forwarded messages are filed when Margince knows who the customer is. Messages whose writer Margince cannot name wait for your answer instead of creating a colleague contact.
@@ -10,7 +10,7 @@ To confirm your own chat account in Margince, open **Settings**, then **Account*
 2. Margince shows a short code. It works for 10 minutes. Choose **Copy code** to copy it.
 3. Send that code as a message from your own account to a company account on the same network.
 
-Margince files nothing for that message. While the code waits, the row says so and offers **Remove** to start again. Once the code arrives, the row reads **Confirmed for forwarding** with most of your account number hidden. Click **Remove** to take it off.
+Margince files nothing for that message. While the code waits, the row says so and offers **Remove** to start again. Once the code arrives, the company account tells you that it worked. The row reads **Confirmed for forwarding** with most of your account number hidden. Click **Remove** to take it off.
 
 An administrator sets up the company accounts you forward to (WhatsApp Business, Telegram Business and Zalo OA) under **Settings**, **Integrations**, **Messaging accounts**. The card links there for those who may open that page.
 
@@ -37,13 +37,36 @@ The question, your reply and any copy of them that the network sends back are no
 
 If you have passed on several sets and answer without replying to a question, Margince files nothing. It sends you one message that lists the sets, each with the time and the start of its first message. Then reply to the question you mean. If only one set is waiting, your reply goes to that one.
 
-On WhatsApp and Telegram, a confirmed colleague's own messages are not customer messages. Replies to that colleague from the provider app are excluded on all three networks. Margince deletes the stored copy when it is no code, forward or answer. If a set is waiting for you to say who wrote it, Margince sends one short reminder to reply with the customer's contact card.
+On WhatsApp and Telegram, a confirmed colleague's own messages are not customer messages. Replies to that colleague from the provider app are excluded on all three networks. Margince deletes the stored copy when it is no code, forward or answer.
 
-If you file the messages by hand in Margince first, the set is closed. A later reply to its question is used up and changes nothing.
+If you file the messages by hand in Margince first, the set is closed. A later reply to its question changes nothing, and the account tells you that the set was already filed.
+
+A message you forwarded offers no reply in Margince, because a reply there would reach you and not the customer. Write to the customer in their own chat.
 
 WhatsApp lets a company account write to you for 24 hours after you last wrote to it, and Zalo for 48 hours. After that Margince cannot ask, and the messages wait until they expire. A forward still held after 7 days is deleted, also while the installation is locked. If the network refuses the question for another reason, such as a limit, Margince tries again after a pause. It never sends the same question twice when it does not know whether the first one arrived.
 
-The question is in your language in Margince: English, German or Vietnamese.
+The question and every answer are in your language in Margince: English, German or Vietnamese.
+
+### What does the company account write back to me?
+Once your account is confirmed, the company account answers what you send it. The answer comes a short time later, in the same chat.
+
+| You send | You get |
+|---|---|
+| Your confirmation code | A note that you can forward customer messages now |
+| One set of customer messages | One note for the set, saying that the question comes next |
+| A contact card or phone number that files the set | "Filed on" and the name of the contact |
+| A second reply to the same question, or a reply after you filed the set by hand | A note that it was already filed, and how to change it |
+| Words of your own while no question waits | How to file a message |
+| Words that are no answer while a question waits | One short reminder for the set |
+
+If the question comes before the note about a new set, you get the question only. If several of your messages need the same answer, you get it once. The account tells you how to file a message at most three times in an hour.
+
+The account names a contact only if you may read that contact in Margince. If not, it says that the messages are filed and leaves the name out. To change where a message is filed, open it in Margince and choose **File under another record…**.
+
+On Zalo, words of your own count as a customer message. You get the note about a new set, and then the question.
+
+An account that no member confirmed gets no answer. No answer comes when the network no longer lets the company account write to you.
+Also called: no reply from the company number, forwarded message was ignored.
 
 ### Can someone else confirm my account?
 No. One account belongs to one member. A member has one Zalo account, and it counts for one Zalo company account.

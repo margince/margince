@@ -30,9 +30,10 @@ type MemberIdentities interface {
 }
 
 // ChatCodeRedeemer verifies the account that sent a member's one-time code. It
-// reports whether the text was a pending code, and so is no message to file.
+// reports whether the text was a pending code, and so is no message to file. The
+// member is zero when the code confirmed nothing.
 type ChatCodeRedeemer interface {
-	RedeemCodeTx(ctx context.Context, tx pgx.Tx, provider, scope, channelUserID, text string) (bool, error)
+	RedeemCodeTx(ctx context.Context, tx pgx.Tx, provider, scope, channelUserID, text string) (member ids.UUID, redeemed bool, err error)
 }
 
 // ErrChatCodeRedeemed answers a message that was a verification code. It is
@@ -46,21 +47,48 @@ func (s *Sink) WithChatCodeRedeemer(redeemer ChatCodeRedeemer) *Sink {
 	return &c
 }
 
-// RedeemChatCode satisfies connector.ChatCodeRedeemer.
-func (s *Sink) RedeemChatCode(ctx context.Context, provider, scope, channelUserID, text string, original ids.UUID) (bool, error) {
+// codeRedeemer is implemented by a Sink that verifies a member's chat account
+// from a one-time code sent as a message. It also destroys the code's original.
+type codeRedeemer interface {
+	RedeemChatCode(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage) (bool, error)
+}
+
+// RedeemChatCode verifies the sender's account when msg is a pending code, and
+// notes the answer the sender is owed.
+func (s *Sink) RedeemChatCode(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage) (bool, error) {
 	if s.codes == nil {
 		return false, nil
 	}
 	var redeemed bool
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		var member ids.UUID
 		var err error
-		redeemed, err = s.codes.RedeemCodeTx(ctx, tx, provider, scope, channelUserID, text)
-		if err != nil || !redeemed || original.IsZero() {
+		member, redeemed, err = s.codes.RedeemCodeTx(ctx, tx, binding.Provider, binding.AccountScope, msg.Counterparty.UserID, msg.Body)
+		if err != nil || !redeemed {
 			return err
 		}
-		return DeleteRawCaptureTx(ctx, tx, original)
+		if err := s.noteCodeTx(ctx, tx, binding, msg, member); err != nil {
+			return err
+		}
+		return deleteReply(ctx, tx, msg.StoredOriginal)
 	})
 	return redeemed, err
+}
+
+// noteCodeTx answers a used code. One sent from an account a colleague confirmed
+// before confirms nothing, and that colleague is the one who gets the answer.
+func (s *Sink) noteCodeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
+	if !member.IsZero() {
+		return noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeConfirmed})
+	}
+	if s.members == nil {
+		return nil
+	}
+	holder, _, err := s.members.MemberOf(ctx, tx, binding.Provider, binding.AccountScope, msg.Counterparty.UserID)
+	if err != nil {
+		return err
+	}
+	return noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: holder, kind: noticeGuide})
 }
 
 // memberAccounts is what a sink knows of members' chat accounts. A nil members
@@ -104,6 +132,9 @@ type forwardRoute struct {
 	// member is the colleague who forwarded a message that names no author. It is
 	// zero otherwise, because only that message is asked about.
 	member ids.UUID
+	// answered is the colleague whose forward is asked nothing, zero when a
+	// question will answer it or no colleague forwarded it.
+	answered ids.UUID
 }
 
 // routeForward turns a member's forward into the message it carries. Anything
@@ -139,38 +170,39 @@ func routeForward(ctx context.Context, sink connector.Sink, binding connector.Ch
 	// one with no author is, and no contact is made for the colleague.
 	_, colleague, err := finder.ChatMember(ctx, binding.Provider, binding.AccountScope, forward.Author.UserID)
 	if err != nil || colleague {
-		return ctx, forwardRoute{msg: msg, held: colleague}, err
+		return ctx, forwardRoute{msg: msg, held: colleague, answered: member}, err
 	}
 	// The forward is its own conversation, so it never reads as the member's
 	// answer inside the member's chat with the account.
 	keys := chatKeys(binding, msg)
-	if connector.IsCaptureOnlyThread(binding.Provider, keys.ThreadKey) {
-		keys.ThreadKey += ":" + keys.SourceID
-	} else {
-		keys.ThreadKey = keys.SourceID
-	}
+	keys.ThreadKey = connector.ForwardThreadKey(binding.Provider, keys.ThreadKey, keys.SourceID)
 	msg.Keys = &keys
 	msg.Counterparty = *forward.Author
 	if !forward.OriginalAt.IsZero() {
 		msg.OccurredAt = forward.OriginalAt
 	}
-	return ctx, forwardRoute{msg: msg}, nil
+	return ctx, forwardRoute{msg: msg, answered: member}, nil
 }
 
 // heldForwardRecord strips the record of the forwarder's identity, so the sink
 // creates no contact. Held for the member by the sink's own rule for a message
-// that names nobody a record could be made for.
+// that names nobody a record could be made for. The colleague is no customer of
+// the account, so the message opens no reply window and lends no customer key.
 func heldForwardRecord(rec connector.NormalizedRecord) connector.NormalizedRecord {
 	rec.Counterparty = connector.Counterparty{Direction: rec.Counterparty.Direction}
+	if fields, ok := rec.Fields.(ActivityFields); ok {
+		fields.businessChatLink, fields.businessChatCustomerKeys = ids.Nil, nil
+		rec.Fields = fields
+	}
 	return rec
 }
 
 // redeemChatCode reports whether an inbound message is a member's pending
 // verification code and nothing else. Such a message is never filed.
 func redeemChatCode(ctx context.Context, sink connector.Sink, binding connector.ChatBinding, msg connector.ChatMessage) (bool, error) {
-	redeemer, ok := sink.(connector.ChatCodeRedeemer)
+	redeemer, ok := sink.(codeRedeemer)
 	if !ok || msg.Direction != connector.DirectionInbound || msg.Forward != nil {
 		return false, nil
 	}
-	return redeemer.RedeemChatCode(ctx, binding.Provider, binding.AccountScope, msg.Counterparty.UserID, msg.Body, msg.StoredOriginal)
+	return redeemer.RedeemChatCode(ctx, binding, msg)
 }

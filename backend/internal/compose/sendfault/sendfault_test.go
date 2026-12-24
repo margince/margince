@@ -9,6 +9,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 func TestOnlyTheDeploymentFactsPark(t *testing.T) {
@@ -17,6 +18,7 @@ func TestOnlyTheDeploymentFactsPark(t *testing.T) {
 		{capture.ErrNoConnection, comms.ErrNoMailbox},
 		{capture.ErrConnectorCannotSend, comms.ErrCannotSend},
 		{&capture.SharedReplyUnsupportedError{}, comms.ErrCannotSend},
+		{&connector.CaptureOnlyConversationError{Provider: "whatsapp"}, comms.ErrCannotSend},
 		{capture.ErrBusinessReplyWindowClosed, comms.ErrReplyWindowClosed},
 		{capture.ErrConnectorNotConfigured, comms.ErrProviderNotConfigured},
 		{capture.ErrSharedReplyRefused, comms.ErrNotMailboxReader},

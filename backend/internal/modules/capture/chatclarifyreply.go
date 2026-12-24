@@ -12,15 +12,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/modules/capture/telegram"
-	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
@@ -84,8 +80,7 @@ func (s *Sink) HandleClarification(ctx context.Context, binding connector.ChatBi
 
 // consumeOwnMessage uses up a verified colleague's message that is no code, no
 // forward and no usable answer. It is the colleague's talk with the account and
-// no customer's correspondence, so it files nothing and makes no contact. A
-// colleague with a batch waiting is owed one hint about how to answer.
+// no customer's correspondence, so it files nothing and makes no contact.
 func (s *Sink) consumeOwnMessage(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage) (bool, error) {
 	var member bool
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
@@ -95,7 +90,7 @@ func (s *Sink) consumeOwnMessage(ctx context.Context, binding connector.ChatBind
 		}
 		member = true
 		if msg.Direction != connector.DirectionOutbound {
-			if err := noteHintOwedTx(ctx, tx, who, binding.Connection); err != nil {
+			if err := answerOwnTextTx(ctx, tx, binding, msg, who); err != nil {
 				return err
 			}
 		}
@@ -141,22 +136,29 @@ func (s *Sink) refuseColleagueAnswer(ctx context.Context, member, connection, re
 	})
 }
 
-// consumeEcho uses up the provider's copy of a question this system sent.
+// consumeEcho uses up the provider's copy of a question or answer this system sent.
+// The source id names the chat, because a filed forward has left its thread.
 func (s *Sink) consumeEcho(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage) (bool, error) {
 	var echoed bool
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM raw_capture r
 			 JOIN activity a ON a.raw_capture_id = r.id
 			 WHERE r.held_by IS NOT NULL AND r.held_connection IS NOT DISTINCT FROM @connection
-			   AND (@question = ANY(r.ask_message_ids) OR (@legacy = ANY(r.ask_message_ids) AND a.thread_key = @echo_thread))
-			   AND coalesce(r.ask_sent_at, r.ask_claimed_at) > now() - make_interval(secs => @window))`,
+			   AND (@question = ANY(r.ask_message_ids) OR (@legacy = ANY(r.ask_message_ids) AND starts_with(a.source_id, @chat)))
+			   AND coalesce(r.ask_sent_at, r.ask_claimed_at, r.ask_acked_at) > now() - make_interval(secs => @window))`,
 			pgx.StrictNamedArgs{
 				"connection": nullable(binding.Connection),
 				"question":   clarifyMessageKey(binding.Provider, chatKeys(binding, msg).ThreadKey, msg.IdempotencyKey),
 				"window":     pendingforward.Window.Seconds(), "legacy": msg.IdempotencyKey,
-				"echo_thread": chatKeys(binding, msg).ThreadKey,
+				"chat": chatSourcePrefix(binding, msg),
 			}).Scan(&echoed); err != nil {
 			return fmt.Errorf("capture: looking for the question an echo copies: %w", err)
+		}
+		if !echoed {
+			var err error
+			if echoed, err = isNoticeTx(ctx, tx, binding, msg, msg.IdempotencyKey); err != nil {
+				return err
+			}
 		}
 		if !echoed || msg.StoredOriginal.IsZero() {
 			return nil
@@ -166,11 +168,22 @@ func (s *Sink) consumeEcho(ctx context.Context, binding connector.ChatBinding, m
 	return echoed, err
 }
 
+// chatSourcePrefix starts the source id of every message of msg's chat, wherever
+// the message is filed.
+func chatSourcePrefix(binding connector.ChatBinding, msg connector.ChatMessage) string {
+	return binding.KeyScope + ":" + msg.ConversationID + ":"
+}
+
 func clarifyMessageKey(provider, thread, message string) string {
+	return thread + ":" + chatMessageID(provider, message)
+}
+
+// chatMessageID is a sent message's id in the form its echo and a quote carry.
+func chatMessageID(provider, message string) string {
 	if provider == zalo.Provider {
-		message = zalo.ChatKeyPart(message)
+		return zalo.ChatKeyPart(message)
 	}
-	return thread + ":" + message
+	return message
 }
 
 func nullable(id ids.UUID) *ids.UUID {
@@ -206,7 +219,7 @@ func (s *Sink) consumeAnswer(ctx context.Context, binding connector.ChatBinding,
 		if err != nil || !isMember {
 			return err
 		}
-		asked, err = askedMessagesTx(ctx, tx, member, binding.Connection, chatKeys(binding, msg).ThreadKey)
+		asked, err = askedMessagesTx(ctx, tx, member, binding, msg)
 		return err
 	})
 	if err != nil || member.IsZero() || len(asked) == 0 {
@@ -220,11 +233,8 @@ func (s *Sink) consumeAnswer(ctx context.Context, binding connector.ChatBinding,
 	switch {
 	case ambiguous:
 		return true, s.askWhichBatch(ctx, member, binding.Connection, msg.StoredOriginal)
-	case len(target) == 0 && quotesAsked:
-		// The member filed the batch by hand, or answered it already.
-		return true, s.db.Tx(ctx, func(tx pgx.Tx) error { return deleteReply(ctx, tx, msg.StoredOriginal) })
 	case len(target) == 0:
-		return false, nil
+		return s.consumeLateAnswer(ctx, binding, msg, member, asked, quotesAsked)
 	}
 	colleague, err := s.namesColleague(ctx, identity)
 	if err != nil {
@@ -233,22 +243,63 @@ func (s *Sink) consumeAnswer(ctx context.Context, binding connector.ChatBinding,
 	if colleague {
 		return true, s.refuseColleagueAnswer(ctx, member, binding.Connection, msg.StoredOriginal)
 	}
-	return true, s.fileAnswered(ctx, binding, member, target, identity, name, msg.StoredOriginal)
+	return true, s.fileAnswered(ctx, binding, msg, member, target, identity, name)
+}
+
+// consumeLateAnswer uses up an answer to a batch filed already. One that quotes
+// nothing means the newest, unless forwards not yet asked about could be meant.
+func (s *Sink) consumeLateAnswer(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID,
+	asked []askedMessage, quotesAsked bool,
+) (late bool, err error) {
+	late = quotesAsked
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if !quotesAsked {
+			if err := tx.QueryRow(ctx, `SELECT NOT EXISTS (SELECT 1 FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
+				WHERE r.held_by = $1 AND r.held_connection IS NOT DISTINCT FROM $2 AND `+pendingforward.Predicate("a")+`)`,
+				member, nullable(binding.Connection)).Scan(&late); err != nil {
+				return fmt.Errorf("capture: asking whether forwards wait for their question: %w", err)
+			}
+		}
+		if !late {
+			return nil
+		}
+		settled := quotedOrNewest(asked, clarifyMessageKey(binding.Provider, chatKeys(binding, msg).ThreadKey, msg.ReplyToID), msg.ReplyToID)
+		if err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeSettled, forward: settled.activity}); err != nil {
+			return err
+		}
+		return deleteReply(ctx, tx, msg.StoredOriginal)
+	})
+	return late, err
+}
+
+// quotedOrNewest is a message of the question an answer quotes, or of the newest.
+func quotedOrNewest(asked []askedMessage, quoted, legacy string) askedMessage {
+	for _, m := range asked {
+		if hasClarifyQuote(m.askIDs, quoted, legacy) {
+			return m
+		}
+	}
+	return asked[0]
 }
 
 // askedMessagesTx lists the forwards of one member in one chat that a
 // question was sent about, newest first. It reads back as far as a held forward
-// lives.
-func askedMessagesTx(ctx context.Context, tx pgx.Tx, member, connection ids.UUID, thread string) ([]askedMessage, error) {
+// lives. The account's answer about a batch names that batch as its question does.
+func askedMessagesTx(ctx context.Context, tx pgx.Tx, member ids.UUID, binding connector.ChatBinding, msg connector.ChatMessage) ([]askedMessage, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT r.ask_batch_id, r.ask_message_ids, coalesce(r.ask_sent_at, r.ask_claimed_at), a.id, a.captured_by, coalesce(a.source, ''),
+		SELECT r.ask_batch_id,
+		       r.ask_message_ids || ARRAY(SELECT @thread || ':' || n.message_id FROM capture_chat_notice n
+		          JOIN activity told ON told.id = n.activity_id JOIN raw_capture told_raw ON told_raw.id = told.raw_capture_id
+		         WHERE told_raw.ask_batch_id = r.ask_batch_id AND n.message_id IS NOT NULL),
+		       coalesce(r.ask_sent_at, r.ask_claimed_at), a.id, a.captured_by, coalesce(a.source, ''),
 		       (`+pendingforward.Predicate("a")+`)
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 		 WHERE r.held_by = @member AND r.held_connection IS NOT DISTINCT FROM @connection AND (r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL)
-		   AND a.thread_key = @thread
+		   AND starts_with(a.source_id, @chat)
 		   AND coalesce(r.ask_sent_at, r.ask_claimed_at) > now() - make_interval(secs => @window)
 		 ORDER BY coalesce(r.ask_sent_at, r.ask_claimed_at) DESC, a.id`, pgx.StrictNamedArgs{
-		"member": member, "connection": nullable(connection), "thread": thread, "window": pendingforward.Window.Seconds(),
+		"member": member, "connection": nullable(binding.Connection), "chat": chatSourcePrefix(binding, msg),
+		"thread": chatKeys(binding, msg).ThreadKey, "window": pendingforward.Window.Seconds(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading the questions asked about forwards: %w", err)
@@ -273,7 +324,9 @@ func answeredBatch(asked []askedMessage, quoted, legacy string) (target []askedM
 		for _, m := range asked {
 			if hasClarifyQuote(m.askIDs, quoted, legacy) {
 				if found && matched != m.batch {
-					return nil, true, true
+					return nil, true, slices.ContainsFunc(asked, func(m askedMessage) bool {
+						return m.pending && hasClarifyQuote(m.askIDs, quoted, legacy)
+					})
 				}
 				matched, found = m.batch, true
 			}
@@ -335,13 +388,14 @@ func (s *Sink) askWhichBatch(ctx context.Context, member, connection, reply ids.
 // that expired or that the member filed by hand since it was read is left alone.
 // An answer with nothing left to file is used up all the same, since the
 // forwards it answers are gone.
-func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, member ids.UUID, batch []askedMessage,
-	identity connector.ChannelIdentity, name string, reply ids.UUID,
+func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID, batch []askedMessage,
+	identity connector.ChannelIdentity, name string,
 ) error {
 	ctx, err := memberActing(ctx, binding, member)
 	if err != nil {
 		return err
 	}
+	var ensured []ids.UUID
 	for _, m := range batch {
 		// A held forward may have expired or been filed by hand since it was read.
 		if held, err := s.stillHeld(ctx, m.activity); err != nil || !held {
@@ -350,14 +404,24 @@ func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, 
 			}
 			continue
 		}
-		if _, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
+		_, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
 			Identity: identity, DisplayName: name, ActivityID: m.activity, Source: m.source, CapturedBy: m.capturedBy, RequireHeld: true,
 			ReviewNameCollision: true,
-		}); err != nil && !errors.Is(err, ErrHeldForwardGone) {
+		})
+		if errors.Is(err, ErrHeldForwardGone) {
+			continue
+		}
+		if err != nil {
 			return fmt.Errorf("capture: filing a held forward on the customer the member named: %w", err)
 		}
+		ensured = append(ensured, m.activity)
 	}
-	return s.db.Tx(ctx, func(tx pgx.Tx) error { return deleteReply(ctx, tx, reply) })
+	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := noteAnswerTx(ctx, tx, binding, msg, member, batch, ensured); err != nil {
+			return err
+		}
+		return deleteReply(ctx, tx, msg.StoredOriginal)
+	})
 }
 
 // stillHeld locks one held forward and says it is still held. The lock waits
@@ -392,74 +456,4 @@ func memberActing(ctx context.Context, binding connector.ChatBinding, member ids
 	}
 	actor.UserID = member
 	return chatActingContext(principal.WithActor(ctx, actor), binding)
-}
-
-// phoneInText finds a phone number as it is usually written.
-var phoneInText = regexp.MustCompile(`\+?\d[\d\s().-]{5,18}\d`)
-
-// The shortest and longest phone number the answer may name, in digits.
-const (
-	minPhoneDigits = 7
-	maxPhoneDigits = 15
-	// maxAnswerRunes bounds a text that is only a phone number.
-	maxAnswerRunes = 40
-)
-
-// customerNamedBy reads the customer an answer names, in the network's own
-// identity. WhatsApp knows a customer by phone number, from a contact card or a
-// text that is one number. Telegram and Zalo know one by account id, which only a
-// card carries.
-func customerNamedBy(binding connector.ChatBinding, msg connector.ChatMessage) (connector.ChannelIdentity, string, bool) {
-	card := msg.SharedContact
-	switch binding.Provider {
-	case whatsapp.Provider:
-		digits, name := "", ""
-		if card != nil && len(card.Phones) > 0 {
-			digits, name = phoneDigits(card.Phones[0]), card.DisplayName
-		} else if card == nil {
-			digits = phoneInTextOnly(msg.Body)
-		}
-		if digits == "" {
-			return connector.ChannelIdentity{}, "", false
-		}
-		return connector.ChannelIdentity{Provider: binding.Provider, ChannelUserID: digits}, name, true
-	case telegram.Provider, zalo.Provider:
-		if card == nil || card.UserID == "" {
-			return connector.ChannelIdentity{}, "", false
-		}
-		scope := ""
-		if binding.Provider == zalo.Provider {
-			scope = binding.AccountScope
-		}
-		return connector.ChannelIdentity{Provider: binding.Provider, AccountScope: scope, ChannelUserID: card.UserID}, card.DisplayName, true
-	}
-	return connector.ChannelIdentity{}, "", false
-}
-
-// phoneDigits is a number's digits when it has as many as a phone number does.
-func phoneDigits(number string) string {
-	digits := strings.Map(func(r rune) rune {
-		if r >= '0' && r <= '9' {
-			return r
-		}
-		return -1
-	}, number)
-	if len(digits) < minPhoneDigits || len(digits) > maxPhoneDigits {
-		return ""
-	}
-	return digits
-}
-
-// phoneInTextOnly is the number a short text names, when the text names one
-// number and nothing else of weight.
-func phoneInTextOnly(text string) string {
-	text = strings.TrimSpace(text)
-	if text == "" || len([]rune(text)) > maxAnswerRunes {
-		return ""
-	}
-	found := phoneInText.FindAllString(text, -1)
-	if len(found) != 1 {
-		return ""
-	}
-	return phoneDigits(found[0])
 }

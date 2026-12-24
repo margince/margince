@@ -81,6 +81,9 @@ func businessReplyOfferTx(ctx context.Context, tx pgx.Tx, sender principal.Princ
 	if refused == nil {
 		return offer, true, nil
 	}
+	if _, readOnly := errors.AsType[*connector.CaptureOnlyConversationError](refused); readOnly {
+		return offer, false, nil
+	}
 	// On a conversation that takes replies, every refusal of the rule names its reason.
 	why, ok := errors.AsType[*connector.BusinessReplyRefusedError](refused)
 	if !ok {

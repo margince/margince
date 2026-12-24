@@ -102,6 +102,48 @@ func TestTheQuestionIsPutInTheColleaguesLanguageAndAsksForAPhoneOnlyWhereOneWork
 	}
 }
 
+func TestEveryAnswerIsWordedInTheMembersLanguageAndNamesTheContactOnlyWhenGiven(t *testing.T) {
+	t.Parallel()
+	relink := map[string]string{"en": "File under another record", "de": "Unter einem anderen Datensatz ablegen", "vi": "Lưu vào hồ sơ khác"}
+	for locale, label := range relink {
+		words := wordsFor(locale)
+		if words.confirmed == "" || words.received == "" || words.guide == "" {
+			t.Errorf("%s has no copy for a code, a set of forwards or a message that filed nothing", locale)
+		}
+		for _, kind := range []chatNoticeKind{noticeFiled, noticeSettled} {
+			named, plain := filedText(words, kind, "Anna\nWeber"), filedText(words, kind, " ")
+			if !strings.Contains(named, "Anna Weber") {
+				t.Errorf("%s %s = %q, want the contact's name on one line", locale, kind, named)
+			}
+			if plain == "" || strings.Contains(plain, "%") || strings.Contains(plain, "Anna") {
+				t.Errorf("%s %s without a name = %q", locale, kind, plain)
+			}
+			if settled := kind == noticeSettled; strings.Contains(named, label) != settled || strings.Contains(plain, label) != settled {
+				t.Errorf("%s %s = %q and %q, want the action's own label only where a change is offered", locale, kind, named, plain)
+			}
+		}
+	}
+	if wordsFor("fr").guide != wordsFor("en").guide {
+		t.Error("a member with another language reads no English")
+	}
+}
+
+func TestAQuoteOfTwoSettledBatchesIsNoQuestionWhichIsMeant(t *testing.T) {
+	t.Parallel()
+	first, second, waiting := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	asked := []askedMessage{
+		{batch: waiting, askIDs: []string{"chat:43"}, pending: true},
+		{batch: first, askIDs: []string{"chat:42"}, activity: ids.NewV7()},
+		{batch: second, askIDs: []string{"chat:42"}, activity: ids.NewV7()},
+	}
+	if target, quoted, ambiguous := answeredBatch(asked, "chat:42", "42"); len(target) != 0 || !quoted || ambiguous {
+		t.Fatalf("a quote of two settled batches returned %d messages, quoted=%v, ambiguous=%v", len(target), quoted, ambiguous)
+	}
+	if got := quotedOrNewest(asked, "chat:42", "42"); got.batch != first {
+		t.Errorf("the quote is about batch %s, want %s", got.batch, first)
+	}
+}
+
 func TestAQuoteSharedByTwoBatchesNeverSelectsOne(t *testing.T) {
 	first, second := ids.NewV7(), ids.NewV7()
 	for _, question := range []string{"42", "chat:42"} {

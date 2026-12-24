@@ -115,8 +115,11 @@ type clarifyNetwork struct {
 	verify, verifiedAt  string
 	// connection is the channel_connection the account's messages arrive through.
 	connection ids.UUID
-	provider2  *fakeProvider
-	askID      func(n int) string
+	// linkScope and seat are a linked account's own, empty for a plain binding.
+	linkScope string
+	seat      ids.UUID
+	provider2 *fakeProvider
+	askID     func(n int) string
 	// card is the contact card of the customer the colleague names, and
 	// customerID the identity the contact is found by.
 	card       *connector.ChatSharedContact
@@ -268,9 +271,13 @@ func insertConnection(t *testing.T, e *testworkspace.TwoTeams, provider, channel
 
 // bindingOf is the company account's binding for one network.
 func (n clarifyNetwork) bindingOf() connector.ChatBinding {
+	scope := "77"
+	if n.linkScope != "" {
+		scope = n.linkScope
+	}
 	return connector.ChatBinding{
-		Provider: n.provider, CapturedBy: "connector:" + n.provider, KeyScope: "77", ThreadScope: "77",
-		AccountScope: n.scope, Ownership: connector.ChatOwnedByWorkspace, Connection: n.connection,
+		Provider: n.provider, CapturedBy: "connector:" + n.provider, KeyScope: scope, ThreadScope: scope,
+		AccountScope: n.scope, Ownership: connector.ChatOwnedByWorkspace, Connection: n.connection, SeatID: n.seat,
 	}
 }
 
@@ -407,13 +414,13 @@ func TestAColleaguesForwardsWithoutAnAuthorAreAskedAboutOnceAndFiledOnTheCustome
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a, b, d := c.forward("f1", "price for 20 seats?"), c.forward("f2", "and a discount?"), c.forward("f3", "by Friday?")
 		c.sweep()
-		if got := c.n.provider2.messages(); len(got) != 0 {
-			t.Fatalf("a batch still open was asked about: %v", got)
+		if got := c.n.provider2.messages(); len(got) != 1 || got[0].text != receivedText {
+			t.Fatalf("messages sent about a batch still open = %v, want only the word that it arrived", got)
 		}
 		c.settle(a, b, d)
 		c.sweep()
 		c.sweep()
-		sent := c.n.provider2.messages()
+		sent := c.n.provider2.messages()[1:]
 		if len(sent) != 1 {
 			t.Fatalf("questions sent = %d, want exactly one for the batch", len(sent))
 		}
@@ -421,7 +428,7 @@ func TestAColleaguesForwardsWithoutAnAuthorAreAskedAboutOnceAndFiledOnTheCustome
 			t.Fatalf("question = %+v, want %q to %s through %q", sent[0], c.n.questionText, c.n.colleague, c.n.business)
 		}
 
-		err := c.reply("r1", c.n.askID(1), "[contacts]", c.n.card)
+		err := c.reply("r1", c.n.askID(2), "[contacts]", c.n.card)
 		if !errors.Is(err, capturemod.ErrChatMessageConsumed) {
 			t.Fatalf("filing the answer = %v, want it consumed", err)
 		}
@@ -618,9 +625,9 @@ func TestAnAnswerAfterTheBatchWasFiledIsUsedUpAndFilesNothingMore(t *testing.T) 
 		if n := wsCount(t, c.e, `SELECT count(*) FROM contact_channel_identity WHERE channel_user_id IN ('9999', '4917099999999')`); n != 0 {
 			t.Fatal("a late answer made a contact")
 		}
-		if len(c.n.provider2.messages()) != 1 {
-			t.Fatal("a late answer was answered")
-		}
+		c.sweep()
+		c.sweep()
+		c.requireSent(c.n.questionText, "Filed on Anna Weber.", settledText("Anna Weber"))
 	})
 }
 
@@ -756,9 +763,8 @@ func TestAColleaguesOwnMessageToTheAccountIsNeverCustomerCorrespondence(t *testi
 		if n := wsCount(t, c.e, `SELECT count(*) FROM raw_capture WHERE source_id = $1`, c.n.name+"-t1"); n != 0 {
 			t.Fatal("the colleague's message kept its raw row")
 		}
-		if n := len(c.n.provider2.messages()); n != 0 {
-			t.Fatalf("a colleague with no batch waiting got %d messages", n)
-		}
+		c.sweep()
+		c.requireSent(guideText)
 	})
 }
 
@@ -851,7 +857,7 @@ func (r *archivingEnsurer) EnsureChannelCounterparty(ctx context.Context, req ca
 	_, err := r.store.EnsureHeldChannelCounterparty(ctx, contacts.EnsureChannelCounterpartyInput{
 		Identity: req.Identity, DisplayName: req.DisplayName, ActivityID: ids.From[ids.ActivityKind](req.ActivityID),
 		Source: req.Source, CapturedBy: req.CapturedBy,
-	})
+	}, activities.SeparateForwardTx)
 	if errors.Is(err, contacts.ErrActivityNotHeld) {
 		r.gone = append(r.gone, req.ActivityID)
 		return capturemod.EnsureOutcome{}, capturemod.ErrHeldForwardGone

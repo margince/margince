@@ -3,7 +3,7 @@
 
 package capture
 
-// What a company account says to a colleague about forwarded messages, in the
+// What a company account says to a colleague about the messages they send it, in the
 // language the colleague reads Margince in. A colleague with no language set
 // reads English.
 
@@ -27,6 +27,12 @@ type clarifyWords struct {
 	// hint and hintCard tell a colleague who wrote something that is no answer
 	// how to answer.
 	hint, hintCard string
+	// confirmed answers a code, received a set of forwards, and guide a message
+	// that filed nothing.
+	confirmed, received, guide string
+	// filed and settled name the contact. The plain ones are for a member who may
+	// not read it, or for messages on no single contact.
+	filed, filedPlain, settled, settledPlain string
 }
 
 var clarifyCatalog = map[string]clarifyWords{
@@ -37,6 +43,14 @@ var clarifyCatalog = map[string]clarifyWords{
 		pickLine: "%d. %s, %d message(s): \"%s\"",
 		hint:     "Please reply with the customer's contact card or phone number, not a colleague's, so I can file the messages you forwarded.",
 		hintCard: "Please reply with the customer's contact card, not a colleague's, so I can file the messages you forwarded.",
+
+		confirmed:    "Confirmed. You can now forward customer messages here.",
+		received:     "Got it. I'll ask who wrote it in a moment.",
+		guide:        "To file a message, forward the customer's message first. Then reply to my question with their contact card.",
+		filed:        "Filed on %s.",
+		filedPlain:   "Filed in Margince.",
+		settled:      "This was already filed on %s. To change it, open the message in Margince and use \"File under another record\".",
+		settledPlain: "This was already filed. To change it, open the message in Margince and use \"File under another record\".",
 	},
 	"de": {
 		ask:      "Von wem ist das? Antworte mit der Kontaktkarte oder der Telefonnummer.",
@@ -45,6 +59,14 @@ var clarifyCatalog = map[string]clarifyWords{
 		pickLine: "%d. %s, %d Nachricht(en): \"%s\"",
 		hint:     "Bitte antworte mit der Kontaktkarte oder der Telefonnummer des Kunden, nicht die eines Mitglieds, damit ich die weitergeleiteten Nachrichten ablegen kann.",
 		hintCard: "Bitte antworte mit der Kontaktkarte des Kunden, nicht die eines Mitglieds, damit ich die weitergeleiteten Nachrichten ablegen kann.",
+
+		confirmed:    "Bestätigt. Du kannst Kundennachrichten jetzt hierher weiterleiten.",
+		received:     "Angekommen. Ich frage dich gleich, von wem das ist.",
+		guide:        "Um eine Nachricht abzulegen, leite zuerst die Nachricht des Kunden weiter. Antworte dann auf meine Frage mit der Kontaktkarte des Kunden.",
+		filed:        "Abgelegt bei %s.",
+		filedPlain:   "In Margince abgelegt.",
+		settled:      "Das ist schon bei %s abgelegt. Zum Ändern öffne die Nachricht in Margince und wähle „Unter einem anderen Datensatz ablegen“.",
+		settledPlain: "Das ist schon abgelegt. Zum Ändern öffne die Nachricht in Margince und wähle „Unter einem anderen Datensatz ablegen“.",
 	},
 	"vi": {
 		ask:      "Ai đã viết tin này? Hãy trả lời bằng danh thiếp hoặc số điện thoại của họ.",
@@ -53,6 +75,14 @@ var clarifyCatalog = map[string]clarifyWords{
 		pickLine: "%d. %s, %d tin nhắn: \"%s\"",
 		hint:     "Hãy trả lời bằng danh thiếp hoặc số điện thoại của khách hàng, không phải của đồng nghiệp, để tôi lưu các tin nhắn bạn đã chuyển tiếp.",
 		hintCard: "Hãy trả lời bằng danh thiếp của khách hàng, không phải của đồng nghiệp, để tôi lưu các tin nhắn bạn đã chuyển tiếp.",
+
+		confirmed:    "Đã xác nhận. Giờ có thể chuyển tiếp tin nhắn của khách hàng vào đây.",
+		received:     "Đã nhận. Lát nữa tôi sẽ hỏi ai đã viết tin này.",
+		guide:        "Để lưu tin nhắn, trước tiên hãy chuyển tiếp tin nhắn của khách hàng. Sau đó trả lời câu hỏi của tôi bằng danh thiếp của họ.",
+		filed:        "Đã lưu vào hồ sơ của %s.",
+		filedPlain:   "Đã lưu vào Margince.",
+		settled:      "Tin này đã được lưu vào hồ sơ của %s. Để thay đổi, hãy mở tin nhắn trong Margince và chọn “Lưu vào hồ sơ khác”.",
+		settledPlain: "Tin này đã được lưu. Để thay đổi, hãy mở tin nhắn trong Margince và chọn “Lưu vào hồ sơ khác”.",
 	},
 }
 
@@ -87,6 +117,19 @@ func hintQuestion(locale, provider string) string {
 	return words.hintCard
 }
 
+// filedText says where messages are filed, or were before the member answered.
+// An empty name gives the wording that names nobody.
+func filedText(words clarifyWords, kind chatNoticeKind, name string) string {
+	named, plain := words.filed, words.filedPlain
+	if kind == noticeSettled {
+		named, plain = words.settled, words.settledPlain
+	}
+	if name = excerptOf(name); name == "" {
+		return plain
+	}
+	return fmt.Sprintf(named, name)
+}
+
 // pickItem is one batch the colleague is asked to choose between.
 type pickItem struct {
 	At      time.Time
@@ -94,7 +137,8 @@ type pickItem struct {
 	Excerpt string
 }
 
-// maxExcerptRunes bounds the words of a message quoted back to its forwarder.
+// maxExcerptRunes bounds the words of a message, or a contact's name, sent to a
+// member.
 const maxExcerptRunes = 40
 
 // followUpQuestion lists the batches waiting for an answer.

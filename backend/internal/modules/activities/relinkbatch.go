@@ -215,6 +215,10 @@ func relinkActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in Rel
 	if err := settleDisplaced(ctx, tx, id, in, displaced); err != nil {
 		return false, held, err
 	}
+	// Before the link, which is what ends the hold this reads.
+	if err := SeparateForwardTx(ctx, tx, id); err != nil {
+		return false, held, err
+	}
 	tag, err := tx.Exec(ctx, storekit.SQLf(`
 		INSERT INTO activity_link (activity_id, entity_type, %s, deal_relevance, relevance_source)
 		VALUES ($1, $2, $3, NULLIF($4, ''), CASE WHEN $4 <> '' THEN $5 END)
