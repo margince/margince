@@ -291,14 +291,19 @@ func (job Job) reviewReply(win *window, meta Meta, acc Result, resp model.Respon
 			win.observeThen(outputValidatorSource, homeFailureCause(err).Error(), "Return ONLY the step JSON.")
 		}
 	}
-	if job.HomeDraft != nil && meta.RecordValidation != nil {
-		outcome := "requested"
-		if stop != "" {
-			outcome = "gave_up"
-		}
-		meta.RecordValidation(acc.StepsUsed, job.HomeDraft.Events(err, outcome))
-	}
+	job.recordReview(meta, acc.StepsUsed, err, stop)
 	return stop
+}
+
+func (job Job) recordReview(meta Meta, turn int, err error, stop string) {
+	if job.HomeDraft == nil || meta.RecordValidation == nil {
+		return
+	}
+	outcome := "requested"
+	if stop != "" {
+		outcome = "gave_up"
+	}
+	meta.RecordValidation(turn, job.HomeDraft.Events(err, outcome))
 }
 
 func (job Job) reviewFailure(meta Meta, turn int, err error) error {
