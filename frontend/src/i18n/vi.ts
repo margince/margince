@@ -5873,7 +5873,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "mailAttention.promise": "Có thể bạn còn một cam kết chưa hoàn thành.",
   "mailAttention.layers": "Được quyết định với:",
   "mailAttention.layer.core": "quy tắc lõi",
-  "mailAttention.layer.workspace": "hướng dẫn của không gian làm việc",
+  "mailAttention.layer.workspace": "hướng dẫn của công ty",
   "mailAttention.layer.member": "hướng dẫn của bạn",
   "email.thread.replied": "Đã gửi và thêm vào chuỗi thư này.",
   "email.forward": "Chuyển tiếp",

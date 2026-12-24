@@ -3839,14 +3839,14 @@ type MailAttention struct {
 	CanCorrect bool                  `json:"can_correct"`
 	Category   MailAttentionCategory `json:"category"`
 
-	// Configuration Opaque name of the exact instructions behind `layers`; equal values mean the same instructions. Present with `layers`.
+	// Configuration Opaque name of the layer content behind `layers`. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`.
 	Configuration *string `json:"configuration,omitempty"`
 
 	// Digest Opaque evidence revision for this reader.
 	Digest string `json:"digest"`
 	Fresh  bool   `json:"fresh"`
 
-	// Layers The instruction layers a machine decision ran under, core first. Names only, never their text. Absent for a choice a person made and for a decision stored before this was recorded.
+	// Layers The instruction layers a machine decision ran under, core first. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded.
 	Layers   *[]MailAttentionLayers `json:"layers,omitempty"`
 	Origin   MailAttentionOrigin    `json:"origin"`
 	Promises int                    `json:"promises" maximum:"16" minimum:"0"`

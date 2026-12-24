@@ -6,6 +6,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { InlineChoice } from "../../design-system/inlinechoice";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { emailPresentationKey } from "../../lib/activitykeys";
 import { unwrap } from "../../lib/problem";
 import { worklistKey } from "../../lib/workkeys";
@@ -21,6 +22,14 @@ const choices: readonly Choice[] = [
   "noise",
   "clear",
 ];
+
+const layerKeys = ["core", "workspace", "member"] as const;
+
+// The layer list is an open set, so a name this client does not know shows as sent.
+function layerName(name: string, t: (key: MessageKey) => string): string {
+  const known = layerKeys.find((key) => key === name);
+  return known ? t(`mailAttention.layer.${known}`) : name;
+}
 
 export function MailAttention({
   id,
@@ -74,7 +83,7 @@ export function MailAttention({
         <div>
           {t("mailAttention.layers")}{" "}
           {attention.layers
-            .map((name) => t(`mailAttention.layer.${name}`))
+            .map((name) => layerName(name, t))
             .join(", ")}
         </div>
       )}
