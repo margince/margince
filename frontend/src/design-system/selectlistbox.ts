@@ -143,8 +143,8 @@ function handleKeyDown(
     return;
   }
   // Tab keeps its default so focus can leave. Every other claimed press stops
-  // here, or Escape would also close the `Modal` around the list and Enter
-  // submit its form.
+  // here, or Space would scroll the page, Escape close the `Modal` around the
+  // list and Enter submit its form.
   if (intent.act !== "leave") {
     event.preventDefault();
     event.stopPropagation();

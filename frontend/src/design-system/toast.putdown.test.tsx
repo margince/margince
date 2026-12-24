@@ -117,6 +117,33 @@ describe("a message withdrawn with focus still in it", () => {
   });
 });
 
+describe("the last message withdrawn with focus still in it", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("leaves a later one on its own clock", () => {
+    vi.useFakeTimers();
+    const toast = controlled();
+    act(() => {
+      toast().show("Not sent.", { tone: "danger", sticky: true });
+    });
+    act(() => screen.getByRole("button", { name: "Close" }).focus());
+    act(() => toast().dismiss());
+    expect(screen.queryByRole("status")).toBeNull();
+    act(() => {
+      toast().show("Hidden", {
+        action: { kind: "undo", label: "Undo", onAct: () => undefined },
+      });
+    });
+    expect(screen.getByRole("status").textContent).toContain("Hidden");
+    act(() => {
+      vi.advanceTimersByTime(ACTION_TOAST_MS);
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
 describe("a message replaced while its Undo has focus", () => {
   afterEach(() => {
     vi.useRealTimers();

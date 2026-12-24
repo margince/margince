@@ -390,8 +390,6 @@ export function ToastRegion() {
     setFocusInside(output.contains(document.activeElement));
     return () => {
       refocus.current = focusedControl(output);
-      // The blur of a removed node is never heard here.
-      setFocusInside(false);
     };
   }, []);
 
