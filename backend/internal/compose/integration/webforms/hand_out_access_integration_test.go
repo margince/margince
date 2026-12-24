@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/notices"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 )
 
@@ -30,13 +31,18 @@ func (f claimFixture) give(t *testing.T, seat *apptest.AppEnv, owner string) kev
 // bell is a seat's own notification centre, as the bell reads it.
 func bell(t *testing.T, seat *apptest.AppEnv) []crmcontracts.NotificationItem {
 	t.Helper()
+	return bellOf(t, seat, notices.KindWebsiteLead)
+}
+
+func bellOf(t *testing.T, seat *apptest.AppEnv, kind string) []crmcontracts.NotificationItem {
+	t.Helper()
 	var page crmcontracts.NotificationPage
 	if status := seat.Call(t, "GET", "/v1/notices", nil, nil, &page); status != http.StatusOK {
 		t.Fatalf("reading the bell: %d", status)
 	}
 	var leads []crmcontracts.NotificationItem
 	for _, item := range page.Items {
-		if item.Kind == "website_lead" {
+		if item.Kind == kind {
 			leads = append(leads, item)
 		}
 	}

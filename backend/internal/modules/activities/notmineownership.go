@@ -108,10 +108,13 @@ func (w notMineRearm) Match(_ context.Context, ev workflow.Event) (bool, error) 
 	return NamesTheOwner(ev.Payload), nil
 }
 
-// NamesTheOwner reads an update envelope for a changed owner. The contract
+// NamesTheOwner reads an update envelope for a changed owner.
+func NamesTheOwner(payload json.RawMessage) bool { return NamesField(payload, "owner_id") }
+
+// NamesField reads an update envelope for one changed field. The contract
 // documents two shapes: the flat map a patch produces, and the `{delta: {…}}`
 // one the routing writes. An envelope in neither shape answers true, as Match says.
-func NamesTheOwner(payload json.RawMessage) bool {
+func NamesField(payload json.RawMessage, field string) bool {
 	if len(payload) == 0 {
 		return true
 	}
@@ -121,7 +124,7 @@ func NamesTheOwner(payload json.RawMessage) bool {
 	if err := json.Unmarshal(payload, &envelope); err != nil || envelope.ChangedFields == nil {
 		return true
 	}
-	if _, named := envelope.ChangedFields["owner_id"]; named {
+	if _, named := envelope.ChangedFields[field]; named {
 		return true
 	}
 	delta, nested := envelope.ChangedFields["delta"]
@@ -132,7 +135,7 @@ func NamesTheOwner(payload json.RawMessage) bool {
 	if err := json.Unmarshal(delta, &fields); err != nil {
 		return true
 	}
-	_, named := fields["owner_id"]
+	_, named := fields[field]
 	return named
 }
 

@@ -101,11 +101,9 @@ func buildLeadPatch(current crmcontracts.Lead, in UpdateLeadInput, now time.Time
 	}
 	if in.OwnerID != nil {
 		p.Set("owner_id", current.OwnerId, *in.OwnerID)
-		// The first owner of an unowned lead starts its response clock, because
-		// the clock reads COALESCE(routed_at, created_at). Without the stamp, the
-		// new owner inherits a breach earned while the lead had no owner. A
-		// reassignment keeps the clock. The stamp rides this patch, so the audit
-		// image of the change records it.
+		// The first owner of an unowned lead stamps when it was routed. The
+		// response clock keeps running from the lead's arrival. The stamp rides
+		// this patch, so the audit image of the change records it.
 		if current.RoutedAt == nil && current.OwnerId == nil {
 			stampArrival(p, *in.OwnerID, now)
 		}

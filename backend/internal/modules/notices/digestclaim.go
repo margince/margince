@@ -310,7 +310,7 @@ func (s *Store) DigestBody(ctx context.Context, user ids.UserID, w Window) ([]No
 			return txErr
 		}
 		var links bookingLinks
-		var leads websiteLeadLines
+		var leads leadLines
 		for i := range batched {
 			links.add(&batched[i])
 			leads.add(&batched[i])

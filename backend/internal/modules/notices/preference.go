@@ -62,10 +62,13 @@ const (
 	KindChatReplyAssigned = "chat_reply_assigned"
 	// KindWebsiteLead announces one accepted website submission.
 	KindWebsiteLead = noticekeys.WebsiteLeadKind
-	classLeadSLA    = "lead_sla"
-	classCapture    = "capture"
-	classCoach      = "coach"
-	classSystem     = "system"
+	// ClassLeadSLA holds the reminder that a lead still waits for its first reply.
+	ClassLeadSLA = "lead_sla"
+	// KindLeadSLA is that reminder.
+	KindLeadSLA  = "lead_sla"
+	classCapture = "capture"
+	classCoach   = "coach"
+	classSystem  = "system"
 	// classProjectHealth holds the readings the health job writes. Muting
 	// housekeeping is not asking to hear nothing when the product itself marks
 	// a project of yours at risk.
@@ -91,7 +94,7 @@ const (
 // screen reads them: the lanes that carry the most first, the housekeeping
 // last.
 var noticeClasses = []string{
-	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassCustomerChat, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
+	classAutomation, ClassLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassCustomerChat, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
 }
 
 // KindMeetingInvitationAttention tells a host an invitation of theirs waits for them.
@@ -115,7 +118,7 @@ var classByKind = map[string]string{
 	KindPrivacyReviewRequired:      classSystem,
 	KindOptOutReceiptMissed:        classSystem,
 	"automation":                   classAutomation,
-	"lead_sla":                     classLeadSLA,
+	KindLeadSLA:                    ClassLeadSLA,
 	"capture_backlog_stalled":      classCapture,
 	"capture_threads_unchecked":    classCapture,
 	"vcard_staging_failed":         classSystem,
@@ -174,11 +177,11 @@ func classOf(kind string) (string, bool) {
 // DefaultDelivery is what the installation decides for a seat that never chose.
 //
 // An approval holds a colleague up until the reader answers. A guest's booking
-// puts a meeting in the reader's diary. A website lead is a customer waiting
-// for a first reply. So these leave the product, and everything else waits on
-// the screen the reader is already looking at.
+// puts a meeting in the reader's diary. A website lead, and any lead that is
+// overdue, is a customer waiting for a first reply. So these leave the product,
+// and everything else waits on the screen the reader is already looking at.
 func DefaultDelivery(class string) string {
-	if class == ClassApprovalPending || class == ClassMeetingBooking || class == ClassWebsiteLead {
+	if slices.Contains(mailedAsTheyLand, class) {
 		return DeliveryEmail
 	}
 	return DeliveryInApp
@@ -378,7 +381,7 @@ func checkPreference(class, delivery string) error {
 	if delivery == DeliveryEmail && !slices.Contains(mailedAsTheyLand, class) {
 		return &values.ParseError{
 			Field: fieldDelivery, Code: "value_not_allowed",
-			Message: "only approvals, new website leads and bookings can be mailed as they land; " +
+			Message: "only approvals, new website leads, overdue first replies and bookings can be mailed as they land; " +
 				"choose the daily digest to have this class reach you by mail",
 		}
 	}
@@ -485,16 +488,4 @@ func effective(chosen map[string]string) []Preference {
 //craft:ignore naked-any the audit seam takes an entity's own snapshot shape, serialized to jsonb
 func preferenceImage(class string, delivery *string) map[string]any {
 	return map[string]any{class: delivery}
-}
-
-// ApprovalNoticeKey names one announcement of a pending decision across every
-// seat told about it. The writer, the retraction and the centre's routing all
-// read this one spelling.
-func ApprovalNoticeKey(approvalID ids.UUID) string { return noticekeys.Approval(approvalID) }
-
-func approvalOfNoticeKey(kind, noticeKey string) (ids.UUID, bool) {
-	if kind != KindApprovalPending {
-		return ids.Nil, false
-	}
-	return noticekeys.ParseApproval(noticeKey)
 }

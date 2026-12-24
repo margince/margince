@@ -59,9 +59,7 @@ Then one of two things happens, in a single step:
   contact. No copy is created.
 - If not, a new contact is created.
 
-Either way the lead's history and activities come with it, and the lead is marked qualified and archived. You can preview which of the two will happen before you confirm.
-
-The contact's company comes from the lead. Without a company link, the lead's work email domain decides, as for captured mail. The company holding that domain is linked, or a new one is created under the typed company name.
+Either way the lead's history and activities come with it, and the lead is marked qualified and archived. You can preview which of the two will happen before you confirm. The contact's company comes from the lead. Without a company link, the lead's work email domain decides, as for captured mail. The company holding that domain is linked, or a new one is created under the typed company name.
 
 A personal address such as Gmail names no company. The dialog then offers **Add … as the employer**, which links or creates the company with the typed name. Left unticked, the contact gets no job link, and its page offers the typed name to link or create.
 
@@ -141,6 +139,8 @@ A title alone stays below 20. Fit and a message from the lead can bring the scor
 Under **What did the buyer confirm?**, choose what you can show, give the reason and choose **Verified**. A request to talk starts at 60, a clear need at 80 and a decision to purchase with a next step agreed at 95. Fit can take that last score to 100. Clear the answer if it no longer holds.
 
 An optional first-response target, **off by default**, runs 15 minutes to 7 days. When on, a lead that wrote to you by email or a website form shows as **On time**, **Due soon** or **Overdue**. That includes a lead you typed in, once such a message is linked to it. A lead without one, or one from a data import, gets no deadline. Mail from a data import does not count.
+
+The time runs from the first message, and giving the lead to a colleague does not start it again. **Count business hours only** leaves out nights and days off, by the working hours of whoever hands the lead out, else of its owner. A day your company is closed for still counts. When the time is up, one reminder goes to the lead's owner. For a lead nobody has, it goes to the team that hands it out and the **Backup for leads nobody has**. The lead stays **Overdue** until somebody replies.
 
 ## Deals
 
