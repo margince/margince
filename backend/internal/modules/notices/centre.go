@@ -269,7 +269,7 @@ func centreColumns(mutedAt int) string {
 // bindForReader fits each line to what its reader may open now.
 func bindForReader(ctx context.Context, tx pgx.Tx, seat ids.UUID, items []CentreItem) error {
 	var links bookingLinks
-	var leads websiteLeadLines
+	var leads leadLines
 	for i := range items {
 		links.add(&items[i].Notice)
 		leads.add(&items[i].Notice)

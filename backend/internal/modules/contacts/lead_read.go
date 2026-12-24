@@ -134,7 +134,7 @@ func leadTouchesSQL() string {
 	     AND ` + relstrength.ExternalActivityCountsSQL("a", "now()") + auth.OriginIsEngagement("a") + auth.AudienceWorkspaceOnly("a")
 }
 
-func leadColumns(ctx context.Context, arg func(any) int) (string, error) {
+func leadColumns(ctx context.Context, policy leadSLAPolicy, arg func(any) int) (string, error) {
 	work, err := leadTaskWorkSQL(ctx, arg)
 	if err != nil {
 		return "", err
@@ -145,7 +145,7 @@ func leadColumns(ctx context.Context, arg func(any) int) (string, error) {
 	source_author_id, source_author_name,
 	` + sourceAuthorSeatNameSQL("lead") + `,
 	version, created_at, updated_at, archived_at,
-	routed_at, first_response_at, colleague_test_at, first_response_marked_by,
+	routed_at, ` + policy.clockSQL() + `, first_response_at, colleague_test_at, first_response_marked_by,
 	` + leadWebFormNameSQL + `,
 	origin, origin_detail, ` + leadOriginLabelSQL + `,
 	disqualify_reason_id, disqualify_note,
@@ -170,17 +170,17 @@ func readLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.A
 	}
 	args := []any{id}
 	arg := func(value any) int { args = append(args, value); return len(args) }
-	columns, err := leadColumns(ctx, arg)
+	policy, err := loadLeadSLAPolicy(ctx, tx, config.Bound(ctx))
+	if err != nil {
+		return crmcontracts.Lead{}, err
+	}
+	columns, err := leadColumns(ctx, policy, arg)
 	if err != nil {
 		return crmcontracts.Lead{}, err
 	}
 	q := `SELECT ` + columns + storekit.SelectSuffix(active) + ` FROM lead WHERE id = $1`
 	if archived == storekit.LiveOnly {
 		q += liveOnlyClause
-	}
-	policy, err := loadLeadSLAPolicy(ctx, tx, config.Bound(ctx))
-	if err != nil {
-		return crmcontracts.Lead{}, err
 	}
 	l, err := scanLead(tx.QueryRow(ctx, q, args...), active, policy, slaNow(ctx), systemtext.Locale(ctx))
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -278,6 +278,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	var authorName, authorSeatName *string
 	var authorID, markedBy *ids.UUID
 	var companyFacts, nextTask []byte
+	var clock leadClock
 
 	dests := []any{
 		&id, &l.FullName, &l.Salutation, &email, &l.Phone, &l.Title, &l.CompanyName, &l.CandidateCompanyKey,
@@ -285,7 +286,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 		&refs.promoted, &l.PromotedAt, &refs.mergedInto, &refs.fromContact, &l.Source, &l.CapturedBy,
 		&authorID, &authorName, &authorSeatName,
 		&version, &l.CreatedAt, &l.UpdatedAt, &l.ArchivedAt,
-		&l.RoutedAt, &l.FirstResponseAt, &l.ColleagueTestAt, &markedBy, &l.WebFormName, &l.Origin, &l.OriginDetail, &l.OriginLabel, &refs.disqualifyReason, &l.DisqualifyNote, &l.DisqualifyReason,
+		&l.RoutedAt, &clock.arrived, &clock.handlers, &l.FirstResponseAt, &l.ColleagueTestAt, &markedBy, &l.WebFormName, &l.Origin, &l.OriginDetail, &l.OriginLabel, &refs.disqualifyReason, &l.DisqualifyNote, &l.DisqualifyReason,
 		&statusSetBy, &refs.qualifiedDeal, &evidence,
 		&l.LastActivityAt, &lastActivityPrecision,
 		pgtype.CompositeFields{&openTasks, &nextTask, &l.NextTaskDueAt},
@@ -335,7 +336,8 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	if !hasInbound {
 		policy.enabled = false
 	}
-	l.SlaDeadlineAt, l.SlaState = leadSLAFields(now, policy, l.RoutedAt, l.CreatedAt, l.FirstResponseAt, l.ArchivedAt)
+	l.ArrivedAt = &clock.arrived
+	l.SlaDeadlineAt, l.SlaState = leadSLAFields(now, policy, clock, l.FirstResponseAt, l.ArchivedAt)
 	l.Author = sourceAuthorOf(authorID, authorSeatName, authorName, l.SourceSystem)
 	l.ImportedFrom = provenance.ImportedFrom(l.SourceSystem)
 	return l, nil

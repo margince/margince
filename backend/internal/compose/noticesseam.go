@@ -29,9 +29,6 @@ import (
 // noticeKindAutomation labels a notice an automation's notify action raised.
 const noticeKindAutomation = "automation"
 
-// noticeKindLeadSLA labels the lead-SLA escalation notice.
-const noticeKindLeadSLA = "lead_sla"
-
 // noticeKindCaptureBacklog labels the notice raised when a seat's capture
 // backlog stops moving.
 const noticeKindCaptureBacklog = "capture_backlog_stalled"

@@ -104,7 +104,7 @@ func (s *Store) mergeLeadTx(ctx context.Context, tx pgx.Tx, sourceID, targetID i
 		return crmcontracts.Lead{}, fmt.Errorf("retire merged-away lead: %w", err)
 	}
 	p := buildLeadSurvivorshipPatch(tgt, src)
-	if err := carryWorkedFromContact(ctx, tx, p, sourceID, targetID); err != nil {
+	if err := carryLeadMarks(ctx, tx, p, sourceID, targetID); err != nil {
 		return crmcontracts.Lead{}, err
 	}
 	if err := carryLeadCompanyLink(ctx, tx, p, tgt, src, company); err != nil {
@@ -283,6 +283,15 @@ func retireStaleCandidates(ctx context.Context, tx pgx.Tx, loser ids.LeadID) err
 	return nil
 }
 
+// carryLeadMarks fills what the patch alone cannot read from the two leads: the
+// contact one was worked from, and how long the visitor has waited.
+func carryLeadMarks(ctx context.Context, tx pgx.Tx, p *storekit.Patch, sourceID, targetID ids.LeadID) error {
+	if err := carryWorkedFromContact(ctx, tx, p, sourceID, targetID); err != nil {
+		return err
+	}
+	return carryResponseClock(ctx, tx, p, sourceID, targetID)
+}
+
 // carryWorkedFromContact hands the survivor the contact the loser was worked
 // from, when the survivor has none. Read off the rows rather than the wire
 // leads, which withhold a contact the caller cannot open.
@@ -296,6 +305,37 @@ func carryWorkedFromContact(ctx context.Context, tx pgx.Tx, p *storekit.Patch, s
 		return err
 	}
 	p.Set("from_contact_id", nil, source.UUID)
+	return nil
+}
+
+// carryResponseClock makes the survivor as old as the older of the two leads, and
+// keeps the reminder and the first reply of the merged-away one. Its messages
+// and reminders move along. So the survivor is reminded of once, and its reply
+// is timed from the visitor's first message.
+func carryResponseClock(ctx context.Context, tx pgx.Tx, p *storekit.Patch, sourceID, targetID ids.LeadID) error {
+	var made, hadMade time.Time
+	var breached, hadBreached, answered, hadAnswered *time.Time
+	var by, hadBy *ids.UUID
+	err := tx.QueryRow(ctx, `
+		SELECT source.created_at, source.sla_breached_at, source.first_response_at, source.first_response_marked_by,
+		       target.created_at, target.sla_breached_at, target.first_response_at, target.first_response_marked_by
+		  FROM lead source, lead target WHERE source.id = $1 AND target.id = $2`,
+		sourceID, targetID).Scan(&made, &breached, &answered, &by, &hadMade, &hadBreached, &hadAnswered, &hadBy)
+	if err != nil {
+		return fmt.Errorf("read the response clocks of two leads: %w", err)
+	}
+	if made.Before(hadMade) {
+		p.Set(createdAtColumn, hadMade, made)
+	}
+	if breached != nil && hadBreached == nil {
+		p.Set(slaBreachedColumn, nil, *breached)
+	}
+	if answered != nil && (hadAnswered == nil || answered.Before(*hadAnswered)) {
+		p.Set(firstResponseColumn, hadAnswered, *answered)
+		if by != nil || hadBy != nil {
+			p.Set(firstResponseMarkedByColumn, hadBy, by)
+		}
+	}
 	return nil
 }
 

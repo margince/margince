@@ -1984,6 +1984,7 @@
   "unit.companies": "companies",
   "unit.deals": "deals",
   "unit.leads": "leads",
+  "list.created": "Created",
   "list.ownerDeactivated": "{name} (deactivated)",
   "list.ownerSuspended": "{name} (suspended)",
   "list.ownerInvited": "{name} (invited)",

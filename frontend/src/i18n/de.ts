@@ -6730,12 +6730,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "leadHandling.readOnly": "Deine Rolle darf diese Einstellung nicht ändern.",
   "leadHandling.firstResponse": "Zielzeit für die erste Antwort",
   "leadHandling.firstResponseHint":
-    "Standardmäßig deaktiviert. Ist die Zielzeit aktiviert, erhält jeder offene Lead, der dir per E-Mail oder über ein Website-Formular geschrieben hat, eine Antwortfrist, die Liste bekommt die Ansicht „Überfällig“, und überfällige Leads stehen oben.",
+    "Standardmäßig deaktiviert. Ist die Zielzeit aktiviert, erhält jeder offene Lead, der dir per E-Mail oder über ein Website-Formular geschrieben hat, eine Antwortfrist, die Liste bekommt die Ansicht „Überfällig“, und überfällige Leads stehen oben. Ist die Zeit um, geht eine Erinnerung raus.",
   "leadHandling.targetMinutes": "Zielzeit (Minuten)",
   "leadHandling.targetOutOfRange":
     "Gib eine ganze Zahl an Minuten von 15 bis 10.080 (7 Tage) ein.",
   "leadHandling.targetHint":
-    "Längste Wartezeit auf eine erste Antwort nach Zuweisung oder Erstellung, 15 Minuten bis 7 Tage.",
+    "Längste Wartezeit auf eine erste Antwort ab dem Eingang des Leads, 15 Minuten bis 7 Tage.",
+  "leadHandling.businessHours": "Nur Arbeitszeit zählen",
+  "leadHandling.businessHoursHint":
+    "Abende, Nächte und freie Tage zählen nicht. Es gelten die Arbeitszeiten des Teammitglieds, das den Lead verteilt.",
+  "leadHandling.backup": "Vertretung für Leads, die niemand hat",
+  "leadHandling.backupHint":
+    "Bekommt die Erinnerung auch, wenn ein Lead niemandem zugewiesen ist. Muss Leads öffnen und bearbeiten dürfen.",
+  "leadHandling.backupNobody": "Niemand",
   "lead.boardCount_one": "Lead: {count}",
   "lead.boardCount_other": "Leads: {count}",
   "lead.duplicateFound":
@@ -13063,7 +13070,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Nachricht einer Automatisierungsregel oder der Hinweis, dass eine Regel pausiert wurde.",
   "notifications.class.lead_sla.label": "Erste Antwort an Lead überfällig",
   "notifications.class.lead_sla.help":
-    "Ein Lead wartet länger auf eine erste Antwort, als dein Team vorsieht.",
+    "Ein Lead wartet länger auf eine erste Antwort, als dein Team vorsieht: einer, den du hast oder verteilst, oder einer, den niemand hat, wenn du die Vertretung bist.",
   "notifications.class.capture.label": "E-Mail-Erfassung",
   "notifications.class.capture.help":
     "Erfasste E-Mails, die dein Team nicht sieht, weil die Prüfung der Absendeadressen über 6 Stunden stockt.",

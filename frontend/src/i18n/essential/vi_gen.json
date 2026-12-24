@@ -1984,6 +1984,7 @@
   "unit.companies": "công ty",
   "unit.deals": "deal",
   "unit.leads": "lead",
+  "list.created": "Ngày tạo",
   "list.ownerDeactivated": "{name} (đã vô hiệu hóa)",
   "list.ownerSuspended": "{name} (đã tạm khóa)",
   "list.ownerInvited": "{name} (đã mời)",

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -30,6 +31,8 @@ type Announcer struct {
 	named func(ctx context.Context, tx pgx.Tx, user ids.UUID) (string, error)
 	// stageMail queues the email for one written notice.
 	stageMail func(ctx context.Context, tx pgx.Tx, notice ids.UUID) error
+	// local puts a moment on the clock of the colleague ctx acts as.
+	local func(ctx context.Context, at time.Time) time.Time
 }
 
 // NewAnnouncer wires the announcements over the forms they follow.
@@ -38,8 +41,9 @@ func NewAnnouncer(
 	seat func(context.Context, ids.UUID) (context.Context, bool, error),
 	named func(context.Context, pgx.Tx, ids.UUID) (string, error),
 	stageMail func(context.Context, pgx.Tx, ids.UUID) error,
+	local func(context.Context, time.Time) time.Time,
 ) *Announcer {
-	return &Announcer{db: db, forms: forms, seat: seat, named: named, stageMail: stageMail}
+	return &Announcer{db: db, forms: forms, seat: seat, named: named, stageMail: stageMail, local: local}
 }
 
 // Tell announces an accepted post. A record with an owner tells that owner,
@@ -154,13 +158,19 @@ func (a *Announcer) notify(ctx context.Context, post websitePost, recipient ids.
 			return err
 		}
 		told = true
-		delivery, err := notices.DeliveryFor(ctx, tx, ids.From[ids.UserKind](recipient), notices.ClassWebsiteLead)
-		if err != nil || delivery != notices.DeliveryEmail {
-			return err
-		}
-		return a.stageMail(ctx, tx, noticeID)
+		return a.mail(ctx, tx, noticeID, line.Recipient, notices.ClassWebsiteLead)
 	})
 	return told, err
+}
+
+// mail queues the email of one new line, for a colleague who wants its class by
+// email.
+func (a *Announcer) mail(ctx context.Context, tx pgx.Tx, notice ids.UUID, recipient ids.UserID, class string) error {
+	delivery, err := notices.DeliveryFor(ctx, tx, recipient, class)
+	if err != nil || delivery != notices.DeliveryEmail {
+		return err
+	}
+	return a.stageMail(ctx, tx, notice)
 }
 
 // write records one colleague's line. An arrival is told once. A record offered
