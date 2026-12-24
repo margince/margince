@@ -20,7 +20,13 @@ import { useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { useReviewActions } from "../../lib/reviewactions";
 import { useViewerZone } from "../../lib/viewerzone";
-import { DealSinceField, dealScope, RepairDeal } from "./homerepair.deal";
+import {
+  DealSinceField,
+  dealScope,
+  previewWaits,
+  RepairDeal,
+  ReviewConfiguration,
+} from "./homerepair.deal";
 
 type Review = components["schemas"]["HomeRepairReview"];
 type Task = components["schemas"]["HomeRepairTask"];
@@ -334,15 +340,13 @@ export function HomeRepairControls({
           activate.reset();
         }}
       />
-      {source === "deal" && (
-        <DealSinceField value={since} onChange={setSince} />
-      )}
+      <DealSinceField source={source} value={since} onChange={setSince} />
       {version < 1 && <p>{t("dataTasks.blocked.waiting_for_worker")}</p>}
       <ActionRow>
         <Button
           variant="ghost"
           pending={preview.isPending}
-          disabled={activate.isPending || (source === "deal" && !since)}
+          disabled={previewWaits(source, since, activate.isPending)}
           onClick={() => {
             activate.reset();
             preview.mutate({ source });
@@ -384,9 +388,7 @@ export function HomeRepairControls({
             count={review.counts.normalize}
             label="homeRepair.normalizeSummary"
           />
-          {review.configuration && (
-            <p>{t("homeRepair.configuration", review.configuration)}</p>
-          )}
+          <ReviewConfiguration configuration={review.configuration} />
           <SettingList>
             {review.tasks.map((task) => (
               <RepairRow key={task.id} task={task} />

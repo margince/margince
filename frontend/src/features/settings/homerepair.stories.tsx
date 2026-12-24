@@ -197,7 +197,11 @@ export const DealCorrections: Story = {
 export const DealSince: Story = {
   render: () => (
     <StoryProviders>
-      <DealSinceField value="2026-05-01" onChange={() => undefined} />
+      <DealSinceField
+        source="deal"
+        value="2026-05-01"
+        onChange={() => undefined}
+      />
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {

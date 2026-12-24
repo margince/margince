@@ -9,6 +9,7 @@ import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useDeal } from "../../lib/dealread";
 
+type Review = components["schemas"]["HomeRepairReview"];
 type Task = components["schemas"]["HomeRepairTask"];
 type Correction = components["schemas"]["HomeRepairCorrection"];
 
@@ -24,12 +25,32 @@ export function dealScope(source: string, since: string) {
   return source === "deal" ? { occurred_from: `${since}T00:00:00Z` } : {};
 }
 
-/** The day the review starts reading mail from; a deal review needs one. */
+/** Whether Preview waits: an activation runs, or a deal review lacks its day. */
+export function previewWaits(source: string, since: string, running: boolean) {
+  return running || (source === "deal" && !since);
+}
+
+/** The AI configuration a review judged under, when it names one. */
+export function ReviewConfiguration({
+  configuration,
+}: Readonly<{ configuration: Review["configuration"] }>) {
+  const t = useT();
+  if (!configuration) return null;
+  return <p>{t("homeRepair.configuration", configuration)}</p>;
+}
+
+/** The day the review starts reading mail from; only a deal review needs one. */
 export function DealSinceField({
+  source,
   value,
   onChange,
-}: Readonly<{ value: string; onChange: (day: string) => void }>) {
+}: Readonly<{
+  source: string;
+  value: string;
+  onChange: (day: string) => void;
+}>) {
   const t = useT();
+  if (source !== "deal") return null;
   return (
     <Field
       label={t("homeRepair.dealSince")}
