@@ -31238,12 +31238,24 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
+             * @deprecated
              * @description The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
              *     may take it is told through their notification preference, and keeps it or assigns it to a colleague.
              *     Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
              *     is named. A handling plan decides instead of it.
+             *     Deprecated: name the colleagues in `claimant_ids`.
              */
             claim_team_id?: string | null;
+            /**
+             * @description The colleagues who hand out this form's new leads, in the order they were named. Each lead arrives
+             *     unassigned. Every one of them who may take it is told through their notification preference, and the
+             *     first to keep it or assign it to a colleague settles it. When none of them may take it, lead routing
+             *     applies, and without a matching rule the lead stays unassigned. Empty when an owner, a team or nobody is named. A handling plan decides
+             *     instead of them.
+             */
+            claimant_ids?: string[];
+            /** @description The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads or read activities. */
+            readonly idle_owner_ids?: string[];
             /**
              * Format: uuid
              * @description Reviewed inquiry policy. Null retains legacy handling; a paused policy never reactivates legacy handling.
@@ -31330,9 +31342,12 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that hands out this form's new leads. Refused beside an owner_id.
+             * @deprecated
+             * @description The team that hands out this form's new leads. Refused beside an owner_id. Deprecated: name the colleagues in claimant_ids.
              */
             claim_team_id?: string | null;
+            /** @description Two or more colleagues who hand out this form's new leads. Refused beside an owner_id or a claim_team_id. Name one colleague alone as owner_id. */
+            claimant_ids?: string[];
             /**
              * Format: uuid
              * @description The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.
@@ -31367,9 +31382,12 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that hands out this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
+             * @deprecated
+             * @description The team that hands out this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back. Deprecated: name the colleagues in claimant_ids.
              */
             claim_team_id?: string | null;
+            /** @description Two or more colleagues who hand out this form's new leads, replacing the ones it names. Refused beside an owner_id or a claim_team_id. Send owner_id null with it to move from an owner to several colleagues, and an empty list with an owner_id to move back. */
+            claimant_ids?: string[];
             /**
              * Format: uuid
              * @description The product every lead this form creates is interested in. Send null to stop naming one.
@@ -68417,6 +68435,8 @@ export interface components {
         };
         /** @description The record and reason to review, in priority order. The reason never supplies executable arguments. */
         HomeDecision: {
+            /** @description Only the priority survived. Use current record details without attributing them to AI. */
+            readonly priority_only?: boolean;
             readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */

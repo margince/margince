@@ -4887,6 +4887,9 @@ type HomeDecision struct {
 	// Obligation Stable record kind and UUID separated by a colon.
 	Obligation string `json:"obligation"`
 
+	// PriorityOnly Only the priority survived. Use current record details without attributing them to AI.
+	PriorityOnly *bool `json:"priority_only,omitempty"`
+
 	// SuggestDeal Review the buyer’s request for a potential deal. No conversion is automatic.
 	SuggestDeal *bool  `json:"suggest_deal,omitempty"`
 	Why         string `json:"why"`

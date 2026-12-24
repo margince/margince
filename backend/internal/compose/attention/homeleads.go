@@ -436,7 +436,7 @@ func leadSummary(entry homeLeadEntry) briefapi.HomeQuietLead {
 	if status := commonapi.LeadAssessmentStatus(lead.AssessmentStatus); status.Valid() {
 		row.AssessmentStatus = &status
 	}
-	if entry.decision.Why != "" {
+	if hasReviewReason(entry.decision) {
 		row.AssessmentReason = &entry.decision.Why
 	}
 	return row
