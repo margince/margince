@@ -202,6 +202,9 @@ func centreItemWire(item CentreItem) noticesapi.NotificationItem {
 		Origin:        item.Origin,
 		SummaryParts:  item.SubjectParts,
 	}
+	if item.Assignable() {
+		out.Assignable = new(true)
+	}
 	if item.Body != "" {
 		body := item.Body
 		out.Body = &body

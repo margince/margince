@@ -73,6 +73,12 @@ type NoticesMarkedRead struct {
 // NotificationItem One line of the notification center: a durable notice addressed to the caller, and
 // whether they have already answered it.
 type NotificationItem struct {
+	// Assignable True on a website lead the reader may still give to a colleague: nobody owns it, or
+	// it was given to them and this notice is still unread. Absent on every other notice.
+	// Reading the notice takes it off a lead the reader owns. It stays on a lead nobody
+	// owns, whatever `read_at` says.
+	Assignable *bool `json:"assignable,omitempty"`
+
 	// Body The notice's own words beneath the headline. Absent when it had none.
 	Body *string `json:"body,omitempty"`
 

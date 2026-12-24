@@ -180,7 +180,7 @@ func (s *Store) readLeadWorkQueue(ctx context.Context, tx pgx.Tx, in ListLeadsIn
 		where = append(where, storekit.SQLf("("+position+","+rank+", -score, created_at, id) > ($%d, $%d, $%d, $%d, $%d)",
 			arg(cursor.Position), arg(cursor.Rank), arg(-cursor.Score), arg(cursor.CreatedAt), arg(cursor.ID)))
 	}
-	columns, err := leadColumns(ctx, arg)
+	columns, err := leadColumns(ctx, policy, arg)
 	if err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -219,11 +219,9 @@ func leadQueueWhere(ctx context.Context, in ListLeadsInput, active []fieldcatalo
 func leadQueueRank(ctx context.Context, policy leadSLAPolicy, arg func(any) int, asOf time.Time) string {
 	owed := fmt.Sprint(leadQueueRankWithinTarget)
 	if policy.enabled {
-		deadline := storekit.SQLf("COALESCE(routed_at, created_at) + $%d * interval '1 minute'", arg(policy.targetMinutes()))
-		now := arg(asOf)
-		owed = fmt.Sprintf(`CASE WHEN %s < $%d THEN %d
-			WHEN %s - $%d * interval '1 minute' <= $%d THEN %d ELSE %s END`,
-			deadline, now, leadQueueRankBreached, deadline, arg(int(policy.atRisk()/time.Minute)), now, leadQueueRankAtRisk, owed)
+		owed = fmt.Sprintf(`CASE WHEN %s THEN %d WHEN %s THEN %d ELSE %s END`,
+			policy.waitedSQL(policy.target, asOf, arg), leadQueueRankBreached,
+			policy.waitedSQL(policy.atRiskAfter(), asOf, arg), leadQueueRankAtRisk, owed)
 	}
 	return fmt.Sprintf("CASE WHEN %s THEN %s WHEN %s THEN %d ELSE %d END", leadOwesAReplySQL, owed, leadWroteAgainSQL(ctx, arg), leadQueueRankWithinTarget, leadQueueRankInactive)
 }

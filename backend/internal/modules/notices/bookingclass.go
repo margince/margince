@@ -29,7 +29,8 @@ const (
 )
 
 // mailedAsTheyLand is the classes a seat may have mailed one notice at a time.
-var mailedAsTheyLand = []string{ClassApprovalPending, ClassWebsiteLead, ClassMeetingBooking}
+// They are mailed until the seat chooses otherwise.
+var mailedAsTheyLand = []string{ClassApprovalPending, ClassWebsiteLead, ClassLeadSLA, ClassMeetingBooking}
 
 // IsBooking distinguishes guest changes from team invitations that need a decision.
 func IsBooking(kind string) bool {
@@ -46,6 +47,7 @@ func BookingKey(kind string, meeting ids.UUID, version int64) string {
 // the reader may open can replace the guest as a destination.
 func (n *Notice) resolveTarget(key string) {
 	n.Target = resolvedNoticeTarget(n.Target, n.Kind, n.SystemText)
+	n.websitePost, _, _ = postOfWebsiteLeadKey(n.Kind, key)
 	if !IsBooking(n.Kind) {
 		return
 	}

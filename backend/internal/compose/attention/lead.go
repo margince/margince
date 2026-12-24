@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -49,6 +50,7 @@ func (s *Service) websiteReplies(ctx context.Context, at time.Time) ([]ranked, b
 	switch s.taskScope {
 	case TasksMine:
 		in.OwnerID = new(ids.From[ids.UserKind](readerOf(ctx)))
+		in.OrOfferedToOwner = auth.Allows(ctx, "lead", principal.ActionUpdate)
 	case TasksUnassigned:
 		in.Unassigned = new(true)
 	case TasksOwnedBy:
@@ -67,6 +69,7 @@ func (s *Service) websiteReplies(ctx context.Context, at time.Time) ([]ranked, b
 				row := websiteReply(lead, at)
 				if s.taskScope == TasksMine {
 					row.leadPosition = i + 1
+					row.offeredToReader = lead.OwnerId == nil
 				}
 				rows = append(rows, row)
 			}

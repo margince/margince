@@ -435,3 +435,14 @@ it.each([false, true])(
     }
   },
 );
+
+it("dates a reviewed quiet day without asking for work", async () => {
+  const day = homeDeals();
+  answer({ ...day, plan: { mode: "quiet", items: [], as_of: day.as_of } });
+  renderHome();
+  expect(
+    await screen.findByRole("heading", { name: en["daily.clear.title"] }),
+  ).toBeTruthy();
+  expect(screen.getByText(/AI review from/)).toBeTruthy();
+  expect(screen.queryByText(en["homeReview.steps"])).toBeNull();
+});

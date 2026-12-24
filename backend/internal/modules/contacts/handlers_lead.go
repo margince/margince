@@ -270,6 +270,7 @@ func (h Handlers) UpdateLeadSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	in := UpdateLeadSettingsInput{
 		FirstResponseEnabled: req.FirstResponseEnabled, FirstResponseTargetMinutes: req.FirstResponseTargetMinutes,
+		FirstResponseBusinessHours: req.FirstResponseBusinessHours,
 	}
 	// A JSON null decodes to a nil pointer and reads as "not supplied", so the
 	// explicit "nobody answers for the queue" is carried by the cleared-fields

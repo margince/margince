@@ -135,15 +135,8 @@ func (s *Store) ListFor(ctx context.Context, limit int, cursor string) (CentrePa
 		if err != nil {
 			return err
 		}
-		var links bookingLinks
-		for i := range items {
-			links.add(&items[i].Notice)
-		}
-		if err := links.bind(ctx, tx); err != nil {
+		if err := bindForReader(ctx, tx, seat, items); err != nil {
 			return err
-		}
-		for i := range items {
-			items[i].Target = items[i].ReaderTarget()
 		}
 		page.Items, page.NextCursor, err = trimToPage(items, pageSize)
 		return err
@@ -271,6 +264,26 @@ func boundedPageSize(limit int) int {
 func centreColumns(mutedAt int) string {
 	return `id, kind, subject, subject_parts, body, target_type, target_id, created_at, origin,
 		read_at, coalesce(dedupe_key, ''), system_text, ` + countedOnTheBadge(mutedAt)
+}
+
+// bindForReader fits each line to what its reader may open now.
+func bindForReader(ctx context.Context, tx pgx.Tx, seat ids.UUID, items []CentreItem) error {
+	var links bookingLinks
+	var leads leadLines
+	for i := range items {
+		links.add(&items[i].Notice)
+		leads.add(&items[i].Notice)
+	}
+	if err := links.bind(ctx, tx); err != nil {
+		return err
+	}
+	if err := leads.bind(ctx, tx, seat); err != nil {
+		return err
+	}
+	for i := range items {
+		items[i].Target = items[i].ReaderTarget()
+	}
+	return nil
 }
 
 // scanCentreItems reads the window, including the one row past the page.

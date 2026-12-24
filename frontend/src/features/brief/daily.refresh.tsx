@@ -5,11 +5,14 @@ import { RefreshCcw } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
+import { calendarDay } from "../../format/calendarday";
 import { formatNumber } from "../../format/format";
+import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
-import { useRefreshHomeReview } from "../../lib/homedeals";
+import { type HomeDeals, useRefreshHomeReview } from "../../lib/homedeals";
 import { problemDetailsOf, problemStatus } from "../../lib/problem";
+import { useViewerZone } from "../../lib/viewerzone";
 
 export function DailyRefresh({ prepared }: Readonly<{ prepared: ReactNode }>) {
   const t = useT();
@@ -93,4 +96,25 @@ function RefreshWait({
           })}
     </span>
   );
+}
+
+/** When the edition was prepared, or when its next review is due. */
+export function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const review = data.review;
+  if (!review || review.coverage === "unavailable") return null;
+  const waiting = review.coverage === "pending" && !review.as_of;
+  const at = waiting ? review.next_review : review.as_of;
+  if (!at || (waiting && !(Date.parse(at) > now))) return null;
+  const today =
+    calendarDay(new Date(now), zone) === calendarDay(new Date(at), zone);
+  const clock = formatTimeOfDay(at, locale, zone);
+  const time = today
+    ? clock
+    : [formatDayMonth(at, locale, zone), clock].join(" · ");
+  const label = waiting ? "home.meta.retry" : "home.meta.prepared";
+  return <span>{t(label, { time })}</span>;
 }

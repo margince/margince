@@ -35,7 +35,7 @@ func TestClassForPlacesEveryKindAProducerRaises(t *testing.T) {
 		class string
 	}{
 		{"automation", classAutomation},
-		{"lead_sla", classLeadSLA},
+		{"lead_sla", ClassLeadSLA},
 		{"capture_backlog_stalled", classCapture},
 		{"vcard_staging_failed", classSystem},
 		{KindApprovalPending, ClassApprovalPending},
@@ -237,7 +237,7 @@ func callsInOrder(t *testing.T, file, fn string) []string {
 	return calls
 }
 
-func TestOnlyApprovalsBookingsAndWebsiteLeadsLeaveTheProductByDefault(t *testing.T) {
+func TestOnlyApprovalsBookingsAndWaitingLeadsLeaveTheProductByDefault(t *testing.T) {
 	t.Parallel()
 	if got := DefaultDelivery(ClassApprovalPending); got != DeliveryEmail {
 		t.Fatalf("an unchosen approval defaults to %q — the one notice that blocks a colleague has to leave the screen", got)
@@ -248,8 +248,11 @@ func TestOnlyApprovalsBookingsAndWebsiteLeadsLeaveTheProductByDefault(t *testing
 	if got := DefaultDelivery(ClassWebsiteLead); got != DeliveryEmail {
 		t.Fatalf("an unchosen website lead defaults to %q, want mail: a customer is waiting for a first reply", got)
 	}
+	if got := DefaultDelivery(ClassLeadSLA); got != DeliveryEmail {
+		t.Fatalf("an unchosen lead reminder defaults to %q, want mail: the customer still waits past the deadline", got)
+	}
 	for _, class := range noticeClasses {
-		if class == ClassApprovalPending || class == ClassMeetingBooking || class == ClassWebsiteLead {
+		if class == ClassApprovalPending || class == ClassMeetingBooking || class == ClassWebsiteLead || class == ClassLeadSLA {
 			continue
 		}
 		if got := DefaultDelivery(class); got != DeliveryInApp {
@@ -306,7 +309,7 @@ func TestOnlyClassesWithASendingLegTakeImmediateMail(t *testing.T) {
 	t.Parallel()
 	for _, class := range noticeClasses {
 		err := checkPreference(class, DeliveryEmail)
-		if class == ClassApprovalPending || class == ClassWebsiteLead || class == ClassMeetingBooking {
+		if class == ClassApprovalPending || class == ClassWebsiteLead || class == ClassLeadSLA || class == ClassMeetingBooking {
 			if err != nil {
 				t.Errorf("a class with a sending leg refuses email: %v", err)
 			}

@@ -108,9 +108,9 @@ var Definitions = map[commonapi.ReportingMetricID]langcopy.Phrase{
 		Vi: "Trong các lead đến trong khoảng thời gian bạn chọn, số lead sau đó đủ điều kiện thành deal, tính cho người đang phụ trách lead; kèm theo là tổng số lead đã đến. Ví dụ: tháng 5 có 20 lead đến và 5 lead trong số đó thành deal, nên tháng 5 hiển thị 5 trên 20.",
 	},
 	"lead_first_response": {
-		En: "How many hours leads waited for a first response, from when each was routed, or created if never routed; the figure is the middle value, so about half the leads waited longer. Example: answers after 1, 2, 4, 8 and 30 hours give 4 hours.",
-		De: "Wie viele Stunden Leads auf eine erste Antwort gewartet haben, ab der Zuweisung oder, ohne Zuweisung, ab der Erstellung; angezeigt wird der mittlere Wert, etwa die Hälfte der Leads hat also länger gewartet. Beispiel: Antworten nach 1, 2, 4, 8 und 30 Stunden ergeben 4 Stunden.",
-		Vi: "Số giờ lead chờ phản hồi đầu tiên, tính từ lúc được phân công, hoặc lúc tạo nếu chưa phân công; con số là giá trị ở giữa, nên khoảng một nửa số lead đã chờ lâu hơn. Ví dụ: phản hồi sau 1, 2, 4, 8 và 30 giờ cho kết quả 4 giờ.",
+		En: "How many hours leads waited for a first response, from when each arrived, whoever had it first; nights and weekends count. The figure is the middle value, so about half the leads waited longer. Example: answers after 1, 2, 4, 8 and 30 hours give 4 hours.",
+		De: "Wie viele Stunden Leads auf eine erste Antwort gewartet haben, ab dem Eingang des Leads, egal wer ihn zuerst hatte; Nächte und Wochenenden zählen mit. Angezeigt wird der mittlere Wert, etwa die Hälfte der Leads hat also länger gewartet. Beispiel: Antworten nach 1, 2, 4, 8 und 30 Stunden ergeben 4 Stunden.",
+		Vi: "Số giờ lead chờ phản hồi đầu tiên, tính từ lúc lead đến, bất kể ai phụ trách trước; ban đêm và cuối tuần cũng được tính. Con số là giá trị ở giữa, nên khoảng một nửa số lead đã chờ lâu hơn. Ví dụ: phản hồi sau 1, 2, 4, 8 và 30 giờ cho kết quả 4 giờ.",
 	},
 	"leads_awaiting_response": {
 		En: "Of the leads that wrote in by email during the period you picked, the number still waiting for a first reply now, credited to the lead's current owner. These are the leads the first response time cannot count yet. Example: 12 leads wrote in during May and 3 have had no reply, so May shows 3.",

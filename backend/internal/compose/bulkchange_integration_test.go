@@ -546,11 +546,13 @@ func TestAChangeThatDoesNotCommitGivesItsReservationBack(t *testing.T) {
 // If-Match and no read-back for the caller. A lead's writer takes its own lock.
 // Each record also reads the trigger-source journal before its audit is written.
 // A deal's new owner is also asked for the open system tasks the deal carries.
+// A contact or lead reads its owner first, since handing on one that nobody has
+// asks more of the new owner.
 var bulkReassignStatementsPerRecord = map[bulkapi.BulkRecordType]int64{
-	bulkapi.BulkRecordTypeContact: 22,
+	bulkapi.BulkRecordTypeContact: 23,
 	bulkapi.BulkRecordTypeCompany: 16,
 	bulkapi.BulkRecordTypeDeal:    13,
-	bulkapi.BulkRecordTypeLead:    17,
+	bulkapi.BulkRecordTypeLead:    18,
 }
 
 func seedBulkCompanies(t *testing.T, e *integration.Env, owner ids.UUID, n int) []bulkapi.BulkItem {

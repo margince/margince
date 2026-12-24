@@ -197,13 +197,28 @@ describe("an offer to keep a thread private, once it is shared again", () => {
     decide: (keys: string[], share: boolean) => void,
     user: ReturnType<typeof steppedClock>,
     keys: string[],
+    failure = () => refusal(503),
   ) {
     decide(keys, true);
     await answer(0, decided);
     await user.click(await button(en["common.undo"]));
-    await answer(1, () => refusal(503));
+    await answer(1, failure);
     return button(en["common.retry"]);
   }
+
+  it("offers it after a proxy's empty 403, which the server never saw", async () => {
+    const user = steppedClock();
+    const { decide } = renderDecision();
+
+    const retry = await failUndo(
+      decide,
+      user,
+      ["a"],
+      () => new Response(null, { status: 403 }),
+    );
+
+    expect(retry).toBeVisible();
+  });
 
   it("takes the Retry off screen", async () => {
     const user = steppedClock();

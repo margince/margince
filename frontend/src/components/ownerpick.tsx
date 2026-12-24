@@ -36,6 +36,8 @@ type OwnerPickProps = Readonly<{
   recordKey: string;
   /** Another write on the record is out: every row refuses a pick until it lands. */
   pending?: boolean;
+  /** The list's heading, where it is not the owner control's own. */
+  heading?: string;
   /** Runs once the write has landed and the list has closed. */
   onAssigned?: () => void;
 }> &
@@ -65,6 +67,7 @@ export function OwnerPick({
   recordKey,
   reasonId,
   pending = false,
+  heading,
   onAssigned,
   open: callerOpen,
   onClose,
@@ -142,7 +145,7 @@ export function OwnerPick({
       ? [{ id: UNASSIGNED, name: t("lead.unassigned") }, ...colleagues]
       : colleagues;
   const current = record.owner_id ?? (unassign ? UNASSIGNED : undefined);
-  const title = t("ownerPick.change");
+  const title = heading ?? t("ownerPick.change");
 
   const change = (next: boolean) => {
     // Held open while the write is out, so its refusal has somewhere to land.

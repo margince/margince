@@ -127,7 +127,7 @@ func (s *Store) writeContactInTx(
 	// The replace-sets ask the write check again, so they take the same answer
 	// on whether an open task counts.
 	editCtx := auth.ContentEdit(ctx, in.OwnerID != nil, in.Clear)
-	if err := auth.EnsureChangeable(editCtx, tx, "contact", id.UUID); err != nil {
+	if err := ensureContactUpdateAuthority(editCtx, tx, id, in); err != nil {
 		return out, err
 	}
 	in, err := linkedInURLFolded(in)
@@ -145,7 +145,7 @@ func (s *Store) writeContactInTx(
 	if err := refuseUnreadableResult(current, in); err != nil {
 		return out, err
 	}
-	if err := auth.EnsureOwnerHandOn(ctx, tx, (*ids.UUID)(current.OwnerId), in.OwnerID); err != nil {
+	if err := ensureContactHandOn(ctx, tx, (*ids.UUID)(current.OwnerId), in.OwnerID); err != nil {
 		return out, err
 	}
 	// Before the patch and the lane locks, so a rename through the parts is
@@ -202,7 +202,7 @@ func (s *Store) writeContactInTx(
 	if err := recordContactUpdate(ctx, tx, id, p, current, in, setsChanged); err != nil {
 		return out, err
 	}
-	if err := recheckIfEdited(ctx, tx, id, current.FullName, in, setsChanged.emails || setsChanged.phones); err != nil {
+	if err := recheckIfEdited(ctx, tx, id, current.FullName, in, setsChanged.emails || setsChanged.phones, s.consumerMailMatcher); err != nil {
 		return out, err
 	}
 	if err := s.convertEditedLeads(ctx, tx, id, in.converting); err != nil {

@@ -325,6 +325,7 @@ describe("CallAction offers the number's chat in each messenger", () => {
 
   it.each([
     ["the server fails", () => jsonResponse({ status: 500 }, 500)],
+    ["a proxy refuses the read", () => new Response(null, { status: 403 })],
     [
       "the network fails",
       (): Response => {

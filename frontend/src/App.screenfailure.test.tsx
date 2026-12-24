@@ -47,6 +47,7 @@ vi.mock("@composition/screens", () => ({
   },
   extensionPanels: {},
   extensionApps: {},
+  extensionHomes: {},
 }));
 
 const TITLE = "This view stopped working";

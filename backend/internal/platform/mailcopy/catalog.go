@@ -257,7 +257,15 @@ func morningChangeLines(line writeLine) {
 // waiting is two voices in one mailbox.
 func notificationLines(line writeLine) {
 	line(func(c *Copy) *string { return &c.MeetingOpen }, "View meeting", "Termin ansehen", "Xem cuộc họp")
-	line(func(c *Copy) *string { return &c.WebsiteLeadOpen }, "Open in Margince", "In Margince öffnen", "Mở trong Margince")
+	line(func(c *Copy) *string { return &c.WebsiteLeadOpen }, "Open lead", "Lead öffnen", "Mở lead")
+	line(func(c *Copy) *string { return &c.WebsiteContactOpen }, "Open contact", "Kontakt öffnen", "Mở liên hệ")
+	line(func(c *Copy) *string { return &c.WebsiteLeadAssign }, "Assign to a colleague", "Einem Teammitglied zuweisen", "Giao cho đồng nghiệp")
+	line(func(c *Copy) *string { return &c.WebsiteLeadName }, "Name", "Name", "Tên")
+	line(func(c *Copy) *string { return &c.WebsiteLeadEmail }, "Email", "E-Mail", "Email")
+	line(func(c *Copy) *string { return &c.WebsiteLeadCompany }, "Company", "Unternehmen", "Công ty")
+	line(func(c *Copy) *string { return &c.WebsiteLeadPhone }, "Phone", "Telefon", "Điện thoại")
+	line(func(c *Copy) *string { return &c.WebsiteLeadArrived }, "Arrived", "Eingegangen", "Thời điểm nhận")
+	line(func(c *Copy) *string { return &c.WebsiteLeadMessage }, "Message", "Nachricht", "Tin nhắn")
 	line(func(c *Copy) *string { return &c.NotificationSubject },
 		"Your decision is needed: ",
 		"Deine Entscheidung ist gefragt: ",

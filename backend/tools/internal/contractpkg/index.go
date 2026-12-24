@@ -70,6 +70,16 @@ func (idx *Index) NameOf(importPath string) (string, bool) {
 	return name, ok
 }
 
+// PathOf answers the import path of the contract package that declares name.
+func (idx *Index) PathOf(name string) (string, bool) {
+	for path, declared := range idx.declared {
+		if declared == name {
+			return path, true
+		}
+	}
+	return "", false
+}
+
 func (idx *Index) readPackage(dir, importPath string) error {
 	set := token.NewFileSet()
 	files, err := filepath.Glob(filepath.Join(dir, "*.go"))

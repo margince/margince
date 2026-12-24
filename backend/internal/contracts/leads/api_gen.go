@@ -1283,18 +1283,21 @@ type LeadScoreFactor struct {
 
 // LeadSettings defines model for LeadSettings.
 type LeadSettings struct {
+	// FirstResponseBusinessHours Whether only business hours count towards the target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has. Off by default.
+	FirstResponseBusinessHours bool `json:"first_response_business_hours"`
+
 	// FirstResponseEnabled Whether the first-response target is tracked at all. Off by default.
 	FirstResponseEnabled bool `json:"first_response_enabled"`
 
-	// FirstResponseTargetMinutes How long a lead may wait for its first genuine response once the clock starts (routing, else creation). 15..10080.
+	// FirstResponseTargetMinutes How long a lead may wait for its first genuine response from when the lead arrives. 15..10080.
 	FirstResponseTargetMinutes int `json:"first_response_target_minutes"`
 
 	// Locks The settings in this response that a boot source sets, each with its source. A client
 	// shows each as read-only. Empty when nothing is locked. A write ignores it.
 	Locks *commonapi.SettingLocks `json:"locks,omitempty"`
 
-	// UnassignedEscalationUserId Who answers when a lead nobody can answer for misses its target: one nobody owns,
-	// or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
+	// UnassignedEscalationUserId The backup who also hears when a lead nobody can answer for misses its target: one
+	// nobody owns, or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
 	// recorded without being addressed. Also reads null once the named seat can no longer
 	// work the queue (suspended, archived, an agent, a read seat), because a desk nobody
 	// reads is the same silence as none.
@@ -1862,6 +1865,7 @@ func (a UpdateLeadRequest) MarshalJSON() ([]byte, error) {
 
 // UpdateLeadSettingsRequest defines model for UpdateLeadSettingsRequest.
 type UpdateLeadSettingsRequest struct {
+	FirstResponseBusinessHours *bool `json:"first_response_business_hours,omitempty"`
 	FirstResponseEnabled       *bool `json:"first_response_enabled,omitempty"`
 	FirstResponseTargetMinutes *int  `json:"first_response_target_minutes,omitempty" maximum:"10080" minimum:"15"`
 

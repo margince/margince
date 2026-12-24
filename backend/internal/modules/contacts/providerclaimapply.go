@@ -126,7 +126,7 @@ func recheckIfAddressFilled(ctx context.Context, tx pgx.Tx, subject ids.UUID, pr
 	for _, f := range applied {
 		if f.table == tableContactEmail {
 			return recheckContactForDuplicates(ctx, tx, ids.ContactID{UUID: subject},
-				providerFillRecheckSource, connectorCapturedBy(providerName))
+				providerFillRecheckSource, connectorCapturedBy(providerName), nil)
 		}
 	}
 	return nil

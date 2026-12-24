@@ -31147,9 +31147,9 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Each one arrives unassigned. Every active member who
-             *     may claim it is told through their notification preference, and the first to claim it owns it.
-             *     Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+             * @description The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
+             *     may take it is told through their notification preference, and keeps it or assigns it to a colleague.
+             *     Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
              *     is named. A handling plan decides instead of it.
              */
             claim_team_id?: string | null;
@@ -31239,7 +31239,7 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Refused beside an owner_id.
+             * @description The team that hands out this form's new leads. Refused beside an owner_id.
              */
             claim_team_id?: string | null;
             /**
@@ -31276,7 +31276,7 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
+             * @description The team that hands out this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
              */
             claim_team_id?: string | null;
             /**
@@ -38841,6 +38841,13 @@ export interface components {
              *     `counted: false`.
              */
             counted: boolean;
+            /**
+             * @description True on a website lead the reader may still give to a colleague: nobody owns it, or
+             *     it was given to them and this notice is still unread. Absent on every other notice.
+             *     Reading the notice takes it off a lead the reader owns. It stays on a lead nobody
+             *     owns, whatever `read_at` says.
+             */
+            assignable?: boolean;
             /**
              * @description What the notice is about, when it is about one thing a reader can open. Both halves or
              *     neither: a type with no id names a KIND of thing and cannot be opened. Absent where
@@ -52377,9 +52384,14 @@ export interface components {
             readonly colleague_test_at?: string | null;
             /**
              * Format: date-time
-             * @description When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
+             * @description When the lead got its first owner. The first-response clock does not read it: that clock starts when the lead arrives.
              */
             readonly routed_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Derived, not stored: when the lead first wrote in, and never before created_at. A lead that has not written in, or that a colleague wrote to first, reads as its creation. The first-response clock and the time to the first response count from it.
+             */
+            readonly arrived_at?: string;
             /**
              * Format: date-time
              * @description First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.
@@ -52392,7 +52404,7 @@ export interface components {
             readonly first_response_marked_by?: string | null;
             /**
              * Format: date-time
-             * @description Derived, not stored: COALESCE(routed_at, created_at) + first_response_target_minutes (formulas §18.1). Null on a terminal lead, which owes no first response.
+             * @description Derived, not stored: when the lead first wrote in (never before created_at) plus first_response_target_minutes, in business hours only when the lead settings say so. Null on a terminal lead, which owes no first response.
              */
             readonly sla_deadline_at?: string | null;
             /**
@@ -53265,12 +53277,14 @@ export interface components {
             locks?: components["schemas"]["SettingLocks"];
             /** @description Whether the first-response target is tracked at all. Off by default. */
             first_response_enabled: boolean;
-            /** @description How long a lead may wait for its first genuine response once the clock starts (routing, else creation). 15..10080. */
+            /** @description How long a lead may wait for its first genuine response from when the lead arrives. 15..10080. */
             first_response_target_minutes: number;
+            /** @description Whether only business hours count towards the target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has. Off by default. */
+            first_response_business_hours: boolean;
             /**
              * Format: uuid
-             * @description Who answers when a lead nobody can answer for misses its target: one nobody owns,
-             *     or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
+             * @description The backup who also hears when a lead nobody can answer for misses its target: one
+             *     nobody owns, or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
              *     recorded without being addressed. Also reads null once the named seat can no longer
              *     work the queue (suspended, archived, an agent, a read seat), because a desk nobody
              *     reads is the same silence as none.
@@ -53280,6 +53294,7 @@ export interface components {
         UpdateLeadSettingsRequest: {
             first_response_enabled?: boolean;
             first_response_target_minutes?: number;
+            first_response_business_hours?: boolean;
             /**
              * Format: uuid
              * @description Who answers when a lead nobody can answer for misses its first-response target:
@@ -68321,12 +68336,24 @@ export interface components {
             /** @enum {string} */
             kind: "advanced" | "won" | "qualified";
         };
+        /** @description Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI. */
+        HomePlan: {
+            /** @enum {string} */
+            mode: "personal" | "dated" | "quiet" | "working";
+            /**
+             * Format: date-time
+             * @description Original preparation time of the assessment.
+             */
+            as_of?: string;
+            items: components["schemas"]["HomeDecision"][];
+        };
         /**
          * @description The first paint of Home: the reader's deals as finished rows, the other work, today's
          *     meetings, the header values, the counts and the state of each section.
          */
         HomeDeals: {
             review?: components["schemas"]["HomeReview"];
+            plan?: components["schemas"]["HomePlan"];
             /** @description Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list. */
             progress?: components["schemas"]["HomeMilestone"][];
             /**
@@ -82954,6 +82981,8 @@ export interface operations {
                 reminder_due?: boolean;
                 /** @description Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. */
                 collapse_copies?: boolean;
+                /** @description Also list mail threads hidden as not relevant, when the caller may restore them: the one who hid the thread, the owner of the mailbox it came through, or an operator who may change data tasks. Other hidden mail stays out. Only a signed-in human is served this. */
+                include_hidden?: boolean;
             };
             header?: never;
             path?: never;

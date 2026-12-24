@@ -74,7 +74,9 @@ const meetingHorizon = 2 * time.Hour
 type ranked struct {
 	reviewRank   int
 	leadPosition int
-	item         briefapi.WorklistItem
+	// offeredToReader is an unowned row the reader was asked to keep or hand on.
+	offeredToReader bool
+	item            briefapi.WorklistItem
 	// lane is the source of the lane that produced the row; empty for a row
 	// read outside the day's lanes, whose own source names it.
 	lane briefapi.WorklistItemSource

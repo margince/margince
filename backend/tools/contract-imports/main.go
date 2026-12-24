@@ -24,6 +24,7 @@ import (
 	"io/fs"
 	"log"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -101,11 +102,11 @@ func rewriteFile(path string, index *contractpkg.Index) (bool, error) {
 		return false, fmt.Errorf("%s: %w", path, err)
 	}
 	imported := contractImports(file, index)
+	rewrote := importOrphans(set, file, imported, index)
 	if len(imported) == 0 {
 		return false, nil
 	}
 	used := map[string]bool{}
-	rewrote := false
 	ast.Inspect(file, func(n ast.Node) bool {
 		sel, ok := n.(*ast.SelectorExpr)
 		if !ok {
@@ -156,6 +157,44 @@ func contractImports(file *ast.File, index *contractpkg.Index) map[string]string
 		}
 	}
 	return imported
+}
+
+// importOrphans imports the contract package a qualifier names when the file
+// uses it and imports nothing under that name. A merge leaves this behind: one
+// side moved the file's import to a tag package while the other added a use
+// spelled the old way.
+func importOrphans(set *token.FileSet, file *ast.File, imported map[string]string, index *contractpkg.Index) bool {
+	taken := map[string]bool{}
+	for _, spec := range file.Imports {
+		path, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			continue
+		}
+		name := pathpkg.Base(path)
+		if spec.Name != nil {
+			name = spec.Name.Name
+		} else if declared, known := index.NameOf(path); known {
+			name = declared
+		}
+		taken[name] = true
+	}
+	added := false
+	ast.Inspect(file, func(n ast.Node) bool {
+		sel, ok := n.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		x, ok := sel.X.(*ast.Ident)
+		if !ok || x.Obj != nil || taken[x.Name] {
+			return true
+		}
+		if path, known := index.PathOf(x.Name); known {
+			astutil.AddNamedImport(set, file, x.Name, path)
+			imported[x.Name], taken[x.Name], added = path, true, true
+		}
+		return true
+	})
+	return added
 }
 
 // qualifierFor answers the name to reach to under, importing it when the file

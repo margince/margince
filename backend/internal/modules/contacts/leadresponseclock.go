@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// When a lead's response clocks start and stop.
-//
-// Two stamps, both about the same promise: routed_at says when somebody became
-// answerable for the lead, and first_response_at says when they answered. The
-// SLA reads COALESCE(routed_at, created_at), so which of them is set — and
-// when — is what decides whether a lead reads as breached.
+// The stamps on a lead's way to its first reply: routed_at says when it got its
+// first owner, and first_response_at says when somebody answered.
 //
 // Split out of lead_update.go because it is one concept with its own rules, and
 // because that file had grown past the length a reader can hold at once.
@@ -103,7 +99,7 @@ func storedArrivalOrigin(origin *string) string {
 	return *origin
 }
 
-// stampArrival starts the response clock for a lead's first owner. It records
+// stampArrival records when a lead got its first owner. It keeps
 // that owner as the one the lead arrived with.
 func stampArrival(p *storekit.Patch, owner ids.UserID, at time.Time) {
 	p.Set("routed_at", nil, at)
@@ -113,25 +109,13 @@ func stampArrival(p *storekit.Patch, owner ids.UserID, at time.Time) {
 // leadStatusSetByColumn records who placed the lead on its current step.
 const leadStatusSetByColumn = "status_set_by"
 
-// startLeadResponseClockTx stamps routed_at on a lead that has just gained its
-// first owner, unless something already started the clock.
+// stampLeadRoutedTx stamps routed_at on a lead that has just gained its first
+// owner, unless it was routed before.
 //
-// Two paths reach it — the update path's owner assignment and the claim
-// button's — because the SLA reads COALESCE(routed_at, created_at) and a lead
-// picked up long after it was captured would otherwise be measured from a date
-// nobody was answerable for.
-//
-// Both guards live in the WHERE clause, which is what makes this safe to call
-// from either path without a lock of its own: `routed_at IS NULL` means a
-// concurrent claim and assignment cannot both stamp, and the loser writes
-// nothing rather than moving a clock that had already started. `archived_at IS
-// NULL` refuses a retired lead, whose deadline is nobody's business.
-//
-// The caller has already taken the row's write authority: the claim path
-// through auth.EnsureClaimable inside storekit.ClaimOwnership, the update path
-// through ensureLeadUpdateAuthority. This adds no probe of its own because it
-// is the same transaction and the same row.
-func startLeadResponseClockTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
+// `routed_at IS NULL` in the write means a concurrent claim and assignment
+// cannot both stamp. The breach mark stays: one lead is reminded of once,
+// whoever has it. The caller has already taken the row's write authority.
+func stampLeadRoutedTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 	// The row is locked before it is read or written, so a concurrent claim and
 	// assignment serialise here rather than racing on the WHERE clause. LiveOnly
 	// refuses a retired lead outright, which is also the liveness answer this
@@ -139,20 +123,11 @@ func startLeadResponseClockTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error
 	if _, err := storekit.LockRow(ctx, tx, "lead", id, storekit.LiveOnly); err != nil {
 		return err
 	}
-	// The breach stamp goes with it. A lead that sat unowned past its target
-	// was escalated to the intake seat and carries sla_breached_at; taking it on
-	// starts a NEW deadline from routed_at, and the scan admits only
-	// `sla_breached_at IS NULL` — so leaving the old stamp makes the fresh
-	// promise unbreachable and nobody is ever told this rep went quiet.
-	//
-	// Under the same `routed_at IS NULL` guard, which is what keeps it honest:
-	// it clears only the breach earned while the row was nobody's, never one a
-	// rep earned on a clock that had already started.
 	if _, err := tx.Exec(ctx,
-		`UPDATE lead SET routed_at = $2, sla_breached_at = NULL, `+arrivalOwnerColumn+` = owner_id
+		`UPDATE lead SET routed_at = $2, `+arrivalOwnerColumn+` = owner_id
 		  WHERE id = $1 AND routed_at IS NULL AND archived_at IS NULL`,
 		id, slaNow(ctx)); err != nil {
-		return fmt.Errorf("contacts: starting the lead response clock: %w", err)
+		return fmt.Errorf("contacts: stamping when the lead was routed: %w", err)
 	}
 	return nil
 }

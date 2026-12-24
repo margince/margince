@@ -296,6 +296,11 @@ func TestLeadCohortFollowsArrivalsToTheirOutcomeForTheOwnerTheyArrivedWith(t *te
 	if err := store.DecideHandoff(ctx, handoff, contacts.HandoffDecision{Status: contacts.HandoffAccepted, DealID: &deal}); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := e.owner.Exec(t.Context(), `WITH worker AS (INSERT INTO role (key, name, permissions)
+		VALUES ('lead-worker', 'Lead worker', '{"objects":{"lead":{"read":true,"update":true}},"row_scope":"own"}') RETURNING id)
+		INSERT INTO role_assignment (role_id, user_id) SELECT id, $1 FROM worker`, e.Rep1); err != nil {
+		t.Fatal(err)
+	}
 	claimed := lead(nil)
 	if _, err := store.UpdateLead(ctx, claimed, contacts.UpdateLeadInput{OwnerID: &rep1}); err != nil {
 		t.Fatal(err)

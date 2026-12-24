@@ -161,8 +161,10 @@ func (s *Store) ListLeads(ctx context.Context, in ListLeadsInput) ([]commonapi.L
 		cursor:  in.Cursor,
 		offset:  in.Offset,
 		prepare: withLeadTaskIdentities,
-		columns: leadColumns,
-		fields:  fields,
+		columns: func(ctx context.Context, arg func(any) int) (string, error) {
+			return leadColumns(ctx, policy, arg)
+		},
+		fields: fields,
 		filters: func(ctx context.Context, active []fieldcatalog.Column, arg func(any) int) ([]string, error) {
 			return leadListWhere(ctx, in, active, policy, arg)
 		},
@@ -204,6 +206,9 @@ type ListLeadsInput struct {
 	// behind them.
 	OwedAReply            *bool
 	UnplannedWebsiteReply bool
+	// OrOfferedToOwner adds to OwnerID's leads the unowned ones a website form
+	// leaves to a team that owner is on.
+	OrOfferedToOwner bool
 	// ColleagueTest narrows to the leads a colleague's form test made (true) or
 	// leaves them out (false).
 	ColleagueTest *bool
@@ -240,13 +245,17 @@ type ListLeadsInput struct {
 func leadListWhere(ctx context.Context, in ListLeadsInput, active []fieldcatalog.Column,
 	policy leadSLAPolicy, arg func(any) int,
 ) ([]string, error) {
+	owner := in.OwnerID
+	if in.OrOfferedToOwner {
+		owner = nil
+	}
 	where, err := listFilters{
 		IncludeArchived: in.IncludeArchived,
 		CapturedByKind:  in.CapturedByKind,
 		AiWritten:       in.AiWritten,
 		entity:          leadEntity,
 		CustomFilters:   in.CustomFilters,
-		OwnerID:         in.OwnerID,
+		OwnerID:         owner,
 		OwnerTeamID:     in.OwnerTeamID,
 		Unassigned:      in.Unassigned,
 		Query:           nil,
@@ -286,13 +295,18 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 	} else if in.Status != nil {
 		where = append(where, storekit.SQLf(leadStatusColumn+" = $%d", arg(*in.Status)))
 	}
+	if in.OrOfferedToOwner && in.OwnerID != nil {
+		where = append(where, ownedOrOfferedSQL(*in.OwnerID, policy, arg))
+	}
 	if in.UnplannedWebsiteReply {
 		work, err := leadTaskWorkSQL(ctx, arg)
 		if err != nil {
 			return nil, err
 		}
 		escalation := leadTasksSQL(work + " AND a.source_system='" + provenance.LeadSLATaskSource + "'")
-		where = append(where, openUnansweredLead, auth.UnplannedWebsiteInquiryClause("lead"), "NOT EXISTS (SELECT 1 FROM "+escalation+" WHERE readable)")
+		// A lead nobody has waits for somebody again when it writes after our reply.
+		waits := "(" + openUnansweredLead + " OR (lead.owner_id IS NULL AND " + leadWroteAgainSQL(ctx, arg) + "))"
+		where = append(where, waits, auth.UnplannedWebsiteInquiryClause("lead"), "NOT EXISTS (SELECT 1 FROM "+escalation+" WHERE readable)")
 	} else if in.OwedAReply != nil && *in.OwedAReply {
 		where = append(where, "("+leadOwesAReplySQL+" OR "+leadWroteAgainSQL(ctx, arg)+")")
 	}
@@ -336,6 +350,17 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 		where = append(where, readable+" IS NOT NULL")
 	}
 	return where, nil
+}
+
+// ownedOrOfferedSQL keeps the reader's own leads and the ones they may hand on.
+// Those are offered to their team, or wait for them as the backup.
+func ownedOrOfferedSQL(owner ids.UserID, policy leadSLAPolicy, arg func(any) int) string {
+	reader := storekit.SQLf("$%d", arg(owner))
+	offered := auth.OfferedWebsiteLeadSQL(leadEntity, reader)
+	if policy.backup == owner.String() {
+		offered += " OR " + auth.WaitingForBackupSQL(leadEntity)
+	}
+	return "(lead.owner_id = " + reader + " OR " + offered + ")"
 }
 
 // attachLeadRows is what a page of leads owes each row beyond its own columns:

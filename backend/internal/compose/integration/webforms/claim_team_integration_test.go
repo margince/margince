@@ -75,7 +75,12 @@ func (f claimFixture) joinAs(t *testing.T, email, name, role string) (*apptest.A
 
 func (f claimFixture) post(t *testing.T, email, message string) {
 	t.Helper()
-	answer := browserPost(t, f.admin, f.form.FormKey, url.Values{"email": {email}, "full_name": {"Vera Visitor"}, "message": {message}, "_mrg_id": {ids.NewV7().String()}}, siteOrigin)
+	f.postAs(t, "Vera Visitor", email, message)
+}
+
+func (f claimFixture) postAs(t *testing.T, name, email, message string) {
+	t.Helper()
+	answer := browserPost(t, f.admin, f.form.FormKey, url.Values{"email": {email}, "full_name": {name}, "message": {message}, "_mrg_id": {ids.NewV7().String()}}, siteOrigin)
 	if answer.Status != http.StatusAccepted {
 		t.Fatalf("post: %d %s", answer.Status, answer.Body)
 	}
@@ -123,6 +128,12 @@ func (f claimFixture) nameTeam(t *testing.T, team *string) int64 {
 // deliver hands the engine the newest event of a kind about one record.
 func (f claimFixture) deliver(t *testing.T, kind, record string) {
 	t.Helper()
+	f.handle(t, f.event(t, kind, record))
+}
+
+// event is the newest event of one kind about a record.
+func (f claimFixture) event(t *testing.T, kind, record string) kevents.Envelope {
+	t.Helper()
 	var raw json.RawMessage
 	if err := f.admin.Owner.QueryRow(t.Context(), `SELECT envelope FROM event_outbox WHERE envelope->>'type' = $1 AND envelope->'entity'->>'id' = $2 ORDER BY id DESC LIMIT 1`, kind, record).Scan(&raw); err != nil {
 		t.Fatalf("reading %s: %v", kind, err)
@@ -131,6 +142,11 @@ func (f claimFixture) deliver(t *testing.T, kind, record string) {
 	if err := json.Unmarshal(raw, &event); err != nil {
 		t.Fatal(err)
 	}
+	return event
+}
+
+func (f claimFixture) handle(t *testing.T, event kevents.Envelope) {
+	t.Helper()
 	if err := compose.NewWorkflowEngine(f.admin.DB()).HandleEvent(t.Context(), event); err != nil {
 		t.Fatal(err)
 	}
@@ -160,9 +176,7 @@ func TestATeamFormTellsEveryMemberAndTheFirstClaimWins(t *testing.T) {
 	}
 
 	f.deliver(t, "lead.updated", lead)
-	if told := f.told(t); !slices.Equal(told, []string{"Tom"}) {
-		t.Fatalf("told after the claim %v, want the claimant alone", told)
-	}
+	f.wantLines(t, "Mia read: Tom has this lead now: Vera Visitor", "Tom read: New lead: Vera Visitor via Contact us")
 }
 
 func TestAReturningVisitorReachesWhoeverClaimedTheLead(t *testing.T) {
@@ -176,9 +190,10 @@ func TestAReturningVisitorReachesWhoeverClaimedTheLead(t *testing.T) {
 	f.deliver(t, "lead.updated", lead)
 
 	f.post(t, "again@visitor.example", "Second question")
-	if told := f.told(t); !slices.Equal(told, []string{"Mia", "Mia"}) {
-		t.Fatalf("told %v, want the owner of the lead alone for the second post", told)
-	}
+	want := []string{"Mia read: New lead: Vera Visitor via Contact us", "Mia unread: New lead: Vera Visitor via Contact us", "Tom read: Mia has this lead now: Vera Visitor"}
+	f.wantLines(t, want...)
+	f.deliver(t, "lead.updated", lead)
+	f.wantLines(t, want...)
 }
 
 func TestLeadRoutingLeavesATeamsLeadForTheTeam(t *testing.T) {
@@ -304,20 +319,23 @@ func TestATeamNobodyIsLeftOnHandsItsLeadsToRouting(t *testing.T) {
 	}
 }
 
+// contact is a contact with one address, and the owner given or none.
+func (f claimFixture) contact(t *testing.T, name, email string, owner *string) string {
+	t.Helper()
+	var contact commonapi.Contact
+	if status := f.admin.Call(t, "POST", "/v1/contacts", integration.AnyMap{"full_name": name, "source": "manual", "emails": []integration.AnyMap{{"email": email, "email_type": "work", "is_primary": true}}}, nil, &contact); status != http.StatusCreated {
+		t.Fatalf("create contact: %d", status)
+	}
+	if _, err := f.admin.Owner.Exec(t.Context(), `UPDATE contact SET owner_id = $2 WHERE id = $1`, contact.Id, owner); err != nil {
+		t.Fatal(err)
+	}
+	return contact.Id.String()
+}
+
 func TestAMergedContactIsStillOfferedToTheTeam(t *testing.T) {
 	t.Parallel()
 	f := setupClaimTeam(t)
-	unowned := func(name, email string) string {
-		var contact commonapi.Contact
-		if status := f.admin.Call(t, "POST", "/v1/contacts", integration.AnyMap{"full_name": name, "source": "manual", "emails": []integration.AnyMap{{"email": email, "email_type": "work", "is_primary": true}}}, nil, &contact); status != http.StatusCreated {
-			t.Fatalf("create contact: %d", status)
-		}
-		if _, err := f.admin.Owner.Exec(t.Context(), `UPDATE contact SET owner_id = NULL WHERE id = $1`, contact.Id); err != nil {
-			t.Fatal(err)
-		}
-		return contact.Id.String()
-	}
-	from, into := unowned("Vera Visitor", "merge@visitor.example"), unowned("Vera V", "vera.v@visitor.example")
+	from, into := f.contact(t, "Vera Visitor", "merge@visitor.example", nil), f.contact(t, "Vera V", "vera.v@visitor.example", nil)
 	f.post(t, "merge@visitor.example", "Hello again")
 	if told := f.told(t); !slices.Equal(told, []string{"Mia", "Tom"}) {
 		t.Fatalf("told %v about an unowned contact, want the team", told)

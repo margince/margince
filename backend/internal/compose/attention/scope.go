@@ -183,7 +183,7 @@ func keepReadersOwn(ctx context.Context, rows []ranked) []ranked {
 	}
 	kept := make([]ranked, 0, len(rows))
 	for _, row := range rows {
-		if boundToTheActingReader(row) || ownedByReader(row, actor) {
+		if row.offeredToReader || boundToTheActingReader(row) || ownedByReader(row, actor) {
 			kept = append(kept, row)
 		}
 	}

@@ -1050,6 +1050,14 @@
           ],
           "default": true
         },
+        "first_response_business_hours": {
+          "description": "Count only business hours for the first-response target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
         "first_response_enabled": {
           "description": "Track a first-response target on every lead.",
           "type": [

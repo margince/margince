@@ -189,6 +189,7 @@ func TestAnUndoCannotHandBackARecordThatHadNoOwner(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	engine := bulkEngineFor(e)
+	e.GrantRole(t, e.Rep2, "rep")
 	items := seedBulkContacts(t, e, e.Rep1, 1)
 	unowned := ids.From[ids.ContactKind](ids.UUID(items[0].Id))
 	if _, err := e.Contacts.UpdateContact(e.Admin(), unowned, contacts.UpdateContactInput{Clear: []string{"owner_id"}}); err != nil {

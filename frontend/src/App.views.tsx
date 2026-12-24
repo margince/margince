@@ -3,7 +3,6 @@ import {
   AnalyticsScreen,
   ArchivedRecordHistory,
   BookingScreen,
-  BriefScreen,
   BuyerRoomScreen,
   ClientSurfaceScreen,
   CompaniesScreen,
@@ -16,6 +15,7 @@ import {
   ExtensionAppRoute,
   ExtensionRoute,
   FiltersScreen,
+  HomeRoute,
   LeadScreen,
   LeadsScreen,
   LegalReviewsRoute,
@@ -79,7 +79,7 @@ type ScreenArgs = Readonly<{ id?: string; id2?: string; id3?: string }>;
 // fallback arm cannot tell an unwired screen from an unknown address.
 const SCREEN_VIEWS: Readonly<Record<Screen, (args: ScreenArgs) => ReactNode>> =
   {
-    home: () => <BriefScreen />,
+    home: () => <HomeRoute />,
     // The tab rides the URL, so it survives a reload and can be linked to.
     // An unknown segment falls back to overview rather than rendering an
     // empty page: a mistyped link should land somewhere, not nowhere.

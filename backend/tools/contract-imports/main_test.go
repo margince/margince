@@ -66,6 +66,30 @@ func TestAFileThatNeedsNoChangeIsLeftAlone(t *testing.T) {
 	}
 }
 
+// mergedCaller is what a merge leaves: one side moved the import to deals, and
+// the other added a use spelled the old way.
+const mergedCaller = `package store
+
+import dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+
+var (
+	_ dealsapi.Deal
+	_ crmcontracts.Owner
+)
+`
+
+func TestAUseWhoseImportAMergeDroppedIsReHomed(t *testing.T) {
+	got := rewritten(t, mergedCaller)
+	for _, want := range []string{"_ commonapi.Owner", `commonapi "github.com/margince/margince/backend/internal/contracts/common"`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the rewrite lacks %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "crmcontracts") {
+		t.Errorf("the root import was added and left behind with no use:\n%s", got)
+	}
+}
+
 func rewritten(t *testing.T, source string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "store.go")

@@ -64,10 +64,10 @@ func readSdrTeamLeads(ctx context.Context, tx pgx.Tx, seats []ids.UUID, window s
 	}
 	since := b.add(earliest)
 	query := `SELECT l.owner_id,count(*) FILTER (WHERE ` + createdIn(from, to) + ` AND ` + qualified + `),
- count(*) FILTER (WHERE ` + leadArrivedBetweenSQL(from, to) + ` AND ` + leadAwaitingBySQL(cutoff) + ` AND ` + awaitingScope + `),
+ count(*) FILTER (WHERE ` + leadWroteInBetweenSQL(from, to) + ` AND ` + leadAwaitingBySQL(cutoff) + ` AND ` + awaitingScope + `),
  count(*) FILTER (WHERE ` + monthQualified + `)
  FROM lead l WHERE ` + countedLeadSQL + ` AND l.owner_id=ANY(` + b.add(seats) + `) AND ` + orUnnarrowed(rowScope) + `
- AND (l.created_at>=` + since + ` OR ` + leadArrivalSQL + `>=` + since + `) GROUP BY l.owner_id`
+ AND (l.created_at>=` + since + ` OR ` + leadWroteInSQL + `>=` + since + `) GROUP BY l.owner_id`
 	rows, err := tx.Query(ctx, query, b.values...)
 	if err != nil {
 		return nil, err

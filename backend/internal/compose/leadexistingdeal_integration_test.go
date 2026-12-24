@@ -246,6 +246,7 @@ func TestQualificationPreviewContinuesEligibleDealsAcrossPages(t *testing.T) {
 func TestQualificationFiltersReadOnlySharesBeforePagingAndRechecksAtWrite(t *testing.T) {
 	t.Parallel()
 	f := qualificationWithExistingDeal(t)
+	f.e.GrantRole(t, f.e.Rep1, "rep")
 	rep := ids.From[ids.UserKind](f.e.Rep1)
 	if _, err := f.contacts.UpdateCompany(f.e.Admin(), f.company, contacts.UpdateCompanyInput{OwnerID: &rep}); err != nil {
 		t.Fatal(err)

@@ -14778,6 +14778,9 @@ type LabelTranslations struct {
 type Lead struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
+	// ArrivedAt Derived, not stored: when the lead first wrote in, and never before created_at. A lead that has not written in, or that a colleague wrote to first, reads as its creation. The first-response clock and the time to the first response count from it.
+	ArrivedAt *time.Time `json:"arrived_at,omitempty"`
+
 	// AssessmentReason The current reader’s review of this lead, when available.
 	AssessmentReason *string `json:"assessment_reason,omitempty"`
 
@@ -14934,7 +14937,7 @@ type Lead struct {
 	// ReplyDue An open inquiry or a new message after outreach needs a reply, even without a response target.
 	ReplyDue *bool `json:"reply_due,omitempty"`
 
-	// RoutedAt When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
+	// RoutedAt When the lead got its first owner. The first-response clock does not read it: that clock starts when the lead arrives.
 	RoutedAt *time.Time `json:"routed_at,omitempty"`
 
 	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
@@ -14955,7 +14958,7 @@ type Lead struct {
 	// ScoreReason The highest-impact factor in the retained current score explanation, for a compact queue reason.
 	ScoreReason *string `json:"score_reason,omitempty"`
 
-	// SlaDeadlineAt Derived, not stored: COALESCE(routed_at, created_at) + first_response_target_minutes (formulas §18.1). Null on a terminal lead, which owes no first response.
+	// SlaDeadlineAt Derived, not stored: when the lead first wrote in (never before created_at) plus first_response_target_minutes, in business hours only when the lead settings say so. Null on a terminal lead, which owes no first response.
 	SlaDeadlineAt *time.Time `json:"sla_deadline_at,omitempty"`
 
 	// SlaState Derived from sla_deadline_at and first_response_at (formulas §18.1); null once responded or on a terminal lead. Orders the work queue above score (ADR-0119).
@@ -15023,6 +15026,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'archived_at': %w", err)
 		}
 		delete(object, "archived_at")
+	}
+
+	if raw, found := object["arrived_at"]; found {
+		err = json.Unmarshal(raw, &a.ArrivedAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'arrived_at': %w", err)
+		}
+		delete(object, "arrived_at")
 	}
 
 	if raw, found := object["assessment_reason"]; found {
@@ -15648,6 +15659,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["archived_at"], err = json.Marshal(a.ArchivedAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'archived_at': %w", err)
+		}
+	}
+
+	if a.ArrivedAt != nil {
+		object["arrived_at"], err = json.Marshal(a.ArrivedAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'arrived_at': %w", err)
 		}
 	}
 

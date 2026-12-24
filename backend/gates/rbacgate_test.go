@@ -449,6 +449,10 @@ var ungatedEntryPoints = gatekit.Waive(map[string]string{
 	"internal/modules/notices:Retract":                    "taking back an announcement whose subject was settled, under the SYSTEM principal the approval-decided consumer binds — there is no human request to gate and no seat whose authority could bound it. It names no recipient: the dedupe key identifies one announcement across everyone told about it, and the producer composes that key from the subject's own id, so no argument can reach a line about anything else. It writes one column, narrows rather than widens — a line already taken back is left alone, which is what makes a redelivered verdict free — and returns a count rather than a record, so there is nothing for a row scope to withhold. What a seat then sees is decided where it already was: the lane reads compose inTheReadersLane, and the history the centre lists is deliberately wider",
 	"internal/modules/notices:HandOverTx":                 "moving one announcement to the member a request now names, in the transaction of the owner change that moved the request. The caller has already checked, under that member's own authority, that they may decide it. The dedupe key names one announcement and the recipient is the request's stored decider, so no argument can reach a line about anything else. It takes back the other copies and writes or reopens only the new decider's line, and returns an id, never a record",
 	"internal/modules/notices:RewordLiveTx":               "rewording a team request's live line in the transaction of the host's own team link save, which already passed that host's gate. The dedupe key names one announcement and the recipient is a member the link names, so no argument can reach a line about anything else. It writes words only, never who is told or whether they read it, and returns no record",
+	"internal/modules/notices:SettleTx":                   "RewordLiveTx above for a website lead somebody has now, under the SYSTEM principal of the workflow that follows its owner. The dedupe key names one post's announcement and the recipient is read from a line that announcement already wrote, so no argument can reach a line about anything else. It writes words and marks the line read, which asks less of its reader, and answers only whether a line changed",
+	"internal/modules/notices:AnswerTx":                   "SettleTx for the line of a reader who took the website lead themselves, under the same SYSTEM principal and by the same dedupe key. It marks their own line read and keeps its words",
+	"internal/modules/notices:TellAgainTx":                "ReopenTx for one assignment of a website lead, dated so that each is told and mailed once. The recipient is the owner the record has now, under the same SYSTEM principal and after the same check of their own role",
+	"internal/modules/notices:ReopenTx":                   "putting a website lead's announcement in front of its recipient again once its owner is cleared or it is given to them, under the same SYSTEM principal as SettleTx. The recipient is the new owner, or a member of the form's team whose own role was asked first, exactly as when the post arrived. The dedupe key names one post, it writes that recipient's line alone, and returns an id, never a record",
 	"internal/modules/notices:ClaimApprovalBurst":         "the burst form of ClaimEmailAttempt below, on the same ground: the sending job runs under the SYSTEM principal with no human request to gate. The recipient is read from the notice the job already claimed, never taken from a caller, and the statement takes only that seat's own approval notices, so no argument can reach another colleague's line. It narrows delivery as the single claim does: a notice already attempted or read on screen is never taken",
 	"internal/modules/notices:ClaimEmailAttempt":          "taking the one mail attempt a notice is allowed, under the SYSTEM principal the sending job binds — there is no human request to gate and no seat whose authority could bound it. The notice id is not a caller's to choose: the job that names it was staged in the transaction that wrote the notice, and the claim reads the recipient OUT of the row rather than taking one, so no argument can reach another colleague's line. It narrows delivery rather than widening it — a notice already attempted, already read on screen, or gone yields nothing at all — and what comes back is handed to no reader: it is rendered into a message addressed to the seat the row itself names, whose liveness the sender checks again before sending. captured_by records the sender's own identity",
 	"internal/modules/notices:ReleaseEmailAttempts":       "freeing the claims of a send the relay never took, under the same system principal and on the same ground as ClaimEmailAttempt: no human asks for it, and it frees only claims whose stamps the sender itself wrote. It returns no record, so there is nothing for a row scope to withhold",
@@ -769,6 +773,7 @@ var authNotDecisions = map[string]string{
 	"VisibleSubset":            "OMITS the rows the caller may not see rather than refusing, and answers an empty map for a caller holding no read at all. Its callers use the set to withhold a reference, which is a projection decision made above it",
 	"WritableSubset":           "the write half of the same shape: an empty map for a caller with no update verb, and omission rather than refusal for the rest",
 	"LockSubjectLive":          "takes a row lock and refuses a table outside the closed set or a row already archived. It never reads the principal: the authority probe is a separate call the caller makes first, and its own comment says so",
+	"LockAssigneeRoles":        "takes the lock on roles so that a later EnsureAssigneeWorks reads what holds. It asks nothing of the caller and refuses nobody",
 	"AttachRefusal":            "formats an existing denial as attach_authority. It checks no grant and passes a successful result through",
 	"RefuseRow":                "relays a refusal the store already decided on a rule the record holds, and records it; it reads no grant and decides nothing",
 	"ProjectCompanyPredicates": "answers a caller without relationship.read with EdgesRead false rather than an error, so its callers withhold the company section. It refuses nobody; the ErrPermissionDenied it reads is EdgeReadScope's, turned into that omission",
@@ -970,28 +975,4 @@ func TestEveryStoreEntryPointIsAuthGated(t *testing.T) {
 		}
 		t.Errorf("%s: exported %s reaches no auth gate (directly or via same-package helpers) — every store entry point is RBAC-gated, or the exception is ratified in ungatedEntryPoints", e.dir, e.name)
 	}
-}
-
-// storeReceiver matches the store and service receivers by SUFFIX, not
-// by exact name. A module whose store is called MirrorStore or RunStore
-// is no less a store, and matching only the bare names left those
-// outside this gate entirely — invisible coverage reads exactly like
-// real coverage.
-func storeReceiver(name string) bool {
-	return strings.HasSuffix(name, "Store") || strings.HasSuffix(name, "Service")
-}
-
-// takesContext keeps the gate on ENTRY POINTS. A method that takes no
-// context does no request work: option setters (WithClock, SetClock),
-// accessors and constructors. Demanding an auth gate of them would grow a
-// ratification list that says nothing about the real entry points.
-func takesContext(fn *ast.FuncDecl) bool {
-	for _, param := range fn.Type.Params.List {
-		if sel, ok := param.Type.(*ast.SelectorExpr); ok {
-			if pkg, ok := sel.X.(*ast.Ident); ok && pkg.Name == "context" && sel.Sel.Name == "Context" {
-				return true
-			}
-		}
-	}
-	return false
 }

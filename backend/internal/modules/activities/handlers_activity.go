@@ -62,6 +62,8 @@ func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params 
 	in.WaitingReply = params.WaitingReply != nil && *params.WaitingReply
 	in.RemindersDue = params.ReminderDue != nil && *params.ReminderDue
 	in.CollapseSeatCopies = params.CollapseCopies != nil && *params.CollapseCopies
+	// A switch for one human screen: an agent asking for it is served the ordinary list.
+	in.IncludeHidden = hiddenMailAsked(r.Context(), params.IncludeHidden)
 
 	activities, page, err := h.store.ListActivities(r.Context(), in)
 	if err != nil {

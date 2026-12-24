@@ -67,7 +67,8 @@ type Behaviour = Readonly<{
   // How many task completions the server answers with a 500 before one lands.
   completionFailures?: { left: number; status?: number; detail?: string };
   // How many creates the server stores and then loses the answer to.
-  lostCreateAnswers?: { left: number };
+  // With a `status`, a proxy answers for the server, with an empty body.
+  lostCreateAnswers?: { left: number; status?: number };
   // How many creates the server refuses with a 422, storing nothing.
   refusedCreates?: { left: number };
 }>;
@@ -101,6 +102,7 @@ function stubApi(behaviour: Behaviour = {}): Call[] {
       if (lost && lost.left > 0) {
         lost.left -= 1;
         call.outcome = "dropped";
+        if (lost.status) return new Response(null, { status: lost.status });
         throw new TypeError("Failed to fetch");
       }
       const refusedCreate = behaviour.refusedCreates;
@@ -606,26 +608,34 @@ function startAtMidday() {
   vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
 }
 
-it("resends the identical create under the same key when its answer was lost", async () => {
-  // Only Date is faked, so the clock can move between tries while events run.
-  startAtMidday();
-  const calls = stubApi({ lostCreateAnswers: { left: 1 } });
-  renderForm();
-  const user = userEvent.setup();
-  fireEvent.change(await screen.findByRole("textbox", { name: "Subject" }), {
-    target: { value: "Kickoff with Brandt IT" },
-  });
-  await user.click(screen.getByRole("button", { name: "Log" }));
-  await waitFor(() => expect(creates(calls)).toBe(1));
-  await screen.findByRole("alert");
-  vi.setSystemTime(Date.now() + 60_000);
-  await user.click(screen.getByRole("button", { name: "Log" }));
-  await waitFor(() => expect(creates(calls)).toBe(2));
-  const [lost, retry] = calls.filter((call) => call.key === "POST /activities");
-  expect(retry?.idempotencyKey).toBe(lost?.idempotencyKey);
-  expect(retry?.text).toBe(lost?.text);
-  expect(lost?.text).toContain('"occurred_at"');
-});
+it.each([
+  { lost: "a dropped connection", status: undefined },
+  { lost: "a proxy's empty 504", status: 504 },
+])(
+  "resends the identical create under the same key after $lost",
+  async ({ status }) => {
+    // Only Date is faked, so the clock can move between tries while events run.
+    startAtMidday();
+    const calls = stubApi({ lostCreateAnswers: { left: 1, status } });
+    renderForm();
+    const user = userEvent.setup();
+    fireEvent.change(await screen.findByRole("textbox", { name: "Subject" }), {
+      target: { value: "Kickoff with Brandt IT" },
+    });
+    await user.click(screen.getByRole("button", { name: "Log" }));
+    await waitFor(() => expect(creates(calls)).toBe(1));
+    await screen.findByRole("alert");
+    vi.setSystemTime(Date.now() + 60_000);
+    await user.click(screen.getByRole("button", { name: "Log" }));
+    await waitFor(() => expect(creates(calls)).toBe(2));
+    const [lost, retry] = calls.filter(
+      (call) => call.key === "POST /activities",
+    );
+    expect(retry?.idempotencyKey).toBe(lost?.idempotencyKey);
+    expect(retry?.text).toBe(lost?.text);
+    expect(lost?.text).toContain('"occurred_at"');
+  },
+);
 
 it("sends an edited draft as edited after the server refused the create", async () => {
   const calls = stubApi({ refusedCreates: { left: 1 } });

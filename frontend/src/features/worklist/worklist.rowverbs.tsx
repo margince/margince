@@ -3,7 +3,6 @@
 
 import { Sparkles } from "lucide-react";
 import { createContext, type ReactNode, useContext, useState } from "react";
-import { LeadSpam } from "../../components/leadspam";
 import { ActionGlyph } from "../../design-system/actionicons";
 import { AppLink } from "../../design-system/applink";
 import { Button, OverflowMenu } from "../../design-system/atoms";
@@ -36,6 +35,7 @@ import {
   PutDownLines,
   useRowPutDown,
 } from "./worklist.dispositions";
+import { LeadAnswer, spamFor } from "./worklist.leadanswer";
 import { ReassignForm } from "./worklist.manager";
 import { PinLine } from "./worklist.pinline";
 import type { WorklistItem } from "./worklist.queries";
@@ -157,6 +157,7 @@ export function RowActs({
       {framed ? (
         <>
           {answer}
+          <LeadAnswer item={item} title={title} href={href} />
           {verbs}
           {context}
           {others}
@@ -167,6 +168,7 @@ export function RowActs({
           {verbs}
           {others}
           {answer}
+          <LeadAnswer item={item} title={title} href={href} />
         </>
       )}
       {[menu, ways.length > 0, pins, handsOff, putsDown, folds].some(
@@ -491,9 +493,3 @@ const VERB_LABEL: Record<
   keep_private: (t) => t("task.held.keepPrivate"),
   not_about_deal: (t) => t("task.held.notThisDeal"),
 };
-
-function spamFor(item: WorklistItem) {
-  return item.source === "lead_response" && item.subject?.type === "lead" ? (
-    <LeadSpam id={item.subject.id} />
-  ) : null;
-}

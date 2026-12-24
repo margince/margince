@@ -290,6 +290,12 @@ func (e *bulkEngine) rehearse(ctx context.Context, tx pgx.Tx, target bulkTarget,
 
 // apply changes every row in id order, each in its own savepoint.
 func (e *bulkEngine) apply(ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange) (bulkRun, error) {
+	// Roles before the new owner's row, the order in which a member is changed.
+	if change.ownerID != nil {
+		if err := auth.LockAssigneeRoles(ctx, tx); err != nil {
+			return bulkRun{}, err
+		}
+	}
 	for _, assignee := range []*ids.UUID{change.ownerID, taskAssignee(change)} {
 		if assignee == nil {
 			continue

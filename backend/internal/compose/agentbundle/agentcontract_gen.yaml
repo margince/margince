@@ -28980,9 +28980,9 @@ components:
           type: [string, 'null']
           format: uuid
           description: |-
-            The team that claims this form's new leads. Each one arrives unassigned. Every active member who
-            may claim it is told through their notification preference, and the first to claim it owns it.
-            Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+            The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
+            may take it is told through their notification preference, and keeps it or assigns it to a colleague.
+            Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
             is named. A handling plan decides instead of it.
         handling_automation_id: {type: [string, 'null'], format: uuid, description: 'Reviewed inquiry policy. Null retains legacy handling; a paused policy never reactivates legacy handling.'}
         handling_cutover_at: {type: [string, 'null'], format: date-time, description: 'When the handling reference last changed; completed submissions retain their original handling.'}
@@ -29049,7 +29049,7 @@ components:
           description: Required, and only allowed, for a `browser` form.
         lead_origin: {type: [string, 'null']}
         owner_id: {type: [string, 'null'], format: uuid}
-        claim_team_id: {type: [string, 'null'], format: uuid, description: 'The team that claims this form''s new leads. Refused beside an owner_id.'}
+        claim_team_id: {type: [string, 'null'], format: uuid, description: 'The team that hands out this form''s new leads. Refused beside an owner_id.'}
         product_id: {type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.'}
         field_map:
           type: object
@@ -29078,7 +29078,7 @@ components:
           items: {type: string, maxLength: 300}
         lead_origin: {type: [string, 'null']}
         owner_id: {type: [string, 'null'], format: uuid}
-        claim_team_id: {type: [string, 'null'], format: uuid, description: 'The team that claims this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.'}
+        claim_team_id: {type: [string, 'null'], format: uuid, description: 'The team that hands out this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.'}
         product_id: {type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Send null to stop naming one.'}
         field_map:
           type: object
@@ -33516,6 +33516,13 @@ components:
             the marks a reader sees add up to the badge. An unread line of a class set to `off`,
             or a response-time alert on a lead with no live incoming message left, is listed with
             `counted: false`.
+        assignable:
+          type: boolean
+          description: |-
+            True on a website lead the reader may still give to a colleague: nobody owns it, or
+            it was given to them and this notice is still unread. Absent on every other notice.
+            Reading the notice takes it off a lead the reader owns. It stays on a lead nobody
+            owns, whatever `read_at` says.
         target:
           type: object
           description: |-
@@ -46170,7 +46177,8 @@ components:
             Set when this lead was merged away into another, and null otherwise. It is what separates a merged-away lead from a disqualified one: both are archived and neither carries a `promoted_contact_id`, so without this a reader can only see that the lead ended, not which of two very different things happened to it. Disqualified says a human judged the lead not worth pursuing; merged says it was the same lead as another one. The id names the survivor to read instead. `contact` and `company` already carry the same field for the same reason.
         promoted_at: {type: [string, 'null'], format: date-time}
         colleague_test_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.'}
-        routed_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'When routing assigned an owner.'}
+        routed_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'When the lead got its first owner. The first-response clock does not read it: that clock starts when the lead arrives.'}
+        arrived_at: {type: string, format: date-time, readOnly: true, description: 'Derived, not stored: when the lead first wrote in, and never before created_at. A lead that has not written in, or that a colleague wrote to first, reads as its creation. The first-response clock and the time to the first response count from it.'}
         first_response_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.'}
         first_response_marked_by:
           type: [string, 'null']
@@ -46178,7 +46186,7 @@ components:
           readOnly: true
           description: >-
             The user whose status move off `new` wrote `first_response_at`, with no activity behind it. Null when an activity or a disposition wrote the stamp, or when none is set. Moving the lead back to `new` before any activity is logged clears both.
-        sla_deadline_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Derived, not stored: COALESCE(routed_at, created_at) + first_response_target_minutes. Null on a terminal lead, which owes no first response.'}
+        sla_deadline_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Derived, not stored: when the lead first wrote in (never before created_at) plus first_response_target_minutes, in business hours only when the lead settings say so. Null on a terminal lead, which owes no first response.'}
         sla_state:
           type: [string, 'null']
           enum: [within_target, at_risk, breached]
@@ -46989,17 +46997,18 @@ components:
             that leaves it out leaves it unchanged. Only a human may change it.
     LeadSettings:
       type: object
-      required: [first_response_enabled, first_response_target_minutes]
+      required: [first_response_enabled, first_response_target_minutes, first_response_business_hours]
       properties:
         locks: {$ref: '#/components/schemas/SettingLocks'}
         first_response_enabled: {type: boolean, description: 'Whether the first-response target is tracked at all. Off by default.'}
-        first_response_target_minutes: {type: integer, description: 'How long a lead may wait for its first genuine response once the clock starts (routing, else creation). 15..10080.'}
+        first_response_target_minutes: {type: integer, description: 'How long a lead may wait for its first genuine response from when the lead arrives. 15..10080.'}
+        first_response_business_hours: {type: boolean, description: 'Whether only business hours count towards the target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has. Off by default.'}
         unassigned_escalation_user_id:
           type: [string, 'null']
           format: uuid
           description: |-
-            Who answers when a lead nobody can answer for misses its target: one nobody owns,
-            or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
+            The backup who also hears when a lead nobody can answer for misses its target: one
+            nobody owns, or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
             recorded without being addressed. Also reads null once the named seat can no longer
             work the queue (suspended, archived, an agent, a read seat), because a desk nobody
             reads is the same silence as none.
@@ -47008,6 +47017,7 @@ components:
       properties:
         first_response_enabled: {type: boolean}
         first_response_target_minutes: {type: integer, minimum: 15, maximum: 10080}
+        first_response_business_hours: {type: boolean}
         unassigned_escalation_user_id:
           type: [string, 'null']
           format: uuid
