@@ -49630,8 +49630,10 @@ export interface components {
             links?: components["schemas"]["ActivityLink"][];
             /** @description How many colleagues' mailboxes hold a copy of this email that the caller may read, this one included. Set only on a timeline that shows one row per email (the 360 pages, or `collapse_copies=true`); absent when there is one copy. `links` is the union over those copies. */
             readonly copies?: number;
-            /** @description The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred. */
+            /** @description The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred. A hidden copy and a visible one never join. On a row with `mail_hidden`, that read answers 404 for every copy until the thread is restored. */
             readonly copy_ids?: string[];
+            /** @description True on an email hidden as not relevant. Set only on a list asked with `include_hidden`; absent otherwise. */
+            readonly mail_hidden?: boolean;
             /** @description Whether Write email on this row opens with a recipient filled in: true exactly when `GET /activities/{id}/reply-recipient` answers a non-empty `address` for a call, meeting, note or task. Both are computed by one rule, the one `email_target` states. Always false for an email or a message, which are answered with Reply instead, for an archived row, for a task the product filed itself (`automatic_kind` product), and for a row whose content is withheld from the caller. False for a company target too, which has no single address: the composer asks which of the company's contacts the mail is for. */
             offers_email: boolean;
             /** @description The current reader's next step for an overnight review. */
@@ -83112,7 +83114,7 @@ export interface operations {
                 waiting_reply?: boolean;
                 /** @description Restrict the list to the caller's own due reminders: open, live tasks assigned to the caller whose `remind_at` has passed, at most 30 days ago. The latest reminder comes first. It reads content, so a task whose content the caller may not read is left out. */
                 reminder_due?: boolean;
-                /** @description Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. */
+                /** @description Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. Hidden mail is never folded onto a meeting. */
                 collapse_copies?: boolean;
                 /** @description Also list mail threads hidden as not relevant, when the caller may restore them: the one who hid the thread, the owner of the mailbox it came through, or an operator who may change data tasks. Other hidden mail stays out. Only a signed-in human is served this. */
                 include_hidden?: boolean;

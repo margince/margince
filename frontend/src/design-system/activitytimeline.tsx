@@ -227,6 +227,8 @@ export function activityTimeline(
         : undefined,
       bulkAttested: activity.bulk_mail_attested,
       copies: activity.copies,
+      copyIds: activity.copy_ids,
+      mailHidden: activity.mail_hidden,
       automaticKind: activity.automatic_kind,
       aiAssisted: activity.ai_assisted,
       chatEpisode: activity.chat_episode,
@@ -298,7 +300,8 @@ function channelOf(
 }
 
 function commitmentReviewCount(activity: Activity): number {
-  return activity.content_state === "withheld"
+  // The count opens the drawer, which reads neither withheld nor hidden mail.
+  return activity.content_state === "withheld" || activity.mail_hidden
     ? 0
     : (activity.commitment_admissions?.filter(
         (decision) => !decision.current_work,
