@@ -46,6 +46,7 @@ const MAIL_GUIDE =
 const MAILED_AS_THEY_LAND: readonly NotificationClass[] = [
   "approval_pending",
   "website_lead",
+  "lead_sla",
   "meeting_booking",
 ];
 

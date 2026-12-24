@@ -28,6 +28,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
+import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { DailyStrip } from "./daily.empty";
 import { Kicker } from "./daily.kicker";
 import {
@@ -38,6 +39,7 @@ import {
   quietWords,
   type Recommendation,
 } from "./daily.model";
+import { reviewSummary } from "./daily.review";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
 import { checkLabel } from "./home.check";
@@ -202,7 +204,7 @@ function LeadStory({
         </div>
         <Heading
           size="large"
-          as="h2"
+          as="h3"
           id={titleId}
           className="daily-lead-title t-voice-headline"
           data-voice
@@ -210,11 +212,17 @@ function LeadStory({
         >
           {rec.title}
         </Heading>
-        {rec.more && (
+        {rec.more ? (
           <p className="daily-lead-dek t-voice-story" data-voice>
             {rec.more}
           </p>
-        )}
+        ) : rec.item?.source === "task" ? (
+          <ActivityExcerpt
+            id={rec.item.id}
+            title={rec.title}
+            className="daily-lead-dek"
+          />
+        ) : null}
         <div className="daily-lead-go">
           <RecommendationGo rec={rec} />
           {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
@@ -369,6 +377,7 @@ export function DailyPriority({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const t = useT();
+  const plural = usePlural();
   const { advice } = front;
   const first = advice.state === "reviewed" ? advice.first : undefined;
   useEffect(() => {
@@ -384,6 +393,11 @@ export function DailyPriority({
   return (
     <div className="daily-front" data-single={upNext.length === 0 || undefined}>
       <div className="daily-front-lead">
+        {first && (
+          <Heading size="small" as="h2" className="daily-review-summary">
+            {reviewSummary(advice, t, plural, locale)}
+          </Heading>
+        )}
         {first ? (
           <LeadStory
             rec={first}

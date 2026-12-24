@@ -43,21 +43,12 @@ func MailedPost(ctx context.Context, db *database.DB, attempt notices.EmailAttem
 // WriteMail lists what the visitor sent, then the two choices. Both only open
 // a page, so a mail scanner that follows them assigns nothing.
 func WriteMail(body *emailview.Content, target notices.Target, sent crmcontracts.WebFormSubmission, base string, words mailcopy.Copy) {
-	var facts []emailview.Fact
-	for _, fact := range []struct {
-		label string
-		value *string
-	}{
+	writeFacts(body, []labelledValue{
 		{words.WebsiteLeadName, sent.FullName},
 		{words.WebsiteLeadEmail, &sent.Email},
 		{words.WebsiteLeadCompany, sent.Company},
 		{words.WebsiteLeadPhone, sent.Phone},
-	} {
-		if fact.value != nil && strings.TrimSpace(*fact.value) != "" {
-			facts = append(facts, emailview.Fact{Label: fact.label, Value: mailcopy.OneLine(*fact.value)})
-		}
-	}
-	body.Facts(facts...)
+	})
 	if sent.Message != nil && strings.TrimSpace(*sent.Message) != "" {
 		body.Heading(words.WebsiteLeadMessage)
 		body.Paragraph(strings.TrimSpace(*sent.Message))
@@ -66,7 +57,27 @@ func WriteMail(body *emailview.Content, target notices.Target, sent crmcontracts
 	if target.Type != leadType {
 		open = words.WebsiteContactOpen
 	}
+	writeChoices(body, target, open, base, words)
+}
+
+// writeChoices offers to open the record, and to give it to a colleague.
+func writeChoices(body *emailview.Content, target notices.Target, open, base string, words mailcopy.Copy) {
 	record := mailcopy.RecordFragment(target.Type, target.ID.String())
 	body.Action(open, mailcopy.Destination(base, record))
 	body.SecondaryAction(words.WebsiteLeadAssign, mailcopy.Destination(base, record+mailcopy.AssignQuery))
+}
+
+func writeFacts(body *emailview.Content, labelled []labelledValue) {
+	var facts []emailview.Fact
+	for _, fact := range labelled {
+		if text := said(fact.value); text != "" {
+			facts = append(facts, emailview.Fact{Label: fact.label, Value: mailcopy.OneLine(text)})
+		}
+	}
+	body.Facts(facts...)
+}
+
+type labelledValue struct {
+	label string
+	value *string
 }

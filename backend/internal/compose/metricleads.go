@@ -53,7 +53,7 @@ func reportingLeadFields(metric crmcontracts.ReportingMetricID) []string {
 	case reportingLeadsPromoted, reportingLeadsQualified:
 		fields = append(fields, "qualified_deal_id", "promoted_at")
 	case reportingLeadFirstResponse, reportingLeadsAwaitingResponse, reportingLeadsAwaitingResponseNow:
-		fields = append(fields, "routed_at", "first_response_at")
+		fields = append(fields, "first_response_at")
 	case reportingLeadCohortOutcomes:
 		fields = append(fields, "routed_at")
 	case reportingAccountProgression:
@@ -202,19 +202,29 @@ func leadAwaitingBySQL(at string) string {
 // leadArrivedSQL is the arrival cohort both response readings count from: a
 // counted lead no import wrote, which arrived in the window ending at `at`.
 func leadArrivedSQL(frame crmcontracts.ReportingContext, b *reportingBindings, at string) string {
-	return leadArrivedBetweenSQL(b.add(reportingEarliest(frame)), at)
+	return leadWroteInBetweenSQL(b.add(reportingEarliest(frame)), at)
 }
 
-// leadArrivedBetweenSQL is that cohort for the half-open window [start, end).
+// leadWroteInBetweenSQL is that cohort for the half-open window [start, end).
+func leadWroteInBetweenSQL(start, end string) string {
+	return countedLeadSQL + " AND " + weekly.NonImportedLeadSQL + " AND " + leadWroteInSQL + ">=" + start + " AND " + leadWroteInSQL + "<" + end
+}
+
+// leadArrivedBetweenSQL is the cohort of counted leads, none of them imported,
+// that reached their first owner in the half-open window [start, end).
 func leadArrivedBetweenSQL(start, end string) string {
 	return countedLeadSQL + " AND " + weekly.NonImportedLeadSQL + " AND " + leadArrivalSQL + ">=" + start + " AND " + leadArrivalSQL + "<" + end
 }
 
-// leadArrivalSQL is when a lead arrived: the instant the response target runs from.
+// leadArrivalSQL is when a lead reached its first owner, else its creation.
 const leadArrivalSQL = "COALESCE(l.routed_at,l.created_at)"
 
-// readReportingLeadFirstResponse times each answered lead from when it arrived
-// to its first response, in hours.
+// leadWroteInSQL is when a lead first wrote in: the instant the response target
+// runs from, whoever has the lead.
+var leadWroteInSQL = auth.LeadArrivedAtSQL("l")
+
+// readReportingLeadFirstResponse times each answered lead from when it wrote in
+// to its first response, in hours. Nights and weekends count.
 func readReportingLeadFirstResponse(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
@@ -230,8 +240,8 @@ func readReportingLeadFirstResponse(ctx context.Context, tx pgx.Tx, frame crmcon
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	query := `SELECT l.id::text,l.id,` + label + `,l.owner_id,COALESCE(u.display_name,''),` + leadArrivalSQL + `,
- GREATEST(EXTRACT(EPOCH FROM (l.first_response_at-` + leadArrivalSQL + `))/3600,0)::float8,'lead_first_response','',''
+	query := `SELECT l.id::text,l.id,` + label + `,l.owner_id,COALESCE(u.display_name,''),` + leadWroteInSQL + `,
+ GREATEST(EXTRACT(EPOCH FROM (l.first_response_at-` + leadWroteInSQL + `))/3600,0)::float8,'lead_first_response','',''
  FROM lead l LEFT JOIN app_user u ON u.id=l.owner_id
  WHERE ` + leadArrivedSQL(frame, &b, at) + ` AND l.first_response_at<` + at + ` AND ` + scope + `
  ORDER BY l.id LIMIT ` + b.add(reportingFactLimit+1)
@@ -264,11 +274,11 @@ func readUnansweredLeads(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repo
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	arrived := countedLeadSQL + " AND " + leadArrivalSQL + "<" + at
+	arrived := countedLeadSQL + " AND " + leadWroteInSQL + "<" + at
 	if metric != reportingLeadsAwaitingResponseNow {
 		arrived = leadArrivedSQL(frame, &b, at)
 	}
-	query := `SELECT l.id::text,l.id,` + label + `,l.owner_id,COALESCE(u.display_name,''),` + leadArrivalSQL + `,1::float8,'lead_awaiting_response','',''
+	query := `SELECT l.id::text,l.id,` + label + `,l.owner_id,COALESCE(u.display_name,''),` + leadWroteInSQL + `,1::float8,'lead_awaiting_response','',''
  FROM lead l LEFT JOIN app_user u ON u.id=l.owner_id
  WHERE ` + arrived + ` AND ` + leadAwaitingBySQL(at) + ` AND ` + scope + `
  ORDER BY l.id LIMIT ` + b.add(reportingFactLimit+1)

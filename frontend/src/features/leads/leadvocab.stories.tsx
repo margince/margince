@@ -117,6 +117,7 @@ function story(
         jsonResponse({
           first_response_enabled: slaOn,
           first_response_target_minutes: 240,
+          first_response_business_hours: false,
         }),
     });
     return (

@@ -446,6 +446,7 @@ type Copy struct {
 	WebsiteLeadEmail   string
 	WebsiteLeadCompany string
 	WebsiteLeadPhone   string
+	WebsiteLeadArrived string
 	WebsiteLeadMessage string
 	MeetingOpen        string
 
@@ -482,7 +483,6 @@ type Copy struct {
 	//
 	// NoticeBacklogBody counts the waiting decisions, so it carries one %d.
 	NoticeSLASubject     string
-	NoticeSLABody        string
 	NoticeBacklogSubject string
 	NoticeBacklogBody    string
 

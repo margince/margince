@@ -70,7 +70,9 @@ type CloseDateInput struct {
 	ExpectedClose  *time.Time // date-granular, like the column
 	CreatedAt      time.Time
 	LastActivityAt *time.Time
-	WaitUntil      *time.Time
+	// SeatTouch is SeatTouchSQL for the deal, read with LastActivityAt.
+	SeatTouch *time.Time
+	WaitUntil *time.Time
 	// MeetingAhead is MeetingAheadSQL for the deal, read with LastActivityAt.
 	MeetingAhead bool
 
@@ -119,7 +121,7 @@ func CloseDateAssessment(in CloseDateInput, now time.Time, workspaceTZ *time.Loc
 	today := dateAt(now, workspaceTZ)
 
 	findings := closeDateFindings{
-		stalled: IsStalled(in.Status, in.CreatedAt, in.LastActivityAt, in.WaitUntil, in.MeetingAhead, now),
+		stalled: IsStalled(in.Status, in.CreatedAt, in.LastActivityAt, in.SeatTouch, in.WaitUntil, in.MeetingAhead, now),
 		paused:  in.WaitUntil != nil && now.Before(*in.WaitUntil),
 	}
 

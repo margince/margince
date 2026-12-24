@@ -42,6 +42,16 @@ type arrivedPost struct {
 // gives nobody anything. With no owner, the team's offer stands again. It counts
 // the lines it changed.
 func (a *Announcer) FollowOwner(ctx context.Context, target notices.Target, owner *ids.UUID) (int64, error) {
+	reminded, err := a.settleReminders(ctx, target, owner)
+	if err != nil {
+		return 0, err
+	}
+	announced, err := a.followPosts(ctx, target, owner)
+	return reminded + announced, err
+}
+
+// followPosts is FollowOwner for the lines about the record's website posts.
+func (a *Announcer) followPosts(ctx context.Context, target notices.Target, owner *ids.UUID) (int64, error) {
 	arrived, found, err := a.newestPost(ctx, target)
 	if err != nil || !found {
 		return 0, err

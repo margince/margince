@@ -62362,6 +62362,9 @@ type LawfulBasisConfirmationSubjectEntityType string
 type Lead struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
+	// ArrivedAt Derived, not stored: when the lead first wrote in, and never before created_at. A lead that has not written in, or that a colleague wrote to first, reads as its creation. The first-response clock and the time to the first response count from it.
+	ArrivedAt *time.Time `json:"arrived_at,omitempty"`
+
 	// AssessmentReason The current reader’s review of this lead, when available.
 	AssessmentReason *string `json:"assessment_reason,omitempty"`
 
@@ -62518,7 +62521,7 @@ type Lead struct {
 	// ReplyDue An open inquiry or a new message after outreach needs a reply, even without a response target.
 	ReplyDue *bool `json:"reply_due,omitempty"`
 
-	// RoutedAt When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
+	// RoutedAt When the lead got its first owner. The first-response clock does not read it: that clock starts when the lead arrives.
 	RoutedAt *time.Time `json:"routed_at,omitempty"`
 
 	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
@@ -62539,7 +62542,7 @@ type Lead struct {
 	// ScoreReason The highest-impact factor in the retained current score explanation, for a compact queue reason.
 	ScoreReason *string `json:"score_reason,omitempty"`
 
-	// SlaDeadlineAt Derived, not stored: COALESCE(routed_at, created_at) + first_response_target_minutes (formulas §18.1). Null on a terminal lead, which owes no first response.
+	// SlaDeadlineAt Derived, not stored: when the lead first wrote in (never before created_at) plus first_response_target_minutes, in business hours only when the lead settings say so. Null on a terminal lead, which owes no first response.
 	SlaDeadlineAt *time.Time `json:"sla_deadline_at,omitempty"`
 
 	// SlaState Derived from sla_deadline_at and first_response_at (formulas §18.1); null once responded or on a terminal lead. Orders the work queue above score (ADR-0119).
@@ -62872,18 +62875,21 @@ type LeadScoreFactor struct {
 
 // LeadSettings defines model for LeadSettings.
 type LeadSettings struct {
+	// FirstResponseBusinessHours Whether only business hours count towards the target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has. Off by default.
+	FirstResponseBusinessHours bool `json:"first_response_business_hours"`
+
 	// FirstResponseEnabled Whether the first-response target is tracked at all. Off by default.
 	FirstResponseEnabled bool `json:"first_response_enabled"`
 
-	// FirstResponseTargetMinutes How long a lead may wait for its first genuine response once the clock starts (routing, else creation). 15..10080.
+	// FirstResponseTargetMinutes How long a lead may wait for its first genuine response from when the lead arrives. 15..10080.
 	FirstResponseTargetMinutes int `json:"first_response_target_minutes"`
 
 	// Locks The settings in this response that a boot source sets, each with its source. A client
 	// shows each as read-only. Empty when nothing is locked. A write ignores it.
 	Locks *SettingLocks `json:"locks,omitempty"`
 
-	// UnassignedEscalationUserId Who answers when a lead nobody can answer for misses its target: one nobody owns,
-	// or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
+	// UnassignedEscalationUserId The backup who also hears when a lead nobody can answer for misses its target: one
+	// nobody owns, or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
 	// recorded without being addressed. Also reads null once the named seat can no longer
 	// work the queue (suspended, archived, an agent, a read seat), because a desk nobody
 	// reads is the same silence as none.
@@ -76193,7 +76199,7 @@ type SlippingDealList struct {
 type SlippingEvidence struct {
 	Snippet string `json:"snippet"`
 
-	// Source The field or read the claim rests on: `deal.last_activity_at`, `deal.created_at`, `deal.expected_close_date` or `activity.task`.
+	// Source The field or read the claim rests on: `deal.last_activity_at`, `deal.created_at`, `activity.stakeholder` (the newest exchange with one of the deal's stakeholders), `deal.expected_close_date` or `activity.task`.
 	Source string `json:"source"`
 }
 
@@ -79055,6 +79061,7 @@ type UpdateLeadRequestStatus string
 
 // UpdateLeadSettingsRequest defines model for UpdateLeadSettingsRequest.
 type UpdateLeadSettingsRequest struct {
+	FirstResponseBusinessHours *bool `json:"first_response_business_hours,omitempty"`
 	FirstResponseEnabled       *bool `json:"first_response_enabled,omitempty"`
 	FirstResponseTargetMinutes *int  `json:"first_response_target_minutes,omitempty" maximum:"10080" minimum:"15"`
 
@@ -104902,6 +104909,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "archived_at")
 	}
 
+	if raw, found := object["arrived_at"]; found {
+		err = json.Unmarshal(raw, &a.ArrivedAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'arrived_at': %w", err)
+		}
+		delete(object, "arrived_at")
+	}
+
 	if raw, found := object["assessment_reason"]; found {
 		err = json.Unmarshal(raw, &a.AssessmentReason)
 		if err != nil {
@@ -105525,6 +105540,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["archived_at"], err = json.Marshal(a.ArchivedAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'archived_at': %w", err)
+		}
+	}
+
+	if a.ArrivedAt != nil {
+		object["arrived_at"], err = json.Marshal(a.ArrivedAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'arrived_at': %w", err)
 		}
 	}
 

@@ -140,17 +140,15 @@ const leadArrivedInWeekSQL = `COALESCE(l.routed_at, l.created_at) >= $%[1]d
 
 // Both the weekly counts and the funnel scorecard use the arrival cohort and
 // the same closing instant. A missing breach stamp does not prove an SLA target.
+// A lead already late when its owner got it is not that owner's breach.
 const (
 	responseRecordedInWeekSQL = `l.first_response_at < $%[2]d AND ` + NonImportedLeadSQL
-	breachRecordedInWeekSQL   = `l.sla_breached_at < $%[2]d AND ` + NonImportedLeadSQL
+	breachRecordedInWeekSQL   = `l.sla_breached_at < $%[2]d AND l.sla_breached_at >= COALESCE(l.routed_at, l.created_at) AND ` + NonImportedLeadSQL
 )
 
-// countWeekLeads counts how the week's inbound leads were answered.
-//
-// Dated by COALESCE(routed_at, created_at), which is the rule the SLA writer
-// itself applies (leadsla.go): a lead nobody routed still has a first-response
-// target running from when it arrived. Keying on routed_at alone would drop
-// every unrouted lead from the week — the ones most likely to have been missed.
+// countWeekLeads counts how the week's inbound leads were answered. Each is dated
+// by when it reached its first owner, or by its creation when nobody routed it.
+// Keying on routed_at alone would drop the unrouted leads, the likeliest missed.
 //
 // Answered and breached are read from the two stamps the SLA writer maintains,
 // never recomputed from a policy that may have changed since: a week is judged
