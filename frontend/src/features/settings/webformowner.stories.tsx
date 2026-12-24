@@ -23,6 +23,20 @@ function routeSeats() {
             status: "active",
             is_agent: false,
           },
+          {
+            id: "u-tom",
+            email: "tom@margince.test",
+            display_name: "Tom Becker",
+            status: "active",
+            is_agent: false,
+          },
+          {
+            id: "u-rita",
+            email: "rita@margince.test",
+            display_name: "Rita Santos",
+            status: "active",
+            is_agent: false,
+          },
         ],
         page: { next_cursor: null, has_more: false },
       }),
@@ -35,6 +49,8 @@ function routeSeats() {
       jsonResponse({
         data: [
           { id: "u-anna", display_name: "Anna Weber", departed: false },
+          { id: "u-tom", display_name: "Tom Becker", departed: false },
+          { id: "u-rita", display_name: "Rita Santos", departed: false },
           { id: "u-lena", display_name: "Lena Hoffmann", departed: true },
         ],
       }),
@@ -94,7 +110,9 @@ export const InquiryHandling: Story = {
 export const OwnerLeft: Story = {
   render: () => (
     <Frame>
-      <FormOwnerCell form={{ owner_id: "u-lena" }} />
+      <FormOwnerCell
+        form={{ owner_id: "u-lena", idle_owner_ids: ["u-lena"] }}
+      />
     </Frame>
   ),
 };
@@ -103,7 +121,7 @@ export const OwnerPicker: Story = {
   render: () => (
     <Frame>
       <DestinationFields
-        draft={{ ownerId: "u-anna", claimTeamId: "", notifyOwner: true }}
+        draft={{ colleagues: ["u-anna"], claimTeamId: "", notifyOwner: true }}
         errors={new Map()}
         onChange={() => undefined}
       />
@@ -115,9 +133,30 @@ export const TeamClaims: Story = {
   render: () => (
     <Frame>
       <DestinationFields
-        draft={{ ownerId: "", claimTeamId: "t-sales", notifyOwner: true }}
+        draft={{ colleagues: [], claimTeamId: "t-sales", notifyOwner: true }}
         errors={new Map()}
         onChange={() => undefined}
+      />
+    </Frame>
+  ),
+};
+
+export const TwoShareRow: Story = {
+  render: () => (
+    <Frame>
+      <FormOwnerCell form={{ claimant_ids: ["u-anna", "u-tom"] }} />
+    </Frame>
+  ),
+};
+
+export const SeveralShareRow: Story = {
+  render: () => (
+    <Frame>
+      <FormOwnerCell
+        form={{
+          claimant_ids: ["u-anna", "u-tom", "u-rita", "u-lena"],
+          idle_owner_ids: ["u-lena"],
+        }}
       />
     </Frame>
   ),

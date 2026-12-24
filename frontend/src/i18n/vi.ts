@@ -20462,7 +20462,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thông báo cho người phụ trách mỗi lượt gửi mới",
   "notifications.class.website_lead.label": "Lead mới từ trang web",
   "notifications.class.website_lead.help":
-    "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách, do nhóm của bạn phân chia hoặc được đồng nghiệp giao cho bạn.",
+    "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách, do bạn cùng phân chia hoặc được đồng nghiệp giao cho bạn.",
   "notifications.class.customer_chat.label":
     "Cuộc trò chuyện của khách giao cho bạn",
   "notifications.class.customer_chat.help":
@@ -20633,16 +20633,48 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "inquiry.back": "Quay lại thiết lập",
   "webForms.handlingBusy": "Biểu mẫu đang được xử lý. Thử lại.",
   "webForms.field.ownerHint":
-    "Mỗi lead mới từ biểu mẫu này được giao cho thành viên này. Để trống thì bất kỳ ai trong nhóm cũng có thể nhận.",
-  "webForms.field.claimTeam": "{team}, phân chia lead",
+    "Mỗi lead mới từ biểu mẫu này thuộc về thành viên này ngay. Thêm người khác để họ cùng phân chia lead.",
+  "webForms.field.ownerNone": "Chưa giao",
+  "webForms.field.ownerNoneHint":
+    "Lead mới sẽ chưa được giao, và thành viên nào cũng có thể nhận. Thêm một hoặc nhiều thành viên.",
+  "webForms.field.ownerKept": "Thành viên đã lưu (không có trong danh sách)",
+  "webForms.field.ownerIdle": "{name} (không được phép sửa lead)",
+  "webForms.field.claimantsHint":
+    "Tất cả đều được báo về mỗi lead mới. Người đầu tiên giữ lead hoặc giao cho đồng nghiệp sẽ quyết định, những người khác thấy ai đang phụ trách.",
+  "webForms.field.claimantsSomeGone":
+    "{gone} không còn nhận được lead mới. {live} vẫn có thể giữ từng lead hoặc giao cho đồng nghiệp.",
+  "webForms.field.claimantsAllGone":
+    "Không còn ai ở đây có thể nhận lead, nên lead mới sẽ chưa được giao. Hãy thêm một thành viên.",
+  "webForms.field.ownerPlanned":
+    "Kế hoạch xử lý quyết định ai nhận việc. Lead mới lại về thành viên này khi kế hoạch được tắt.",
+  "webForms.field.claimantsPlanned":
+    "Kế hoạch xử lý quyết định ai nhận việc. Các thành viên này lại phân chia lead khi kế hoạch được tắt.",
+  "webForms.field.claimantsAdd": "Thêm thành viên",
+  "webForms.field.claimantsSearch": "Tìm thành viên",
+  "webForms.field.claimantsNoMatch": "Không tìm thấy thành viên nào.",
+  "webForms.field.claimantsDone": "Xong",
+  "webForms.field.claimantsRemove": "Bỏ {name}",
+  "webForms.field.claimTeam": "{team} (nhóm)",
   "webForms.field.claimTeamKept": "Nhóm đã lưu (không có trong danh sách)",
   "webForms.field.claimTeamHint":
-    "Mọi thành viên được phép sửa lead và xem hoạt động trong nhóm này đều được báo về mỗi lead mới. Họ giữ lead hoặc giao cho đồng nghiệp.",
+    "Mọi người trong nhóm này vẫn được báo về mỗi lead mới như trước. Không thể thêm nhóm ở đây nữa: khi bạn chọn thành viên, họ sẽ thay cho nhóm.",
   "webForms.row.claimTeam": "phân chia lead",
-  "webForms.field.ownerNone": "Chưa giao",
-  "webForms.field.ownerGone": "{name} (đã nghỉ, lead mới sẽ chưa được giao)",
-  "webForms.field.ownerKept": "Thành viên đã lưu (không có trong danh sách)",
-  "webForms.row.ownerLeft": "{name} đã nghỉ, lead mới sẽ chưa được giao",
+  "webForms.row.claimants_one": "phân chia lead",
+  "webForms.row.claimants_other": "phân chia lead",
+  "webForms.row.claimantsMore_one": "{name} và {count} người khác",
+  "webForms.row.claimantsMore_other": "{name} và {count} người khác",
+  "webForms.row.claimantsCount_one": "{count} thành viên",
+  "webForms.row.claimantsCount_other": "{count} thành viên",
+  "webForms.row.ownerLeft": "{name} đã nghỉ",
+  "webForms.row.ownerIdle": "{name} không được phép sửa lead",
+  "webForms.row.ownerNobody": "{reasons}, nên lead mới sẽ chưa được giao",
+  "webForms.row.nobodyLeft": "Lead mới sẽ chưa được giao",
+  "webForms.refused.notActive":
+    "{name} chưa đăng nhập lần nào hoặc đã nghỉ. Hãy chọn người khác.",
+  "webForms.refused.tooMany":
+    "Một biểu mẫu có thể có tối đa {limit} thành viên.",
+  "webForms.refused.leadRights":
+    "{name} không được phép sửa lead. Hãy chọn người khác hoặc đổi vai trò trong mục Thành viên.",
   "webForms.field.successMessage": "Thông báo thành công",
   "webForms.field.successMessageHint": "Hiện cho khách sau khi gửi.",
   "webForms.setup.title": "Kết nối {name}",
