@@ -38,8 +38,8 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, alwa
 	if importer == ids.Nil {
 		return nil
 	}
-	// Unless the join is certain to be new, only a message this importer first
-	// stored in this transaction inherits, so a replay keeps a colleague's restore.
+	// A join that is not certainly new inherits only a message this importer first
+	// stored in this transaction. A replay then keeps a colleague's restore.
 	column, gate := "user_id", ""
 	if shared {
 		column = detailConnectionID
