@@ -80,7 +80,7 @@ The mail and the notice under the bell offer two choices. **Open lead** shows th
 
 The lead also shows on each member's **Home** and in their **Worklist** right away, with the same two choices. On the lead, **Keep it myself** makes it yours. The page of a contact with no owner has the same button, unless your role may change such a contact without it. Then set its owner as on any other contact.
 
-The colleague who gets the lead is told at once, by the same kind of notice. The others see who has it: their notice changes to "{name} has this lead now", and the lead leaves their **Home** and **Worklist**. If two of you assign it at the same moment, the first one counts, and the second is told who has it.
+The colleague who gets the lead is told at once, by the same kind of notice. The others see who has it: their notice changes to "{name} has this lead now", and the lead leaves their **Home** and **Worklist**. Somebody who may no longer open the lead reads only who has it. If two of you assign it at the same moment, the first one counts, and the second is told who has it.
 
 When the lead or contact already has an owner, that owner keeps it, and only the owner gets the notice. A lead nobody takes stays under **Unassigned** on **Leads**. Lead routing leaves these leads to the team.
 

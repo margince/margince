@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { INQUIRY_FIRST_SOURCE } from "../../components/websiteinquiry.fixtures";
 import { browserZone } from "../../format/timezone";
 import type { HomeDeals } from "../../lib/homedeals";
 import {
@@ -18,8 +19,10 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
+import { systemTask } from "../../testing/systemtext.fixture";
 import { NewTask } from "./brief.newtask";
 import { DailyEdition } from "./daily";
+import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { DailyPlate } from "./daily.art";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyCity } from "./daily.city";
@@ -103,11 +106,37 @@ export const CachedLeadWithoutArrival: Story = {
   },
 };
 
+export const TaskExcerpt: Story = {
+  beforeEach: () => {
+    installFetchStub({
+      "GET /me": meRoute({}),
+      [`GET /activities/${systemTask.id}`]: () =>
+        jsonResponse({
+          ...systemTask,
+          subject: "Re: Agreement",
+          body: "Include all subsidiaries in the agreement.",
+          system_display: undefined,
+        }),
+    });
+  },
+  render: () => (
+    <div className="daily">
+      <ActivityExcerpt
+        id={systemTask.id}
+        title="Re: Agreement"
+        className="daily-lead-dek"
+      />
+    </div>
+  ),
+};
+
 /** New website leads nobody has yet: each card offers its two choices. */
 export const UnassignedWebsiteLeads: Story = {
   beforeEach: ({ args }) => {
     installFetchStub({
       "GET /me": meRoute({ lead: ["read", "update"] }),
+      [`GET /activities/${INQUIRY_FIRST_SOURCE.id}`]: () =>
+        jsonResponse(INQUIRY_FIRST_SOURCE),
       "GET /home/deals": () => jsonResponse(args.day),
     });
   },
@@ -116,7 +145,8 @@ export const UnassignedWebsiteLeads: Story = {
       <DailyLeads
         data={withLeads(day, [
           leadRow("lead-1", {
-            name: "Vera Lindqvist",
+            name: "Lena Vogel",
+            last_inbound_id: INQUIRY_FIRST_SOURCE.id,
             company: "Alpenrad GmbH",
             unassigned: true,
           }),
@@ -126,6 +156,10 @@ export const UnassignedWebsiteLeads: Story = {
       />
     </div>
   ),
+};
+export const UnassignedWebsiteLeadsDark: Story = {
+  ...UnassignedWebsiteLeads,
+  globals: { theme: "dark" },
 };
 export const UnassignedWebsiteLeadsPhone: Story = {
   ...UnassignedWebsiteLeads,
@@ -427,10 +461,17 @@ const reviewedDay: HomeDeals = {
       ...dailyDay.deals.slice(1, 4).map((row) => ({
         obligation: `deal:${row.id}`,
         action: "act" as const,
+        headline: row.name,
         why: row.sentence?.text ?? row.name,
       })),
     ],
   },
+};
+
+export const ReviewedFrontPage: Story = { args: { day: reviewedDay } };
+export const ReviewedFrontPageDark: Story = {
+  ...ReviewedFrontPage,
+  globals: { theme: "dark" },
 };
 
 /** The review's other recommendations, after the one the lead names. */
@@ -445,35 +486,41 @@ export const UpNextList: Story = {
   },
 };
 
+function foldedPicks() {
+  const { advice } = dailyFront(reviewedDay, queue);
+  const recs = advice.state === "reviewed" ? advice.upNext : [];
+  return [
+    ...recs,
+    ...recs.map((rec) => ({ ...rec, obligation: `${rec.obligation}:again` })),
+  ];
+}
+
 /** More recommendations than fit, so the list folds behind "Show more". */
 export const UpNextFolded: Story = {
   play: async ({ canvasElement }) => {
-    // browser: layout, Up next folds after its limit and opens on "Show more"
-    const rows = [
-      ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-list > li"),
-    ];
-    const shown = () => rows.filter((row) => row.checkVisibility()).length;
-    await expect(shown()).toBeLessThan(rows.length);
+    // browser: layout, only visible rows count on a narrow screen
+    const shown = () =>
+      [
+        ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-list > li"),
+      ].filter((row) => row.checkVisibility()).length;
+    const total = foldedPicks().length;
+    const closed = shown();
+    await expect(closed).toBeGreaterThan(0);
+    await expect(closed).toBeLessThan(total);
     const more = [
       ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-more"),
     ].find((button) => button.checkVisibility());
     if (!more) throw new Error("Up next folds rows but offers no Show more");
     await userEvent.click(more);
-    await waitFor(() => expect(shown()).toBe(rows.length));
+    await waitFor(() => expect(shown()).toBe(total));
+    await userEvent.click(more);
+    await waitFor(() => expect(shown()).toBe(closed));
   },
-  render: () => {
-    const { advice } = dailyFront(reviewedDay, queue);
-    const recs = advice.state === "reviewed" ? advice.upNext : [];
-    const twice = [
-      ...recs,
-      ...recs.map((rec) => ({ ...rec, obligation: `${rec.obligation}:again` })),
-    ];
-    return (
-      <div className="daily">
-        <UpNext recs={twice} />
-      </div>
-    );
-  },
+  render: () => (
+    <div className="daily">
+      <UpNext recs={foldedPicks()} />
+    </div>
+  ),
 };
 
 // Eight meetings over the next four days, so the page always has them in range.
@@ -523,4 +570,26 @@ export const MeetingsCalendar: Story = {
       <DailyCalendar meetings={[]} onOpenMeeting={() => {}} />
     </div>
   ),
+};
+
+export const PreviousReview: Story = {
+  args: {
+    day: {
+      ...dailyQuiet,
+      plan: {
+        mode: "dated",
+        as_of: dailyQuiet.as_of,
+        items: [
+          {
+            action: "check",
+            obligation: "activity:00000000-0000-4000-8000-000000000016",
+            why: "Check the delivery date before confirming the quote.",
+          },
+        ],
+      },
+    },
+  },
+};
+export const WorkingPlan: Story = {
+  args: { day: { ...dailyUnreviewed, plan: { mode: "working", items: [] } } },
 };

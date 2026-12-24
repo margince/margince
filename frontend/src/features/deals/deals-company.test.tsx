@@ -784,7 +784,7 @@ describe("a deal's edit form over a withheld reference", () => {
 
     await user.type(within(companyDialog()).getByLabelText("Company"), "North");
     await user.click(
-      await screen.findByRole("button", { name: "Northgate Systems" }),
+      await screen.findByRole("option", { name: "Northgate Systems" }),
     );
     expect(within(companyPicker()).getByText("Northgate Systems")).toBeTruthy();
     expect(within(companyPicker()).queryByText("Acme Corp")).toBeNull();

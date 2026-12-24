@@ -221,10 +221,6 @@ export const BASELINE = new Map<string, string>([
     "a picker row whose name and level stand apart (space-between), which align would undo",
   ],
   [
-    "src/design-system/atoms.css .recordpicker-option text-align",
-    "a column whose label is centred on the block axis, which align's justify-content would move",
-  ],
-  [
     "src/design-system/stageladder.css .stage-ladder-bar-step text-align",
     "the same rule draws a span step and a Button step, a column whose cross axis holds the bar",
   ],

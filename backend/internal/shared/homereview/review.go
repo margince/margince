@@ -312,3 +312,45 @@ func (out *Result) deferCopy(at, best int) {
 		d.Why = strings.TrimSpace(body)
 	}
 }
+
+// asksNothing is a mail the reader owes nothing: our own sent mail, or one the
+// classifier judged to ask for nothing. An unjudged mail may still ask.
+func (f Fact) asksNothing() bool {
+	return !f.Obligation && (f.Kind == sentKind || f.AsksNothing)
+}
+
+func (f Fact) dueDuringPause(loc *time.Location) bool {
+	due := f.Due
+	if at, err := time.Parse(time.RFC3339, due); err == nil {
+		due = at.In(loc).Format(time.DateOnly)
+	}
+	return f.Obligation && due != "" && due < f.WaitingUntil
+}
+
+// Unchanged also checks records that were opened outside the initial portfolio.
+func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
+	return in.Prior != nil && !in.Prior.Partial && !in.Partial && in.Prior.Next.After(now) && in.CanDisplay(now, verify)
+}
+
+// CanDisplay checks the evidence and access for dated advice. Its deadline
+// determines when to replace it, not whether the reader may see it.
+func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
+	p := in.Prior
+	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
+		return false
+	}
+	return p.replayable() && (!p.UsedTools || (verify != nil && verify(p.Reads)))
+}
+
+func (in Input) hasOpenPriority(loc *time.Location) bool {
+	if in.Prior == nil {
+		return false
+	}
+	active := make(map[string]bool, len(in.Facts))
+	for _, f := range in.Facts {
+		active[f.ID] = f.WaitingUntil <= in.Day || f.dueDuringPause(loc)
+	}
+	return slices.ContainsFunc(in.Prior.Decisions, func(d Decision) bool {
+		return d.priority() && active[d.ID]
+	})
+}

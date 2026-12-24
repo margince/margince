@@ -12,6 +12,7 @@ import { useOpenSource } from "../../lib/opensource";
 import { taskHref } from "../../lib/taskreminders";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
+import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { entryAbout, useEntryWhen } from "./daily.entry";
 import type { NextRow } from "./daily.model";
 import { leadHref } from "./homeleadrow";
@@ -28,8 +29,7 @@ function contextOf(rec: NextRow): string | undefined {
 const LONG_TITLE = 60;
 
 /**
- * One more recommendation as its clickable headline. A deadline stays only
- * once it has passed; the rest of the context shows when it is opened.
+ * The reason stays with its headline even when there is no matching Worklist row.
  */
 function UpNextRow({
   rec,
@@ -37,7 +37,13 @@ function UpNextRow({
 }: Readonly<{ rec: NextRow; when: ReturnType<typeof useEntryWhen> }>) {
   const t = useT();
   const due = rec.entry ? when(rec.entry) : undefined;
-  const context = [rec.worklist && t("nav.worklist"), contextOf(rec)]
+  const label = rec.worklist
+    ? t("nav.worklist")
+    : rec.action === "act"
+      ? t("daily.review.act")
+      : t("daily.review.check");
+  const about = contextOf(rec);
+  const context = [label, about !== rec.title && about]
     .filter(Boolean)
     .join(" · ");
   const title = (
@@ -50,19 +56,29 @@ function UpNextRow({
       >
         {rec.title}
       </span>
-      {(context || due?.text) && (
-        <span className="daily-entry-meta">
-          <span>{context}</span>
-          {due?.text && (
-            <span
-              className="daily-entry-due t-num"
-              data-urgent={due.urgent || undefined}
-            >
-              {due.text}
-            </span>
-          )}
+      {rec.more ? (
+        <span className="daily-next-reason t-voice" data-voice>
+          {rec.more}
         </span>
-      )}
+      ) : rec.item?.source === "task" && !rec.worklist ? (
+        <ActivityExcerpt
+          id={rec.item.id}
+          title={rec.title}
+          className="daily-next-reason"
+        />
+      ) : null}
+
+      <span className="daily-entry-meta">
+        <span>{context}</span>
+        {due?.text && (
+          <span
+            className="daily-entry-due t-num"
+            data-urgent={due.urgent || undefined}
+          >
+            {due.text}
+          </span>
+        )}
+      </span>
     </>
   );
   if (rec.entry) {
@@ -117,7 +133,7 @@ function UpNextLink({
 
 /**
  * The other recommendations, in the review's order; hidden when there are
- * none. Five show when the column has room and the titles are short, three
+ * none. Five short headlines fit without reasons in a wide column, three
  * otherwise, and "Show N more" opens the rest in place.
  */
 export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
@@ -128,7 +144,14 @@ export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
   const titleId = useId();
   const listId = useId();
   const [open, setOpen] = useState(false);
-  const long = recs.slice(0, 5).some((rec) => rec.title.length > LONG_TITLE);
+  const long = recs
+    .slice(0, 5)
+    .some(
+      (rec) =>
+        rec.more ||
+        (rec.item?.source === "task" && !rec.worklist) ||
+        rec.title.length > LONG_TITLE,
+    );
   const limit = long ? 3 : 5;
   const more = (at: "wide" | "narrow", hidden: number) =>
     hidden > 0 && (
@@ -168,7 +191,7 @@ export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
         data-limit={limit}
         data-open={open || undefined}
       >
-        {recs.map((rec) => (
+        {(open ? recs : recs.slice(0, limit)).map((rec) => (
           <li key={rec.obligation}>
             <UpNextRow rec={rec} when={when} />
           </li>

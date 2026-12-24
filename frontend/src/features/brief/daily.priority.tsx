@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
-import { Badge, Button, PendingBody } from "../../design-system/atoms";
+import { Badge, Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
@@ -19,6 +19,7 @@ import {
   sourceText,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { markJourney } from "../../lib/journeymarks";
 import { useOpenSource } from "../../lib/opensource";
 import { routeHash } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
@@ -27,15 +28,18 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
+import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { DailyStrip } from "./daily.empty";
 import { Kicker } from "./daily.kicker";
 import {
   type DailyAdvice,
   type DailyFront,
+  entrySentence,
   nextRows,
   quietWords,
   type Recommendation,
 } from "./daily.model";
+import { reviewSummary } from "./daily.review";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
 import { checkLabel } from "./home.check";
@@ -119,7 +123,9 @@ function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
         >
           {t("daily.priority.followUp")}
         </Button>
-      ) : null;
+      ) : (
+        link(waitingMessageHref(rec.id), t("deal.standing.next.openMessage"))
+      );
   }
 }
 
@@ -198,7 +204,7 @@ function LeadStory({
         </div>
         <Heading
           size="large"
-          as="h2"
+          as="h3"
           id={titleId}
           className="daily-lead-title t-voice-headline"
           data-voice
@@ -206,11 +212,17 @@ function LeadStory({
         >
           {rec.title}
         </Heading>
-        {rec.more && (
+        {rec.more ? (
           <p className="daily-lead-dek t-voice-story" data-voice>
             {rec.more}
           </p>
-        )}
+        ) : rec.item?.source === "task" ? (
+          <ActivityExcerpt
+            id={rec.item.id}
+            title={rec.title}
+            className="daily-lead-dek"
+          />
+        ) : null}
         <div className="daily-lead-go">
           <RecommendationGo rec={rec} />
           {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
@@ -242,18 +254,39 @@ function QuietLead({
   const plural = usePlural();
   const { locale } = useLocale();
   const countId = useId();
-  if (pending)
+  if (pending && !data)
     return (
-      <div className="daily-lead">
-        <PendingBody label={t("common.loading")} lines={2} />
-      </div>
+      <section className="daily-strip" aria-labelledby="brief-loading">
+        <div className="daily-strip-words">
+          <Heading
+            as="h2"
+            size="large"
+            id="brief-loading"
+            className="t-editorial"
+          >
+            {t("common.loading")}
+          </Heading>
+          <p className="daily-strip-note">{t("homeReview.steps")}</p>
+        </div>
+        <AppLink href={routeHash({ screen: "worklist" })}>
+          {t("home.workThrough")}
+        </AppLink>
+      </section>
     );
+  const next = front.advice.state === "pending" ? front.advice.next : undefined;
+  const note =
+    next && !stale && data?.plan?.mode !== "working"
+      ? entrySentence(next, t)?.text
+      : undefined;
   return (
     <DailyStrip
       titleId="brief-today"
       title={quietWords(t, plural, locale, data, front, stale)}
+      note={
+        data?.plan?.mode === "quiet" ? undefined : note || t("homeReview.steps")
+      }
       action={
-        work > 0 && (
+        work > 0 ? (
           <>
             <button
               type="button"
@@ -270,6 +303,14 @@ function QuietLead({
               })}
             </span>
           </>
+        ) : !data ? (
+          <AppLink href={routeHash({ screen: "worklist" })}>
+            {t("home.workThrough")}
+          </AppLink>
+        ) : (
+          <Button variant="link" onClick={() => openQueue()}>
+            {t("home.workThrough")}
+          </Button>
         )
       }
     />
@@ -336,13 +377,27 @@ export function DailyPriority({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const t = useT();
+  const plural = usePlural();
   const { advice } = front;
   const first = advice.state === "reviewed" ? advice.first : undefined;
+  useEffect(() => {
+    if (pending || !data) return;
+    if (first) markJourney("home:ai-priority");
+    else
+      markJourney(
+        data?.plan?.mode === "quiet" ? "home:quiet-plan" : "home:working-plan",
+      );
+  }, [first, pending, data]);
   const upNext = nextRows(front, t, locale);
   const staleAsOf = data ? formatDateTime(data.as_of, locale, zone) : undefined;
   return (
     <div className="daily-front" data-single={upNext.length === 0 || undefined}>
       <div className="daily-front-lead">
+        {first && (
+          <Heading size="small" as="h2" className="daily-review-summary">
+            {reviewSummary(advice, t, plural, locale)}
+          </Heading>
+        )}
         {first ? (
           <LeadStory
             rec={first}
@@ -356,6 +411,13 @@ export function DailyPriority({
             stale={stale}
             work={front.round.length}
           />
+        )}
+        {data?.plan?.as_of && data.plan.mode !== "dated" && (
+          <p className="daily-front-note">
+            {t("homeReview.prepared", {
+              when: formatDateTime(data.plan.as_of, locale, zone),
+            })}
+          </p>
         )}
         <AdviceNote advice={advice} staleAsOf={staleAsOf} led={!!first} />
       </div>

@@ -5,7 +5,6 @@
 package homereview
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -137,26 +136,16 @@ func (r *Review) Record(ref string) (string, bool) {
 	return r.records.ID(ref)
 }
 
-// Unchanged also checks records that were opened outside the initial portfolio.
-func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
-	return in.Prior != nil && !in.Prior.Partial && !in.Partial && in.Prior.Next.After(now) && in.CanDisplay(now, verify)
-}
-
-// CanDisplay checks the evidence and access for dated advice. Its deadline
-// determines when to replace it, not whether the reader may see it.
-func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
-	p := in.Prior
-	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
-		return false
-	}
-	return p.replayable() && (!p.UsedTools || (verify != nil && verify(p.Reads)))
-}
-
 // CanPublish tolerates one missing deal brief, and any mail that asks for
 // nothing, alongside useful work.
 // Advice can draw on the whole portfolio, so never splice in stale prose.
 func (in Input) CanPublish(result Result) bool {
 	if !result.replayable() || result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+		return false
+	}
+	// A missing source cannot prove a quiet day or displace a prior plan.
+	if (in.Partial || result.Partial) && (len(result.Decisions) == 0 ||
+		in.hasOpenPriority(result.At.Location()) && !slices.ContainsFunc(result.Decisions, Decision.priority)) {
 		return false
 	}
 	if len(result.Decisions) == 0 {
@@ -179,12 +168,6 @@ func (in Input) leftOut(result Result) []string {
 	})
 }
 
-// asksNothing is a mail the reader owes nothing: our own sent mail, or one the
-// classifier judged to ask for nothing. An unjudged mail may still ask.
-func (f Fact) asksNothing() bool {
-	return !f.Obligation && (f.Kind == sentKind || f.AsksNothing)
-}
-
 // LeftOut names the work this review's result gives no decision for.
 func (r *Review) LeftOut(result Result) []string { return r.input.leftOut(result) }
 
@@ -200,14 +183,9 @@ func (r *Review) Empty() Result {
 
 // Accept reconciles model advice with the original commitments and pauses.
 func (r *Review) Accept(raw json.RawMessage) (Result, error) {
-	var answer struct {
-		First     *string         `json:"first"`
-		Decisions []modelDecision `json:"decisions"`
-	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if !json.Valid(raw) || dec.Decode(&answer) != nil || answer.First == nil || answer.Decisions == nil {
-		return r.Empty(), errors.New("supply first and decisions in the Home format")
+	answer, err := decodeAnswer(raw)
+	if err != nil {
+		return r.Empty(), err
 	}
 	out := r.Empty()
 	out.Unassessed = nil
@@ -266,29 +244,13 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 			return nil, errors.New("use each visible fact label at most once")
 		}
 		f := r.facts[id]
-		d := answer.grounded(&f, r.input.Language)
-		// A record elsewhere in the portfolio cannot support this deal.
-		record, known := r.Record(d.Evidence)
-		d.Evidence = ""
-		if known && f.Kind == dealKind && slices.ContainsFunc(f.Entries, func(entry Entry) bool { return entry.Record == record }) {
-			d.Evidence = record
-		}
-		if d.missingDealBrief(f, r.input.Day) {
-			// Reserve the label against duplicates but report the gap.
-			seen[id] = false
-			continue
-		}
-		d.Why = textcut.RunesMarked(r.supportingNote(d, f), longestReason, "…")
-		// A reply may explain why a conditional reminder can wait. Only
-		// task completion can remove the obligation.
-		if f.WaitingUntil <= r.input.Day && r.keepRoutine(d, f) {
-			d.Action = routineAction
-		}
-		if err := r.validateDecision(d, f); err != nil {
+		d, err := r.evaluate(answer, f, names)
+		if err != nil {
 			return nil, fmt.Errorf("%s: %w", answer.ID, err)
 		}
-		if names.otherMemberNamed(d.Why, f) {
-			d = r.recordedTask(d, f)
+		if d.missingDealBrief(f, r.input.Day) {
+			seen[id] = false
+			continue
 		}
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
@@ -309,6 +271,38 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 	return seen, nil
 }
 
+func (r *Review) evaluate(answer modelDecision, f Fact, names roster) (Decision, error) {
+	d := answer.grounded(&f, r.input.Language)
+	// A record elsewhere in the portfolio cannot support this deal.
+	record, known := r.Record(d.Evidence)
+	d.Evidence = ""
+	if known && f.Kind == dealKind && slices.ContainsFunc(f.Entries, func(entry Entry) bool { return entry.Record == record }) {
+		d.Evidence = record
+	}
+	d.Why = r.supportingNote(d, f)
+	if f.Kind != leadKind {
+		d.Why = textcut.RunesMarked(d.Why, longestReason, "…")
+	}
+	// A reply may explain why a conditional reminder can wait. Only
+	// task completion can remove the obligation.
+	if f.WaitingUntil <= r.input.Day && r.keepRoutine(d, f) {
+		d.Action = routineAction
+	}
+	if d.missingDealBrief(f, r.input.Day) {
+		return d, nil
+	}
+	if err := r.validateDecision(d, f); err != nil {
+		return d, err
+	}
+	if names.otherMemberNamed(d.Why, f) {
+		d = r.recordedTask(d, f)
+	}
+	if f.Kind == leadKind {
+		d.fitLeadReason(r.input.Language)
+	}
+	return d, nil
+}
+
 func (r *Review) keepRoutine(d Decision, f Fact) bool {
 	if d.Action == waitAction {
 		return f.Obligation || (d.LeadIntent == "prospect" && d.Review == "")
@@ -320,32 +314,30 @@ func (r *Review) keepRoutine(d Decision, f Fact) bool {
 }
 
 func (r *Review) validateDecision(d Decision, f Fact) error {
-	if strings.TrimSpace(d.Why) == "" && d.Action != skipAction {
-		return errors.New("give a reason")
+	// Check every supplied part before shortening. Clipping cannot launder an identifier.
+	if f.Kind == leadKind {
+		d.Why = d.LeadReason()
 	}
-	if f.HistoryOnly && !d.explainsHistory() {
-		return errors.New("give the lead engagement, what happened, why and a next step or no action")
-	}
-	if err := d.combineLeadReason(); err != nil {
-		return err
+	if strings.TrimSpace(d.Why) == "" && (d.Action != skipAction || f.HistoryOnly) {
+		return violation{"missing_reason", "give a reason"}
 	}
 	if r.redact(d.Why) != d.Why {
-		return errors.New("give a reason without identifiers")
+		return violation{"identifier", "give a reason without identifiers"}
 	}
 	if r.records != nil {
 		if _, ok := r.records.refs.NamedIn(d.Why); ok {
-			return errors.New("keep record labels out of the reason")
+			return violation{"record_label", "keep record labels out of the reason"}
 		}
 	}
 	if _, ok := r.ids.refs.NamedIn(d.Why); ok {
-		return errors.New("keep source labels out of the reason")
+		return violation{"fact_label", "keep source labels out of the reason"}
 	}
 	if _, ok := r.threads.refs.NamedIn(d.Why); ok {
-		return errors.New("keep thread labels out of the reason")
+		return violation{"thread_label", "keep thread labels out of the reason"}
 	}
 	if d.Review != "" {
 		if _, err := time.Parse(time.DateOnly, d.Review); err != nil || d.Review <= r.input.Day {
-			return errors.New("give a future review date")
+			return violation{"review_date", "give a future review date"}
 		}
 	}
 	if f.WaitingUntil > r.input.Day {
@@ -362,18 +354,14 @@ func (r *Review) dueReached(f Fact) bool {
 }
 
 func (r *Review) checkPause(d Decision, f Fact) error {
-	due := f.Due
-	if at, err := time.Parse(time.RFC3339, due); err == nil {
-		due = at.In(r.now.Location()).Format(time.DateOnly)
-	}
-	if f.Obligation && due != "" && due < f.WaitingUntil {
+	if f.dueDuringPause(r.now.Location()) {
 		if d.Action == actNow || d.Action == checkFirst {
 			return nil
 		}
-		return errors.New("flag the commitment due during the pause")
+		return violation{"due_during_pause", "flag the commitment due during the pause"}
 	}
 	if d.Action != waitAction || d.Review != f.WaitingUntil {
-		return errors.New("respect the recorded pause until its return date")
+		return violation{"pause", "respect the recorded pause until its return date"}
 	}
 	return nil
 }
@@ -384,14 +372,14 @@ func checkAction(d Decision, f Fact) error {
 		return nil
 	case waitAction:
 		if d.Review == "" {
-			return errors.New("give the wait a future review date")
+			return violation{"wait_date", "give the wait a future review date"}
 		}
 	case skipAction, unknownAction:
 		if f.Obligation {
-			return errors.New("replace skip or unknown on every obligation with routine, act or check. For an opt-out with extra text use routine and unclear without suggesting outreach. Keep answered reminders routine")
+			return violation{"obligation", "replace skip or unknown on every obligation with routine, act or check. For an opt-out with extra text use routine and unclear without suggesting outreach. Keep answered reminders routine"}
 		}
 	default:
-		return errors.New("choose a supported review action")
+		return violation{"action", "choose a supported review action"}
 	}
 	return nil
 }

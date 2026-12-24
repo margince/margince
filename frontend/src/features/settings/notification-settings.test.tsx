@@ -40,7 +40,7 @@ function everyClass(): Preference[] {
     { class: "customer_chat", delivery: "in_app", chosen: false },
     { class: "meeting_booking", delivery: "email", chosen: false },
     { class: "automation", delivery: "in_app", chosen: false },
-    { class: "lead_sla", delivery: "in_app", chosen: false },
+    { class: "lead_sla", delivery: "email", chosen: false },
     { class: "project_health", delivery: "in_app", chosen: false },
     { class: "capture", delivery: "in_app", chosen: false },
     { class: "system", delivery: "in_app", chosen: false },

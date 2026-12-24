@@ -130,9 +130,9 @@ function OptionRows({
           // still reach the trigger's handler. On the rows, not the container,
           // so the list's scrollbar still drags.
           onMouseDown={(event) => event.preventDefault()}
-          onMouseEnter={
-            option.disabled ? undefined : () => listbox.hover(index)
-          }
+          // Not onMouseEnter: a list opened under a resting pointer would move
+          // the active option, and Enter would then pick it.
+          onMouseMove={option.disabled ? undefined : () => listbox.hover(index)}
         >
           {option.adornment && (
             <span className="select-option-adornment" aria-hidden="true">

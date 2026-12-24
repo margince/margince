@@ -6730,12 +6730,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "leadHandling.readOnly": "Deine Rolle darf diese Einstellung nicht ändern.",
   "leadHandling.firstResponse": "Zielzeit für die erste Antwort",
   "leadHandling.firstResponseHint":
-    "Standardmäßig deaktiviert. Ist die Zielzeit aktiviert, erhält jeder offene Lead, der dir per E-Mail oder über ein Website-Formular geschrieben hat, eine Antwortfrist, die Liste bekommt die Ansicht „Überfällig“, und überfällige Leads stehen oben.",
+    "Standardmäßig deaktiviert. Ist die Zielzeit aktiviert, erhält jeder offene Lead, der dir per E-Mail oder über ein Website-Formular geschrieben hat, eine Antwortfrist, die Liste bekommt die Ansicht „Überfällig“, und überfällige Leads stehen oben. Ist die Zeit um, geht eine Erinnerung raus.",
   "leadHandling.targetMinutes": "Zielzeit (Minuten)",
   "leadHandling.targetOutOfRange":
     "Gib eine ganze Zahl an Minuten von 15 bis 10.080 (7 Tage) ein.",
   "leadHandling.targetHint":
-    "Längste Wartezeit auf eine erste Antwort nach Zuweisung oder Erstellung, 15 Minuten bis 7 Tage.",
+    "Längste Wartezeit auf eine erste Antwort ab dem Eingang des Leads, 15 Minuten bis 7 Tage.",
+  "leadHandling.businessHours": "Nur Arbeitszeit zählen",
+  "leadHandling.businessHoursHint":
+    "Abende, Nächte und freie Tage zählen nicht. Es gelten die Arbeitszeiten des Teammitglieds, das den Lead verteilt.",
+  "leadHandling.backup": "Vertretung für Leads, die niemand hat",
+  "leadHandling.backupHint":
+    "Bekommt die Erinnerung auch, wenn ein Lead niemandem zugewiesen ist. Muss Leads öffnen und bearbeiten dürfen.",
+  "leadHandling.backupNobody": "Niemand",
   "lead.boardCount_one": "Lead: {count}",
   "lead.boardCount_other": "Leads: {count}",
   "lead.duplicateFound":
@@ -6935,7 +6942,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.scoreNotStoredYet":
     "Die Aufschlüsselung dieses Scores ist noch nicht gespeichert. Die nächste Aktualisierung zeigt sie.",
   "lead.scoreUnavailable": "Score-Details nicht verfügbar",
-  "daily.leads.reconnect": "Kontakt wieder aufnehmen",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
   "lead.scoreNoFactors": "Bisher fließen keine Faktoren in diesen Score ein.",
   "lead.scoreSources": "Aktivitäten: {count}",
@@ -13063,7 +13069,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Nachricht einer Automatisierungsregel oder der Hinweis, dass eine Regel pausiert wurde.",
   "notifications.class.lead_sla.label": "Erste Antwort an Lead überfällig",
   "notifications.class.lead_sla.help":
-    "Ein Lead wartet länger auf eine erste Antwort, als dein Team vorsieht.",
+    "Ein Lead wartet länger auf eine erste Antwort, als dein Team vorsieht: einer, den du hast oder verteilst, oder einer, den niemand hat, wenn du die Vertretung bist.",
   "notifications.class.capture.label": "E-Mail-Erfassung",
   "notifications.class.capture.help":
     "Erfasste E-Mails, die dein Team nicht sieht, weil die Prüfung der Absendeadressen über 6 Stunden stockt.",
@@ -14017,6 +14023,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
+  "homeReview.steps":
+    "Prüfe zuerst die Zusagen für heute und dann offene Kundenanfragen. Wenn beides erledigt ist, sieh dir den offenen Lead mit der höchsten Bewertung an.",
+  "homeReview.prepared": "KI-Einschätzung vom {when}",
   "homeReview.previous":
     "KI-Prüfung vom {when}. Aufgaben in der Worklist werden separat aktualisiert.",
   "homeReview.pending": "Noch keine Priorität ausgewählt.",
@@ -28301,6 +28310,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.clear.title": "Dein Tag ist frei.",
   "daily.clear.note": "Gerade braucht nichts deine Aufmerksamkeit.",
   "daily.clear.calendar": "Heute keine externen Termine.",
+  "daily.review.title": "KI-Einschätzung",
+  "daily.review.actions_one": "{count} Aktion",
+  "daily.review.actions_other": "{count} Aktionen",
+  "daily.review.checks_one": "{count} Prüfung",
+  "daily.review.checks_other": "{count} Prüfungen",
+  "daily.review.act": "Handeln",
+  "daily.review.check": "Prüfen",
+  "daily.review.outsideSales":
+    "Anfragen außerhalb des Vertriebs stehen unter Leads.",
   "daily.upNext": "Als Nächstes",
   "daily.lead.stage": "Phase",
   "daily.lead.value": "Wert",
@@ -28360,7 +28378,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.other.waiting": "Wartet",
   "daily.end.title": "Ende dieser Ausgabe",
   "daily.end.top": "Nach oben",
-  "daily.end.worklist": "Worklist öffnen",
+  "daily.end.worklist": "Zur Worklist",
   "daily.press.open": "Zeitung als PDF",
   "daily.press.printing": "Deine Ausgabe wird gedruckt…",
   "daily.press.done": "Frisch aus der Druckerei",

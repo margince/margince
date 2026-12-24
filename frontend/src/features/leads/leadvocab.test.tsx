@@ -56,6 +56,15 @@ function source(
   };
 }
 
+const BACKUP = {
+  id: "44444444-4444-4444-8444-444444444444",
+  display_name: "Lena Berg",
+  email: "lena@example.test",
+  status: "active",
+  seat_type: "full",
+  is_agent: false,
+};
+
 type Call = { url: string; method: string; body: unknown };
 
 const NAME_TAKEN = {
@@ -73,6 +82,7 @@ function backend(
   calls: Call[] = [],
   options: Readonly<{
     slaOn?: boolean;
+    backup?: string;
     rows?: ReturnType<typeof source>[];
     refuseWrite?: boolean;
   }> = {},
@@ -114,7 +124,11 @@ function backend(
       body = {
         first_response_enabled: options.slaOn ?? false,
         first_response_target_minutes: 240,
+        first_response_business_hours: false,
+        unassigned_escalation_user_id: options.backup ?? null,
       };
+    } else if (url.includes("/v1/users")) {
+      body = { data: [BACKUP], page: { has_more: false } };
     }
     return new Response(status === 204 ? null : JSON.stringify(body), {
       status,
@@ -688,6 +702,70 @@ describe("LeadHandlingCard", () => {
     );
   });
 
+  it("counts business hours and names a backup, each through its own PATCH", async () => {
+    const user = userEvent.setup();
+    const calls: Call[] = [];
+    vi.stubGlobal("fetch", backend(ADMIN, calls, { slaOn: true }));
+    render(
+      <Providers>
+        <LeadHandlingCard />
+      </Providers>,
+    );
+    await user.click(await screen.findByTestId("lead-business-hours-switch"));
+    await waitFor(() =>
+      expect(
+        wrote(calls, "PATCH", "/leads/settings", {
+          first_response_business_hours: true,
+        }),
+      ).toBe(true),
+    );
+    const backup = screen.getByTestId("lead-backup");
+    await waitFor(() => expect(backup).not.toBeDisabled());
+    await user.click(backup);
+    await user.click(await screen.findByRole("option", { name: /Lena/ }));
+    await waitFor(() =>
+      expect(
+        wrote(calls, "PATCH", "/leads/settings", {
+          unassigned_escalation_user_id: BACKUP.id,
+        }),
+      ).toBe(true),
+    );
+  });
+
+  it("clears the backup with a null, and keeps both rows inert while no target is tracked", async () => {
+    const user = userEvent.setup();
+    const calls: Call[] = [];
+    vi.stubGlobal(
+      "fetch",
+      backend(ADMIN, calls, { slaOn: true, backup: BACKUP.id }),
+    );
+    const { unmount } = render(
+      <Providers>
+        <LeadHandlingCard />
+      </Providers>,
+    );
+    const backup = await screen.findByTestId("lead-backup");
+    await waitFor(() => expect(backup.textContent).toContain("Lena"));
+    await user.click(backup);
+    await user.click(await screen.findByRole("option", { name: "Nobody" }));
+    await waitFor(() =>
+      expect(
+        wrote(calls, "PATCH", "/leads/settings", {
+          unassigned_escalation_user_id: null,
+        }),
+      ).toBe(true),
+    );
+    unmount();
+    vi.stubGlobal("fetch", backend(ADMIN, calls));
+    render(
+      <Providers>
+        <LeadHandlingCard />
+      </Providers>,
+    );
+    expect(await screen.findByTestId("lead-backup")).toBeDisabled();
+    expect(screen.getByTestId("lead-business-hours-switch")).toBeDisabled();
+  });
+
   it("refuses a target outside the server's bounds without writing, and says what it wants", async () => {
     const user = userEvent.setup();
     const calls: Call[] = [];
@@ -742,8 +820,11 @@ describe("LeadHandlingCard", () => {
       "lead-first-response-switch",
     )) as HTMLButtonElement;
     expect(toggle.disabled).toBe(true);
-    // The minutes row says the same, so neither control is dimmed without a reason.
-    expect(screen.getAllByText(en["leadHandling.readOnly"])).toHaveLength(2);
+    // Every other row says the same, so no control is dimmed without a reason.
+    expect(screen.getAllByText(en["leadHandling.readOnly"])).toHaveLength(3);
+    expect(screen.getByTestId("lead-backup")).toHaveAccessibleDescription(
+      new RegExp(en["leadHandling.readOnly"]),
+    );
     expect(
       screen.getByTestId("lead-first-response-target"),
     ).toHaveAccessibleDescription(new RegExp(en["leadHandling.readOnly"]));

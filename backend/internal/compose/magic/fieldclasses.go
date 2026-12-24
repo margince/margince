@@ -77,6 +77,7 @@ var syntheticAuditFields = setOf(
 	"corroboration",
 	"counterparty_email",
 	"counterparty_outbound_attested",
+	"created_at",
 	"credited_seats",
 	"deals.maintenance_writes_enabled",
 	"deals.silent_close_days",

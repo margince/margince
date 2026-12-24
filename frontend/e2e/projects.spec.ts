@@ -50,8 +50,8 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Projektname" }).fill("Brandt ERP");
   // The company is searched by name, not chosen from a preloaded list.
-  await dialog.getByRole("searchbox", { name: "Unternehmen" }).fill("Brandt");
-  await dialog.getByRole("button", { name: /Brandt Automotive GmbH/ }).click();
+  await dialog.getByRole("combobox", { name: "Unternehmen" }).fill("Brandt");
+  await dialog.getByRole("option", { name: /Brandt Automotive GmbH/ }).click();
   await dialog.getByRole("button", { name: "Erstellen" }).click();
 
   // The create lands on the project's own page, born in Initiative with the
@@ -240,11 +240,11 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   await noteVerbs.click();
   await page.getByRole("button", { name: de["email.fileUnder"] }).click();
   await dialog
-    .getByRole("searchbox", {
+    .getByRole("combobox", {
       name: "Kontakte, Unternehmen, Deals, Leads oder Projekte suchen",
     })
     .fill("Brandt ERP");
-  await dialog.getByRole("button", { name: "Brandt ERP" }).click();
+  await dialog.getByRole("option", { name: "Brandt ERP" }).click();
   await dialog.getByRole("button", { name: "Neu verknüpfen" }).click();
   await expect(dialog).toBeHidden();
 

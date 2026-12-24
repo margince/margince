@@ -18,9 +18,10 @@ import (
 )
 
 // The week's leads are one cohort, and its size is frozen. Two leads arrive
-// and both breach. One is answered late, the other never. A third arrived and
-// was archived. So two arrived, one has a recorded response, two breached, and
-// one has no response. The archived lead is in none of these figures.
+// and both breach. One is answered late, the other never. A third was late
+// before its owner got it, and a fourth was archived. So three arrived, one has
+// a recorded response, two breached, and two have no response. The archived lead
+// is in none of these figures.
 func TestTheWeeksLeadsAreOneCohortAndItsSizeIsFrozen(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
@@ -51,6 +52,8 @@ func TestTheWeeksLeadsAreOneCohortAndItsSizeIsFrozen(t *testing.T) {
 	for _, id := range []ids.LeadID{lateAnswered, neverAnswered, archived} {
 		e.WsExec(t, `UPDATE lead SET sla_breached_at = $2 WHERE id = $1`, id.UUID, arrivedAt.Add(30*time.Minute))
 	}
+	handedOverLate := create("Handed over late")
+	e.WsExec(t, `UPDATE lead SET sla_breached_at = $2, routed_at = $3 WHERE id = $1`, handedOverLate.UUID, arrivedAt.Add(30*time.Minute), arrivedAt.Add(time.Hour))
 	for _, id := range []ids.LeadID{lateAnswered, archived} {
 		if wrote, err := e.Contacts.RecordLeadFirstResponse(e.Admin(), id, arrivedAt.Add(49*time.Hour)); err != nil || !wrote {
 			t.Fatalf("record late response: %v, wrote=%v", err, wrote)
@@ -65,8 +68,8 @@ func TestTheWeeksLeadsAreOneCohortAndItsSizeIsFrozen(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if routed != 2 || answered != 1 || breached != 2 {
-			t.Errorf("weekly counts = arrived %d, responded %d, breached %d; want 2, 1, 2", routed, answered, breached)
+		if routed != 3 || answered != 1 || breached != 2 {
+			t.Errorf("weekly counts = arrived %d, responded %d, breached %d; want 3, 1, 2", routed, answered, breached)
 		}
 		card, err := scoreLeads(e.repCtx, tx, e.Rep1, start, end)
 		if err != nil {
@@ -75,12 +78,12 @@ func TestTheWeeksLeadsAreOneCohortAndItsSizeIsFrozen(t *testing.T) {
 		if card == nil || card.Arrived == nil {
 			t.Fatalf("a newly scored week must record its cohort, got %+v", card)
 		}
-		if *card.Arrived != 2 || card.AnsweredInTarget != 1 || card.Breached != 2 {
-			t.Errorf("scorecard = arrived %d, responded %d, breached %d; want 2, 1, 2",
+		if *card.Arrived != 3 || card.AnsweredInTarget != 1 || card.Breached != 2 {
+			t.Errorf("scorecard = arrived %d, responded %d, breached %d; want 3, 1, 2",
 				*card.Arrived, card.AnsweredInTarget, card.Breached)
 		}
-		if unanswered := *card.Arrived - card.AnsweredInTarget; unanswered != 1 {
-			t.Errorf("leads with no recorded first response = %d, want 1", unanswered)
+		if unanswered := *card.Arrived - card.AnsweredInTarget; unanswered != 2 {
+			t.Errorf("leads with no recorded first response = %d, want 2", unanswered)
 		}
 		return nil
 	})

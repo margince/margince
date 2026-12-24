@@ -15943,6 +15943,24 @@ func (e HiddenBacklogRowsRule) Valid() bool {
 	}
 }
 
+// Defines values for HideRuleScope.
+const (
+	HideRuleScopeDomain HideRuleScope = "domain"
+	HideRuleScopeSender HideRuleScope = "sender"
+)
+
+// Valid indicates whether the value is a known member of the HideRuleScope enum.
+func (e HideRuleScope) Valid() bool {
+	switch e {
+	case HideRuleScopeDomain:
+		return true
+	case HideRuleScopeSender:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HistoryEdgeOtherEntityType.
 const (
 	HistoryEdgeOtherEntityTypeCompany HistoryEdgeOtherEntityType = "company"
@@ -16411,6 +16429,30 @@ func (e HomeMilestoneRecordType) Valid() bool {
 	case HomeMilestoneRecordTypeDeal:
 		return true
 	case HomeMilestoneRecordTypeLead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomePlanMode.
+const (
+	HomePlanModeDated    HomePlanMode = "dated"
+	HomePlanModePersonal HomePlanMode = "personal"
+	HomePlanModeQuiet    HomePlanMode = "quiet"
+	HomePlanModeWorking  HomePlanMode = "working"
+)
+
+// Valid indicates whether the value is a known member of the HomePlanMode enum.
+func (e HomePlanMode) Valid() bool {
+	switch e {
+	case HomePlanModeDated:
+		return true
+	case HomePlanModePersonal:
+		return true
+	case HomePlanModeQuiet:
+		return true
+	case HomePlanModeWorking:
 		return true
 	default:
 		return false
@@ -34042,6 +34084,24 @@ func (e ListHeldThreadsParamsStatus) Valid() bool {
 	case ListHeldThreadsParamsStatusPending:
 		return true
 	case ListHeldThreadsParamsStatusUnsure:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateHideRuleJSONBodyScope.
+const (
+	CreateHideRuleJSONBodyScopeDomain CreateHideRuleJSONBodyScope = "domain"
+	CreateHideRuleJSONBodyScopeSender CreateHideRuleJSONBodyScope = "sender"
+)
+
+// Valid indicates whether the value is a known member of the CreateHideRuleJSONBodyScope enum.
+func (e CreateHideRuleJSONBodyScope) Valid() bool {
+	switch e {
+	case CreateHideRuleJSONBodyScopeDomain:
+		return true
+	case CreateHideRuleJSONBodyScopeSender:
 		return true
 	default:
 		return false
@@ -58706,6 +58766,24 @@ type HiddenRecords struct {
 	Holders []HiddenRecordHolder `json:"holders"`
 }
 
+// HideRule One standing rule that hides later mail from a sender or a domain.
+type HideRule struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+	Scope     HideRuleScope      `json:"scope"`
+
+	// Value The folded sender address or mail domain.
+	Value string `json:"value"`
+}
+
+// HideRuleScope defines model for HideRule.Scope.
+type HideRuleScope string
+
+// HideRuleList defines model for HideRuleList.
+type HideRuleList struct {
+	Data []HideRule `json:"data"`
+}
+
 // HistoryEdge Set when this history entry changed a LINK between two records rather than a field
 // of this one, and null on every ordinary row.
 //
@@ -59091,6 +59169,9 @@ type HomeDeals struct {
 	// OtherWork Tasks without a matching deal action, meetings that owe an outcome outside the reader’s open deals, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
 	OtherWork []WorklistItem `json:"other_work"`
 
+	// Plan Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI.
+	Plan *HomePlan `json:"plan,omitempty"`
+
 	// Progress Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list.
 	Progress *[]HomeMilestone `json:"progress,omitempty"`
 
@@ -59445,6 +59526,17 @@ type HomeMilestoneKind string
 
 // HomeMilestoneRecordType defines model for HomeMilestone.RecordType.
 type HomeMilestoneRecordType string
+
+// HomePlan Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI.
+type HomePlan struct {
+	// AsOf Original preparation time of the assessment.
+	AsOf  *time.Time     `json:"as_of,omitempty"`
+	Items []HomeDecision `json:"items"`
+	Mode  HomePlanMode   `json:"mode"`
+}
+
+// HomePlanMode defines model for HomePlan.Mode.
+type HomePlanMode string
 
 // HomeQuietLead defines model for HomeQuietLead.
 type HomeQuietLead struct {
@@ -62309,6 +62401,9 @@ type LawfulBasisConfirmationSubjectEntityType string
 type Lead struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
+	// ArrivedAt Derived, not stored: when the lead first wrote in, and never before created_at. A lead that has not written in, or that a colleague wrote to first, reads as its creation. The first-response clock and the time to the first response count from it.
+	ArrivedAt *time.Time `json:"arrived_at,omitempty"`
+
 	// AssessmentReason The current reader’s review of this lead, when available.
 	AssessmentReason *string `json:"assessment_reason,omitempty"`
 
@@ -62465,7 +62560,7 @@ type Lead struct {
 	// ReplyDue An open inquiry or a new message after outreach needs a reply, even without a response target.
 	ReplyDue *bool `json:"reply_due,omitempty"`
 
-	// RoutedAt When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
+	// RoutedAt When the lead got its first owner. The first-response clock does not read it: that clock starts when the lead arrives.
 	RoutedAt *time.Time `json:"routed_at,omitempty"`
 
 	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
@@ -62486,7 +62581,7 @@ type Lead struct {
 	// ScoreReason The highest-impact factor in the retained current score explanation, for a compact queue reason.
 	ScoreReason *string `json:"score_reason,omitempty"`
 
-	// SlaDeadlineAt Derived, not stored: COALESCE(routed_at, created_at) + first_response_target_minutes (formulas §18.1). Null on a terminal lead, which owes no first response.
+	// SlaDeadlineAt Derived, not stored: when the lead first wrote in (never before created_at) plus first_response_target_minutes, in business hours only when the lead settings say so. Null on a terminal lead, which owes no first response.
 	SlaDeadlineAt *time.Time `json:"sla_deadline_at,omitempty"`
 
 	// SlaState Derived from sla_deadline_at and first_response_at (formulas §18.1); null once responded or on a terminal lead. Orders the work queue above score (ADR-0119).
@@ -62819,18 +62914,21 @@ type LeadScoreFactor struct {
 
 // LeadSettings defines model for LeadSettings.
 type LeadSettings struct {
+	// FirstResponseBusinessHours Whether only business hours count towards the target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has. Off by default.
+	FirstResponseBusinessHours bool `json:"first_response_business_hours"`
+
 	// FirstResponseEnabled Whether the first-response target is tracked at all. Off by default.
 	FirstResponseEnabled bool `json:"first_response_enabled"`
 
-	// FirstResponseTargetMinutes How long a lead may wait for its first genuine response once the clock starts (routing, else creation). 15..10080.
+	// FirstResponseTargetMinutes How long a lead may wait for its first genuine response from when the lead arrives. 15..10080.
 	FirstResponseTargetMinutes int `json:"first_response_target_minutes"`
 
 	// Locks The settings in this response that a boot source sets, each with its source. A client
 	// shows each as read-only. Empty when nothing is locked. A write ignores it.
 	Locks *SettingLocks `json:"locks,omitempty"`
 
-	// UnassignedEscalationUserId Who answers when a lead nobody can answer for misses its target: one nobody owns,
-	// or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
+	// UnassignedEscalationUserId The backup who also hears when a lead nobody can answer for misses its target: one
+	// nobody owns, or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
 	// recorded without being addressed. Also reads null once the named seat can no longer
 	// work the queue (suspended, archived, an agent, a read seat), because a desk nobody
 	// reads is the same silence as none.
@@ -76140,7 +76238,7 @@ type SlippingDealList struct {
 type SlippingEvidence struct {
 	Snippet string `json:"snippet"`
 
-	// Source The field or read the claim rests on: `deal.last_activity_at`, `deal.created_at`, `deal.expected_close_date` or `activity.task`.
+	// Source The field or read the claim rests on: `deal.last_activity_at`, `deal.created_at`, `activity.stakeholder` (the newest exchange with one of the deal's stakeholders), `deal.expected_close_date` or `activity.task`.
 	Source string `json:"source"`
 }
 
@@ -79002,6 +79100,7 @@ type UpdateLeadRequestStatus string
 
 // UpdateLeadSettingsRequest defines model for UpdateLeadSettingsRequest.
 type UpdateLeadSettingsRequest struct {
+	FirstResponseBusinessHours *bool `json:"first_response_business_hours,omitempty"`
 	FirstResponseEnabled       *bool `json:"first_response_enabled,omitempty"`
 	FirstResponseTargetMinutes *int  `json:"first_response_target_minutes,omitempty" maximum:"10080" minimum:"15"`
 
@@ -85989,6 +86088,17 @@ type ListHiddenMailParams struct {
 	After *string `form:"after,omitempty" json:"after,omitempty"`
 	Limit *int    `form:"limit,omitempty" json:"limit,omitempty" maximum:"50" minimum:"1"`
 }
+
+// CreateHideRuleJSONBody defines parameters for CreateHideRule.
+type CreateHideRuleJSONBody struct {
+	Scope CreateHideRuleJSONBodyScope `json:"scope"`
+
+	// Value One sender address, or one mail domain.
+	Value string `json:"value"`
+}
+
+// CreateHideRuleJSONBodyScope defines parameters for CreateHideRule.
+type CreateHideRuleJSONBodyScope string
 
 // ListCaptureSendersParams defines parameters for ListCaptureSenders.
 type ListCaptureSendersParams struct {
@@ -94582,6 +94692,9 @@ type CreateWorkspaceEmailDomainJSONRequestBody = CreateWorkspaceEmailDomainReque
 
 // CreateCaptureExclusionJSONRequestBody defines body for CreateCaptureExclusion for application/json ContentType.
 type CreateCaptureExclusionJSONRequestBody = CreateCaptureExclusionRequest
+
+// CreateHideRuleJSONRequestBody defines body for CreateHideRule for application/json ContentType.
+type CreateHideRuleJSONRequestBody CreateHideRuleJSONBody
 
 // CreateCaptureOwnerIdentityJSONRequestBody defines body for CreateCaptureOwnerIdentity for application/json ContentType.
 type CreateCaptureOwnerIdentityJSONRequestBody = CreateCaptureOwnerIdentityRequest
@@ -104852,6 +104965,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "archived_at")
 	}
 
+	if raw, found := object["arrived_at"]; found {
+		err = json.Unmarshal(raw, &a.ArrivedAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'arrived_at': %w", err)
+		}
+		delete(object, "arrived_at")
+	}
+
 	if raw, found := object["assessment_reason"]; found {
 		err = json.Unmarshal(raw, &a.AssessmentReason)
 		if err != nil {
@@ -105475,6 +105596,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["archived_at"], err = json.Marshal(a.ArchivedAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'archived_at': %w", err)
+		}
+	}
+
+	if a.ArrivedAt != nil {
+		object["arrived_at"], err = json.Marshal(a.ArrivedAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'arrived_at': %w", err)
 		}
 	}
 
@@ -111292,6 +111420,15 @@ type ServerInterface interface {
 	// The hidden mail threads you may restore.
 	// (GET /capture/hidden-mail)
 	ListHiddenMail(w http.ResponseWriter, r *http.Request, params ListHiddenMailParams)
+	// Your standing rules that hide later mail from a sender or a domain.
+	// (GET /capture/hide-rules)
+	ListHideRules(w http.ResponseWriter, r *http.Request)
+	// Hide later mail from one sender or one domain as not relevant.
+	// (POST /capture/hide-rules)
+	CreateHideRule(w http.ResponseWriter, r *http.Request)
+	// Lift one of your standing hide rules.
+	// (DELETE /capture/hide-rules/{rule_id})
+	DeleteHideRule(w http.ResponseWriter, r *http.Request, ruleId openapi_types.UUID)
 	// The caller's own other email addresses.
 	// (GET /capture/owner-identities)
 	ListCaptureOwnerIdentities(w http.ResponseWriter, r *http.Request)
@@ -115942,6 +116079,24 @@ func (_ Unimplemented) ListHeldThreads(w http.ResponseWriter, r *http.Request, p
 // The hidden mail threads you may restore.
 // (GET /capture/hidden-mail)
 func (_ Unimplemented) ListHiddenMail(w http.ResponseWriter, r *http.Request, params ListHiddenMailParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Your standing rules that hide later mail from a sender or a domain.
+// (GET /capture/hide-rules)
+func (_ Unimplemented) ListHideRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Hide later mail from one sender or one domain as not relevant.
+// (POST /capture/hide-rules)
+func (_ Unimplemented) CreateHideRule(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Lift one of your standing hide rules.
+// (DELETE /capture/hide-rules/{rule_id})
+func (_ Unimplemented) DeleteHideRule(w http.ResponseWriter, r *http.Request, ruleId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -134525,6 +134680,78 @@ func (siw *ServerInterfaceWrapper) ListHiddenMail(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListHiddenMail(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListHideRules operation middleware
+func (siw *ServerInterfaceWrapper) ListHideRules(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListHideRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateHideRule operation middleware
+func (siw *ServerInterfaceWrapper) CreateHideRule(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateHideRule(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteHideRule operation middleware
+func (siw *ServerInterfaceWrapper) DeleteHideRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "rule_id" -------------
+	var ruleId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rule_id", chi.URLParam(r, "rule_id"), &ruleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rule_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteHideRule(w, r, ruleId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -178119,6 +178346,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/capture/hidden-mail", wrapper.ListHiddenMail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/capture/hide-rules", wrapper.ListHideRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/capture/hide-rules", wrapper.CreateHideRule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/capture/hide-rules/{rule_id}", wrapper.DeleteHideRule)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/capture/owner-identities", wrapper.ListCaptureOwnerIdentities)

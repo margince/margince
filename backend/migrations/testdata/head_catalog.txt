@@ -1210,6 +1210,7 @@ public.agent_standing_grant.text_bound_insert CREATE TRIGGER text_bound_insert A
 public.agent_standing_grant.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.agent_standing_grant FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"state": 20000, "agent_spec": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"agent_spec":20000,"state":20000}')
 public.agent_standing_grant.uq_agent_standing_grant_user_spec UNIQUE (user_id, agent_spec)
 public.agent_standing_grant.user_id uuid NOT NULL gen=- def=-
+public.agent_standing_grant.withdraw_home_priority_order CREATE TRIGGER withdraw_home_priority_order AFTER UPDATE ON public.agent_standing_grant FOR EACH ROW WHEN (((old.agent_spec = 'home_review'::text) AND ((new.state <> 'granted'::text) OR (new.agent_spec <> old.agent_spec) OR (new.user_id <> old.user_id)))) EXECUTE FUNCTION withdraw_home_priority_order()
 public.agent_standing_grant_pkey CREATE UNIQUE INDEX agent_standing_grant_pkey ON public.agent_standing_grant USING btree (id)
 public.agent_task acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.agent_task.agent_task_approval_fk FOREIGN KEY (approval_id) REFERENCES approval(id) ON DELETE RESTRICT
@@ -2130,6 +2131,7 @@ public.audit_log.id uuid NOT NULL gen=- def=uuidv7()
 public.audit_log.occurred_at timestamp with time zone NOT NULL gen=- def=now()
 public.audit_log.on_behalf_of uuid gen=- def=-
 public.audit_log.passport_id uuid gen=- def=-
+public.audit_log.scrub_home_priority_order CREATE TRIGGER scrub_home_priority_order AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION scrub_home_priority_order()
 public.audit_log.source_xid xid8 gen=- def=pg_current_xact_id()
 public.audit_log.trg_audit_no_mutate CREATE TRIGGER trg_audit_no_mutate BEFORE DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION audit_log_immutable()
 public.audit_log_immutable() secdef=false cfg=- acl=- 
@@ -2752,6 +2754,22 @@ public.capture_freemail_domain.kind text NOT NULL gen=- def=-
 public.capture_freemail_domain.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_freemail_domain FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 20000, "domain": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"kind":20000}')
 public.capture_freemail_domain.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_freemail_domain FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "domain": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"kind":20000}')
 public.capture_freemail_domain_pkey CREATE UNIQUE INDEX capture_freemail_domain_pkey ON public.capture_freemail_domain USING btree (id)
+public.capture_hide_rule acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.capture_hide_rule.capture_hide_rule_pkey PRIMARY KEY (id)
+public.capture_hide_rule.capture_hide_rule_scope_check CHECK ((scope = ANY (ARRAY['sender'::text, 'domain'::text])))
+public.capture_hide_rule.capture_hide_rule_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.capture_hide_rule.capture_hide_rule_user_id_scope_value_key UNIQUE (user_id, scope, value)
+public.capture_hide_rule.capture_hide_rule_value_check CHECK (((value = lower(btrim(value))) AND ((length(value) >= 3) AND (length(value) <= 320))))
+public.capture_hide_rule.captured_by text gen=- def=-
+public.capture_hide_rule.created_at timestamp with time zone NOT NULL gen=- def=now()
+public.capture_hide_rule.id uuid NOT NULL gen=- def=uuidv7()
+public.capture_hide_rule.scope text NOT NULL gen=- def=-
+public.capture_hide_rule.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_hide_rule FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"scope": 120, "value": 20000, "captured_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"scope":120,"value":20000}')
+public.capture_hide_rule.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_hide_rule FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"scope": 120, "value": 20000, "captured_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"scope":120,"value":20000}')
+public.capture_hide_rule.user_id uuid NOT NULL gen=- def=-
+public.capture_hide_rule.value text NOT NULL gen=- def=-
+public.capture_hide_rule_pkey CREATE UNIQUE INDEX capture_hide_rule_pkey ON public.capture_hide_rule USING btree (id)
+public.capture_hide_rule_user_id_scope_value_key CREATE UNIQUE INDEX capture_hide_rule_user_id_scope_value_key ON public.capture_hide_rule USING btree (user_id, scope, value)
 public.capture_import acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_import.activity_id uuid NOT NULL gen=- def=-
 public.capture_import.bcc_only boolean gen=- def=-
@@ -7631,6 +7649,18 @@ BEGIN
     END IF;
     RETURN NULL;
 END 
+public.home_priority_order acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.home_priority_order.choices jsonb NOT NULL gen=- def=-
+public.home_priority_order.grant_id uuid NOT NULL gen=- def=-
+public.home_priority_order.home_priority_order_choices_check CHECK ((jsonb_typeof(choices) = 'array'::text))
+public.home_priority_order.home_priority_order_grant_id_fkey FOREIGN KEY (grant_id) REFERENCES agent_standing_grant(id) ON DELETE CASCADE
+public.home_priority_order.home_priority_order_pkey PRIMARY KEY (user_id)
+public.home_priority_order.home_priority_order_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.home_priority_order.reviewed_at timestamp with time zone NOT NULL gen=- def=-
+public.home_priority_order.revision uuid NOT NULL gen=- def=-
+public.home_priority_order.user_id uuid NOT NULL gen=- def=-
+public.home_priority_order_grant CREATE INDEX home_priority_order_grant ON public.home_priority_order USING btree (grant_id)
+public.home_priority_order_pkey CREATE UNIQUE INDEX home_priority_order_pkey ON public.home_priority_order USING btree (user_id)
 public.home_read_cache acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.home_read_cache.computed_at timestamp with time zone NOT NULL gen=- def=-
 public.home_read_cache.fence bigint NOT NULL gen=- def=-
@@ -7681,6 +7711,7 @@ public.home_review.proof jsonb gen=- def=-
 public.home_review.result jsonb NOT NULL gen=- def=-
 public.home_review.reviewed_at timestamp with time zone NOT NULL gen=- def=-
 public.home_review.revision uuid NOT NULL gen=- def=-
+public.home_review.save_home_priority_order CREATE TRIGGER save_home_priority_order AFTER INSERT OR DELETE OR UPDATE OF cursor_hash ON public.home_review FOR EACH ROW EXECUTE FUNCTION save_home_priority_order()
 public.home_review.user_id uuid NOT NULL gen=- def=-
 public.home_review_activity_reach() secdef=false cfg=- acl=- 
 BEGIN
@@ -7714,6 +7745,21 @@ public.home_review_pkey CREATE UNIQUE INDEX home_review_pkey ON public.home_revi
 public.home_review_proof(review jsonb) secdef=false cfg=- acl=- 
     SELECT jsonb_build_object('Access',review->'Access','Advice',jsonb_typeof(review->'Decisions'->0)='object')
 
+public.home_review_validation acl=margince_owner=arwdDxt/margince_owner,margince_app=ard/margince_owner rls=false force=false
+public.home_review_validation.ai_call_id uuid NOT NULL gen=- def=-
+public.home_review_validation.fact_kind character varying(24) NOT NULL gen=- def=-
+public.home_review_validation.fact_number integer NOT NULL gen=- def=-
+public.home_review_validation.happened_chars integer NOT NULL gen=- def=-
+public.home_review_validation.home_review_validation_ai_call_id_fkey FOREIGN KEY (ai_call_id) REFERENCES ai_call(id) ON DELETE CASCADE
+public.home_review_validation.home_review_validation_outcome_check CHECK (((outcome)::text = ANY ((ARRAY['repaired'::character varying, 'requested'::character varying, 'corrected'::character varying, 'gave_up'::character varying])::text[])))
+public.home_review_validation.home_review_validation_pkey PRIMARY KEY (ai_call_id, ordinal)
+public.home_review_validation.next_chars integer NOT NULL gen=- def=-
+public.home_review_validation.ordinal integer NOT NULL gen=- def=-
+public.home_review_validation.outcome character varying(16) NOT NULL gen=- def=-
+public.home_review_validation.reason_chars integer NOT NULL gen=- def=-
+public.home_review_validation.rule character varying(48) NOT NULL gen=- def=-
+public.home_review_validation.turn integer NOT NULL gen=- def=-
+public.home_review_validation_pkey CREATE UNIQUE INDEX home_review_validation_pkey ON public.home_review_validation USING btree (ai_call_id, ordinal)
 public.idempotency_key acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.idempotency_key storage=autovacuum_vacuum_scale_factor=0.02,autovacuum_analyze_scale_factor=0.02 toast=autovacuum_vacuum_scale_factor=0.02
 public.idempotency_key.attempt_id uuid NOT NULL gen=- def=uuidv7()
@@ -9969,6 +10015,8 @@ public.passport.passport_scopes_vocabulary CHECK ((scopes <@ ARRAY['read'::text,
 public.passport.passport_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))
 public.passport.passport_token_hash_key UNIQUE (token_hash)
 public.passport.passport_work_areas_vocabulary CHECK ((work_areas <@ ARRAY['business'::text, 'compliance'::text, 'capture'::text, 'workspace_settings'::text, 'admin_settings'::text, 'own_account'::text, 'agent_governance'::text, 'operator'::text, 'public'::text]))
+public.passport.revoke_home_priority_order CREATE CONSTRAINT TRIGGER revoke_home_priority_order AFTER UPDATE OF revoked_at ON public.passport DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((old.revoked_at IS NULL) AND (new.revoked_at IS NOT NULL))) EXECUTE FUNCTION withdraw_home_priority_order()
+public.passport.revoke_home_priority_order TRIGGER DEFERRABLE INITIALLY DEFERRED
 public.passport.revoked_at timestamp with time zone gen=- def=-
 public.passport.scopes text[] NOT NULL gen=- def=-
 public.passport.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.passport FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"label": 120, "scopes": 20000, "app_issuer": 500, "token_hash": 20000, "work_areas": 20000, "app_subject": 500}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"app_issuer":500,"app_subject":500,"label":120,"scopes":20000,"token_hash":20000,"work_areas":20000}')
@@ -11529,6 +11577,42 @@ public.sales_target_revision.sales_target_revision_revision_js_safe CHECK (((rev
 public.sales_target_revision.sales_target_revision_target_id_fkey FOREIGN KEY (target_id) REFERENCES sales_target(id) ON DELETE RESTRICT
 public.sales_target_revision.target_id uuid NOT NULL gen=- def=-
 public.sales_target_revision_pkey CREATE UNIQUE INDEX sales_target_revision_pkey ON public.sales_target_revision USING btree (target_id, revision)
+public.save_home_priority_order() secdef=false cfg=- acl=- 
+DECLARE
+    ranked jsonb;
+    publication home_review;
+BEGIN
+    publication := CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
+    -- Upgrade on the next confirmation or before an authority fence drops
+    -- legacy prose. Never rebuild a scrubbed selection from the same revision.
+    IF TG_OP <> 'INSERT' AND EXISTS (
+        SELECT FROM home_priority_order WHERE user_id=publication.user_id
+          AND (TG_OP='DELETE' OR (revision=publication.revision AND reviewed_at=publication.reviewed_at))
+    ) THEN
+        RETURN NULL;
+    END IF;
+    SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+        'refs',refs, 'version',publication.result->'work_versions'->key, 'evidence',item->'evidence'
+    )) ORDER BY (key = publication.result->>'First') DESC, pos) INTO ranked
+    FROM jsonb_array_elements(NULLIF(publication.result->'Decisions','null')) WITH ORDINALITY d(item,pos)
+    CROSS JOIN LATERAL (SELECT item->>'id' AS key, publication.result->'continuity'->'Items'->(item->>'id') AS refs) choice
+    WHERE item->>'action' IN ('act','check') AND refs->>0 = key
+      AND (key NOT LIKE 'lead:%' OR publication.result->'lead_sources' = 'true');
+    IF ranked IS NULL AND (publication.result->'Partial' = 'true' OR EXISTS (
+        SELECT FROM jsonb_array_elements(NULLIF(publication.result->'Decisions','null')) d
+         WHERE d->>'action' IN ('act','check')
+    )) THEN
+        RETURN NULL;
+    END IF;
+    INSERT INTO home_priority_order(user_id, grant_id, revision, reviewed_at, choices)
+    SELECT publication.user_id,g.id,publication.revision,publication.reviewed_at,coalesce(ranked,'[]')
+      FROM agent_standing_grant g JOIN passport p ON p.id=g.passport_id
+     WHERE g.user_id=publication.user_id AND g.agent_spec='home_review'
+       AND g.state='granted' AND g.passport_id=publication.passport_id AND (TG_OP='DELETE' OR p.revoked_at IS NULL)
+    ON CONFLICT (user_id) DO UPDATE SET grant_id=excluded.grant_id,revision=excluded.revision,
+        reviewed_at=excluded.reviewed_at, choices=excluded.choices;
+    RETURN NULL;
+END
 public.saved_view acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.saved_view.archived_at timestamp with time zone gen=- def=-
 public.saved_view.created_at timestamp with time zone NOT NULL gen=- def=now()
@@ -11597,6 +11681,37 @@ public.scheduled_send.updated_at timestamp with time zone NOT NULL gen=- def=now
 public.scheduled_send.version bigint NOT NULL gen=- def=1
 public.scheduled_send_one_held_message_per_seat CREATE UNIQUE INDEX scheduled_send_one_held_message_per_seat ON public.scheduled_send USING btree (held_reason, scheduled_by, principal_kind, payload_version, origin_kind, agent_actor_id, agent_passport_id, anchor_activity_id, md5((COALESCE(origin_links, '[]'::jsonb))::text), md5((COALESCE(also_links, '[]'::jsonb))::text), md5((payload)::text)) NULLS NOT DISTINCT WHERE ((status = 'held'::text) AND (held_reason = 'send_refused'::text))
 public.scheduled_send_pkey CREATE UNIQUE INDEX scheduled_send_pkey ON public.scheduled_send USING btree (id)
+public.scrub_home_priority_order() secdef=false cfg=- acl=- 
+DECLARE
+    message_id uuid;
+    removed text[];
+BEGIN
+    IF NEW.entity_type IN ('activity','contact','company','lead','deal','project') AND NEW.entity_id IS NOT NULL THEN
+        message_id := NEW.entity_id;
+    ELSIF NEW.entity_type='attachment' AND NEW.evidence->>'message_purge_id' IS NOT NULL THEN
+        message_id := NEW.evidence->>'message_purge_id';
+    ELSE
+        DELETE FROM home_priority_order;
+        RETURN NULL;
+    END IF;
+    WITH RECURSIVE affected(id) AS (
+        SELECT message_id
+        UNION
+        SELECT a.id FROM activity a JOIN affected p ON p.id=a.source_activity_id
+    )
+    SELECT array_append(array_agg(id::text),NEW.entity_id::text) INTO removed FROM affected;
+    WITH remaining AS (
+        SELECT p.user_id, jsonb_agg(c.item ORDER BY c.pos) FILTER (WHERE NOT EXISTS (
+            SELECT FROM jsonb_array_elements_text(c.item->'refs') ref WHERE split_part(ref,':',2)=ANY(removed)
+         ) AND NOT (coalesce(c.item->>'evidence','')=ANY(removed))
+          AND NOT (split_part(coalesce(c.item->>'version',''),'/',2)=ANY(removed))) AS choices
+        FROM home_priority_order p, jsonb_array_elements(p.choices) WITH ORDINALITY c(item,pos)
+        GROUP BY p.user_id
+    )
+    UPDATE home_priority_order p SET choices=coalesce(r.choices,'[]')
+      FROM remaining r WHERE p.user_id=r.user_id AND p.choices IS DISTINCT FROM coalesce(r.choices,'[]');
+    RETURN NULL;
+END
 public.sdr_handoff acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.sdr_handoff.assigned_to uuid gen=- def=-
 public.sdr_handoff.captured_by text NOT NULL gen=- def=-
@@ -14086,6 +14201,16 @@ public.weekly_review_scorecard.weekly_review_scorecard_review_fkey FOREIGN KEY (
 public.weekly_review_scorecard.weekly_review_scorecard_subsets_fit CHECK (((deal_open IS NULL) OR ((deal_with_next_step <= deal_open) AND (deal_multi_threaded <= deal_open) AND (deal_close_date_sound <= deal_open))))
 public.weekly_review_scorecard_one_per_review CREATE UNIQUE INDEX weekly_review_scorecard_one_per_review ON public.weekly_review_scorecard USING btree (weekly_review_id)
 public.weekly_review_scorecard_pkey CREATE UNIQUE INDEX weekly_review_scorecard_pkey ON public.weekly_review_scorecard USING btree (id)
+public.withdraw_home_priority_order() secdef=false cfg=- acl=- 
+BEGIN
+    IF TG_TABLE_NAME='passport' THEN
+        DELETE FROM home_priority_order o USING agent_standing_grant g
+         WHERE o.grant_id=g.id AND g.passport_id=OLD.id;
+    ELSE
+        DELETE FROM home_priority_order WHERE grant_id=OLD.id;
+    END IF;
+    RETURN NULL;
+END
 public.withdrawal_credential acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.withdrawal_credential.address text NOT NULL gen=- def=-
 public.withdrawal_credential.contact_id uuid gen=- def=-

@@ -76,7 +76,7 @@ func newContactsHandlers(pool *pgxpool.Pool, companyTypes companytypes.Registry)
 		WithVCardReviewStager(VCardCreateStager(pool)).
 		WithSettings(StoredConfig(pool)).
 		WithLocks(loadedLocks).
-		WithSeatReadsLeads(seatReadsLeads(pool)).
+		WithSeatWorksLeads(seatWorksLeads(pool)).
 		WithDealOpener(leadDealOpener{deals: deals.NewStore(InstallationDB(pool), DealsInstallation())}).
 		WithShareRequests(contactShareRequests(pool)).
 		WithLeadArrivals(newLeadWorkTasks(InstallationDB(pool), slog.Default())).

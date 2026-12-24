@@ -69,11 +69,12 @@ func newHomeDealSource(pool *pgxpool.Pool, now func() time.Time) homeDealSource 
 
 // homeFacts is everything the rows are built from, read before any row is made.
 type homeFacts struct {
-	priorities attention.HomePriorities
-	progress   *[]crmcontracts.HomeMilestone
-	reader     ids.UUID
-	now        time.Time
-	loc        *time.Location
+	noPublication bool
+	priorities    attention.HomePriorities
+	progress      *[]crmcontracts.HomeMilestone
+	reader        ids.UUID
+	now           time.Time
+	loc           *time.Location
 	// zones are the deal owners' zones. A deal's standing is reckoned in its
 	// owner's day for every reader. loc is the reader's own.
 	zones    dealstatus.DealZones
@@ -155,7 +156,7 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 	}
 	return attention.HomeDealsRead{
 		Review: &f.priorities.Review, Progress: f.progress, Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
-		BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
+		NoPublication: f.noPublication, BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
 	}, nil
 }
 
@@ -435,14 +436,19 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 		return err
 	}
 	if priorities.Review.Coverage == crmcontracts.HomeReviewCoveragePending && priorities.Review.NextReview == nil {
-		at, err := review.NextCheck(ctx, tx, f.now)
-		if err != nil {
+		var at time.Time
+		err := database.WithDegradableRead(ctx, homeOptionalBudget, func(ctx context.Context) error {
+			var err error
+			at, err = review.NextCheck(ctx, tx, f.now)
 			return err
-		}
-		if !at.IsZero() {
+		})
+		if err != nil {
+			slog.WarnContext(ctx, "Home review schedule unavailable", "reason", "next_check")
+		} else if !at.IsZero() {
 			priorities.Review.NextReview = &at
 		}
 	}
+	f.noPublication = parts.details && !brief.HasOrder && priorities.Review.AsOf == nil
 	f.priorities = priorities
 	return nil
 }

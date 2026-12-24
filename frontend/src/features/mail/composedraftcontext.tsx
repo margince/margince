@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { components } from "../../api/schema";
-import { Button, Field, TextInput } from "../../design-system/atoms";
+import { Button, Card, Field, TextInput } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { ErrorLine } from "../../design-system/errorline";
 import {
@@ -104,7 +104,7 @@ export function DraftReasons({
   }
   return (
     <Disclosure className="compose-reasons" summary={t("compose.whyThisDraft")}>
-      <div className="compose-reasons-card">
+      <Card as="div" inset className="compose-reasons-card">
         <p className="t-caption">
           {t("compose.basedOn", {
             inputs: reasons.map((reason) => reason.label).join(" · "),
@@ -131,7 +131,7 @@ export function DraftReasons({
             </li>
           ))}
         </ul>
-      </div>
+      </Card>
     </Disclosure>
   );
 }

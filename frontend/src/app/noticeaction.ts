@@ -113,8 +113,14 @@ export function noticeAction(
   return { href: routeHash(route), label: labelFor(OPEN_RECORD, target.type) };
 }
 
+// A new website lead, and the reminder that one still waits for a reply.
+const HANDED_ON: readonly ReturnType<typeof noticeFamily>[] = [
+  "websiteLead",
+  "leadDeadline",
+];
+
 /**
- * The second choice on a website lead: hand it to a colleague, on the record's
+ * The second choice on a waiting lead: hand it to a colleague, on the record's
  * page. The server says whether the reader still may. Having read the line does
  * not, because nobody has the lead yet.
  */
@@ -127,7 +133,7 @@ export function noticeAssignHref(
 ): string | undefined {
   const { target } = notice;
   if (
-    noticeFamily(notice.kind) !== "websiteLead" ||
+    !HANDED_ON.includes(noticeFamily(notice.kind)) ||
     notice.assignable !== true ||
     (target?.type !== "lead" && target?.type !== "contact")
   ) {

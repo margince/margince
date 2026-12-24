@@ -55,7 +55,7 @@ The 3 tables owned by `agents`, as the migrations build them. [Back to the entit
 
 ## agent_standing_grant
 
-7 columns · primary key `(id)` · referenced by 0 foreign keys
+7 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -94,6 +94,7 @@ The 3 tables owned by `agents`, as the migrations build them. [Back to the entit
 - `home_day_version_review_removed`: `AFTER DELETE FOR EACH ROW WHEN ((old.agent_spec = 'home_review')) EXECUTE FUNCTION home_day_version_dismissal()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"state": 20000, "agent_spec": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"agent_spec":20000,"state":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"state": 20000, "agent_spec": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"agent_spec":20000,"state":20000}')`
+- `withdraw_home_priority_order`: `AFTER UPDATE FOR EACH ROW WHEN (((old.agent_spec = 'home_review') AND ((new.state <> 'granted') OR (new.agent_spec <> old.agent_spec) OR (new.user_id <> old.user_id)))) EXECUTE FUNCTION withdraw_home_priority_order()`
 
 ## runner_job
 

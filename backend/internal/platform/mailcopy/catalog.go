@@ -264,6 +264,7 @@ func notificationLines(line writeLine) {
 	line(func(c *Copy) *string { return &c.WebsiteLeadEmail }, "Email", "E-Mail", "Email")
 	line(func(c *Copy) *string { return &c.WebsiteLeadCompany }, "Company", "Unternehmen", "Công ty")
 	line(func(c *Copy) *string { return &c.WebsiteLeadPhone }, "Phone", "Telefon", "Điện thoại")
+	line(func(c *Copy) *string { return &c.WebsiteLeadArrived }, "Arrived", "Eingegangen", "Thời điểm nhận")
 	line(func(c *Copy) *string { return &c.WebsiteLeadMessage }, "Message", "Nachricht", "Tin nhắn")
 	line(func(c *Copy) *string { return &c.NotificationSubject },
 		"Your decision is needed: ",

@@ -227,6 +227,15 @@ func (s reviewStamp) lockPublication(ctx context.Context, tx pgx.Tx, result home
 	if _, err := tx.Exec(ctx, `SELECT id FROM passport WHERE id=$1 FOR SHARE`, s.passport); err != nil {
 		return err
 	}
+	// Withdrawal can already hold the grant. Never wait for it while
+	// holding the passport, or take it after the publication row.
+	if _, err := tx.Exec(ctx, `SELECT id FROM agent_standing_grant WHERE user_id=@grantOwner AND agent_spec=@spec FOR SHARE NOWAIT`,
+		pgx.NamedArgs{"grantOwner": s.reader, "spec": runner.HomeReviewSpec().Name}); err != nil {
+		if storekit.IsLockTimeout(err) {
+			return apperrors.ErrConflict
+		}
+		return err
+	}
 	if _, err := tx.Exec(ctx, `LOCK TABLE home_review IN ROW EXCLUSIVE MODE`); err != nil {
 		return err
 	}

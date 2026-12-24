@@ -6616,12 +6616,19 @@ export const en = {
   "leadHandling.readOnly": "Your role cannot change this setting.",
   "leadHandling.firstResponse": "First-response target",
   "leadHandling.firstResponseHint":
-    "Off by default. When on, every open lead that wrote to you by email or through a website form gets a reply deadline, the list gains an Overdue view, and overdue leads sort first.",
+    "Off by default. When on, every open lead that wrote to you by email or through a website form gets a reply deadline, the list gains an Overdue view, and overdue leads sort first. One reminder goes out when the time is up.",
   "leadHandling.targetMinutes": "Target (minutes)",
   "leadHandling.targetOutOfRange":
     "Enter a whole number of minutes from 15 to 10,080 (7 days).",
   "leadHandling.targetHint":
-    "Maximum wait for a first reply after routing or creation, 15 minutes to 7 days.",
+    "Maximum wait for a first reply, from when the lead arrives, 15 minutes to 7 days.",
+  "leadHandling.businessHours": "Count business hours only",
+  "leadHandling.businessHoursHint":
+    "Evenings, nights and days off do not count. Uses the working hours of the colleague who hands the lead out.",
+  "leadHandling.backup": "Backup for leads nobody has",
+  "leadHandling.backupHint":
+    "Also gets the reminder when a lead has no owner. Must be able to open and edit leads.",
+  "leadHandling.backupNobody": "Nobody",
   "lead.boardCount_one": "{count} lead",
   "lead.boardCount_other": "{count} leads",
   "lead.duplicateFound":
@@ -6816,7 +6823,6 @@ export const en = {
   "lead.scoreNotStoredYet":
     "The breakdown for this score is not stored yet. The next update shows it.",
   "lead.scoreUnavailable": "Score details unavailable",
-  "daily.leads.reconnect": "Worth reconnecting",
   "lead.scoreLoading": "Loading score factors…",
   "lead.scoreNoFactors": "No factors counted toward this score yet.",
   "lead.scoreSources": "{count} activities",
@@ -12934,7 +12940,7 @@ export const en = {
     "A message from an automation rule, or word that a rule paused itself.",
   "notifications.class.lead_sla.label": "Lead first reply overdue",
   "notifications.class.lead_sla.help":
-    "A lead waits for a first reply longer than your team allows.",
+    "A lead waits for a first reply longer than your team allows: one you have or hand out, or one nobody has while you are the backup.",
   "notifications.class.capture.label": "Mail capture",
   "notifications.class.capture.help":
     "Captured mail your team cannot see because sender review is stuck for over 6 hours.",
@@ -13867,6 +13873,9 @@ export const en = {
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
+  "homeReview.steps":
+    "Check what’s due today, then reply to customers still waiting. If both are clear, review your highest-ranked open lead.",
+  "homeReview.prepared": "AI review from {when}",
   "homeReview.previous":
     "AI review from {when}. Worklist tasks update separately.",
   "homeReview.pending": "No priority selected yet.",
@@ -27744,6 +27753,14 @@ export const en = {
   "daily.clear.title": "Your day is clear.",
   "daily.clear.note": "Nothing needs your attention right now.",
   "daily.clear.calendar": "No external meetings today.",
+  "daily.review.title": "AI review",
+  "daily.review.actions_one": "{count} action",
+  "daily.review.actions_other": "{count} actions",
+  "daily.review.checks_one": "{count} check",
+  "daily.review.checks_other": "{count} checks",
+  "daily.review.act": "Act",
+  "daily.review.check": "Check",
+  "daily.review.outsideSales": "Non-sales enquiries are listed under Leads.",
   "daily.upNext": "Up next",
   "daily.lead.stage": "Stage",
   "daily.lead.value": "Value",

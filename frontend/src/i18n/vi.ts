@@ -6539,12 +6539,19 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Vai trò hiện tại không có quyền thay đổi cài đặt này.",
   "leadHandling.firstResponse": "Thời hạn phản hồi đầu tiên",
   "leadHandling.firstResponseHint":
-    "Mặc định tắt. Khi bật, mọi lead đang mở được tạo từ email hoặc biểu mẫu trên trang web sẽ có hạn phản hồi; danh sách có thêm chế độ xem Quá hạn và lead quá hạn được đưa lên đầu.",
+    "Mặc định tắt. Khi bật, mọi lead đang mở được tạo từ email hoặc biểu mẫu trên trang web sẽ có hạn phản hồi; danh sách có thêm chế độ xem Quá hạn và lead quá hạn được đưa lên đầu. Khi hết thời hạn, hệ thống gửi một lời nhắc.",
   "leadHandling.targetMinutes": "Thời hạn (phút)",
   "leadHandling.targetOutOfRange":
     "Nhập số phút nguyên từ 15 đến 10.080 (7 ngày).",
   "leadHandling.targetHint":
-    "Thời gian tối đa để phản hồi lead lần đầu, tính từ lúc lead được tạo hoặc phân công, từ 15 phút đến 7 ngày.",
+    "Thời gian tối đa để phản hồi lead lần đầu, tính từ lúc lead gửi đến, từ 15 phút đến 7 ngày.",
+  "leadHandling.businessHours": "Chỉ tính giờ làm việc",
+  "leadHandling.businessHoursHint":
+    "Buổi tối, ban đêm và ngày nghỉ không được tính. Áp dụng giờ làm việc của đồng nghiệp phân công lead.",
+  "leadHandling.backup": "Đồng nghiệp dự phòng cho lead chưa có ai phụ trách",
+  "leadHandling.backupHint":
+    "Cũng nhận lời nhắc khi lead chưa có ai phụ trách. Phải có quyền mở và chỉnh sửa lead.",
+  "leadHandling.backupNobody": "Không có ai",
   "lead.boardCount_one": "{count} lead",
   "lead.boardCount_other": "{count} lead",
   "lead.duplicateFound": "Đã có lead với email hoặc hồ sơ LinkedIn này.",
@@ -6738,7 +6745,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.scoreNotStoredYet":
     "Chưa lưu phần phân tích của điểm này. Lần cập nhật tới sẽ hiển thị.",
   "lead.scoreUnavailable": "Không có chi tiết điểm",
-  "daily.leads.reconnect": "Nên liên hệ lại",
   "lead.scoreLoading": "Đang tải các yếu tố tính điểm…",
   "lead.scoreNoFactors": "Chưa có yếu tố nào được tính vào điểm này.",
   "lead.scoreSources": "{count} hoạt động",
@@ -12678,7 +12684,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nhắn từ một quy tắc tự động, hoặc báo rằng một quy tắc đã tự tạm dừng.",
   "notifications.class.lead_sla.label": "Lead quá hạn phản hồi lần đầu",
   "notifications.class.lead_sla.help":
-    "Một lead chờ phản hồi đầu tiên lâu hơn mức nhóm cho phép.",
+    "Một lead chờ phản hồi đầu tiên lâu hơn mức nhóm cho phép: lead bạn phụ trách hoặc phân công, hoặc lead chưa có ai phụ trách khi bạn được chọn làm dự phòng.",
   "notifications.class.capture.label": "Đồng bộ email",
   "notifications.class.capture.help":
     "Email đã nhận mà nhóm chưa xem được, vì việc kiểm tra bên gửi đã bị tắc hơn 6 giờ.",
@@ -13617,6 +13623,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeReview.renew":
     "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
   "homeReview.unavailable": "Chưa có bản đánh giá mới.",
+  "homeReview.steps":
+    "Kiểm tra các cam kết đến hạn hôm nay rồi xem các yêu cầu đang chờ trả lời. Nếu đã xong, hãy xem lead đang mở có điểm cao nhất.",
+  "homeReview.prepared": "AI đã đánh giá lúc {when}",
   "homeReview.previous":
     "AI đánh giá lúc {when}. Các công việc trong Danh sách công việc được cập nhật riêng.",
   "homeReview.pending": "Chưa chọn việc ưu tiên.",
@@ -27534,6 +27543,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.clear.title": "Hôm nay bạn rảnh.",
   "daily.clear.note": "Hiện không có việc gì cần bạn chú ý.",
   "daily.clear.calendar": "Hôm nay không có cuộc họp bên ngoài nào.",
+  "daily.review.title": "Đánh giá của AI",
+  "daily.review.actions_one": "{count} việc cần làm",
+  "daily.review.actions_other": "{count} việc cần làm",
+  "daily.review.checks_one": "{count} việc cần kiểm tra",
+  "daily.review.checks_other": "{count} việc cần kiểm tra",
+  "daily.review.act": "Xử lý",
+  "daily.review.check": "Kiểm tra",
+  "daily.review.outsideSales":
+    "Các yêu cầu ngoài phạm vi bán hàng nằm trong mục Lead.",
   "daily.upNext": "Tiếp theo",
   "daily.lead.stage": "Giai đoạn",
   "daily.lead.value": "Giá trị",

@@ -235,7 +235,7 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		return nil
 	}
 	words := recipientMailCopy(seatCtx, w.pool)
-	if attempt.Notice.Kind == notices.KindWebsiteLead || notices.IsBooking(attempt.Notice.Kind) {
+	if mailedWithItsRecord(attempt.Notice.Kind) {
 		body, stands := w.singleNoticeBody(ctx, seatCtx, &attempt, words)
 		if !stands {
 			return nil
@@ -271,10 +271,24 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 	return nil
 }
 
+// mailedWithItsRecord says a kind's email shows the record it is about.
+func mailedWithItsRecord(kind string) bool {
+	return kind == notices.KindWebsiteLead || kind == notices.KindLeadSLA || notices.IsBooking(kind)
+}
+
 // singleNoticeBody writes a notice mailed on its own, if the record it names is
 // still one its reader may open. A failed read is recorded on the notice.
 func (w *notificationMailWorker) singleNoticeBody(ctx, seatCtx context.Context, attempt *notices.EmailAttempt, words mailcopy.Copy) (body emailview.Content, stands bool) {
 	base := w.mail.PublicBaseURL
+	if attempt.Notice.Kind == notices.KindLeadSLA {
+		body, stands, failure := webformlead.OverdueMail(seatCtx, w.db, *attempt, base, words, func(at time.Time) time.Time {
+			return recipientDeadline(seatCtx, w.pool, at)
+		})
+		if failure != "" {
+			w.recordMailFailure(ctx, attempt.Notice.ID, failure)
+		}
+		return body, stands
+	}
 	if !notices.IsBooking(attempt.Notice.Kind) {
 		sent, failure := webformlead.MailedPost(seatCtx, w.db, *attempt)
 		if failure != "" {
@@ -393,7 +407,7 @@ func notificationMessage(notice notices.Notice, facts approvalMailFacts, base st
 
 // noticeMailFragment is where the message's button answers the notice.
 func noticeMailFragment(notice notices.Notice) string {
-	if notice.Kind == notices.KindWebsiteLead {
+	if notice.Kind == notices.KindWebsiteLead || notice.Kind == notices.KindLeadSLA {
 		return mailcopy.RecordFragment(notice.Target.Type, notice.Target.ID.String())
 	}
 	if notice.Kind == notices.KindMeetingTeamRequest {
