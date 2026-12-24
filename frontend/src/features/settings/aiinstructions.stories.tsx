@@ -8,7 +8,7 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { AiInstructionsPanel } from "./aiinstructions";
+import { AiDraftNotesPanel, AiInstructionsPanel } from "./aiinstructions";
 
 const meta: Meta<typeof AiInstructionsPanel> = {
   title: "Settings/You/Account/Mail decision instructions",
@@ -58,4 +58,32 @@ export const WithOwnInstructions: Story = {
     layers: ["core", "member"],
     updated_at: "2026-12-01T09:30:00Z",
   }),
+};
+
+function DraftPanel() {
+  return <AiDraftNotesPanel toast={useToast()} />;
+}
+
+export const DraftNotes: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me/ai-task-instructions/draft_reply": () =>
+        jsonResponse({
+          task: "draft_reply",
+          instruction: "Greet by first name and sign off with Best.",
+          count_as_business: [],
+          count_as_not_business: [],
+          configuration: "7c1e0d5be29f",
+          layers: ["core", "member"],
+          updated_at: "2026-12-01T09:30:00Z",
+        }),
+    });
+    return (
+      <StoryProviders>
+        <ToastProvider>
+          <DraftPanel />
+        </ToastProvider>
+      </StoryProviders>
+    );
+  },
 };

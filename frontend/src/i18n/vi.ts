@@ -19465,6 +19465,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.saved": "Đã lưu hướng dẫn",
   "aiInstructions.cleared": "Đã xóa hướng dẫn",
   "aiInstructions.failed": "Không thể lưu hướng dẫn của bạn",
+  "aiInstructions.draftTitle": "Hướng dẫn của bạn cho bản nháp",
+  "aiInstructions.draftHelp":
+    "Thêm lời của bạn lên trên bản nháp trả lời tiêu chuẩn. Chúng chỉ áp dụng cho các bản nháp viết cho bạn. Chúng không bao giờ đổi định dạng trả lời, quy tắc ngôn ngữ hay quy tắc an toàn.",
+  "aiInstructions.draftHint":
+    "Tối đa 600 ký tự. Viết cách bạn muốn bản nháp, ví dụ cách chào hoặc cách kết thư.",
   "aiInstructions.kind.business": "Công việc",
   "aiInstructions.kind.schedule": "Lịch hẹn",
   "aiInstructions.kind.delivered": "Kết quả đã bàn giao",

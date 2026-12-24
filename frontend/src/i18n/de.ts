@@ -20026,6 +20026,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.saved": "Anweisungen gespeichert",
   "aiInstructions.cleared": "Anweisungen gelöscht",
   "aiInstructions.failed": "Deine Anweisungen konnten nicht gespeichert werden",
+  "aiInstructions.draftTitle": "Deine Anweisungen für Entwürfe",
+  "aiInstructions.draftHelp":
+    "Ergänze den Standard-Antwortentwurf um eigene Worte. Diese gelten nur für die Entwürfe, die für dich entstehen. Diese ändern nie das Antwortformat, die Sprachregeln oder eine Sicherheitsregel.",
+  "aiInstructions.draftHint":
+    "Bis zu 600 Zeichen. Schreibe, wie deine Entwürfe klingen sollen, zum Beispiel Anrede oder Grußformel.",
   "aiInstructions.kind.business": "Geschäftlich",
   "aiInstructions.kind.schedule": "Termin",
   "aiInstructions.kind.delivered": "Gelieferte Ergebnisse",
