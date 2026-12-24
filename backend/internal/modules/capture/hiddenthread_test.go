@@ -43,11 +43,11 @@ func TestAFailedInheritanceFailsTheCaptureForASeatAndForASharedMailbox(t *testin
 	})
 	shared := withSharedMailbox(principal.WithActor(context.Background(), sharedMailboxPrincipal("gmail")), ids.NewV7())
 	for name, ctx := range map[string]context.Context{"seat": seat, "shared": shared} {
-		if err := inheritHiddenThread(ctx, failingHideTx{}, id); !errors.Is(err, errHide) {
+		if err := inheritHiddenThread(ctx, failingHideTx{}, id, true); !errors.Is(err, errHide) {
 			t.Errorf("%s: inheritHiddenThread = %v, want the failure returned", name, err)
 		}
 	}
-	if err := inheritHiddenThread(context.Background(), failingHideTx{}, id); err != nil {
+	if err := inheritHiddenThread(context.Background(), failingHideTx{}, id, true); err != nil {
 		t.Errorf("no importer: %v", err)
 	}
 }
