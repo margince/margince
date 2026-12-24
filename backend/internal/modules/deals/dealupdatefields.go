@@ -42,7 +42,7 @@ func setDealDescription(p *storekit.Patch, current commonapi.Deal, supplied *str
 	return nil
 }
 
-// setHumanWinProbability records a person's win probability. A closed deal's
+// setHumanWinProbability records a human's win probability. A closed deal's
 // chance is settled, so it refuses one there.
 func setHumanWinProbability(p *storekit.Patch, current commonapi.Deal, supplied *int) error {
 	if supplied == nil {
@@ -73,7 +73,7 @@ func setMovedForecastFields(p *storekit.Patch, current commonapi.Deal, in Update
 // setExpectedClose sets a supplied close date. An open deal never claims a
 // past one (INV-CLOSE-PAST); a closed deal keeps its historical date editable.
 //
-// A person sending the date confirms it, so the provisional flag clears and
+// A human sending the date confirms it, so the provisional flag clears and
 // Commit stops leaving the deal out. Re-sending the date unchanged confirms it too.
 func (s *Store) setExpectedClose(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current commonapi.Deal, supplied *time.Time) error {
 	if supplied == nil {

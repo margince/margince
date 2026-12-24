@@ -72,9 +72,9 @@ func addressingFrom(req activitiesapi.CreateActivityRequest, in *LogActivityInpu
 	}
 }
 
-// meetingPeopleFrom carries the host and attendees, refusing either on a kind
-// that has no such people rather than dropping it.
-func meetingPeopleFrom(req activitiesapi.CreateActivityRequest, in *LogActivityInput) error {
+// meetingAttendeesFrom carries the host and attendees, refusing either on a kind
+// that has neither rather than dropping it.
+func meetingAttendeesFrom(req activitiesapi.CreateActivityRequest, in *LogActivityInput) error {
 	if req.HostUserId != nil {
 		if in.Kind != string(commonapi.ActivityKindMeeting) {
 			return &KindFieldError{Field: "host_user_id", Only: "a meeting"}

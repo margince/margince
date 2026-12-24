@@ -180,7 +180,9 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (identityapi.HomeRepair
 		}{Name: scope.Configuration.Name, Version: scope.Configuration.Version}
 	}
 	for _, task := range scope.Tasks {
-		out.Tasks = append(out.Tasks, homeRepairTaskWire(task))
+		item := homeRepairTaskWire(task)
+		item.Reason = task.Reason
+		out.Tasks = append(out.Tasks, item)
 		if !legacyHomeRepairAction(task.Action) {
 			out.RequiresActionReview = new(true)
 		}
@@ -194,7 +196,7 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (identityapi.HomeRepair
 }
 
 func homeRepairTaskWire(task homeRepairTaskRef) identityapi.HomeRepairTask {
-	item := identityapi.HomeRepairTask{Id: openapi_types.UUID(task.ID), Version: task.Version, Action: identityapi.HomeRepairTaskAction(task.Action), Reason: task.Reason}
+	item := identityapi.HomeRepairTask{Id: openapi_types.UUID(task.ID), Version: task.Version, Action: identityapi.HomeRepairTaskAction(task.Action)}
 	setReviewedVerdicts(&item, task)
 	item.Corrections = dealCorrectionsWire(task)
 	if task.Source != "" {

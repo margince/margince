@@ -103,7 +103,7 @@ func admitRecordedMeeting(ctx context.Context, tx pgx.Tx, in *LogActivityInput) 
 	return meeting, nil
 }
 
-// admitRecordedOutcome says whether a person already marked the meeting held.
+// admitRecordedOutcome says whether a human already marked the meeting held.
 // A transcript records only a meeting that awaits its outcome or is held.
 func admitRecordedOutcome(meeting commonapi.Activity, in LogActivityInput) (bool, error) {
 	held := meeting.MeetingStatus != nil && *meeting.MeetingStatus == commonapi.ActivityMeetingStatusHeld && (meeting.SourceSystem == nil || *meeting.SourceSystem != transcriptSourceSystem)

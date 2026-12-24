@@ -89,7 +89,13 @@ func (s *Store) SetAudience(ctx context.Context, id ids.ActivityID, in SetAudien
 		// refusal outranks this one — 422 tells the caller their request is
 		// fixable by asking the owner endpoint instead, which a held row's
 		// request never is.
-		if err := admitAudienceWrite(ctx, tx, id, in.IfVersion, members, audienceRowState{held: held, internalMail: internalMail}); err != nil {
+		if err := refuseCapturedUnlessExempt(ctx, tx, id, audienceRowState{held: held, internalMail: internalMail}); err != nil {
+			return err
+		}
+		if err := ensureVersion(ctx, tx, id, in.IfVersion, held); err != nil {
+			return err
+		}
+		if err := ensureAudienceSubjectsExist(ctx, tx, members); err != nil {
 			return err
 		}
 		current, err := readAudienceImage(ctx, tx, id)
@@ -132,10 +138,7 @@ func (s *Store) SetAudience(ctx context.Context, id ids.ActivityID, in SetAudien
 		if err := recordAudienceChange(ctx, tx, id, current, in.Audience); err != nil {
 			return err
 		}
-		if err := followRecordedMeetingTx(ctx, tx, id); err != nil {
-			return err
-		}
-		out, err = readActivityAt(ctx, tx, id, storekit.LiveOnly, s.now())
+		out, err = s.followMeetingAndRead(ctx, tx, id)
 		return err
 	})
 	if err != nil {

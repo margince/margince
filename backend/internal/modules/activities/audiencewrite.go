@@ -53,16 +53,20 @@ type audienceRowState struct {
 	internalMail bool
 }
 
-// admitAudienceWrite refuses a write to a captured message's audience, then
-// checks the version and that every member exists. A held row or internal mail skips the first.
-func admitAudienceWrite(ctx context.Context, tx pgx.Tx, id ids.ActivityID, ifVersion *int64, members []AudienceMember, row audienceRowState) error {
-	if !row.held && !row.internalMail {
-		if err := refuseCapturedAudienceWrite(ctx, tx, id); err != nil {
-			return err
-		}
+// followMeetingAndRead moves the recorded meeting with the new audience and
+// answers the activity as the write left it.
+func (s *Store) followMeetingAndRead(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (commonapi.Activity, error) {
+	if err := followRecordedMeetingTx(ctx, tx, id); err != nil {
+		return commonapi.Activity{}, err
 	}
-	if err := ensureVersion(ctx, tx, id, ifVersion, row.held); err != nil {
-		return err
+	return readActivityAt(ctx, tx, id, storekit.LiveOnly, s.now())
+}
+
+// refuseCapturedUnlessExempt refuses a write to a captured message's audience.
+// A held row or internal mail skips it.
+func refuseCapturedUnlessExempt(ctx context.Context, tx pgx.Tx, id ids.ActivityID, row audienceRowState) error {
+	if row.held || row.internalMail {
+		return nil
 	}
-	return ensureAudienceSubjectsExist(ctx, tx, members)
+	return refuseCapturedAudienceWrite(ctx, tx, id)
 }

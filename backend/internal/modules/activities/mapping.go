@@ -386,7 +386,7 @@ func optionalFieldsFrom(req activitiesapi.CreateActivityRequest, in *LogActivity
 	// meeting nobody here hosted" on the create wire — that state exists on the
 	// row for imports whose calendar named no owner, and a human logging a
 	// meeting they were at is the case this path serves.
-	return meetingPeopleFrom(req, in)
+	return meetingAttendeesFrom(req, in)
 }
 
 // importedProvenanceFrom takes what an importer keeps with a record it carried

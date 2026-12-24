@@ -84,7 +84,10 @@ func (s *Store) mergeLeadTx(ctx context.Context, tx pgx.Tx, sourceID, targetID i
 	if err != nil {
 		return commonapi.Lead{}, err
 	}
-	if err := s.retireMergedLead(ctx, tx, sourceID, targetID, by); err != nil {
+	if err := s.carryLeadToLeadTx(ctx, tx, sourceID, targetID, by); err != nil {
+		return commonapi.Lead{}, err
+	}
+	if err := retireMergedLead(ctx, tx, sourceID, targetID); err != nil {
 		return commonapi.Lead{}, err
 	}
 	p := buildLeadSurvivorshipPatch(tgt, src)
@@ -139,12 +142,9 @@ func (s *Store) lockBeforeLeadPair(ctx context.Context, tx pgx.Tx, sourceID, tar
 	return company, nil
 }
 
-// retireMergedLead carries what the loser holds onto the survivor and
-// archives the loser.
-func (s *Store) retireMergedLead(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.LeadID, by string) error {
-	if err := s.carryLeadToLeadTx(ctx, tx, sourceID, targetID, by); err != nil {
-		return err
-	}
+// retireMergedLead closes the loser's stale candidates and archives it, once
+// what it held has been carried onto the survivor.
+func retireMergedLead(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.LeadID) error {
 	if err := retireStaleCandidates(ctx, tx, sourceID); err != nil {
 		return err
 	}
