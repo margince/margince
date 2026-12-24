@@ -38,8 +38,8 @@ import {
   nextRows,
   quietWords,
   type Recommendation,
-  reviewSummary,
 } from "./daily.model";
+import { reviewSummary } from "./daily.review";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
 import { checkLabel } from "./home.check";

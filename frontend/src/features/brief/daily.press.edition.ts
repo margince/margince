@@ -13,9 +13,9 @@ import {
   type DailyFront,
   nextRows,
   quietWords,
-  reviewSummary,
 } from "./daily.model";
 import { conciseDealName } from "./daily.pipeline";
+import { reviewSummary } from "./daily.review";
 import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
 
 type Section = HomeDeals["sections"]["deals"];

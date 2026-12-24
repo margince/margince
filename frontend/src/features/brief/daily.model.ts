@@ -10,6 +10,7 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { subjectByMargince } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
+import { reviewWords } from "./daily.review";
 import { everySourceAnswered } from "./home.model";
 import {
   activeDecisions,
@@ -141,7 +142,7 @@ export function recommendations(
         obligation,
         ...named,
         action,
-        ...wordsOf(why, decision.headline),
+        ...reviewWords(why, decision.headline),
         // The review or the lead's own assessment may ask for the deal check.
         suggestDeal:
           decision.suggest_deal === true || target?.lead?.suggest_deal === true,
@@ -156,21 +157,6 @@ function parseObligation(obligation: string) {
   const [prefix = "", id = "", ...extra] = obligation.split(":");
   const kind = kindOf(prefix);
   return kind && extra.length === 0 && isUuid(id) ? { kind, id } : undefined;
-}
-
-/** The short headline as the title, and the reason after it as the rest. */
-function wordsOf(why: string, headline: string | undefined) {
-  const title = headline?.trim();
-  if (!title) return { title: why, more: "" };
-  // A lead explanation can end with the same next step as its headline.
-  const more =
-    why.startsWith(title) &&
-    (!why[title.length] || /\s/.test(why.charAt(title.length)))
-      ? why.slice(title.length).trim()
-      : why.endsWith(` ${title}`)
-        ? why.slice(0, -title.length).trim()
-        : why;
-  return { title, more };
 }
 
 function adviceOf(
@@ -227,31 +213,6 @@ function urgentTasks(
     tasks.push({ entry, item });
   }
   return tasks;
-}
-
-export function reviewSummary(
-  advice: DailyAdvice,
-  t: Translator,
-  plural: PluralTranslator,
-  locale: Locale,
-) {
-  if (advice.state !== "reviewed" || !advice.first) return "";
-  const picks = [advice.first, ...advice.upNext];
-  const actions = picks.filter((rec) => rec.action === "act").length;
-  const checks = picks.length - actions;
-  return [
-    t("daily.review.title"),
-    actions &&
-      plural("daily.review.actions", actions, {
-        count: formatNumber(actions, locale),
-      }),
-    checks &&
-      plural("daily.review.checks", checks, {
-        count: formatNumber(checks, locale),
-      }),
-  ]
-    .filter(Boolean)
-    .join(" · ");
 }
 
 export type NextRow = Pick<
