@@ -146,6 +146,9 @@ func logActivityInTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commo
 	if err := refuseLoggedOutcomeBeforeStart(ctx, tx, in); err != nil {
 		return commonapi.Activity{}, false, err
 	}
+	if err := refuseLoggedAhead(ctx, tx, in); err != nil {
+		return commonapi.Activity{}, false, err
+	}
 	if err := applyLoggedDealFiling(ctx, tx, &in); err != nil {
 		return commonapi.Activity{}, false, err
 	}

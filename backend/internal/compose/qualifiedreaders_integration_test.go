@@ -162,17 +162,18 @@ func TestAutomaticMailPastTheCapLeavesTheHumanMessageInTheBriefs(t *testing.T) {
 	}
 }
 
-// Notes dated ahead, more than the page's timeline holds, cannot push the
-// human message out of the contact draft's rows. The page keeps them all.
+// Synced notes dated ahead, more than the page's timeline holds, cannot push
+// the human message out of the contact draft's rows. The page keeps them all.
+// A synced source keeps a date a typed note may not have.
 func TestPostDatedNotesPastTheCapLeaveTheHumanMessageInTheContactDraft(t *testing.T) {
 	t.Parallel()
 	f := newRelationshipFixture(t)
 	human := f.mail(t, "their-real-question", f.contactAddr, f.seatAddr, "", 30)
 	store := activities.NewStore(f.e.DB())
 	for i := range 26 {
-		ahead, text := f.now.AddDate(0, 0, 2+i), "Planned for later "+strconv.Itoa(i)
+		ahead, text, system := f.now.AddDate(0, 0, 2+i), "Planned for later "+strconv.Itoa(i), "notes-sync"
 		_, _, err := store.LogActivity(f.e.Admin(), activities.LogActivityInput{
-			Kind: "note", Body: &text, OccurredAt: &ahead, Source: "manual",
+			Kind: "note", Body: &text, OccurredAt: &ahead, Source: "capture", SourceSystem: &system, SourceID: &text,
 			Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: f.contact}},
 		})
 		if err != nil {

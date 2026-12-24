@@ -6760,7 +6760,7 @@ type SlippingDealList struct {
 type SlippingEvidence struct {
 	Snippet string `json:"snippet"`
 
-	// Source The field or read the claim rests on: `deal.last_activity_at`, `deal.created_at`, `deal.expected_close_date` or `activity.task`.
+	// Source The field or read the claim rests on: `deal.last_activity_at`, `deal.created_at`, `activity.stakeholder` (the newest exchange with one of the deal's stakeholders), `deal.expected_close_date` or `activity.task`.
 	Source string `json:"source"`
 }
 

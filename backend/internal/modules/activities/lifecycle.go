@@ -460,6 +460,9 @@ func admitPatchedFields(ctx context.Context, tx pgx.Tx, current commonapi.Activi
 	if err := in.admitPatchTime(current.Kind); err != nil {
 		return err
 	}
+	if err := refusePatchedAhead(ctx, tx, current, *in); err != nil {
+		return err
+	}
 	if err := in.admitPatchDueWindow(ctx, tx, current); err != nil {
 		return err
 	}

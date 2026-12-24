@@ -80,8 +80,8 @@ const (
 	// Raised by 4 for the reader pass, its prompts, vote checks and certification adapter.
 	// Raised by 1 for the shared Home and Worklist read of current tasks and deals.
 	// Raised by 1 for the reviewed reply verdict repair. Raised by 1 for the mail certification route case.
-	// Raised by 1 for the boot check of a unit's Home declaration.
-	composeRootProductionFiles = 1_452
+	// Raised by 1 for the boot check of a unit's Home declaration. Raised by 1 for the read of the at-risk deals' stakeholder touches.
+	composeRootProductionFiles = 1_453
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -157,8 +157,8 @@ const (
 	// Raised by 1 for the narrowed classification review cases.
 	// Raised by 1 for the upgrade that copies the Default decision model to Premium.
 	// Raised by 2 for the reply re-classification of reviewed mail. Raised by 1 for the mail route case tests. Raised by 1 for the check that the deal topic answer schema stored for overrides matches the one sent.
-	// Raised by 1 for the cases of the Home boot check.
-	composeRootTestFiles = 1_970
+	// Raised by 1 for the cases of the Home boot check. Raised by 1 for the stakeholder-mail cases of the stalled rule.
+	composeRootTestFiles = 1_971
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -387,8 +387,8 @@ const (
 	// Raised by 47 so the mail certification case reads a fixture through the stored-mail projection and a signature phone link no longer withholds a message.
 	// Raised by 29 to carry the Premium decision model and each task's decision tier on the routing wire.
 	// Raised by 250 for the reply re-classification of reviewed mail. Raised by 107 for the mail chain run in certification. Raised by 15 for the deal topic site name, the boot call that registers a unit's site overrides and the override in the digest. Raised by 11 to skip a hidden thread. Raised by 9 for the repair queue and current reply checks. Raised by 23 so the mail fixture can state a recorded direction and an unknown role, and a failed decision call voids a route run. Raised by 36 for mail review questions and the check for a shared request.
-	// Raised by 55 for the Home boot check, which validates each unit's Home before serving. Raised by 52 to recheck saved Home priorities against current work and the reader. Raised by 6 to mail the reminder of a waiting lead and count first replies from the arrival. Raised by 152 for the import lines of the per-tag contract packages. Raised by 187 for the strict-lint extractions in the functions those imports touched.
-	composeRootProductionLines = 241_610
+	// Raised by 55 for the Home boot check, which validates each unit's Home before serving. Raised by 52 to recheck saved Home priorities against current work and the reader. Raised by 6 to mail the reminder of a waiting lead and count first replies from the arrival. Raised by 65 for the stakeholder touch that keeps a deal off the quiet and stalled lists. Raised by 152 for the import lines of the per-tag contract packages. Raised by 187 for the strict-lint extractions in the functions those imports touched.
+	composeRootProductionLines = 241_675
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -557,8 +557,8 @@ const (
 	// Raised by 123 for the narrowed classification review cases. Raised by 13 for the signature phone link test.
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
 	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 31 for repair visibility, queue and citation tests. Raised by 14 for the route test of a failed decision call. Raised by 13 to verify a review request survives a second question.
-	// Raised by 50 for the cases of the Home boot check. Raised by 182 for the import lines of the per-tag contract packages.
-	composeRootTestLines = 376_696
+	// Raised by 50 for the cases of the Home boot check. Raised by 87 for the stakeholder-mail cases and the synced-source fixtures of calls and notes logged ahead. Raised by 182 for the import lines of the per-tag contract packages.
+	composeRootTestLines = 376_783
 )
 
 // A read under these floors stopped early or read the wrong place, and would

@@ -15,6 +15,7 @@ import {
   quietWords,
 } from "./daily.model";
 import { conciseDealName } from "./daily.pipeline";
+import { reviewSummary } from "./daily.review";
 import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
 
 type Section = HomeDeals["sections"]["deals"];
@@ -178,7 +179,13 @@ export function pressEdition(
         )
       : (first?.lead?.name ?? ""),
     headline: first?.title ?? quietWords(t, plural, locale, data, front, stale),
-    dek: [first?.more, reviewNote(advice, t)].filter(Boolean).join(" "),
+    dek: [
+      reviewSummary(advice, t, plural, locale),
+      first?.more,
+      reviewNote(advice, t),
+    ]
+      .filter(Boolean)
+      .join(" — "),
     feature: next
       ? {
           label: t("co.strip.nextMeeting"),
@@ -194,7 +201,7 @@ export function pressEdition(
           rec.title,
           rec.worklist
             ? t("nav.worklist")
-            : (rec.deal?.name ?? rec.lead?.name ?? ""),
+            : joined(rec.more, rec.deal?.name ?? rec.lead?.name),
         ]),
       },
       {
