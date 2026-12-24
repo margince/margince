@@ -59,6 +59,11 @@ var ErrPasswordUnchanged = errors.New("identity: the new password is the current
 // fresh one, minted by the change itself in the same transaction, after the
 // revocation: it exists only if the rotation committed, and nothing that
 // predates the new password can name it.
+//
+// The fresh session continues the caller's and never renews it: same expiry
+// ceiling, same sign-in provenance. So a rotation cannot extend access the
+// installation's sign-in rules would no longer grant. A call with no live
+// session of its own mints none and returns an empty token.
 func (s *Service) ChangePassword(ctx context.Context, current, next string) (string, error) {
 	userID, ok := callerUserID(ctx)
 	if !ok {
@@ -119,17 +124,27 @@ func (s *Service) ChangePassword(ctx context.Context, current, next string) (str
 		if tag.RowsAffected() != 1 {
 			return apperrors.ErrNotFound
 		}
+		// Read before the revocation, which ends it.
+		caller, held, err := lockCallingSession(ctx, tx, userID)
+		if err != nil {
+			return err
+		}
 		if err := endCredentialAuthority(selfActorCtx(ctx, userID), tx, userID,
 			passwordChangeRevokeReason); err != nil {
 			return err
 		}
+		if !held {
+			token = ""
+			return logAuthEvent(ctx, tx, userID, "password_changed",
+				"password changed by its owner; every prior credential revoked")
+		}
 		// AFTER the revocation, which ends every session by user id: minted
 		// before it, the fresh session would be revoked in the same breath.
-		if err := insertSession(ctx, tx, s.sessionLifetimes(), userID, tokenHash, false); err != nil {
+		if err := continueSession(ctx, tx, s.sessionLifetimes(), userID, tokenHash, caller); err != nil {
 			return err
 		}
 		return logAuthEvent(ctx, tx, userID, "password_changed",
-			"password changed by its owner; every prior credential revoked, a fresh session issued")
+			"password changed by its owner; every prior credential revoked, the session continued")
 	})
 	// Counted and recorded in the SERVICE, the way Login records its own
 	// failures — not in the handler. A transport-only counter means every
@@ -322,7 +337,12 @@ func (h Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	// value would hand the browser a token that now authenticates nothing and
 	// read as a broken session rather than a completed rotation. Same 204 as
 	// before: the outcome is the cookie, not a body.
-	setSessionCookie(w, token, h.svc.sessionLifetimes().Absolute)
+	if token == "" {
+		// The calling session ended while the change ran: nothing continues it.
+		clearSessionCookie(w)
+	} else {
+		setSessionCookie(w, token, h.svc.sessionLifetimes().Absolute)
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
