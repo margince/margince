@@ -37,7 +37,7 @@ from a ready-made setup instead, go to [Can I use this model setup?](#can-i-use-
 
 | Family | Models we tested | Can I trust it? | In plain words | Tries right | Quality scored by |
 |---|---|---|---|---|---|
-| Gemini | `gemini-3.1-flash-lite`, `gemini-3.8-flash` | 🟡 Mostly | Ready in 43 of the 65 places we tested; 4 more work if someone looks over the result; 1 not reliable yet; 17 more right every time, on too few tries to grade alone. Re-check pending for 30 of these, measured on an older version of the product. | 1881 of 1920 | `claude-sonnet-5-5` |
+| Gemini | `gemini-3.1-flash-lite`, `gemini-3.8-flash` | 🟡 Mostly | Ready in 43 of the 65 places we tested; 4 more work if someone looks over the result; 1 not reliable yet; 17 more right every time, on too few tries to grade alone. Re-check pending for 30 of these, measured on an older version of the product. | 1825 of 1863 | `claude-sonnet-5-5` |
 | Claude | `claude-haiku-5-5`, `claude-sonnet-5-5` | 🟡 Mostly | Ready in 37 of the 64 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product. | 1548 of 1581 | `gemini-3.8-flash` |
 | Deepseek | `deepseek-v4.1-flash` | 🟡 Mostly | Ready in 35 of the 64 places we tested; 5 more work if someone looks over the result; 5 not reliable yet; 19 more right every time, on too few tries to grade alone. Re-check pending for 29 of these, measured on an older version of the product. | 1732 of 1797 | `claude-sonnet-5-5` |
 | GPT | `gpt-5.4-mini`, `gpt-6-luna` | 🟡 Mostly | Ready in 34 of the 64 places we tested; 8 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product. | 1741 of 1803 | `claude-sonnet-5-5` |
@@ -126,7 +126,7 @@ Your data goes to: global cloud. 32 of 40 features ready (18 re-checks pending),
 | Natural-language search <sub>`nl_search`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium → gemini-3.1-flash-lite, ⚠️ Usable with care · re-check pending</sub> | Right every time (48 of 48, at least 96%); scored by `claude-sonnet-5-5` · re-check pending |
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right in 54 of 57 tries (at least 89%); tested on one model call of it; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
-| Personal Home review <sub>`home_review`</sub> | ❌ Not reliable yet<br><sub>gemini-3.8-flash · frontier</sub> | Right in 135 of 168 tries (at least 76%); 2 test cases wrong too often; answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` |
+| Personal Home review <sub>`home_review`</sub> | ❌ Not reliable yet<br><sub>gemini-3.8-flash · frontier</sub> | Right in 79 of 111 tries (at least 65%); 5 test cases wrong too often; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Private mail assessment <sub>`mail_assessment`</sub> | ➖ Off | Off: this preset has no model for it |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (30 of 30, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready · re-check pending</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` · re-check pending |
@@ -231,7 +231,7 @@ Your data goes to: EU-hosted cloud. 32 of 40 features ready (18 re-checks pendin
 | Natural-language search <sub>`nl_search`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium, measured on `gemini` → gemini-3.1-flash-lite, ⚠️ Usable with care · re-check pending, measured on `gemini`</sub> | Right every time (48 of 48, at least 96%); scored by `claude-sonnet-5-5` · re-check pending |
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right in 54 of 57 tries (at least 89%); tested on one model call of it; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
-| Personal Home review <sub>`home_review`</sub> | ❌ Not reliable yet<br><sub>gemini-3.8-flash · frontier, measured on `gemini`</sub> | Right in 135 of 168 tries (at least 76%); 2 test cases wrong too often; answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` |
+| Personal Home review <sub>`home_review`</sub> | ❌ Not reliable yet<br><sub>gemini-3.8-flash · frontier, measured on `gemini`</sub> | Right in 79 of 111 tries (at least 65%); 5 test cases wrong too often; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Private mail assessment <sub>`mail_assessment`</sub> | ➖ Off | Off: this preset has no model for it |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (30 of 30, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready · re-check pending, measured on `gemini`</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` · re-check pending |
@@ -1059,7 +1059,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
 | `gemini-3.1-flash-lite` | `cloud_frontier` | 36 | 22 | 8 | 1 | 0.98 [0.97, 0.98] |
-| `gemini-3.8-flash` | `cloud_frontier` | 55 | 34 | 3 | 1 | 0.97 [0.97, 0.98] |
+| `gemini-3.8-flash` | `cloud_frontier` | 55 | 34 | 3 | 1 | 0.97 [0.96, 0.98] |
 
 <details>
 <summary>Best model for each place</summary>
@@ -1094,7 +1094,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`draft_reply/reply`](#draft_replyreply) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ⚠️ Usable with care · re-check pending | Right every time (36 of 36, at least 95%) | `claude-sonnet-5-5` |
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
-| [`home_review/home_review`](#home_reviewhome_review) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ❌ Not reliable yet | Right in 135 of 168 tries (at least 76%) | `claude-sonnet-5-5` |
+| [`home_review/home_review`](#home_reviewhome_review) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ❌ Not reliable yet | Right in 79 of 111 tries (at least 65%) | `claude-sonnet-5-5` |
 | [`nl_search/filter_propose`](#nl_searchfilter_propose) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (27 of 27, at least 94%) | `claude-sonnet-5-5` |
 | [`nl_search/search_data_plan`](#nl_searchsearch_data_plan) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
 | [`offer_draft/draft`](#offer_draftdraft) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
@@ -1650,7 +1650,7 @@ Which model to run each site on, and what that choice rests on.
 | [`draft_reply/reply`](#draft_replyreply) | - | - | - | `stale` | 7 | 15 |
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 9 |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
-| [`home_review/home_review`](#home_reviewhome_review) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `not_supported` | 0.80 [0.76, 0.84] | `current` | 20 | 1 |
+| [`home_review/home_review`](#home_reviewhome_review) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `not_supported` | 0.71 [0.65, 0.76] | `current` | 20 | 1 |
 | [`mail_assessment/action_check`](#mail_assessmentaction_check) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.94, 1.00] | `current` | 8 | 2 |
 | [`mail_assessment/classification`](#mail_assessmentclassification) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.97, 1.00] | `current` | 16 | 2 |
 | [`mail_assessment/context_check`](#mail_assessmentcontext_check) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 2 |
@@ -1728,7 +1728,7 @@ record's own p50 and p95 are in the site tables.
 | `gemini` | `gemini-3.5-flash-lite` | `cloud_frontier` | 57 | 0 | 0 | 57 | 1407 | 1336 | 0.95 [0.94, 0.96] | 4842ms | 20 | 17 | 8 | 12 |
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 9 | 0 | 0 | 9 | 201 | 201 | 1.00 [0.99, 1.00] | 10554ms | 5 | 4 | 0 | 0 |
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 41 | 0 | 0 | 41 | 699 | 696 | 1.00 [0.99, 1.00] | 10104ms | 17 | 18 | 5 | 1 |
-| `gemini` | `gemini-3.8-flash` | `cloud_frontier` | 61 | 36 | 0 | 25 | 1407 | 1371 | 0.97 [0.97, 0.98] | 41115ms | 40 | 17 | 3 | 1 |
+| `gemini` | `gemini-3.8-flash` | `cloud_frontier` | 61 | 36 | 0 | 25 | 1350 | 1315 | 0.97 [0.97, 0.98] | 36704ms | 40 | 17 | 3 | 1 |
 | `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 6 | 0 | 0 | 6 | 102 | 102 | 1.00 [0.98, 1.00] | 5307ms | 6 | 0 | 0 | 0 |
 | `openai_compatible` | `deepseek/deepseek-v4.1-flash` | `cloud_frontier` | 64 | 35 | 0 | 29 | 1797 | 1732 | 0.96 [0.96, 0.97] | 194306ms | 35 | 19 | 5 | 5 |
 | `openai_compatible` | `google/gemma-4-26b-a4b-it` | `cloud_frontier` | 10 | 4 | 0 | 6 | 642 | 621 | 0.97 [0.96, 0.98] | 11994ms | 6 | 1 | 3 | 0 |
@@ -3487,7 +3487,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `current` | 20/20 | `not_supported` | `claude-sonnet-5-5` | 168 | 135 | 0.80 [0.76, 0.84] | 7103ms | 41115ms | 135 | 33 | 0 | 0 |
+| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `current` | 20/20 | `not_supported` | `claude-sonnet-5-5` | 111 | 79 | 0.71 [0.65, 0.76] | 18173ms | 36704ms | 79 | 30 | 2 | 0 |
 
 </details>
 
