@@ -223,7 +223,7 @@ const hideRuleMatchSQL = `SELECT r.id, r.scope FROM capture_hide_rule r WHERE r.
 // domain hide does.
 var hideRuleProtectedSQL = `EXISTS (SELECT 1 FROM activity p
 	 WHERE p.kind = 'email' AND p.archived_at IS NULL AND (p.id = n.id OR p.thread_key = n.thread_key)
-	   AND (` + provenance.MailFiledSQL("p") + ` OR ` + provenance.MailBusinessSenderSQL("p") + `))`
+	   AND ` + provenance.MailProtectedSQL("p") + `)`
 
 // foldedSenderDomain is the folded domain after the last at sign of an
 // address, the spelling a domain rule stores. A quoted local part may hold

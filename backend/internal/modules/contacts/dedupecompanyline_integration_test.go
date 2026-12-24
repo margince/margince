@@ -99,6 +99,68 @@ func TestTheWorkspaceConsumerListReachesTheEditRecheck(t *testing.T) {
 	}
 }
 
+// A colleague's shared number is a company line until the workspace calls the
+// domain consumer mail. Every employment write after that must file the pair.
+func TestTheWorkspaceConsumerListReachesTheEmploymentRechecks(t *testing.T) {
+	t.Parallel()
+	const domain = "companyline-e.example"
+	for name, prepare := range map[string]func(*testing.T, *dedupeEnv, context.Context, ids.ContactID) (write func() error){
+		"relationship create": func(t *testing.T, e *dedupeEnv, ctx context.Context, third ids.ContactID) func() error {
+			employer := mustEmployer(t, e, "Zed Works GmbH")
+			return func() error {
+				_, err := e.store.CreateRelationship(ctx, CreateRelationshipInput{
+					Kind: employmentKind, ContactID: &third, CompanyID: &employer, Source: "manual",
+				})
+				return err
+			}
+		},
+		"company merge": func(t *testing.T, e *dedupeEnv, ctx context.Context, third ids.ContactID) func() error {
+			retired, survivor := mustEmployer(t, e, "Zed Works GmbH"), mustEmployer(t, e, "Quartz Holding AG")
+			employ(t, e, third, retired)
+			return func() error {
+				_, err := e.store.MergeCompany(ctx, retired, survivor, nil)
+				return err
+			}
+		},
+		"unarchive": func(t *testing.T, e *dedupeEnv, ctx context.Context, third ids.ContactID) func() error {
+			if _, err := e.store.ArchiveContact(ctx, third, nil); err != nil {
+				t.Fatalf("archive: %v", err)
+			}
+			return func() error {
+				return e.store.tx(ctx, func(tx pgx.Tx) error {
+					_, err := e.store.RestoreContactTx(ctx, tx, third, nil, pairRestore)
+					return err
+				})
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := setupDedupe(t)
+			actor, ok := principal.Actor(e.as())
+			if !ok {
+				t.Fatal("missing actor")
+			}
+			actor.Permissions.Objects[contactEntity] = principal.ObjectGrant{Create: true, Read: true, Update: true, Delete: true}
+			ctx := principal.WithActor(e.as(), actor)
+			_, third := e.colleagues(ctx, t, domain, "+49305550217")
+			write := prepare(t, e, ctx, third)
+			if pairs := openCandidatePairs(ctx, t, e, entityContact, third.UUID); len(pairs) != 0 {
+				t.Fatalf("the company line filed %+v before the list changed", pairs)
+			}
+			e.store.WithConsumerMail(func(context.Context, pgx.Tx) (*freemail.Matcher, error) {
+				return freemail.New([]string{domain}, nil), nil
+			})
+			if err := write(); err != nil {
+				t.Fatal(err)
+			}
+			if pairs := openCandidatePairs(ctx, t, e, entityContact, third.UUID); len(pairs) == 0 {
+				t.Fatal("the workspace list calls the domain consumer mail, so the re-check must file the shared number")
+			}
+		})
+	}
+}
+
 func TestTheRecheckPointsAKeptPairAtTheNumberThatKeepsIt(t *testing.T) {
 	t.Parallel()
 	e := setupDedupe(t)

@@ -35,7 +35,7 @@ func (s *Store) RelinkThread(ctx context.Context, anchor ids.ActivityID, in Reli
 		return RelinkBatchResult{}, err
 	}
 	var out RelinkBatchResult
-	err = s.tx(ctx, func(tx pgx.Tx) error {
+	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		project, err := lockDealRelink(ctx, tx, in)
 		if err != nil {
 			return err

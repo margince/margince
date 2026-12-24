@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "1b919a39cb4769e3e348ec362631c28c82d899875cd2751772d2a2c8d48fa241"
+const JobContractHash = "8b59d8a4657a04c8063ee28c4b139a786357f8b3ba8d669be116df5a38b17570"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it

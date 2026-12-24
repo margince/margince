@@ -221,29 +221,13 @@ func derefChat(s *string) string {
 	return *s
 }
 
+// chatProviders is the capture provider whose messages arrive on each network.
+var chatProviders = map[ChatNetwork]string{ChatWhatsApp: "whatsapp", ChatTelegram: "telegram", ChatZalo: "zalo_oa"}
+
 // ChatMemberTx is the active member who verified this account. scope is the
 // official account for Zalo and empty elsewhere.
 func ChatMemberTx(ctx context.Context, tx pgx.Tx, network ChatNetwork, scope, account string) (ids.UUID, bool, error) {
-	cols, err := columnsOf(network)
-	if err != nil {
-		return ids.Nil, false, err
-	}
-	query := `SELECT id FROM app_user WHERE ` + cols.identity + ` = $1 AND ` + cols.verifiedAt + ` IS NOT NULL
-		AND ` + workforce.LiveMemberSQL("") + ` AND NOT is_agent`
-	args := []any{account}
-	if network == ChatZalo {
-		query += ` AND chat_zalo_oa_id = $2`
-		args = append(args, scope)
-	}
-	var member ids.UUID
-	err = tx.QueryRow(ctx, query, args...).Scan(&member)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ids.Nil, false, nil
-	}
-	if err != nil {
-		return ids.Nil, false, fmt.Errorf("identity: reading the member behind a chat account: %w", err)
-	}
-	return member, true, nil
+	return storekit.ChatMemberTx(ctx, tx, chatProviders[network], scope, account)
 }
 
 // ChatAccount is a member's verified account on one network, with the language
