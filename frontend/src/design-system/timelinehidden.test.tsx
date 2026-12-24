@@ -12,6 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
+import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { withEmailOpener } from "../lib/openemail";
@@ -46,7 +47,7 @@ function rowsOf(activities: readonly Activity[], onOpen = vi.fn()) {
 const listOf = (activities: readonly Activity[]) => (
   <LocaleProvider initial="en">
     <GroupedTimelineList
-      zone="Europe/Berlin"
+      zone={browserZone()}
       groups={groupChronology(rowsOf(activities))}
     />
   </LocaleProvider>
@@ -105,7 +106,7 @@ it("marks a lone hidden invitation in place of its invitation badge", () => {
   rtlRender(
     <LocaleProvider initial="en">
       <TimelineList
-        zone="Europe/Berlin"
+        zone={browserZone()}
         entries={rowsOf([
           {
             ...invite,
@@ -174,7 +175,7 @@ it("leaves visible mail as it was: its status, its opener, its verbs on hover", 
   rtlRender(
     <LocaleProvider initial="en">
       <GroupedTimelineList
-        zone="Europe/Berlin"
+        zone={browserZone()}
         groups={groupChronology(rowsOf(hiddenThread.map(restored), onOpen))}
       />
     </LocaleProvider>,

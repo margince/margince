@@ -14,6 +14,7 @@ import { activityTimeline } from "../../design-system/activitytimeline";
 import { GroupedTimelineList } from "../../design-system/timeline";
 import { groupChronology } from "../../design-system/timelinegroups";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { timelineBaseKey } from "../../lib/activitykeys";
 import { unwrap } from "../../lib/problem";
@@ -52,7 +53,7 @@ function Timeline() {
   ));
   return (
     <GroupedTimelineList
-      zone="Europe/Berlin"
+      zone={browserZone()}
       groups={groupChronology(entries)}
     />
   );

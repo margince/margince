@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../api/schema";
+import { browserZone } from "../format/timezone";
 import { LocaleProvider, useT } from "../i18n";
 import {
   hiddenNewsletters,
@@ -19,7 +20,7 @@ import { groupChronology } from "./timelinegroups";
 
 type Activity = components["schemas"]["Activity"];
 
-const ZONE = "Europe/Berlin";
+const ZONE = browserZone();
 
 // A record page passes RestoreMailAction as a hidden row's one verb, and a menu
 // on the others. These stand in for them, so only where they sit is the picture.
@@ -32,8 +33,8 @@ function HiddenRows({
     activity.mail_hidden ? (
       <Button>{t("hiddenMail.restore")}</Button>
     ) : (
-      <OverflowMenu label={t("record.moreActions")}>
-        <Button>{t("compose.reply")}</Button>
+      <OverflowMenu label={t("record.moreActions")} glyphs="action">
+        <Button action="fileUnder">{t("email.fileUnder")}</Button>
       </OverflowMenu>
     ),
   );
