@@ -20653,7 +20653,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webForms.field.claimTeamHint":
     "Mọi người trong nhóm này vẫn được báo về mỗi lead mới như trước. Không thể thêm nhóm ở đây nữa: khi bạn chọn thành viên, họ sẽ thay cho nhóm.",
   "webForms.row.claimTeam": "phân chia lead",
-  "webForms.row.claimants": "phân chia lead",
+  "webForms.row.claimants_one": "phân chia lead",
+  "webForms.row.claimants_other": "phân chia lead",
   "webForms.row.claimantsMore": "{name} và {count} người khác",
   "webForms.row.claimantsCount": "{count} thành viên",
   "webForms.row.ownerLeft": "{name} đã nghỉ",

@@ -20931,7 +20931,8 @@ export const en = {
   "webForms.field.claimTeamHint":
     "Everyone on this team is told about each new lead, as before. Teams can no longer be added here: once you pick colleagues, they replace the team.",
   "webForms.row.claimTeam": "hands out the leads",
-  "webForms.row.claimants": "hand out the leads",
+  "webForms.row.claimants_one": "hands out the leads",
+  "webForms.row.claimants_other": "hand out the leads",
   "webForms.row.claimantsMore": "{name} and {count} more",
   "webForms.row.claimantsCount": "{count} colleagues",
   "webForms.row.ownerLeft": "{name} left",

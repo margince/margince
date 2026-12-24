@@ -123,7 +123,6 @@ function colleaguesHint(
         });
   }
   if (live.length === 0) return t("webForms.field.ownerNoneHint");
-  return live.length === 1
-    ? t("webForms.field.ownerHint")
-    : t("webForms.field.claimantsHint");
+  if (live.length > 1) return t("webForms.field.claimantsHint");
+  return t("webForms.field.ownerHint");
 }

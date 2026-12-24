@@ -7,7 +7,7 @@ import { AvatarStack } from "../../design-system/avatarstack";
 import { CellStack } from "../../design-system/cellstack";
 import { formatNumber } from "../../format/format";
 import { listFormat } from "../../format/formatters";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { useMemberAvatars, useMemberSeats } from "../../lib/membernames";
 import { ColleaguesField } from "./webformcolleagues";
 import type { WebForm } from "./webformkinds";
@@ -137,6 +137,7 @@ function ColleaguesCell({
 }: Readonly<{ colleagues: readonly string[]; idle: readonly string[] }>) {
   const t = useT();
   const { locale } = useLocale();
+  const plural = usePlural();
   const seats = useMemberSeats(colleagues);
   const photos = useMemberAvatars(colleagues);
   const and = listFormat(locale);
@@ -196,11 +197,7 @@ function ColleaguesCell({
         {shown}
       </span>
       <span className="t-caption">
-        {t(
-          live.length === 1
-            ? "webForms.row.claimTeam"
-            : "webForms.row.claimants",
-        )}
+        {plural("webForms.row.claimants", live.length)}
         {reasons && ` · ${reasons}`}
       </span>
     </CellStack>

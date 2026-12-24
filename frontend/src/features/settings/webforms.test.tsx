@@ -272,7 +272,9 @@ describe("WebFormsCard", () => {
     await user.click(await screen.findByTestId("new-web-form"));
     await user.type(screen.getByLabelText(/^Name/), "Demo request");
     await user.type(screen.getByLabelText(/^Websites/), "https://acme.test");
-    await user.click(screen.getByRole("button", { name: "Add colleagues" }));
+    await user.click(
+      screen.getByRole("button", { name: en["webForms.field.claimantsAdd"] }),
+    );
     await screen.findByRole("checkbox", { name: /^Jane Doe/ });
     expect(screen.getByRole("checkbox", { name: /^Sam Field/ })).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: /^Rita Reader/ })).toBeNull();

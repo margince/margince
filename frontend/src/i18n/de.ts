@@ -21241,7 +21241,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webForms.field.claimTeamHint":
     "Jeder neue Lead wird wie bisher allen in diesem Team gemeldet. Teams lassen sich hier nicht mehr hinzufügen: Sobald du Teammitglieder auswählst, ersetzen sie das Team.",
   "webForms.row.claimTeam": "verteilt die Leads",
-  "webForms.row.claimants": "verteilen die Leads",
+  "webForms.row.claimants_one": "verteilt die Leads",
+  "webForms.row.claimants_other": "verteilen die Leads",
   "webForms.row.claimantsMore": "{name} und {count} weitere",
   "webForms.row.claimantsCount": "{count} Teammitglieder",
   "webForms.row.ownerLeft": "{name} ist ausgeschieden",

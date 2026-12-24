@@ -93,7 +93,9 @@ describe("who gets a form's new leads", () => {
     expect(screen.getByText(en["webForms.field.ownerHint"])).toBeTruthy();
     expect(notify()?.checked).toBe(false);
 
-    await user.click(screen.getByRole("button", { name: "Add colleagues" }));
+    await user.click(
+      screen.getByRole("button", { name: en["webForms.field.claimantsAdd"] }),
+    );
     await user.click(await tick(/^Tom Becker/));
     await user.click(screen.getByRole("button", { name: "Done" }));
 
@@ -106,7 +108,9 @@ describe("who gets a form's new leads", () => {
     const user = userEvent.setup();
     render(<Drawer />);
     expect(screen.getByText(en["webForms.field.ownerNoneHint"])).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Add colleagues" }));
+    await user.click(
+      screen.getByRole("button", { name: en["webForms.field.claimantsAdd"] }),
+    );
     await tick(/^Anna Weber/);
     expect(screen.queryByText(/Front desk/)).toBeNull();
   });
@@ -126,7 +130,9 @@ describe("who gets a form's new leads", () => {
   it("leaves the notice off when a second colleague was only tried", async () => {
     const user = userEvent.setup();
     render(<Drawer colleagues={["u-anna"]} form={{ claimant_ids: [] }} />);
-    await user.click(screen.getByRole("button", { name: "Add colleagues" }));
+    await user.click(
+      screen.getByRole("button", { name: en["webForms.field.claimantsAdd"] }),
+    );
     await user.click(await tick(/^Tom Becker/));
     await user.click(screen.getByRole("button", { name: "Done" }));
     await user.click(await remove("Tom Becker"));
@@ -173,7 +179,9 @@ describe("who gets a form's new leads", () => {
     render(<Drawer claimTeamId="t-desk" form={{ claim_team_id: "t-desk" }} />);
     expect(await screen.findByText("Front desk (team)")).toBeTruthy();
     expect(notify()).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Add colleagues" }));
+    await user.click(
+      screen.getByRole("button", { name: en["webForms.field.claimantsAdd"] }),
+    );
     await user.click(await tick(/^Anna Weber/));
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(await remove("Anna Weber")).toBeTruthy();
@@ -192,7 +200,7 @@ describe("the forms list", () => {
   it("names two colleagues in full", async () => {
     cell({ claimant_ids: ["u-tom", "u-anna"] });
     expect(await screen.findByText("Tom Becker and Anna Weber")).toBeTruthy();
-    expect(screen.getByText("hand out the leads")).toBeTruthy();
+    expect(screen.getByText(en["webForms.row.claimants_other"])).toBeTruthy();
   });
 
   it("counts the rest from three on", async () => {
@@ -216,7 +224,7 @@ describe("the forms list", () => {
       claimant_ids: ["u-rita", "u-lena"],
       idle_owner_ids: ["u-rita", "u-lena"],
     });
-    expect(await screen.findByText("New leads arrive unassigned")).toBeTruthy();
+    expect(await screen.findByText(en["webForms.row.nobodyLeft"])).toBeTruthy();
   });
 
   it("says leads arrive unassigned once nobody can take them", async () => {
