@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { components } from "../../api/schema";
+import { useAssignOnPage } from "../../components/assigncolleague";
+import { ClaimRefused, claimStep } from "../../components/claimstep";
 import {
   useJustInStep,
   useLatestInboundRead,
@@ -14,6 +17,8 @@ import {
 import { useRecordTimeline } from "../../design-system/recordtimeline";
 import { StandingCitations } from "../../design-system/standingcitations";
 import { useLocale, useT } from "../../i18n";
+import { useCanWrite } from "../../lib/capability";
+import { useClaimRecord } from "../../lib/claimrecord";
 import { useCompanyZone } from "../../lib/companyzone";
 import type { ContactTab } from "../../lib/contacttab";
 import { useSourceOpener } from "../../lib/opensource";
@@ -80,7 +85,11 @@ export function ContactFocusCard({
     useLatestInboundRead("contact", view.contact.id).data?.data.length ?? 0;
   const { verdict, line, focus } = useContactStanding(view, history.activities);
   const openHistory = () => onOpenTab("timeline");
-  return (
+  const claim = useContactClaim(view.contact, statement !== undefined);
+  const own = [...next.steps, inbound, draft].filter(
+    (step): step is FocusStep => step !== undefined,
+  );
+  const card = (
     <FocusCard
       status={focus.status}
       modelSources={
@@ -90,10 +99,8 @@ export function ContactFocusCard({
         line.citations && <StandingCitations citations={line.citations} />
       }
       receiptIds={line.citations?.map((citation) => citation.id)}
-      steps={[...next.steps, inbound, draft].filter(
-        (step): step is FocusStep => step !== undefined,
-      )}
-      statement={statement}
+      steps={claim.step ? [claim.step] : own}
+      statement={claim.step ? undefined : statement}
       empty={next.empty}
       add={statement ? undefined : next.add}
       more={next.more}
@@ -118,6 +125,42 @@ export function ContactFocusCard({
       }
     />
   );
+  return (
+    <>
+      {claim.beside}
+      {card}
+    </>
+  );
+}
+
+// A contact nobody owns is read-only to most readers, and claiming is their way
+// in, so the claim stands where the refusal would. A reader who may change it
+// already keeps the contact's own steps.
+function useContactClaim(contact: Contact360["contact"], readOnly: boolean) {
+  const t = useT();
+  const mayWrite = useCanWrite("contact", "update");
+  const queryClient = useQueryClient();
+  const claim = useMutation({
+    mutationKey: ["contact-claim", contact.id],
+    mutationFn: useClaimRecord("contact", contact.id),
+    // Most often a colleague was faster, so the page shows who holds it now.
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: ["contact360", contact.id] }),
+  });
+  const assign = useAssignOnPage("contact", contact);
+  const claimable =
+    readOnly && mayWrite && !contact.archived_at && !contact.owner_id;
+  return {
+    step: claimable
+      ? claimStep("contact", contact.version, claim, assign.ask, t)
+      : undefined,
+    beside: (
+      <>
+        <ClaimRefused kind="contact" ownerId={contact.owner_id} claim={claim} />
+        {assign.list}
+      </>
+    ),
+  };
 }
 
 // The open deal the tile names is one record, so it links to that deal's page;

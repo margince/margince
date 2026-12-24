@@ -391,7 +391,7 @@ func (t attentionTasks) withRecipients(ctx context.Context, tasks []attention.Ta
 	if t.claims == nil {
 		return tasks, nil
 	}
-	claims, err := t.claims.ClaimsOnTasks(ctx, named)
+	claims, err := t.claims.ClaimsOnOrChasedByTasks(ctx, named)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		return tasks, nil
 	}
@@ -399,8 +399,15 @@ func (t attentionTasks) withRecipients(ctx context.Context, tasks []attention.Ta
 		return nil, err
 	}
 	recipients := make(map[ids.UUID][]crmcontracts.WorklistPromiseRecipient)
+	chased := make(map[ids.UUID][]ids.UUID)
 	for _, claim := range claims {
 		if claim.Task == nil {
+			continue
+		}
+		if claim.Chased {
+			if momentaction.OpenRecipient(claim.Status) {
+				chased[*claim.Task] = append(chased[*claim.Task], claim.Contact)
+			}
 			continue
 		}
 		recipients[*claim.Task] = append(recipients[*claim.Task], crmcontracts.WorklistPromiseRecipient{
@@ -410,6 +417,7 @@ func (t attentionTasks) withRecipients(ctx context.Context, tasks []attention.Ta
 	}
 	for i := range tasks {
 		tasks[i].Recipients = recipients[tasks[i].ID]
+		tasks[i].Chased = chased[tasks[i].ID]
 	}
 	return tasks, nil
 }

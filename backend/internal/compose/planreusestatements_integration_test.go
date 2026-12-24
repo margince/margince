@@ -21,8 +21,11 @@ import (
 	"github.com/margince/margince/backend/internal/compose/briefs"
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/contact360"
+	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	"github.com/margince/margince/backend/internal/compose/suggestionlanes"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
@@ -141,13 +144,13 @@ func TestTheReadsThatReuseGenericPlansBindNoPartialIndexPredicate(t *testing.T) 
 		t.Fatalf("taking the rep's brief run: %v", err)
 	}
 	if err := database.WithSnapshot(reader, pool, func(ctx context.Context) error {
-		if _, err := emailSummariesReusingPlans(ctx, store, []ids.UUID{ids.UUID(mail.Id)}, at); err != nil {
+		if _, err := correspondence.EmailSummariesReusingPlans(ctx, store, []ids.UUID{ids.UUID(mail.Id)}, at); err != nil {
 			return err
 		}
 		if _, err := plannedRead(ctx, attentionTasks{store: store}, at, at, true); err != nil {
 			return err
 		}
-		if _, _, err := (attentionAwaiting{store: store}).AwaitingReplies(ctx, at); err != nil {
+		if _, _, err := (correspondence.FollowUps{Activities: store}).AwaitingReplies(ctx, at); err != nil {
 			return err
 		}
 		cards := newDealStatusService(pool, func() time.Time { return at })
@@ -407,7 +410,7 @@ func seedPlannedMeeting(t *testing.T, e *integration.Env, contact ids.UUID, star
 func readMeetingLanes(ctx context.Context, store *activities.Store, at time.Time, owner ids.UUID) error {
 	window := attention.MeetingWindow{From: at.Add(-24 * time.Hour), Until: at.Add(12 * time.Hour), DaysFrom: at, DaysUntil: at.AddDate(0, 0, 1)}
 	for _, scope := range []attention.TaskScope{attention.TasksVisible, attention.TasksMine, attention.TasksUnassigned, attention.TasksOwnedBy} {
-		if _, _, err := (attentionMeetings{store: store}).Today(ctx, window, 5, scope, owner); err != nil {
+		if _, _, err := (workmeetings.Meetings{Store: store}).Today(ctx, window, 5, scope, owner); err != nil {
 			return err
 		}
 	}
@@ -431,7 +434,7 @@ func capturedPartyPlanStatements(t *testing.T, e *integration.Env, pool *pgxpool
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := newCaptureSink(traced, CaptureConfig{}).Upsert(mailboxOwnerCtx(e, e.Rep1), mail.ToRecord("gmail", raw)); err != nil {
+	if _, err := newCaptureSink(traced, CaptureConfig{}).Upsert(mailcapture.MailboxOwnerCtx(e.Rep1), mail.ToRecord("gmail", raw)); err != nil {
 		t.Fatal(err)
 	}
 	var proof []string

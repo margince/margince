@@ -59,3 +59,9 @@ func (e MailEvidence) workCorrespondence() bool {
 		e.BodyState == mailComplete && e.DocumentState == mailUnread && e.Authored != "" &&
 		mailsubject.WithoutReplyPrefix(e.Subject) != e.Subject
 }
+
+// MeetingNotes reports verified notes that a service wrote about a meeting. The
+// notes can record work, but their next steps cannot assign it to the reader.
+func (e MailEvidence) MeetingNotes() bool {
+	return e.serviceEvent == serviceMeetingNotes && !e.Forwarded
+}

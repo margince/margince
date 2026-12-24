@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/mailcoverage"
@@ -62,17 +63,18 @@ func newHomeDealSource(pool *pgxpool.Pool, now func() time.Time) homeDealSource 
 		pool: pool, deals: dealStore,
 		// Reading takes neither the rules nor the owner's seat, only the store.
 		stored:   dealstatus.NewStoredStandings(nil, dealStore, nil),
-		coverage: mailCaptureCoverageReader(db), names: newAttentionNames(db), now: now,
+		coverage: capturehealth.MailCoverage(db), names: newAttentionNames(db), now: now,
 	}
 }
 
 // homeFacts is everything the rows are built from, read before any row is made.
 type homeFacts struct {
-	priorities attention.HomePriorities
-	progress   *[]crmcontracts.HomeMilestone
-	reader     ids.UUID
-	now        time.Time
-	loc        *time.Location
+	noPublication bool
+	priorities    attention.HomePriorities
+	progress      *[]crmcontracts.HomeMilestone
+	reader        ids.UUID
+	now           time.Time
+	loc           *time.Location
 	// zones are the deal owners' zones. A deal's standing is reckoned in its
 	// owner's day for every reader. loc is the reader's own.
 	zones    dealstatus.DealZones
@@ -154,7 +156,7 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 	}
 	return attention.HomeDealsRead{
 		Review: &f.priorities.Review, Progress: f.progress, Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
-		BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
+		NoPublication: f.noPublication, BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
 	}, nil
 }
 
@@ -429,15 +431,30 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 	if parts.progress {
 		f.progress = &events
 	}
-	priorities, err := homePrioritiesFor(review)
-	if err == nil {
-		f.priorities = priorities
+	priorities, err := homePrioritiesFor(ctx, tx, review)
+	if err != nil {
+		return err
 	}
-	return err
+	if priorities.Review.Coverage == crmcontracts.HomeReviewCoveragePending && priorities.Review.NextReview == nil {
+		var at time.Time
+		err := database.WithDegradableRead(ctx, homeOptionalBudget, func(ctx context.Context) error {
+			var err error
+			at, err = review.NextCheck(ctx, tx, f.now)
+			return err
+		})
+		if err != nil {
+			slog.WarnContext(ctx, "Home review schedule unavailable", "reason", "next_check")
+		} else if !at.IsZero() {
+			priorities.Review.NextReview = &at
+		}
+	}
+	f.noPublication = parts.details && !brief.HasOrder && priorities.Review.AsOf == nil
+	f.priorities = priorities
+	return nil
 }
 
-func homePrioritiesFor(review sellerday.Read) (attention.HomePriorities, error) {
-	result, found, err := review.Result()
+func homePrioritiesFor(ctx context.Context, tx pgx.Tx, review sellerday.Read) (attention.HomePriorities, error) {
+	result, found, err := review.Display(ctx, tx)
 	priorities := attention.PersonalPriorities(result, found)
 	if err == nil && review.Granted() && (!found || !review.Current()) {
 		priorities.Review.Coverage = crmcontracts.HomeReviewCoveragePending

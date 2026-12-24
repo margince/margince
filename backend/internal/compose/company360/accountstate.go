@@ -27,7 +27,7 @@ import (
 )
 
 // readLastTouch is LastTouchFor over a set of one, so the header and a queue
-// row naming this account read the same statement.
+// row naming this account follow the same rule.
 func (a *assembly) readLastTouch() error {
 	touched, err := LastTouchFor(a.ctx, a.tx, []ids.CompanyID{a.companyID}, a.now, a.opts)
 	if err != nil {

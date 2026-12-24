@@ -3403,6 +3403,14 @@ func (stubs) GetMyAiActivity(w nethttp.ResponseWriter, r *nethttp.Request, param
 	httperr.NotImplemented(w, r, "GetMyAiActivity")
 }
 
+func (stubs) GetMyAiTaskInstruction(w nethttp.ResponseWriter, r *nethttp.Request, task string) {
+	httperr.NotImplemented(w, r, "GetMyAiTaskInstruction")
+}
+
+func (stubs) SaveMyAiTaskInstruction(w nethttp.ResponseWriter, r *nethttp.Request, task string) {
+	httperr.NotImplemented(w, r, "SaveMyAiTaskInstruction")
+}
+
 func (stubs) ListApprovalPreferences(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "ListApprovalPreferences")
 }
@@ -3609,6 +3617,10 @@ func (stubs) RaiseNotice(w nethttp.ResponseWriter, r *nethttp.Request) {
 
 func (stubs) MarkAllNoticesRead(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "MarkAllNoticesRead")
+}
+
+func (stubs) UndoMarkAllNoticesRead(w nethttp.ResponseWriter, r *nethttp.Request, id openapi_types.UUID) {
+	httperr.NotImplemented(w, r, "UndoMarkAllNoticesRead")
 }
 
 func (stubs) MarkNoticeRead(w nethttp.ResponseWriter, r *nethttp.Request, id openapi_types.UUID) {

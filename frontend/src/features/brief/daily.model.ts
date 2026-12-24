@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { formatNumber } from "../../format/format";
+import { firstWordOfName } from "../../format/nametitle";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
 import { actionText, dealSentence } from "../../lib/homedealrow";
@@ -108,7 +109,7 @@ function targetOf(
   return item || entry ? { entry, item } : undefined;
 }
 
-// A recommendation needs a reason and a record still on Home. Its words do not create work.
+// Older servers do not verify targets outside the visible rows.
 
 export function recommendations(
   data: HomeDeals,
@@ -126,9 +127,14 @@ export function recommendations(
       : parseObligation(obligation);
     const target =
       named && targetOf(current, queue, named.kind, named.id, obligation);
-    if (!named || !target || (target.entry && seen.has(target.entry.key)))
+    const verified = data.plan?.items.includes(decision);
+    if (
+      !named ||
+      (!target && !verified) ||
+      (target?.entry && seen.has(target.entry.key))
+    )
       return [];
-    if (target.entry) seen.add(target.entry.key);
+    if (target?.entry) seen.add(target.entry.key);
     seen.add(obligation);
     return [
       {
@@ -138,7 +144,7 @@ export function recommendations(
         ...wordsOf(why, decision.headline),
         // The review or the lead's own assessment may ask for the deal check.
         suggestDeal:
-          decision.suggest_deal === true || target.lead?.suggest_deal === true,
+          decision.suggest_deal === true || target?.lead?.suggest_deal === true,
         ...target,
       },
     ];
@@ -178,11 +184,11 @@ function adviceOf(
   // A first that was done, paused or withdrawn gives its place to the next
   // published action, named as such until the review designates one again.
   const named = active.find((rec) => rec.obligation === review.first);
-  const first = named ?? (review.first ? active[0] : undefined);
+  const first = named ?? active[0];
   return {
     state: "reviewed",
     first,
-    nextAvailable: !named && !!first,
+    nextAvailable: !!review.first && !named && !!first,
     upNext: active.filter((rec) => rec !== first),
     previous: review.coverage === "pending" ? review.as_of : undefined,
     partial: review.coverage === "partial",
@@ -244,7 +250,27 @@ export function nextRows(
   ];
 }
 
-// The front shows published advice. Focus can fill the remaining places with work already due.
+function displayReview(data: HomeDeals | undefined): Review | undefined {
+  const plan = data?.plan;
+  if (!plan) return data?.review;
+  if (plan.mode === "working") return { coverage: "pending", decisions: [] };
+  if (plan.mode === "quiet")
+    return { coverage: "complete", decisions: [], as_of: plan.as_of };
+  if (plan.mode !== "dated" && plan.mode !== "personal") return undefined;
+  return {
+    coverage:
+      plan.mode === "dated"
+        ? "pending"
+        : data?.review?.coverage === "partial"
+          ? "partial"
+          : "complete",
+    as_of: plan.as_of,
+    first:
+      (data?.review?.as_of === plan.as_of ? data?.review?.first : undefined) ??
+      plan.items[0]?.obligation,
+    decisions: plan.items,
+  };
+}
 
 export function dailyFront(
   data: HomeDeals | undefined,
@@ -252,7 +278,7 @@ export function dailyFront(
   /** The last refresh failed, so the answer on screen may be old. */
   stale = false,
 ): DailyFront {
-  const review = data?.review;
+  const review = displayReview(data);
   const advice: DailyAdvice =
     !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
   const picked = new Set(
@@ -295,7 +321,7 @@ export function dealGroups(deals: readonly HomeDealRow[]) {
 export type Said = Readonly<{ text: string; voice: boolean }>;
 
 const firstWord = (name: string) =>
-  looksLikeEmail(name) ? name : (name.trim().split(/\s+/)[0] ?? name);
+  looksLikeEmail(name) ? name : firstWordOfName(name) || name.trim();
 
 /**
  * What an entry asks, as a headline. A call or a mail is the rule's own

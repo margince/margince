@@ -184,8 +184,8 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	}
 	read(seller, false)
 	home(false, "")
-	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE passport SET created_at=now()-interval '2 days',expires_at=now()-interval '1 day'
-  WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')`); err != nil {
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE passport SET created_at=@created,expires_at=@expired
+  WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')`, pgx.StrictNamedArgs{"created": now.AddDate(0, 0, -2), "expired": now.AddDate(0, 0, -1)}); err != nil {
 		t.Fatal(err)
 	}
 	read(seller, false)
@@ -200,11 +200,16 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	read(seller, false)
 }
 
-func setReviewHours(t *testing.T, re *runnerEnv) {
+func setReviewZone(t *testing.T, re *runnerEnv, zone string) {
 	t.Helper()
-	if status := re.Call(t, http.MethodPut, "/v1/me/timezone", integration.AnyMap{"timezone": "Asia/Kolkata", "source": "chosen"}, nil, nil); status != http.StatusOK {
+	if status := re.Call(t, http.MethodPut, "/v1/me/timezone", integration.AnyMap{"timezone": zone, "source": "chosen"}, nil, nil); status != http.StatusOK {
 		t.Fatalf("timezone: %d", status)
 	}
+}
+
+func setReviewHours(t *testing.T, re *runnerEnv) {
+	t.Helper()
+	setReviewZone(t, re, "Asia/Kolkata")
 	hours := integration.AnyMap{"start_time": "05:30", "end_time": "21:30", "days": []int{1, 2, 3, 4, 5}}
 	if status := re.Call(t, http.MethodPut, "/v1/me/working-hours", hours, nil, nil); status != http.StatusOK {
 		t.Fatalf("working hours: %d", status)
@@ -344,6 +349,15 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send Casey the revision.","review":""}]}}`)
 	tick()
 	check("Send Casey the revision.")
+	if _, err := re.Owner.Exec(re.wsCtx, "SELECT bump_home_access_version()"); err != nil {
+		t.Fatal(err)
+	}
+	var dated crmcontracts.HomeDeals
+	call(http.MethodGet, "home/deals", nil, &dated, http.StatusOK)
+	if dated.Review == nil || dated.Review.First == nil || *dated.Review.First != "lead:"+lead.ID || len(dated.Review.Decisions) != 1 || dated.Review.Decisions[0].Why == "" || strings.Contains(dated.Review.Decisions[0].Why, "Casey") || dated.Review.Decisions[0].SuggestDeal != nil {
+		t.Fatalf("expected the lead priority without shared wording or a qualification suggestion: %+v", dated.Review)
+	}
+	check("")
 	id, err := ids.Parse(revision)
 	if err != nil {
 		t.Fatal(err)

@@ -16417,6 +16417,30 @@ func (e HomeMilestoneRecordType) Valid() bool {
 	}
 }
 
+// Defines values for HomePlanMode.
+const (
+	HomePlanModeDated    HomePlanMode = "dated"
+	HomePlanModePersonal HomePlanMode = "personal"
+	HomePlanModeQuiet    HomePlanMode = "quiet"
+	HomePlanModeWorking  HomePlanMode = "working"
+)
+
+// Valid indicates whether the value is a known member of the HomePlanMode enum.
+func (e HomePlanMode) Valid() bool {
+	switch e {
+	case HomePlanModeDated:
+		return true
+	case HomePlanModePersonal:
+		return true
+	case HomePlanModeQuiet:
+		return true
+	case HomePlanModeWorking:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeQuietLeadPreviewBasis.
 const (
 	HomeQuietLeadPreviewBasisInquiry HomeQuietLeadPreviewBasis = "inquiry"
@@ -16441,8 +16465,51 @@ func (e HomeQuietLeadPreviewBasis) Valid() bool {
 	}
 }
 
+// Defines values for HomeRepairCorrectionCorrection.
+const (
+	HomeRepairCorrectionCorrectionDealAmount      HomeRepairCorrectionCorrection = "deal_amount"
+	HomeRepairCorrectionCorrectionDealCloseDate   HomeRepairCorrectionCorrection = "deal_close_date"
+	HomeRepairCorrectionCorrectionDealProbability HomeRepairCorrectionCorrection = "deal_probability"
+	HomeRepairCorrectionCorrectionStageMove       HomeRepairCorrectionCorrection = "stage_move"
+)
+
+// Valid indicates whether the value is a known member of the HomeRepairCorrectionCorrection enum.
+func (e HomeRepairCorrectionCorrection) Valid() bool {
+	switch e {
+	case HomeRepairCorrectionCorrectionDealAmount:
+		return true
+	case HomeRepairCorrectionCorrectionDealCloseDate:
+		return true
+	case HomeRepairCorrectionCorrectionDealProbability:
+		return true
+	case HomeRepairCorrectionCorrectionStageMove:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeRepairEstimateEstimateQuality.
+const (
+	HomeRepairEstimateEstimateQualityHeuristic HomeRepairEstimateEstimateQuality = "heuristic"
+	HomeRepairEstimateEstimateQualityObserved  HomeRepairEstimateEstimateQuality = "observed"
+)
+
+// Valid indicates whether the value is a known member of the HomeRepairEstimateEstimateQuality enum.
+func (e HomeRepairEstimateEstimateQuality) Valid() bool {
+	switch e {
+	case HomeRepairEstimateEstimateQualityHeuristic:
+		return true
+	case HomeRepairEstimateEstimateQualityObserved:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeRepairTaskAction.
 const (
+	HomeRepairTaskActionApplyDealCorrections     HomeRepairTaskAction = "apply_deal_corrections"
 	HomeRepairTaskActionArchiveAutomaticReminder HomeRepairTaskAction = "archive_automatic_reminder"
 	HomeRepairTaskActionHumanReview              HomeRepairTaskAction = "human_review"
 	HomeRepairTaskActionLeaveCurrent             HomeRepairTaskAction = "leave_current"
@@ -16456,6 +16523,8 @@ const (
 // Valid indicates whether the value is a known member of the HomeRepairTaskAction enum.
 func (e HomeRepairTaskAction) Valid() bool {
 	switch e {
+	case HomeRepairTaskActionApplyDealCorrections:
+		return true
 	case HomeRepairTaskActionArchiveAutomaticReminder:
 		return true
 	case HomeRepairTaskActionHumanReview:
@@ -16516,6 +16585,8 @@ func (e HomeRepairTaskBeforeVerdict) Valid() bool {
 // Defines values for HomeRepairTaskSource.
 const (
 	HomeRepairTaskSourceApproval   HomeRepairTaskSource = "approval"
+	HomeRepairTaskSourceDeal       HomeRepairTaskSource = "deal"
+	HomeRepairTaskSourceLabel      HomeRepairTaskSource = "label"
 	HomeRepairTaskSourceReply      HomeRepairTaskSource = "reply"
 	HomeRepairTaskSourceSettlement HomeRepairTaskSource = "settlement"
 	HomeRepairTaskSourceSuggestion HomeRepairTaskSource = "suggestion"
@@ -16527,6 +16598,10 @@ const (
 func (e HomeRepairTaskSource) Valid() bool {
 	switch e {
 	case HomeRepairTaskSourceApproval:
+		return true
+	case HomeRepairTaskSourceDeal:
+		return true
+	case HomeRepairTaskSourceLabel:
 		return true
 	case HomeRepairTaskSourceReply:
 		return true
@@ -18780,15 +18855,18 @@ func (e LeadIntent) Valid() bool {
 
 // Defines values for LeadManualSignalFactor.
 const (
-	LeadManualSignalFactorBudgetHint LeadManualSignalFactor = "budget_hint"
-	LeadManualSignalFactorEmployees  LeadManualSignalFactor = "employees"
-	LeadManualSignalFactorWebTraffic LeadManualSignalFactor = "web_traffic"
+	LeadManualSignalFactorBudgetHint    LeadManualSignalFactor = "budget_hint"
+	LeadManualSignalFactorBuyerEvidence LeadManualSignalFactor = "buyer_evidence"
+	LeadManualSignalFactorEmployees     LeadManualSignalFactor = "employees"
+	LeadManualSignalFactorWebTraffic    LeadManualSignalFactor = "web_traffic"
 )
 
 // Valid indicates whether the value is a known member of the LeadManualSignalFactor enum.
 func (e LeadManualSignalFactor) Valid() bool {
 	switch e {
 	case LeadManualSignalFactorBudgetHint:
+		return true
+	case LeadManualSignalFactorBuyerEvidence:
 		return true
 	case LeadManualSignalFactorEmployees:
 		return true
@@ -32968,6 +33046,8 @@ func (e RelinkActivityJSONBodyEntityType) Valid() bool {
 // Defines values for PreviewHomeRepairJSONBodySource.
 const (
 	PreviewHomeRepairJSONBodySourceApproval   PreviewHomeRepairJSONBodySource = "approval"
+	PreviewHomeRepairJSONBodySourceDeal       PreviewHomeRepairJSONBodySource = "deal"
+	PreviewHomeRepairJSONBodySourceLabel      PreviewHomeRepairJSONBodySource = "label"
 	PreviewHomeRepairJSONBodySourceReply      PreviewHomeRepairJSONBodySource = "reply"
 	PreviewHomeRepairJSONBodySourceSettlement PreviewHomeRepairJSONBodySource = "settlement"
 	PreviewHomeRepairJSONBodySourceSuggestion PreviewHomeRepairJSONBodySource = "suggestion"
@@ -32979,6 +33059,10 @@ const (
 func (e PreviewHomeRepairJSONBodySource) Valid() bool {
 	switch e {
 	case PreviewHomeRepairJSONBodySourceApproval:
+		return true
+	case PreviewHomeRepairJSONBodySourceDeal:
+		return true
+	case PreviewHomeRepairJSONBodySourceLabel:
 		return true
 	case PreviewHomeRepairJSONBodySourceReply:
 		return true
@@ -52630,13 +52714,16 @@ type CreateVoiceProfileRequest struct {
 // CreateWebFormRequest defines model for CreateWebFormRequest.
 type CreateWebFormRequest struct {
 	// AllowedOrigins Required, and only allowed, for a `browser` form.
-	AllowedOrigins       *[]string          `json:"allowed_origins,omitempty"`
-	ConsentPolicyVersion *string            `json:"consent_policy_version,omitempty"`
-	ConsentRequired      *bool              `json:"consent_required,omitempty"`
-	ConsentWording       *string            `json:"consent_wording,omitempty"`
-	FieldMap             *map[string]string `json:"field_map,omitempty"`
-	LeadOrigin           *string            `json:"lead_origin,omitempty"`
-	Name                 string             `json:"name" singleline:"true"`
+	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
+
+	// ClaimTeamId The team that hands out this form's new leads. Refused beside an owner_id.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
+	ConsentRequired      *bool               `json:"consent_required,omitempty"`
+	ConsentWording       *string             `json:"consent_wording,omitempty"`
+	FieldMap             *map[string]string  `json:"field_map,omitempty"`
+	LeadOrigin           *string             `json:"lead_origin,omitempty"`
+	Name                 string              `json:"name" singleline:"true"`
 
 	// NotifyOwner Tell the final active owner about accepted posts through their notification preference. Defaults to false.
 	NotifyOwner      *bool               `json:"notify_owner,omitempty"`
@@ -59028,6 +59115,9 @@ type HomeDeals struct {
 	// OtherWork Tasks without a matching deal action, meetings that owe an outcome outside the reader’s open deals, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
 	OtherWork []WorklistItem `json:"other_work"`
 
+	// Plan Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI.
+	Plan *HomePlan `json:"plan,omitempty"`
+
 	// Progress Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list.
 	Progress *[]HomeMilestone `json:"progress,omitempty"`
 
@@ -59276,8 +59366,17 @@ type HomeLeadRow struct {
 	Reply *HomeLeadReply `json:"reply,omitempty"`
 
 	// Score The lead score. The screen reads the band from it.
-	Score  int `json:"score" maximum:"100" minimum:"0"`
-	Source struct {
+	Score int `json:"score" maximum:"100" minimum:"0"`
+
+	// ScoreHidden When true, omit the score and its explanation from the screen.
+	ScoreHidden *bool `json:"score_hidden,omitempty"`
+
+	// ScoreOverrideReason The visible reason for a manually assigned score.
+	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
+
+	// ScoreReason The leading factor from the same score history as the lead list.
+	ScoreReason *string `json:"score_reason,omitempty"`
+	Source      struct {
 		// Channel The channel the lead arrived by.
 		Channel string `json:"channel"`
 
@@ -59374,6 +59473,17 @@ type HomeMilestoneKind string
 // HomeMilestoneRecordType defines model for HomeMilestone.RecordType.
 type HomeMilestoneRecordType string
 
+// HomePlan Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI.
+type HomePlan struct {
+	// AsOf Original preparation time of the assessment.
+	AsOf  *time.Time     `json:"as_of,omitempty"`
+	Items []HomeDecision `json:"items"`
+	Mode  HomePlanMode   `json:"mode"`
+}
+
+// HomePlanMode defines model for HomePlan.Mode.
+type HomePlanMode string
+
 // HomeQuietLead defines model for HomeQuietLead.
 type HomeQuietLead struct {
 	// ActivityYear Year of the last recorded activity in the reader’s time zone.
@@ -59408,6 +59518,15 @@ type HomeQuietLead struct {
 	PreviewBasis *HomeQuietLeadPreviewBasis `json:"preview_basis,omitempty"`
 	Score        int                        `json:"score"`
 
+	// ScoreHidden When true, omit the score and its explanation from the screen.
+	ScoreHidden *bool `json:"score_hidden,omitempty"`
+
+	// ScoreOverrideReason The visible reason for a manually assigned score.
+	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
+
+	// ScoreReason The leading factor from the same score history as the lead list.
+	ScoreReason *string `json:"score_reason,omitempty"`
+
 	// SharedEmailAt A recent human email addressed to this lead by someone else. Context only, never a reply.
 	SharedEmailAt *time.Time `json:"shared_email_at,omitempty"`
 
@@ -59421,10 +59540,24 @@ type HomeQuietLead struct {
 // HomeQuietLeadPreviewBasis The visible evidence for showing this lead without a sales recommendation.
 type HomeQuietLeadPreviewBasis string
 
+// HomeRepairCorrection defines model for HomeRepairCorrection.
+type HomeRepairCorrection struct {
+	// Applies True when activation writes it; false when the review only shows it.
+	Applies    bool                           `json:"applies"`
+	Correction HomeRepairCorrectionCorrection `json:"correction"`
+	Value      string                         `json:"value"`
+}
+
+// HomeRepairCorrectionCorrection defines model for HomeRepairCorrection.Correction.
+type HomeRepairCorrectionCorrection string
+
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
 	Archive int `json:"archive" minimum:"0"`
-	Keep    int `json:"keep" minimum:"0"`
+
+	// Correct Deals whose close date or win probability the review would write.
+	Correct *int `json:"correct,omitempty" minimum:"0"`
+	Keep    int  `json:"keep" minimum:"0"`
 
 	// Normalize Pristine automatic tasks with a proved source reference or generated notification date to correct.
 	Normalize  *int `json:"normalize,omitempty" minimum:"0"`
@@ -59437,12 +59570,42 @@ type HomeRepairCounts struct {
 	Withdraw   int  `json:"withdraw" minimum:"0"`
 }
 
+// HomeRepairEstimate What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.
+type HomeRepairEstimate struct {
+	// Activities The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model.
+	Activities int `json:"activities" minimum:"0"`
+
+	// Currency ISO-4217; "USD" in v1.
+	Currency *string `json:"currency,omitempty"`
+
+	// EstimateQuality observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor.
+	EstimateQuality *HomeRepairEstimateEstimateQuality `json:"estimate_quality,omitempty"`
+
+	// EstimatedAiTokens The estimator's input-anchored token figure for the model calls; absent on estimator fault.
+	EstimatedAiTokens *int `json:"estimated_ai_tokens,omitempty"`
+
+	// EstimatedCostMinor USD minor units, priced like the history import estimate; absent when no rate applies.
+	EstimatedCostMinor *int `json:"estimated_cost_minor,omitempty"`
+}
+
+// HomeRepairEstimateEstimateQuality observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor.
+type HomeRepairEstimateEstimateQuality string
+
 // HomeRepairReview defines model for HomeRepairReview.
 type HomeRepairReview struct {
-	AsOf   time.Time        `json:"as_of"`
+	AsOf time.Time `json:"as_of"`
+
+	// Configuration The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review.
+	Configuration *struct {
+		Name    string `json:"name"`
+		Version string `json:"version"`
+	} `json:"configuration,omitempty"`
 	Counts HomeRepairCounts `json:"counts"`
 	Digest string           `json:"digest"`
-	Limit  int              `json:"limit" maximum:"1000" minimum:"0"`
+
+	// Estimate What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.
+	Estimate *HomeRepairEstimate `json:"estimate,omitempty"`
+	Limit    int                 `json:"limit" maximum:"1000" minimum:"0"`
 
 	// PreviewToken Reader-bound classification review token; expires after fifteen minutes and is consumed on activation.
 	PreviewToken *string `json:"preview_token,omitempty"`
@@ -59457,18 +59620,28 @@ type HomeRepairReview struct {
 type HomeRepairTask struct {
 	Action HomeRepairTaskAction `json:"action"`
 
+	// AfterLabel The attention label the review would store. Set only for source `label`.
+	AfterLabel *string `json:"after_label,omitempty"`
+
 	// AfterReply The reply result the review would store. Set only for source `reply`.
 	AfterReply   *string                     `json:"after_reply,omitempty"`
 	AfterVerdict *HomeRepairTaskAfterVerdict `json:"after_verdict,omitempty"`
 
+	// BeforeLabel The attention label stored before review. Set only for source `label`.
+	BeforeLabel *string `json:"before_label,omitempty"`
+
 	// BeforeReply The reply result stored before review. Set only for source `reply`.
 	BeforeReply   *string                      `json:"before_reply,omitempty"`
 	BeforeVerdict *HomeRepairTaskBeforeVerdict `json:"before_verdict,omitempty"`
+	Corrections   *[]HomeRepairCorrection      `json:"corrections,omitempty"`
 	Id            openapi_types.UUID           `json:"id"`
-	Reason        string                       `json:"reason"`
-	Snapshot      *string                      `json:"snapshot,omitempty"`
-	Source        *HomeRepairTaskSource        `json:"source,omitempty"`
-	Version       int64                        `json:"version"`
+
+	// Plan The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`.
+	Plan     *string               `json:"plan,omitempty"`
+	Reason   string                `json:"reason"`
+	Snapshot *string               `json:"snapshot,omitempty"`
+	Source   *HomeRepairTaskSource `json:"source,omitempty"`
+	Version  int64                 `json:"version"`
 }
 
 // HomeRepairTaskAction defines model for HomeRepairTask.Action.
@@ -62342,6 +62515,9 @@ type Lead struct {
 	// ScoreComputed Server-derived. The latest machine-computed §3 score, retained ONLY while an override is in force (else null, because score itself is the machine value).
 	ScoreComputed *int `json:"score_computed,omitempty"`
 
+	// ScoreHidden When true, omit the score and its explanation from the screen.
+	ScoreHidden *bool `json:"score_hidden,omitempty"`
+
 	// ScoreOverrideReason Non-null ⇒ `score` is a human Commercial-Judgment override and recompute is suppressed; the machine value is retained in `score_computed`.
 	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
 
@@ -62480,7 +62656,7 @@ type LeadManualSignal struct {
 	Band       string   `json:"band"`
 	Confidence *float32 `json:"confidence,omitempty" maximum:"1" minimum:"0"`
 
-	// Factor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+	// Factor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 	Factor LeadManualSignalFactor `json:"factor"`
 
 	// Points The band→points mapping. May be negative.
@@ -62499,7 +62675,7 @@ type LeadManualSignal struct {
 	SupersededBy *string `json:"superseded_by,omitempty"`
 }
 
-// LeadManualSignalFactor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+// LeadManualSignalFactor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 type LeadManualSignalFactor string
 
 // LeadManualSignalKind `fact`: the rep knows this. `assumption`: a working estimate.
@@ -62649,10 +62825,11 @@ type LeadScoreExplanation struct {
 // BEFORE the rounding and clamping that produce the stored score, so the rows sum to
 // `raw_sum`, never, on their own, to `score_computed`.
 type LeadScoreFactor struct {
-	// BasePoints The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay.
+	// BasePoints Original points for a historical time-weighted activity. Current readiness uses the strongest milestone once, regardless of age.
 	BasePoints *float32 `json:"base_points,omitempty"`
 
-	// Factor The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+	// Factor The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+	// `manager_title`, `high_intent_source`,
 	// `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
 	// `meeting_booked`), or a human-provided one (`manual:<factor>`).
 	Factor string `json:"factor"`
@@ -62710,7 +62887,7 @@ type LeadSignalBand struct {
 	// Min Inclusive lower bound, null when the band has no numeric range.
 	Min *int `json:"min"`
 
-	// Points What the band adds to the score. May be negative.
+	// Points Base points before readiness limits. May be negative.
 	Points int `json:"points"`
 }
 
@@ -62727,7 +62904,7 @@ type LeadSignalCatalogFactor struct {
 	// CompanyField The company field the factor can be read from, null when only a rep supplies it.
 	CompanyField *string `json:"company_field"`
 
-	// Factor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+	// Factor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 	Factor LeadManualSignalFactor `json:"factor"`
 }
 
@@ -65938,6 +66115,24 @@ type MyAgentGrants struct {
 	Data []MyAgentGrant `json:"data"`
 }
 
+// MyAiTaskInstruction defines model for MyAiTaskInstruction.
+type MyAiTaskInstruction struct {
+	// Configuration The configuration the task runs under for this member. `core` with nothing added,
+	// otherwise a fingerprint that changes with any change of text or kinds. A reviewed
+	// re-run names it and folds it into its review version.
+	Configuration      string   `json:"configuration"`
+	CountAsBusiness    []string `json:"count_as_business"`
+	CountAsNotBusiness []string `json:"count_as_not_business"`
+	Instruction        string   `json:"instruction"`
+
+	// Layers The layers that apply, core first. A decision can show them as the reason it went this way.
+	Layers []string `json:"layers"`
+	Task   string   `json:"task"`
+
+	// UpdatedAt When the member last changed it.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+}
+
 // MySession One session open under the caller's account, as its owner sees it. The opaque token never appears; `id` is the session's own handle, which `DELETE /me/sessions/{sessionId}` takes. No IP address: the device is the coarser view this list deliberately offers in its place.
 type MySession struct {
 	// Current Whether this is the session making the request.
@@ -66334,6 +66529,17 @@ type NoticeSourcePreview struct {
 // NoticeSourcePreviewRule defines model for NoticeSourcePreview.Rule.
 type NoticeSourcePreviewRule string
 
+// NoticesMarkedRead One mark-all-read that settled something.
+type NoticesMarkedRead struct {
+	// Id This press. Send it to `POST /notices/read-all/{id}/undo` to undo it.
+	Id openapi_types.UUID `json:"id"`
+
+	// MarkedReadCount How many of the settled notices `unread_count` was counting. The press also settles
+	// notices the badge does not count, and the undo brings those back too, so this can be
+	// smaller than what moved. It is 0 when only such notices were settled.
+	MarkedReadCount int `json:"marked_read_count" minimum:"0"`
+}
+
 // NotificationClass A class of notification a seat decides delivery about. Closed, and deliberately coarser
 // than the notice kinds: a reader who muted "an automation fired" has not muted "somebody
 // is waiting on your approval", so the choice is made per class and every kind the product
@@ -66361,6 +66567,12 @@ type NotificationDelivery string
 // NotificationItem One line of the notification center: a durable notice addressed to the caller, and
 // whether they have already answered it.
 type NotificationItem struct {
+	// Assignable True on a website lead the reader may still give to a colleague: nobody owns it, or
+	// it was given to them and this notice is still unread. Absent on every other notice.
+	// Reading the notice takes it off a lead the reader owns. It stays on a lead nobody
+	// owns, whatever `read_at` says.
+	Assignable *bool `json:"assignable,omitempty"`
+
 	// Body The notice's own words beneath the headline. Absent when it had none.
 	Body *string `json:"body,omitempty"`
 
@@ -73265,6 +73477,18 @@ type SaveLinkedInAccountRequest struct {
 	ReachVisibleToTeam *bool `json:"reach_visible_to_team,omitempty"`
 }
 
+// SaveMyAiTaskInstructionRequest defines model for SaveMyAiTaskInstructionRequest.
+type SaveMyAiTaskInstructionRequest struct {
+	// CountAsBusiness Kinds of mail this member counts as business. Omitted means none.
+	CountAsBusiness *[]string `json:"count_as_business,omitempty"`
+
+	// CountAsNotBusiness Kinds of mail this member counts as not business. A kind is on one side only.
+	CountAsNotBusiness *[]string `json:"count_as_not_business,omitempty"`
+
+	// Instruction Short free text, at most 600 characters. Empty clears it.
+	Instruction string `json:"instruction"`
+}
+
 // SaveMyDisplayNameRequest defines model for SaveMyDisplayNameRequest.
 type SaveMyDisplayNameRequest struct {
 	// DisplayName The name colleagues see. Surrounding whitespace is trimmed and a name
@@ -75184,7 +75408,7 @@ type SetLeadManualSignalRequest struct {
 	Band       string   `json:"band"`
 	Confidence *float32 `json:"confidence,omitempty" maximum:"1" minimum:"0"`
 
-	// Factor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+	// Factor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 	Factor LeadManualSignalFactor `json:"factor"`
 
 	// Reason Required and non-empty: a scoring input nobody can account for is the thing this feature exists to end.
@@ -77027,7 +77251,8 @@ type TeamWeeklyPatternKind string
 // snapshot frozen before it was measured, which is not zero.
 type TeamWeeklyQuality struct {
 	// AutoChangeReversals Changes an agent, a connector or the system made that a member of the team undid
-	// inside the week.
+	// inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+	// counted.
 	AutoChangeReversals *int `json:"auto_change_reversals,omitempty" minimum:"0"`
 	ProposalsAccepted   *int `json:"proposals_accepted,omitempty" minimum:"0"`
 	ProposalsRejected   *int `json:"proposals_rejected,omitempty" minimum:"0"`
@@ -79269,11 +79494,14 @@ type UpdateVoiceProfileRequest struct {
 
 // UpdateWebFormRequest defines model for UpdateWebFormRequest.
 type UpdateWebFormRequest struct {
-	AllowedOrigins       *[]string          `json:"allowed_origins,omitempty"`
-	ConsentPolicyVersion *string            `json:"consent_policy_version,omitempty"`
-	ConsentRequired      *bool              `json:"consent_required,omitempty"`
-	ConsentWording       *string            `json:"consent_wording,omitempty"`
-	FieldMap             *map[string]string `json:"field_map,omitempty"`
+	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
+
+	// ClaimTeamId The team that hands out this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
+	ConsentRequired      *bool               `json:"consent_required,omitempty"`
+	ConsentWording       *string             `json:"consent_wording,omitempty"`
+	FieldMap             *map[string]string  `json:"field_map,omitempty"`
 
 	// HandlingAutomationId Explicit conversion to a reviewed inquiry policy for this form. Clear only through a reviewed return to legacy handling.
 	HandlingAutomationId *openapi_types.UUID `json:"handling_automation_id,omitempty"`
@@ -79402,7 +79630,7 @@ type User struct {
 	// EmailEditable Whether this unused member's sign-in email can still be corrected. Present only on the administration view.
 	EmailEditable *bool `json:"email_editable,omitempty"`
 
-	// GreetingName The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
+	// GreetingName The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
 	GreetingName *string            `json:"greeting_name,omitempty"`
 	Id           openapi_types.UUID `json:"id"`
 
@@ -79994,9 +80222,15 @@ type VoiceSentMailLearned struct {
 // WebForm A website form (`web_form`): a public intake address that turns a submission into a lead. No secret is ever returned here; `secret_configured` says one is stored.
 type WebForm struct {
 	// AllowedOrigins The websites a `browser` form takes posts from, as origins (`https://example.com`).
-	AllowedOrigins       []string   `json:"allowed_origins"`
-	ArchivedAt           *time.Time `json:"archived_at,omitempty"`
-	ConsentPolicyVersion *string    `json:"consent_policy_version,omitempty"`
+	AllowedOrigins []string   `json:"allowed_origins"`
+	ArchivedAt     *time.Time `json:"archived_at,omitempty"`
+
+	// ClaimTeamId The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
+	// may take it is told through their notification preference, and keeps it or assigns it to a colleague.
+	// Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
+	// is named. A handling plan decides instead of it.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 
 	// ConsentRequired A submission without `consent` ticked is refused with 422.
 	ConsentRequired bool `json:"consent_required"`
@@ -80093,9 +80327,15 @@ type WebFormConsent struct {
 // WebFormCreated defines model for WebFormCreated.
 type WebFormCreated struct {
 	// AllowedOrigins The websites a `browser` form takes posts from, as origins (`https://example.com`).
-	AllowedOrigins       []string   `json:"allowed_origins"`
-	ArchivedAt           *time.Time `json:"archived_at,omitempty"`
-	ConsentPolicyVersion *string    `json:"consent_policy_version,omitempty"`
+	AllowedOrigins []string   `json:"allowed_origins"`
+	ArchivedAt     *time.Time `json:"archived_at,omitempty"`
+
+	// ClaimTeamId The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
+	// may take it is told through their notification preference, and keeps it or assigns it to a colleague.
+	// Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
+	// is named. A handling plan decides instead of it.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 
 	// ConsentRequired A submission without `consent` ticked is refused with 422.
 	ConsentRequired bool `json:"consent_required"`
@@ -83951,6 +84191,9 @@ type ListActivitiesParams struct {
 
 	// CollapseCopies Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`.
 	CollapseCopies *bool `form:"collapse_copies,omitempty" json:"collapse_copies,omitempty"`
+
+	// IncludeHidden Also list mail threads hidden as not relevant, when the caller may restore them: the one who hid the thread, the owner of the mailbox it came through, or an operator who may change data tasks. Other hidden mail stays out. Only a signed-in human is served this.
+	IncludeHidden *bool `form:"include_hidden,omitempty" json:"include_hidden,omitempty"`
 }
 
 // ListActivitiesParamsKind defines parameters for ListActivities.
@@ -84397,17 +84640,23 @@ type ActivateHomeRepairJSONBody struct {
 
 // PreviewHomeRepairJSONBody defines parameters for PreviewHomeRepair.
 type PreviewHomeRepairJSONBody struct {
-	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
+	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply`, `label` and `deal`.
 	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
 	After       *openapi_types.UUID   `json:"after,omitempty"`
-	Limit       int                   `json:"limit" maximum:"1000" minimum:"1"`
 
-	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
+	// EstimateOnly Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`.
+	EstimateOnly *bool `json:"estimate_only,omitempty"`
+	Limit        int   `json:"limit" maximum:"1000" minimum:"1"`
+
+	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`.
 	OccurredFrom *time.Time `json:"occurred_from,omitempty"`
 
-	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
-	OccurredTo *time.Time                       `json:"occurred_to,omitempty"`
-	Source     *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
+	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds.
+	OccurredTo *time.Time `json:"occurred_to,omitempty"`
+
+	// ReaderId Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`.
+	ReaderId *openapi_types.UUID              `json:"reader_id,omitempty"`
+	Source   *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
 }
 
 // PreviewHomeRepairJSONBodySource defines parameters for PreviewHomeRepair.
@@ -95059,6 +95308,9 @@ type SaveMailDraftJSONRequestBody = MailDraftInput
 // SetMyAgentGrantJSONRequestBody defines body for SetMyAgentGrant for application/json ContentType.
 type SetMyAgentGrantJSONRequestBody = SetMyAgentGrantRequest
 
+// SaveMyAiTaskInstructionJSONRequestBody defines body for SaveMyAiTaskInstruction for application/json ContentType.
+type SaveMyAiTaskInstructionJSONRequestBody = SaveMyAiTaskInstructionRequest
+
 // UpdateApprovalPreferenceJSONRequestBody defines body for UpdateApprovalPreference for application/json ContentType.
 type UpdateApprovalPreferenceJSONRequestBody = ApprovalPreference
 
@@ -105099,6 +105351,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "score_computed")
 	}
 
+	if raw, found := object["score_hidden"]; found {
+		err = json.Unmarshal(raw, &a.ScoreHidden)
+		if err != nil {
+			return fmt.Errorf("error reading 'score_hidden': %w", err)
+		}
+		delete(object, "score_hidden")
+	}
+
 	if raw, found := object["score_override_reason"]; found {
 		err = json.Unmarshal(raw, &a.ScoreOverrideReason)
 		if err != nil {
@@ -105648,6 +105908,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["score_computed"], err = json.Marshal(a.ScoreComputed)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'score_computed': %w", err)
+		}
+	}
+
+	if a.ScoreHidden != nil {
+		object["score_hidden"], err = json.Marshal(a.ScoreHidden)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'score_hidden': %w", err)
 		}
 	}
 
@@ -112746,6 +113013,12 @@ type ServerInterface interface {
 	// What the AI is doing for THIS contact, right now and lately.
 	// (GET /me/ai-activity)
 	GetMyAiActivity(w http.ResponseWriter, r *http.Request, params GetMyAiActivityParams)
+	// Your own decision instructions for a task.
+	// (GET /me/ai-task-instructions/{task})
+	GetMyAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string)
+	// Write or clear your own decision instructions for a task.
+	// (PUT /me/ai-task-instructions/{task})
+	SaveMyAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string)
 	// Read the caller's personal approval queue preferences.
 	// (GET /me/approval-preferences)
 	ListApprovalPreferences(w http.ResponseWriter, r *http.Request)
@@ -112902,6 +113175,9 @@ type ServerInterface interface {
 	// Settle the acting contact's whole notification center in one act.
 	// (POST /notices/read-all)
 	MarkAllNoticesRead(w http.ResponseWriter, r *http.Request)
+	// Make unread again the notices that one mark-all-read settled.
+	// (POST /notices/read-all/{id}/undo)
+	UndoMarkAllNoticesRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// Settle a notice: its recipient has seen it, and it leaves the Worklist's notices lane.
 	// (POST /notices/{id}/read)
 	MarkNoticeRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -119070,6 +119346,18 @@ func (_ Unimplemented) GetMyAiActivity(w http.ResponseWriter, r *http.Request, p
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Your own decision instructions for a task.
+// (GET /me/ai-task-instructions/{task})
+func (_ Unimplemented) GetMyAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Write or clear your own decision instructions for a task.
+// (PUT /me/ai-task-instructions/{task})
+func (_ Unimplemented) SaveMyAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Read the caller's personal approval queue preferences.
 // (GET /me/approval-preferences)
 func (_ Unimplemented) ListApprovalPreferences(w http.ResponseWriter, r *http.Request) {
@@ -119379,6 +119667,12 @@ func (_ Unimplemented) RaiseNotice(w http.ResponseWriter, r *http.Request) {
 // Settle the acting contact's whole notification center in one act.
 // (POST /notices/read-all)
 func (_ Unimplemented) MarkAllNoticesRead(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Make unread again the notices that one mark-all-read settled.
+// (POST /notices/read-all/{id}/undo)
+func (_ Unimplemented) UndoMarkAllNoticesRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -122022,6 +122316,19 @@ func (siw *ServerInterfaceWrapper) ListActivities(w http.ResponseWriter, r *http
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "collapse_copies"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collapse_copies", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "include_hidden" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_hidden", r.URL.Query(), &params.IncludeHidden, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_hidden"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_hidden", Err: err})
 		}
 		return
 	}
@@ -158820,6 +159127,70 @@ func (siw *ServerInterfaceWrapper) GetMyAiActivity(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetMyAiTaskInstruction operation middleware
+func (siw *ServerInterfaceWrapper) GetMyAiTaskInstruction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task" -------------
+	var task string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task", chi.URLParam(r, "task"), &task, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMyAiTaskInstruction(w, r, task)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveMyAiTaskInstruction operation middleware
+func (siw *ServerInterfaceWrapper) SaveMyAiTaskInstruction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task" -------------
+	var task string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task", chi.URLParam(r, "task"), &task, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveMyAiTaskInstruction(w, r, task)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListApprovalPreferences operation middleware
 func (siw *ServerInterfaceWrapper) ListApprovalPreferences(w http.ResponseWriter, r *http.Request) {
 
@@ -160548,6 +160919,40 @@ func (siw *ServerInterfaceWrapper) MarkAllNoticesRead(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MarkAllNoticesRead(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoMarkAllNoticesRead operation middleware
+func (siw *ServerInterfaceWrapper) UndoMarkAllNoticesRead(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoMarkAllNoticesRead(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -179355,6 +179760,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/me/ai-activity", wrapper.GetMyAiActivity)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/ai-task-instructions/{task}", wrapper.GetMyAiTaskInstruction)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/me/ai-task-instructions/{task}", wrapper.SaveMyAiTaskInstruction)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/me/approval-preferences", wrapper.ListApprovalPreferences)
 	})
 	r.Group(func(r chi.Router) {
@@ -179509,6 +179920,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/notices/read-all", wrapper.MarkAllNoticesRead)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/notices/read-all/{id}/undo", wrapper.UndoMarkAllNoticesRead)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/notices/{id}/read", wrapper.MarkNoticeRead)

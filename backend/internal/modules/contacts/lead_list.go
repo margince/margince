@@ -203,6 +203,9 @@ type ListLeadsInput struct {
 	// behind them.
 	OwedAReply            *bool
 	UnplannedWebsiteReply bool
+	// OrOfferedToOwner adds to OwnerID's leads the unowned ones a website form
+	// leaves to a team that owner is on.
+	OrOfferedToOwner bool
 	// ColleagueTest narrows to the leads a colleague's form test made (true) or
 	// leaves them out (false).
 	ColleagueTest *bool
@@ -239,13 +242,17 @@ type ListLeadsInput struct {
 func leadListWhere(ctx context.Context, in ListLeadsInput, active []fieldcatalog.Column,
 	policy leadSLAPolicy, arg func(any) int,
 ) ([]string, error) {
+	owner := in.OwnerID
+	if in.OrOfferedToOwner {
+		owner = nil
+	}
 	where, err := listFilters{
 		IncludeArchived: in.IncludeArchived,
 		CapturedByKind:  in.CapturedByKind,
 		AiWritten:       in.AiWritten,
 		entity:          leadEntity,
 		CustomFilters:   in.CustomFilters,
-		OwnerID:         in.OwnerID,
+		OwnerID:         owner,
 		OwnerTeamID:     in.OwnerTeamID,
 		Unassigned:      in.Unassigned,
 		Query:           nil,
@@ -285,13 +292,19 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 	} else if in.Status != nil {
 		where = append(where, storekit.SQLf(leadStatusColumn+" = $%d", arg(*in.Status)))
 	}
+	if in.OrOfferedToOwner && in.OwnerID != nil {
+		reader := storekit.SQLf("$%d", arg(*in.OwnerID))
+		where = append(where, "(lead.owner_id = "+reader+" OR "+auth.OfferedWebsiteLeadSQL(leadEntity, reader)+")")
+	}
 	if in.UnplannedWebsiteReply {
 		work, err := leadTaskWorkSQL(ctx, arg)
 		if err != nil {
 			return nil, err
 		}
 		escalation := leadTasksSQL(work + " AND a.source_system='" + provenance.LeadSLATaskSource + "'")
-		where = append(where, openUnansweredLead, auth.UnplannedWebsiteInquiryClause("lead"), "NOT EXISTS (SELECT 1 FROM "+escalation+" WHERE readable)")
+		// A lead nobody has waits for somebody again when it writes after our reply.
+		waits := "(" + openUnansweredLead + " OR (lead.owner_id IS NULL AND " + leadWroteAgainSQL(ctx, arg) + "))"
+		where = append(where, waits, auth.UnplannedWebsiteInquiryClause("lead"), "NOT EXISTS (SELECT 1 FROM "+escalation+" WHERE readable)")
 	} else if in.OwedAReply != nil && *in.OwedAReply {
 		where = append(where, "("+leadOwesAReplySQL+" OR "+leadWroteAgainSQL(ctx, arg)+")")
 	}

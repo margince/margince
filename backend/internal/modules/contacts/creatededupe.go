@@ -41,6 +41,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -51,7 +52,7 @@ import (
 // each counts rather than just the primary: the addresses, whose lane is
 // already silent because the claimed case was refused above, and the
 // numbers, whose lane is the one exact signal this path can act on.
-func manualDedupeContact(ctx context.Context, tx pgx.Tx, in CreateContactInput) (ContactResolution, error) {
+func manualDedupeContact(ctx context.Context, tx pgx.Tx, in CreateContactInput, consumerMail *freemail.Matcher) (ContactResolution, error) {
 	emails := make([]string, 0, len(in.Emails))
 	for _, e := range in.Emails {
 		emails = append(emails, e.Email)
@@ -76,7 +77,7 @@ func manualDedupeContact(ctx context.Context, tx pgx.Tx, in CreateContactInput) 
 	// delivered on the strength of it, so the worst case is a row a human
 	// dismisses. See ContactCandidate for why the routing callers must not ask.
 	return DedupeContact(ctx, tx, ContactCandidate{
-		FullName: in.FullName, Emails: emails, Phones: phones, QueueNameCollisions: true,
+		FullName: in.FullName, Emails: emails, Phones: phones, QueueNameCollisions: true, ConsumerMail: consumerMail,
 	})
 }
 
@@ -287,25 +288,22 @@ func (m ContactResolution) recordSharedPhone(ctx context.Context, tx pgx.Tx, cre
 		// merge rule gets bypassed unnoticed.
 		return false, fmt.Errorf("contacts: manual contact create routed on the %q exact lane, which has no create-path policy", m.MatchedLane)
 	}
-	shared, found, err := sharedContactPhone(ctx, tx, createdID.UUID, m.ContactID.UUID)
+	shared, held, found, err := sharedPhoneVerdict(ctx, tx, m.consumerMail, createdID.UUID, m.ContactID.UUID)
 	if err != nil {
 		return false, err
 	}
-	if !found {
+	if !held {
 		return false, fmt.Errorf("reading the phone number both records hold: %w", pgx.ErrNoRows)
+	}
+	if !found {
+		return m.recordLineNameCollision(ctx, tx, createdID, source, by)
 	}
 	// "collide" at its limit: the fuzzy tier uses it for two values that
 	// resemble each other, and an exact key hit is the same statement with
 	// the two sides equal. The confidence is the exact-key ceiling
 	// identityconflict.go argues for — an established key on both records
 	// outranks any similarity score, and sorts ahead of one in the queue.
-	evidence := []map[string]any{{
-		evidenceFieldKey:  fieldPhone,
-		evidenceLeftKey:   shared,
-		evidenceRightKey:  shared,
-		evidenceSignalKey: evidenceSignalCollide,
-		evidenceScoreKey:  identityConflictConfidence,
-	}}
+	evidence := sharedPhoneEvidence(shared)
 	filed, err := recordDedupeCandidate(ctx, tx, entityContact, createdID.UUID, m.ContactID.UUID,
 		identityConflictConfidence, evidence, source, by)
 	if err != nil {
@@ -382,4 +380,49 @@ func recordNearMatch(ctx context.Context, tx pgx.Tx, entityType string, createdI
 		return false, fmt.Errorf("record %s near-match: %w", entityType, err)
 	}
 	return true, nil
+}
+
+// recordLineNameCollision runs the name-collision lane for a pair whose only
+// shared numbers are company lines. The exact phone tier routed past that
+// lane, and colleagues of one name still deserve a look. So it runs against
+// every holder of those numbers, not only the routed one.
+func (m ContactResolution) recordLineNameCollision(ctx context.Context, tx pgx.Tx, createdID ids.ContactID, source, by string) (bool, error) {
+	numbers, err := sharedContactPhones(ctx, tx, createdID.UUID, m.ContactID.UUID)
+	if err != nil {
+		return false, err
+	}
+	var holders []phoneHolder
+	for _, number := range numbers {
+		more, err := phoneHolders(ctx, tx, number)
+		if err != nil {
+			return false, err
+		}
+		holders = append(holders, more...)
+	}
+	others := lineHolderIDs(holders, createdID.UUID)
+	rows, err := tx.Query(ctx, `SELECT id, full_name FROM contact WHERE id = ANY($1::uuid[]) OR id = $2`,
+		idStrings(others), createdID)
+	if err != nil {
+		return false, fmt.Errorf("reading the names of the contacts on a company line: %w", err)
+	}
+	names, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (nameOf, error) {
+		var n nameOf
+		return n, row.Scan(&n.id, &n.name)
+	})
+	if err != nil {
+		return false, fmt.Errorf("reading the names of the contacts on a company line: %w", err)
+	}
+	var filed bool
+	for _, other := range others {
+		evidence, collide := lineNameEvidence(nameFor(names, createdID.UUID), nameFor(names, other))
+		if !collide {
+			continue
+		}
+		one, err := recordDedupeCandidate(ctx, tx, entityContact, createdID.UUID, other, 0, evidence, source, by)
+		if err != nil {
+			return filed, err
+		}
+		filed = filed || one
+	}
+	return filed, nil
 }

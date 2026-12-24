@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -38,11 +37,12 @@ func FromLead(
 	req Request,
 	envelope draftfloor.Envelope,
 ) contactdraft.Input {
+	titles, _, _ := contactdraft.NamesForGreeting(deref(lead.FullName))
 	return contactdraft.Input{
 		Intent:    strings.TrimSpace(req.Intent),
 		Subject:   strings.TrimSpace(req.Subject),
 		RewriteOf: strings.TrimSpace(req.RewriteOf),
-		Envelope:  envelope,
+		Envelope:  envelope.WithTitles(titles),
 		Recipient: recipientOf(lead, activities),
 		Recent:    contactdraft.FoldRecent(activities, envelope.At(), envelope.Zone()),
 	}
@@ -51,7 +51,7 @@ func FromLead(
 // recipientOf is who the draft is addressed to, off the lead's own columns.
 func recipientOf(lead crmcontracts.Lead, activities []crmcontracts.Activity) contactdraft.RecipientIn {
 	full := deref(lead.FullName)
-	first, last := greetingNames(full)
+	_, first, last := contactdraft.NamesForGreeting(full)
 	out := contactdraft.RecipientIn{
 		ID:        lead.Id.String(),
 		Kind:      datasource.EntityLead,
@@ -75,17 +75,6 @@ func recipientOf(lead crmcontracts.Lead, activities []crmcontracts.Activity) con
 		out.LastOutbound = occurredday.When(lastOut)
 	}
 	return out
-}
-
-// greetingNames is the greeting name and the formal name, off the one column a
-// lead has. A one-word name is the greeting name with no surname. A name whose
-// order the string does not state is greeted by its whole display name,
-// because its first word may be the family name.
-func greetingNames(full string) (first, last string) {
-	if first, last, ok := contacts.SplitStoredName(full); ok {
-		return first, last
-	}
-	return strings.Join(strings.Fields(full), " "), ""
 }
 
 // lastEachWay is when each side last wrote, zero for a direction that never

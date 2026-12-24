@@ -121,6 +121,36 @@ func mailState(ctx context.Context, restore bool, arg func(any) int) (string, er
 	return `(` + content + `) AND ` + mailOwnerSQL("a", "$"+itoa(arg(actor.UserID))), nil
 }
 
+// hiddenMailAsked honours include_hidden for a signed-in human alone. An agent
+// or connector that sends it is served the ordinary list.
+func hiddenMailAsked(ctx context.Context, asked *bool) bool {
+	actor, ok := principal.Actor(ctx)
+	return asked != nil && *asked && ok && actor.Type == principal.PrincipalHuman
+}
+
+// orHiddenMail widens a list's row gate by the hidden threads the seat may
+// restore and read. Nothing else hidden joins, so the switch shows no colleague's
+// hidden mail the seat could not bring back itself.
+func orHiddenMail(ctx context.Context, in ListActivitiesInput, scope string, arg func(any) int) (string, error) {
+	if !in.IncludeHidden {
+		return scope, nil
+	}
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID == ids.Nil {
+		return "", apperrors.ErrPermissionDenied
+	}
+	readable, err := auth.ActivityHiddenContentClause(ctx, "a", arg)
+	if err != nil {
+		return "", err
+	}
+	arm := `a.hidden_at IS NOT NULL AND a.kind = 'email' AND ` + readable
+	if !auth.Allows(ctx, "data_task", principal.ActionUpdate) {
+		seat := "$" + itoa(arg(actor.UserID))
+		arm += ` AND (a.hidden_by = ` + seat + ` OR ` + mailOwnerSQL("a", seat) + `)`
+	}
+	return "(" + scope + " OR (" + arm + "))", nil
+}
+
 // mailProtectedColumns say whether a colleague filed the mail, or marked its
 // sender as business. Either keeps it out of a sender or domain scope.
 func mailProtectedColumns() string {
@@ -337,16 +367,9 @@ func applyMailHidden(ctx context.Context, tx pgx.Tx, restore bool, keys []string
 	if restore {
 		verb = auditRestore
 	}
-	first, count, changed, err := scanChanged(ctx, tx, update, args)
+	first, count, err := scanChanged(ctx, tx, update, args)
 	if err != nil {
 		return nil, err
-	}
-	if restore {
-		// Brings a queued import back on the clock, as the privacy trigger does for a restricted mail.
-		if _, err := tx.Exec(ctx, `UPDATE capture_import SET mail_waiting = false, mail_due_at = now()
-		  WHERE activity_id = ANY($1) AND (mail_waiting OR mail_due_at IS NOT NULL)`, changed); err != nil {
-			return nil, err
-		}
 	}
 	reached := map[string]bool{}
 	for key := range first {
@@ -395,30 +418,28 @@ func mailUpdateSQL(ctx context.Context, restore bool, keys []string, protect mai
 	return update, args, nil
 }
 
-// scanChanged runs the UPDATE and returns each thread's first message, its
-// message count and every changed id.
-func scanChanged(ctx context.Context, tx pgx.Tx, update string, args []any) (map[string]ids.UUID, map[string]int, []string, error) {
+// scanChanged runs the UPDATE and returns each thread's first message and its
+// message count.
+func scanChanged(ctx context.Context, tx pgx.Tx, update string, args []any) (map[string]ids.UUID, map[string]int, error) {
 	rows, err := tx.Query(ctx, update, args...)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 	defer rows.Close()
 	first := map[string]ids.UUID{}
 	count := map[string]int{}
-	var changed []string
 	for rows.Next() {
 		var key string
 		var id ids.UUID
 		if err := rows.Scan(&key, &id); err != nil {
-			return nil, nil, nil, err
+			return nil, nil, err
 		}
 		count[key]++
-		changed = append(changed, id.String())
 		if cur, ok := first[key]; !ok || strings.Compare(id.String(), cur.String()) < 0 {
 			first[key] = id
 		}
 	}
-	return first, count, changed, rows.Err()
+	return first, count, rows.Err()
 }
 
 // inheritHiddenThread hides a message that arrives on a hidden thread. A reply

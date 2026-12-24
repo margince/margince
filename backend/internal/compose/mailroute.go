@@ -215,13 +215,15 @@ func decideMailWork(s activities.MailSnapshot, v mailVote, now time.Time) mailRe
 	}
 	d := activities.MailAssessment{Work: work, Origin: mailMachine, Reason: mailDecisionStage, Confidence: int(math.Round(100 * v.Confidence))}
 	// Missing files cannot invalidate explicit business evidence, but can change
-	// what remains to do. Never dismiss mail or infer a task from a partial view.
+	// what remains to do. Only independently verifiable clauses can support a request.
 	if s.Evidence.PartialMail() {
 		if work != ownerWorkLabel {
 			return uncertainMail(mailIncomplete)
 		}
-		d.Suggestions.Unresolved = 1
-		return mailResult{Assessment: d, Stop: mailAccepted}
+		if !s.Evidence.MeetingNotes() && (len(v.Acts) == 0 || !s.Evidence.CanVerifyAct()) {
+			d.Suggestions.Unresolved = 1
+			return mailResult{Assessment: d, Stop: mailAccepted}
+		}
 	}
 	if len(v.Acts) > 0 {
 		w := activities.MailWorkWindow{

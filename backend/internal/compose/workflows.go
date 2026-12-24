@@ -61,7 +61,8 @@ func workflowEngineWithDrafter(db *database.DB, drafter activities.EmailDrafter)
 	for _, handler := range automation.StarterWorkflows(ex) {
 		engine.RegisterWorkflow(handler)
 	}
-	engine.RegisterWorkflow(webformlead.RoutingWithArrival(db, contacts.LeadRoutingWorkflow(contactsStore), tellWebsiteLeadOwner))
+	engine.RegisterWorkflow(webformlead.RoutingWithArrival(db, contacts.LeadRoutingWorkflow(contactsStore), websiteAnnouncer(db)))
+	engine.RegisterSystemWorkflow(webformlead.ClaimedWorkflow(db, websiteAnnouncer(db)))
 	for _, handler := range contacts.LeadScoreWorkflows(contactsStore) {
 		engine.RegisterSystemWorkflow(handler)
 	}

@@ -36,8 +36,8 @@
 #                     the engine it runs on, the site is the run.
 #   overridable       true when an extension may change this site's system text and
 #                     add optional answer fields (api/ai-task-overrides.yaml in the
-#                     unit). Only a one_shot site that names itself on its request
-#                     may say so; a gate holds both.
+#                     unit). Only a one_shot site that names itself on its request,
+#                     on a task without decision: true, may say so; gates hold all three.
 #   tools             on an agent_loop site, and only there: the tools that
 #                     agent attaches. The listing rides in EVERY step of a
 #                     tool-fed window, so this list is both what a run MAY call
@@ -123,7 +123,7 @@ tasks:
     execution_mode: background
     status: shipped
     subject_restriction: honour
-    sites: [classify, {name: deal_topic, overridable: true}]
+    sites: [{name: classify, overridable: true}, {name: deal_topic, overridable: true}]
     company_context: none
     cost_unit: per_message
     no_payload: true
@@ -185,7 +185,7 @@ tasks:
     execution_mode: background
     status: shipped
     subject_restriction: honour
-    sites: [interest]
+    sites: [{name: interest, overridable: true}]
     company_context: none
     no_payload: true
     doc: "Which of the workspace's suggestible tags a captured mail, meeting, note or call shows interest in, judged from what the counterparty writes rather than from the words of the tag's description. A ledger stores each item's answer with the vocabulary and the text it was read under. An edit to the item, or an admin's edit to a suggestible tag, reads it again. Any change to one suggestible tag changes the vocabulary digest for all of them, so suggestions from every stored answer pause until each item is read again, at most 200 items a pass; that is accepted, since an answer read against other tags may no longer hold. The answer is tag ids per item id from a closed per-call set, with no confidence number, and an empty list is a real answer. Every pass raises suggestions from the stored answers, on the records the items are filed under then, so a pair refused today is raised once it can be. An answer for one item can borrow from another in its call, so items share a call when they have one reader set: workspace audience, the same linked records and the same attending seats. Every other item is asked alone. An item the models decline, or answer invalidly three times, is stored with no tag until its text or the vocabulary changes.Only a rep's Accept applies a tag. The hourly tag scout runs it, and a budget stop leaves the unread items for the next pass. Without a lane bound to this task the scout matches description phrases instead. No cost_unit, for owed_verdict's reason: the pass reads the last 30 days hourly and never runs at backfill."

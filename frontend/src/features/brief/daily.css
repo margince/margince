@@ -936,17 +936,31 @@
   text-align: start;
   cursor: pointer;
 }
+/* A card with its own buttons is no button itself. */
+.daily-lead-card[data-choices] {
+  cursor: default;
+}
+.daily-lead-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
 .daily-lead-card {
   transition:
     background-color var(--dur-state) var(--ease-out),
     border-color var(--dur-state) var(--ease-out);
 }
 @media (hover: hover) {
-  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
+  .daily-lead-card:hover:not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-choices]
+  ) {
     border-color: var(--accent);
     background: var(--daily-wash);
   }
-  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"])
+  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"], [data-choices])
     .daily-lead-name {
     color: var(--accent);
   }
@@ -962,21 +976,11 @@
 .daily-lead-card-top {
   margin-block-end: var(--space-2);
 }
-.daily-lead-score {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
 .daily-lead-state {
   font-weight: var(--fontWeightMedium);
 }
 .daily-lead-card[data-tone="danger"] .daily-lead-state {
   color: var(--dangerText);
-}
-.daily-score {
-  padding: 0 var(--space-1);
-  border-radius: var(--r-xs);
-  background: var(--bgInset);
 }
 .daily-lead-due {
   color: var(--textSecondary);

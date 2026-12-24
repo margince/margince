@@ -4,6 +4,7 @@
 package attention
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -336,6 +337,10 @@ func TestHomeProspectsRequireReviewedCommercialEvidence(t *testing.T) {
 	if out.Prospects == nil || len(*out.Prospects) != 1 || (*out.Prospects)[0].AssessmentReason == nil || *(*out.Prospects)[0].AssessmentReason != decision.Why || out.Folded.Count != 1 {
 		t.Fatalf("missing commercial context: %+v", out)
 	}
+	leads = append(leads, contacts.HomeLead{ID: ids.NewV7(), Name: "Replied", LastInboundAt: &old, LastOutboundAt: &leadNow})
+	if dayOut := homeLeadSection(leads, day); dayOut.Waiting == nil || dayOut.Prospects == nil || len(*dayOut.Prospects) != 1 {
+		t.Fatal("a reply sent today hid another lead's commercial interest")
+	}
 	leads = append(leads, waitingLead("Enquiry", 10, 1))
 	if dayOut := homeLeadSection(leads, day); dayOut.Prospects != nil || len(dayOut.Rows) != 1 {
 		t.Fatalf("due work = %+v", dayOut)
@@ -424,5 +429,109 @@ func TestSpamKeepsOnlyTheTaskDueToday(t *testing.T) {
 	got := homeLeadSection([]contacts.HomeLead{spam}, day)
 	if len(got.Rows) != 1 || got.Rows[0].State != crmcontracts.HomeLeadRowStateAttemptDue {
 		t.Fatalf("lost the real task: %+v", got.Rows)
+	}
+}
+
+func TestHomeAndMyLeadsSharePotentialOrderBeforeThePageCut(t *testing.T) {
+	day := leadDay()
+	owner := ids.NewV7()
+	recent := leadNow.AddDate(-1, 0, 0)
+	older := recent.AddDate(-1, 0, 0)
+	var leads []contacts.HomeLead
+	for range 60 {
+		leads = append(leads, contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Recent", LastActivityAt: &recent, AssessmentStatus: "review"})
+	}
+	high := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Director", LastActivityAt: &older, Score: 15, AssessmentStatus: "review"}
+	buyer := leads[0]
+	buyer.HasEmail = true
+	leads[0] = buyer
+	leads = append(leads, high)
+	if pending := ReviewLeadOrder(leads, day.asOf); pending[0].ID != high.ID {
+		t.Fatal("review missed the first lead on Home")
+	}
+	leads[2].Score = high.Score
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "lead:" + buyer.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadEngagement: new(crmcontracts.LeadEngagementCommercial), Why: "Asked about a pilot."},
+		{Obligation: "lead:" + leads[1].ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementNetworking), Why: "Met at a conference."},
+		{Obligation: "lead:" + high.ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementColleague), Why: "A colleague made the introduction."},
+	}}
+	home := homeLeadSection(leads, day)
+	order := LeadOrder(leads, day.asOf, day.review)
+	if len(order) != len(leads) || order[0] != buyer.ID || order[1] != high.ID || order[2] != leads[1].ID || order[3] != leads[2].ID {
+		t.Fatalf("unexpected lead order: %v", order)
+	}
+	if home.Folded == nil || home.Folded.Entries == nil || len(*home.Folded.Entries) < 3 {
+		t.Fatal("missing open leads")
+	}
+	if (*home.Folded.Entries)[1].AssessmentReason == nil || len(home.Rows) != 0 || home.Prospects == nil || len(*home.Prospects) != 1 {
+		t.Fatal("colleague context must remain visible without becoming a sales recommendation")
+	}
+	for i, row := range *home.Folded.Entries {
+		if i < 3 && row.AssessmentReason == nil {
+			t.Fatalf("missing explanation on card %d", i)
+		}
+		if ids.UUID(row.Id) != order[i] {
+			t.Fatalf("Home and My Leads disagree at %d", i)
+		}
+	}
+}
+
+func TestMeetingEvidenceOutranksTitleOnlyBeforeReview(t *testing.T) {
+	day := leadDay()
+	owner := ids.NewV7()
+	contact := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Owner", Score: 15, ScoreReason: new("decision_maker_title"), AssessmentStatus: "review"}
+	booked := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Guest", Score: 29, HasEngagement: true, LastMeetingAt: new(leadNow.AddDate(0, 0, -5)), ScoreReason: new("decision_maker_title"), AssessmentStatus: "review"}
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "lead:" + contact.ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementColleague), Why: "A colleague met them."},
+	}}
+	leads := []contacts.HomeLead{contact, booked}
+	home := homeLeadSection(leads, day)
+	if home.Folded == nil || home.Folded.Entries == nil || len(*home.Folded.Entries) != 2 || ids.UUID((*home.Folded.Entries)[0].Id) != booked.ID || home.Prospects != nil {
+		t.Fatalf("a booking is context, not proof of a purchase: %+v", home)
+	}
+	if order := LeadOrder(leads, day.asOf, day.review); len(order) != 2 || order[0] != booked.ID {
+		t.Fatalf("unexpected order: %v", order)
+	}
+}
+
+func TestOldEngagementRanksBelowAReviewedReason(t *testing.T) {
+	owner := ids.NewV7()
+	old, recent := new(leadNow.AddDate(-2, 0, 0)), new(leadNow.AddDate(0, 0, -20))
+	quiet := func(name string, score int) contacts.HomeLead {
+		return contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: name, Score: score, HasEngagement: true, AssessmentStatus: "review"}
+	}
+	reviewed := quiet("Reviewed", 15)
+	reviewed.HasEngagement, reviewed.ScoreReason = false, new("decision_maker_title")
+	day := leadDay()
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "lead:" + reviewed.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadEngagement: new(crmcontracts.LeadEngagementNetworking), Why: "Met at a trade fair."},
+	}}
+	oldReply, oldMeeting := quiet("Old reply", 40), quiet("Old meeting", 55)
+	oldReply.LastInboundAt, oldMeeting.LastMeetingAt = old, old
+	// Our own later mail and a note say nothing about the buyer.
+	oldReply.LastOutboundAt, oldReply.LastActivityAt = recent, recent
+	recentMeeting := quiet("Recent meeting", 50)
+	recentMeeting.LastMeetingAt = recent
+
+	order := LeadOrder([]contacts.HomeLead{oldReply, oldMeeting, reviewed, recentMeeting}, day.asOf, day.review)
+	if want := []ids.UUID{recentMeeting.ID, reviewed.ID, oldMeeting.ID, oldReply.ID}; !slices.Equal(order, want) {
+		t.Fatalf("order = %v, want %v", order, want)
+	}
+	title := reviewed
+	title.Score = 70
+	first := ReviewLeadOrder([]contacts.HomeLead{oldMeeting, title, recentMeeting}, day.asOf)
+	if first[0].ID != recentMeeting.ID || first[1].ID != title.ID || first[2].ID != oldMeeting.ID {
+		t.Fatalf("review reads %s, %s, %s", first[0].Name, first[1].Name, first[2].Name)
+	}
+}
+
+func TestVerifiedBuyerCanLeadTheQueueBeforePersonalReview(t *testing.T) {
+	buyer := quietEntry(contacts.HomeLead{Score: 95, HasEngagement: true, BuyerConfirmed: true, ScoreReason: new("manual:buyer_evidence:purchase")}, crmcontracts.HomeDecision{}, leadNow)
+	if quietPriority(buyer) != 0 {
+		t.Fatal("verified evidence was waiting for personal review")
+	}
+	buyer.decision.LeadEngagement = new(crmcontracts.LeadEngagementRejection)
+	if quietPriority(buyer) == 0 {
+		t.Fatal("a rejection still recommends outreach")
 	}
 }

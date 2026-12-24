@@ -165,6 +165,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `listsortdeclared_test.go` | H2 | An operation that declares the shared `Sort` parameter has a handler that reads it. |
 | `listsortvocabulary_test.go` | H3 | A sort the list offers is a sort the server accepts. |
 | `localedoc_test.go` | H2 | The docs name the locales the tree ships, and the catalogs are the set the Go validators admit. |
+| `localfrontendscope_test.go` | H2 | A local `make check` leaves out the frontend lane when the change touches no path of ci.yml's `frontend` filter. |
 | `lockspelling_test.go` | H2 | One lock, two modules, and no import between them. |
 | `logokeycolumns_test.go` | H3 | The mark reference check reads every column a mark's key can be stored in. |
 | `magiccaptureconcerns_test.go` | H2 | Every condition capture can raise is a condition the watching lane draws. |
@@ -301,6 +302,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `boundedfixture_test.go` | H3 | An integration suite that only ever acts unbounded proves nothing about row scope. |
 | `briefevidencestrip_test.go` | H2 | "Never persist an email summary" is spelled once, and every writer that caches evidence says it that way. |
 | `briefsectioncensus_test.go` | H2 | Every worklist category reaches a section of the morning. |
+| `buildcachemainonly_test.go` | H3 | Every save of the Go build cache runs on the default branch only. |
 | `buildinputfetch_test.go` | H3 | A build input fetched over the network survives a transient failure. |
 | `cachedtestinputs_test.go` | H2 | A cached test file that runs a process declares what that process read through gatekit. |
 | `calendaroccurrenceexpansion_test.go` | H2 | Every calendar pull lists occurrences, never recurring series masters. |
@@ -535,6 +537,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `settingreaders_test.go` | H2 | `setting` carries neither row-level security nor a row-scope clause. |
 | `settingscacheable_test.go` | H2 | controlWords name the settings a reader must see change at once. |
 | `settingscatalog_test.go` | H3 | Every registered setting key is unique, well-formed and governed, names the module that declares it, and does not also exist in margince.yaml's runtime surface. |
+| `setupgocache_test.go` | H3 | Every actions/setup-go step turns its own cache off. |
 | `singleliteralcheck_test.go` | H2 | A CHECK that admits one value and no other is a discriminator or it is nothing. |
 | `sonarbinaryexclusions_test.go` | H3 | The scan's file-encoding obligation. |
 | `sonarwaivers_test.go` | H3 | A rule waiver in sonar-project.properties has to keep pointing at something, and there are two ways one stops, neither of which announces itself. |

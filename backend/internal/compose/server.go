@@ -46,6 +46,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/recordlinks"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/modules/signals"
+	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/modules/weeklyplan"
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
@@ -83,7 +84,8 @@ func New(pool *pgxpool.Pool, log *slog.Logger, exts *Extensions, opts ...Option)
 		WithRequireSSO(authPolicy.SSOEnforced).
 		WithAdmissionSettings(authPolicy.AdmissionSettings).
 		WithGroupRoleMap(authPolicy.GroupRoleMap).
-		WithMailCapture(mailCaptureSeam{})
+		WithMailCapture(mailCaptureSeam{}).
+		WithLeadForms(webforms.FormsClaimedByTx)
 	// The standing-grant edge: identity mints the credential, agents/runner
 	// stores the answer, and neither may import the other. Both halves of one
 	// fact, committed in one transaction — agentgrantseam.go says why.

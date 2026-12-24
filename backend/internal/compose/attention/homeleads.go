@@ -25,13 +25,13 @@ import (
 
 // HomeLeadSource reads the leads Home lists for the reader.
 type HomeLeadSource interface {
-	HomeLeads(ctx context.Context) ([]contacts.HomeLead, error)
+	HomeLeads(ctx context.Context, page *contacts.LeadCardWindow) ([]contacts.HomeLead, error)
 }
 
 var errHomeLeadsUnbound = errors.New("attention: the lead source of Home is not bound")
 
 // readHomeLeads asks the lead source, as a lane the page can lose.
-func (s *Service) readHomeLeads(ctx context.Context, shown []ids.UUID) ([]contacts.HomeLead, error) {
+func (s *Service) readHomeLeads(ctx context.Context, page *contacts.LeadCardWindow) ([]contacts.HomeLead, error) {
 	if s.homeLeads == nil {
 		return nil, errHomeLeadsUnbound
 	}
@@ -39,10 +39,10 @@ func (s *Service) readHomeLeads(ctx context.Context, shown []ids.UUID) ([]contac
 	var leads []contacts.HomeLead
 	err := s.degradable(ctx, "home_leads", laneBudget, func(ctx context.Context) error {
 		var err error
-		leads, err = s.homeLeads.HomeLeads(ctx)
+		leads, err = s.homeLeads.HomeLeads(ctx, page)
 		return err
 	})
-	return withoutShownContacts(leads, shown), err
+	return withoutShownContacts(leads, page.ShownContacts), err
 }
 
 // withoutShownContacts leaves out the leads whose address belongs to a contact
@@ -129,14 +129,13 @@ func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLea
 			waiting = append(waiting, lead)
 			continue
 		}
-		priority := quietLeadPriority(lead, d, day.asOf)
-		folded = append(folded, homeLeadEntry{lead: lead, decision: d, preview: priority})
+		folded = append(folded, quietEntry(lead, d, day.asOf))
 	}
 	if len(stale) > 0 {
 		dropDecisions(day.review, "lead:", stale)
 	}
 
-	sortFoldedLeads(folded)
+	slices.SortStableFunc(folded, compareFoldedLeads)
 	return presentLeads(day, shown, folded, waiting, dormant), folded
 }
 
@@ -166,7 +165,7 @@ func presentLeads(day homeLeadDay, shown, folded []homeLeadEntry, waiting []cont
 	out := crmcontracts.HomeLeads{
 		Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded, day.loc), Waiting: homeLeadWaiting(waiting),
 	}
-	if len(shown) == 0 && len(waiting) == 0 {
+	if len(shown) == 0 {
 		out.Prospects = reviewedProspects(folded, day.loc)
 	}
 	if dormant > 0 {
@@ -195,7 +194,13 @@ type homeLeadEntry struct {
 	state    crmcontracts.HomeLeadRowState
 	decision crmcontracts.HomeDecision
 	preview  int
-	fresh    *time.Time
+	// engaged says a message, a meeting or confirmed evidence still raises the lead.
+	engaged bool
+	fresh   *time.Time
+}
+
+func quietEntry(lead contacts.HomeLead, d crmcontracts.HomeDecision, now time.Time) homeLeadEntry {
+	return homeLeadEntry{lead: lead, decision: d, preview: quietLeadPriority(lead, d, now), engaged: lead.CurrentEngagement(now)}
 }
 
 // ReviewLead keeps today's replies for context even when no action is due.
@@ -259,18 +264,27 @@ func homeLeadWaiting(waiting []contacts.HomeLead) *[]crmcontracts.HomeLeadWaitin
 	return &out
 }
 
-// ReviewLeadOrder keeps the most urgent first replies even if only part
-// of the portfolio fits. Ties go to the newest conversation.
-func ReviewLeadOrder(leads []contacts.HomeLead) []contacts.HomeLead {
+// ReviewLeadOrder gives the review's limited space to first replies and then
+// the same leads Home would show before their assessments arrive.
+func ReviewLeadOrder(leads []contacts.HomeLead, now time.Time) []contacts.HomeLead {
 	latest := func(l contacts.HomeLead) *time.Time {
 		if newestFirst(l.LastInboundAt, l.LastOutboundAt) < 0 {
 			return l.LastInboundAt
 		}
 		return l.LastOutboundAt
 	}
+	pending := func(l contacts.HomeLead) homeLeadEntry { return quietEntry(l, crmcontracts.HomeDecision{}, now) }
 	out := slices.Clone(leads)
 	slices.SortStableFunc(out, func(a, b contacts.HomeLead) int {
-		return cmp.Or(firstReplyOrder(replyOrder{a.OwesReply, a.Deadline}, replyOrder{b.OwesReply, b.Deadline}), newestFirst(latest(a), latest(b)))
+		_, activeA := ReviewLead(a, now)
+		_, activeB := ReviewLead(b, now)
+		if activeA != activeB {
+			return leadRank(activeA) - leadRank(activeB)
+		}
+		if activeA {
+			return cmp.Or(firstReplyOrder(replyOrder{a.OwesReply, a.Deadline}, replyOrder{b.OwesReply, b.Deadline}), newestFirst(latest(a), latest(b)))
+		}
+		return compareFoldedLeads(pending(a), pending(b))
 	})
 	return out
 }
@@ -360,26 +374,24 @@ func quietLeadPriority(lead contacts.HomeLead, d crmcontracts.HomeDecision, now 
 	return 0
 }
 
-func sortFoldedLeads(folded []homeLeadEntry) {
-	slices.SortStableFunc(folded, func(a, b homeLeadEntry) int {
-		if a.preview != b.preview {
-			return cmp.Compare(b.preview, a.preview)
+func compareFoldedLeads(a, b homeLeadEntry) int {
+	if a.preview != b.preview {
+		return cmp.Compare(b.preview, a.preview)
+	}
+	if a.lead.SharedEmailAt != nil && b.lead.SharedEmailAt != nil && a.preview == sharedThreadPriority {
+		if c := b.lead.SharedEmailAt.Compare(*a.lead.SharedEmailAt); c != 0 {
+			return c
 		}
-		if a.lead.SharedEmailAt != nil && b.lead.SharedEmailAt != nil && a.preview == sharedThreadPriority {
-			if c := b.lead.SharedEmailAt.Compare(*a.lead.SharedEmailAt); c != 0 {
-				return c
-			}
+	}
+	if a.preview > 0 {
+		if c := cmp.Or(compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt), newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt)); c != 0 {
+			return c
 		}
-		if a.preview > 0 {
-			if c := cmp.Or(compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt), newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt)); c != 0 {
-				return c
-			}
-		}
-		return cmp.Or(leadRank(reviewedProspect(a))-leadRank(reviewedProspect(b)),
-			quietEngagement(a.decision)-quietEngagement(b.decision),
-			newestFirst(a.lead.LastActivityAt, b.lead.LastActivityAt), cmp.Compare(b.lead.Score, a.lead.Score),
-			b.lead.CreatedAt.Compare(a.lead.CreatedAt), slices.Compare(a.lead.ID[:], b.lead.ID[:]))
-	})
+	}
+	return cmp.Or(quietPriority(a)-quietPriority(b), cmp.Compare(b.lead.Score, a.lead.Score),
+		colleagueLeadRank(a.decision)-colleagueLeadRank(b.decision),
+		newestFirst(a.lead.LastActivityAt, b.lead.LastActivityAt),
+		b.lead.CreatedAt.Compare(a.lead.CreatedAt), slices.Compare(a.lead.ID[:], b.lead.ID[:]))
 }
 
 func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *crmcontracts.HomeLeadsFolded {
@@ -387,7 +399,7 @@ func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *crmcontracts.Home
 		return nil
 	}
 	out := &crmcontracts.HomeLeadsFolded{Count: len(folded)}
-	const limit = 50
+	const limit = contacts.QuietCardLimit
 	entries := make([]crmcontracts.HomeQuietLead, 0, min(len(folded), limit))
 	for _, entry := range folded {
 		lead := entry.lead
@@ -416,7 +428,8 @@ func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *crmcontracts.Home
 func leadSummary(entry homeLeadEntry) crmcontracts.HomeQuietLead {
 	lead := entry.lead
 	row := crmcontracts.HomeQuietLead{
-		Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, Score: lead.Score, LeadIntent: entry.decision.LeadIntent, LeadEngagement: entry.decision.LeadEngagement,
+		Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, Score: lead.Score,
+		ScoreHidden: lead.ScoreHidden, ScoreReason: lead.ScoreReason, ScoreOverrideReason: lead.ScoreOverrideReason, LeadIntent: entry.decision.LeadIntent, LeadEngagement: entry.decision.LeadEngagement,
 		ArrivedAt: &lead.CreatedAt, LastInboundAt: lead.LastInboundAt, LastInboundPrecision: lead.LastInboundPrecision,
 	}
 	if status := crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus); status.Valid() {
@@ -445,6 +458,7 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.Ho
 	row := crmcontracts.HomeLeadRow{
 		Id: summary.Id, Version: lead.Version, Name: summary.Name, Company: summary.Company,
 		State: entry.state, Rank: rank, Unassigned: lead.OwnerID == nil, Score: summary.Score,
+		ScoreHidden: summary.ScoreHidden, ScoreReason: summary.ScoreReason, ScoreOverrideReason: summary.ScoreOverrideReason,
 		AssessmentStatus: summary.AssessmentStatus, AssessmentReason: summary.AssessmentReason, LeadIntent: summary.LeadIntent, LeadEngagement: summary.LeadEngagement, SuggestDeal: entry.decision.SuggestDeal,
 		ArrivedAt: lead.CreatedAt, LastInboundAt: summary.LastInboundAt, LastInboundPrecision: summary.LastInboundPrecision,
 		NewSinceBrief: day.brief != nil && (lead.CreatedAt.After(*day.brief) || entry.fresh != nil && entry.fresh.After(*day.brief)),

@@ -13,7 +13,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -38,7 +37,7 @@ func (s *Sink) WithOwnSentMailClaim(claim OwnSentMailClaim) *Sink {
 // seat's outbound mail all along; when it is already this seat's outbound mail
 // to the same recipient but unattested, the filing attests it. Gmail and Graph
 // only, as in asSentFromOwnAddressTx.
-func (s *Sink) claimOwnSentMailTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord) error {
+func (s *Sink) claimOwnSentMailTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, fields ActivityFields) error {
 	cp := rec.Counterparty
 	if s.claimOwnSentMail == nil || !providerFiledTransport(rec.CapturedBy) ||
 		cp.Direction != connector.DirectionOutbound || !cp.SentByOwner() || cp.Email == "" {
@@ -65,12 +64,79 @@ func (s *Sink) claimOwnSentMailTx(ctx context.Context, tx pgx.Tx, id ids.Activit
 	if err != nil || !ours {
 		return err
 	}
-	// Archived between the read above and the claim's lock, by an erasure
-	// racing this capture: nothing to correct, and the capture goes on.
-	if _, err := s.claimOwnSentMail(ctx, tx, id, stored, cp.Email); err != nil && !errors.Is(err, apperrors.ErrNotFound) {
+	return s.applySentClaimTx(ctx, tx, id, rec, fields, stored)
+}
+
+func (s *Sink) applySentClaimTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, fields ActivityFields, stored string) error {
+	// Only the state under lock can authorize retaining the original context.
+	var original bool
+	err := tx.QueryRow(ctx, `SELECT coalesce(original_mail_context,false) AND hidden_at IS NULL AND restricted_at IS NULL
+ FROM activity WHERE id=@id AND archived_at IS NULL FOR UPDATE`, pgx.StrictNamedArgs{"id": id}).Scan(&original)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
 		return err
 	}
+	matched := false
+	if original {
+		matched, err = originalSentCopyTx(ctx, tx, id, rec, fields)
+		if err != nil {
+			return err
+		}
+	}
+	if matched {
+		if err := markSentCopyTx(ctx, tx, id.String()); err != nil {
+			return err
+		}
+	}
+	changed, err := s.claimOwnSentMail(ctx, tx, id, stored, rec.Counterparty.Email)
+	if err != nil {
+		return err
+	}
+	if matched {
+		if err := markSentCopyTx(ctx, tx, ""); err != nil {
+			return err
+		}
+	}
+	if changed {
+		return RefreshRepairedMailTx(ctx, tx, id.UUID)
+	}
 	return nil
+}
+
+// The trigger can retain existing proof for this row only while the claim runs.
+func markSentCopyTx(ctx context.Context, tx pgx.Tx, id string) error {
+	_, err := tx.Exec(ctx, `SELECT set_config('margince.verified_sent_copy',@id,true)`, pgx.StrictNamedArgs{"id": id})
+	return err
+}
+
+func originalSentCopyTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, fields ActivityFields) (bool, error) {
+	if fields.forwardedFrom != nil || fields.BodyCompleteness.stored() != BodyComplete || strings.TrimSpace(fields.Body) == "" {
+		return false, nil
+	}
+	masked, err := eitherSideMaskedTx(ctx, tx, id, fields)
+	if err != nil || masked {
+		return false, err
+	}
+	// Lock the files before comparing them. A writer finishing while we wait
+	// must be visible to the comparison's snapshot.
+	const files = ` FROM attachment f WHERE f.activity_id=@id OR (f.entity_type='activity' AND f.entity_id=@id)`
+	if _, err := tx.Exec(ctx, `SELECT f.id`+files+` ORDER BY f.id FOR SHARE`, pgx.StrictNamedArgs{"id": id}); err != nil {
+		return false, err
+	}
+	checksums := carriedChecksums(rec.Parts)
+	same, err := replayContentMatchesTx(ctx, tx, id, fields, checksums)
+	if err != nil || !same {
+		return false, err
+	}
+	// The grant check accepts extra arriving files. The original must match
+	// every copy, including duplicate attachments.
+	var matched bool
+	err = tx.QueryRow(ctx, `SELECT ARRAY(SELECT CASE WHEN NOT f.bytes_withheld AND f.archived_at IS NULL THEN f.checksum::text END`+files+` ORDER BY 1)
+ = ARRAY(SELECT unnest(@checksums::text[]) ORDER BY 1)`,
+		pgx.StrictNamedArgs{"id": id, "checksums": checksums}).Scan(&matched)
+	return matched, err
 }
 
 // storedAsThisSeatsTx is the standing to rewrite a row another mailbox stored.

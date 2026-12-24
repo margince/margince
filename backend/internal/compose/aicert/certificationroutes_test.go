@@ -28,6 +28,8 @@ type aiCertRoute struct {
 	Verdict       string           `json:"verdict"`
 	Runs          int              `json:"runs"`
 	Passed        int              `json:"passed"`
+	Local         int              `json:"local"`
+	LocalWrong    int              `json:"local_wrong"`
 	Settled       int              `json:"settled"`
 	SettledWrong  int              `json:"settled_wrong"`
 	Reviewed      int              `json:"reviewed"`
@@ -59,6 +61,7 @@ func buildAICertRoutes(readiness []aicert.RouteRow) []aiCertRoute {
 		}
 		if stats := rec.Route; stats != nil {
 			entry.ReviewBinding = aiCertBindingRef{Provider: stats.ReviewProvider, Model: stats.ReviewModel, Env: rec.EnvClass}
+			entry.Local, entry.LocalWrong = stats.Local, stats.LocalWrong
 			entry.Settled, entry.SettledWrong = stats.Settled, stats.SettledWrong
 			entry.Reviewed, entry.ReviewedWrong = stats.Reviewed, stats.ReviewedWrong
 			entry.Undecided, entry.FallbackRate = stats.Undecided, stats.FallbackRate
@@ -82,24 +85,24 @@ func routeRecordKey(r aiCertRoute) string {
 func writeAICertRoutes(page *strings.Builder, routes []aiCertRoute) {
 	page.WriteString("### Routes\n\n")
 	page.WriteString("A route record runs a site's whole chain as the worker does. The decision model\n")
-	page.WriteString("answers first, and the review model answers only where the decisions leave the\n")
-	page.WriteString("message open. Each run is graded on the answer the worker would store, so a\n")
+	page.WriteString("answers first, unless the worker's own rules answer before any model, and the review\n")
+	page.WriteString("model answers only where the decisions leave the message open. Each run is graded on the answer the worker would store, so a\n")
 	page.WriteString("message left open counts as no answer. A route record comes from `make e2e-ai-mail`.\n")
 	page.WriteString("*Fallback rate* is how often a run reached the review model.\n\n")
 	if len(routes) == 0 {
 		page.WriteString("No route record is committed.\n\n")
 		return
 	}
-	page.WriteString("| Site | Decision model | Review model | State | Verdict | Runs | Passed | Settled | Settled wrong | Reviewed | Reviewed wrong | Left open | Fallback rate |\n")
-	page.WriteString("|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n")
+	page.WriteString("| Site | Decision model | Review model | State | Verdict | Runs | Passed | Local | Local wrong | Settled | Settled wrong | Reviewed | Reviewed wrong | Left open | Fallback rate |\n")
+	page.WriteString("|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n")
 	for _, r := range routes {
 		state := "`" + r.State + "`"
 		if r.StaleReason != "" {
 			state += ": " + r.StaleReason
 		}
-		fmt.Fprintf(page, "| `%s/%s` | `%s` | `%s` | %s | `%s` | %d | %d | %d | %d | %d | %d | %d | %.2f |\n",
+		fmt.Fprintf(page, "| `%s/%s` | `%s` | `%s` | %s | `%s` | %d | %d | %d | %d | %d | %d | %d | %d | %d | %.2f |\n",
 			r.Task, r.Site, r.Binding.label(), r.ReviewBinding.label(), state, r.Verdict, r.Runs, r.Passed,
-			r.Settled, r.SettledWrong, r.Reviewed, r.ReviewedWrong, r.Undecided, r.FallbackRate)
+			r.Local, r.LocalWrong, r.Settled, r.SettledWrong, r.Reviewed, r.ReviewedWrong, r.Undecided, r.FallbackRate)
 	}
 	page.WriteString("\n")
 }
@@ -110,7 +113,7 @@ func TestTheRouteSectionShowsEachRecordAndWhereItsRunsEnded(t *testing.T) {
 		Task: "mail_assessment", Kind: aicert.KindRoute, Site: "classification", Provider: "decider",
 		Model: "decide-1", EnvClass: "cloud_frontier", Verdict: aicert.VerdictCertified, Runs: 4, Passed: 4,
 		Route: &aicert.RouteStats{
-			ReviewProvider: "reviewer", ReviewModel: "review-1", Settled: 3, Reviewed: 1, FallbackRate: 0.25,
+			ReviewProvider: "reviewer", ReviewModel: "review-1", Local: 1, LocalWrong: 1, Settled: 2, Reviewed: 1, FallbackRate: 0.25,
 		},
 	}
 	routes := buildAICertRoutes([]aicert.RouteRow{
@@ -121,7 +124,7 @@ func TestTheRouteSectionShowsEachRecordAndWhereItsRunsEnded(t *testing.T) {
 	}
 	var page strings.Builder
 	writeAICertRoutes(&page, routes)
-	want := "| `mail_assessment/classification` | `decider · decide-1 · cloud_frontier` | `reviewer · review-1 · cloud_frontier` | `current` | `certified` | 4 | 4 | 3 | 0 | 1 | 0 | 0 | 0.25 |"
+	want := "| `mail_assessment/classification` | `decider · decide-1 · cloud_frontier` | `reviewer · review-1 · cloud_frontier` | `current` | `certified` | 4 | 4 | 1 | 1 | 2 | 0 | 1 | 0 | 0 | 0.25 |"
 	if !strings.Contains(page.String(), want) {
 		t.Errorf("the section lacks %q:\n%s", want, page.String())
 	}

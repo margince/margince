@@ -52,6 +52,15 @@ func TestReviewedReplyVerdictIsNarrowedAndProtected(t *testing.T) {
 			t.Fatalf("seed verdict: %v %v", wrote, err)
 		}
 	}
+	e.WsExec(t, `INSERT INTO capture_import(activity_id,user_id,posture_at_import) VALUES (@id,@reader,'classified')`, pgx.NamedArgs{"id": mail[1], "reader": e.AdminUser})
+	snap, err := store.MailSnapshot(operator, mail[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveMailPrediction(operator, mail[1], activities.MailDecisionKey{Digest: snap.Evidence.Digest}, activities.MailAssessment{Work: "work", Origin: "machine", Reason: "decision", Confidence: 95}); err != nil {
+		t.Fatal(err)
+	}
+	e.WsExec(t, `UPDATE capture_import SET mail_due_at=NULL WHERE activity_id=@id`, pgx.NamedArgs{"id": mail[1]})
 	brain := replyReviewBrain{text: `{"results":[{"id":"m1","label":"other","confidence":0.95,"reply":"positive"}]}`}
 	server := &Server{dataTaskHandlers: dataTaskHandlers{pool: e.Pool, clock: func() time.Time { return now }, replyBrain: brain}, log: slog.Default()}
 	preview := func(body string) (int, []crmcontracts.HomeRepairTask) {
@@ -92,6 +101,9 @@ func TestReviewedReplyVerdictIsNarrowedAndProtected(t *testing.T) {
 	if _, err := engine.Execute(system); err != nil {
 		t.Fatal(err)
 	}
+	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at<=now() AND NOT mail_waiting`, pgx.NamedArgs{"id": mail[1]}) != 1 {
+		t.Fatal("repair did not wake the completed assessment")
+	}
 	if e.WsCount(t, "SELECT count(*) FROM activity WHERE id=@id AND reply_verdict='positive' AND reply_verdict_by=@by", pgx.NamedArgs{"id": mail[1], "by": activities.ReviewedReplyClassifier}) != 1 ||
 		e.WsCount(t, "SELECT count(*) FROM activity_reply_verdict_history WHERE activity_id=@id AND verdict='positive' AND NOT is_human", pgx.NamedArgs{"id": mail[1]}) != 1 {
 		t.Fatal("the rewrite left no verdict or history row")
@@ -113,5 +125,9 @@ func TestReviewedReplyVerdictIsNarrowedAndProtected(t *testing.T) {
 	}
 	if _, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[0])); len(tasks) != 1 || tasks[0].Reason != "human_changed_or_provenance_missing" {
 		t.Fatalf("a human correction is not protected: %+v", tasks)
+	}
+	e.WsExec(t, `UPDATE activity SET audience='participants' WHERE id=@id`, pgx.NamedArgs{"id": mail[0]})
+	if code, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[0])); code != http.StatusOK || len(tasks) != 0 {
+		t.Fatalf("private mail entered reply repair: %d %+v", code, tasks)
 	}
 }

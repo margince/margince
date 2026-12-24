@@ -20,16 +20,14 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/bookingnotice"
-	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/compose/webformlead"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/platform/mailer"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -238,17 +236,11 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 	}
 	words := recipientMailCopy(seatCtx, w.pool)
 	if attempt.Notice.Kind == notices.KindWebsiteLead || notices.IsBooking(attempt.Notice.Kind) {
-		if !w.singleNoticeStands(ctx, seatCtx, &attempt) {
+		body, stands := w.singleNoticeBody(ctx, seatCtx, &attempt, words)
+		if !stands {
 			return nil
 		}
 		notice := attempt.Notice.InLanguage(textlang.Lang(words.Language))
-		var body emailview.Content
-		body.Paragraph(mailcopy.Snippet(notice.Body, 600))
-		if meeting := notice.ReaderTarget(); meeting.Type == string(recordTypeActivity) && notices.IsBooking(notice.Kind) {
-			body.Action(words.MeetingOpen, mailcopy.Destination(w.mail.PublicBaseURL, mailcopy.MeetingFragment(meeting.ID.String())))
-		} else if notice.Kind == notices.KindWebsiteLead {
-			body.Action(words.WebsiteLeadOpen, mailcopy.Destination(w.mail.PublicBaseURL, noticeMailFragment(notice)))
-		}
 		message := body.Message(mailcopy.OneLine(notice.Subject), string(words.Language), mailcopy.Snippet(notice.Body, 160))
 		message.AppendContent(routineFooterContent(w.mail.PublicBaseURL, words))
 		bounded, cancel := context.WithTimeout(ctx, notificationMailBudget)
@@ -279,39 +271,37 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 	return nil
 }
 
-// singleNoticeStands says the record a notice mailed on its own names is still
-// one its reader may open. A failed read is recorded on the notice.
-func (w *notificationMailWorker) singleNoticeStands(ctx, seatCtx context.Context, attempt *notices.EmailAttempt) bool {
-	if notices.IsBooking(attempt.Notice.Kind) {
-		readable, err := bookingnotice.GuestReadable(seatCtx, w.db, attempt.Notice.Target)
-		if err == nil && readable {
-			err = w.notices.BindBookingLink(seatCtx, &attempt.Notice)
+// singleNoticeBody writes a notice mailed on its own, if the record it names is
+// still one its reader may open. A failed read is recorded on the notice.
+func (w *notificationMailWorker) singleNoticeBody(ctx, seatCtx context.Context, attempt *notices.EmailAttempt, words mailcopy.Copy) (body emailview.Content, stands bool) {
+	base := w.mail.PublicBaseURL
+	if !notices.IsBooking(attempt.Notice.Kind) {
+		sent, failure := webformlead.MailedPost(seatCtx, w.db, *attempt)
+		if failure != "" {
+			w.recordMailFailure(ctx, attempt.Notice.ID, failure)
 		}
-		if err != nil {
-			w.recordMailFailure(ctx, attempt.Notice.ID, "the booking could not be read")
-			return false
+		if sent == nil {
+			return body, false
 		}
-		return readable
+		webformlead.WriteMail(&body, attempt.Notice.Target, *sent, base, words)
+		return body, true
 	}
-	current, err := websiteNoticeStillOwned(seatCtx, w.db, attempt.Notice.Target, attempt.Recipient.UUID)
+	readable, err := bookingnotice.GuestReadable(seatCtx, w.db, attempt.Notice.Target)
+	if err == nil && readable {
+		err = w.notices.BindBookingLink(seatCtx, &attempt.Notice)
+	}
 	if err != nil {
-		w.recordMailFailure(ctx, attempt.Notice.ID, "website lead could not be read")
-		return false
+		w.recordMailFailure(ctx, attempt.Notice.ID, "the booking could not be read")
 	}
-	if !current {
-		return false
+	if err != nil || !readable {
+		return body, false
 	}
-	if attempt.WebsiteActivityID == nil {
-		w.recordMailFailure(ctx, attempt.Notice.ID, "website notice has no accepted post")
-		return false
+	notice := attempt.Notice.InLanguage(textlang.Lang(words.Language))
+	body.Paragraph(mailcopy.Snippet(notice.Body, 600))
+	if meeting := notice.ReaderTarget(); meeting.Type == string(recordTypeActivity) {
+		body.Action(words.MeetingOpen, mailcopy.Destination(base, mailcopy.MeetingFragment(meeting.ID.String())))
 	}
-	if _, err := activities.NewStore(w.db).GetActivity(seatCtx, *attempt.WebsiteActivityID, storekit.LiveOnly); err != nil {
-		if !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrArchived) {
-			w.recordMailFailure(ctx, attempt.Notice.ID, "website post could not be read")
-		}
-		return false
-	}
-	return true
+	return body, true
 }
 
 // recipient answers where this notice goes, and whether it should go at all.

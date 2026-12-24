@@ -95,3 +95,75 @@ it("heads a stage move with the deal and where it went", () => {
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Mark read" })).toBeNull();
 });
+
+const websiteLead = {
+  id: "web",
+  kind: "website_lead",
+  subject: "New lead from Contact form: Jonas Weber",
+  created_at: "2026-10-01T12:00:00Z",
+  counted: true,
+  assignable: true,
+  target: { type: "lead", id: "55555555-5555-4555-8555-555555555555" },
+} as const;
+
+function websiteRow(
+  notice: Parameters<typeof NoticeRow>[0]["notice"],
+  onSettle = vi.fn(),
+) {
+  render(
+    <LocaleProvider initial="en">
+      <ul>
+        <NoticeRow
+          notice={notice}
+          onSettle={onSettle}
+          onActivate={vi.fn()}
+          settling={false}
+          now={new Date("2026-10-01T13:00:00Z")}
+        />
+      </ul>
+    </LocaleProvider>,
+  );
+}
+
+it("offers a waiting website lead to be opened first and handed on second", async () => {
+  const settle = vi.fn();
+  websiteRow(websiteLead, settle);
+  const page = `/#/leads/${websiteLead.target.id}`;
+  const choices = screen
+    .getAllByRole("link")
+    .filter((link) => link.classList.contains("btn"));
+  expect(
+    choices.map((link) => [link.textContent, link.getAttribute("href")]),
+  ).toEqual([
+    [englishCopy["notifications.action.openLead"], page],
+    [englishCopy["record.assign.action"], `${page}?action=assign`],
+  ]);
+  await userEvent.setup().click(choices[1]);
+  expect(settle).toHaveBeenCalledWith("web");
+});
+
+it("asks for nothing once somebody has the lead", () => {
+  websiteRow({
+    ...websiteLead,
+    assignable: undefined,
+    counted: false,
+    read_at: "2026-10-01T12:30:00Z",
+  });
+  expect(
+    screen.queryByRole("link", { name: englishCopy["record.assign.action"] }),
+  ).toBeNull();
+});
+
+it("keeps both choices on a lead that was only looked at", async () => {
+  const settle = vi.fn();
+  websiteRow(
+    { ...websiteLead, counted: false, read_at: "2026-10-01T12:30:00Z" },
+    settle,
+  );
+  await userEvent
+    .setup()
+    .click(
+      screen.getByRole("link", { name: englishCopy["record.assign.action"] }),
+    );
+  expect(settle).not.toHaveBeenCalled();
+});

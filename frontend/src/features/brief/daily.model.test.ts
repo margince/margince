@@ -13,7 +13,7 @@ import {
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
-import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import { dealRow, homeDeals, leadRow } from "../../testing/home.fixtures";
 import {
   dailyFront,
   dealSaid,
@@ -434,6 +434,19 @@ it("sets a mail step in Margince's voice and a bare record name in the reader's"
   ).toEqual({ text: plain.name, voice: false });
 });
 
+it("asks for a lead by the name after a title, or the whole name of a title alone", () => {
+  const headlineOf = (name: string) =>
+    entryHeadline(
+      { kind: "lead", key: "lead:a", lead: leadRow("a", { name }) },
+      t,
+      "en",
+    ).text;
+  expect(headlineOf("Dr. Anne Weiss")).toBe("Reply to Anne");
+  expect(headlineOf("Prof. Dr.")).toBe("Reply to Prof. Dr.");
+  expect(headlineOf(" Dr. ")).toBe("Reply to Dr.");
+  expect(headlineOf("anne@example.test")).toBe("Reply to anne@example.test");
+});
+
 it("keeps the buyer's quoted words out of Margince's voice", () => {
   const quoted = dealRow("a", "act_now", {
     source: {
@@ -490,7 +503,7 @@ describe("isClearDay", () => {
     expect(reviewed({ coverage: "unavailable", decisions: [] })).toBe(false);
   });
 
-  it("is not clear while a recommendation after the first still holds", () => {
+  it("promotes a live recommendation when the review omitted first", () => {
     const task = taskRow(id(9), "Send the contract");
     const day = homeDeals([], [task], {
       review: {
@@ -502,8 +515,8 @@ describe("isClearDay", () => {
     });
     const front = frontOf(day);
     expect(
-      front.advice.state === "reviewed" && front.advice.upNext,
-    ).toHaveLength(1);
+      front.advice.state === "reviewed" && front.advice.first?.obligation,
+    ).toBe(`activity:${id(9)}`);
     // Even with the Worklist count left out, the open recommendation keeps the day busy.
     expect(isClearDay(day, front, 0, false)).toBe(false);
   });

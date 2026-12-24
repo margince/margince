@@ -10,6 +10,7 @@ import {
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
+import { leadRow, withLeads } from "../../testing/home.fixtures";
 import { meeting } from "../../testing/meetingfixture";
 import {
   installFetchStub,
@@ -78,6 +79,58 @@ export default meta;
 type Story = StoryObj<{ day: HomeDeals }>;
 
 export const FrontPage: Story = {};
+
+export const CachedLeadWithoutArrival: Story = {
+  render: () => {
+    const lead = leadRow("lead-1");
+    Reflect.deleteProperty(lead, "arrived_at");
+    return (
+      <div className="daily">
+        <Kicker
+          rec={{
+            obligation: lead.id,
+            kind: "lead",
+            id: lead.id,
+            action: "act",
+            title: lead.name,
+            more: "",
+            lead,
+            suggestDeal: false,
+          }}
+        />
+      </div>
+    );
+  },
+};
+
+/** New website leads nobody has yet: each card offers its two choices. */
+export const UnassignedWebsiteLeads: Story = {
+  beforeEach: ({ args }) => {
+    installFetchStub({
+      "GET /me": meRoute({ lead: ["read", "update"] }),
+      "GET /home/deals": () => jsonResponse(args.day),
+    });
+  },
+  render: ({ day }) => (
+    <div className="daily">
+      <DailyLeads
+        data={withLeads(day, [
+          leadRow("lead-1", {
+            name: "Vera Lindqvist",
+            company: "Alpenrad GmbH",
+            unassigned: true,
+          }),
+          leadRow("lead-2", { name: "Jonas Keller", company: "Nordlicht AG" }),
+        ])}
+        read={read}
+      />
+    </div>
+  ),
+};
+export const UnassignedWebsiteLeadsPhone: Story = {
+  ...UnassignedWebsiteLeads,
+  globals: { viewport: { value: "phone" } },
+};
 
 export const FrontPageDark: Story = { globals: { theme: "dark" } };
 
@@ -470,4 +523,26 @@ export const MeetingsCalendar: Story = {
       <DailyCalendar meetings={[]} onOpenMeeting={() => {}} />
     </div>
   ),
+};
+
+export const PreviousReview: Story = {
+  args: {
+    day: {
+      ...dailyQuiet,
+      plan: {
+        mode: "dated",
+        as_of: dailyQuiet.as_of,
+        items: [
+          {
+            action: "check",
+            obligation: "activity:00000000-0000-4000-8000-000000000016",
+            why: "Check the delivery date before confirming the quote.",
+          },
+        ],
+      },
+    },
+  },
+};
+export const WorkingPlan: Story = {
+  args: { day: { ...dailyUnreviewed, plan: { mode: "working", items: [] } } },
 };

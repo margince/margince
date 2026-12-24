@@ -65,3 +65,27 @@ A good probe alone proves no job finished. Use a completed run or the feature's 
 
 Keep the build version, check times, failed route or job kind, failure class and any request `correlation_id` with the report.
 State any source you could not read. Keep missing evidence visible so the next operator can check the cause.
+
+## Check personal reviews on Home
+
+In working hours, check whether the count of hidden or missing reviews has stayed above zero for an hour.
+Use one API replica per installation. Each replica counts the same grants.
+
+```promql
+min_over_time((sum(margince_home_reviews{state=~"hidden|missing"}))[1h:1m]) > 0
+```
+
+The readers can change in that hour. Check the start time of the grants and whether the worker
+ran the review. Compare with the count across all four states. Watch for a missing series too.
+A failed read leaves out the whole gauge. Check the API log before treating a gap as a recovery.
+
+The hidden count measures access to the full text. Home can still show earlier priorities after
+checking their sources. In the API debug log, compare `retained` with `total` on `Home review checked`.
+A zero count means no earlier action passed the check. A quiet day can also have no actions.
+
+Compare the mode and item count in `Home plan assembled` with the browser marks
+`margince:home:ai-priority`, `margince:home:working-plan` and `margince:home:quiet-plan`.
+Each mark records the first time that view rendered. The worker alone
+cannot tell you what the reader saw.
+
+`Home review withheld` with `missing_proof` means Home could not check individual priorities.

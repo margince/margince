@@ -36,6 +36,7 @@ func WireForm(f Form) crmcontracts.WebForm {
 		SecretConfigured:     f.SecretConfigured(),
 		LeadOrigin:           f.LeadOrigin,
 		OwnerId:              wireUUID(f.OwnerID),
+		ClaimTeamId:          wireUUID(f.ClaimTeamID),
 		HandlingAutomationId: wireUUID(f.HandlingAutomationID),
 		HandlingCutoverAt:    f.HandlingCutoverAt,
 		ProductId:            wireUUID(f.ProductID),
@@ -64,7 +65,7 @@ func wireCreated(f Form, secret string) crmcontracts.WebFormCreated {
 	out := crmcontracts.WebFormCreated{
 		Id: w.Id, Name: w.Name, FormKey: w.FormKey, Sender: w.Sender, AllowedOrigins: w.AllowedOrigins,
 		HandlingAutomationId: w.HandlingAutomationId, HandlingCutoverAt: w.HandlingCutoverAt,
-		SecretConfigured: w.SecretConfigured, LeadOrigin: w.LeadOrigin, OwnerId: w.OwnerId, ProductId: w.ProductId, FieldMap: w.FieldMap,
+		SecretConfigured: w.SecretConfigured, LeadOrigin: w.LeadOrigin, OwnerId: w.OwnerId, ClaimTeamId: w.ClaimTeamId, ProductId: w.ProductId, FieldMap: w.FieldMap,
 		ConsentRequired: w.ConsentRequired, NotifyOwner: w.NotifyOwner, ConsentPolicyVersion: w.ConsentPolicyVersion,
 		ConsentWording: w.ConsentWording, PrivacyNotice: w.PrivacyNotice, PrivacyNoticeUrl: w.PrivacyNoticeUrl,
 		RedirectUrl: w.RedirectUrl, SuccessMessage: w.SuccessMessage,

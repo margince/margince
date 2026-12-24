@@ -116,6 +116,13 @@ ifeq (,$(findstring -trimpath,$(GOFLAGS)))
 override GOFLAGS += -trimpath
 export GOFLAGS
 endif
+# -p caps how many packages build, link or run their tests at once. Go's default,
+# one per core, linked eight test binaries that import compose at once: 10.8 GiB.
+GO_P ?= 4
+ifeq (,$(filter -p=% --p=%,$(GOFLAGS)))
+override GOFLAGS += -p=$(GO_P)
+export GOFLAGS
+endif
 # -trimpath leaves runtime.GOROOT empty in a `go run` tool such as gen-composition,
 # so the root of the same go is passed in the environment, as in ../Makefile.
 ifeq ($(GOROOT),)
@@ -225,8 +232,14 @@ ifneq ($(filter-out $(GENERATOR_GATES),$(CHECK_GENERATOR_GATES)),)
 $(error CHECK_GENERATOR_GATES names $(filter-out $(GENERATOR_GATES),$(CHECK_GENERATOR_GATES)); it takes only $(GENERATOR_GATES))
 endif
 # How many legs run at once. Each leg already uses every core, so a machine that
-# runs them all, as cache-warm.yml's warm job does, runs fewer at once.
+# runs them all, as cache-warm.yml's warm job does, runs fewer at once. A local
+# run takes the width memory allows, as the root `make check` does for lanes.
+ifeq ($(CI),)
+# The fallback keeps a failed script from leaving a bare -j, which has no limit.
+CHECK_LEG_JOBS ?= $(or $(shell bash ../scripts/check-width.sh 4),1)
+else
 CHECK_LEG_JOBS ?= 4
+endif
 
 check: ## The merge gate: everything a PR must pass
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash ../scripts/phase-timer.sh reset
@@ -380,12 +393,15 @@ test-cached: composition
 	$(GOWORK_COMPOSED) $(TREE_DIGESTS) $(GO) test $(TEST_EXEC_FLAGS) $(TEST_SHUFFLE_FLAGS) ./tools/...
 	# COMPOSITION_READY: this target composed already, and a second gen-composition
 	# would remove build/composition/ under the legs that read it beside this one.
-	$(if $(CI)$(TEST_EXEC),,$(MAKE) test-input-census-changed COMPOSITION_READY=1)
+	# Only under CHECK_FULL: the unit leg of a pull request into main runs the
+	# whole census. One into develop runs none, so CHECK_FULL=1 is the check there.
+	$(if $(CI)$(TEST_EXEC),,$(if $(CHECK_FULL),$(MAKE) test-input-census-changed COMPOSITION_READY=1))
 
 # test-input-census-changed — the test-input census over every cached package
 # whose test binary is built from a Go file that differs from the branch base,
 # production files included, so a new read outside the module fails on the
-# machine that added it. Local runs only: CI runs the whole census itself.
+# machine that added it. A local test-cached runs it under CHECK_FULL=1 only;
+# CI runs the whole census itself.
 # UNCACHED_TEST_PKGS never replay and need none; the solo packages do replay
 # locally, so they are judged. A change to a widely imported package selects
 # most of the tree, and the target says how many packages and seconds it took.

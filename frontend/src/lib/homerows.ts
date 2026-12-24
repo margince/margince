@@ -79,6 +79,30 @@ export function dueToday(item: WorklistItem): boolean {
   return item.due_group === "overdue" || item.due_group === "today";
 }
 
+function withoutPlanItems(home: HomeDeals, keys: readonly string[]): HomeDeals {
+  const plan = home.plan;
+  if (!plan) return home;
+  const items = plan.items.filter((item) => !keys.includes(item.obligation));
+  if (items.length === plan.items.length) return home;
+  return {
+    ...home,
+    plan: { ...plan, items, mode: items.length ? plan.mode : "working" },
+  };
+}
+
+function planKey(row: HomeRow) {
+  switch (row.source) {
+    case "task":
+      return `activity:${row.id}`;
+    case "customer_waiting":
+      return `mail:${row.id}`;
+    case "awaiting_reply":
+      return `sent:${row.id}`;
+    default:
+      return "";
+  }
+}
+
 /**
  * Home's read without the rows, matched by source and id. The counts follow
  * the rows that were due today, so the sentence and the button name only what
@@ -89,8 +113,9 @@ export function dueToday(item: WorklistItem): boolean {
  */
 export function homeWithoutRows(
   rows: readonly HomeRow[],
-  home: HomeDeals,
+  original: HomeDeals,
 ): HomeDeals {
+  const home = withoutPlanItems(original, rows.map(planKey));
   const named = (item: { id: string }, source: string) =>
     rows.some((row) => row.id === item.id && row.source === source);
   const gone = home.other_work.filter((item) => named(item, item.source));
@@ -189,7 +214,8 @@ function shareOf(deal: HomeDealRow) {
  * The counts and the header lose what it stood for. A deal the read does not
  * hold leaves it as it was.
  */
-export function homeWithoutDeal(home: HomeDeals, id: string): HomeDeals {
+export function homeWithoutDeal(original: HomeDeals, id: string): HomeDeals {
+  const home = withoutPlanItems(original, [`deal:${id}`]);
   const old = home.deals.find((deal) => deal.id === id);
   if (!old) return home;
   const share = shareOf(old);
@@ -229,7 +255,8 @@ export function homeWithoutDeal(home: HomeDeals, id: string): HomeDeals {
  * interested or turned into a deal. The count of leads that need the seller
  * follows the row. A lead the read does not hold leaves it as it was.
  */
-export function homeWithoutLead(home: HomeDeals, id: string): HomeDeals {
+export function homeWithoutLead(original: HomeDeals, id: string): HomeDeals {
+  const home = withoutPlanItems(original, [`lead:${id}`]);
   const rows = home.leads.rows.filter((lead) => lead.id !== id);
   if (rows.length === home.leads.rows.length) return home;
   return {
@@ -263,7 +290,13 @@ export function homeWithAnswered(home: HomeDeals, id: string): HomeDeals {
  */
 export function homeWithDeal(home: HomeDeals, row: HomeDealRow): HomeDeals {
   const old = home.deals.find((deal) => deal.id === row.id);
-  if (!old) return home;
+  const updated =
+    row.pause_ends_at ||
+    row.state === "scheduled" ||
+    (old?.counts_for_today && !row.counts_for_today)
+      ? withoutPlanItems(home, [`deal:${row.id}`])
+      : home;
+  if (!old) return updated;
   const was = shareOf(old);
   const now = shareOf(row);
   const needYou = Number(now.needYou) - Number(was.needYou);
@@ -277,7 +310,7 @@ export function homeWithDeal(home: HomeDeals, row: HomeDealRow): HomeDeals {
         Number(old.state === state),
     );
   return {
-    ...home,
+    ...updated,
     deals: home.deals.map((deal) =>
       deal.id === row.id ? { ...row, rank: old.rank } : deal,
     ),

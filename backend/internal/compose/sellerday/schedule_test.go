@@ -518,6 +518,15 @@ func TestHistoricalLeadNotesAreReviewedOnceWithoutCreatingWork(t *testing.T) {
 	in.Prior = &result
 	next := now.AddDate(0, 0, 1)
 	in.Day = next.Format(time.DateOnly)
+	lead.Score, lead.ScoreReason = 10, new("department_lead_title")
+	lead.Version++
+	in.Facts = nil
+	in.Subjects = &model.Subjects{}
+	includeLeads(&in, []contacts.HomeLead{dormant, lead}, reader, next, time.UTC)
+	if len(in.Facts) != 1 {
+		t.Fatalf("rescoring added unrelated leads to the review: %+v", in.Facts)
+	}
+	addLeadEntries(&in.Facts[0], lead, map[ids.UUID]crmcontracts.Activity{note: a}, next, nil)
 	cached, err := homereview.Prepare(in, next)
 	if err != nil || cached.NeedsModel() {
 		t.Fatalf("unchanged history was not reused: %v", err)

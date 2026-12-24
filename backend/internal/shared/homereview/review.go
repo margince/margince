@@ -5,6 +5,8 @@ package homereview
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"maps"
 	"slices"
 	"strings"
@@ -16,6 +18,7 @@ import (
 
 // Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
+	Dependencies map[string][]string `json:"-"`
 	// Titles are already in Summary. Keep the originals outside Fact so
 	// the fallback never changes the evidence digests of deals and leads.
 	TaskTitles            map[string]string `json:"-"`
@@ -94,6 +97,24 @@ type Decision struct {
 	SuggestDeal bool   `json:"suggest_deal,omitempty"`
 }
 
+// MaxReadProofs leaves room for one inherited read and one new record.
+const MaxReadProofs = 2
+
+func (r Result) replayable() bool {
+	if r.UsedTools != (len(r.Reads) != 0) || len(r.Reads) > MaxReadProofs {
+		return false
+	}
+	for _, read := range r.Reads {
+		if read.Ref == "" || read.Kind == "" || len(read.Digest) != 2*sha256.Size {
+			return false
+		}
+		if _, err := hex.DecodeString(read.Digest); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
 // ReadProof binds an offered alias to the resolved request and response without retaining the record.
 type ReadProof struct {
 	Ref, Kind, Digest string
@@ -101,6 +122,7 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
+	Inherited             bool                             `json:"inherited,omitempty"`
 	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
 	WorkVersions          map[string]string                `json:"work_versions,omitempty"`
 	ActivitySources       map[string]bool                  `json:"activity_sources"`
@@ -138,6 +160,7 @@ func (out Result) SourcesKnown() bool {
 
 // Replay the original tool calls before new ones that may use their aliases.
 func (r *Review) bindSources(out *Result) {
+	out.Inherited = len(r.reused) > 0
 	out.ActivitySources = r.activitySources()
 	out.LeadSources = r.leadEvidence != nil
 	out.Reads, out.UsedTools = r.Reads, len(r.Reads) > 0
@@ -145,10 +168,7 @@ func (r *Review) bindSources(out *Result) {
 	if len(r.reused) == 0 || p == nil || (!p.UsedTools && len(p.Reads) == 0) {
 		return
 	}
-	out.UsedTools, out.Reads = true, nil
-	if !p.UsedTools || len(p.Reads) == 0 {
-		return
-	}
+	out.UsedTools = true
 	out.Reads = slices.Clone(p.Reads)
 	for _, read := range r.Reads {
 		if !slices.Contains(out.Reads, read) {
@@ -190,6 +210,14 @@ func untrackedProfile(reads []ReadProof) bool {
 		}
 	}
 	return false
+}
+
+// DatedCheck preserves a priority without repeating text drawn from other records.
+func (d Decision) DatedCheck(reason string) (Decision, bool) {
+	if !d.priority() {
+		return Decision{}, false
+	}
+	return Decision{ID: d.ID, Action: checkFirst, Why: reason}, true
 }
 
 func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }
@@ -283,4 +311,31 @@ func (out *Result) deferCopy(at, best int) {
 	if _, body, _ := strings.Cut(d.Why, "\n"); strings.TrimSpace(body) != "" {
 		d.Why = strings.TrimSpace(body)
 	}
+}
+
+// asksNothing is a mail the reader owes nothing: our own sent mail, or one the
+// classifier judged to ask for nothing. An unjudged mail may still ask.
+func (f Fact) asksNothing() bool {
+	return !f.Obligation && (f.Kind == sentKind || f.AsksNothing)
+}
+
+func (f Fact) dueDuringPause(loc *time.Location) bool {
+	due := f.Due
+	if at, err := time.Parse(time.RFC3339, due); err == nil {
+		due = at.In(loc).Format(time.DateOnly)
+	}
+	return f.Obligation && due != "" && due < f.WaitingUntil
+}
+
+func (in Input) hasOpenPriority(loc *time.Location) bool {
+	if in.Prior == nil {
+		return false
+	}
+	active := make(map[string]bool, len(in.Facts))
+	for _, f := range in.Facts {
+		active[f.ID] = f.WaitingUntil <= in.Day || f.dueDuringPause(loc)
+	}
+	return slices.ContainsFunc(in.Prior.Decisions, func(d Decision) bool {
+		return d.priority() && active[d.ID]
+	})
 }

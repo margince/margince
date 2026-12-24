@@ -4,6 +4,7 @@
 package homereview
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -669,13 +670,16 @@ func TestReviewWithoutCompleteSourceProofCannotSurviveAMessageScrub(t *testing.T
 	// Older publications can have a source list even with an untracked profile.
 	prior.ActivitySources = map[string]bool{}
 	prior.UsedTools, prior.Reads = true, r.Reads
-	in.Prior, in.Facts = &prior, in.Facts[1:]
+	in.Prior = &prior
+	in = in.VerifyLeadReads(t.Context(), now, func(context.Context, time.Time, Input) func([]ReadProof) bool {
+		return func(reads []ReadProof) bool { return len(reads) == 1 && reads[0] == r.Reads[0] }
+	})
 	reused, err := Prepare(in, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := reused.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
-	if err != nil || len(got.Decisions) != 1 || got.ActivitySources != nil {
+	got, err := reused.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date."}]}`))
+	if err != nil || len(got.Decisions) != 2 || got.ActivitySources != nil {
 		t.Fatalf("reused advice lost its unproven source, got %v, %v", got, err)
 	}
 }
@@ -835,5 +839,51 @@ func TestPausedDealDoesNotHideTodaysWork(t *testing.T) {
 		if err != nil || out.First != "call" || out.Partial || len(out.Decisions) != 2 || out.Decisions[0].Action != waitAction {
 			t.Fatalf("%s: %+v %v", first, out, err)
 		}
+	}
+}
+
+func TestOnlyCompleteEvidenceCanPublishAQuietDay(t *testing.T) {
+	t.Parallel()
+	in := Input{Reader: "seller", Revision: "1", Day: "2026-06-17"}
+	result := Result{Reader: in.Reader, Revision: in.Revision, Day: in.Day}
+	if !in.CanPublish(result) {
+		t.Fatal("complete quiet day was lost")
+	}
+	in.Partial = true
+	if in.CanPublish(result) {
+		t.Fatal("missing source replaced the plan")
+	}
+	in.Partial = false
+	result.Partial = true
+	if in.CanPublish(result) {
+		t.Fatal("incomplete answer replaced the plan")
+	}
+}
+
+func TestPartialReviewProtectsOnlyOpenPriorities(t *testing.T) {
+	t.Parallel()
+	in := Input{
+		Reader: "seller", Revision: "2", Day: "2026-06-17", Partial: true,
+		Facts: []Fact{{ID: "deal"}, {ID: "task"}}, Prior: &Result{Decisions: []Decision{{ID: "task", Action: checkFirst}}},
+	}
+	result := Result{
+		Reader: in.Reader, Revision: in.Revision, Day: in.Day, Partial: true,
+		Decisions: []Decision{{ID: "deal", Action: routineAction}},
+	}
+	if in.CanPublish(result) {
+		t.Fatal("lost open task to an incomplete review")
+	}
+	in.Facts[1].WaitingUntil = "2026-06-20"
+	if !in.CanPublish(result) {
+		t.Fatal("paused work blocked a valid update")
+	}
+	in.Facts[1].Obligation = true
+	in.Facts[1].Due = "2026-06-19T08:00:00Z"
+	if in.CanPublish(result) {
+		t.Fatal("lost a commitment due during the pause")
+	}
+	in.Facts = in.Facts[:1]
+	if !in.CanPublish(result) {
+		t.Fatal("a completed task blocked the new deal review")
 	}
 }

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadArrival } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
@@ -33,6 +33,7 @@ import { entrySentence } from "./daily.model";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
+import { LeadAction } from "./homeleadaction";
 import {
   type HomeLeadRow,
   leadDueText,
@@ -41,92 +42,116 @@ import {
   leadsInHomeOrder,
   replyOverdue,
 } from "./homeleadrow";
-import { LeadScoreMark } from "./leadscoremark";
+import { useHomeLeadScore } from "./homeleadscore";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
 /** How many lead cards the front page shows. */
 const LEADS_ON_FRONT = 3;
 
-function CardScore({ score }: Readonly<{ score: number }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  return (
-    <span className="daily-lead-score">
-      <LeadScoreMark score={score} />
-      {t("lead.potential")}{" "}
-      <span className="daily-score t-num">{formatNumber(score, locale)}</span>
-    </span>
-  );
-}
-
-/**
- * One lead as a card: the whole card opens it in the Worklist's Leads view,
- * where every lead is listed. A notice (an automatic reply, a bounce) shows
- * what it is instead of a reply score that no reply earned.
- */
-function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
+/** What a lead's card says, whichever way it opens. */
+function LeadCardWords({
+  row,
+  mark,
+  opens,
+}: Readonly<{ row: HomeLeadRow; mark: ReactNode; opens?: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const words = { t, locale, zone, now };
-  const due = leadDueText(row, words);
+  const due = leadDueText(row, { t, locale, zone, now });
   const assessment = leadAssessment(row, t);
   const said = entrySentence(
     { key: `lead:${row.id}`, kind: "lead", lead: row },
     t,
   );
   return (
-    <li>
-      <button
-        type="button"
-        className="daily-lead-card"
-        data-tone={assessment?.tone}
-        onClick={() => openQueue(`lead:${row.id}`, "leads")}
-      >
-        <span className="daily-lead-card-top">
-          {isLeadNotice(row) || nonBuyer(row) ? (
-            <span className="daily-lead-state">{assessment?.word}</span>
-          ) : (
-            <CardScore score={row.score} />
-          )}
-          {due && (
-            <span
-              className="daily-lead-due"
-              data-urgent={replyOverdue(row, now) || undefined}
-            >
-              {due}
-            </span>
-          )}
-        </span>
-        <span className="daily-lead-name">{row.name}</span>
-        <LeadArrival lead={row} />
-        {(row.company || row.unassigned) && (
-          <span className="daily-lead-company">
-            {[row.company, row.unassigned && t("home.lead.unassigned")]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
+    <>
+      <span className="daily-lead-card-top">
+        {(isLeadNotice(row) || nonBuyer(row)) && (
+          <span className="daily-lead-state">{assessment?.word}</span>
         )}
-        {said && (
+        {mark}
+        {due && (
           <span
-            className={`daily-lead-say${said.voice ? " t-voice" : ""}`}
-            data-voice={said.voice || undefined}
+            className="daily-lead-due"
+            data-urgent={replyOverdue(row, now) || undefined}
           >
-            {said.text}
+            {due}
           </span>
         )}
-        <span className="daily-lead-foot">
-          <span>{leadSourceText(row, t)}</span>
-          <span className="daily-arrow-link">
-            {t("daily.priority.enquiry")}
-            <ArrowRight aria-hidden="true" />
-          </span>
+      </span>
+      <span className="daily-lead-name">{row.name}</span>
+      <LeadArrival lead={row} />
+      {(row.company || row.unassigned) && (
+        <span className="daily-lead-company">
+          {[row.company, row.unassigned && t("home.lead.unassigned")]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
-      </button>
+      )}
+      {said && (
+        <span
+          className={`daily-lead-say${said.voice ? " t-voice" : ""}`}
+          data-voice={said.voice || undefined}
+        >
+          {said.text}
+        </span>
+      )}
+      <span className="daily-lead-foot">
+        <span>{leadSourceText(row, t)}</span>
+        {opens}
+      </span>
+    </>
+  );
+}
+
+/**
+ * One lead as a card: the whole card opens it in the Worklist's Leads view,
+ * where every lead is listed. A notice (an automatic reply, a bounce) shows
+ * what it is instead of a reply score that no reply earned. A lead nobody owns
+ * carries its two choices instead: open it, or hand it to a colleague.
+ */
+function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
+  const t = useT();
+  const tone = leadAssessment(row, t)?.tone;
+  // A card that is no button itself gives the score a stop of its own.
+  const score = useHomeLeadScore(
+    row,
+    isLeadNotice(row),
+    row.unassigned ? "panel" : "card",
+  );
+  return (
+    <li>
+      {row.unassigned ? (
+        <div className="daily-lead-card" data-choices data-tone={tone}>
+          <LeadCardWords row={row} mark={score.mark} />
+          <span className="daily-lead-choices">
+            <LeadAction row={row} />
+          </span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          {...score.focusProps}
+          className="daily-lead-card"
+          data-tone={tone}
+          onClick={() => openQueue(`lead:${row.id}`, "leads")}
+        >
+          <LeadCardWords
+            row={row}
+            mark={score.mark}
+            opens={
+              <span className="daily-arrow-link">
+                {t("daily.priority.enquiry")}
+                <ArrowRight aria-hidden="true" />
+              </span>
+            }
+          />
+        </button>
+      )}
       <LeadSpam id={row.id} />
-      {row.suggest_deal && (
+      {!row.unassigned && row.suggest_deal && (
         <LeadDealReview lead={row} className="link-button" />
       )}
     </li>
@@ -134,7 +159,12 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
 }
 
 /** Leads parked as dormant stay one press away, as on the classic Home. */
-function DormantLine({ count }: Readonly<{ count: number }>) {
+function DormantLine({ leads }: Readonly<{ leads?: HomeDeals["leads"] }>) {
+  const count = leads?.dormant_count ?? 0;
+  const active =
+    (leads?.rows.length ?? 0) +
+    (leads?.folded?.count ?? 0) +
+    (leads?.waiting?.length ?? 0);
   const plural = usePlural();
   const { locale } = useLocale();
   const viewer = useViewerId(count > 0);
@@ -144,6 +174,14 @@ function DormantLine({ count }: Readonly<{ count: number }>) {
   });
   return (
     <p className="daily-foot">
+      {active > 0 && (
+        <>
+          {plural("home.leads.open", count + active, {
+            count: formatNumber(count + active, locale),
+          })}{" "}
+          ·{" "}
+        </>
+      )}
       {viewer ? (
         <AppLink
           href={`${routeHash({ screen: "leads" })}?${new URLSearchParams({ owner_id: viewer, status: "dormant" })}`}
@@ -159,35 +197,18 @@ function DormantLine({ count }: Readonly<{ count: number }>) {
 
 type Fold = NonNullable<HomeDeals["leads"]["folded"]>;
 
-function contextLeads(full: boolean, quiet: boolean, folded?: Fold) {
-  if (full) return folded?.entries ?? [];
-  if (!quiet) return [];
-  return (folded?.entries ?? [])
-    .filter(
-      (row) => row.preview === true && !nonBuyer(row) && !isLeadNotice(row),
-    )
-    .slice(0, LEADS_ON_FRONT);
-}
-
 type Prospects = NonNullable<HomeDeals["leads"]["prospects"]>;
 
-function prospectCards(
+function quietCards(
+  folded: Fold | undefined,
+  prospects: Prospects,
+  full: boolean,
   quiet: boolean,
-  shown: Prospects,
-  leads?: HomeDeals["leads"],
 ) {
-  if (!quiet || shown.length >= LEADS_ON_FRONT) return [];
-  return (leads?.prospects ?? [])
-    .filter(
-      (row) =>
-        row.lead_engagement === "commercial" &&
-        row.assessment_status === "review" &&
-        Boolean(row.assessment_reason?.trim()) &&
-        !nonBuyer(row) &&
-        !isLeadNotice(row) &&
-        !shown.some((card) => card.id === row.id),
-    )
-    .slice(0, LEADS_ON_FRONT - shown.length);
+  const ordered =
+    folded?.entries ?? prospects.filter((p) => p.assessment_reason?.trim());
+  if (full) return ordered;
+  return quiet ? ordered.slice(0, LEADS_ON_FRONT) : [];
 }
 
 const previewLabels = {
@@ -198,13 +219,22 @@ const previewLabels = {
 
 function QuietLeadLabel({
   row,
-  word,
-}: Readonly<{ row: Prospects[number]; word?: string }>) {
+  assessment,
+}: Readonly<{
+  row: Prospects[number];
+  assessment: ReturnType<typeof leadAssessment>;
+}>) {
   const t = useT();
   const zone = useViewerZone();
   const { locale } = useLocale();
 
   const shared = row.shared_email_at;
+  if (
+    !row.preview &&
+    assessment?.wordKey === "lead.engagement.networking" &&
+    row.assessment_reason?.trim()
+  )
+    return t("daily.leads.reconnect");
   return shared
     ? t("daily.leads.shared", {
         date: activityDay(
@@ -220,8 +250,8 @@ function QuietLeadLabel({
         ? t("daily.leads.lastActivity", {
             year: identifierNumber(row.activity_year),
           })
-        : null
-      : word;
+        : t("lead.assessment.review")
+      : assessment?.word;
 }
 
 function QuietLeadCard({
@@ -230,17 +260,26 @@ function QuietLeadCard({
 }: Readonly<{ row: Prospects[number]; prospect?: boolean }>) {
   const t = useT();
   const assessment = leadAssessment(row, t);
+  const score = useHomeLeadScore(row, isLeadNotice(row));
   const shared = row.shared_email_at;
   const basis =
     row.preview_basis && row.preview_basis !== "shared"
       ? valueFor(previewLabels, row.preview_basis, undefined)
       : undefined;
   const reason = row.assessment_reason?.trim();
+  const explanation = reason
+    ? (assessment?.driver ?? reason)
+    : shared
+      ? t("daily.leads.recipient")
+      : basis
+        ? t(basis)
+        : (assessment?.driver ?? t("lead.assessment.reviewWhy"));
 
   return (
     <li>
       <AppLink
         href={leadHref(row)}
+        {...score.focusProps}
         className="daily-lead-card"
         data-tone={assessment?.tone}
       >
@@ -249,10 +288,10 @@ function QuietLeadCard({
             {prospect ? (
               t("daily.leads.revisit")
             ) : (
-              <QuietLeadLabel row={row} word={assessment?.word} />
+              <QuietLeadLabel row={row} assessment={assessment} />
             )}
           </span>
-          {prospect && <CardScore score={row.score} />}
+          {score.mark}
         </span>
         <span className="daily-lead-name">{row.name}</span>
         <LeadArrival lead={row} />
@@ -261,17 +300,9 @@ function QuietLeadCard({
             {[row.title, row.company].filter(Boolean).join(" · ")}
           </span>
         )}
-        {shared && !reason ? (
-          <span className="daily-lead-say t-voice">
-            {t("daily.leads.recipient")}
-          </span>
-        ) : reason ? (
-          <span className="daily-lead-say t-voice">
-            {assessment?.driver ?? reason}
-          </span>
-        ) : basis ? (
-          <span className="daily-lead-say">{t(basis)}</span>
-        ) : null}
+        <span className={reason ? "daily-lead-say t-voice" : "daily-lead-say"}>
+          {explanation}
+        </span>
       </AppLink>
     </li>
   );
@@ -291,8 +322,7 @@ function QuietLeads({
   const { locale } = useLocale();
   const plural = usePlural();
   const uncertain = !full || shown.some(missingAssessment);
-  if (!shown.length && !prospects.length)
-    return folded ? <FoldedLine folded={folded} /> : null;
+  if (!shown.length) return folded ? <FoldedLine folded={folded} /> : null;
   return (
     <>
       {folded &&
@@ -308,10 +338,13 @@ function QuietLeads({
         ))}
       <ul className="daily-lead-cards">
         {shown.map((row) => (
-          <QuietLeadCard key={row.id} row={row} />
-        ))}
-        {prospects.map((row) => (
-          <QuietLeadCard key={row.id} row={row} prospect />
+          <QuietLeadCard
+            key={row.id}
+            row={row}
+            prospect={prospects.some(
+              (p) => p.id === row.id && p.assessment_reason?.trim(),
+            )}
+          />
         ))}
       </ul>
       {!uncertain && folded?.next_due_at && <FoldedLine folded={folded} />}
@@ -340,9 +373,14 @@ export function DailyLeads({
   const folded = data?.leads.folded;
   const dormant = data?.leads.dormant_count ?? 0;
   const quiet =
-    view.currency === "confirmed_empty" && !data?.leads.waiting?.length;
-  const none = !folded && dormant === 0;
-  if (quiet && none && full)
+    !rows.length && view.currency !== "failed" && view.currency !== "loading";
+  const waiting = data?.leads.waiting;
+  const none =
+    !folded &&
+    dormant === 0 &&
+    !waiting?.length &&
+    !data?.leads.prospects?.length;
+  if (view.currency === "confirmed_empty" && none && full)
     return (
       <DailyStrip
         title={t("daily.leads.empty")}
@@ -350,9 +388,14 @@ export function DailyLeads({
         action={<DailyAdd kind="lead" />}
       />
     );
-  const context = contextLeads(full, quiet, folded);
-  const prospects = prospectCards(quiet, context, data?.leads);
-  if (!full && quiet && !context.length && !prospects.length)
+  const prospects = data?.leads.prospects ?? [];
+  const cards = quietCards(folded, prospects, full, quiet);
+  if (
+    !full &&
+    !cards.length &&
+    !waiting?.length &&
+    view.currency === "confirmed_empty"
+  )
     return (
       <section
         className="daily-section"
@@ -364,12 +407,7 @@ export function DailyLeads({
           title={t("daily.page.leads")}
           more={<SeeSection page="leads" label={t("daily.leads.seeAll")} />}
         />
-        <QuietLine
-          folded={folded}
-          dormant={dormant}
-          none={none}
-          label={view.emptyLabel}
-        />
+        <QuietLine leads={data?.leads} none={none} label={view.emptyLabel} />
       </section>
     );
   return (
@@ -394,8 +432,7 @@ export function DailyLeads({
           )
         }
       />
-      {(view.currency !== "confirmed_empty" ||
-        (!folded?.entries?.length && !prospects.length)) && (
+      {(view.currency !== "confirmed_empty" || !cards.length) && (
         <SurfaceState
           state={view.state}
           emptyLabel={view.emptyLabel}
@@ -409,24 +446,24 @@ export function DailyLeads({
           </ul>
         </SurfaceState>
       )}
-      {data?.leads.waiting && <WaitingLines waiting={data.leads.waiting} />}
+      {waiting && <WaitingLines waiting={waiting} />}
       <QuietLeads
         folded={folded}
         full={full}
-        shown={context}
+        shown={cards}
         prospects={prospects}
       />
-      <DormantLine count={dormant} />
+      <DormantLine leads={data?.leads} />
     </section>
   );
 }
 
 function QuietLine({
-  folded,
-  dormant,
+  leads,
   label,
   none,
-}: Readonly<{ none: boolean; folded?: Fold; dormant: number; label: string }>) {
+}: Readonly<{ none: boolean; leads?: HomeDeals["leads"]; label: string }>) {
+  const folded = leads?.folded;
   const t = useT();
 
   return none ? (
@@ -440,7 +477,7 @@ function QuietLine({
         <p className="daily-foot">{label}</p>
       )}
       {folded && <FoldedLine folded={folded} />}
-      <DormantLine count={dormant} />
+      <DormantLine leads={leads} />
     </div>
   );
 }

@@ -20,7 +20,7 @@ import {
   leadSourceText,
   replyOverdue,
 } from "./homeleadrow";
-import { LeadScoreMark } from "./leadscoremark";
+import { useHomeLeadScore } from "./homeleadscore";
 
 /** The lead in the panel: what it asked for, and its call or its next step. */
 export function LeadFocus({
@@ -35,6 +35,7 @@ export function LeadFocus({
   const zone = useViewerZone();
   const now = useNow(60_000);
   const { lead } = entry;
+  const score = useHomeLeadScore(lead, isLeadNotice(lead), "panel");
   const due = leadDueText(lead, { t, locale, zone, now });
   const assessment = leadAssessment(lead, t);
   const calls = lead.action.kind === "call";
@@ -59,11 +60,11 @@ export function LeadFocus({
           </span>
         )}
       </div>
-      <div className="home-focus-title">
+      <div className="home-focus-title" {...score.focusProps}>
         <Heading size="large" as="h2" tabIndex={-1}>
           {lead.name}
         </Heading>
-        {!isLeadNotice(lead) && <LeadScoreMark score={lead.score} />}
+        {score.mark}
       </div>
       <LeadArrival lead={lead} />
       <p className="home-focus-say t-voice-lead">{leadSentence(lead, t)}</p>
@@ -74,7 +75,7 @@ export function LeadFocus({
         <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>
       </p>
       <div className="home-focus-go">
-        {/* An unassigned lead is taken first, which LeadAction does. */}
+        {/* An unassigned lead is kept or handed on first, which LeadAction offers. */}
         <HomeDial
           phone={calls && !lead.unassigned ? lead.channels.phone : undefined}
           label={t("home.action.call", { name: lead.name })}

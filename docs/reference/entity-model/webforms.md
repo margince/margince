@@ -6,12 +6,13 @@ The 2 tables owned by `webforms`, as the migrations build them. [Back to the ent
 
 ## web_form
 
-26 columns · primary key `(id)` · referenced by 1 foreign key
+27 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `allowed_origins` | `text[]`, default `'{}'::text[]` | yes | The websites a `browser` form takes posts from, as origins (`https://example.com`). |
+| `claim_team_id` | `uuid` |  | The team that hands out this form's new leads. |
 | `consent_policy_version` | `text` |  |  |
 | `consent_required` | `boolean`, default `false` | yes | A submission without `consent` ticked is refused with 422. |
 | `consent_wording` | `text` |  | The consent wording the form shows, written on each lead's timeline as evidence. |
@@ -41,6 +42,7 @@ The 2 tables owned by `webforms`, as the migrations build them. [Back to the ent
 
 | Columns | Table | When the parent goes |
 |---|---|---|
+| `claim_team_id` | `team` | the parent cannot be deleted while this row points at it |
 | `handling_automation_id` | `automation` | the parent cannot be deleted while this row points at it |
 | `lead_origin` | `lead_origin` | deleting the parent keeps this row and clears the link |
 | `owner_id` | `app_user` | deleting the parent keeps this row and clears the link |
@@ -54,6 +56,7 @@ The 2 tables owned by `webforms`, as the migrations build them. [Back to the ent
 - `web_form_form_key_key`: `UNIQUE (form_key)`
 - `web_form_key_shape`: `CHECK ((form_key ~ '^[A-Za-z0-9_-]{16,64}$'))`
 - `web_form_name_present`: `CHECK ((length(btrim(name)) > 0))`
+- `web_form_one_destination`: `CHECK ((num_nonnulls(owner_id, claim_team_id) <= 1))`
 - `web_form_privacy_notice_bounded`: `CHECK (((privacy_notice IS NULL) OR (length(privacy_notice) <= 500)))`
 - `web_form_privacy_notice_url_https`: `CHECK (((privacy_notice_url IS NULL) OR ((privacy_notice_url ~* '^https://[^/?#:@][^/?#@]*([/?#]|$)') AND (length(privacy_notice_url) <= 2000))))`
 - `web_form_redirect_https`: `CHECK (((redirect_url IS NULL) OR (redirect_url ~ '^https://')))`
@@ -64,6 +67,7 @@ The 2 tables owned by `webforms`, as the migrations build them. [Back to the ent
 
 **Indexes**
 
+- `idx_web_form_claim_team`: `btree (claim_team_id) WHERE (claim_team_id IS NOT NULL)`
 - `idx_web_form_lead_origin`: `btree (lead_origin) WHERE (lead_origin IS NOT NULL)`
 - `idx_web_form_owner`: `btree (owner_id) WHERE (owner_id IS NOT NULL)`
 - `web_form_form_key_key`: `unique, btree (form_key)`

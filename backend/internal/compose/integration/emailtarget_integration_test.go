@@ -15,6 +15,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,9 +24,9 @@ import (
 
 // leadReader is the room reader with the lead grant as well.
 func (s *standingEnv) leadReader() context.Context {
-	perms := roomPerms
+	perms := viewfixture.TeamGrants
 	perms.Objects = map[string]principal.ObjectGrant{"lead": {Read: true}}
-	maps.Copy(perms.Objects, roomPerms.Objects)
+	maps.Copy(perms.Objects, viewfixture.TeamGrants.Objects)
 	return s.As(s.Rep1, []ids.UUID{s.Team1}, perms)
 }
 

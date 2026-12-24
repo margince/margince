@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/notification-settings.tsx frontend/src/features/settings/notifications.queries.ts backend/internal/modules/notices/preference.go backend/internal/compose/bookingnotice/notice.go backend/internal/modules/notices/centre.go backend/internal/modules/notices/handlers.go frontend/src/features/settings/settings.tsx frontend/src/features/brief/briefdelivery.tsx frontend/src/features/brief/routinedelivery.tsx frontend/src/app/notificationcentre.tsx frontend/src/app/notificationrow.tsx backend/internal/compose/morninghome.go backend/internal/compose/morningmailview.go -->
+<!-- describes: frontend/src/features/settings/notification-settings.tsx frontend/src/features/settings/notifications.queries.ts backend/internal/modules/notices/preference.go backend/internal/compose/bookingnotice/notice.go backend/internal/modules/notices/centre.go backend/internal/modules/notices/centreundo.go backend/internal/modules/notices/handlers.go frontend/src/features/settings/settings.tsx frontend/src/features/brief/briefdelivery.tsx frontend/src/features/brief/routinedelivery.tsx frontend/src/app/notificationcentre.tsx frontend/src/app/notificationrow.tsx backend/internal/compose/morninghome.go backend/internal/compose/morningmailview.go -->
 # Notifications
 
 The **Notifications** page in Settings, under **You**, decides how each kind of notice reaches you. The choice is yours alone. No colleague, and no admin, can change it for you.
@@ -13,7 +13,7 @@ Choose the bell to open the center. It starts on **Unread** while something wait
 
 - Choose a notice to open what it is about. That also marks it read.
 - Choose the check beside a notice to mark it read without opening it.
-- **Mark all read**, at the foot, marks every notice read.
+- **Mark all read**, at the foot, marks every notice read. The note that follows offers **Undo** for a few seconds. It makes unread again only what that press marked.
 - **Notification settings**, the button at the top, opens this Settings page.
 
 On a phone the center fills the screen.
@@ -27,7 +27,7 @@ The page lists these kinds under **What reaches you**, in three groups. Each row
 | **Waiting on you** | **Approvals waiting on you** | Agent work that needs your decision before it goes on. A colleague who named you on one of their team links counts too. | **Email** |
 | **Waiting on you** | **Customer chats handed to you** | A conversation plan handed you a WhatsApp, Zalo or Telegram chat to answer. The notice names the contact and the app, and opens the contact. | **In the app** |
 | **Waiting on you** | **Nudges from colleagues** | A teammate's note on a reply that waits, a deal with no next step or other work of yours. | **In the app** |
-| **Leads and bookings** | **New website leads** | An accepted post from a website form on a lead or contact you own. The form admin must enable this notice. | **In the app** |
+| **Leads and bookings** | **New website leads** | An accepted post from a website form on a lead or contact you own, when the form admin turned this notice on. Also a new lead that your team hands out, and one a colleague assigned to you. | **Email** |
 | **Leads and bookings** | **Lead first reply overdue** | A lead has waited for a first reply longer than your team agreed. | **In the app** |
 | **Leads and bookings** | **Bookings on booking pages and team links** | A guest booked, moved or canceled a meeting with you. Colleagues on a team link get it too. The notice shows both times for a move. If you can open the guest’s record, you see their name. Readers with meeting access can open the meeting. | **Email** |
 | **Updates on your work** | **Project health set by the AI** | The AI marked a project of yours at risk, off track or back on track. | **In the app** |

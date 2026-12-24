@@ -107,7 +107,7 @@ func newAccountFixture(t *testing.T) accountFixture {
 	f := accountFixture{clockFixture: newClockFixture(t)}
 	f.company = f.e.SeedCompany(t, "Past Clock Co", nil)
 	companyID := ids.From[ids.CompanyKind](f.company)
-	f.contact = employedAt(t, f.e, f.company, "Pia Past")
+	f.contact = integration.EmployedAt(t, f.e, f.company, "Pia Past")
 	f.deal = f.newDeal(t, "Past clock deal", &companyID)
 	return f
 }
@@ -422,7 +422,7 @@ func TestASecondRefoldWritesNothing(t *testing.T) {
 func TestOverlappingRefoldsAndAWriteDoNotDeadlock(t *testing.T) {
 	t.Parallel()
 	f := newAccountFixture(t)
-	second := employedAt(t, f.e, f.company, "Quinn Past")
+	second := integration.EmployedAt(t, f.e, f.company, "Quinn Past")
 	ctx := principal.SystemActing(context.Background(), pastActivityClockActor)
 	sets := []storekit.LastActivityTargets{
 		{Contacts: []ids.UUID{f.contact, second}, Deals: []ids.UUID{f.deal}},

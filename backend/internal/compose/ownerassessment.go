@@ -12,6 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/maileval"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -53,7 +54,7 @@ func ownerEvidence(e activities.MailEvidence) ownerInput {
 		p.Excerpt = p.Excerpt || p.EarlierQuotedText != earlier
 		rich.EarlierQuotedText = earlier
 	}
-	return ownerInput{canCite: e.CanCiteRequest(), Local: local, Disputed: disputed, Short: p, Full: rich}
+	return ownerInput{canCite: !rich.Excerpt && e.CanVerifyAct(), Local: local, Disputed: disputed, Short: p, Full: rich}
 }
 
 type ownerPass struct {
@@ -63,11 +64,16 @@ type ownerPass struct {
 }
 
 func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (mailResult, error) {
+	return runOwnerAssessmentFor(ctx, brain, s, id, now, check, nil)
+}
+
+// runOwnerAssessmentFor judges one mail under the reader's own guidance, nil for core alone.
+func runOwnerAssessmentFor(ctx context.Context, brain completer, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error, guidance *ai.Guidance) (mailResult, error) {
 	client, ok := brain.(ownerModel)
 	if !ok {
 		return uncertainMail(mailBlocked), errors.New("mail decision client unavailable")
 	}
-	pass, rank, err := rankOwnerMail(ctx, client, s, id, now, check)
+	pass, rank, err := rankOwnerMail(ctx, client, s, id, now, check, guidance)
 	if errors.Is(err, errUnsafeMail) {
 		return uncertainMail(mailAccepted), nil
 	}
@@ -78,8 +84,10 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 }
 
 // Certification and the worker must ask the same questions.
-func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (*ownerPass, maileval.Ranking, error) {
+func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error, guidance *ai.Guidance) (*ownerPass, maileval.Ranking, error) {
 	pass := &ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
+	pass.input.guidance = guidance
+	pass.input.Local.Guided = guidance.Active()
 	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == ownerWorkLabel
 	subjects := &model.Subjects{Activities: []ids.UUID{id}}
 	rank, err := maileval.SelectOwnerMail(pass.input.Local, pass.input.Disputed, func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
@@ -99,6 +107,10 @@ func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnap
 			return refusedAnswer(pass.readDecision(stage, q, response, parts))
 		default:
 			req, err := ownerReview(ctx, pass.input, stage)
+			if stage == maileval.PrivacyStage && errors.Is(err, errUnsafeMail) {
+				// Text too sensitive to send is private without asking.
+				return maileval.OwnerVote{Work: ownerAbstain, Action: ownerAbstain, Protection: mailActionYes}, nil
+			}
 			if err != nil {
 				return maileval.OwnerVote{}, err
 			}
@@ -132,6 +144,13 @@ func (p *ownerPass) kind() string {
 }
 
 func (p *ownerPass) supportedActs() []activities.MailAct {
+	// A meeting change can need everyone's answer without proving an individual assignment.
+	if p.input.Local.Role == "multiple" {
+		return nil
+	}
+	if p.clause == "" && p.input.canCite && p.input.Local.Flags["directQuestion"] {
+		p.clause = maileval.OwnerQuestion(p.authored)
+	}
 	if p.clause == "" && p.input.Local.Flags["followup"] {
 		p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
 	}
@@ -149,10 +168,18 @@ func (p *ownerPass) supportedActs() []activities.MailAct {
 // and lifecycle checks own the final decision even after a second opinion.
 func (p *ownerPass) assessment(s activities.MailSnapshot, r maileval.Ranking, now time.Time) mailResult {
 	v := mailVote{Choice: ownerWorkLabel}
+	// The reader's own notes settled this as not work. The action answer and the local fallback no longer reopen it.
+	settled := p.input.Local.Guided && r.Work == mailActionNo && r.Protection == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == ""
 	switch {
+	case settled:
+		v.Choice = mailNoise
+		return decideMailWork(s, v, now)
 	case r.Work == mailActionYes, p.input.Local.LocalWork:
 	case r.Work == mailActionNo && r.Protection == mailActionNo && r.ActionCandidate == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == "":
 		v.Choice = mailNoise
+		if s.Evidence.MeetingNotes() {
+			v.Choice = mailAutomation
+		}
 	default:
 		return uncertainMail(mailAccepted)
 	}

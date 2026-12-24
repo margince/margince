@@ -149,17 +149,19 @@ func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
 		return false
 	}
-	if !p.UsedTools {
-		return len(p.Reads) == 0
-	}
-	return len(p.Reads) > 0 && verify != nil && verify(p.Reads)
+	return p.replayable() && (!p.UsedTools || (verify != nil && verify(p.Reads)))
 }
 
 // CanPublish tolerates one missing deal brief, and any mail that asks for
 // nothing, alongside useful work.
 // Advice can draw on the whole portfolio, so never splice in stale prose.
 func (in Input) CanPublish(result Result) bool {
-	if result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+	if !result.replayable() || result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+		return false
+	}
+	// A missing source cannot prove a quiet day or displace a prior plan.
+	if (in.Partial || result.Partial) && (len(result.Decisions) == 0 ||
+		in.hasOpenPriority(result.At.Location()) && !slices.ContainsFunc(result.Decisions, Decision.priority)) {
 		return false
 	}
 	if len(result.Decisions) == 0 {
@@ -180,12 +182,6 @@ func (in Input) leftOut(result Result) []string {
 	return slices.DeleteFunc(slices.Clone(result.Unassessed), func(id string) bool {
 		return slices.ContainsFunc(in.Facts, func(f Fact) bool { return f.ID == id && f.asksNothing() })
 	})
-}
-
-// asksNothing is a mail the reader owes nothing: our own sent mail, or one the
-// classifier judged to ask for nothing. An unjudged mail may still ask.
-func (f Fact) asksNothing() bool {
-	return !f.Obligation && (f.Kind == sentKind || f.AsksNothing)
 }
 
 // LeftOut names the work this review's result gives no decision for.
@@ -365,11 +361,7 @@ func (r *Review) dueReached(f Fact) bool {
 }
 
 func (r *Review) checkPause(d Decision, f Fact) error {
-	due := f.Due
-	if at, err := time.Parse(time.RFC3339, due); err == nil {
-		due = at.In(r.now.Location()).Format(time.DateOnly)
-	}
-	if f.Obligation && due != "" && due < f.WaitingUntil {
+	if f.dueDuringPause(r.now.Location()) {
 		if d.Action == actNow || d.Action == checkFirst {
 			return nil
 		}
@@ -405,6 +397,14 @@ func (r *Review) Check(ctx context.Context) error {
 		return errors.New("missing live access check")
 	}
 	return r.input.Check(ctx)
+}
+
+// RecordUnavailable prevents reuse of advice based on a missing observation.
+// Retry transient errors on the next slot. The same size limit would still apply.
+func (r *Review) RecordUnavailable(transient bool) {
+	r.input.Partial = r.input.Partial || transient
+	clear(r.leadEvidence)
+	clear(r.dealEvidence)
 }
 
 // Observation extends the alias set without sending raw identifiers.

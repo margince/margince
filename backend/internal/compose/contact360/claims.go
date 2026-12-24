@@ -70,11 +70,15 @@ func (s *Service) withTaskOpen(
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	named := openTaskFilter + " AND a.id = ANY(" + bind(arg(tasks)) + ")"
-	candidates, err := s.activityCandidates(ctx, tx, contactID, opts, named, byUrgencyHumanFirst, arg)
+	candidates, err := s.ungatedActivityCandidates(ctx, tx, contactID, opts, named, byUrgencyHumanFirst, arg)
 	if err != nil {
 		return err
 	}
-	rows, err := tx.Query(ctx, `SELECT a.id, a.assignee_id FROM activity a WHERE `+candidates, args...)
+	scope, err := activityDiscoverScope(ctx, arg)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT a.id, a.assignee_id FROM activity a WHERE `+candidates+" AND ("+scope+")", args...)
 	if err != nil {
 		return fmt.Errorf("read which claimed tasks are open: %w", err)
 	}

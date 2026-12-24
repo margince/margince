@@ -90,7 +90,7 @@ func newestMessage(
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos, nowPos := arg(companyID), arg(now)
-	activityScope, err := auth.ActivityDiscoverClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityDiscoverClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return lastMessage{}, false, err
 	}
@@ -202,7 +202,7 @@ func hasOpenTask(
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
-	activityScope, err := auth.ActivityDiscoverClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityDiscoverClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return false, err
 	}

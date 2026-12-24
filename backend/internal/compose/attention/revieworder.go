@@ -113,51 +113,26 @@ const ReviewFollowUpLimit = 12
 
 // A reviewed offer can live on a contact alone. Check it is still unanswered
 // before adding it to the same queue as deal work.
-func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Worklist, review *crmcontracts.HomeReview, at time.Time, loc *time.Location) {
+func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Worklist, review *crmcontracts.HomeReview, at time.Time, loc *time.Location) bool {
 	if s.awaiting == nil || review == nil {
-		return
-	}
-	wanted := map[string]bool{}
-	for key := range ReviewedRanks(review) {
-		if id, sent := strings.CutPrefix(key, "sent:"); sent {
-			wanted[id] = true
-		}
+		return false
 	}
 	pending := review.Coverage == crmcontracts.HomeReviewCoveragePending && len(review.Decisions) == 0
-	seen := make(map[string]bool, len(day.Queue))
-	for _, row := range day.Queue {
-		seen[row.Id] = true
-		delete(wanted, row.Id)
-		if id := foldedOffer(row); id != "" {
-			seen[id] = true
-			delete(wanted, id)
-			carryOffer(review, id, row.Id)
-		}
-	}
+	wanted, seen := missingOffers(day, review)
 	if !pending && len(wanted) == 0 {
-		return
+		return false
 	}
-	rows, _, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
+	rows, cut, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
 	if missing != nil {
 		day.SourcesUnavailable = append(day.SourcesUnavailable, *missing)
 	}
 	start := len(day.Queue)
-	for _, row := range rows {
-		id := row.ActivityID.String()
-		// A scrub can remove the whole review. Use only live, readable commitments
-		// until the next assessment, without manufacturing a rank or model advice.
-		eligible := wanted[id] || (pending && row.DirectCommitment && len(day.Queue)-start < ReviewFollowUpLimit)
-		if eligible && !seen[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
-			seen[id] = true
-			day.Queue = append(day.Queue, classifyAwaiting(row, at, loc).item)
-			delete(wanted, id)
-		}
-	}
+	appendOffers(day, rows, wanted, seen, pending, at, loc)
 	// Offers added after the normal worklist pass still need the same scoped account labels.
 	if start < len(day.Queue) {
 		added := day.Queue[start:]
 		const contactNames = "contact_names"
-		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error { return s.labelContacts(ctx, added, contactsOn(added)) })
+		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error { return s.labelContacts(ctx, added) })
 		if err != nil {
 			slog.WarnContext(ctx, "reading reviewed offer contacts", "error", err)
 			day.SourcesUnavailable = append(day.SourcesUnavailable, crmcontracts.WorklistSourceUnavailable{Source: contactNames, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed, ContributesRows: new(false)})
@@ -166,9 +141,15 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 			day.SourcesUnavailable = append(day.SourcesUnavailable, *issue)
 		}
 	}
+	// A short scan cannot prove the buyer replied. Leave the decision
+	// for the independent plan check and retry on the next Home read.
+	if len(wanted) > 0 && (cut || missing != nil && missing.Reason == crmcontracts.WorklistSourceUnavailableReasonFailed) {
+		return true
+	}
 	if len(wanted) > 0 {
 		dropDecisions(review, "sent:", wanted)
 	}
+	return false
 }
 
 // Point the review at the row with both Reply and Done. A task already
@@ -239,4 +220,39 @@ func leadDecisions(review *crmcontracts.HomeReview) map[string]crmcontracts.Home
 		}
 	}
 	return out
+}
+
+func missingOffers(day *crmcontracts.Worklist, review *crmcontracts.HomeReview) (map[string]bool, map[string]bool) {
+	wanted := map[string]bool{}
+	for key := range ReviewedRanks(review) {
+		if id, sent := strings.CutPrefix(key, "sent:"); sent {
+			wanted[id] = true
+		}
+	}
+	seen := make(map[string]bool, len(day.Queue))
+	for _, row := range day.Queue {
+		seen[row.Id] = true
+		delete(wanted, row.Id)
+		if id := foldedOffer(row); id != "" {
+			seen[id] = true
+			delete(wanted, id)
+			carryOffer(review, id, row.Id)
+		}
+	}
+	return wanted, seen
+}
+
+func appendOffers(day *crmcontracts.Worklist, rows []AwaitedReply, wanted, seen map[string]bool, pending bool, at time.Time, loc *time.Location) {
+	start := len(day.Queue)
+	for _, row := range rows {
+		id := row.ActivityID.String()
+		// A scrub can remove the whole review. Use only live, readable commitments
+		// until the next assessment, without manufacturing a rank or model advice.
+		eligible := wanted[id] || (pending && row.DirectCommitment && len(day.Queue)-start < ReviewFollowUpLimit)
+		if eligible && !seen[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+			seen[id] = true
+			day.Queue = append(day.Queue, classifyAwaiting(row, at, loc).item)
+			delete(wanted, id)
+		}
+	}
 }

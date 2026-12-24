@@ -47,13 +47,18 @@ export function RescheduleMenu({
   send,
   now,
   pending,
+  waiting = false,
   onMove,
   onClose,
 }: Readonly<{
   send: ScheduledSend;
   now: Date;
+  /** This message's own move or undo is running. */
   pending: boolean;
-  onMove: (move: Move) => void;
+  /** Another move is running. */
+  waiting?: boolean;
+  /** `from` is the message as it stood when the picker opened. */
+  onMove: (move: Move, from: ScheduledSend) => void;
   /** The picker closed, `moved` when a save closed it. */
   onClose?: (moved: boolean) => void;
 }>) {
@@ -61,22 +66,23 @@ export function RescheduleMenu({
   const t = useT();
   const [open, setOpen] = useState(false);
   // The row as it stood when the picker opened: a save moves that version.
-  const [opened, setOpened] = useState<Pick<Move, "id" | "version">>({
-    id: send.id,
-    version: send.version,
-  });
+  const [opened, setOpened] = useState(send);
   const choiceZone = messageZone(send, readerZone);
   // The button refuses half a moment or a past one, which the server would 422.
   const choice = useMomentChoice(choiceZone, now);
 
   const move = (chosen: ScheduleFields) => {
     if (chosen.scheduled_at === undefined) return;
-    onMove({
-      ...opened,
-      at: chosen.scheduled_at,
-      tz: chosen.scheduled_tz,
-      intent: chosen.scheduled_intent,
-    });
+    onMove(
+      {
+        id: opened.id,
+        version: opened.version,
+        at: chosen.scheduled_at,
+        tz: chosen.scheduled_tz,
+        intent: chosen.scheduled_intent,
+      },
+      opened,
+    );
     onClose?.(true);
     setOpen(false);
   };
@@ -85,11 +91,12 @@ export function RescheduleMenu({
     <Popover
       dialog
       variant="ghost"
-      disabled={pending}
+      pending={pending}
+      waiting={waiting}
       open={open}
       onOpenChange={(next) => {
         if (next) {
-          setOpened({ id: send.id, version: send.version });
+          setOpened(send);
           // An overdue message starts empty: its own time is in the past and
           // the button refuses it, so the sender chooses a new one.
           const overdue =
@@ -128,6 +135,7 @@ export function RescheduleMenu({
         zone={choiceZone}
         choice={choice}
         pending={pending}
+        waiting={waiting}
         onChoose={move}
       />
     </Popover>
@@ -143,12 +151,14 @@ export function MomentPanel({
   zone,
   choice,
   pending,
+  waiting,
   onChoose,
 }: Readonly<{
   now: Date;
   zone: string;
   choice: MomentChoice;
   pending: boolean;
+  waiting: boolean;
   onChoose: (chosen: ScheduleFields) => void;
 }>) {
   const t = useT();
@@ -160,6 +170,7 @@ export function MomentPanel({
       <MomentPicker
         now={now}
         zone={zone}
+        waiting={pending || waiting}
         onPick={(local) => onChoose(scheduleFields(local, undefined, zone))}
       >
         <div className="momentpicker-custom">
@@ -192,6 +203,7 @@ export function MomentPanel({
               disabled={!choice.ready}
               reasonId={choice.past ? sentenceId : undefined}
               pending={pending}
+              waiting={waiting}
               onClick={() => {
                 if (choice.ready) onChoose(choice.fields);
               }}
