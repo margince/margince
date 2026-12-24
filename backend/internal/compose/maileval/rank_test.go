@@ -53,7 +53,7 @@ func TestPrivateRankingRequiresAccessBeforeUsingVotes(t *testing.T) {
 func TestRecordedPreferenceCannotChangeTheRouteOrEraseAnAction(t *testing.T) {
 	one := int64(1)
 	for _, tc := range []struct{ action, protection, want string }{
-		{"no", "no", "no"}, {"yes", "no", "yes"}, {"no", "yes", "yes"},
+		{"no", "no", "no"}, {"yes", "no", "yes"}, {"no", "yes", "no"},
 	} {
 		vote := OwnerVote{Work: "yes", Action: tc.action, Protection: tc.protection}
 		row := RouteRecord{Local: OwnerEvidence{Readable: true, Role: "direct", Direction: labelInbound, Flags: Signals{}}, Calls: map[OwnerStage]RecordedCall{

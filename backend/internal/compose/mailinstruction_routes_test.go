@@ -22,7 +22,7 @@ func TestRecordedGuidanceUsesTheSameEvidenceAsTheWorker(t *testing.T) {
 	s := guidedSnapshot(now)
 	s.Evidence.Authored = "Our newsletter announces winter discounts."
 	s.Evidence.Origin = mailMachine
-	c := RecordedMailCase{Snapshot: s, At: now, PriceDate: now, Provider: "gemini_decision", Model: "gemini-decision-2", Floor: .9, Choice: "work", Action: "no", ActionConfidence: .98, Confidence: .98, InputTokens: 500, Protection: "no"}
+	c := RecordedMailCase{Snapshot: s, At: now, PriceDate: now, Provider: "gemini_decision", Model: "gemini-decision-2", Floor: .9, Choice: "work", Action: "no", ActionConfidence: .98, Confidence: .98, InputTokens: 500}
 	c.Guidance = ai.NewGuidance(ai.Layer{Source: "workspace", CountAsBusiness: []string{"marketing"}}, ai.Layer{Source: "member", CountAsNotBusiness: []string{"marketing"}})
 	for _, tc := range []struct{ kind, work string }{{"none", "work"}, {"marketing", "noise"}} {
 		c.PreferenceAnswers = map[string]decision.Answer{preferenceKind: {Choice: tc.kind, Confidence: .98}}

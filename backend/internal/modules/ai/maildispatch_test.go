@@ -5,6 +5,7 @@ package ai
 
 import (
 	"errors"
+	"maps"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -87,5 +88,34 @@ func TestMailDecisionRejectsIncompleteEvidence(t *testing.T) {
 	reply.Answers["extra"] = decision.Answer{Choice: "other", Confidence: .99}
 	if MailVerdict(q, reply) == DecisionAccepted {
 		t.Fatal("accepted extra answer")
+	}
+}
+
+func TestOnlyRequiredMailAnswersCanRefuseTheGroup(t *testing.T) {
+	q := triageQuestion
+	q.Questions = maps.Clone(q.Questions)
+	q.Questions[LayerMember] = decision.Question{Type: decision.Choice, Criteria: map[string]string{"yes": "Applies.", "none": "Does not."}}
+	for name, rule := range map[string]*decision.Answer{
+		"usable": {Choice: "yes", Confidence: .9}, "missing": nil, "off-list": {Choice: "maybe", Confidence: .9}, "no confidence": {Choice: "yes"},
+	} {
+		reply := answered("parked", .95).resp
+		reply.Answers = maps.Clone(reply.Answers)
+		if rule != nil {
+			reply.Answers[LayerMember] = *rule
+		}
+		if got := MailVerdict(q, reply); got != DecisionAccepted {
+			t.Errorf("%s optional answer refused the group: %v", name, got)
+		}
+		if _, kept := reply.Answers[LayerMember]; kept != (rule != nil) {
+			t.Errorf("%s: the verdict changed the caller's answers", name)
+		}
+		reply.Answers["extra"] = decision.Answer{Choice: "other", Confidence: .99}
+		if MailVerdict(q, reply) == DecisionAccepted {
+			t.Errorf("%s: accepted an answer nobody asked for", name)
+		}
+	}
+	reply := decision.Response{InputTokens: 5, Answers: map[string]decision.Answer{LayerMember: {Choice: "yes", Confidence: .9}}}
+	if MailVerdict(q, reply) == DecisionAccepted {
+		t.Error("an optional answer stood in for a required one")
 	}
 }
