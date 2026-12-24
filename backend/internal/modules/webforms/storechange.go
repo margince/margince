@@ -29,6 +29,7 @@ type UpdateInput struct {
 	HandlingAutomationID *ids.UUID
 	OwnerID              *ids.UUID
 	ClaimTeamID          *ids.UUID
+	ClaimantIDs          *[]ids.UUID
 	ProductID            *ids.UUID
 	FieldMap             *map[string]string
 	ConsentRequired      *bool
@@ -50,6 +51,8 @@ const (
 	colLeadOrigin           = "lead_origin"
 	colOwnerID              = "owner_id"
 	colClaimTeamID          = "claim_team_id"
+	colClaimantIDs          = "claimant_ids"
+	colHandedOutUntil       = "handed_out_until"
 	colHandlingAutomationID = "handling_automation_id"
 	colHandlingCutoverAt    = "handling_cutover_at"
 	colProductID            = "product_id"
@@ -100,6 +103,9 @@ func (in UpdateInput) merged(f Form) (Form, error) {
 	assign(&f.LeadOrigin, in.LeadOrigin)
 	assign(&f.OwnerID, in.OwnerID)
 	assign(&f.ClaimTeamID, in.ClaimTeamID)
+	if in.ClaimantIDs != nil {
+		f.ClaimantIDs = distinct(*in.ClaimantIDs)
+	}
 	assign(&f.HandlingAutomationID, in.HandlingAutomationID)
 	assign(&f.ProductID, in.ProductID)
 	assign(&f.ConsentPolicyVersion, in.ConsentPolicyVersion)
@@ -170,7 +176,7 @@ func (in UpdateInput) check(f Form) error {
 	case in.SenderSecret != nil && *in.SenderSecret == "":
 		return badInput("sender_secret", "must not be empty")
 	}
-	if err := checkDestination(f.OwnerID, f.ClaimTeamID); err != nil {
+	if err := checkDestination(f.OwnerID, f.ClaimTeamID, f.ClaimantIDs); err != nil {
 		return err
 	}
 	if err := checkPrivacyNotice(f.PrivacyNotice, f.PrivacyNoticeURL); err != nil {
@@ -208,7 +214,14 @@ func (s *Store) writeFormUpdate(ctx context.Context, id ids.UUID, in UpdateInput
 	}
 	var out Form
 	var replacedRef *string
+	var claimants []ids.UUID
+	if in.ClaimantIDs != nil {
+		claimants = *in.ClaimantIDs
+	}
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := s.holdRoles(ctx, tx, in.OwnerID, claimants); err != nil {
+			return err
+		}
 		if err := auth.RefuseArchived(ctx, tx, "web_form", id); err != nil {
 			return err
 		}
@@ -231,6 +244,13 @@ func (s *Store) writeFormUpdate(ctx context.Context, id ids.UUID, in UpdateInput
 		if !sameID(current.HandlingAutomationID, next.HandlingAutomationID) {
 			next.HandlingCutoverAt = new(s.now().UTC())
 			p.Set(colHandlingCutoverAt, current.HandlingCutoverAt, next.HandlingCutoverAt)
+		}
+		if current.HandsOut() && !next.HandsOut() {
+			// The posts it is compared with carry the database's clock.
+			if err := tx.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&next.HandedOutUntil); err != nil {
+				return err
+			}
+			p.Set(colHandedOutUntil, current.HandedOutUntil, next.HandedOutUntil)
 		}
 		if err := storekit.ApplyClears(p, in.Clear, clearableColumns(current)); err != nil {
 			return err
@@ -278,6 +298,9 @@ func (s *Store) checkedFormUpdate(ctx context.Context, tx pgx.Tx, id ids.UUID, i
 	if err := s.checkClaimTeam(ctx, tx, in.ClaimTeamID); err != nil {
 		return next, err
 	}
+	if err := s.checkLeadRights(ctx, tx, current, next); err != nil {
+		return next, err
+	}
 	return next, checkHandlingPolicy(ctx, tx, id, current, next)
 }
 
@@ -318,6 +341,7 @@ func patchFor(current, next Form) *storekit.Patch {
 	p.Set("consent_required", current.ConsentRequired, next.ConsentRequired)
 	p.Set("state", current.State, next.State)
 	p.Set("notify_owner", current.NotifyOwner, next.NotifyOwner)
+	p.Set(colClaimantIDs, current.ClaimantIDs, next.ClaimantIDs)
 	for column, pair := range map[string][2]*string{
 		colLeadOrigin:           {current.LeadOrigin, next.LeadOrigin},
 		colConsentPolicyVersion: {current.ConsentPolicyVersion, next.ConsentPolicyVersion},

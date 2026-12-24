@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+} from "react";
 import { routeHash } from "./router";
 import { settingsHref } from "./settingsrouting";
 import {
@@ -60,6 +66,18 @@ export type LinkedCase =
   | { readonly kind: "shown"; readonly id: string }
   | { readonly kind: "absent"; readonly id: string };
 
+type Chase = Readonly<{
+  id: string | null;
+  missing: boolean;
+  lastLoaded: string | undefined;
+  /** Pages asked for on this case's behalf, the one being asked for included. */
+  pages: number;
+}>;
+
+function chasing(chase: Chase): boolean {
+  return chase.missing && chase.pages <= MAX_PAGES_CHASED;
+}
+
 /**
  * The open row, and the address, as one value.
  *
@@ -92,21 +110,35 @@ export function useLinkedCase(
   const expandedId = caseInParams(params) ?? null;
 
   const loaded = useMemo(() => new Set(loadedIds), [loadedIds]);
-  // The count is stamped with the case it belongs to, so a second link resets
-  // it by naming a different case rather than through an effect that watches
-  // for the change.
-  const pagesPulled = useRef<{ id: string; pages: number }>({
-    id: "",
+  const missing = expandedId !== null && !loaded.has(expandedId) && moreToLoad;
+  // One pull per page: a page landing moves the last row, and a read that ends,
+  // refused included, turns `missing` back on. The count belongs to its case.
+  const lastLoaded = loadedIds.at(-1);
+  const [chase, setChase] = useState<Chase>({
+    id: null,
+    missing: false,
+    lastLoaded: undefined,
     pages: 0,
   });
-  const pagesFor = (id: string) =>
-    pagesPulled.current.id === id ? pagesPulled.current.pages : 0;
+  if (
+    chase.id !== expandedId ||
+    chase.missing !== missing ||
+    chase.lastLoaded !== lastLoaded
+  ) {
+    const pulled = chase.id === expandedId ? chase.pages : 0;
+    setChase({
+      id: expandedId,
+      missing,
+      lastLoaded,
+      pages: missing ? pulled + 1 : pulled,
+    });
+  }
 
   const linked: LinkedCase = !expandedId
     ? { kind: "none" }
     : loaded.has(expandedId)
       ? { kind: "shown", id: expandedId }
-      : moreToLoad && pagesFor(expandedId) < MAX_PAGES_CHASED
+      : chasing(chase)
         ? { kind: "loading", id: expandedId }
         : { kind: "absent", id: expandedId };
 
@@ -120,13 +152,12 @@ export function useLinkedCase(
   // queue one page at a time looking for it. After the bound the reader is told
   // the case is not here, which is the honest answer and the one they can act
   // on. The counter resets when the address names a different case.
+  const pull = useEffectEvent(() => loadMore?.());
   useEffect(() => {
-    if (linked.kind !== "loading" || !loadMore) {
-      return;
+    if (chasing(chase)) {
+      pull();
     }
-    pagesPulled.current = { id: linked.id, pages: pagesFor(linked.id) + 1 };
-    loadMore();
-  });
+  }, [chase]);
 
   // Read outside the render rather than from the snapshot above. Two toggles
   // in one handler would both build on a stale copy, and the second would

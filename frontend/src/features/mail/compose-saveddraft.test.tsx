@@ -420,6 +420,7 @@ describe("a saved draft", () => {
             replyTo: undefined,
             offeredRecipient: undefined,
             onRestore,
+            putBack: null,
             onClose: () => {},
           }),
         {
@@ -871,6 +872,7 @@ describe("a saved draft", () => {
           replyTo: undefined,
           offeredRecipient: undefined,
           onRestore: () => {},
+          putBack: null,
           onClose,
         }),
       {

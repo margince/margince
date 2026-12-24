@@ -338,6 +338,22 @@ describe("useNarrationQueue", () => {
     expect(onEmit).toHaveBeenCalledTimes(2);
   });
 
+  it("hands a line still waiting to the handler of the latest render, once", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ onEmit }) => useNarrationQueue({ onEmit }),
+      { initialProps: { onEmit: first } },
+    );
+    result.current.push([say("a"), say("b")]);
+
+    rerender({ onEmit: second });
+    vi.advanceTimersByTime(DEFAULT_PACE_MS * 3);
+
+    expect(first.mock.calls.map(([event]) => event.id)).toEqual(["a"]);
+    expect(second.mock.calls.map(([event]) => event.id)).toEqual(["b"]);
+  });
+
   it("cancels the pending timer on unmount", () => {
     const onEmit = vi.fn();
     const { result, unmount } = renderHook(() => useNarrationQueue({ onEmit }));

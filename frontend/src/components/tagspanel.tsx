@@ -309,16 +309,16 @@ function TagLink({ tag }: Readonly<{ tag: RecordTag }>) {
     : stamped
       ? t("tags.addedOn", { when })
       : "";
-  const provenance = useTooltip<HTMLAnchorElement>(added);
+  const { ref, trigger, tip } = useTooltip<HTMLAnchorElement>(added);
   return (
     <AppLink
-      ref={provenance.ref}
+      ref={ref}
       className="tagspanel-open"
       href={`#/tags/${tag.tag_id}`}
-      {...(added ? provenance.trigger : undefined)}
+      {...(added ? trigger : undefined)}
     >
       <TagPill name={tag.name} tone={tag.color} archived={tag.archived} />
-      {provenance.tip}
+      {tip}
     </AppLink>
   );
 }

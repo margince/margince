@@ -28,6 +28,34 @@ function contextOf(rec: NextRow): string | undefined {
 /** Titles past this length take two lines in the list, so only three are shown. */
 const LONG_TITLE = 60;
 
+function NextText({ rec }: Readonly<{ rec: NextRow }>) {
+  const voice = !rec.worklist && !rec.priorityOnly;
+  return (
+    <>
+      <span
+        className={!voice ? "daily-entry-name" : "daily-entry-name t-voice-row"}
+        data-voice={voice || undefined}
+      >
+        {rec.title}
+      </span>
+      {rec.more ? (
+        <span
+          className={voice ? "daily-next-reason t-voice" : "daily-next-reason"}
+          data-voice={voice || undefined}
+        >
+          {rec.more}
+        </span>
+      ) : rec.item?.source === "task" && !rec.worklist ? (
+        <ActivityExcerpt
+          id={rec.item.id}
+          title={rec.title}
+          className="daily-next-reason"
+        />
+      ) : null}
+    </>
+  );
+}
+
 /**
  * The reason stays with its headline even when there is no matching Worklist row.
  */
@@ -48,26 +76,7 @@ function UpNextRow({
     .join(" · ");
   const title = (
     <>
-      <span
-        className={
-          rec.worklist ? "daily-entry-name" : "daily-entry-name t-voice-row"
-        }
-        data-voice={!rec.worklist || undefined}
-      >
-        {rec.title}
-      </span>
-      {rec.more ? (
-        <span className="daily-next-reason t-voice" data-voice>
-          {rec.more}
-        </span>
-      ) : rec.item?.source === "task" && !rec.worklist ? (
-        <ActivityExcerpt
-          id={rec.item.id}
-          title={rec.title}
-          className="daily-next-reason"
-        />
-      ) : null}
-
+      <NextText rec={rec} />
       <span className="daily-entry-meta">
         <span>{context}</span>
         {due?.text && (

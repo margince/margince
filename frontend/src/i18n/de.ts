@@ -20049,7 +20049,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.failed": "Deine Anweisungen konnten nicht gespeichert werden",
   "aiInstructions.kind.business": "Geschäftlich",
   "aiInstructions.kind.schedule": "Termin",
-  "aiInstructions.kind.delivered": "Lieferung oder Versand",
+  "aiInstructions.kind.delivered": "Gelieferte Ergebnisse",
   "aiInstructions.kind.assignment": "Aufgabe",
   "aiInstructions.kind.legal": "Recht",
   "aiInstructions.kind.finance": "Finanzen",
@@ -21076,7 +21076,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Den Verantwortlichen über jede neue Anfrage informieren",
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
-    "Eine neue Formularanfrage zu einem Lead oder Kontakt, für den du verantwortlich bist, den dein Team verteilt oder der dir zugewiesen wurde.",
+    "Eine neue Formularanfrage zu einem Lead oder Kontakt, für den du verantwortlich bist, den du mit verteilst oder der dir zugewiesen wurde.",
   "notifications.class.customer_chat.label": "Dir zugewiesene Kundenchats",
   "notifications.class.customer_chat.help":
     "Ein Plan für Unterhaltungen hat dir einen WhatsApp-, Zalo- oder Telegram-Chat zum Beantworten gegeben.",
@@ -21252,18 +21252,48 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webForms.handlingBusy":
     "Dieses Formular wird gerade bearbeitet. Versuche es erneut.",
   "webForms.field.ownerHint":
-    "Jeder neue Lead aus diesem Formular geht an dieses Teammitglied. Ohne Zuweisung kann ihn jedes Teammitglied übernehmen.",
-  "webForms.field.claimTeam": "{team}, verteilt die Leads",
+    "Jeder neue Lead aus diesem Formular gehört sofort diesem Teammitglied. Füge weitere hinzu, damit sie die Leads untereinander verteilen.",
+  "webForms.field.ownerNone": "Nicht zugewiesen",
+  "webForms.field.ownerNoneHint":
+    "Neue Leads kommen ohne Zuweisung an, und jedes Teammitglied kann sie übernehmen. Füge ein oder mehrere Teammitglieder hinzu.",
+  "webForms.field.ownerKept": "Gespeichertes Teammitglied (nicht in der Liste)",
+  "webForms.field.ownerIdle": "{name} (darf keine Leads bearbeiten)",
+  "webForms.field.claimantsHint":
+    "Jeder neue Lead wird allen gemeldet. Wer ihn zuerst behält oder jemandem zuweist, entscheidet. Die anderen sehen, wer ihn hat.",
+  "webForms.field.claimantsSomeGone":
+    "Keine neuen Leads mehr für {gone}. Für {live} bleibt es dabei: jeden Lead behalten oder jemandem zuweisen.",
+  "webForms.field.claimantsAllGone":
+    "Hier kann niemand mehr Leads übernehmen, neue Leads kommen ohne Zuweisung an. Füge ein Teammitglied hinzu.",
+  "webForms.field.ownerPlanned":
+    "Der Bearbeitungsplan entscheidet, wer die Arbeit bekommt. Neue Leads gehen wieder an dieses Teammitglied, sobald der Plan aus ist.",
+  "webForms.field.claimantsPlanned":
+    "Der Bearbeitungsplan entscheidet, wer die Arbeit bekommt. Diese Teammitglieder verteilen die Leads wieder, sobald der Plan aus ist.",
+  "webForms.field.claimantsAdd": "Teammitglieder hinzufügen",
+  "webForms.field.claimantsSearch": "Teammitglieder suchen",
+  "webForms.field.claimantsNoMatch": "Kein Teammitglied gefunden.",
+  "webForms.field.claimantsDone": "Fertig",
+  "webForms.field.claimantsRemove": "{name} entfernen",
+  "webForms.field.claimTeam": "{team} (Team)",
   "webForms.field.claimTeamKept": "Gespeichertes Team (nicht in der Liste)",
   "webForms.field.claimTeamHint":
-    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads bearbeiten und Aktivitäten lesen dürfen. Das Team behält ihn oder weist ihn einem Teammitglied zu.",
+    "Jeder neue Lead wird wie bisher allen in diesem Team gemeldet. Teams lassen sich hier nicht mehr hinzufügen: Sobald du Teammitglieder auswählst, ersetzen sie das Team.",
   "webForms.row.claimTeam": "verteilt die Leads",
-  "webForms.field.ownerNone": "Nicht zugewiesen",
-  "webForms.field.ownerGone":
-    "{name} (ausgeschieden, neue Leads kommen ohne Zuweisung an)",
-  "webForms.field.ownerKept": "Gespeichertes Teammitglied (nicht in der Liste)",
-  "webForms.row.ownerLeft":
-    "{name} ist ausgeschieden, neue Leads kommen ohne Zuweisung an",
+  "webForms.row.claimants_one": "verteilt die Leads",
+  "webForms.row.claimants_other": "verteilen die Leads",
+  "webForms.row.claimantsMore_one": "{name} und {count} weiteres",
+  "webForms.row.claimantsMore_other": "{name} und {count} weitere",
+  "webForms.row.claimantsCount_one": "{count} Teammitglied",
+  "webForms.row.claimantsCount_other": "{count} Teammitglieder",
+  "webForms.row.ownerLeft": "{name} ist ausgeschieden",
+  "webForms.row.ownerIdle": "{name} darf keine Leads bearbeiten",
+  "webForms.row.ownerNobody": "{reasons}, neue Leads kommen ohne Zuweisung an",
+  "webForms.row.nobodyLeft": "Neue Leads kommen ohne Zuweisung an",
+  "webForms.refused.notActive":
+    "{name} hat sich noch nicht angemeldet oder ist ausgeschieden. Wähle jemand anderen.",
+  "webForms.refused.tooMany":
+    "Ein Formular kann bis zu {limit} Teammitglieder haben.",
+  "webForms.refused.leadRights":
+    "{name} darf keine Leads bearbeiten. Wähle jemand anderen oder ändere die Rolle unter „Mitglieder“.",
   "webForms.field.successMessage": "Erfolgsmeldung",
   "webForms.field.successMessageHint":
     "Wird dem Besucher nach dem Senden gezeigt.",
@@ -28343,6 +28373,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.clear.title": "Dein Tag ist frei.",
   "daily.clear.note": "Gerade braucht nichts deine Aufmerksamkeit.",
   "daily.clear.calendar": "Heute keine externen Termine.",
+  "daily.review.saved": "Bisherige Prioritäten",
+  "daily.review.savedAt":
+    "Prioritäten vom {when}. Die Details stammen aus den aktuellen Einträgen.",
   "daily.review.title": "KI-Einschätzung",
   "daily.review.actions_one": "{count} Aktion",
   "daily.review.actions_other": "{count} Aktionen",

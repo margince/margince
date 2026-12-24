@@ -85,16 +85,17 @@ func (f Fact) Names(record string) bool {
 
 // Decision links advice to a source without granting authority to act.
 type Decision struct {
-	Engagement  string `json:"lead_engagement,omitempty"`
-	Happened    string `json:"what_happened,omitempty"`
-	NextStep    string `json:"next_step,omitempty"`
-	Evidence    string `json:"evidence,omitempty"`
-	ID          string `json:"id"`
-	Action      string `json:"action"`
-	Why         string `json:"why"`
-	Review      string `json:"review"`
-	LeadIntent  string `json:"lead_intent,omitempty"`
-	SuggestDeal bool   `json:"suggest_deal,omitempty"`
+	PriorityOnly bool   `json:"priority_only,omitempty"`
+	Engagement   string `json:"lead_engagement,omitempty"`
+	Happened     string `json:"what_happened,omitempty"`
+	NextStep     string `json:"next_step,omitempty"`
+	Evidence     string `json:"evidence,omitempty"`
+	ID           string `json:"id"`
+	Action       string `json:"action"`
+	Why          string `json:"why"`
+	Review       string `json:"review"`
+	LeadIntent   string `json:"lead_intent,omitempty"`
+	SuggestDeal  bool   `json:"suggest_deal,omitempty"`
 }
 
 // MaxReadProofs leaves room for one inherited read and one new record.
@@ -217,7 +218,7 @@ func (d Decision) DatedCheck(reason string) (Decision, bool) {
 	if !d.priority() {
 		return Decision{}, false
 	}
-	return Decision{ID: d.ID, Action: checkFirst, Why: reason}, true
+	return Decision{ID: d.ID, Action: checkFirst, Why: reason, PriorityOnly: true}, true
 }
 
 func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }
@@ -342,13 +343,21 @@ func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	return p.replayable() && (!p.UsedTools || (verify != nil && verify(p.Reads)))
 }
 
-func (in Input) hasOpenPriority(loc *time.Location) bool {
+func (in Input) losesPriority(result Result) bool {
 	if in.Prior == nil {
 		return false
 	}
 	active := make(map[string]bool, len(in.Facts))
 	for _, f := range in.Facts {
-		active[f.ID] = f.WaitingUntil <= in.Day || f.dueDuringPause(loc)
+		active[f.ID] = f.WaitingUntil <= in.Day || f.dueDuringPause(result.At.Location())
+	}
+	// Another record's recommendation cannot settle an unanswered priority.
+	if slices.ContainsFunc(result.Decisions, func(d Decision) bool { return d.priority() && !d.PriorityOnly }) {
+		for _, row := range result.Decisions {
+			if !row.PriorityOnly && row.hasAdvice() {
+				delete(active, row.ID)
+			}
+		}
 	}
 	return slices.ContainsFunc(in.Prior.Decisions, func(d Decision) bool {
 		return d.priority() && active[d.ID]

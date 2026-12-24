@@ -6,6 +6,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import type { ListChip, ListView } from "../design-system/listtable";
 import type { JumpedRows } from "../design-system/listtable.paging";
@@ -220,14 +221,11 @@ export function useListQuery<Row>({
     [initialSort, initialFilters],
   );
 
-  // Whether the list's opening state has been spelled into the address yet.
-  //
-  // A bare address has two meanings nothing in it can tell apart: "I have just
-  // arrived" and "I cleared everything". Rather than carry a flag that decides
-  // between them — which changes what an unchanged address MEANS, and so can
-  // move without anything re-rendering — the opening state is WRITTEN to the
-  // address on arrival. After that a bare address has one meaning: nothing is
-  // set, because the reader unset it.
+  // A bare address reads two ways: "I have just arrived" and "I cleared
+  // everything". So the opening state is written to the address once on
+  // arrival, and a bare one after that means the reader cleared it. `seeded`
+  // says that write has had its turn. The render reads `moved` instead, since
+  // a ref can change with nothing drawn again.
   const seeded = useRef(false);
 
   // The query is DERIVED from the address rather than mirrored into state
@@ -235,15 +233,19 @@ export function useListQuery<Row>({
   // effect is where Back breaks: the address moves first, the state follows a
   // frame later, and whichever the list reads in between is the wrong one.
   // Derived, Back is just another address, and there is nothing to reconcile.
+  // Until the address first moves, a bare one means the opening state.
+  const [arrival] = useState({ params, opening });
+  const [moved, setMoved] = useState(false);
+  if (!moved && params !== arrival.params) setMoved(true);
   const query = useMemo(
     () =>
       listQueryFromParams(
         withoutScreenDials(params, screenDials),
-        opening,
-        seeded.current,
+        moved ? opening : arrival.opening,
+        moved,
         paramScope,
       ),
-    [params, opening, screenDials, paramScope],
+    [params, opening, arrival, moved, screenDials, paramScope],
   );
 
   // Spell the opening state into the address, once, on arrival.

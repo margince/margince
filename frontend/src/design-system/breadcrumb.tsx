@@ -152,19 +152,16 @@ function CrumbStop({
  * a different question and answers "no" exactly when the text is cut.
  */
 function CrumbFace({ crumb }: Readonly<{ crumb: Crumb }>) {
-  const tip = useTruncationTooltip<HTMLSpanElement>(crumb.label);
+  const { ref, trigger, tip } = useTruncationTooltip<HTMLSpanElement>(
+    crumb.label,
+  );
   const Glyph = crumb.icon;
   return (
     <>
       {Glyph && <Glyph size={14} strokeWidth={1.8} aria-hidden="true" />}
-      <span
-        className="crumbs-label"
-        lang={crumb.lang}
-        ref={tip.ref}
-        {...tip.trigger}
-      >
+      <span className="crumbs-label" lang={crumb.lang} ref={ref} {...trigger}>
         {crumb.label}
-        {tip.tip}
+        {tip}
       </span>
     </>
   );

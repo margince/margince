@@ -3,7 +3,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, CircleCheck } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import type { components } from "../api/schema";
 import type { ActivityWhenFormatter } from "../format/activitywhen";
@@ -162,14 +162,16 @@ function ReadMessage({
   onFold,
 }: Renders & Readonly<{ activityId: string; onFold: () => void }>) {
   const t = useT();
+  // Its own segment, so it never draws what another surface was allowed to
+  // read. The prefix lets the audience writes refresh it.
+  const reader = useId();
   const read = useQuery({
-    // Under the drawer's key, so the audience writes refresh it too.
-    queryKey: [...emailDetailKey(activityId), "thread"],
+    queryKey: [...emailDetailKey(activityId), reader],
     queryFn: () => readEmailPresentation(activityId),
     staleTime: 0,
     gcTime: 0,
   });
-  if (read.data) {
+  if (read.data && !read.isError) {
     return (
       <OpenMessage
         presentation={read.data}

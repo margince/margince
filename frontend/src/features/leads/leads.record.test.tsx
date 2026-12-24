@@ -445,6 +445,10 @@ describe("LeadScreen — score explain + override (P-10)", () => {
       score: 90,
       score_override_reason: "Strong buying signal",
     });
+    // The form goes once the score is stored.
+    await waitFor(() =>
+      expect(screen.queryByRole("spinbutton", { name: "Score" })).toBeNull(),
+    );
   });
 
   it("disables Save override for an out-of-range or non-integer score even with a reason filled in", async () => {

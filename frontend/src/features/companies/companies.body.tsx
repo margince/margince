@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useState } from "react";
 import { ExtensionPanels } from "../../components/extensionpanels";
 import type { JustIn } from "../../components/latestinbound";
 import { MeetingBriefDrawer } from "../../components/meetingbrief";
@@ -52,17 +52,24 @@ export function unreachableAction(kind: never): never {
 // The composer, opened on whichever anchor the page holds. Extracted so the
 // page does not carry a branch per anchor kind in its own JSX.
 function AccountComposer({
-  anchor,
-  open,
+  composing,
   companyId,
   onClose,
 }: Readonly<{
-  anchor: ComposeAnchor;
-  /** Closed, it stays mounted so the drawer can animate out. */
-  open: boolean;
+  composing: ComposeAnchor | null;
   companyId: string;
   onClose: () => void;
 }>) {
+  // The anchor the composer is drawn from, kept after `composing` clears. The
+  // drawer stays mounted to animate out, and dropping the anchor on close would
+  // empty it in front of the reader. Null only before the first composer opens.
+  const [anchor, setAnchor] = useState(composing);
+  if (composing !== null && composing !== anchor) {
+    setAnchor(composing);
+  }
+  if (anchor === null) {
+    return null;
+  }
   const reply = anchor.kind === "reply";
   return (
     <ComposeModal
@@ -72,7 +79,7 @@ function AccountComposer({
       entityId={companyId}
       kind="email"
       draftOnOpen={reply && anchor.draft === true}
-      open={open}
+      open={composing !== null}
       onClose={onClose}
     />
   );
@@ -130,17 +137,10 @@ export function CompanyRecordBody({
   refusedReasonId?: string;
   latest?: JustIn;
 }>) {
-  // The anchor the composer is drawn from, kept after `composing` clears. The
-  // drawer stays mounted to animate out, and dropping the anchor on close would
-  // empty it in front of the reader. Null only before the first composer opens.
-  const shownAnchor = useRef<ComposeAnchor | null>(null);
   const readerZone = useViewerZone();
   const canWriteCompany =
     useCanWriteRecord("company", company) && !company.archived_at;
   const verbRefusal = useCompanyVerbRefusal(company);
-  if (composing !== null) {
-    shownAnchor.current = composing;
-  }
   // The meeting whose brief is open. "Prepare meeting" opens the brief drawer,
   // not the composer: a reply to a room nobody has sat in yet prepares no one.
   const { preparing, setPreparing, brief, prepare } = usePreparedMeeting(view);
@@ -227,14 +227,11 @@ export function CompanyRecordBody({
       {/* The composer, anchored on the message a draft_reply suggestion named.
           It is the same modal the timeline's own Reply opens. The advice
           leads to it rather than to a second way to answer. */}
-      {shownAnchor.current !== null && (
-        <AccountComposer
-          anchor={shownAnchor.current}
-          open={composing !== null}
-          companyId={company.id}
-          onClose={() => onCompose(null)}
-        />
-      )}
+      <AccountComposer
+        composing={composing}
+        companyId={company.id}
+        onClose={() => onCompose(null)}
+      />
       {/* The Contacts tab gives the account team the whole middle column, with
           room for the title and the last exchange beside each name. The
           rail's capped summary stands beside it. A top-3 glance is the

@@ -852,3 +852,62 @@ func readHomePlan(t *testing.T, re *runnerEnv) *briefapi.HomePlan {
 	}
 	return home.Plan
 }
+
+func TestHomeKeepsExplanationsAcrossExternalDomainChanges(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	domains := func(name string) []integration.AnyMap {
+		return []integration.AnyMap{{"domain": name, "is_primary": true}}
+	}
+	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Other", "source": "manual", "domains": domains("other.example")})
+	write := reviewWriter(t, re)
+	write(`INSERT INTO company(id, display_name, is_anchor, source, captured_by) VALUES (@id, 'Our Company',true,'manual','human:test')`, pgx.NamedArgs{"id": ids.NewV7()})
+	write(`INSERT INTO company_domain (company_id, domain, domain_folded, is_primary, source, captured_by)
+ SELECT id,'ours.example','ours.example',false,'manual','human:test' FROM company WHERE is_anchor`)
+	re.brain.ScriptSteps(ai.FakeStep{Text: `{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Confirm the date.","review":""},{"id":"f2","action":"act","why":"Ask for quantities.","review":""}]}}`})
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	check := func() {
+		t.Helper()
+		plan := readHomePlan(t, re)
+		if plan.AsOf == nil || !plan.AsOf.Equal(now) || len(plan.Items) != 2 || len(re.brain.Calls()) != 1 {
+			t.Fatalf("lost original review: %+v", plan)
+		}
+		for i, why := range []string{"Confirm the date.", "Ask for quantities."} {
+			d := plan.Items[i]
+			if d.Action != briefapi.HomeDecisionActionAct || d.PriorityOnly != nil || !strings.HasSuffix(d.Why, why) {
+				t.Fatalf("lost explanation %d: %+v", i, d)
+			}
+		}
+	}
+	check()
+	if code := re.Call(t, http.MethodPatch, "/v1/companies/"+company, integration.AnyMap{"domains": domains("new.example")}, map[string]string{"If-Match": "1"}, nil); code != http.StatusOK {
+		t.Fatalf("edit domain: %d", code)
+	}
+	check()
+	write("UPDATE deal SET name='Renamed' WHERE id=@deal", pgx.NamedArgs{"deal": deal})
+	if code := re.Call(t, http.MethodPatch, "/v1/companies/"+company, integration.AnyMap{"domains": domains("third.example")}, map[string]string{"If-Match": "2"}, nil); code != http.StatusOK {
+		t.Fatalf("replace domain: %d", code)
+	}
+	check()
+	write("DELETE FROM company_domain WHERE company_id=@company AND domain='new.example'", pgx.NamedArgs{"company": company})
+	check()
+	tag, err := re.Owner.Exec(re.wsCtx, `UPDATE company_domain SET archived_at=CASE WHEN domain='third.example' THEN now() ELSE archived_at END
+ WHERE domain IN ('ours.example', 'third.example')`)
+	if err != nil || tag.RowsAffected() != 2 {
+		t.Fatalf("mixed domain update: %v, %v", tag, err)
+	}
+	check()
+	write("UPDATE company_domain SET archived_at=now() WHERE domain='ours.example'")
+	pending := readHomePlan(t, re)
+	if len(pending.Items) != 2 {
+		t.Fatalf("lost priorities: %+v", pending)
+	}
+	for _, d := range pending.Items {
+		if d.PriorityOnly == nil || !*d.PriorityOnly || d.Action != briefapi.HomeDecisionActionCheck || strings.Contains(d.Why, "Confirm the date") || strings.Contains(d.Why, "Ask for quantities") {
+			t.Fatalf("trusted domain removal kept shared advice: %+v", d)
+		}
+	}
+}
