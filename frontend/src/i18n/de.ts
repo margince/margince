@@ -6942,7 +6942,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.scoreNotStoredYet":
     "Die Aufschlüsselung dieses Scores ist noch nicht gespeichert. Die nächste Aktualisierung zeigt sie.",
   "lead.scoreUnavailable": "Score-Details nicht verfügbar",
-  "daily.leads.reconnect": "Kontakt wieder aufnehmen",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
   "lead.scoreNoFactors": "Bisher fließen keine Faktoren in diesen Score ein.",
   "lead.scoreSources": "Aktivitäten: {count}",
@@ -28318,8 +28317,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.review.checks_other": "{count} Prüfungen",
   "daily.review.act": "Handeln",
   "daily.review.check": "Prüfen",
-  "daily.review.unassessed":
-    "Noch keine Einschätzung. Die erste Antwort auf diese Anfrage steht aus.",
   "daily.review.outsideSales":
     "Anfragen außerhalb des Vertriebs stehen unter Leads.",
   "daily.upNext": "Als Nächstes",

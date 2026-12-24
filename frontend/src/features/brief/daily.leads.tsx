@@ -28,6 +28,7 @@ import { routeHash } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
+import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { entrySentence } from "./daily.model";
 import { SectionHead, SeeSection } from "./daily.section";
@@ -54,7 +55,13 @@ function LeadCardWords({
   row,
   mark,
   opens,
-}: Readonly<{ row: HomeLeadRow; mark: ReactNode; opens?: ReactNode }>) {
+  front,
+}: Readonly<{
+  row: HomeLeadRow;
+  mark: ReactNode;
+  front: boolean;
+  opens?: ReactNode;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -95,7 +102,14 @@ function LeadCardWords({
           className={`daily-lead-say${said.voice ? " t-voice" : ""}`}
           data-voice={said.voice || undefined}
         >
-          {said.text}
+          {front &&
+          row.last_inbound_id &&
+          missingAssessment(row) &&
+          row.state === "reply_due" ? (
+            <ActivityExcerpt id={row.last_inbound_id} fallback={said.text} />
+          ) : (
+            said.text
+          )}
         </span>
       )}
       <span className="daily-lead-foot">
@@ -128,7 +142,7 @@ function LeadCard({
     <li>
       {row.unassigned ? (
         <div className="daily-lead-card" data-choices data-tone={tone}>
-          <LeadCardWords row={row} mark={score.mark} />
+          <LeadCardWords front={front} row={row} mark={score.mark} />
           <span className="daily-lead-choices">
             <LeadAction row={row} />
           </span>
@@ -142,6 +156,7 @@ function LeadCard({
           onClick={() => openQueue(`lead:${row.id}`, "leads")}
         >
           <LeadCardWords
+            front={front}
             row={row}
             mark={score.mark}
             opens={
@@ -154,13 +169,7 @@ function LeadCard({
         </button>
       )}
       {row.last_inbound_id && (
-        <LeadInquiry
-          key={row.last_inbound_id}
-          id={row.last_inbound_id}
-          expanded={
-            front && missingAssessment(row) && row.state === "reply_due"
-          }
-        />
+        <LeadInquiry key={row.last_inbound_id} id={row.last_inbound_id} />
       )}
       <LeadSpam id={row.id} />
       {!row.unassigned && row.suggest_deal && (
@@ -250,12 +259,6 @@ function QuietLeadLabel({
   const { locale } = useLocale();
 
   const shared = row.shared_email_at;
-  if (
-    !row.preview &&
-    assessment?.wordKey === "lead.engagement.networking" &&
-    row.assessment_reason?.trim()
-  )
-    return t("daily.leads.reconnect");
   return shared
     ? t("daily.leads.shared", {
         date: activityDay(
@@ -400,7 +403,8 @@ function leadCards(
   );
   const prospects = data?.leads.prospects ?? [];
   const cards = quietCards(folded, prospects, full, quiet);
-  const outsideOnly = rows.length > 0 && !shown.length;
+  const outsideOnly =
+    currency === "current" && rows.length > 0 && !shown.length;
   const showActive =
     !outsideOnly && (currency !== "confirmed_empty" || !cards.length);
   return {

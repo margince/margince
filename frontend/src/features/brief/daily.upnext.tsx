@@ -12,6 +12,7 @@ import { useOpenSource } from "../../lib/opensource";
 import { taskHref } from "../../lib/taskreminders";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
+import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { entryAbout, useEntryWhen } from "./daily.entry";
 import type { NextRow } from "./daily.model";
 import { leadHref } from "./homeleadrow";
@@ -41,7 +42,10 @@ function UpNextRow({
     : rec.action === "act"
       ? t("daily.review.act")
       : t("daily.review.check");
-  const context = [label, contextOf(rec)].filter(Boolean).join(" · ");
+  const about = contextOf(rec);
+  const context = [label, about !== rec.title && about]
+    .filter(Boolean)
+    .join(" · ");
   const title = (
     <>
       <span
@@ -52,24 +56,29 @@ function UpNextRow({
       >
         {rec.title}
       </span>
-      {rec.more && (
+      {rec.more ? (
         <span className="daily-next-reason t-voice" data-voice>
           {rec.more}
         </span>
-      )}
-      {(context || due?.text) && (
-        <span className="daily-entry-meta">
-          <span>{context}</span>
-          {due?.text && (
-            <span
-              className="daily-entry-due t-num"
-              data-urgent={due.urgent || undefined}
-            >
-              {due.text}
-            </span>
-          )}
-        </span>
-      )}
+      ) : rec.item?.source === "task" && !rec.worklist ? (
+        <ActivityExcerpt
+          id={rec.item.id}
+          title={rec.title}
+          className="daily-next-reason"
+        />
+      ) : null}
+
+      <span className="daily-entry-meta">
+        <span>{context}</span>
+        {due?.text && (
+          <span
+            className="daily-entry-due t-num"
+            data-urgent={due.urgent || undefined}
+          >
+            {due.text}
+          </span>
+        )}
+      </span>
     </>
   );
   if (rec.entry) {
@@ -137,7 +146,12 @@ export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
   const [open, setOpen] = useState(false);
   const long = recs
     .slice(0, 5)
-    .some((rec) => rec.more || rec.title.length > LONG_TITLE);
+    .some(
+      (rec) =>
+        rec.more ||
+        (rec.item?.source === "task" && !rec.worklist) ||
+        rec.title.length > LONG_TITLE,
+    );
   const limit = long ? 3 : 5;
   const more = (at: "wide" | "narrow", hidden: number) =>
     hidden > 0 && (
@@ -177,7 +191,7 @@ export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
         data-limit={limit}
         data-open={open || undefined}
       >
-        {recs.map((rec) => (
+        {(open ? recs : recs.slice(0, limit)).map((rec) => (
           <li key={rec.obligation}>
             <UpNextRow rec={rec} when={when} />
           </li>

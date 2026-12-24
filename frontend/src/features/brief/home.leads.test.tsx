@@ -57,9 +57,10 @@ it("reserves the front page for sales enquiries and keeps the vendor on Leads", 
   render(<BriefScreen />);
   expect(await screen.findByText(/They asked for a quote/)).toBeVisible();
   expect(screen.queryByText("Lead pitch")).toBeNull();
-  await userEvent
-    .setup()
-    .click(screen.getByRole("button", { name: en["daily.leads.seeAll"] }));
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
+  );
   expect(await screen.findByText("Lead pitch")).toBeVisible();
 });
 
@@ -77,8 +78,74 @@ it("shows the original enquiry before the first assessment", async () => {
       }),
   });
   render(<BriefScreen />);
-  expect(await screen.findByText(en["daily.review.unassessed"])).toBeVisible();
   expect(await screen.findByText(/Can you quote for six sites/)).toBeVisible();
+});
+
+it("keeps the reply status when the incoming message is withheld", async () => {
+  const id = "01a00000-aaaa-7000-8000-000000000039";
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeWith(leadRow("new", { last_inbound_id: id }))),
+    [`GET /activities/${id}`]: () =>
+      jsonResponse({
+        id,
+        kind: "email",
+        content_state: "withheld",
+        subject: "Private subject",
+        body: "Private words",
+      }),
+  });
+  render(<BriefScreen />);
+  expect(
+    await screen.findByText(en["home.lead.sentence.reply_due"]),
+  ).toBeVisible();
+  expect(calls.some((call) => call.path.includes(id))).toBe(true);
+  expect(screen.queryByText(/Private/)).toBeNull();
+});
+
+it("keeps the missing source warning when only a vendor replied", async () => {
+  const day = homeWith(leadRow("pitch", { lead_intent: "vendor" }));
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse({
+        ...day,
+        sections: {
+          ...day.sections,
+          leads: { state: "partial", failed_sources: ["mail"] },
+        },
+      }),
+  });
+  render(<BriefScreen />);
+  expect(await screen.findByText(/This list may be incomplete/)).toBeVisible();
+  expect(screen.queryByText(en["daily.review.outsideSales"])).toBeNull();
+});
+
+it("keeps a commercial lead in view when a quiet list starts with vendors", async () => {
+  const entries = [
+    ...["one", "two", "three"].map((id) => ({
+      id,
+      name: id,
+      score: 20,
+      lead_intent: "vendor",
+    })),
+    {
+      id: "buyer",
+      name: "Buyer",
+      score: 10,
+      lead_engagement: "commercial",
+      assessment_reason: "Asked for a price.",
+    },
+  ];
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse({
+        ...homeWith(),
+        leads: { rows: [], folded: { count: 4, entries } },
+      }),
+  });
+  render(<BriefScreen />);
+  expect(await screen.findByText("Asked for a price.")).toBeVisible();
+  expect(screen.queryByText("one")).toBeNull();
 });
 
 it("shows a late first reply as overdue and a running one as time left", async () => {

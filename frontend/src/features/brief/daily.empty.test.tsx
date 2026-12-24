@@ -336,7 +336,7 @@ it("shows networking context and open leads without suggesting a purchase", asyn
   );
   renderHome();
   const link = await screen.findByRole("link", { name: /Network contact/ });
-  expect(link).toHaveTextContent(en["daily.leads.reconnect"]);
+  expect(link).toHaveTextContent(en["lead.engagement.networking"]);
   expect(link).toHaveTextContent("Met at a conference.");
   expect(screen.queryByText(en["daily.leads.revisit"])).toBeNull();
   expect(
@@ -392,7 +392,7 @@ it("keeps the vendor and waiting labels when a review mentions networking", asyn
   expect(screen.getByRole("link", { name: /Taylor/ })).toHaveTextContent(
     en["lead.assessment.waiting"],
   );
-  expect(screen.queryByText(en["daily.leads.reconnect"])).toBeNull();
+  expect(screen.queryByText(en["lead.engagement.networking"])).toBeNull();
 });
 
 it.each([false, true])(

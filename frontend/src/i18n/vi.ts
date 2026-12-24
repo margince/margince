@@ -6745,7 +6745,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.scoreNotStoredYet":
     "Chưa lưu phần phân tích của điểm này. Lần cập nhật tới sẽ hiển thị.",
   "lead.scoreUnavailable": "Không có chi tiết điểm",
-  "daily.leads.reconnect": "Nên liên hệ lại",
   "lead.scoreLoading": "Đang tải các yếu tố tính điểm…",
   "lead.scoreNoFactors": "Chưa có yếu tố nào được tính vào điểm này.",
   "lead.scoreSources": "{count} hoạt động",
@@ -27551,8 +27550,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.review.checks_other": "{count} việc cần kiểm tra",
   "daily.review.act": "Xử lý",
   "daily.review.check": "Kiểm tra",
-  "daily.review.unassessed":
-    "Chưa có đánh giá. Lead này vẫn đang chờ câu trả lời đầu tiên.",
   "daily.review.outsideSales":
     "Các yêu cầu ngoài phạm vi bán hàng nằm trong mục Lead.",
   "daily.upNext": "Tiếp theo",

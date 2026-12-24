@@ -185,7 +185,7 @@ export function pressEdition(
       reviewNote(advice, t),
     ]
       .filter(Boolean)
-      .join(" "),
+      .join(" — "),
     feature: next
       ? {
           label: t("co.strip.nextMeeting"),
@@ -201,7 +201,7 @@ export function pressEdition(
           rec.title,
           rec.worklist
             ? t("nav.worklist")
-            : joined(rec.deal?.name ?? rec.lead?.name, rec.more),
+            : joined(rec.more, rec.deal?.name ?? rec.lead?.name),
         ]),
       },
       {

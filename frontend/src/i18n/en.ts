@@ -6823,7 +6823,6 @@ export const en = {
   "lead.scoreNotStoredYet":
     "The breakdown for this score is not stored yet. The next update shows it.",
   "lead.scoreUnavailable": "Score details unavailable",
-  "daily.leads.reconnect": "Worth reconnecting",
   "lead.scoreLoading": "Loading score factors…",
   "lead.scoreNoFactors": "No factors counted toward this score yet.",
   "lead.scoreSources": "{count} activities",
@@ -27761,8 +27760,6 @@ export const en = {
   "daily.review.checks_other": "{count} checks",
   "daily.review.act": "Act",
   "daily.review.check": "Check",
-  "daily.review.unassessed":
-    "No assessment yet. This enquiry is waiting for its first reply.",
   "daily.review.outsideSales": "Non-sales enquiries are listed under Leads.",
   "daily.upNext": "Up next",
   "daily.lead.stage": "Stage",

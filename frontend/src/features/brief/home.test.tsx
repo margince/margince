@@ -532,6 +532,33 @@ it("asks a company question on Other work instead of repeating why the machine s
   expect(screen.queryByText("Stored fallback prose")).toBeNull();
 });
 
+it("shows the saved task request when a pick only names the email thread", async () => {
+  const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
+  const subject = "Re: Agreement";
+  const body = "Please include all subsidiaries in the agreement.";
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([], [taskRow(id, subject)], {
+          review: {
+            coverage: "complete",
+            first: `activity:${id}`,
+            decisions: [
+              { obligation: `activity:${id}`, action: "act", why: subject },
+            ],
+          },
+        }),
+      ),
+    [`GET /activities/${id}`]: () =>
+      jsonResponse({ id, kind: "task", subject, body }),
+  });
+  renderHome();
+  const story = await lead();
+  expect((await story.findByText(body)).textContent).toContain(
+    en["home.source.task"],
+  );
+});
+
 it("links the first action to its record without turning a progress event into a new section", async () => {
   const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
   const why = "Check delivery dates before the buyer's noon call.";

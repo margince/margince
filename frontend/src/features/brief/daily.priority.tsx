@@ -28,6 +28,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
+import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { DailyStrip } from "./daily.empty";
 import { Kicker } from "./daily.kicker";
 import {
@@ -211,11 +212,17 @@ function LeadStory({
         >
           {rec.title}
         </Heading>
-        {rec.more && (
+        {rec.more ? (
           <p className="daily-lead-dek t-voice-story" data-voice>
             {rec.more}
           </p>
-        )}
+        ) : rec.item?.source === "task" ? (
+          <ActivityExcerpt
+            id={rec.item.id}
+            title={rec.title}
+            className="daily-lead-dek"
+          />
+        ) : null}
         <div className="daily-lead-go">
           <RecommendationGo rec={rec} />
           {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
