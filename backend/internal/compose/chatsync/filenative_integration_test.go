@@ -129,6 +129,21 @@ func TestNativeOneOffFilingKeepsTheSelectedScopeAndRefusesChangedSources(t *test
 	if err := e.owner.QueryRow(context.Background(), `SELECT count(*) FROM activity WHERE source_system=$1 AND source=$2`, provenance.ChatSummarySource, provenance.RecordSourceAutomation).Scan(&count); err != nil || count != 2 {
 		t.Fatalf("unexpected saved selections: %d %v", count, err)
 	}
+	// The link's read window bounds what a member may pick.
+	lane.after, denied = nil, false
+	for name, narrow := range map[string]string{
+		"before the link": `UPDATE chat_link SET created_at=$2,include_history=false,read_since=NULL WHERE id=$1`,
+		"while not read":  `UPDATE chat_link SET include_history=true,read_since=$2 WHERE id=$1`,
+	} {
+		e.exec(t, narrow, e.link, linkedAt.AddDate(1, 0, 0))
+		if _, err := filer.FileMessage(member, "deal", e.deal, reference, true); !errors.Is(err, chatlinks.ErrMessageNotFound) {
+			t.Fatalf("%s answered %v, want ErrMessageNotFound", name, err)
+		}
+	}
+	e.exec(t, `UPDATE chat_link SET include_history=true,read_since=NULL WHERE id=$1`, e.link)
+	if _, err := filer.FileMessage(member, "deal", e.deal, reference, true); err != nil {
+		t.Fatalf("history the link includes was refused: %v", err)
+	}
 	if err := e.store.Unlink(member, "deal", e.deal); err != nil {
 		t.Fatal(err)
 	}
