@@ -129,6 +129,9 @@ func (d *Decision) fitLeadReason(language string) {
 		left -= utf8.RuneCountInString(d.Happened) + 1
 	}
 	d.Why = fitPart(d.Why, left)
+	if utf8.RuneCountInString(d.LeadReason()) > longestReason {
+		d.Why, d.Happened, d.NextStep = langcopy.For(language).Say(handoffWords.Unreviewed), "", ""
+	}
 }
 
 func fitPart(s string, room int) string {

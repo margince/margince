@@ -148,7 +148,7 @@ func TestHomeCaseGradesTheFirstActionAndEachActionRule(t *testing.T) {
 		},
 		"deal left out": {
 			reply:  homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f3", "routine"}),
-			result: aitasks.OutcomeInvalid, detail: "f2: supply the missing decision",
+			result: aitasks.OutcomeInvalid, detail: "facts left unassessed, so it would not publish: northwind",
 		},
 		"obligation dropped": {
 			reply:  homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f2", "check"}),
@@ -238,5 +238,14 @@ func TestHomeCorrectsTwoDecisionsInOneReply(t *testing.T) {
 	feedback := second.Messages[len(second.Messages)-1].Content
 	if !strings.Contains(feedback, "f2:") || !strings.Contains(feedback, "f3:") || strings.Contains(feedback, "f1:") || strings.Contains(string(second.ResponseSchema), "read_record") {
 		t.Fatalf("unexpected correction: %s", feedback)
+	}
+}
+
+func TestHomeDoesNotSpendACorrectionOnAnAllowedGap(t *testing.T) {
+	t.Parallel()
+	reply := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f3", "routine"})
+	result, script := runHomeScript(t, homeFixture(), homeWant, reply)
+	if len(script.requests) != 1 || result.Result != aitasks.OutcomeInvalid || !strings.Contains(result.Detail, "northwind") {
+		t.Fatalf("the grader must still report the gap after one call: %d %+v", len(script.requests), result)
 	}
 }

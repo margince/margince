@@ -65,13 +65,17 @@ func (d *Draft) Submit(r *Review, raw json.RawMessage) (json.RawMessage, error) 
 	if err != nil {
 		return nil, err
 	}
-	if d.Pending() {
+	patch := d.Pending()
+	if patch {
 		answer, err = d.merge(answer)
 		if err != nil {
 			return nil, fmt.Errorf("%w. Outstanding: %s", err, d.feedback())
 		}
 	}
 	if err = d.inspect(r, answer); err != nil {
+		if !patch && d.allowedGap(r, raw) {
+			return raw, nil
+		}
 		return nil, err
 	}
 	d.alignFirst(r)
@@ -87,6 +91,20 @@ func (d *Draft) Submit(r *Review, raw json.RawMessage) (json.RawMessage, error) 
 		return nil, violation{"missing", "supply the missing decisions"}
 	}
 	return merged, nil
+}
+
+// An omitted optional brief is already publishable alongside useful work.
+// Never spend a correction or risk losing that work while fetching the brief.
+func (d *Draft) allowedGap(r *Review, raw json.RawMessage) bool {
+	if len(d.events) != 1 || d.events[0].Rule != "missing" {
+		return false
+	}
+	result, err := r.Accept(raw)
+	if err != nil || len(r.LeftOut(result)) != 1 || !r.input.CanPublish(result) {
+		return false
+	}
+	d.events = nil
+	return true
 }
 
 func (d *Draft) merge(patch homeAnswer) (homeAnswer, error) {
@@ -254,15 +272,17 @@ func (d *Draft) alignFirst(r *Review) {
 		}
 	}
 	first := ""
+	moved := false
 	if priority >= 0 && (urgent || *d.answer.First != "") {
 		selected := rows[priority]
 		first = selected.ID
 		if priority != lead {
+			moved = true
 			copy(rows[lead+1:priority+1], rows[lead:priority])
 			rows[lead] = selected
 		}
 	}
-	if *d.answer.First != first || first != "" && priority != lead {
+	if moved || *d.answer.First != first {
 		d.answer.First = &first
 		d.repaired(Validation{Rule: "first"})
 	}
@@ -305,4 +325,19 @@ func (d *Draft) Events(err error, outcome string) []Validation {
 // HasAccepted distinguishes a small patch from a missing first answer.
 func (d *Draft) HasAccepted() bool {
 	return slices.ContainsFunc(d.answer.Decisions, func(row modelDecision) bool { _, bad := d.pending[row.ID]; return !bad })
+}
+
+// Unanswered links the failed provider turn to the checks that requested it.
+func (d *Draft) Unanswered(r *Review) []Validation {
+	var events []Validation
+	for _, label := range d.Labels() {
+		id, ok := r.ids.ID(label)
+		if !ok {
+			continue
+		}
+		event := measure(d.pending[label].rule, r.facts[id], Decision{ID: label})
+		event.Outcome = "gave_up"
+		events = append(events, event)
+	}
+	return events
 }

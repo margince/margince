@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+// ErrHomeCorrectionUnavailable leaves an earlier checked draft available to the scheduler.
 var ErrHomeCorrectionUnavailable = errors.New("the provider could not correct the Home review")
 
 // HomeInputLimit bounds each turn without silently dropping commitments.
@@ -274,7 +275,9 @@ func (job Job) reviewReply(win *window, meta Meta, acc Result, resp model.Respon
 			meta.Reject()
 		}
 		budget := job.Budget.withDefaults()
-		last := turn.correction || acc.StepsUsed >= budget.MaxSteps || acc.OutputTokens >= budget.MaxOutputTokens
+		// Reads have their own trace steps. Count only answer attempts here.
+		last := turn.correction || acc.StepsUsed-len(acc.Steps) >= 2 ||
+			acc.StepsUsed >= budget.MaxSteps || acc.OutputTokens >= budget.MaxOutputTokens
 		switch {
 		case resp.FinishReason == model.FinishReasonLength && (last || turn.allTokens):
 			stop = reasonOutputTokenBudgetExhausted
@@ -296,4 +299,14 @@ func (job Job) reviewReply(win *window, meta Meta, acc Result, resp model.Respon
 		meta.RecordValidation(acc.StepsUsed, job.HomeDraft.Events(err, outcome))
 	}
 	return stop
+}
+
+func (job Job) reviewFailure(meta Meta, turn int, err error) error {
+	if !job.correcting() {
+		return fmt.Errorf("review provider: %w", err)
+	}
+	if meta.RecordValidation != nil {
+		meta.RecordValidation(turn, job.HomeDraft.Unanswered(job.Home))
+	}
+	return fmt.Errorf("%w: %w", ErrHomeCorrectionUnavailable, err)
 }

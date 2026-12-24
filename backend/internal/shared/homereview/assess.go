@@ -136,6 +136,41 @@ func (r *Review) Record(ref string) (string, bool) {
 	return r.records.ID(ref)
 }
 
+// CanPublish tolerates one missing deal brief, and any mail that asks for
+// nothing, alongside useful work.
+// Advice can draw on the whole portfolio, so never splice in stale prose.
+func (in Input) CanPublish(result Result) bool {
+	if !result.replayable() || result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+		return false
+	}
+	// A missing source cannot prove a quiet day or displace a prior plan.
+	if (in.Partial || result.Partial) && (len(result.Decisions) == 0 ||
+		in.hasOpenPriority(result.At.Location()) && !slices.ContainsFunc(result.Decisions, Decision.priority)) {
+		return false
+	}
+	if len(result.Decisions) == 0 {
+		return len(in.Facts) == 0 && len(result.Unassessed) == 0
+	}
+	left := in.leftOut(result)
+	if len(left) == 0 {
+		return true
+	}
+	return len(left) == 1 && slices.ContainsFunc(in.Facts, func(f Fact) bool {
+		return f.ID == left[0] && f.Kind == dealKind && !f.Obligation
+	})
+}
+
+// leftOut names the unassessed work. A mail that asks the reader for nothing is
+// not in it, because a reviewer often covers that mail in its deal's brief.
+func (in Input) leftOut(result Result) []string {
+	return slices.DeleteFunc(slices.Clone(result.Unassessed), func(id string) bool {
+		return slices.ContainsFunc(in.Facts, func(f Fact) bool { return f.ID == id && f.asksNothing() })
+	})
+}
+
+// LeftOut names the work this review's result gives no decision for.
+func (r *Review) LeftOut(result Result) []string { return r.input.leftOut(result) }
+
 // Empty keeps all sources outstanding when a run fails.
 func (r *Review) Empty() Result {
 	out := Result{Reader: r.input.Reader, Revision: r.input.Revision, Day: r.input.Day, At: r.now, Partial: true}

@@ -7717,7 +7717,7 @@ public.home_review_pkey CREATE UNIQUE INDEX home_review_pkey ON public.home_revi
 public.home_review_proof(review jsonb) secdef=false cfg=- acl=- 
     SELECT jsonb_build_object('Access',review->'Access','Advice',jsonb_typeof(review->'Decisions'->0)='object')
 
-public.home_review_validation acl=margince_owner=arwdDxt/margince_owner,margince_app=ar/margince_owner rls=false force=false
+public.home_review_validation acl=margince_owner=arwdDxt/margince_owner,margince_app=ard/margince_owner rls=false force=false
 public.home_review_validation.ai_call_id uuid NOT NULL gen=- def=-
 public.home_review_validation.fact_kind character varying(24) NOT NULL gen=- def=-
 public.home_review_validation.fact_number integer NOT NULL gen=- def=-

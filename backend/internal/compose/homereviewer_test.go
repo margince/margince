@@ -15,7 +15,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 const (
@@ -242,5 +244,37 @@ func TestHomeKeepsVerifiedWorkOnProviderFailureOnlyWithLiveAccess(t *testing.T) 
 	out, err = runHome(t, now, in, one)
 	if !errors.Is(err, revoked) || len(out.Decisions) > 0 {
 		t.Fatalf("access change exposed a draft: %+v %v", out, err)
+	}
+}
+
+type blockedHomeCorrection struct {
+	agentLoopReplay
+	failure error
+}
+
+func (b blockedHomeCorrection) Complete(ctx context.Context, req model.Request) (model.Response, runner.Meta, error) {
+	if *b.next > 0 {
+		return model.Response{}, runner.Meta{}, b.failure
+	}
+	return b.agentLoopReplay.Complete(ctx, req)
+}
+
+func TestNoAllowanceForTheCorrectionStillLeavesTheVerifiedOrder(t *testing.T) {
+	t.Parallel()
+	now, in := reviewMorning()
+	for _, failure := range []error{runner.ErrAllowanceUsedUp, runner.ErrProviderBlocked, apperrors.ErrConflict} {
+		brain := blockedHomeCorrection{agentLoopReplay: agentLoopReplay{next: new(int), replies: []string{`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send the order."}]}}`}}, failure: failure}
+		surface := agentLoopToolSurface{answers: []agentLoopToolAnswer{{Tool: "read_record", Result: json.RawMessage(`{}`)}}}
+		service := RunnerService{home: runner.New(surface, brain)}
+		out, err := service.reviewHome(t.Context(), now, in)
+		if errors.Is(failure, apperrors.ErrConflict) {
+			if !errors.Is(err, apperrors.ErrConflict) || len(out.Decisions) != 0 {
+				t.Fatalf("superseded result: %+v %v", out, err)
+			}
+			continue
+		}
+		if err != nil || !out.Partial || out.First != "order" || !in.CanPublish(out) {
+			t.Fatalf("lost verified order on %v: %+v %v", failure, out, err)
+		}
 	}
 }

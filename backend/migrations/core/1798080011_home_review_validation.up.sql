@@ -18,7 +18,7 @@ CREATE TABLE home_review_validation (
 DO $$
 BEGIN
     IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'margince_app') THEN
-        GRANT SELECT, INSERT ON home_review_validation TO margince_app;
-        REVOKE UPDATE, DELETE ON home_review_validation FROM margince_app;
+        GRANT SELECT, INSERT, DELETE ON home_review_validation TO margince_app;
+        REVOKE UPDATE ON home_review_validation FROM margince_app;
     END IF;
 END $$;

@@ -49,7 +49,6 @@ type Invoker interface {
 // Meta names the model identity a completion was served with — the
 // RUNNER-AC-4 replay evidence the trace step records.
 type Meta struct {
-	AccountingFailed bool
 	RecordValidation func(int, []homereview.Validation)
 	ModelID          string
 	Tier             string
@@ -323,11 +322,8 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		}
 		resp, meta, err := r.brain.Complete(ctx, req)
 		if err != nil {
-			if job.correcting() && !errors.Is(err, ErrAllowanceUsedUp) && !errors.Is(err, ErrProviderBlocked) && !meta.AccountingFailed {
-				return Result{}, fmt.Errorf("%w: %w", ErrHomeCorrectionUnavailable, err)
-			}
 			if job.Home != nil {
-				return Result{}, fmt.Errorf("review provider: %w", err)
+				return Result{}, job.reviewFailure(meta, acc.StepsUsed, err)
 			}
 			return r.degradeFromCause(acc, job, modelCallReason(err), err), nil
 		}
@@ -340,10 +336,11 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 			if stop != "" {
 				return r.degradeFromCause(acc, job, stop, homeFailureCause(parseErr)), nil
 			}
-			if parseErr != nil {
+		}
+		if parseErr != nil {
+			if job.Home != nil {
 				continue
 			}
-		} else if parseErr != nil {
 			if meta.Reject != nil {
 				meta.Reject()
 			}

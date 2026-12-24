@@ -110,13 +110,12 @@ type Router struct {
 // honest "reduced quality" signal the UI surfaces in economy mode, plus
 // the provider/model identity the agent-run trace records (RUNNER-AC-4).
 type RouteInfo struct {
-	LogicalCallID    ids.UUID `json:"-"`
-	AccountingFailed bool     `json:"-"`
-	Tier             Tier
-	Provider         string
-	ModelID          string
-	Degraded         bool
-	Cached           bool
+	LogicalCallID ids.UUID `json:"-"`
+	Tier          Tier
+	Provider      string
+	ModelID       string
+	Degraded      bool
+	Cached        bool
 	// cacheKey is the result-cache key this answer was served or stored under,
 	// so Reject evicts that one entry without deriving the key a second time.
 	cacheKey string
@@ -216,9 +215,11 @@ func (r *Router) serveCompletion(ctx context.Context, task Task, ladder []Tier, 
 	// started on, not the one current at flush.
 	defer r.flushDetached(ctx, r.bindingFor(task), lc)
 	resp, info, err := r.serveAttempt(ctx, lc, task, ladder, req, "")
-	if task == TaskHomeReview {
+	if task == TaskHomeReview && len(lc.attempts) > 0 {
+		if errors.Is(err, errMeteringFailed) || errors.Is(err, errBudgetUnavailable) {
+			r.log.ErrorContext(ctx, "Home accounting failed", "logical_call", lc.id)
+		}
 		info.LogicalCallID = lc.id
-		info.AccountingFailed = errors.Is(err, errMeteringFailed) || errors.Is(err, errBudgetUnavailable)
 	}
 	if err != nil && !lc.dispatched {
 		err = beforeDispatchError(task, err)
