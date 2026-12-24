@@ -30,12 +30,13 @@ func SeparateForwardTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error 
 	if err != nil {
 		return fmt.Errorf("activities: reading the conversation of a held forward: %w", err)
 	}
-	own := connector.ForwardThreadKey(provider, thread, source)
-	if err := storekit.LockThreadKeysTx(ctx, tx, thread, own); err != nil {
-		return fmt.Errorf("activities: claiming the conversations of a forward: %w", err)
+	// The forward's own key names this message alone, so no other writer holds it. A
+	// lock for each would pass the limit of one transaction when a long chat is filed.
+	if err := storekit.LockThreadKeysTx(ctx, tx, thread); err != nil {
+		return fmt.Errorf("activities: claiming the conversation of a forward: %w", err)
 	}
 	tag, err := tx.Exec(ctx, `UPDATE activity SET thread_key = @own_thread, business_chat_link_id = NULL, business_chat_customer_keys = NULL
-		WHERE id = @forward AND archived_at IS NULL AND restricted_at IS NULL`, pgx.StrictNamedArgs{"forward": id, "own_thread": own})
+		WHERE id = @forward AND archived_at IS NULL AND restricted_at IS NULL`, pgx.StrictNamedArgs{"forward": id, "own_thread": connector.ForwardThreadKey(provider, thread, source)})
 	if err != nil {
 		return fmt.Errorf("activities: giving a forward its own conversation: %w", err)
 	}

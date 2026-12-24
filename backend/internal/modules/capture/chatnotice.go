@@ -99,20 +99,21 @@ func isNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, m
 }
 
 // answerOwnTextTx decides what a member's own words get. A waiting question gets
-// its hint. Before the question the forward is answered, so the words are not.
+// its hint. Words before a question still to come get nothing: it is the answer.
 func answerOwnTextTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
-	var holds, asked bool
-	if err := tx.QueryRow(ctx, `SELECT count(*) > 0, coalesce(bool_or(r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL), false)
+	var asked, askable bool
+	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_or(r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL), false),
+		       coalesce(bool_or(r.ask_attempts < $3 AND NOT `+pastReplyWindowSQL(binding.Provider, "a.occurred_at")+`), false)
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 		 WHERE r.held_by = $1 AND r.held_connection IS NOT DISTINCT FROM $2 AND `+pendingforward.Predicate("a"),
-		member, nullable(binding.Connection)).Scan(&holds, &asked); err != nil {
+		member, nullable(binding.Connection), clarifyMaxAttempts).Scan(&asked, &askable); err != nil {
 		return fmt.Errorf("capture: asking which forwards of a member wait: %w", err)
 	}
 	if asked {
 		_, err := noteHintOwedTx(ctx, tx, member, binding.Connection)
 		return err
 	}
-	if holds {
+	if askable {
 		return nil
 	}
 	_, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeGuide})

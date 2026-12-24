@@ -385,6 +385,44 @@ func TestAMessageBeforeTheQuestionIsUsedUpAndOnlyTheForwardIsAnswered(t *testing
 	})
 }
 
+// A forward whose question never comes is no reason to stay silent. The guide says
+// how to go on. A forward that will still be asked about keeps the silence.
+func TestAMessageBesideAForwardThatIsNeverAskedAboutGetsTheGuide(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		spent := func(forward ids.UUID) {
+			wsExec(t, c.e, `UPDATE raw_capture SET ask_attempts = 8 WHERE id = (SELECT raw_capture_id FROM activity WHERE id = $1)`, forward)
+		}
+		old := c.forwardAt("old", "the old one", clocktest.Now(t).Add(-49*time.Hour))
+		if c.n.provider == "telegram" {
+			spent(old)
+		}
+		c.settle(old)
+		c.sweep()
+		c.used("card", "", "[contacts]", c.n.card)
+		c.sweep()
+		c.requireSent(guideText)
+		refused := c.forward("refused", "price?")
+		c.settle(refused)
+		c.n.provider2.fail = func(int) (int, string) { return c.n.refuse(0) }
+		c.sweep()
+		c.n.provider2.fail = nil
+		if c.n.retryable {
+			spent(refused)
+		}
+		c.used("card2", "", "[contacts]", c.n.card)
+		c.sweep()
+		c.requireSent(guideText, guideText)
+		c.forward("fresh", "and by Friday?")
+		c.used("card3", "", "[contacts]", c.n.card)
+		c.sweep()
+		c.requireSent(guideText, guideText, receivedText)
+		if !c.held(old) || !c.held(refused) {
+			t.Fatal("a card without a question filed a forward")
+		}
+	})
+}
+
 func TestASetWhoseFilingWasTakenBackBeforeTheAnswerWentOutClaimsNoSuccess(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {

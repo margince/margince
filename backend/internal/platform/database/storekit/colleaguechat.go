@@ -46,7 +46,7 @@ func ChatMemberTx(ctx context.Context, tx pgx.Tx, provider, scope, account strin
 // with the account. The reply offer, the staging check and the send all ask it.
 func IsColleaguesChatTx(ctx context.Context, tx pgx.Tx, provider, threadKey string) (bool, error) {
 	account, customer, ok := connector.BusinessConversation(provider, threadKey)
-	if !ok {
+	if _, confirmable := chatAccountSQL[provider]; !ok || !confirmable {
 		return false, nil
 	}
 	_, colleague, err := ChatMemberTx(ctx, tx, provider, account, customer)

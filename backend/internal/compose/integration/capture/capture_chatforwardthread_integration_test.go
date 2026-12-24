@@ -9,7 +9,9 @@ package capture
 // networks' adapters bind a linked account with.
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -170,6 +173,97 @@ func TestMovingTheRestOfAForwardedChatGivesEachForwardItsOwnConversation(t *test
 			t.Error("two forwards moved together share one conversation")
 		}
 	})
+}
+
+// refuseOnce makes the nth link the test files fail as contention would. The
+// sequence outlives the rollback, so the same write succeeds the next time.
+func (c *clarifyCase) refuseOnce(nth int) {
+	c.t.Helper()
+	ownerExec(c.t, c.e, `CREATE SEQUENCE links_filed`)
+	ownerExec(c.t, c.e, fmt.Sprintf(`CREATE FUNCTION meet_contention() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+		BEGIN
+			IF nextval('links_filed') = %d THEN RAISE EXCEPTION USING ERRCODE = '40001', MESSAGE = 'retry the transaction'; END IF;
+			RETURN NEW;
+		END $$`, nth))
+	ownerExec(c.t, c.e, `CREATE TRIGGER meet_contention BEFORE INSERT ON activity_link FOR EACH ROW EXECUTE FUNCTION meet_contention()`)
+}
+
+func TestFilingForwardsByHandRunsAgainAfterContentionAndCountsEachOnce(t *testing.T) {
+	t.Parallel()
+	into := func(c *clarifyCase) (*activities.Store, activities.RelinkActivityInput) {
+		return activities.NewStore(compose.InstallationDB(c.e.Pool)), activities.RelinkActivityInput{EntityType: "contact", EntityID: c.contactNamed("Anna Weber")}
+	}
+	for door, file := range map[string]func(c *clarifyCase, a, b ids.UUID) (int, error){
+		"one": func(c *clarifyCase, a, _ ids.UUID) (int, error) {
+			store, in := into(c)
+			c.refuseOnce(1)
+			_, err := store.RelinkActivity(c.e.AsFullUser(), ids.From[ids.ActivityKind](a), in)
+			return 1, err
+		},
+		"conversation": func(c *clarifyCase, a, _ ids.UUID) (int, error) {
+			store, in := into(c)
+			c.refuseOnce(2)
+			moved, err := store.RelinkThread(c.e.AsFullUser(), ids.From[ids.ActivityKind](a), in)
+			return moved.Relinked, err
+		},
+		"named set": func(c *clarifyCase, a, b ids.UUID) (int, error) {
+			store, in := into(c)
+			c.refuseOnce(2)
+			moved, err := store.RelinkActivities(c.e.AsFullUser(), []ids.UUID{a, b}, in)
+			return moved.Relinked, err
+		},
+	} {
+		t.Run(door, func(t *testing.T) {
+			t.Parallel()
+			eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+				c.linkedAccount()
+				a, b := c.forward("f1", "one"), c.forward("f2", "two")
+				moved, err := file(c, a, b)
+				if err != nil {
+					t.Fatalf("filing by hand after contention: %v", err)
+				}
+				filed := wsCount(t, c.e, `SELECT count(*) FROM activity_link WHERE activity_id = ANY($1)`, []ids.UUID{a, b})
+				if want := map[string]int{"one": 1, "conversation": 2, "named set": 2}[door]; moved != want || filed != want {
+					t.Errorf("answered %d and filed %d, want %d of each", moved, filed, want)
+				}
+			}, "whatsapp")
+		})
+	}
+}
+
+// One member's chat can hold more forwards than one transaction may lock threads
+// for. Filing them all must not wait for every other conversation to be idle.
+func TestFilingALongChatByHandSucceedsWhileAnotherConversationIsBusy(t *testing.T) {
+	t.Parallel()
+	const forwards = 130
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.linkedAccount()
+		named := make([]ids.UUID, 0, forwards)
+		for n := range forwards {
+			named = append(named, c.forward(fmt.Sprintf("f%d", n), "one of many"))
+		}
+		chat := c.threadOf(named[0])
+		busy, err := c.e.Pool.Begin(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if err := busy.Rollback(context.WithoutCancel(t.Context())); err != nil {
+				t.Error(err)
+			}
+		}()
+		if err := storekit.LockThreadKeysTx(t.Context(), busy, "another conversation"); err != nil {
+			t.Fatal(err)
+		}
+		moved, err := activities.NewStore(compose.InstallationDB(c.e.Pool)).RelinkActivities(c.e.AsFullUser(), named,
+			activities.RelinkActivityInput{EntityType: "contact", EntityID: c.contactNamed("Anna Weber")})
+		if err != nil || moved.Relinked != forwards {
+			t.Fatalf("filed %d of %d forwards: %v", moved.Relinked, forwards, err)
+		}
+		if n := wsCount(t, c.e, `SELECT count(DISTINCT thread_key) FROM activity WHERE id = ANY($1) AND thread_key <> $2`, named, chat); n != forwards {
+			t.Errorf("%d conversations for %d forwards, want one each", n, forwards)
+		}
+	}, "whatsapp")
 }
 
 // submission files a colleague's message that carries no forward marker.
