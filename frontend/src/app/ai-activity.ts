@@ -9,6 +9,7 @@ import { useModelCallsInFlight } from "../api/model-inflight";
 import type { components } from "../api/schema";
 import { useLocale, useT } from "../i18n";
 import { readActivity } from "../lib/activityread";
+import { homeDealsKey } from "../lib/homedeals";
 import { unwrap } from "../lib/problem";
 import { displayedSubject } from "../lib/systemdisplay";
 import { displayedKinds } from "./ai-activity-speak";
@@ -263,6 +264,22 @@ export function useAiActivity(): AiActivity {
   const running = feed?.running ?? NOTHING;
   const recent = feed?.recent ?? NOTHING;
   const faults = feed?.faults ?? NOTHING;
+  const published = recent.find(
+    (item) => item.kind === "home_review" && item.state === "done",
+  )?.id;
+  const lastHome = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!feed) return;
+    // A finished run can appear between polls, without a running event.
+    if (
+      published &&
+      lastHome.current !== undefined &&
+      lastHome.current !== published
+    ) {
+      void client.invalidateQueries({ queryKey: homeDealsKey });
+    }
+    lastHome.current = published ?? lastHome.current ?? null;
+  }, [client, feed, published]);
   const label = useTaskLabels([...running, ...recent, ...faults]);
   const asking = useLingeringAsk(open, recent[0]?.id);
   // The total counts work within its lease, so a stalled row is not in it.

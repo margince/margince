@@ -450,3 +450,18 @@ func TestLeadHeadlineNamesTheNextStep(t *testing.T) {
 		t.Fatalf("lost the next step or its context: %+v", row)
 	}
 }
+
+func TestSavedOrderKeepsTheCurrentDealSentence(t *testing.T) {
+	t.Parallel()
+	row := commonapi.HomeDealRow{Id: openapi_types.UUID{1}, AssessmentPending: new(true), Sentence: commonapi.HomeDealSentence{Text: "Proposal requested.", MadeBy: commonapi.HomeDealSentenceMadeByRule}}
+	input := homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "check", Why: "Check the record.", PriorityOnly: true}}}
+	p := PersonalPriorities(input, true)
+	if p.Describe(&row, time.Time{}) || row.Sentence.Text != "Proposal requested." || row.Sentence.MadeBy != commonapi.HomeDealSentenceMadeByRule || row.AssessmentPending == nil || !*row.AssessmentPending {
+		t.Fatalf("saved order replaced live details: %+v", row)
+	}
+	p.Review.Decisions[0].PriorityOnly = new(false)
+	p.Review.Decisions[0].Why = "Confirm the revised date."
+	if !p.Describe(&row, time.Time{}) || row.Sentence.Text != "Confirm the revised date." || row.Sentence.MadeBy != commonapi.HomeDealSentenceMadeByModel {
+		t.Fatalf("explicit false hid advice: %+v", row)
+	}
+}

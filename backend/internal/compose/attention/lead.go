@@ -117,6 +117,9 @@ func leadEngagement(d homereview.Decision) *commonapi.LeadEngagement {
 
 // ApplyLeadAdvice keeps a pitch visible without asking its owner to reply.
 func ApplyLeadAdvice(lead *commonapi.Lead, d homereview.Decision) {
+	if d.PriorityOnly {
+		return
+	}
 	lead.LeadEngagement = leadEngagement(d)
 	if reason := d.LeadReason(); reason != "" {
 		lead.AssessmentReason = &reason

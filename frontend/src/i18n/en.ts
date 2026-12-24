@@ -27786,6 +27786,9 @@ export const en = {
   "daily.clear.title": "Your day is clear.",
   "daily.clear.note": "Nothing needs your attention right now.",
   "daily.clear.calendar": "No external meetings today.",
+  "daily.review.saved": "Previous priorities",
+  "daily.review.savedAt":
+    "Priorities from {when}. Details come from the current records.",
   "daily.review.title": "AI review",
   "daily.review.actions_one": "{count} action",
   "daily.review.actions_other": "{count} actions",

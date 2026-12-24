@@ -92887,6 +92887,7 @@ components:
       description: The record and reason to review, in priority order. The reason never supplies executable arguments.
       required: [obligation, action, why]
       properties:
+        priority_only: { type: boolean, readOnly: true, description: Only the priority survived. Use current record details without attributing them to AI. }
         lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }

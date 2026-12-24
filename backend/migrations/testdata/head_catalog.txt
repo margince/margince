@@ -3987,8 +3987,8 @@ public.company_domain.company_id uuid NOT NULL gen=- def=-
 public.company_domain.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.company_domain.domain text NOT NULL gen=- def=-
 public.company_domain.domain_folded text gen=- def=-
-public.company_domain.home_day_version_fence_company_domain CREATE TRIGGER home_day_version_fence_company_domain AFTER UPDATE ON public.company_domain FOR EACH ROW WHEN (((old.domain_folded IS DISTINCT FROM new.domain_folded) OR (old.company_id IS DISTINCT FROM new.company_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()
-public.company_domain.home_day_version_fence_company_domain_removed CREATE TRIGGER home_day_version_fence_company_domain_removed AFTER DELETE ON public.company_domain REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.company_domain.home_day_version_fence_company_domain CREATE TRIGGER home_day_version_fence_company_domain AFTER UPDATE ON public.company_domain REFERENCING OLD TABLE AS changed_rows NEW TABLE AS replacements FOR EACH STATEMENT EXECUTE FUNCTION home_domain_change()
+public.company_domain.home_day_version_fence_company_domain_removed CREATE TRIGGER home_day_version_fence_company_domain_removed AFTER DELETE ON public.company_domain REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_domain_change()
 public.company_domain.home_read_fence_company_domain CREATE TRIGGER home_read_fence_company_domain AFTER UPDATE ON public.company_domain FOR EACH ROW WHEN (((old.domain_folded IS DISTINCT FROM new.domain_folded) OR (old.company_id IS DISTINCT FROM new.company_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()
 public.company_domain.home_read_fence_company_domain_removed CREATE TRIGGER home_read_fence_company_domain_removed AFTER DELETE ON public.company_domain FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.company_domain.id uuid NOT NULL gen=- def=uuidv7()
@@ -7652,6 +7652,30 @@ BEGIN
     END IF;
     RETURN NULL;
 END 
+public.home_domain_change() secdef=false cfg=- acl=- 
+DECLARE touches_access boolean;
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        SELECT bool_or(before_company.is_anchor IS DISTINCT FROM false
+                    OR after_company.is_anchor IS DISTINCT FROM false)
+        INTO touches_access
+        FROM changed_rows d FULL JOIN replacements r USING (id)
+        LEFT JOIN company before_company ON before_company.id=d.company_id
+        LEFT JOIN company after_company ON after_company.id=r.company_id
+        WHERE d.domain_folded IS DISTINCT FROM r.domain_folded
+           OR d.company_id IS DISTINCT FROM r.company_id
+           OR (d.archived_at IS NULL) <> (r.archived_at IS NULL);
+    ELSE
+        SELECT bool_or(c.is_anchor IS DISTINCT FROM false) INTO touches_access
+        FROM changed_rows d LEFT JOIN company c ON c.id=d.company_id;
+    END IF;
+    IF touches_access THEN
+        PERFORM bump_home_access_version();
+    ELSIF touches_access IS FALSE THEN
+        PERFORM bump_home_day_version_all();
+    END IF;
+    RETURN NULL;
+END
 public.home_priority_order acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.home_priority_order.choices jsonb NOT NULL gen=- def=-
 public.home_priority_order.grant_id uuid NOT NULL gen=- def=-
