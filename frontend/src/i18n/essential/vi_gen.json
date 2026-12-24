@@ -2110,6 +2110,7 @@
   "approval.kind.closeDealWon": "Đóng deal là thắng",
   "approval.kind.closeDealLost": "Đóng deal là thất bại",
   "approval.kind.close_date_correction": "Sửa ngày chốt",
+  "approval.kind.deal_change_proposal": "Đổi số tiền hoặc giai đoạn",
   "approval.kind.deal_follow_up": "Thêm việc tiếp theo cho deal",
   "approval.kind.promote_lead": "Xác nhận lead đủ điều kiện",
   "approval.kind.archive_record": "Chuyển hồ sơ vào kho lưu trữ",

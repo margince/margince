@@ -5386,6 +5386,7 @@ export const en = {
   "approval.kind.closeDealWon": "Close deal as won",
   "approval.kind.closeDealLost": "Close deal as lost",
   "approval.kind.close_date_correction": "Correct close date",
+  "approval.kind.deal_change_proposal": "Change amount or stage",
   "approval.kind.deal_follow_up": "Add deal follow-up",
   "approval.kind.promote_lead": "Qualify lead",
   "approval.kind.archive_record": "Archive record",

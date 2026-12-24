@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/dealchange"
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -111,27 +112,65 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 	if err != nil {
 		return false, err
 	}
-	if len(changes) == 0 {
-		return skip(expected.Reason)
-	}
 	pass := newDealVerdictPass(pool, nil, nil)
 	switched, err := ownerVerdictSwitches(ctx, tx, member)
 	if err != nil {
 		return false, err
 	}
-	read := dealVerdictRead{checksum: expected.Snapshot, state: dealverdict.State{Seen: plan.Seen, SwitchedOn: switched}}
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM offer o WHERE o.deal_id = $1 AND o.archived_at IS NULL AND o.accepted_at IS NOT NULL`, expected.ID).Scan(&read.acceptedOffers); err != nil {
-		return false, err
+	wrote := false
+	if len(changes) > 0 {
+		read := dealVerdictRead{checksum: expected.Snapshot, state: dealverdict.State{Seen: plan.Seen, SwitchedOn: switched}}
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM offer o WHERE o.deal_id = $1 AND o.archived_at IS NULL AND o.accepted_at IS NOT NULL`, expected.ID).Scan(&read.acceptedOffers); err != nil {
+			return false, err
+		}
+		outcomes, _, err := pass.applyAsOwner(ctx, verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
+		if replySkippable(err) {
+			return skip(classificationSkipReason(err))
+		}
+		if err != nil {
+			return false, err
+		}
+		if !slices.Contains(outcomes, deals.VerdictApplied) {
+			return skip("deal_" + outcomes[0])
+		}
+		wrote = true
 	}
-	outcomes, _, err := pass.applyAsOwner(ctx, verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
-	if replySkippable(err) {
-		return skip(classificationSkipReason(err))
-	}
+	staged, err := stageDealProposals(ctx, tx, pass, member, expected.ID, plan, switched)
 	if err != nil {
 		return false, err
 	}
-	if slices.Contains(outcomes, deals.VerdictApplied) {
+	if wrote || staged {
 		return true, nil
 	}
-	return skip("deal_" + outcomes[0])
+	return skip(reasonDealOwnerOnly)
+}
+
+// stageDealProposals puts each amount or stage proposal to the owner as a card,
+// staged by their agent. A correction the owner's switch no longer leaves on is
+// never put, and a change the owner refused before is not asked again.
+func stageDealProposals(
+	ctx context.Context, tx pgx.Tx, pass dealVerdictPass, owner, deal ids.UUID, plan reviewedDealPlan, switched map[string]bool,
+) (bool, error) {
+	staged := false
+	var asOwner context.Context
+	for _, proposal := range plan.Proposed {
+		if !switched[proposal.Correction] {
+			continue
+		}
+		change, err := proposal.changeFor(deal)
+		if err != nil {
+			return false, err
+		}
+		if asOwner == nil {
+			if asOwner, err = agentForTx(pass.users, owner, marginceActorID)(ctx, tx); err != nil {
+				return false, err
+			}
+		}
+		put, err := dealchange.Stage(asOwner, tx, NewApprovalsService(InstallationDB(pass.pool)), owner, change, proposal.Value)
+		if err != nil {
+			return false, err
+		}
+		staged = staged || put
+	}
+	return staged, nil
 }

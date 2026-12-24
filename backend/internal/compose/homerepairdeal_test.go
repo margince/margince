@@ -25,7 +25,7 @@ func dealDecision(correction string) dealverdict.Decision {
 	return dealverdict.Decision{Outcome: dealverdict.OutcomeApply, Change: &change}
 }
 
-func TestDealRefProtectsHumanStateAndOnlyShowsMoneyAndStage(t *testing.T) {
+func TestDealRefProtectsHumanStateAndProposesMoneyAndStage(t *testing.T) {
 	id := ids.NewV7()
 	for _, test := range []struct {
 		name      string
@@ -38,8 +38,8 @@ func TestDealRefProtectsHumanStateAndOnlyShowsMoneyAndStage(t *testing.T) {
 		{"close date applies", dealReviewFacts{}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictCloseDateCorrection)}}, repairCorrectDeal, reasonDealCorrections, 1},
 		{"human close date is protected", dealReviewFacts{CloseDateHuman: true}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictCloseDateCorrection)}}, repairHumanReview, reasonDealProtected, 0},
 		{"human probability is protected", dealReviewFacts{ProbabilityHuman: true}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictProbabilityCorrection)}}, repairHumanReview, reasonDealProtected, 0},
-		{"amount is only shown", dealReviewFacts{}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictAmountCorrection)}}, repairHumanReview, reasonDealOwnerOnly, 0},
-		{"stage is only shown", dealReviewFacts{}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictStageMoveCorrection)}}, repairHumanReview, reasonDealOwnerOnly, 0},
+		{"amount is proposed as a card", dealReviewFacts{}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictAmountCorrection)}}, repairCorrectDeal, reasonDealOwnerOnly, 0},
+		{"stage is proposed as a card", dealReviewFacts{}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictStageMoveCorrection)}}, repairCorrectDeal, reasonDealOwnerOnly, 0},
 		{"nothing to change", dealReviewFacts{}, dealOutcome{}, repairLeaveCurrent, reasonDealCurrent, 0},
 		{"switched off", dealReviewFacts{}, dealOutcome{Reason: reasonDealSwitchedOff}, repairLeaveCurrent, reasonDealSwitchedOff, 0},
 		{"declined", dealReviewFacts{}, dealOutcome{Reason: reasonClassificationDeclined}, repairHumanReview, reasonClassificationDeclined, 0},
@@ -143,5 +143,28 @@ func TestProtectionReadsTheLastWriterBeforeTheProvisionalFlagAndTreatsUnknownAsP
 	}
 	if strings.Contains(sql, "d.win_probability_set_by = $2") {
 		t.Error("a null probability source still yields an unknown answer")
+	}
+}
+
+func TestProposalKeepsWhatTheOwnerApproves(t *testing.T) {
+	currency := "EUR"
+	amount := proposalOf(deals.VerdictChange{Correction: deals.VerdictAmountCorrection, AmountMinor: 120000, Evidence: map[string]any{"basis": "quoted"}}, deals.VerdictValues{Currency: &currency})
+	if amount.AmountMinor == nil || *amount.AmountMinor != 120000 || amount.Currency != "" || amount.Basis != "quoted" || amount.Value != "1200.00 EUR" {
+		t.Fatalf("amount=%+v", amount)
+	}
+	stage := proposalOf(deals.VerdictChange{Correction: deals.VerdictStageMoveCorrection, Evidence: map[string]any{"to_stage": "Negotiation"}}, deals.VerdictValues{})
+	if stage.Value != "Negotiation" || stage.ToStageID == "" || stage.AmountMinor != nil {
+		t.Fatalf("stage=%+v", stage)
+	}
+}
+
+func TestTheDealChangeCardPreviewsTheFieldItWrites(t *testing.T) {
+	amount, err := commercialChangesOf(deals.DealChangeProposalKind, map[string]json.RawMessage{"amount_minor": json.RawMessage(`5`), "currency": json.RawMessage(`"EUR"`)})
+	if err != nil || string(amount["amount_minor"]) != "5" || string(amount["currency"]) != `"EUR"` || amount[fieldStageID] != nil {
+		t.Fatalf("amount=%v err=%v", amount, err)
+	}
+	stage, err := commercialChangesOf(deals.DealChangeProposalKind, map[string]json.RawMessage{"to_stage_id": json.RawMessage(`"s"`)})
+	if err != nil || string(stage[fieldStageID]) != `"s"` || len(stage) != 1 {
+		t.Fatalf("stage=%v err=%v", stage, err)
 	}
 }

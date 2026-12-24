@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -16,7 +17,7 @@ const previewFieldBillingModel = "billing_model"
 
 func commercialChanges(approval commonapi.Approval) (map[string]json.RawMessage, bool, error) {
 	switch approval.Kind {
-	case operationMergeTags, operationSetUpPartner, toolArchiveRecord, operationEmitFlowEvent, toolCreateRecord, singleRelinkTool, operationRelinkActivities, operationRelinkThread, operationPromoteLead, operationDemoteLead, operationSendMessage, operationInviteMeeting, operationBookMeeting, enrichProposalKind, operationDisqualifyLead, previewSendEmail, previewSendCompanyEmail, previewAdvanceDeal, previewProgressDeal, operationAdvanceProjectPhase, toolUpdateRecord, "assign_owner", lifecycleProposalKind:
+	case operationMergeTags, operationSetUpPartner, toolArchiveRecord, operationEmitFlowEvent, toolCreateRecord, singleRelinkTool, operationRelinkActivities, operationRelinkThread, operationPromoteLead, operationDemoteLead, operationSendMessage, operationInviteMeeting, operationBookMeeting, enrichProposalKind, operationDisqualifyLead, previewSendEmail, previewSendCompanyEmail, previewAdvanceDeal, previewProgressDeal, operationAdvanceProjectPhase, toolUpdateRecord, "assign_owner", lifecycleProposalKind, deals.DealChangeProposalKind:
 	default:
 		return nil, false, nil
 	}
@@ -51,6 +52,15 @@ func commercialChangesOf(kind string, args map[string]json.RawMessage) (map[stri
 		return map[string]json.RawMessage{fieldPhase: args["to_phase"]}, nil
 	case lifecycleProposalKind:
 		return map[string]json.RawMessage{previewFieldStatus: args["proposed_lifecycle"]}, nil
+	case deals.DealChangeProposalKind:
+		if _, stage := args["to_stage_id"]; stage {
+			return map[string]json.RawMessage{fieldStageID: args["to_stage_id"]}, nil
+		}
+		changes := map[string]json.RawMessage{"amount_minor": args["amount_minor"]}
+		if currency, ok := args["currency"]; ok {
+			changes["currency"] = currency
+		}
+		return changes, nil
 	case "assign_owner":
 		owner, present := args[bulkParamOwner]
 		if !present {

@@ -9,12 +9,15 @@ import (
 	"context"
 	"encoding/json"
 	"maps"
+	"strconv"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/dealchange"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -73,7 +76,7 @@ func (r *dealReview) activate(t *testing.T, review datatask.ReviewRequest) error
 	return err
 }
 
-func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndOnlyShowsTheAmount(t *testing.T) {
+func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndProposesTheAmount(t *testing.T) {
 	t.Parallel()
 	r := setupDealReview(t)
 	review, tasks := r.preview(t, r.Rep1)
@@ -85,7 +88,7 @@ func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndOnlyShowsTheAmount
 		applies[string(c.Correction)] = c.Applies
 	}
 	if !applies["deal_close_date"] || !applies["deal_probability"] || applies["deal_amount"] {
-		t.Fatalf("corrections %v: the money must only be shown", applies)
+		t.Fatalf("corrections %v: the money must wait for the owner", applies)
 	}
 	if got := r.field(t, "expected_close_date"); got != "" {
 		t.Fatalf("a preview wrote the close date %q", got)
@@ -101,6 +104,20 @@ func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndOnlyShowsTheAmount
 	}
 	if got := r.field(t, "amount_minor"); got != "4000000" {
 		t.Fatalf("amount %s: the review must not write money", got)
+	}
+	var proposal deals.DealChangeProposal
+	card := r.WsScalar(t, `SELECT id::text FROM approval WHERE kind = $1 AND target_entity_id = $2 AND status = 'pending'`, deals.DealChangeProposalKind, r.deal)
+	raw := r.WsScalar(t, `SELECT proposed_change::text FROM approval WHERE id = $1`, card)
+	if err := json.Unmarshal([]byte(raw), &proposal); err != nil || proposal.Change != deals.DealChangeAmount || proposal.AmountMinor == nil {
+		t.Fatalf("the amount card %q: %v", raw, err)
+	}
+	svc := approvals.NewService(r.DB()).WithEffectActor(NewApprovalEffectActor(r.DB()))
+	dealchange.Register(svc, deals.NewStore(r.DB(), DealsInstallation()))
+	if _, err := svc.Decide(r.operator, ids.From[ids.ApprovalKind](ids.MustParse(card)), true, nil); err != nil {
+		t.Fatalf("approving the amount card: %v", err)
+	}
+	if got := r.field(t, "amount_minor"); got != strconv.FormatInt(*proposal.AmountMinor, 10) {
+		t.Fatalf("amount %s after approval, want %d", got, *proposal.AmountMinor)
 	}
 }
 
