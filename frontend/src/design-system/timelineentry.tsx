@@ -181,6 +181,8 @@ export type TimelineEntry = {
    * they count as one message and one recipient here too.
    */
   copies?: number;
+  /** The other copies this row stands for. */
+  copyIds?: readonly string[];
   /**
    * What sent a message no human wrote, as the server judged it: a calendar
    * invitation, a sending system or the product. Such a row counts on neither

@@ -7,10 +7,10 @@
 import { useState } from "react";
 import type { TimelineEntry, TimelineGroup } from "./timelineentry";
 
-/** The messages and threads a folding row stands for, so focus can find one. */
+/** The messages a folding row stands for, other copies included, so focus can find one. */
 export function holdsOf(group: TimelineGroup): string {
   return group.entries
-    .flatMap(({ id, threadKey }) => (threadKey ? [id, threadKey] : [id]))
+    .flatMap(({ id, copyIds = [] }) => [id, ...copyIds])
     .join(" ");
 }
 

@@ -28,6 +28,7 @@ import {
 import {
   hiddenNewsletters,
   hiddenThread,
+  mail,
   restored,
 } from "../../testing/hiddenmail.testkit";
 import { meFixture } from "../../testing/mefixture";
@@ -67,17 +68,32 @@ function serve(
     refusals = 0,
     grant = ["read", "update"],
     reread = () => Promise.resolve(),
-    joins = [],
+    joins = {},
   }: {
     refusals?: number;
     grant?: ("read" | "update")[];
     /** What a read after a restore waits for. */
     reread?: () => Promise<void>;
-    /** Rows the server folds into another copy once they are restored. */
-    joins?: readonly string[];
+    /** The visible copy the server folds a row into once it is restored. */
+    joins?: Readonly<Record<string, string>>;
   } = {},
 ): Call[] {
   const back = new Set<string>();
+  const isBack = (row: Activity) => back.has(row.thread_key ?? "");
+  const joined = (row: Activity) => isBack(row) && row.id in joins;
+  const asServed = (row: Activity): Activity => {
+    const copies = rows.filter(
+      (one) => joined(one) && joins[one.id] === row.id,
+    );
+    const shown = isBack(row) ? restored(row) : row;
+    return copies.length > 0
+      ? {
+          ...shown,
+          copies: copies.length + 1,
+          copy_ids: copies.map((one) => one.id),
+        }
+      : shown;
+  };
   let refusalsLeft = refusals;
   const restores = Object.fromEntries(
     rows.map((row) => [
@@ -100,10 +116,7 @@ function serve(
     "GET /activities": async () => {
       if (back.size > 0) await reread();
       return jsonResponse({
-        data: rows.flatMap((row) => {
-          if (!back.has(row.thread_key ?? "")) return [row];
-          return joins.includes(row.id) ? [] : [restored(row)];
-        }),
+        data: rows.filter((row) => !joined(row)).map(asServed),
         page: { next_cursor: null, has_more: false },
       });
     },
@@ -111,13 +124,14 @@ function serve(
   });
 }
 
-const draw = () =>
-  render(
-    <ToastProvider>
-      <Timeline />
-      <ToastRegion />
-    </ToastProvider>,
-  );
+const page = (shown: boolean) => (
+  <ToastProvider>
+    {shown && <Timeline />}
+    <ToastRegion />
+  </ToastProvider>
+);
+
+const draw = () => render(page(true));
 
 const restoreNamed = (subject: string) =>
   en["hiddenMail.restoreNamed"].replace("{subject}", subject);
@@ -183,7 +197,7 @@ it("focuses the new row of a mail restored out of the middle of a run", async ()
   await user.keyboard("{Enter}");
 
   await waitFor(() =>
-    expect(document.activeElement).toHaveAttribute("data-holds", "n2 t-news-2"),
+    expect(document.activeElement).toHaveAttribute("data-holds", "n2"),
   );
 });
 
@@ -264,9 +278,9 @@ it("keeps an opened run open while its mails are restored from the top", async (
   ).toBeInTheDocument();
 });
 
-it.each<[string, readonly string[]]>([
-  ["folds behind its newest message", []],
-  ["becomes one copy of a mail already there", ["m1"]],
+it.each<[string, Readonly<Record<string, string>>]>([
+  ["folds behind its newest message", {}],
+  ["becomes one copy of a mail already there", { m1: "m2" }],
 ])("focuses the visible row when the restored mail %s", async (_, joins) => {
   const [newest, earlier] = hiddenThread;
   serve([restored(newest), earlier], { joins });
@@ -282,4 +296,60 @@ it.each<[string, readonly string[]]>([
   const row = document.querySelector('[data-holds~="m2"]');
   expect(row).toBeInTheDocument();
   expect(document.activeElement).toBe(row);
+});
+
+it("focuses the newsletter a restored copy folds into, not a reply to it", async () => {
+  const issue = {
+    subject: "October issue",
+    thread_key: "t-news",
+    bulk_mail_attested: true,
+  };
+  const at = "2026-08-12T08:00:00Z";
+  serve(
+    [
+      restored(
+        mail("reply", "2026-08-13T08:00:00Z", {
+          subject: "Re: October issue",
+          thread_key: "t-news",
+        }),
+      ),
+      restored(mail("seen", at, issue)),
+      mail("copy", at, issue),
+    ],
+    { joins: { copy: "seen" } },
+  );
+  draw();
+  const user = userEvent.setup();
+  const button = await screen.findByRole("button", {
+    name: restoreNamed("October issue"),
+  });
+  button.focus();
+  await user.keyboard("{Enter}");
+
+  await waitFor(() => expect(button).not.toBeInTheDocument());
+  const row = document.querySelector('[data-holds~="seen"]');
+  expect(row).toBeInTheDocument();
+  expect(document.activeElement).toBe(row);
+});
+
+it("takes the refusal down with its row, and confirms a restore after it", async () => {
+  serve(hiddenThread, { refusals: 1 });
+  const { rerender } = draw();
+  const user = userEvent.setup();
+  const restoreButton = () =>
+    screen.findByRole("button", { name: restoreNamed("Re: Renewal terms") });
+  await user.click(await restoreButton());
+  await screen.findByText("The thread is busy.");
+
+  rerender(page(false));
+  await waitFor(() =>
+    expect(screen.queryByText("The thread is busy.")).toBeNull(),
+  );
+  rerender(page(true));
+  const button = await restoreButton();
+  await user.click(button);
+
+  await waitFor(() => expect(button).not.toBeInTheDocument());
+  expect(await screen.findByText(en["hiddenMail.restored"])).toBeVisible();
+  expect(screen.queryByText("The thread is busy.")).toBeNull();
 });

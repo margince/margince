@@ -13,7 +13,7 @@ import {
 
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { undoAction, useOwnToast } from "../design-system/toast";
+import { undoAction, useOwnToast, useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { showsAMessage } from "./activitykeys";
 import { problemMessageOf, unwrap } from "./problem";
@@ -74,22 +74,27 @@ export function useHideThread() {
 
 /**
  * Restores one thread and reports a refusal as a toast whose Retry asks again.
- * `confirmed` is said when the thread is back.
+ * `confirmed` is said when the thread is back, and outlives the caller.
  */
 export function useRestoreThread({
   confirmed,
-}: Readonly<{ confirmed?: string }> = {}) {
+  refusalLeavesWithCaller = false,
+}: Readonly<{
+  confirmed?: string;
+  refusalLeavesWithCaller?: boolean;
+}> = {}) {
   const t = useT();
-  const toast = useOwnToast();
+  const toast = useToast();
+  const refusal = useOwnToast({ leavesWithCaller: refusalLeavesWithCaller });
   const mutation = useHideThread();
   // Awaited: callbacks passed to `mutate()` are dropped once the caller unmounts.
   const restore = async (threadKey: string) => {
-    toast.withdraw();
+    refusal.withdraw();
     try {
       await mutation.mutateAsync({ threadKey, restore: true });
       if (confirmed) toast.show(confirmed);
     } catch (error) {
-      toast.show(problemMessageOf(error, t), {
+      refusal.show(problemMessageOf(error, t), {
         tone: "danger",
         action: undoAction(t("common.retry"), () => void restore(threadKey)),
       });

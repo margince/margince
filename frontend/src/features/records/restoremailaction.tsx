@@ -26,10 +26,11 @@ export function RestoreMailAction({
   const allowed = useCanWrite("activity", "update");
   const { restore, isPending, isSuccess } = useRestoreThread({
     confirmed: t("hiddenMail.restored"),
+    refusalLeavesWithCaller: true,
   });
   const rereading = useIsFetching({ predicate: showsAMessage }) > 0;
   const button = useRef<HTMLButtonElement>(null);
-  useFocusHandoff(button, () => rowAfterRestore(activity));
+  useFocusHandoff(button, () => rowAfterRestore(activity.id));
   const threadKey = activity.thread_key;
   if (!allowed || !threadKey) {
     return null;
@@ -53,23 +54,15 @@ export function RestoreMailAction({
 
 // A restored message leaves its hidden row, or joins the visible row of its
 // thread. That row is looked up once the commit that removes this row is done.
-function rowAfterRestore({
-  id,
-  thread_key: threadKey,
-}: Pick<Activity, "id" | "thread_key">): HTMLElement | null {
+function rowAfterRestore(activityId: string): HTMLElement | null {
   const row =
     document.activeElement?.closest<HTMLElement>("li[tabindex]") ?? null;
   queueMicrotask(() => {
     if (row?.isConnected) return;
-    const rowOf = (attribute: string, value: string) =>
-      document.querySelector<HTMLElement>(
-        `[${attribute}="${CSS.escape(value)}"]`,
-      );
-    // A copy of a visible mail joins that mail's row and gives up its own id.
+    const id = CSS.escape(activityId);
     const moved =
-      rowOf("data-entry", id) ??
-      rowOf("data-holds~", id) ??
-      rowOf("data-holds~", threadKey ?? "");
+      document.querySelector<HTMLElement>(`[data-entry="${id}"]`) ??
+      document.querySelector<HTMLElement>(`[data-holds~="${id}"]`);
     moved?.focus();
   });
   return row;

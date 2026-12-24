@@ -227,6 +227,7 @@ export function activityTimeline(
         : undefined,
       bulkAttested: activity.bulk_mail_attested,
       copies: activity.copies,
+      copyIds: activity.copy_ids,
       mailHidden: activity.mail_hidden,
       automaticKind: activity.automatic_kind,
       aiAssisted: activity.ai_assisted,
