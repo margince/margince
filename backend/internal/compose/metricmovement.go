@@ -165,14 +165,20 @@ func projectMovement(frame commonapi.ReportingContext, chart commonapi.Reporting
 	return chart, nil
 }
 
-func (e metricEvaluator) capturedMovementChart(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, captures []reportingCapture, chart commonapi.ReportingChart) (commonapi.ReportingChart, []reporting.Fact, error) {
-	closing, opening := captures[0], captures[1]
+// movementOpening picks the first capture a week or more before the newest,
+// else the one just before it.
+func movementOpening(captures []reportingCapture) reportingCapture {
+	closing := captures[0]
 	for _, candidate := range captures[1:] {
 		if !candidate.at.After(closing.at.AddDate(0, 0, -7)) {
-			opening = candidate
-			break
+			return candidate
 		}
 	}
+	return captures[1]
+}
+
+func (e metricEvaluator) capturedMovementChart(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, captures []reportingCapture, chart commonapi.ReportingChart) (commonapi.ReportingChart, []reporting.Fact, error) {
+	closing, opening := captures[0], movementOpening(captures)
 	before, err := e.forecast.SnapshotSide(ctx, tx, opening.id)
 	if err != nil {
 		return chart, nil, err

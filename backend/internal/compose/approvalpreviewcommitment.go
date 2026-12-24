@@ -66,15 +66,21 @@ func (r approvalPreviewReader) commitmentPreview(ctx context.Context, approval c
 	if err != nil {
 		return nil, err
 	}
+	return r.commitmentChangePreview(ctx, raw, proposal, out, recipients, citation)
+}
+
+// commitmentChangePreview previews the task a still-open, cited promise would
+// gain recipients on, or else the task it would create.
+func (r approvalPreviewReader) commitmentChangePreview(ctx context.Context, raw []byte, proposal CommitmentTaskProposal, out *commonapi.ApprovalPreview, recipients []string, citation commonapi.ApprovalEvidence) (*commonapi.ApprovalPreview, error) {
 	if proposal.ExistingTaskID != nil {
-		out, err = r.commitmentRecipientAttachment(ctx, proposal, out, recipients)
+		attached, err := r.commitmentRecipientAttachment(ctx, proposal, out, recipients)
 		if err != nil {
 			return nil, err
 		}
-		if out.State == previewReadyState {
-			out.Evidence = &[]commonapi.ApprovalEvidence{citation}
+		if attached.State == previewReadyState {
+			attached.Evidence = &[]commonapi.ApprovalEvidence{citation}
 		}
-		return out, nil
+		return attached, nil
 	}
 	asked, named := approvalsubject.CommitmentAskedOf(raw)
 	if !named {

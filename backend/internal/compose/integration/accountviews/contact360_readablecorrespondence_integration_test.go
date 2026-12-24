@@ -84,7 +84,7 @@ func (f correspondenceFixture) setAudience(t *testing.T, audience string) {
 	}
 }
 
-func (f correspondenceFixture) page(t *testing.T, reader context.Context) contactsapi.Contact360 {
+func (f correspondenceFixture) page(reader context.Context, t *testing.T) contactsapi.Contact360 {
 	t.Helper()
 	page, err := viewfixture.Contact(&f.e.Env).Assemble(reader, ids.From[ids.ContactKind](f.casey))
 	if err != nil {
@@ -114,7 +114,7 @@ func TestAReplyTheReaderCanOpenAnswersTheirFollowUpCard(t *testing.T) {
 	f.caseyReplies(t)
 	replyAt := viewfixture.Ago(2 * 24 * time.Hour)
 
-	alex := f.page(t, f.alex)
+	alex := f.page(f.alex, t)
 	if alex.LastTouchBasis == nil || *alex.LastTouchBasis != contactsapi.Contact360LastTouchBasisReadableByCaller {
 		t.Errorf("last_touch_basis = %v, want readable_by_caller", alex.LastTouchBasis)
 	}
@@ -138,9 +138,9 @@ func TestAReplyTheReaderCanOpenAnswersTheirFollowUpCard(t *testing.T) {
 func TestAReplyTheReaderCannotOpenChangesNothingTheySee(t *testing.T) {
 	t.Parallel()
 	f := newCorrespondenceFixture(t)
-	before := f.page(t, f.blair)
+	before := f.page(f.blair, t)
 	f.caseyReplies(t)
-	after := f.page(t, f.blair)
+	after := f.page(f.blair, t)
 
 	if after.LastInboundAt != nil || after.LastInboundActivityId != nil || after.LastLiveInboundAt != nil {
 		t.Errorf("Blair's page carries the private reply: inbound %v (%v), live %v",
@@ -163,7 +163,7 @@ func TestAReplyTheReaderCannotOpenChangesNothingTheySee(t *testing.T) {
 		countOf(before.Strength.Inbound90d) != countOf(after.Strength.Inbound90d) {
 		t.Errorf("Blair's shared strength moved: before %+v after %+v", before.Strength, after.Strength)
 	}
-	alex := f.page(t, f.alex)
+	alex := f.page(f.alex, t)
 	if alex.Strength == nil || alex.Strength.Score != after.Strength.Score {
 		t.Errorf("shared strength differs by reader: Alex %+v, Blair %+v", alex.Strength, after.Strength)
 	}
@@ -174,11 +174,11 @@ func TestAReplyTheReaderCannotOpenChangesNothingTheySee(t *testing.T) {
 	// Opening the reply to the workspace lets Blair count it; limiting it again
 	// takes it away.
 	f.setAudience(t, "workspace")
-	if opened := f.page(t, f.blair); opened.LastInboundAt == nil {
+	if opened := f.page(f.blair, t); opened.LastInboundAt == nil {
 		t.Error("Blair's page does not count a reply opened to the workspace")
 	}
 	f.setAudience(t, "participants")
-	if revoked := f.page(t, f.blair); revoked.LastInboundAt != nil {
+	if revoked := f.page(f.blair, t); revoked.LastInboundAt != nil {
 		t.Errorf("Blair's page still counts the reply after its audience was limited again: %v", revoked.LastInboundAt)
 	}
 }
@@ -199,7 +199,7 @@ func TestTheFollowUpCardCitesItsOwnRowWithOneDateAnchor(t *testing.T) {
 		}
 	}
 
-	page := f.page(t, f.blair)
+	page := f.page(f.blair, t)
 	if page.Moment == nil || page.Moment.Rule != commonapi.ContactMomentRuleGoneQuiet {
 		t.Fatalf("moment = %+v, want gone_quiet", page.Moment)
 	}
@@ -214,7 +214,7 @@ func TestTheFollowUpCardCitesItsOwnRowWithOneDateAnchor(t *testing.T) {
 	if len(evidence) != 1 || evidence[0].Id == nil || ids.UUID(*evidence[0].Id) != picked {
 		t.Errorf("evidence = %+v, want the row the query picked (%v) although it is past the first timeline page", evidence, picked)
 	}
-	again := f.page(t, f.blair)
+	again := f.page(f.blair, t)
 	if again.Moment == nil || again.Moment.EvidenceFingerprint != page.Moment.EvidenceFingerprint {
 		t.Error("the fingerprint changed between two reads of the same evidence")
 	}

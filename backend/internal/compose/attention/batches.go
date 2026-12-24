@@ -260,7 +260,8 @@ func groupReason(key briefapi.WorklistBatchKey) briefapi.WorklistReasonKind {
 	return "routine"
 }
 
-func batchRow(key briefapi.WorklistBatchKey, cause string, members []ranked, bounded bool) ranked {
+// batchSampleTitles names up to batchSample of the members, skipping any without a title.
+func batchSampleTitles(members []ranked) []string {
 	sample := make([]string, 0, batchSample)
 	for _, member := range members {
 		if len(sample) == batchSample {
@@ -270,6 +271,11 @@ func batchRow(key briefapi.WorklistBatchKey, cause string, members []ranked, bou
 			sample = append(sample, *member.item.Title)
 		}
 	}
+	return sample
+}
+
+func batchRow(key briefapi.WorklistBatchKey, cause string, members []ranked, bounded bool) ranked {
+	sample := batchSampleTitles(members)
 	// An incident is not hygiene. It says something is BROKEN, and while it is
 	// broken every quiet claim on this page is suspect — a mailbox that stopped
 	// makes "nobody is waiting" a sentence the product cannot support. So it

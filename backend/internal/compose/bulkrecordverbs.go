@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // bulkWriters are the stores one admitted change writes through beside the
@@ -252,7 +253,7 @@ func taskRequestFor(change bulkChange, record openapi_types.UUID) commonapi.Crea
 	}{{EntityId: record, EntityType: commonapi.CreateTaskRequestLinksEntityType(change.recordType)}}
 	return commonapi.CreateTaskRequest{
 		Subject: change.task.Subject, DueAt: change.task.DueAt, DueIntent: change.task.DueIntent, AssigneeId: change.task.AssigneeId,
-		Links: &links, Source: "manual",
+		Links: &links, Source: provenance.RecordSourceManual,
 	}
 }
 

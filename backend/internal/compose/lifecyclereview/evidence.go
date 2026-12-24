@@ -93,7 +93,7 @@ func readSignalFinding(ctx context.Context, tx pgx.Tx, company ids.CompanyID, si
 
 func readSignalSources(ctx context.Context, tx pgx.Tx, signal signalsapi.Signal, finding Finding) (Finding, error) {
 	for _, evidence := range signal.Evidence {
-		if evidence.SourceType == nil || *evidence.SourceType != "activity" || evidence.SourceId == nil || evidence.SourceQuote == nil {
+		if !citesActivityQuote(evidence) {
 			continue
 		}
 		source, err := ids.Parse(*evidence.SourceId)
@@ -121,15 +121,25 @@ func readSignalSources(ctx context.Context, tx pgx.Tx, signal signalsapi.Signal,
 		if activity.Version != nil {
 			finding.SourceVersion = *activity.Version
 		}
-		if evidence.LifecycleScope != nil {
-			finding.Scope = string(*evidence.LifecycleScope)
-		}
-		if evidence.Workstream != nil {
-			finding.Workstream = *evidence.Workstream
-		}
-		return finding, nil
+		return withEvidenceScope(finding, evidence), nil
 	}
 	return finding, nil
+}
+
+// citesActivityQuote is whether the evidence quotes an activity it names.
+func citesActivityQuote(evidence signalsapi.SignalEvidence) bool {
+	return evidence.SourceType != nil && *evidence.SourceType == "activity" && evidence.SourceId != nil && evidence.SourceQuote != nil
+}
+
+// withEvidenceScope carries the lifecycle scope and workstream the evidence names onto the finding.
+func withEvidenceScope(finding Finding, evidence signalsapi.SignalEvidence) Finding {
+	if evidence.LifecycleScope != nil {
+		finding.Scope = string(*evidence.LifecycleScope)
+	}
+	if evidence.Workstream != nil {
+		finding.Workstream = *evidence.Workstream
+	}
+	return finding
 }
 
 // QuoteProofOf is a stored quote proof as the verifier reads it. A proof with

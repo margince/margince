@@ -326,23 +326,9 @@ func (h connectorHandlers) ConnectorOAuthCallback(w http.ResponseWriter, r *http
 	// session-less, so the raw request context has no workspace to read it
 	// under. Under ctx the lookup finds nothing and falls back to the
 	// deployment's app, spending the code against the wrong client.
-	app, ok, err := h.oauthApp(runCtx, string(provider))
-	if err != nil || !ok {
-		if err != nil {
-			logConnectFailure(ctx, string(provider), err)
-		}
-		land(outcomeError)
-		return
-	}
-
-	consent := newConsentCode(*params.Code, h.callbackURL(string(provider)))
-	if st.SharedConsent {
-		consent.alsoAsked = sharedConsentCalendars[st.Then].scopes()
-	}
-	auth, err := app.authenticate(runCtx, consent)
-	if err != nil {
-		logConnectFailure(ctx, string(provider), err)
-		land(connectFailureOutcome(string(provider), err))
+	consent, auth, failed := h.exchangeConsentCode(ctx, runCtx, string(provider), *params.Code, st)
+	if failed != "" {
+		land(failed)
 		return
 	}
 

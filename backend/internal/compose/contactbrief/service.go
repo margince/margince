@@ -146,7 +146,8 @@ func (s *Service) Get(ctx context.Context, contactID ids.ContactID, force bool) 
 	if err != nil {
 		return contactsapi.ContactBrief{}, err
 	}
-	if found && !force && cached.Version == storedVersion && cached.Fingerprint == fingerprint {
+	fresh := found && cached.writtenFrom(fingerprint)
+	if fresh && !force {
 		return s.enrich(ctx, cached.wire(contactID))
 	}
 
@@ -154,7 +155,7 @@ func (s *Service) Get(ctx context.Context, contactID ids.ContactID, force bool) 
 	// the name the product shows for them everywhere else.
 	lane, withheld := ai.ReadLane(ctx, s.lane)
 	sentences, by, laneFailed := Write(ai.WithSubject(ctx, contactID.Ref(), in.Name), lane, contactID.String(), in, lang)
-	if laneFailed && found && cached.Version == storedVersion && cached.Fingerprint == fingerprint {
+	if laneFailed && fresh {
 		// A forced rewrite that failed keeps the model's brief for these facts.
 		return s.enrich(ctx, cached.wire(contactID))
 	}
@@ -172,6 +173,11 @@ func (s *Service) Get(ctx context.Context, contactID ids.ContactID, force bool) 
 		return contactsapi.ContactBrief{}, err
 	}
 	return s.enrich(ctx, written.wire(contactID))
+}
+
+// writtenFrom is whether the stored brief is in the current shape and was written from these facts.
+func (b stored) writtenFrom(fingerprint string) bool {
+	return b.Version == storedVersion && b.Fingerprint == fingerprint
 }
 
 func (b stored) wire(contactID ids.ContactID) contactsapi.ContactBrief {

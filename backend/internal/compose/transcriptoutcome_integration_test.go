@@ -22,7 +22,7 @@ import (
 )
 
 // reportFor answers the poll for one finished reading as the reader in ctx.
-func (e *transcriptEnv) reportFor(t *testing.T, ctx context.Context, read activities.TranscriptRead) activitiesapi.TranscriptReadReport {
+func (e *transcriptEnv) reportFor(ctx context.Context, t *testing.T, read activities.TranscriptRead) activitiesapi.TranscriptReadReport {
 	t.Helper()
 	engine := &transcriptReadEngine{activities: e.Activities, seats: identity.NewService(e.Pool), pool: e.Pool}
 	rec := httptest.NewRecorder()
@@ -62,11 +62,11 @@ func TestTheReportSaysWhoATranscriptTaskWentTo(t *testing.T) {
 	if read.Outcome == nil || len(read.Outcome.Tasks) != 1 || read.Outcome.Tasks[0].SeatID != e.Rep2 {
 		t.Fatalf("the stored outcome is %+v, want one task for the colleague", read.Outcome)
 	}
-	if got := detailOf(e.reportFor(t, e.ctx, read)); got != "added 1 task for Priya Raman" {
+	if got := detailOf(e.reportFor(e.ctx, t, read)); got != "added 1 task for Priya Raman" {
 		t.Errorf("the logger reads %q", got)
 	}
 	priya := e.As(e.Rep2, []ids.UUID{e.Team1}, transcriptPerms)
-	if got := detailOf(e.reportFor(t, priya, read)); got != "added 1 task for you" {
+	if got := detailOf(e.reportFor(priya, t, read)); got != "added 1 task for you" {
 		t.Errorf("the colleague reads %q", got)
 	}
 }
@@ -84,7 +84,7 @@ func TestTheReportSaysWhoATranscriptProposalWaitsOn(t *testing.T) {
 		t.Fatalf("want the unsure promise proposed, got %d proposals", len(read.ProposalIDs))
 	}
 
-	logger := e.reportFor(t, e.ctx, read)
+	logger := e.reportFor(e.ctx, t, read)
 	if got := detailOf(logger); got != "sent 1 suggestion to Priya Raman to confirm" {
 		t.Errorf("the logger reads %q", got)
 	}
@@ -94,7 +94,7 @@ func TestTheReportSaysWhoATranscriptProposalWaitsOn(t *testing.T) {
 		t.Errorf("the logger's proposals are %+v, want the one approval asked of Priya Raman", logger.Proposals)
 	}
 
-	priya := e.reportFor(t, e.As(e.Rep2, []ids.UUID{e.Team1}, transcriptPerms), read)
+	priya := e.reportFor(e.As(e.Rep2, []ids.UUID{e.Team1}, transcriptPerms), t, read)
 	if got := detailOf(priya); got != "you were asked to confirm 1 suggestion" {
 		t.Errorf("the colleague reads %q", got)
 	}
@@ -102,7 +102,7 @@ func TestTheReportSaysWhoATranscriptProposalWaitsOn(t *testing.T) {
 		t.Errorf("the colleague's proposals are %+v, want their own", priya.Proposals)
 	}
 
-	german := detailOf(e.reportFor(t, speaking(e.ctx, "de"), read))
+	german := detailOf(e.reportFor(speaking(e.ctx, "de"), t, read))
 	if german != "1 Vorschlag an Priya Raman zur Bestätigung gesendet" {
 		t.Errorf("a German reader reads %q", german)
 	}
@@ -115,7 +115,7 @@ func TestAReadingFromBeforeFactsKeepsItsOwnSentence(t *testing.T) {
 	e := setupTranscript(t)
 	read := e.read(t, cannedBrain{reply: `{"proposals":[]}`})
 	e.WsExec(t, `UPDATE transcript_read SET outcome = NULL, status_detail = 'an old sentence' WHERE id = $1`, read.ID)
-	report := e.reportFor(t, e.ctx, read)
+	report := e.reportFor(e.ctx, t, read)
 	if report.Detail != nil || report.StatusDetail == nil || *report.StatusDetail != "an old sentence" || report.Proposals == nil {
 		t.Errorf("an old reading answered detail=%v status_detail=%v proposals=%v; want its stored sentence alone and an empty list",
 			report.Detail, report.StatusDetail, report.Proposals)

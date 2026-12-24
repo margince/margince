@@ -64,11 +64,11 @@ func TestADealMarkedDoneComesBackWhenItMoves(t *testing.T) {
 		{"activity after the press, quiet again", item("deal", "deal_at_risk", withQuietDays(1),
 			withMoved(pressed.Add(time.Hour))), true},
 		{"close date passed after the press", item("deal", "deal_at_risk", withQuietDays(40),
-			withMoved(pressed.Add(-40*24*time.Hour)), withDue(day(23)), withOverdue(true)), true},
+			withMoved(pressed.Add(-40*24*time.Hour)), withDue(day(23)), asOverdue()), true},
 		{"close date is the press day, so it passed after it", item("deal", "deal_at_risk",
-			withQuietDays(40), withDue(day(22)), withOverdue(true)), true},
+			withQuietDays(40), withDue(day(22)), asOverdue()), true},
 		{"close date passed before the press", item("deal", "deal_at_risk", withQuietDays(40),
-			withDue(day(21)), withOverdue(true)), false},
+			withDue(day(21)), asOverdue()), false},
 	}
 	for _, tc := range cases {
 		day := briefapi.Attention{AsOf: rankInstant, AtRisk: lane(tc.risk)}

@@ -128,18 +128,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	if dealsErr != nil || slices.Contains(dealsRead.Failed, "review") {
 		dealsRead.Review = s.independentReview(ctx)
 	}
-	owned := map[ids.UUID]bool{}
-	represented := map[string]bool{}
-	var shownContacts []ids.UUID
-	for _, row := range dealsRead.Rows {
-		owned[ids.UUID(row.Id)] = true
-		if row.CountsForToday && row.Action != nil && row.Action.TaskId != nil {
-			represented[row.Action.TaskId.String()] = true
-		}
-		if row.Contact != nil {
-			shownContacts = append(shownContacts, ids.UUID(row.Contact.Id))
-		}
-	}
+	owned, represented, shownContacts := homeDealRowsCover(dealsRead.Rows)
 	page := contacts.LeadCardWindow{ShownContacts: shownContacts}
 	for id := range leadDecisions(dealsRead.Review) {
 		page.Reviewed = append(page.Reviewed, id)
@@ -195,6 +184,24 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	out.Plan = s.homePlan(ctx, &out, leadRows, dealsRead.NoPublication && dealsErr == nil && !slices.Contains(dealsRead.Failed, "review"))
 	slog.DebugContext(ctx, "Home plan assembled", "mode", out.Plan.Mode, "items", len(out.Plan.Items))
 	return out, nil
+}
+
+// homeDealRowsCover reads what the deal rows already show: the deals, the tasks
+// they put on today, and the contacts they name.
+func homeDealRowsCover(rows []commonapi.HomeDealRow) (map[ids.UUID]bool, map[string]bool, []ids.UUID) {
+	owned := map[ids.UUID]bool{}
+	represented := map[string]bool{}
+	var shownContacts []ids.UUID
+	for _, row := range rows {
+		owned[ids.UUID(row.Id)] = true
+		if row.CountsForToday && row.Action != nil && row.Action.TaskId != nil {
+			represented[row.Action.TaskId.String()] = true
+		}
+		if row.Contact != nil {
+			shownContacts = append(shownContacts, ids.UUID(row.Contact.Id))
+		}
+	}
+	return owned, represented, shownContacts
 }
 
 // readHomeDeals asks the deal source, as a lane the page can lose.

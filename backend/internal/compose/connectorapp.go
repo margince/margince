@@ -432,3 +432,25 @@ func (h connectorHandlers) graphCalApp(ctx context.Context) (oauthApp, bool, err
 		},
 	}, true, nil
 }
+
+// exchangeConsentCode spends the callback's code at the provider's app. A failure
+// answers the outcome its landing page explains, with the cause logged only.
+func (h connectorHandlers) exchangeConsentCode(ctx, runCtx context.Context, provider, code string, st connectState) (*consentCode, connector.Auth, string) {
+	app, ok, err := h.oauthApp(runCtx, provider)
+	if err != nil || !ok {
+		if err != nil {
+			logConnectFailure(ctx, provider, err)
+		}
+		return nil, nil, outcomeError
+	}
+	consent := newConsentCode(code, h.callbackURL(provider))
+	if st.SharedConsent {
+		consent.alsoAsked = sharedConsentCalendars[st.Then].scopes()
+	}
+	auth, err := app.authenticate(runCtx, consent)
+	if err != nil {
+		logConnectFailure(ctx, provider, err)
+		return nil, nil, connectFailureOutcome(provider, err)
+	}
+	return consent, auth, ""
+}

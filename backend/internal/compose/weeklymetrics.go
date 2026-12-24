@@ -26,7 +26,7 @@ type weeklyNumericEvaluator struct{}
 func (weeklyNumericEvaluator) Measure(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, start, end, at time.Time) (weekly.NumericResult, error) {
 	var out weekly.NumericResult
 	wireID := openapi_types.UUID(id)
-	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: commonapi.ReportingScopeKind(kind), Id: &wireID}, Period: "custom", Interval: &commonapi.ReportingWindow{StartAt: start, EndAt: end}, TargetBasis: reportingMonthContext, CloseWindow: "all_open"}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: commonapi.ReportingScopeKind(kind), Id: &wireID}, Period: commonapi.ReportingSelectionPeriodCustom, Interval: &commonapi.ReportingWindow{StartAt: start, EndAt: end}, TargetBasis: reportingMonthContext, CloseWindow: commonapi.ReportingSelectionCloseWindowAllOpen}
 	owners, err := readerMeasurableOwners(ctx, tx)
 	if err != nil {
 		return out, err

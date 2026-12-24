@@ -43,13 +43,13 @@ func attachVersion(ctx context.Context, tx pgx.Tx, undo *commonapi.MagicUndo, en
 	}
 	q, ok := versionQueries[entityType]
 	if !ok {
-		*undo = *refusedUndo(unwiredUndoReason)
+		*undo = *unwiredUndo()
 		return nil
 	}
 	var version int64
 	if err := tx.QueryRow(ctx, q, id).Scan(&version); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			*undo = *refusedUndo(unwiredUndoReason)
+			*undo = *unwiredUndo()
 			return nil
 		}
 		return fmt.Errorf("read the version an undo is sent with: %w", err)

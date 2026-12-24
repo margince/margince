@@ -238,26 +238,12 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (commonapi.HomeDealR
 	if !held && read.WithheldSource == nil {
 		dealstatus.DescribeHomeMail(&row, f.sources[shown.Source.ActivityID], f.lastExchange[d.ID], f.language)
 	}
-	if shown.DueAt != nil {
-		row.Due = &commonapi.HomeDealDue{At: *shown.DueAt, HasTime: shown.DueHasTime, Owner: commonapi.HomeDealDueOwner(shown.Owner)}
-		if dealstatus.WindowPassed(shown, f.now) {
-			row.Due.WindowPassed = new(true)
-		}
-	}
+	row.Due = homeRowDue(shown, f.now)
 	row.NewSinceBrief = f.brief != nil && shown.EventAt != nil && shown.EventAt.After(*f.brief)
 	row.SoftSignal = homeSoftSignal(shown, read)
-	contact, action := homeActionOf(f, read, shown)
-	if dealstatus.WindowPassed(shown, f.now) && contact != nil {
-		// The buyer's time is gone, so the move is to offer another by mail.
-		if offer := homeReachAction(contact, commonapi.HomeDealActionKindEmail); offer != nil {
-			action = offer
-		}
-	}
-	if row.Source.DeliveryIssue != nil || row.PauseEndsAt != nil && (action == nil || action.Kind != commonapi.HomeDealActionKindOpenTask) {
-		action = nil
-	}
+	contact, action := homeRowAction(f, read, shown, &row)
 	row.Contact = contact
-	row.CountsForToday = owner && action != nil && (action.Kind == commonapi.HomeDealActionKindOpenTask || contact == nil || contact.Call.Permitted || contact.Email.Permitted)
+	row.CountsForToday = owner && homeActionDoable(action, contact)
 	// The deal owner gets the action. Other readers see the owner.
 	if owner {
 		row.Action = action
@@ -268,6 +254,39 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (commonapi.HomeDealR
 	// A failed send turns a waiting row to Review, and Home sorts by the state it shows.
 	shown.State = dealstatus.State(row.State)
 	return row, shown, read
+}
+
+func homeRowDue(shown dealstatus.Shown, now time.Time) *commonapi.HomeDealDue {
+	if shown.DueAt == nil {
+		return nil
+	}
+	due := &commonapi.HomeDealDue{At: *shown.DueAt, HasTime: shown.DueHasTime, Owner: commonapi.HomeDealDueOwner(shown.Owner)}
+	if dealstatus.WindowPassed(shown, now) {
+		due.WindowPassed = new(true)
+	}
+	return due
+}
+
+// homeRowAction picks the row's action and the contact it is about. A row with
+// a failed delivery has none, and a paused deal keeps only an open task.
+func homeRowAction(f homeFacts, read dealstatus.StoredRead, shown dealstatus.Shown, row *commonapi.HomeDealRow) (*commonapi.HomeDealContact, *commonapi.HomeDealAction) {
+	contact, action := homeActionOf(f, read, shown)
+	if dealstatus.WindowPassed(shown, f.now) && contact != nil {
+		// The buyer's time is gone, so the move is to offer another by mail.
+		if offer := homeReachAction(contact, commonapi.HomeDealActionKindEmail); offer != nil {
+			action = offer
+		}
+	}
+	if row.Source.DeliveryIssue != nil || row.PauseEndsAt != nil && (action == nil || action.Kind != commonapi.HomeDealActionKindOpenTask) {
+		action = nil
+	}
+	return contact, action
+}
+
+// homeActionDoable is whether an action can be done today: an open task, or a
+// reach the contact permits.
+func homeActionDoable(action *commonapi.HomeDealAction, contact *commonapi.HomeDealContact) bool {
+	return action != nil && (action.Kind == commonapi.HomeDealActionKindOpenTask || contact == nil || contact.Call.Permitted || contact.Email.Permitted)
 }
 
 // homeRowCompanyAndAmount puts the company and the amount on a row, as far as the

@@ -167,17 +167,8 @@ func readSdrSummary(ctx context.Context, tx pgx.Tx, requested RequestedScope, at
 			contributors = append(contributors, seats...)
 		}
 	}
-	if weekly.MayReadMeetings(ctx) {
-		window, err := upcomingWindow(ctx, tx, at)
-		if err != nil {
-			return out, err
-		}
-		upcoming, seats, err := readUpcomingMeetings(ctx, tx, requested, window)
-		if err != nil {
-			return out, err
-		}
-		out.UpcomingMeetings, out.UpcomingWindow = &upcoming, &window
-		contributors = append(contributors, seats)
+	if contributors, err = readSdrUpcoming(ctx, tx, requested, at, &out, contributors); err != nil {
+		return out, err
 	}
 	if allowed {
 		return out, nil
@@ -186,6 +177,24 @@ func readSdrSummary(ctx context.Context, tx pgx.Tx, requested RequestedScope, at
 		return out, err
 	}
 	return out, requireFlooredTotals(ctx, tx, resolved, contributors)
+}
+
+// readSdrUpcoming puts the upcoming meetings on the summary when the reader may
+// read meetings, and adds the seats credited with them to contributors.
+func readSdrUpcoming(ctx context.Context, tx pgx.Tx, requested RequestedScope, at time.Time, out *reportsapi.SdrSummary, contributors [][]ids.UUID) ([][]ids.UUID, error) {
+	if !weekly.MayReadMeetings(ctx) {
+		return contributors, nil
+	}
+	window, err := upcomingWindow(ctx, tx, at)
+	if err != nil {
+		return contributors, err
+	}
+	upcoming, seats, err := readUpcomingMeetings(ctx, tx, requested, window)
+	if err != nil {
+		return contributors, err
+	}
+	out.UpcomingMeetings, out.UpcomingWindow = &upcoming, &window
+	return append(contributors, seats), nil
 }
 
 // readHandoffTotals counts the scope's open handoffs in one statement.

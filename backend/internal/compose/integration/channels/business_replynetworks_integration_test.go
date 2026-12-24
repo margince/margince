@@ -110,13 +110,16 @@ func (c *telegramEnv) sendReply(t *testing.T, anchor string, awaitSend func()) c
 	return sent
 }
 
+// firstNetworkSendID is the message id the stub network answers its first send with.
+const firstNetworkSendID = "out-1"
+
 // assertReplySent checks the delivery is sent under the provider's id, and
 // that the reply task of the message it answers is done.
-func (c *telegramEnv) assertReplySent(t *testing.T, sent commonapi.Activity, asked, providerID string) {
+func (c *telegramEnv) assertReplySent(t *testing.T, sent commonapi.Activity, asked string) {
 	t.Helper()
 	if n := c.count(t, `SELECT count(*) FROM comms_outbound WHERE activity_id = $1 AND status = 'sent' AND provider_message_id = $2`,
-		sent.Id, providerID); n != 1 {
-		t.Errorf("%d sent deliveries carry the network's id %s, want 1", n, providerID)
+		sent.Id, firstNetworkSendID); n != 1 {
+		t.Errorf("%d sent deliveries carry the network's id %s, want 1", n, firstNetworkSendID)
 	}
 	if n := c.count(t, `SELECT count(*) FROM activity WHERE source_system = 'business_chat_reply'
 		AND source_activity_id = $1 AND done_at IS NOT NULL`, asked); n != 1 {
@@ -157,7 +160,7 @@ func TestAReadersReplyGoesOutFromTheWhatsAppNumber(t *testing.T) {
 		wire[0].body["to"] != "491701234567" || text["body"] != replyText {
 		t.Fatalf("transmitted %+v, want a text from number 7101 to the customer", wire[0])
 	}
-	c.assertReplySent(t, sent, asked.id, "out-1")
+	c.assertReplySent(t, sent, asked.id)
 
 	c.deliverWA(t, n, waEcho(n.phoneID, "out-1", replyText))
 	awaitWA(t, sub)
@@ -183,7 +186,7 @@ func TestAWhatsAppReplyMetaReportsFailedReadsAsNotDelivered(t *testing.T) {
 	asked, _ := c.waFiled(t, "wamid.F1")
 	c.grantConsent(t, asked.contact, "transactional")
 	sent := c.sendReply(t, asked.id, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
-	c.assertReplySent(t, sent, asked.id, "out-1")
+	c.assertReplySent(t, sent, asked.id)
 
 	failed := waChange("messages", n.phoneID, "", "statuses",
 		`{"id":"out-1","status":"failed","timestamp":"1764000500","recipient_id":"491701234567","errors":[{"code":131026}]}`)
@@ -254,7 +257,7 @@ func TestAMessageFromBeforeAReconnectIsRepliedToThroughTheLiveLink(t *testing.T)
 	if wire := api.messages(); len(wire) != 1 || wire[0].path != "/v23.0/7103/messages" {
 		t.Fatalf("transmitted %+v, want one message from number 7103", wire)
 	}
-	c.assertReplySent(t, sent, asked.id, "out-1")
+	c.assertReplySent(t, sent, asked.id)
 	if n := c.count(t, `SELECT count(*) FROM activity WHERE id = $1 AND business_chat_link_id = $2`, sent.Id, again.id); n != 1 {
 		t.Errorf("the reply names the live link in %d rows, want 1", n)
 	}
@@ -334,7 +337,7 @@ func TestAReadersReplyGoesOutFromTheZaloOAWithinTwoDays(t *testing.T) {
 		recipient["user_id"] != zaloCustomer || message["text"] != replyText {
 		t.Fatalf("transmitted %+v, want a consultation message from the OA to the customer", wire[0])
 	}
-	c.assertReplySent(t, sent, asked.id, "out-1")
+	c.assertReplySent(t, sent, asked.id)
 
 	c.deliverZalo(t, oa, zaloOutbound(oa.oaID, "out-1", replyText))
 	awaitZalo(t, sub)
@@ -376,7 +379,7 @@ func TestABSUIDThreadTakesAReplyWhileTheCustomerWritesByPhone(t *testing.T) {
 		t.Fatalf("transmitted %+v, want one message from number 7106", wire)
 	}
 	// The customer's one reply task follows their latest message; the reply settles it.
-	c.assertReplySent(t, sent, newer.id, "out-1")
+	c.assertReplySent(t, sent, newer.id)
 }
 
 // The phone thread is linked to the BSUID thread by its one message that

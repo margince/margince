@@ -97,6 +97,13 @@ func (r approvalPreviewReader) promotionPreview(ctx context.Context, approval co
 		return nil, err
 	}
 	out.Details = &details
+	effects := promotionEffects(plan)
+	out.Effects, out.State = &effects, previewReadyState
+	return out, r.currentEvidence(ctx, approval, out)
+}
+
+// promotionEffects lists what approving the promotion would do beyond archiving the lead.
+func promotionEffects(plan contacts.LeadContactChange) []string {
 	effects := []string{"promote_lead_archive_source"}
 	if plan.EmployerPreview.Effect != "" {
 		effects = append(effects, plan.EmployerPreview.Effect)
@@ -124,8 +131,7 @@ func (r approvalPreviewReader) promotionPreview(ctx context.Context, approval co
 	if plan.TypedCompany != "" {
 		effects = append(effects, "promote_propose_company")
 	}
-	out.Effects, out.State = &effects, previewReadyState
-	return out, r.currentEvidence(ctx, approval, out)
+	return effects
 }
 
 func (r approvalPreviewReader) promotionDetails(ctx context.Context, in contacts.PromoteLeadInput, plan contacts.LeadContactChange) ([]commonapi.ApprovalPreviewDetail, error) {

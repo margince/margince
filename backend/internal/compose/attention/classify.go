@@ -300,18 +300,9 @@ func nearTaskCutoff(asOf time.Time) time.Time { return asOf.AddDate(0, 0, nearTa
 func classifyTask(item briefapi.AttentionItem, asOf time.Time) ranked {
 	level := levelAgreed
 	websiteInquiry := item.Kind != nil && *item.Kind == provenance.WebsiteInquirySource
-	pastDue := overdueAt(item.DueAt, asOf)
-	if item.DueGroup != nil && item.DueHasTime != nil && !*item.DueHasTime && item.DueIntent != nil {
-		// A date without a time is late by its calendar day, which the item's
-		// group already counted; the instant it resolves to is another zone's.
-		pastDue = *item.DueGroup == briefapi.AttentionItemDueGroupOverdue
-	}
-	late := pastDue && item.MayBeDone == nil
-	// A due customer obligation needs attention even if its deal is small.
-	// Prospecting follow-ups retain their dates without claiming an external
-	// response deadline; that clock belongs to the lead-response lane.
-	if item.DueAt != nil && (late || (item.DueGroup != nil && *item.DueGroup == briefapi.AttentionItemDueGroupToday)) &&
-		(item.Subject == nil || item.Subject.Type != subjectLead) {
+	pastDue := taskPastDue(item, asOf)
+	late := taskLate(item, pastDue)
+	if dueCustomerObligation(item, late) {
 		level = levelPromise
 	}
 	consequence := briefapi.WorklistItemConsequence("task_slips")
@@ -322,14 +313,7 @@ func classifyTask(item briefapi.AttentionItem, asOf time.Time) ranked {
 	if item.DueAt != nil {
 		row.Overdue = &late
 	}
-	if late {
-		row.Because = append(row.Because, reason("overdue", nil))
-	} else if item.DueAt != nil && !pastDue && !isUpcoming(item.DueGroup) {
-		// Only work that IS due today says so. The lane now also carries what
-		// is coming, and a task due next week telling the reader it is due
-		// today contradicts the group on the same row.
-		row.Because = append(row.Because, reason("due_today", nil))
-	}
+	row.Because = appendDueReason(row.Because, item, pastDue)
 	// Nobody has taken it. The same fact the lead lane states, and this lane
 	// has a whole scope devoted to surfacing it — a sweep of unowned work whose
 	// rows could not say that was what they were.
@@ -362,6 +346,41 @@ func classifyTask(item briefapi.AttentionItem, asOf time.Time) ranked {
 		out.item.Category = categoryUpcoming
 	}
 	return out
+}
+
+// taskPastDue is whether a task's due moment has passed as of asOf.
+func taskPastDue(item briefapi.AttentionItem, asOf time.Time) bool {
+	if item.DueGroup != nil && item.DueHasTime != nil && !*item.DueHasTime && item.DueIntent != nil {
+		// A date without a time is late by its calendar day, which the item's
+		// group already counted; the instant it resolves to is another zone's.
+		return *item.DueGroup == briefapi.AttentionItemDueGroupOverdue
+	}
+	return overdueAt(item.DueAt, asOf)
+}
+
+// dueCustomerObligation is whether a task owed to a customer is late or due today,
+// whatever its deal's size. A lead's follow-up keeps to the lead-response lane's clock.
+func dueCustomerObligation(item briefapi.AttentionItem, late bool) bool {
+	dueToday := item.DueGroup != nil && *item.DueGroup == briefapi.AttentionItemDueGroupToday
+	return item.DueAt != nil && (late || dueToday) && (item.Subject == nil || item.Subject.Type != subjectLead)
+}
+
+// taskLate is whether a past-due task is still owed, rather than maybe done already.
+func taskLate(item briefapi.AttentionItem, pastDue bool) bool {
+	return pastDue && item.MayBeDone == nil
+}
+
+// appendDueReason says a task is overdue, or due today, when either is so.
+func appendDueReason(because []briefapi.WorklistReason, item briefapi.AttentionItem, pastDue bool) []briefapi.WorklistReason {
+	if taskLate(item, pastDue) {
+		return append(because, reason("overdue", nil))
+	}
+	if item.DueAt != nil && !pastDue && !isUpcoming(item.DueGroup) {
+		// Only work that is due today says so. The lane also carries what is
+		// coming, and a task due next week must not contradict its own row's group.
+		return append(because, reason("due_today", nil))
+	}
+	return because
 }
 
 func waitingSubject(waiting WaitingCustomer) *commonapi.AttentionSubject {

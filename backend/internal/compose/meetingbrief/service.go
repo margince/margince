@@ -359,19 +359,27 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 	in := s.foldRoom(room, claims, earlier, lastSpoke, moves, roomHidden, history, excerpts, seats)
 	in.Language, in.Zone, in.Dates = language, zone, dates
 	in.CompanyHistory, in.CompanyWithheld = companyTopics, companyWithheld
-	// With nobody in the room this caller may see, there is nothing to add.
-	// The header still stands.
-	lead, ok := room.lead()
-	if ok && lead.ContactID.IsZero() {
-		withLead(&in, lead)
-	}
-	if ok && !lead.ContactID.IsZero() {
-		if viewScope, err = s.withContact(ctx, &in, lead, scope); err != nil {
-			return Input{}, nil, err
-		}
+	if viewScope, err = s.withRoomLead(ctx, &in, room, scope, viewScope); err != nil {
+		return Input{}, nil, err
 	}
 	fileUnderDeal(&in)
 	return in, viewScope, nil
+}
+
+// withRoomLead adds the room's lead attendee to the input, through their contact
+// page when they have one, and answers the scope that page reports.
+func (s *Service) withRoomLead(ctx context.Context, in *Input, room meeting, scope *ids.ProjectID, viewScope *commonapi.ProjectScope) (*commonapi.ProjectScope, error) {
+	// With nobody in the room this caller may see, there is nothing to add.
+	// The header still stands.
+	lead, ok := room.lead()
+	if !ok {
+		return viewScope, nil
+	}
+	if lead.ContactID.IsZero() {
+		withLead(in, lead)
+		return viewScope, nil
+	}
+	return s.withContact(ctx, in, lead, scope)
 }
 
 // resolveScope resolves the project the brief's reads are narrowed by.

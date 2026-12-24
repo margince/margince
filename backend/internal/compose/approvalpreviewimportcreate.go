@@ -19,6 +19,35 @@ import (
 
 func (r approvalPreviewReader) importCreationDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, typed map[string]any, actor principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	fields := textFields(row.Fields)
+	switch writer.object {
+	case migration.ObjectCompany, migration.ObjectContact, migration.ObjectLead:
+		return r.importPartyDetails(ctx, execCtx, writer, row, fields, typed, actor)
+	case migration.ObjectDeal:
+		return r.importDealDetails(ctx, writer, row, typed, actor)
+	case migration.ObjectActivity:
+		return r.importActivityDetails(ctx, execCtx, writer, row, typed)
+	case migration.ObjectProject:
+		in, err := importrecords.ProjectPreview(ctx, ProjectsStoreOver(r.db), writer.cols.records, fields, typed, writer.sourceSystem, actor)
+		if err != nil {
+			return nil, nil, err
+		}
+		details, err := r.projectCreationDetails(ctx, in)
+		return details, []string{"create_project_record", "assign_project_key"}, err
+	case migration.ObjectProduct:
+		plan, err := r.deals.PreviewProductCreation(ctx, importrecords.ProductBirth(fields, typed))
+		if err != nil {
+			return nil, nil, err
+		}
+		details, err := r.productCreationDetails(ctx, plan)
+		return details, []string{"create_product_record"}, err
+	default:
+		return nil, nil, apperrors.ErrInvalidArgument
+	}
+}
+
+// importPartyDetails previews an imported company, contact or lead through the
+// contacts writer's own creation plan, as the bulk import would write it.
+func (r approvalPreviewReader) importPartyDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, fields map[string]string, typed map[string]any, actor principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	source := writer.provenanceOf(row.ExternalID)
 	switch writer.object {
 	case migration.ObjectCompany:
@@ -41,7 +70,7 @@ func (r approvalPreviewReader) importCreationDetails(ctx, execCtx context.Contex
 			return nil, nil, err
 		}
 		return r.contactCreationDetails(ctx, plan)
-	case migration.ObjectLead:
+	default:
 		in := leadCreateFrom(fields, typed, writer.sourceSystem, row.ExternalID, source)
 		if err := writer.resolveSourceAuthor(execCtx, &in.Author); err != nil {
 			return nil, nil, err
@@ -51,26 +80,6 @@ func (r approvalPreviewReader) importCreationDetails(ctx, execCtx context.Contex
 			return nil, nil, err
 		}
 		return r.leadCreationDetails(ctx, plan)
-	case migration.ObjectDeal:
-		return r.importDealDetails(ctx, writer, row, typed, actor)
-	case migration.ObjectActivity:
-		return r.importActivityDetails(ctx, execCtx, writer, row, typed)
-	case migration.ObjectProject:
-		in, err := importrecords.ProjectPreview(ctx, ProjectsStoreOver(r.db), writer.cols.records, fields, typed, writer.sourceSystem, actor)
-		if err != nil {
-			return nil, nil, err
-		}
-		details, err := r.projectCreationDetails(ctx, in)
-		return details, []string{"create_project_record", "assign_project_key"}, err
-	case migration.ObjectProduct:
-		plan, err := r.deals.PreviewProductCreation(ctx, importrecords.ProductBirth(fields, typed))
-		if err != nil {
-			return nil, nil, err
-		}
-		details, err := r.productCreationDetails(ctx, plan)
-		return details, []string{"create_product_record"}, err
-	default:
-		return nil, nil, apperrors.ErrInvalidArgument
 	}
 }
 

@@ -196,15 +196,21 @@ func (f sdrTeamMemberFigures) apply(ctx context.Context, tx pgx.Tx, out *reports
 		if !slices.Contains(out.WithheldFigures, reportsapi.SdrTeamReviewWithheldFiguresUnanswered) {
 			member.Unanswered = &figures.unanswered
 		}
-		if value, ok := targets[ids.UUID(member.Id)]; ok {
-			member.Target = &reportsapi.SdrTeamMemberTarget{Value: value, Actual: figures.monthQualified}
-		}
-		if value, ok := eventTargets[ids.UUID(member.Id)]; ok && readEvents {
-			q := qualified.owners[ids.UUID(member.Id)]
-			member.EventTarget = &reportsapi.SdrTeamMemberTarget{Value: value, Actual: q.monthQualified}
-		}
+		setSdrMemberTargets(member, figures, targets, eventTargets, qualified, readEvents)
 	}
 	return nil
+}
+
+// setSdrMemberTargets puts each target the member holds beside the month's
+// figure it is measured against.
+func setSdrMemberTargets(member *reportsapi.SdrTeamMember, figures sdrTeamLeads, targets, eventTargets map[ids.UUID]int64, qualified sdrQualifications, readEvents bool) {
+	if value, ok := targets[ids.UUID(member.Id)]; ok {
+		member.Target = &reportsapi.SdrTeamMemberTarget{Value: value, Actual: figures.monthQualified}
+	}
+	if value, ok := eventTargets[ids.UUID(member.Id)]; ok && readEvents {
+		q := qualified.owners[ids.UUID(member.Id)]
+		member.EventTarget = &reportsapi.SdrTeamMemberTarget{Value: value, Actual: q.monthQualified}
+	}
 }
 
 // readTargets reads the members' monthly targets for qualified leads, in

@@ -179,57 +179,75 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (identityapi.HomeRepair
 			Version string `json:"version"`
 		}{Name: scope.Configuration.Name, Version: scope.Configuration.Version}
 	}
-	revalidate, normalize, correct := 0, 0, 0
 	for _, task := range scope.Tasks {
-		item := identityapi.HomeRepairTask{Id: openapi_types.UUID(task.ID), Version: task.Version, Action: identityapi.HomeRepairTaskAction(task.Action), Reason: task.Reason}
-		setReviewedVerdicts(&item, task)
-		item.Corrections = dealCorrectionsWire(task)
-		if task.Source != "" {
-			item.Source = new(identityapi.HomeRepairTaskSource(task.Source))
-		}
-		if task.Snapshot != "" {
-			item.Snapshot = &task.Snapshot
-		}
-		if task.Plan != "" {
-			item.Plan = &task.Plan
-		}
-		out.Tasks = append(out.Tasks, item)
+		out.Tasks = append(out.Tasks, homeRepairTaskWire(task))
 		if !legacyHomeRepairAction(task.Action) {
 			out.RequiresActionReview = new(true)
 		}
+	}
+	counts, err := homeRepairCounts(scope.Tasks)
+	if err != nil {
+		return identityapi.HomeRepairReview{}, err
+	}
+	out.Counts = counts
+	return out, nil
+}
+
+func homeRepairTaskWire(task homeRepairTaskRef) identityapi.HomeRepairTask {
+	item := identityapi.HomeRepairTask{Id: openapi_types.UUID(task.ID), Version: task.Version, Action: identityapi.HomeRepairTaskAction(task.Action), Reason: task.Reason}
+	setReviewedVerdicts(&item, task)
+	item.Corrections = dealCorrectionsWire(task)
+	if task.Source != "" {
+		item.Source = new(identityapi.HomeRepairTaskSource(task.Source))
+	}
+	if task.Snapshot != "" {
+		item.Snapshot = &task.Snapshot
+	}
+	if task.Plan != "" {
+		item.Plan = &task.Plan
+	}
+	return item
+}
+
+// homeRepairCounts tallies the reviewed tasks by action. A count the contract
+// makes optional stays absent at zero.
+func homeRepairCounts(tasks []homeRepairTaskRef) (identityapi.HomeRepairCounts, error) {
+	var counts identityapi.HomeRepairCounts
+	revalidate, normalize, correct := 0, 0, 0
+	for _, task := range tasks {
 		switch task.Action {
 		case repairReclassifyMessage:
-			out.Counts.Reclassify++
+			counts.Reclassify++
 		case repairNormalizeTask:
 			normalize++
 		case repairArchiveReminder:
-			out.Counts.Archive++
+			counts.Archive++
 		case repairWithdrawProposal:
-			out.Counts.Withdraw++
+			counts.Withdraw++
 		case repairSupersedeSuggestion:
-			out.Counts.Supersede++
+			counts.Supersede++
 		case repairCorrectDeal:
 			correct++
 		case repairHumanReview:
-			out.Counts.Review++
+			counts.Review++
 		case repairLeaveCurrent:
-			out.Counts.Keep++
+			counts.Keep++
 		case repairRevalidateSettlement:
 			revalidate++
 		default:
-			return identityapi.HomeRepairReview{}, apperrors.ErrInvalidArgument
+			return identityapi.HomeRepairCounts{}, apperrors.ErrInvalidArgument
 		}
 	}
 	if normalize > 0 {
-		out.Counts.Normalize = &normalize
+		counts.Normalize = &normalize
 	}
 	if correct > 0 {
-		out.Counts.Correct = &correct
+		counts.Correct = &correct
 	}
 	if revalidate > 0 {
-		out.Counts.Revalidate = &revalidate
+		counts.Revalidate = &revalidate
 	}
-	return out, nil
+	return counts, nil
 }
 
 func homeRepairReviewInput(in identityapi.HomeRepairReview) (datatask.ReviewRequest, error) {

@@ -369,6 +369,19 @@ func hostLabel(host string) string {
 	return label
 }
 
+// pageSegment is a path's first segment past any locale prefix, and whether the
+// path stays within two segments of the site's root.
+func pageSegment(path string) (string, bool) {
+	segments := pathSegments(path)
+	if len(segments) > 0 && localePrefixes[segments[0]] {
+		segments = segments[1:]
+	}
+	if len(segments) == 0 {
+		return "", true
+	}
+	return segments[0], len(segments) <= 2
+}
+
 // classifyKind names what a discovered page probably is, from its path alone.
 // Keyword order mirrors the probe list; the first family that matches wins.
 func classifyKind(rawURL string) companiesapi.SiteReadPageKind {
@@ -376,15 +389,7 @@ func classifyKind(rawURL string) companiesapi.SiteReadPageKind {
 	if err != nil {
 		return companiesapi.SiteReadPageKindOther
 	}
-	segments := pathSegments(parsed.Path)
-	if len(segments) > 0 && localePrefixes[segments[0]] {
-		segments = segments[1:]
-	}
-	first := ""
-	if len(segments) > 0 {
-		first = segments[0]
-	}
-	shallow := len(segments) <= 2
+	first, shallow := pageSegment(parsed.Path)
 	switch {
 	case legalIdentityPath(rawURL):
 		return companiesapi.SiteReadPageKindImpressum

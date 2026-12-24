@@ -31,10 +31,7 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame commonapi.Repor
 	assembly, err := assembleForecast(ctx, tx, period, scope, frame.EvaluatedAt, base, (*ids.UUID)(frame.PipelineId))
 	if errors.As(err, new(auth.IndividualPerformanceOffError)) {
 		// The landing alone is withheld; the evaluation's other figures stand.
-		if e.compared != nil {
-			e.compared.operands = &reporting.ForecastOperands{Quarter: commonapi.ReportingWindow{StartAt: period.Start, EndAt: period.End}, ColleagueWithheld: true}
-		}
-		return []reporting.Fact{}, belowFloorCoverage(frame), nil
+		return e.withholdLanding(frame, period)
 	}
 	if err != nil {
 		return nil, commonapi.ReportingCoverage{}, err
@@ -53,15 +50,7 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame commonapi.Repor
 	if err != nil {
 		return nil, commonapi.ReportingCoverage{}, err
 	}
-	facts, err := forecastMetricFacts(frame, readings, landing, called)
-	if err != nil {
-		return nil, commonapi.ReportingCoverage{}, err
-	}
-	facts, err = forecastOpenFacts(frame, facts, readings)
-	if err != nil {
-		return nil, commonapi.ReportingCoverage{}, err
-	}
-	facts, err = forecastRangeFacts(frame, facts, readings.Range)
+	facts, err := forecastFacts(frame, readings, landing, called)
 	if err != nil {
 		return nil, commonapi.ReportingCoverage{}, err
 	}
@@ -77,16 +66,42 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame commonapi.Repor
 			e.compared.basis.CallAt = &record.CreatedAt
 		}
 	}
+	if err := enrichForecastEvidence(ctx, tx, facts); err != nil {
+		return nil, commonapi.ReportingCoverage{}, err
+	}
+	return facts, reportingForecastCoverage(frame, readings, landing, withheld), nil
+}
+
+// withholdLanding answers a landing withheld whole, and tells the comparison so.
+func (e metricEvaluator) withholdLanding(frame commonapi.ReportingContext, period forecasting.Period) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
+	if e.compared != nil {
+		e.compared.operands = &reporting.ForecastOperands{Quarter: commonapi.ReportingWindow{StartAt: period.Start, EndAt: period.End}, ColleagueWithheld: true}
+	}
+	return []reporting.Fact{}, belowFloorCoverage(frame), nil
+}
+
+// forecastFacts lists the landing's evidence: the deals behind it, the
+// period's open deals and its range, each projection scoped to the frame.
+func forecastFacts(frame commonapi.ReportingContext, readings forecasting.Readings, landing forecasting.Landing, called *int64) ([]reporting.Fact, error) {
+	facts, err := forecastMetricFacts(frame, readings, landing, called)
+	if err != nil {
+		return nil, err
+	}
+	facts, err = forecastOpenFacts(frame, facts, readings)
+	if err != nil {
+		return nil, err
+	}
+	facts, err = forecastRangeFacts(frame, facts, readings.Range)
+	if err != nil {
+		return nil, err
+	}
 	for i := range facts {
 		if facts[i].SourceType == reportingForecastProjection {
 			scope := frame.Scope
 			facts[i].Scope = &scope
 		}
 	}
-	if err := enrichForecastEvidence(ctx, tx, facts); err != nil {
-		return nil, commonapi.ReportingCoverage{}, err
-	}
-	return facts, reportingForecastCoverage(frame, readings, landing, withheld), nil
+	return facts, nil
 }
 
 // forecastCallRecord is the call GET /forecast shows this seat, by the same
@@ -116,26 +131,7 @@ func forecastMetricFacts(frame commonapi.ReportingContext, readings forecasting.
 		if err != nil && contribution.Owner != "" {
 			return nil, err
 		}
-		contexts := []string{}
-		if contribution.InWon {
-			contexts = append(contexts, forecastWonContext)
-		}
-		if contribution.InEvidence {
-			contexts = append(contexts, "forecast_supported")
-		}
-		if contribution.InOpen && !contribution.InEvidence {
-			contexts = append(contexts, "forecast_upside")
-		}
-		if contribution.InOpen {
-			contexts = append(contexts, "forecast_period_deals")
-			switch contribution.ExclusionReason {
-			case forecasting.ExcludedUnpriced:
-				contexts = append(contexts, "forecast_missing_amount")
-			case forecasting.ExcludedFxMissing:
-				contexts = append(contexts, "forecast_missing_fx")
-			}
-		}
-		for _, contextID := range contexts {
+		for _, contextID := range forecastContributionContexts(contribution) {
 			fact := reporting.Fact{Metric: reportingForecastLanding, ContextID: contextID, SourceType: string(recordTypeDeal), SourceID: id, OwnerID: owner, Money: contribution.BaseMinor}
 			fact.Row = reportsapi.ReportingEvidenceRow{Key: contribution.DealID, Label: forecastRecordLabel(frame, contribution.Name, contextID), SourceId: ptrUUID(id), SourceType: &fact.SourceType, OwnerId: ptrUUID(owner)}
 			if contextID != forecastWonContext {
@@ -153,6 +149,30 @@ func forecastMetricFacts(frame commonapi.ReportingContext, readings forecasting.
 		}
 	}
 	return forecastAuthoredFacts(frame, out, landing, called)
+}
+
+// forecastContributionContexts names the landing's evidence lists a deal's contribution appears in.
+func forecastContributionContexts(contribution forecasting.Contribution) []string {
+	contexts := []string{}
+	if contribution.InWon {
+		contexts = append(contexts, forecastWonContext)
+	}
+	if contribution.InEvidence {
+		contexts = append(contexts, "forecast_supported")
+	}
+	if contribution.InOpen && !contribution.InEvidence {
+		contexts = append(contexts, "forecast_upside")
+	}
+	if contribution.InOpen {
+		contexts = append(contexts, "forecast_period_deals")
+		switch contribution.ExclusionReason {
+		case forecasting.ExcludedUnpriced:
+			contexts = append(contexts, "forecast_missing_amount")
+		case forecasting.ExcludedFxMissing:
+			contexts = append(contexts, "forecast_missing_fx")
+		}
+	}
+	return contexts
 }
 
 func reportingForecastChart(out *reporting.Evaluation, chart commonapi.ReportingChart) commonapi.ReportingChart {

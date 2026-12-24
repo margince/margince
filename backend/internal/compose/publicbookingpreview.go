@@ -17,11 +17,10 @@ import (
 	"strconv"
 	"strings"
 
-	publicapi "github.com/margince/margince/backend/internal/contracts/public"
-	"github.com/margince/margince/backend/internal/platform/ratelimit"
-
 	"github.com/margince/margince/backend/internal/compose/readerlocale"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )

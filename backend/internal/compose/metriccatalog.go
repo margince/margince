@@ -32,12 +32,13 @@ type (
 
 const reportingCountUnit = "count"
 const reportingPercentUnit = "percent"
+const reportingDaysUnit = "days"
 
 var reportingMetrics = []metricSpec{
 	{commonapi.ReportingMetricDefinition{Id: reportingBookingsWon, Version: "2", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{commonapi.ReportingBlockKindBookingsTrend, reportingOwnerAttainment, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingBookingsWon].En}, string(recordTypeDeal), readReportingBookings},
 	{commonapi.ReportingMetricDefinition{Id: reportingClosedWinRate, Version: "2", Unit: reportingPercentUnit, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingMetricReading}, Definition: reportingDefinitionWords[reportingClosedWinRate].En}, string(recordTypeDeal), readReportingOutcomes},
 	{commonapi.ReportingMetricDefinition{Id: reportingOpenPipeline, Version: "1", Unit: reportingMoney, TemporalBasis: reportingStateAt, Blocks: []commonapi.ReportingBlockKind{commonapi.ReportingBlockKindStageDistribution, reportingPipelineMovement, reportingMetricReading}, Definition: reportingDefinitionWords[reportingOpenPipeline].En}, string(recordTypeDeal), readReportingOpen},
-	{commonapi.ReportingMetricDefinition{Id: reportingStageAge, Version: "1", Unit: "days", TemporalBasis: reportingStateAt, Blocks: []commonapi.ReportingBlockKind{reportingStageAge, reportingMetricReading}, Definition: reportingDefinitionWords[reportingStageAge].En}, string(recordTypeDeal), readReportingAge},
+	{commonapi.ReportingMetricDefinition{Id: reportingStageAge, Version: "1", Unit: reportingDaysUnit, TemporalBasis: reportingStateAt, Blocks: []commonapi.ReportingBlockKind{reportingStageAge, reportingMetricReading}, Definition: reportingDefinitionWords[reportingStageAge].En}, string(recordTypeDeal), readReportingAge},
 	{commonapi.ReportingMetricDefinition{Id: reportingQualifiedPipelineCreated, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingOwnerAttainment, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingQualifiedPipelineCreated].En}, string(recordTypeDeal), readReportingQualified},
 	{commonapi.ReportingMetricDefinition{Id: reportingMeetingsHeld, Version: "2", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingMeetingsHeld].En}, string(recordTypeActivity), readReportingMeetings},
 	{commonapi.ReportingMetricDefinition{Id: reportingAcceptedOpportunities, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingAcceptedOpportunities].En}, reportingCreditObject, readReportingAccepted},
@@ -206,16 +207,7 @@ func (e metricEvaluator) Evaluate(ctx context.Context, tx pgx.Tx, selection comm
 		out.Result.Metrics = append(out.Result.Metrics, projectReportingMetric(spec.definition, frame, facts, coverage))
 		// A failed reading's savepoint rolled its figures back.
 		if spec.definition.Id == reportingForecastLanding && coverage.Status != reportingFailed {
-			out.Forecast = e.compared.operands
-			if out.Forecast != nil && read > len(facts) {
-				out.Forecast.ColleagueWithheld = true
-			}
-			landing := &out.Result.Metrics[len(out.Result.Metrics)-1]
-			// The split into won and still to come is one colleague's figure
-			// whenever the comparison is withheld for that reason.
-			if landing.Value != nil && out.Forecast != nil && !out.Forecast.ColleagueWithheld {
-				landing.ForecastBasis = e.compared.basis
-			}
+			e.attachForecastLanding(&out, read > len(facts))
 		}
 	}
 	projectReportingCharts(&out)
@@ -225,6 +217,21 @@ func (e metricEvaluator) Evaluate(ctx context.Context, tx pgx.Tx, selection comm
 	actions := reportingOverviewActions(out.Result, out.Facts)
 	out.Result.OverviewActions = &actions
 	return out, e.projectMovementCharts(ctx, tx, frame, &out)
+}
+
+// attachForecastLanding puts the forecast comparison behind the landing metric
+// just projected, marking it when a colleague's figures were withheld from it.
+func (e metricEvaluator) attachForecastLanding(out *reporting.Evaluation, colleagueWithheld bool) {
+	out.Forecast = e.compared.operands
+	if out.Forecast != nil && colleagueWithheld {
+		out.Forecast.ColleagueWithheld = true
+	}
+	landing := &out.Result.Metrics[len(out.Result.Metrics)-1]
+	// The split into won and still to come is one colleague's figure
+	// whenever the comparison is withheld for that reason.
+	if landing.Value != nil && out.Forecast != nil && !out.Forecast.ColleagueWithheld {
+		landing.ForecastBasis = e.compared.basis
+	}
 }
 
 // projectMovementCharts reads the pipeline movement behind each chart that

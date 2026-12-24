@@ -178,19 +178,7 @@ func (s *Service) promisesPastTheCap(ctx context.Context, day briefapi.Attention
 	if err != nil {
 		return nil, err
 	}
-	onTheDay, first := map[string]bool{}, map[string]dueOrder{}
-	for _, task := range day.Planned {
-		onTheDay[task.Id] = true
-		record := task.SourceRecord
-		if record == nil || record.Type != commonapi.AttentionSubjectTypeActivity ||
-			task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != reader {
-			continue
-		}
-		order := dueOrder{review: isOvernight(task.Kind), due: deadlineOf(task.DueAt), id: task.Id}
-		if held, ok := first[record.Id.String()]; !ok || order.before(held) {
-			first[record.Id.String()] = order
-		}
-	}
+	onTheDay, first := firstPlannedPromises(day.Planned, reader)
 	expected := map[ids.UUID]ids.UUID{}
 	var cut []ids.UUID
 	for _, promise := range promises {
@@ -212,6 +200,25 @@ func (s *Service) promisesPastTheCap(ctx context.Context, day briefapi.Attention
 	return slices.DeleteFunc(tasks, func(task Task) bool {
 		return task.SourceActivityID == nil || *task.SourceActivityID != expected[task.ID] || task.AssigneeID == nil || *task.AssigneeID != reader
 	}), nil
+}
+
+// firstPlannedPromises marks every planned task as on the day, and keeps the
+// reader's earliest planned promise per email it follows from.
+func firstPlannedPromises(planned []briefapi.AttentionItem, reader ids.UUID) (map[string]bool, map[string]dueOrder) {
+	onTheDay, first := map[string]bool{}, map[string]dueOrder{}
+	for _, task := range planned {
+		onTheDay[task.Id] = true
+		record := task.SourceRecord
+		if record == nil || record.Type != commonapi.AttentionSubjectTypeActivity ||
+			task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != reader {
+			continue
+		}
+		order := dueOrder{review: isOvernight(task.Kind), due: deadlineOf(task.DueAt), id: task.Id}
+		if held, ok := first[record.Id.String()]; !ok || order.before(held) {
+			first[record.Id.String()] = order
+		}
+	}
+	return onTheDay, first
 }
 
 func isOvernight(kind *string) bool {

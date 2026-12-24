@@ -73,30 +73,39 @@ func (r approvalPreviewReader) lifecycleEvidence(ctx context.Context, approval c
 		preview.State = previewStaleState
 		return nil
 	}
-	signal, err := r.signals.GetSignal(ctx, ids.From[ids.SignalKind](proposal.SignalID), storekit.LiveOnly)
-	if previewUnavailable(err) {
-		preview.State = previewUnavailableState
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if signal.Version == nil || *signal.Version != current.SignalVersion {
-		preview.State = previewStaleState
-		return nil
-	}
-	sources, err := r.signalActivityEvidence(ctx, signal)
-	if state := evidenceFailureState(err); state != "" {
-		preview.State = state
-		return nil
-	}
+	sources, err := r.lifecycleSignalEvidence(ctx, proposal.SignalID, current, preview)
 	if err != nil {
 		return err
 	}
 	evidence = append(evidence, sources...)
-	sourceType := commonapi.ApprovalEvidenceSourceType(tableSignal)
-	evidence = append(evidence, commonapi.ApprovalEvidence{EvidenceSnippet: approvals.SanitizeSummary(signal.Summary), SourceType: &sourceType, SourceId: &signal.Id})
 	return nil
+}
+
+// lifecycleSignalEvidence cites the signal behind a lifecycle proposal and the
+// activities it quotes. A signal gone or changed since the finding marks the preview instead.
+func (r approvalPreviewReader) lifecycleSignalEvidence(ctx context.Context, signalID ids.UUID, current lifecyclereview.Finding, preview *commonapi.ApprovalPreview) ([]commonapi.ApprovalEvidence, error) {
+	signal, err := r.signals.GetSignal(ctx, ids.From[ids.SignalKind](signalID), storekit.LiveOnly)
+	if previewUnavailable(err) {
+		preview.State = previewUnavailableState
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if signal.Version == nil || *signal.Version != current.SignalVersion {
+		preview.State = previewStaleState
+		return nil, nil
+	}
+	sources, err := r.signalActivityEvidence(ctx, signal)
+	if state := evidenceFailureState(err); state != "" {
+		preview.State = state
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	sourceType := commonapi.ApprovalEvidenceSourceType(tableSignal)
+	return append(sources, commonapi.ApprovalEvidence{EvidenceSnippet: approvals.SanitizeSummary(signal.Summary), SourceType: &sourceType, SourceId: &signal.Id}), nil
 }
 
 func (r approvalPreviewReader) signalActivityEvidence(ctx context.Context, signal signalsapi.Signal) ([]commonapi.ApprovalEvidence, error) {

@@ -99,22 +99,8 @@ func reportingContext(ctx context.Context, tx pgx.Tx, selection commonapi.Report
 		return out, err
 	}
 	out.Horizon = &horizon
-	switch selection.CloseWindow {
-	case commonapi.ReportingSelectionCloseWindowAllOpen:
-	case commonapi.ReportingSelectionCloseWindowFiscalQuarter:
-		closeWindow, err := reporting.TargetWindow(commonapi.ReportingWindow{StartAt: at, EndAt: at.Add(time.Nanosecond)}, "fiscal_quarter", calendar)
-		if err != nil {
-			return out, err
-		}
-		out.CloseInterval = &closeWindow
-	case commonapi.ReportingSelectionCloseWindowCustom:
-		closeWindow, err := reporting.CustomCloseWindowFor(ctx, selection.CloseInterval)
-		if err != nil {
-			return out, err
-		}
-		out.CloseInterval = &closeWindow
-	default:
-		return out, errUnsupportedCloseWindow()
+	if err := setReportingCloseInterval(ctx, selection, calendar, at, &out); err != nil {
+		return out, err
 	}
 	members, memberErr := reportingMembers(ctx, tx, out.Scope)
 	err = memberErr
@@ -130,6 +116,30 @@ func reportingContext(ctx context.Context, tx pgx.Tx, selection commonapi.Report
 	}
 	out.MemberIds = measurableMemberIDs(owners, out.MemberIds)
 	return out, nil
+}
+
+// setReportingCloseInterval sets the expected-close window the open-pipeline
+// figures count by, and leaves none when every open deal counts.
+func setReportingCloseInterval(ctx context.Context, selection commonapi.ReportingSelection, calendar reporting.Calendar, at time.Time, out *commonapi.ReportingContext) error {
+	switch selection.CloseWindow {
+	case commonapi.ReportingSelectionCloseWindowAllOpen:
+		return nil
+	case commonapi.ReportingSelectionCloseWindowFiscalQuarter:
+		closeWindow, err := reporting.TargetWindow(commonapi.ReportingWindow{StartAt: at, EndAt: at.Add(time.Nanosecond)}, "fiscal_quarter", calendar)
+		if err != nil {
+			return err
+		}
+		out.CloseInterval = &closeWindow
+	case commonapi.ReportingSelectionCloseWindowCustom:
+		closeWindow, err := reporting.CustomCloseWindowFor(ctx, selection.CloseInterval)
+		if err != nil {
+			return err
+		}
+		out.CloseInterval = &closeWindow
+	default:
+		return errUnsupportedCloseWindow()
+	}
+	return nil
 }
 
 func reportingPopulationFingerprint(scope commonapi.ReportingScope, members []string) (string, error) {

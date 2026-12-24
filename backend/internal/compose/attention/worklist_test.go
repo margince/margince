@@ -303,8 +303,8 @@ func withDeal(minor int64) func(*briefapi.AttentionItem) {
 	}
 }
 
-func withOverdue(past bool) func(*briefapi.AttentionItem) {
-	return func(i *briefapi.AttentionItem) { i.Overdue = &past }
+func asOverdue() func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) { i.Overdue = new(true) }
 }
 
 // withDealSubject names the deal a row is ABOUT, the way riskItem and
@@ -365,7 +365,7 @@ func TestADealPastItsCloseDateOutranksAQuieterOne(t *testing.T) {
 		AtRisk: lane(
 			item("quiet-longer", "deal_at_risk", withDetail("20")),
 			item("past-close", "deal_at_risk", withKind("close_overdue"),
-				withDue(rankInstant.Add(-24*time.Hour)), withOverdue(true), withDetail("1")),
+				withDue(rankInstant.Add(-24*time.Hour)), asOverdue(), withDetail("1")),
 		),
 	}
 

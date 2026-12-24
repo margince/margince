@@ -16,6 +16,7 @@ import (
 	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -92,22 +93,27 @@ func (s *SlackReceiver) Receive(ctx context.Context, d chatlinks.Delivery) (conn
 	if notice.Event.Channel == "" {
 		return connectorsapi.DispactChannelEventReceipt{Status: new(connectorsapi.DispactChannelEventReceiptStatusIgnored)}, nil
 	}
-	root := slackNoticeRoot(notice)
-	if err := s.Roots.InvalidateNativeRoot(ctx, bot.ConnectionID, notice.Event.Channel, chatwire.RootRef{ID: root, Revision: notice.ID, Deleted: notice.Event.Subtype == "message_deleted" && notice.Event.Deleted == root}); err != nil {
+	if err := s.queuePull(ctx, bot.ConnectionID, notice); err != nil {
 		s.release(ctx, key)
 		return none, err
-	}
-	if err := s.Pull(ctx, bot.ConnectionID); err != nil {
-		s.release(ctx, key)
-		return none, err
-	}
-	if s.Marks != nil {
-		if err := s.Marks.Mark(ctx, noticeKey(bot.ConnectionID), s.Now(), PushFresh); err != nil {
-			s.release(ctx, key)
-			return none, err
-		}
 	}
 	return connectorsapi.DispactChannelEventReceipt{Status: new(connectorsapi.DispactChannelEventReceiptStatusPullQueued)}, nil
+}
+
+// queuePull invalidates the thread root the notice names, queues the pull and
+// marks the notice. A failure leaves the caller to release the notice's id.
+func (s *SlackReceiver) queuePull(ctx context.Context, connection ids.UUID, notice slackNotice) error {
+	root := slackNoticeRoot(notice)
+	if err := s.Roots.InvalidateNativeRoot(ctx, connection, notice.Event.Channel, chatwire.RootRef{ID: root, Revision: notice.ID, Deleted: notice.Event.Subtype == "message_deleted" && notice.Event.Deleted == root}); err != nil {
+		return err
+	}
+	if err := s.Pull(ctx, connection); err != nil {
+		return err
+	}
+	if s.Marks == nil {
+		return nil
+	}
+	return s.Marks.Mark(ctx, noticeKey(connection), s.Now(), PushFresh)
 }
 
 func slackNoticeRoot(notice slackNotice) string {

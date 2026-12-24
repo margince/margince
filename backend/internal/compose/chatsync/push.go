@@ -241,28 +241,14 @@ func (r *Receiver) act(ctx context.Context, connection ids.UUID, notice connecto
 	}
 	switch notice.Type {
 	case connectorsapi.DispactChannelEventTypeChannelArchived:
-		links, err := r.Links.PullLinks(ctx, connection)
-		if err != nil {
+		if err := r.pauseArchivedChannel(ctx, connection, channel); err != nil {
 			return connectorsapi.DispactChannelEventReceipt{}, err
-		}
-		for _, linked := range links {
-			if linked.ChannelSlug == channel {
-				if err := r.Links.MarkChannelGone(ctx, linked.ID); err != nil {
-					return connectorsapi.DispactChannelEventReceipt{}, err
-				}
-			}
 		}
 		return receipt(connectorsapi.DispactChannelEventReceiptStatusLinkPaused), nil
 	case connectorsapi.DispactChannelEventTypeMessageCreated, connectorsapi.DispactChannelEventTypeThreadReplied,
 		connectorsapi.DispactChannelEventTypeMessageUpdated, connectorsapi.DispactChannelEventTypeMessageDeleted:
-		if r.Roots != nil && deref(notice.ChannelId) != "" && deref(notice.RootMessageId) != "" {
-			root := chatwire.RootRef{ID: deref(notice.RootMessageId), Revision: deref(notice.EventId), Deleted: notice.Type == connectorsapi.DispactChannelEventTypeMessageDeleted && deref(notice.MessageId) == deref(notice.RootMessageId)}
-			if root.Revision == "" {
-				root.Revision = ids.NewV7().String()
-			}
-			if err := r.Roots.InvalidateNativeRoot(ctx, connection, channel, root); err != nil {
-				return connectorsapi.DispactChannelEventReceipt{}, err
-			}
+		if err := r.invalidateNoticeRoot(ctx, connection, channel, notice); err != nil {
+			return connectorsapi.DispactChannelEventReceipt{}, err
 		}
 		if err := r.Pull(ctx, connection); err != nil {
 			return connectorsapi.DispactChannelEventReceipt{}, fmt.Errorf("%w: queueing the pull: %w", chatlinks.ErrEventsUnavailable, err)
@@ -271,6 +257,35 @@ func (r *Receiver) act(ctx context.Context, connection ids.UUID, notice connecto
 	default:
 		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
 	}
+}
+
+// pauseArchivedChannel marks every link of the connection to the archived channel as gone.
+func (r *Receiver) pauseArchivedChannel(ctx context.Context, connection ids.UUID, channel string) error {
+	links, err := r.Links.PullLinks(ctx, connection)
+	if err != nil {
+		return err
+	}
+	for _, linked := range links {
+		if linked.ChannelSlug == channel {
+			if err := r.Links.MarkChannelGone(ctx, linked.ID); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// invalidateNoticeRoot invalidates the native thread root a message notice
+// names, under the notice's event id or else a fresh revision.
+func (r *Receiver) invalidateNoticeRoot(ctx context.Context, connection ids.UUID, channel string, notice connectorsapi.DispactChannelEvent) error {
+	if r.Roots == nil || deref(notice.ChannelId) == "" || deref(notice.RootMessageId) == "" {
+		return nil
+	}
+	root := chatwire.RootRef{ID: deref(notice.RootMessageId), Revision: deref(notice.EventId), Deleted: notice.Type == connectorsapi.DispactChannelEventTypeMessageDeleted && deref(notice.MessageId) == deref(notice.RootMessageId)}
+	if root.Revision == "" {
+		root.Revision = ids.NewV7().String()
+	}
+	return r.Roots.InvalidateNativeRoot(ctx, connection, channel, root)
 }
 
 // linkOf finds the active link of slug among the connection's own links, so

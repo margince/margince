@@ -12,6 +12,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -106,7 +107,7 @@ func checkBulkTextLimits(change bulkChange) error {
 			return err
 		}
 		if change.task.DueIntent != nil {
-			input, err := activities.TaskInputFrom(commonapi.CreateTaskRequest{Subject: change.task.Subject, DueIntent: change.task.DueIntent, Source: "manual"})
+			input, err := activities.TaskInputFrom(commonapi.CreateTaskRequest{Subject: change.task.Subject, DueIntent: change.task.DueIntent, Source: provenance.RecordSourceManual})
 			if err != nil {
 				return err
 			}

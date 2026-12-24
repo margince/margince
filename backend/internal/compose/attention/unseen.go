@@ -57,6 +57,13 @@ const (
 	decayBound = 5
 )
 
+// markMoreAvailable also bounds a lane that was read and says more rows wait past it.
+func markMoreAvailable(bounded map[briefapi.WorklistItemSource]bool, source briefapi.WorklistItemSource, lane *[]briefapi.AttentionItem, more *bool) {
+	if lane != nil && more != nil {
+		bounded[source] = bounded[source] || *more
+	}
+}
+
 func boundedSources(day briefapi.Attention) map[briefapi.WorklistItemSource]bool {
 	bounded := map[briefapi.WorklistItemSource]bool{}
 	// A lane the read never asked for is absent; a lane it asked and found
@@ -79,9 +86,7 @@ func boundedSources(day briefapi.Attention) map[briefapi.WorklistItemSource]bool
 	atCap(sourceNoticeCase, day.NoticeCases, doneCap)
 	atCap("ai_work_health", day.AiWorkHealth, doneCap)
 	atCap("notice", day.Notices, doneCap)
-	if day.Notices != nil && day.NoticesMoreAvailable != nil {
-		bounded["notice"] = bounded["notice"] || *day.NoticesMoreAvailable
-	}
+	markMoreAvailable(bounded, "notice", day.Notices, day.NoticesMoreAvailable)
 	atCap("automation_run", day.AutomationHealth, doneCap)
 	atCap("bounce", day.Bounces, doneCap)
 	atCap("introduction_request", day.Introductions, doneCap)
@@ -103,13 +108,9 @@ func boundedSources(day briefapi.Attention) map[briefapi.WorklistItemSource]bool
 		bounded[sourceMeeting] = day.MeetingsMoreAvailable == nil || *day.MeetingsMoreAvailable
 	}
 	atCap(sourceAtRisk, day.AtRisk, quietDealBound)
-	if day.AtRisk != nil && day.AtRiskMoreAvailable != nil {
-		bounded[sourceAtRisk] = bounded[sourceAtRisk] || *day.AtRiskMoreAvailable
-	}
+	markMoreAvailable(bounded, sourceAtRisk, day.AtRisk, day.AtRiskMoreAvailable)
 	atCap("relationship_decay", day.RelationshipDecay, decayBound)
-	if day.RelationshipDecay != nil && day.RelationshipDecayMoreAvailable != nil {
-		bounded[sourceDecay] = bounded[sourceDecay] || *day.RelationshipDecayMoreAvailable
-	}
+	markMoreAvailable(bounded, sourceDecay, day.RelationshipDecay, day.RelationshipDecayMoreAvailable)
 	atCap("conversation_claim", day.Commitments, doneCap)
 	// Approvals know their exact total too, counted under the same query the
 	// lane listed. The lane's length cannot answer this: pairs and suggestions

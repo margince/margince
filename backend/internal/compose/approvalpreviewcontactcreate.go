@@ -58,21 +58,9 @@ func (r approvalPreviewReader) contactCreationPreview(ctx context.Context, appro
 	consents := consent.NewStore(r.db)
 	store := newContactsStore(r.db).WithFieldCatalog(customfields.NewService(r.db.Pool(), nil)).WithStopCarrier(consents).WithSatelliteCarriers(consents, nil)
 	plan, err := store.PreviewContactCreationForActor(ctx, in, creator)
-	if reason := contacts.EmployerRefusalReason(err); reason != "" {
+	if conflict, refused := contactCreationRefusal(err); refused {
 		out.State = previewIncompleteState
-		out.Conflicts = &[]commonapi.ApprovalPreviewConflict{{Kind: "employer_unresolved", Summary: "Choose an unambiguous employer that the creator may link.", BlocksApproval: true}}
-		return out, nil
-	}
-	if refused, ok := errors.AsType[*values.ParseError](err); ok && refused.Code == contacts.MachineAddressCode {
-		out.State = previewIncompleteState
-		out.Conflicts = &[]commonapi.ApprovalPreviewConflict{{Kind: refused.Code, Summary: refused.Message, BlocksApproval: true}}
-		return out, nil
-	}
-	// The create the agent proposed would make a second record for a live lead,
-	// so the writer refuses it, and the preview says the same.
-	if _, held := errors.AsType[*contacts.LeadHoldsIdentityError](err); held {
-		out.State = previewIncompleteState
-		out.Conflicts = &[]commonapi.ApprovalPreviewConflict{{Kind: contacts.CodeLeadHoldsEmail, Summary: err.Error(), BlocksApproval: true}}
+		out.Conflicts = &[]commonapi.ApprovalPreviewConflict{conflict}
 		return out, nil
 	}
 	if previewUnavailable(err) {
@@ -90,6 +78,23 @@ func (r approvalPreviewReader) contactCreationPreview(ctx context.Context, appro
 	}
 	out.Details, out.Effects, out.State = &details, &effects, previewReadyState
 	return out, r.currentEvidence(ctx, approval, out)
+}
+
+// contactCreationRefusal names the blocking conflict when the contact writer
+// refuses the proposed create for a reason the approver can fix.
+func contactCreationRefusal(err error) (commonapi.ApprovalPreviewConflict, bool) {
+	if reason := contacts.EmployerRefusalReason(err); reason != "" {
+		return commonapi.ApprovalPreviewConflict{Kind: "employer_unresolved", Summary: "Choose an unambiguous employer that the creator may link.", BlocksApproval: true}, true
+	}
+	if refused, ok := errors.AsType[*values.ParseError](err); ok && refused.Code == contacts.MachineAddressCode {
+		return commonapi.ApprovalPreviewConflict{Kind: refused.Code, Summary: refused.Message, BlocksApproval: true}, true
+	}
+	// The create the agent proposed would make a second record for a live lead,
+	// so the writer refuses it, and the preview says the same.
+	if _, held := errors.AsType[*contacts.LeadHoldsIdentityError](err); held {
+		return commonapi.ApprovalPreviewConflict{Kind: contacts.CodeLeadHoldsEmail, Summary: err.Error(), BlocksApproval: true}, true
+	}
+	return commonapi.ApprovalPreviewConflict{}, false
 }
 
 func (r approvalPreviewReader) contactCreationDetails(ctx context.Context, plan contacts.ContactCreationPreview) ([]commonapi.ApprovalPreviewDetail, []string, error) {

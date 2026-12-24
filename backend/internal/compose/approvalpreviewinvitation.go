@@ -37,7 +37,7 @@ func (r approvalPreviewReader) invitationPreview(ctx context.Context, approval c
 		}
 		return nil, err
 	}
-	if approval.TargetEntityId == nil || approval.TargetEntityType == nil || *approval.TargetEntityType != string(recordTypeContact) || *approval.TargetEntityId != in.ContactId {
+	if !invitationTargetsContact(approval, in) {
 		return out, nil
 	}
 	appointment, err := r.activities.PreviewInvitation(ctx, ids.From[ids.UserKind](host), in)
@@ -47,11 +47,7 @@ func (r approvalPreviewReader) invitationPreview(ctx context.Context, approval c
 	if err != nil {
 		return nil, err
 	}
-	for _, attendee := range appointment.Roster {
-		if attendee.Basis == connector.AttendeeContact || attendee.Basis == connector.AttendeeLead {
-			r.touch(map[string][]ids.UUID{attendee.Basis: {attendee.ID}})
-		}
-	}
+	r.touchRosterRecords(appointment.Roster)
 	hostValue, contact, err := r.invitationParticipants(ctx, host, in)
 	if previewUnavailable(err) {
 		return out, nil
@@ -73,6 +69,20 @@ func (r approvalPreviewReader) invitationPreview(ctx context.Context, approval c
 	details = append(details, invitationRecipients(in, appointment)...)
 	out.Details, out.Effects, out.State = &details, &[]string{"authorize_calendar_invitation"}, previewReadyState
 	return out, r.currentEvidence(ctx, approval, out)
+}
+
+// invitationTargetsContact is whether the approval is staged on the contact the invitation names.
+func invitationTargetsContact(approval commonapi.Approval, in activitiesapi.MeetingInvitationRequest) bool {
+	return approval.TargetEntityId != nil && approval.TargetEntityType != nil && *approval.TargetEntityType == string(recordTypeContact) && *approval.TargetEntityId == in.ContactId
+}
+
+// touchRosterRecords marks the contacts and leads an invitation reaches as touched by this preview.
+func (r approvalPreviewReader) touchRosterRecords(roster []connector.CalendarAttendee) {
+	for _, attendee := range roster {
+		if attendee.Basis == connector.AttendeeContact || attendee.Basis == connector.AttendeeLead {
+			r.touch(map[string][]ids.UUID{attendee.Basis: {attendee.ID}})
+		}
+	}
 }
 
 func (r approvalPreviewReader) invitationParticipants(ctx context.Context, host ids.UUID, in activitiesapi.MeetingInvitationRequest) (commonapi.ApprovalPreviewValue, commonapi.ApprovalPreviewValue, error) {

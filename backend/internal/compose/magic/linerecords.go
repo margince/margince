@@ -178,7 +178,7 @@ func (s *Service) recordsOf(ctx context.Context, tx pgx.Tx, members []entry) ([]
 	for i := range out {
 		answer, ok := answers[ids.UUID(out[i].AuditId)]
 		if !ok {
-			answer = refusedUndo(unwiredUndoReason)
+			answer = unwiredUndo()
 		}
 		out[i].Undo = *answer
 		if err := attachVersion(ctx, tx, &out[i].Undo, out[i].Entity.Type, ids.UUID(out[i].Entity.Id)); err != nil {

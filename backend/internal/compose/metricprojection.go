@@ -81,37 +81,43 @@ func projectReportingMetric(def commonapi.ReportingMetricDefinition, frame commo
 	if count == 0 && coverage.Status == "ok" {
 		out.Coverage.Status = "no_data"
 	}
-	switch def.Id {
+	projectMetricValue(&out, def.Id, facts, cohort, coverage)
+	if def.SupportsTarget {
+		out.TargetActual, _, _ = metricSum(metricFacts(facts, def.Id, reportingTarget))
+	}
+	return out
+}
+
+// projectMetricValue replaces the summed value with the one a metric reads
+// differently: a landing, a rate, a median or a share.
+func projectMetricValue(out *commonapi.ReportingMetric, metric commonapi.ReportingMetricID, facts, cohort []reporting.Fact, coverage commonapi.ReportingCoverage) {
+	switch metric {
 	case reportingForecastLanding:
-		landing := metricFacts(facts, def.Id, reportingForecastLanding)
+		landing := metricFacts(facts, metric, reportingForecastLanding)
 		if len(landing) == 1 {
 			out.Value = landing[0].Row.Value
 		}
-		low, high := metricFacts(facts, def.Id, forecastRangeLowContext), metricFacts(facts, def.Id, forecastRangeHighContext)
+		low, high := metricFacts(facts, metric, forecastRangeLowContext), metricFacts(facts, metric, forecastRangeHighContext)
 		if len(low) == 1 && len(high) == 1 {
 			out.RangeLowMinor, out.RangeHighMinor = low[0].Money, high[0].Money
 		}
 		out.Coverage.Status = coverage.Status
 	case reportingClosedWinRate:
-		projectClosedRate(&out, cohort)
+		projectClosedRate(out, cohort)
 	case reportingStageAge, reportingLeadFirstResponse:
 		out.Value = metricPercentile(cohort, .5)
 		if out.Value == nil {
 			out.Coverage.Status = reportingInsufficientSample
 		}
 	case reportingLeadsPromoted:
-		projectShare(&out, cohort, func(fact reporting.Fact) bool { return fact.Row.Value != nil && *fact.Row.Value == 1 })
+		projectShare(out, cohort, func(fact reporting.Fact) bool { return fact.Row.Value != nil && *fact.Row.Value == 1 })
 	case reportingPartnerActivity:
-		projectShare(&out, cohort, func(fact reporting.Fact) bool { return fact.GroupKey == partnerActiveGroup })
+		projectShare(out, cohort, func(fact reporting.Fact) bool { return fact.GroupKey == partnerActiveGroup })
 	case reportingStageConversion, reportingLeadCohortOutcomes, reportingAccountProgression:
-		projectCohortRate(&out, cohort)
+		projectCohortRate(out, cohort)
 	case reportingSourceQuality:
-		projectShare(&out, cohort, func(fact reporting.Fact) bool { return fact.Row.Value != nil && *fact.Row.Value == 1 })
+		projectShare(out, cohort, func(fact reporting.Fact) bool { return fact.Row.Value != nil && *fact.Row.Value == 1 })
 	}
-	if def.SupportsTarget {
-		out.TargetActual, _, _ = metricSum(metricFacts(facts, def.Id, reportingTarget))
-	}
-	return out
 }
 
 func projectClosedRate(out *commonapi.ReportingMetric, facts []reporting.Fact) {
@@ -207,11 +213,7 @@ func populateReportingChart(out *reporting.Evaluation, chart commonapi.Reporting
 	case reportingOwnerAttainment:
 		chart = reportingGroups(out, chart, true)
 		if metric.Id == reportingBookingsWon && metric.Version == "2" {
-			for index := range chart.Points {
-				if chart.Points[index].Key == ids.Nil.String() {
-					chart.Points[index].Label = reporting.ExplanationCopy(out.Result.Context).Say(reportingLabelWords.Unassigned)
-				}
-			}
+			labelUnassignedOwner(out, &chart)
 		}
 	case "stage_distribution", reportingStageAge:
 		chart = reportingGroups(out, chart, false)
@@ -239,4 +241,13 @@ func populateReportingChart(out *reporting.Evaluation, chart commonapi.Reporting
 		chart.Coverage.Reason = &reason
 	}
 	return chart
+}
+
+// labelUnassignedOwner names the point that groups deals with no owner.
+func labelUnassignedOwner(out *reporting.Evaluation, chart *commonapi.ReportingChart) {
+	for index := range chart.Points {
+		if chart.Points[index].Key == ids.Nil.String() {
+			chart.Points[index].Label = reporting.ExplanationCopy(out.Result.Context).Say(reportingLabelWords.Unassigned)
+		}
+	}
 }

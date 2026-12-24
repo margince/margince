@@ -339,7 +339,7 @@ func TestTheOpportunityStepNeverChangesARowsSemanticLevel(t *testing.T) {
 	loved.opportunity = 0.99
 	unseen := atRiskRow(ids.NewV7())
 
-	ranked := rankAllFor([]ranked{loved, unseen}, ids.UUID{})
+	ranked := rankAll([]ranked{loved, unseen})
 
 	if ranked[0].Id != unseen.item.Id {
 		t.Errorf("the level-4 row the night scored 0.99 outranked a level-3 row — " +
@@ -352,7 +352,7 @@ func TestTwoRiskRowsAtOneLevelOrderByOpportunity(t *testing.T) {
 	quiet, promising := atRiskRow(ids.NewV7()), atRiskRow(ids.NewV7())
 	promising.opportunity = 0.8
 
-	ranked := rankAllFor([]ranked{quiet, promising}, ids.UUID{})
+	ranked := rankAll([]ranked{quiet, promising})
 
 	if ranked[0].Id != promising.item.Id {
 		t.Error("two rows at one level did not order by the night's score")
@@ -365,7 +365,7 @@ func TestTheOpportunityStepExplainsItselfWithBothScores(t *testing.T) {
 	promising.opportunity = 0.8
 	quiet.opportunity = 0.2
 
-	ranked := rankAllFor([]ranked{quiet, promising}, ids.UUID{})
+	ranked := rankAll([]ranked{quiet, promising})
 
 	above := ranked[0].AboveNext
 	if above == nil {

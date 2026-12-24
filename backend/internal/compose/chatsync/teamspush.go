@@ -154,12 +154,7 @@ func (r *TeamsReceiver) actTeams(ctx context.Context, app capture.ConnectorApp, 
 	if err != nil {
 		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
-	matched := []chatlinks.Link{}
-	for _, link := range links {
-		if link.ChannelSlug == channel {
-			matched = append(matched, link)
-		}
-	}
+	matched := linksOnChannel(links, channel)
 	if len(matched) == 0 {
 		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
 	}
@@ -176,6 +171,17 @@ func (r *TeamsReceiver) actTeams(ctx context.Context, app capture.ConnectorApp, 
 		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 	return receipt(connectorsapi.DispactChannelEventReceiptStatusPullQueued), nil
+}
+
+// linksOnChannel keeps the links bound to channel.
+func linksOnChannel(links []chatlinks.Link, channel string) []chatlinks.Link {
+	matched := []chatlinks.Link{}
+	for _, link := range links {
+		if link.ChannelSlug == channel {
+			matched = append(matched, link)
+		}
+	}
+	return matched
 }
 
 func teamsRemoval(activity teamsActivity) bool {

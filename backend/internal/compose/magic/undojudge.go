@@ -77,7 +77,7 @@ const unwiredUndoReason = "undo_not_evaluated"
 func (s *Service) judgeUndoOn(ctx context.Context, tx pgx.Tx, lines []commonapi.MagicLine, entries []entry) error {
 	if s.undo == nil || len(lines) == 0 {
 		for i := range lines {
-			lines[i].Undo = refusedUndo(unwiredUndoReason)
+			lines[i].Undo = unwiredUndo()
 		}
 		return nil
 	}
@@ -94,7 +94,7 @@ func (s *Service) judgeUndoOn(ctx context.Context, tx pgx.Tx, lines []commonapi.
 	for i := range lines {
 		answer, ok := answers[ids.UUID(lines[i].Id)]
 		if !ok {
-			lines[i].Undo = refusedUndo(unwiredUndoReason)
+			lines[i].Undo = unwiredUndo()
 			continue
 		}
 		lines[i].Undo = answer
@@ -121,12 +121,9 @@ func entriesOf(lines []commonapi.MagicLine, entries []entry) []UndoSubject {
 	return out
 }
 
-// refusedUndo is the shape a client draws as a greyed control with a reason
+// unwiredUndo is the shape a client draws as a greyed control with a reason
 // beside it. The reason is always present, because a refusal without one is the
 // blank the contract's own comment says this field exists to replace.
-func refusedUndo(reason string) *commonapi.MagicUndo {
-	if reason == "" {
-		reason = unwiredUndoReason
-	}
-	return &commonapi.MagicUndo{Undoable: false, Reason: &reason}
+func unwiredUndo() *commonapi.MagicUndo {
+	return &commonapi.MagicUndo{Undoable: false, Reason: new(unwiredUndoReason)}
 }

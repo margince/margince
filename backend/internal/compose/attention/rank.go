@@ -218,21 +218,11 @@ func stampAsOf(rows []ranked, asOf time.Time) []ranked {
 	return rows
 }
 
-// rankAll orders the day and explains itself.
-//
-// The explanation is produced HERE, during the sort, rather than by re-comparing
-// on the client: the tie-breaks depend on the base-currency conversion and the
-// material threshold, both of which the server holds and the browser does not.
-func rankAllFor(rows []ranked, reader ids.UUID) []briefapi.WorklistItem {
-	sortByRank(rows)
-	return renderInOrder(rows, reader)
-}
-
 // renderInOrder stamps the wire fields onto rows ALREADY in the order they are
 // to be drawn.
 //
-// Split from the sort above because a frozen walk arrives pre-ordered and must
-// stay that way: its sequence is a previous run of the comparator, and running
+// Split from sortByRank because a frozen walk arrives pre-ordered and must
+// stay that way, as its sequence is a previous run of the comparator. Running
 // the comparator again returns the same rows in today's order instead of the
 // one the reader was shown. That was a real defect and not a hypothetical —
 // the walk's own pager kept its order correctly and this function undid it two

@@ -90,14 +90,7 @@ func taskFromActivity(row commonapi.Activity, reader ids.UUID, asOf time.Time) a
 		Takeable:      activities.TakeableTask(row),
 		ReminderDue:   contentReadable(row) && activities.ReminderDueFor(row, reader, asOf),
 	}
-	if row.SourceSystem != nil && row.SourceId != nil {
-		task.WebsiteInquiry = provenance.IsWebsiteInquiryTask(*row.SourceSystem, *row.SourceId)
-		task.OvernightReview = *row.SourceSystem == provenance.OvernightReconcileSource
-		task.HolderReview = *row.SourceSystem == provenance.HolderReviewTaskSource
-		if row.HeldConversationAnswers != nil {
-			task.HeldAnswers = *row.HeldConversationAnswers
-		}
-	}
+	carryTaskSource(&task, row)
 	if contentReadable(row) {
 		task.Why = attention.TaskGrounds(row)
 	}
@@ -120,6 +113,19 @@ func taskFromActivity(row commonapi.Activity, reader ids.UUID, asOf time.Time) a
 		task.Version = &version
 	}
 	return task
+}
+
+// carryTaskSource sets what a task's source system and id say about the work it is.
+func carryTaskSource(task *attention.Task, row commonapi.Activity) {
+	if row.SourceSystem == nil || row.SourceId == nil {
+		return
+	}
+	task.WebsiteInquiry = provenance.IsWebsiteInquiryTask(*row.SourceSystem, *row.SourceId)
+	task.OvernightReview = *row.SourceSystem == provenance.OvernightReconcileSource
+	task.HolderReview = *row.SourceSystem == provenance.HolderReviewTaskSource
+	if row.HeldConversationAnswers != nil {
+		task.HeldAnswers = *row.HeldConversationAnswers
+	}
 }
 
 func contentReadable(row commonapi.Activity) bool {

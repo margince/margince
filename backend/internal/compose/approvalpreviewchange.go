@@ -27,11 +27,17 @@ func commercialChanges(approval commonapi.Approval) (map[string]json.RawMessage,
 	if err != nil {
 		return nil, true, err
 	}
-	switch approval.Kind {
+	changes, err := commercialChangesOf(approval.Kind, args)
+	return changes, true, err
+}
+
+// commercialChangesOf maps the arguments of a previewed kind to the fields it would change.
+func commercialChangesOf(kind string, args map[string]json.RawMessage) (map[string]json.RawMessage, error) {
+	switch kind {
 	case operationDisqualifyLead:
-		return map[string]json.RawMessage{previewFieldStatus: json.RawMessage(`"disqualified"`)}, true, nil
+		return map[string]json.RawMessage{previewFieldStatus: json.RawMessage(`"disqualified"`)}, nil
 	case operationMergeTags, operationSetUpPartner, toolArchiveRecord, operationEmitFlowEvent, toolCreateRecord, singleRelinkTool, operationRelinkActivities, operationRelinkThread, operationPromoteLead, operationDemoteLead, operationSendMessage, operationInviteMeeting, operationBookMeeting, enrichProposalKind, previewSendEmail, previewSendCompanyEmail:
-		return map[string]json.RawMessage{}, true, nil
+		return map[string]json.RawMessage{}, nil
 	case previewAdvanceDeal, previewProgressDeal:
 		changes := map[string]json.RawMessage{fieldStageID: args["to_stage_id"]}
 		keys := []string{"work_starts_on", "billing_months", previewFieldBillingModel, "confirmed_billing_total_minor", "won_without_contract_reason", "won_without_contract_detail", previewFieldLostReason, "lost_reason_code", bulkParamNote}
@@ -40,25 +46,25 @@ func commercialChanges(approval commonapi.Approval) (map[string]json.RawMessage,
 				changes[key] = value
 			}
 		}
-		return changes, true, nil
+		return changes, nil
 	case operationAdvanceProjectPhase:
-		return map[string]json.RawMessage{fieldPhase: args["to_phase"]}, true, nil
+		return map[string]json.RawMessage{fieldPhase: args["to_phase"]}, nil
 	case lifecycleProposalKind:
-		return map[string]json.RawMessage{previewFieldStatus: args["proposed_lifecycle"]}, true, nil
+		return map[string]json.RawMessage{previewFieldStatus: args["proposed_lifecycle"]}, nil
 	case "assign_owner":
 		owner, present := args[bulkParamOwner]
 		if !present {
-			return nil, true, apperrors.ErrInvalidArgument
+			return nil, apperrors.ErrInvalidArgument
 		}
-		return map[string]json.RawMessage{bulkParamOwner: owner}, true, nil
+		return map[string]json.RawMessage{bulkParamOwner: owner}, nil
 	default:
 		if fields, ok := args["fields"]; ok {
 			args = nil
 			if err := json.Unmarshal(fields, &args); err != nil {
-				return nil, true, apperrors.ErrInvalidArgument
+				return nil, apperrors.ErrInvalidArgument
 			}
 		}
-		return args, true, nil
+		return args, nil
 	}
 }
 
