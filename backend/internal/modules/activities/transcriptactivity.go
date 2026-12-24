@@ -21,7 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -50,7 +50,7 @@ const TranscriptAITask = "transcript_propose"
 func emitTranscriptActivity(ctx context.Context, tx pgx.Tx, ledgerID ids.UUID, read TranscriptRead) error {
 	lease := int(TranscriptReadLease.Seconds())
 	task := TranscriptAITask
-	payload := crmcontracts.InternalEventAiTaskStateChanged{
+	payload := eventsapi.InternalEventAiTaskStateChanged{
 		Source: TranscriptActivitySource,
 		// The reading's own row id. One transcript is read many times over its
 		// life and each reading is its own occurrence, so the key is the

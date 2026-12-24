@@ -14,7 +14,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/imapprobe"
 	"github.com/margince/margince/backend/internal/compose/sharedmailboxhttp"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/imap"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -56,7 +57,7 @@ func (h connectorHandlers) connectIMAP(w http.ResponseWriter, r *http.Request) {
 	// The shared decoder bounds the body (1 MiB), rejects trailing/noncanonical
 	// input, and answers malformed JSON itself — so a decode failure is handled,
 	// never conflated with the credential check below.
-	var req crmcontracts.ConnectConnectorRequest
+	var req connectorsapi.ConnectConnectorRequest
 	if !httperr.Decode(w, r, &req) || !imapAsksNothingMore(w, r, req) {
 		return
 	}
@@ -67,7 +68,7 @@ func (h connectorHandlers) connectIMAP(w http.ResponseWriter, r *http.Request) {
 	h.storeConnection(ctx, w, r, providerIMAP, auth)
 }
 
-func (h connectorHandlers) probeIMAP(ctx context.Context, w http.ResponseWriter, r *http.Request, in *crmcontracts.ImapCredentials) (connector.Auth, bool) {
+func (h connectorHandlers) probeIMAP(ctx context.Context, w http.ResponseWriter, r *http.Request, in *connectorsapi.ImapCredentials) (connector.Auth, bool) {
 	authenticate := h.imapAuthenticate
 	if authenticate == nil {
 		authenticate = imap.NewStanding().Authenticate
@@ -94,10 +95,10 @@ func (h connectorHandlers) ConnectSharedMailbox(w http.ResponseWriter, r *http.R
 	h.sharedMailboxes().Connect(w, r)
 }
 
-func (h connectorHandlers) UpdateSharedMailbox(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h connectorHandlers) UpdateSharedMailbox(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.sharedMailboxes().Update(w, r, id)
 }
 
-func (h connectorHandlers) DisconnectSharedMailbox(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h connectorHandlers) DisconnectSharedMailbox(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.sharedMailboxes().Disconnect(w, r, id)
 }

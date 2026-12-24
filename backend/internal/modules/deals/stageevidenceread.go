@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -186,14 +187,14 @@ func (s *Store) evidenceSelect(ctx context.Context, where string, key ids.UUID) 
 }
 
 // readEvidence answers one row by id.
-func (s *Store) readEvidence(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.StageEvidence, error) {
+func (s *Store) readEvidence(ctx context.Context, tx pgx.Tx, id ids.UUID) (dealsapi.StageEvidence, error) {
 	query, args, err := s.evidenceSelect(ctx, "ev.id = $1", id)
 	if err != nil {
-		return crmcontracts.StageEvidence{}, err
+		return dealsapi.StageEvidence{}, err
 	}
 	e, err := scanEvidence(tx.QueryRow(ctx, query, args...))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.StageEvidence{}, apperrors.ErrNotFound
+		return dealsapi.StageEvidence{}, apperrors.ErrNotFound
 	}
 	return e, err
 }
@@ -201,7 +202,7 @@ func (s *Store) readEvidence(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmco
 // readDealEvidence answers a deal's ledger, newest observation first.
 func (s *Store) readDealEvidence(
 	ctx context.Context, tx pgx.Tx, dealID ids.DealID,
-) ([]crmcontracts.StageEvidence, error) {
+) ([]dealsapi.StageEvidence, error) {
 	query, args, err := s.evidenceSelect(ctx, "ev.deal_id = $1", dealID.UUID)
 	if err != nil {
 		return nil, err
@@ -211,7 +212,7 @@ func (s *Store) readDealEvidence(
 		return nil, fmt.Errorf("list stage evidence: %w", err)
 	}
 	defer rows.Close()
-	out := []crmcontracts.StageEvidence{}
+	out := []dealsapi.StageEvidence{}
 	for rows.Next() {
 		e, err := scanEvidence(rows)
 		if err != nil {
@@ -225,8 +226,8 @@ func (s *Store) readDealEvidence(
 	return out, nil
 }
 
-func scanEvidence(row scannable) (crmcontracts.StageEvidence, error) {
-	var out crmcontracts.StageEvidence
+func scanEvidence(row scannable) (dealsapi.StageEvidence, error) {
+	var out dealsapi.StageEvidence
 	var id, dealID, criterionID, sourceID ids.UUID
 	var refutedBy *ids.UUID
 	var sourceType, authorSide, commitment string
@@ -245,9 +246,9 @@ func scanEvidence(row scannable) (crmcontracts.StageEvidence, error) {
 	out.DealId = openapi_types.UUID(dealID)
 	out.CriterionId = openapi_types.UUID(criterionID)
 	out.SourceId = openapi_types.UUID(sourceID)
-	out.SourceType = crmcontracts.StageEvidenceSource(sourceType)
-	out.AuthorSide = crmcontracts.StageEvidenceAuthorSide(authorSide)
-	out.Commitment = crmcontracts.StageEvidenceCommitment(commitment)
+	out.SourceType = dealsapi.StageEvidenceSource(sourceType)
+	out.AuthorSide = dealsapi.StageEvidenceAuthorSide(authorSide)
+	out.Commitment = dealsapi.StageEvidenceCommitment(commitment)
 	if refutedBy != nil {
 		id := openapi_types.UUID(*refutedBy)
 		out.RefutedBy = &id
@@ -258,7 +259,7 @@ func scanEvidence(row scannable) (crmcontracts.StageEvidence, error) {
 
 // evidenceAfter is the audit after-image of one observation. author_side and
 // met are the two a later reader judges the claim by, so both are named.
-func evidenceAfter(e crmcontracts.StageEvidence) map[string]any {
+func evidenceAfter(e dealsapi.StageEvidence) map[string]any {
 	return map[string]any{
 		dealIDColumn: e.DealId.String(), "criterion_id": e.CriterionId.String(),
 		"source_type": string(e.SourceType), "source_id": e.SourceId.String(),
@@ -289,7 +290,7 @@ func emitEvidenceChanged(
 	ctx context.Context, tx pgx.Tx, auditID ids.UUID, dealID ids.DealID,
 ) error {
 	if err := storekit.EmitEvent(ctx, tx, auditID, dealID.UUID,
-		crmcontracts.PublicEventDealUpdated{
+		eventsapi.PublicEventDealUpdated{
 			ChangedFields: map[string]any{"stage_evidence": true},
 		}); err != nil {
 		return fmt.Errorf("emit deal.updated for its stage evidence: %w", err)

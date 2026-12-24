@@ -14,7 +14,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commissionsapi "github.com/margince/margince/backend/internal/contracts/commissions"
 	"github.com/margince/margince/backend/internal/modules/commissions"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -95,7 +95,7 @@ func TestTheCommissionOfAnOwnerlessDealIsNotEveryRepsToRead(t *testing.T) {
 
 // ledgerOf lists the whole ledger the caller is shown, unfiltered — the
 // enumeration a rep reaches with a bare GET.
-func ledgerOf(ctx context.Context, t *testing.T, ledger *commissions.Store) []crmcontracts.CommissionEntry {
+func ledgerOf(ctx context.Context, t *testing.T, ledger *commissions.Store) []commissionsapi.CommissionEntry {
 	t.Helper()
 	page, err := ledger.List(ctx, commissions.ListInput{})
 	if err != nil {

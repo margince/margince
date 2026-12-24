@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 )
 
 func claimTotal(key string) error {
@@ -34,7 +34,7 @@ func TestDecodeClaimingAnswersAClaimedKeyInItsOwnWords(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPatch, "/v1/offers/x", strings.NewReader(tc.body))
-			var into crmcontracts.UpdateOfferRequest
+			var into offersapi.UpdateOfferRequest
 			ok := DecodeClaiming(rec, req, &into, claimTotal)
 			if ok != (tc.wantCode == http.StatusOK) {
 				t.Fatalf("decoded = %v for %s", ok, tc.body)

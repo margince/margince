@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -97,16 +97,16 @@ func (s *Store) ApplyLeadUpdate(ctx context.Context, id ids.LeadID, in UpdateLea
 
 func (s *Store) lockAndWriteLeadInTx(
 	ctx context.Context, tx pgx.Tx, id ids.LeadID, in UpdateLeadInput, active []fieldcatalog.Column,
-) (recordEdit[crmcontracts.Lead], error) {
+) (recordEdit[commonapi.Lead], error) {
 	if err := ensureLeadUpdateAuthority(ctx, tx, id, in); err != nil {
-		return recordEdit[crmcontracts.Lead]{}, auth.ArchivedOrHidden(ctx, tx, "lead", id.UUID, err)
+		return recordEdit[commonapi.Lead]{}, auth.ArchivedOrHidden(ctx, tx, "lead", id.UUID, err)
 	}
 	// The lock comes before the read, so the before image is what the write
 	// replaces. A recompute landing in between would otherwise move
 	// score_computed under a clear that already captured the old value.
 	lock, err := storekit.LockRow(ctx, tx, "lead", id.UUID, storekit.LiveOnly)
 	if err != nil {
-		return recordEdit[crmcontracts.Lead]{}, auth.ArchivedOrHidden(ctx, tx, "lead", id.UUID, err)
+		return recordEdit[commonapi.Lead]{}, auth.ArchivedOrHidden(ctx, tx, "lead", id.UUID, err)
 	}
 	return s.writeLeadInTx(ctx, tx, lock, in, active)
 }

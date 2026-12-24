@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -114,7 +114,7 @@ func (w *accessWorld) seedPrivateContact(t *testing.T, ownerID *ids.UUID) ids.UU
 	e := w.e
 	id := e.SeedContact(t, "Private Contact", ownerID)
 	owner := w.as(t, *ownerID)
-	private := string(crmcontracts.ContactVisibilityOwner)
+	private := string(commonapi.ContactVisibilityOwner)
 	if _, err := e.Contacts.UpdateContact(owner, ids.From[ids.ContactKind](id),
 		contacts.UpdateContactInput{Visibility: &private}); err != nil {
 		t.Fatalf("making the contact private: %v", err)
@@ -165,10 +165,10 @@ func (w *accessWorld) as(t *testing.T, user ids.UUID) context.Context {
 }
 
 // answer walks every page of the answer; the first page carries the counts.
-func (w *accessWorld) answer(t *testing.T, caller ids.UUID, table string, id ids.UUID) (crmcontracts.RecordAccess, map[ids.UUID]crmcontracts.RecordAccessMember) {
+func (w *accessWorld) answer(t *testing.T, caller ids.UUID, table string, id ids.UUID) (commonapi.RecordAccess, map[ids.UUID]commonapi.RecordAccessMember) {
 	t.Helper()
-	out := map[ids.UUID]crmcontracts.RecordAccessMember{}
-	var first crmcontracts.RecordAccess
+	out := map[ids.UUID]commonapi.RecordAccessMember{}
+	var first commonapi.RecordAccess
 	var cursor *string
 	limit := 2
 	for {
@@ -192,7 +192,7 @@ func (w *accessWorld) answer(t *testing.T, caller ids.UUID, table string, id ids
 	}
 }
 
-func (w *accessWorld) everyone(t *testing.T, caller ids.UUID, table string, id ids.UUID) map[ids.UUID]crmcontracts.RecordAccessMember {
+func (w *accessWorld) everyone(t *testing.T, caller ids.UUID, table string, id ids.UUID) map[ids.UUID]commonapi.RecordAccessMember {
 	t.Helper()
 	_, members := w.answer(t, caller, table, id)
 	return members
@@ -300,14 +300,14 @@ func TestAWorkspaceContactListsEveryReaderAndOnlyThem(t *testing.T) {
 		t.Errorf("the read seat: listed=%v can_change=%v, want listed and unable to change", ok, reader.CanChange)
 	}
 	owner := listed[e.Rep1]
-	if owner.Group != crmcontracts.RecordAccessMemberGroupOwner || !hasCode(owner.ChangeReasons, crmcontracts.RecordAccessReasonCodeOwner) {
+	if owner.Group != commonapi.RecordAccessMemberGroupOwner || !hasCode(owner.ChangeReasons, commonapi.RecordAccessReasonCodeOwner) {
 		t.Errorf("the owner is grouped %q with change reasons %v", owner.Group, owner.ChangeReasons)
 	}
 	lead := listed[e.Rep2]
-	if !lead.CanChange || !hasCode(lead.ChangeReasons, crmcontracts.RecordAccessReasonCodeSameTeamAsOwner) {
+	if !lead.CanChange || !hasCode(lead.ChangeReasons, commonapi.RecordAccessReasonCodeSameTeamAsOwner) {
 		t.Errorf("the owner's team lead: can_change=%v reasons %v, want same_team_as_owner", lead.CanChange, lead.ChangeReasons)
 	}
-	if colleague := listed[e.Rep3]; colleague.Group != crmcontracts.RecordAccessMemberGroupEveryone || colleague.CanChange {
+	if colleague := listed[e.Rep3]; colleague.Group != commonapi.RecordAccessMemberGroupEveryone || colleague.CanChange {
 		t.Errorf("a rep in another team: group %q can_change=%v, want everyone and read only", colleague.Group, colleague.CanChange)
 	}
 }
@@ -319,7 +319,7 @@ func TestADeactivatedOwnersTeamLeadStillHasAReason(t *testing.T) {
 	t.Parallel()
 	w := setupAccessWorld(t)
 	lead := w.everyone(t, w.e.AdminUser, "contact", w.goneContact)[w.e.Rep2]
-	if !lead.CanChange || !hasCode(lead.ChangeReasons, crmcontracts.RecordAccessReasonCodeSameTeamAsOwner) {
+	if !lead.CanChange || !hasCode(lead.ChangeReasons, commonapi.RecordAccessReasonCodeSameTeamAsOwner) {
 		t.Errorf("the deactivated owner's team lead: can_change=%v reasons %v, want same_team_as_owner", lead.CanChange, lead.ChangeReasons)
 	}
 }
@@ -328,7 +328,7 @@ func TestARecordAReadSeatOwnsOpensForItButDoesNotChange(t *testing.T) {
 	t.Parallel()
 	w := setupAccessWorld(t)
 	owner, ok := w.everyone(t, w.e.Rep1, "contact", w.readerContact)[w.reader]
-	if !ok || owner.Group != crmcontracts.RecordAccessMemberGroupOwner {
+	if !ok || owner.Group != commonapi.RecordAccessMemberGroupOwner {
 		t.Fatalf("the read seat's own contact: listed=%v group %q, want listed as owner", ok, owner.Group)
 	}
 	if owner.CanChange || len(owner.ChangeReasons) != 0 {
@@ -338,7 +338,7 @@ func TestARecordAReadSeatOwnsOpensForItButDoesNotChange(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the read seat reading its own contact: %v", err)
 	}
-	if you.You.CanChange || !hasCode(you.You.ReadReasons, crmcontracts.RecordAccessReasonCodeOwner) {
+	if you.You.CanChange || !hasCode(you.You.ReadReasons, commonapi.RecordAccessReasonCodeOwner) {
 		t.Errorf("the read seat's own line: can_change=%v read reasons %v", you.You.CanChange, you.You.ReadReasons)
 	}
 }
@@ -348,7 +348,7 @@ func TestAPrivateContactListsItsOwnerAndLiveSharesOnly(t *testing.T) {
 	w := setupAccessWorld(t)
 	e := w.e
 	answer, listed := w.answer(t, e.AdminUser, "contact", w.privateContact)
-	if got := listed[e.AdminUser]; got.Group != crmcontracts.RecordAccessMemberGroupShared {
+	if got := listed[e.AdminUser]; got.Group != commonapi.RecordAccessMemberGroupShared {
 		t.Errorf("the admin reads it only through their share, and is grouped %q", got.Group)
 	}
 	if _, ok := listed[e.Rep3]; !ok {
@@ -357,16 +357,16 @@ func TestAPrivateContactListsItsOwnerAndLiveSharesOnly(t *testing.T) {
 	if _, ok := listed[w.rep4]; ok {
 		t.Error("a rep with no share and no team is listed on a private contact")
 	}
-	if lapsed, ok := listed[e.Rep2]; ok && hasCode(lapsed.ReadReasons, crmcontracts.RecordAccessReasonCodeUserShare) {
+	if lapsed, ok := listed[e.Rep2]; ok && hasCode(lapsed.ReadReasons, commonapi.RecordAccessReasonCodeUserShare) {
 		t.Error("a lapsed share still lists its holder by that share")
 	}
-	if got := listed[e.Rep1]; got.Group != crmcontracts.RecordAccessMemberGroupShared || !got.CanChange {
+	if got := listed[e.Rep1]; got.Group != commonapi.RecordAccessMemberGroupShared || !got.CanChange {
 		t.Errorf("Rep1 (read share, and Team1's write share): group %q can_change=%v", got.Group, got.CanChange)
 	}
-	if got, ok := listed[w.reader]; !ok || got.Group != crmcontracts.RecordAccessMemberGroupTeamShared || got.CanChange {
+	if got, ok := listed[w.reader]; !ok || got.Group != commonapi.RecordAccessMemberGroupTeamShared || got.CanChange {
 		t.Errorf("the read seat in Team1: listed=%v group %q can_change=%v, want team_shared and unable to change", ok, got.Group, got.CanChange)
 	}
-	if answer.Visibility != crmcontracts.RecordAccessVisibilityOwner || answer.RefreshAt != nil || answer.GroupCounts.Everyone != 0 {
+	if answer.Visibility != commonapi.RecordAccessVisibilityOwner || answer.RefreshAt != nil || answer.GroupCounts.Everyone != 0 {
 		t.Errorf("visibility %q, refresh_at %v, %d as everyone; want owner, no pending expiry, none", answer.Visibility, answer.RefreshAt, answer.GroupCounts.Everyone)
 	}
 }
@@ -376,7 +376,7 @@ func TestACompanyNobodyOwnsHasNoOwnerReasons(t *testing.T) {
 	w := setupAccessWorld(t)
 	for member, got := range w.everyone(t, w.e.AdminUser, "company", w.ownerlessCompany) {
 		for _, reason := range slices.Concat(got.ReadReasons, got.ChangeReasons) {
-			if reason.Code == crmcontracts.RecordAccessReasonCodeOwner || reason.Code == crmcontracts.RecordAccessReasonCodeSameTeamAsOwner {
+			if reason.Code == commonapi.RecordAccessReasonCodeOwner || reason.Code == commonapi.RecordAccessReasonCodeSameTeamAsOwner {
 				t.Errorf("member %s holds %q on a company nobody owns", member, reason.Code)
 			}
 		}
@@ -413,7 +413,7 @@ func TestAColleagueOutsideMemberAdministrationCannotTellWhoIsInATeam(t *testing.
 			continue
 		}
 		for _, reason := range slices.Concat(got.ReadReasons, got.ChangeReasons) {
-			if reason.Code == crmcontracts.RecordAccessReasonCodeTeamShare || reason.Code == crmcontracts.RecordAccessReasonCodeSameTeamAsOwner || reason.TeamId != nil {
+			if reason.Code == commonapi.RecordAccessReasonCodeTeamShare || reason.Code == commonapi.RecordAccessReasonCodeSameTeamAsOwner || reason.TeamId != nil {
 				t.Errorf("a rep is shown a team reason for %s: %+v", member, reason)
 			}
 		}
@@ -433,8 +433,8 @@ func TestOnlyAMemberAdministratorSeesRolesAndTeams(t *testing.T) {
 	if reader.Roles == nil || !slices.Contains(*reader.Roles, "rep") {
 		t.Errorf("the admin is shown roles %v for the read seat, want rep", reader.Roles)
 	}
-	if !slices.ContainsFunc(reader.ReadReasons, func(r crmcontracts.RecordAccessReason) bool {
-		return r.Code == crmcontracts.RecordAccessReasonCodeTeamShare && r.TeamId != nil && ids.UUID(*r.TeamId) == e.Team1
+	if !slices.ContainsFunc(reader.ReadReasons, func(r commonapi.RecordAccessReason) bool {
+		return r.Code == commonapi.RecordAccessReasonCodeTeamShare && r.TeamId != nil && ids.UUID(*r.TeamId) == e.Team1
 	}) {
 		t.Errorf("the admin is not shown the team behind the read seat's share: %v", reader.ReadReasons)
 	}
@@ -471,7 +471,7 @@ func TestACallerWhoCannotOpenTheRecordLearnsNothing(t *testing.T) {
 	t.Parallel()
 	w := setupAccessWorld(t)
 	e := w.e
-	private := string(crmcontracts.ContactVisibilityOwner)
+	private := string(commonapi.ContactVisibilityOwner)
 	id := e.SeedContact(t, "Nobody Else's", &e.Rep1)
 	if _, err := e.Contacts.UpdateContact(w.as(t, e.Rep1), ids.From[ids.ContactKind](id),
 		contacts.UpdateContactInput{Visibility: &private}); err != nil {
@@ -524,12 +524,12 @@ func TestEveryMemberKeepsTheirOwnVerdictPastOneStatement(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading: %v", err)
 	}
-	if slices.ContainsFunc(first.Data, func(m crmcontracts.RecordAccessMember) bool { return ids.UUID(m.UserId) == newest }) {
+	if slices.ContainsFunc(first.Data, func(m commonapi.RecordAccessMember) bool { return ids.UUID(m.UserId) == newest }) {
 		t.Fatal("the newest member is on the first page, so this does not reach a later one")
 	}
 	listed := w.everyone(t, e.AdminUser, "contact", contact)
 	owner := listed[newest]
-	if owner.Group != crmcontracts.RecordAccessMemberGroupOwner || !owner.CanChange {
+	if owner.Group != commonapi.RecordAccessMemberGroupOwner || !owner.CanChange {
 		t.Errorf("the newest member owns the contact and is grouped %q can_change=%v", owner.Group, owner.CanChange)
 	}
 	changers := 0
@@ -544,6 +544,6 @@ func TestEveryMemberKeepsTheirOwnVerdictPastOneStatement(t *testing.T) {
 	}
 }
 
-func hasCode(reasons []crmcontracts.RecordAccessReason, code crmcontracts.RecordAccessReasonCode) bool {
-	return slices.ContainsFunc(reasons, func(r crmcontracts.RecordAccessReason) bool { return r.Code == code })
+func hasCode(reasons []commonapi.RecordAccessReason, code commonapi.RecordAccessReasonCode) bool {
+	return slices.ContainsFunc(reasons, func(r commonapi.RecordAccessReason) bool { return r.Code == code })
 }

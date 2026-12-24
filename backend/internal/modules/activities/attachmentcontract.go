@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -55,8 +55,8 @@ func categoryOnContract(current string, contractID *ids.UUID) string {
 // not found.
 func (s *Store) SetAttachmentContract(
 	ctx context.Context, id ids.UUID, contractID *ids.UUID,
-) (crmcontracts.Attachment, error) {
-	var out crmcontracts.Attachment
+) (commonapi.Attachment, error) {
+	var out commonapi.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if _, err := changeableAttachmentParent(ctx, tx, id); err != nil {
 			return err
@@ -112,7 +112,7 @@ func sameContract(a, b *openapi_types.UUID) bool {
 // detach, on contracts it holds first. The archived check comes last, so only a
 // caller every other gate admits learns that an agreement is archived.
 func authorizeContractFiling(
-	ctx context.Context, tx pgx.Tx, id ids.UUID, before crmcontracts.Attachment, target *ids.UUID,
+	ctx context.Context, tx pgx.Tx, id ids.UUID, before commonapi.Attachment, target *ids.UUID,
 ) error {
 	current := (*ids.UUID)(nil)
 	if before.ContractId != nil {

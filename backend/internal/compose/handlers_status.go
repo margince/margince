@@ -6,7 +6,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -24,7 +24,7 @@ import (
 // state this probe is meant to report through it.
 func (s Server) GetStatus(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ServiceStatus{Status: crmcontracts.ServiceStatusStatusOk})
+	httperr.WriteJSON(w, http.StatusOK, identityapi.ServiceStatus{Status: identityapi.ServiceStatusStatusOk})
 }
 
 // HeadStatus implements (HEAD /status): GetStatus's status and headers. The

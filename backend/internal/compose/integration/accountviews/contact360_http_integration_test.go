@@ -25,7 +25,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -54,11 +55,11 @@ func TestContact360SurfacesAllRefuseAForeignContactWith404(t *testing.T) {
 	e.MakeCapturePrivate(t, "contact", theirs, e.Rep3)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 	h := contactHandlers(e)
-	id := crmcontracts.Id(theirs)
+	id := commonapi.Id(theirs)
 
 	for name, run := range map[string]func(http.ResponseWriter, *http.Request){
 		"the composite read": func(w http.ResponseWriter, r *http.Request) {
-			h.GetContact360(w, r, id, crmcontracts.GetContact360Params{})
+			h.GetContact360(w, r, id, contactsapi.GetContact360Params{})
 		},
 		"the profile-field sidecar": func(w http.ResponseWriter, r *http.Request) {
 			h.GetContactProfileFields(w, r, id)
@@ -85,16 +86,16 @@ func TestGetContact360AnswersOneParseableComposite(t *testing.T) {
 
 	code, body := call(rep, http.MethodGet, "/v1/contacts/"+mine.String()+"/360",
 		func(w http.ResponseWriter, r *http.Request) {
-			h.GetContact360(w, r, crmcontracts.Id(mine), crmcontracts.GetContact360Params{})
+			h.GetContact360(w, r, commonapi.Id(mine), contactsapi.GetContact360Params{})
 		})
 	if code != http.StatusOK {
 		t.Fatalf("360 → %d, want 200", code)
 	}
-	var page crmcontracts.Contact360
+	var page contactsapi.Contact360
 	if err := json.Unmarshal(body, &page); err != nil {
 		t.Fatalf("the composite did not parse: %v", err)
 	}
-	if page.Contact.Id != crmcontracts.Id(mine) {
+	if page.Contact.Id != commonapi.Id(mine) {
 		t.Error("the page came back about a different record")
 	}
 	if page.SectionsOmitted == nil {
@@ -127,7 +128,7 @@ func TestTheViewBaselineMovesOnlyOnTheAcknowledgement(t *testing.T) {
 
 	if code, _ := call(rep, http.MethodGet, "/v1/contacts/"+mine.String()+"/360",
 		func(w http.ResponseWriter, r *http.Request) {
-			h.GetContact360(w, r, crmcontracts.Id(mine), crmcontracts.GetContact360Params{})
+			h.GetContact360(w, r, commonapi.Id(mine), contactsapi.GetContact360Params{})
 		}); code != http.StatusOK {
 		t.Fatalf("360 → %d", code)
 	}
@@ -136,11 +137,11 @@ func TestTheViewBaselineMovesOnlyOnTheAcknowledgement(t *testing.T) {
 	}
 
 	code, body := call(rep, http.MethodPost, "/v1/contacts/"+mine.String()+"/view-ack",
-		func(w http.ResponseWriter, r *http.Request) { h.AcknowledgeContactView(w, r, crmcontracts.Id(mine)) })
+		func(w http.ResponseWriter, r *http.Request) { h.AcknowledgeContactView(w, r, commonapi.Id(mine)) })
 	if code != http.StatusOK {
 		t.Fatalf("view-ack → %d, want 200", code)
 	}
-	var ack crmcontracts.RecordViewAck
+	var ack commonapi.RecordViewAck
 	if err := json.Unmarshal(body, &ack); err != nil {
 		t.Fatalf("the acknowledgement did not parse: %v", err)
 	}
@@ -151,7 +152,7 @@ func TestTheViewBaselineMovesOnlyOnTheAcknowledgement(t *testing.T) {
 	// Twice is once: the upsert is monotonic, so a second tab cannot rewind a
 	// newer mark or accumulate rows.
 	if code, _ := call(rep, http.MethodPost, "/v1/contacts/"+mine.String()+"/view-ack",
-		func(w http.ResponseWriter, r *http.Request) { h.AcknowledgeContactView(w, r, crmcontracts.Id(mine)) }); code != http.StatusOK {
+		func(w http.ResponseWriter, r *http.Request) { h.AcknowledgeContactView(w, r, commonapi.Id(mine)) }); code != http.StatusOK {
 		t.Fatalf("second view-ack → %d", code)
 	}
 	if baseline() != 1 {
@@ -170,12 +171,12 @@ func TestGetContactProfileFieldsAnswersAnArrayWhenNothingIsEnriched(t *testing.T
 	h := contactHandlers(e)
 
 	code, body := call(rep, http.MethodGet, "/v1/contacts/"+mine.String()+"/profile-fields",
-		func(w http.ResponseWriter, r *http.Request) { h.GetContactProfileFields(w, r, crmcontracts.Id(mine)) })
+		func(w http.ResponseWriter, r *http.Request) { h.GetContactProfileFields(w, r, commonapi.Id(mine)) })
 	if code != http.StatusOK {
 		t.Fatalf("profile-fields → %d, want 200", code)
 	}
 	var out struct {
-		Data []crmcontracts.ContactProfileField `json:"data"`
+		Data []contactsapi.ContactProfileField `json:"data"`
 	}
 	if err := json.Unmarshal(body, &out); err != nil {
 		t.Fatalf("the sidecar did not parse: %v", err)
@@ -201,16 +202,16 @@ func TestAMomentDoesNotClaimAbsenceForASectionTheReaderCouldNotSee(t *testing.T)
 	mine := e.SeedContact(t, "Anna Weber", &e.Rep1)
 	h := contactHandlers(e)
 
-	read := func(ctx context.Context) crmcontracts.Contact360 {
+	read := func(ctx context.Context) contactsapi.Contact360 {
 		t.Helper()
 		code, body := call(ctx, http.MethodGet, "/v1/contacts/"+mine.String()+"/360",
 			func(w http.ResponseWriter, r *http.Request) {
-				h.GetContact360(w, r, crmcontracts.Id(mine), crmcontracts.GetContact360Params{})
+				h.GetContact360(w, r, commonapi.Id(mine), contactsapi.GetContact360Params{})
 			})
 		if code != http.StatusOK {
 			t.Fatalf("360 → %d, want 200", code)
 		}
-		var page crmcontracts.Contact360
+		var page contactsapi.Contact360
 		if err := json.Unmarshal(body, &page); err != nil {
 			t.Fatalf("the composite did not parse: %v", err)
 		}
@@ -271,21 +272,21 @@ func TestADealSeatSaysWhetherItsDealIsOpen(t *testing.T) {
 
 	code, body := call(e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants), http.MethodGet,
 		"/v1/contacts/"+mine.String()+"/360", func(w http.ResponseWriter, r *http.Request) {
-			contactHandlers(e).GetContact360(w, r, crmcontracts.Id(mine), crmcontracts.GetContact360Params{})
+			contactHandlers(e).GetContact360(w, r, commonapi.Id(mine), contactsapi.GetContact360Params{})
 		})
 	if code != http.StatusOK {
 		t.Fatalf("360 → %d, want 200", code)
 	}
-	var page crmcontracts.Contact360
+	var page contactsapi.Contact360
 	if err := json.Unmarshal(body, &page); err != nil {
 		t.Fatalf("the composite did not parse: %v", err)
 	}
 	if page.DealRoles == nil {
 		t.Fatal("deal_roles is absent for a reader with the deal grant")
 	}
-	want := map[ids.UUID]crmcontracts.Contact360DealRoleDealStatus{
-		live: crmcontracts.Contact360DealRoleDealStatusOpen, closed: crmcontracts.Contact360DealRoleDealStatusLost,
-		left: crmcontracts.Contact360DealRoleDealStatusOpen,
+	want := map[ids.UUID]contactsapi.Contact360DealRoleDealStatus{
+		live: contactsapi.Contact360DealRoleDealStatusOpen, closed: contactsapi.Contact360DealRoleDealStatusLost,
+		left: contactsapi.Contact360DealRoleDealStatusOpen,
 	}
 	for _, seat := range page.DealRoles.Data {
 		deal := ids.UUID(seat.DealId)

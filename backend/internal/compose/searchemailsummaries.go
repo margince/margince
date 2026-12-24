@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -18,6 +18,6 @@ import (
 // no reading clock of its own, so a hit's move is judged now.
 func searchEmailSummaries(
 	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID,
-) (map[ids.UUID]crmcontracts.EmailSummary, error) {
+) (map[ids.UUID]commonapi.EmailSummary, error) {
 	return activities.EmailSummariesByIDBatch(ctx, tx, activityIDs, time.Now())
 }

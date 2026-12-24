@@ -19,7 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/invitationsenders"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -155,14 +155,14 @@ func TestAnOlderInvitationNamesItsColleagueFromItsOriginal(t *testing.T) {
 	claimOwnDomain(t, e)
 	olderInvitations(t, env)
 	if author := listedAuthor(t, e, e.Rep1, "old-invite@search.test"); author != nil &&
-		author.Kind == crmcontracts.ActivityAuthorKindColleague {
+		author.Kind == commonapi.ActivityAuthorKindColleague {
 		t.Fatalf("with no stored sender the invitation still names colleague %+v, so the check below proves nothing", author)
 	}
 
 	runInvitationSenders(t, e)
 
 	author := listedAuthor(t, e, e.Rep1, "old-invite@search.test")
-	if author == nil || author.Kind != crmcontracts.ActivityAuthorKindColleague ||
+	if author == nil || author.Kind != commonapi.ActivityAuthorKindColleague ||
 		author.UserId == nil || ids.UUID(*author.UserId) != e.Rep3 {
 		t.Errorf("after the repair the invitation names author %+v, want the colleague who organised it", author)
 	}

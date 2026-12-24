@@ -14,17 +14,18 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // quoting is a finding citing one activity with the two content-bearing fields
 // the scan stores: the message's subject and a verbatim extract of its body.
-func quoting(id openapi_types.UUID) crmcontracts.Company360Suggestion {
+func quoting(id openapi_types.UUID) companiesapi.Company360Suggestion {
 	name, quote := "Renewal terms", "we will not be renewing at this price"
-	return crmcontracts.Company360Suggestion{
+	return companiesapi.Company360Suggestion{
 		Fingerprint: "fp",
-		Evidence: []crmcontracts.CompanyBriefEvidence{{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+		Evidence: []commonapi.CompanyBriefEvidence{{
+			EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 			EntityId:   id,
 			Name:       &name,
 			Quote:      &quote,
@@ -34,7 +35,7 @@ func quoting(id openapi_types.UUID) crmcontracts.Company360Suggestion {
 
 func TestACitationTheReaderMayNoLongerReadLosesItsWords(t *testing.T) {
 	narrowed := activityID(1)
-	findings := []crmcontracts.Company360Suggestion{quoting(narrowed)}
+	findings := []companiesapi.Company360Suggestion{quoting(narrowed)}
 
 	blankUnreadable(findings, standingSet())
 
@@ -51,7 +52,7 @@ func TestACitationTheReaderMayNoLongerReadLosesItsWords(t *testing.T) {
 // exists and the reader may still be entitled to know it does, so dropping the
 // advice would lose guidance they are owed.
 func TestWithholdingTheWordsDoesNotRetractTheFinding(t *testing.T) {
-	findings := []crmcontracts.Company360Suggestion{quoting(activityID(1))}
+	findings := []companiesapi.Company360Suggestion{quoting(activityID(1))}
 
 	blankUnreadable(findings, standingSet())
 
@@ -62,7 +63,7 @@ func TestWithholdingTheWordsDoesNotRetractTheFinding(t *testing.T) {
 
 func TestACitationTheReaderMayStillReadKeepsItsWords(t *testing.T) {
 	open := activityID(2)
-	findings := []crmcontracts.Company360Suggestion{quoting(open)}
+	findings := []companiesapi.Company360Suggestion{quoting(open)}
 
 	blankUnreadable(findings, standingSet(open))
 
@@ -77,10 +78,10 @@ func TestACitationTheReaderMayStillReadKeepsItsWords(t *testing.T) {
 // about either.
 func TestANonActivityCitationKeepsItsWordsWhateverTheActivityAnswerSays(t *testing.T) {
 	name, quote := "Renewal 2027", "expansion agreed at the QBR"
-	findings := []crmcontracts.Company360Suggestion{{
+	findings := []companiesapi.Company360Suggestion{{
 		Fingerprint: "fp",
-		Evidence: []crmcontracts.CompanyBriefEvidence{{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeDeal,
+		Evidence: []commonapi.CompanyBriefEvidence{{
+			EntityType: commonapi.CompanyBriefEvidenceEntityTypeDeal,
 			EntityId:   activityID(3),
 			Name:       &name,
 			Quote:      &quote,
@@ -101,7 +102,7 @@ func TestOnlyTheNarrowedCitationOfAFindingIsBlanked(t *testing.T) {
 	narrowed, open := activityID(1), activityID(2)
 	finding := quoting(narrowed)
 	finding.Evidence = append(finding.Evidence, quoting(open).Evidence...)
-	findings := []crmcontracts.Company360Suggestion{finding}
+	findings := []companiesapi.Company360Suggestion{finding}
 
 	blankUnreadable(findings, standingSet(open))
 

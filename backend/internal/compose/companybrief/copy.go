@@ -16,7 +16,7 @@ package companybrief
 // count carries its own singular and plural sentence per language.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
@@ -121,32 +121,32 @@ type companyPhrases struct {
 
 var floor = companyPhrases{
 	ProfileLabels: map[string]phrase{
-		string(crmcontracts.CompanyProfileFieldFieldOfferSummary): {
+		string(companiesapi.CompanyProfileFieldFieldOfferSummary): {
 			En: "What they sell", De: "Was sie verkaufen", Vi: "Họ bán gì",
 		},
-		string(crmcontracts.CompanyProfileFieldFieldIcp): {
+		string(companiesapi.CompanyProfileFieldFieldIcp): {
 			En: "Who they sell to", De: "An wen sie verkaufen", Vi: "Họ bán cho ai",
 		},
-		string(crmcontracts.CompanyProfileFieldFieldValueProposition): {
+		string(companiesapi.CompanyProfileFieldFieldValueProposition): {
 			En: "What they promise", De: "Was sie versprechen", Vi: "Họ cam kết điều gì",
 		},
-		string(crmcontracts.CompanyProfileFieldFieldUsp): {
+		string(companiesapi.CompanyProfileFieldFieldUsp): {
 			En: "How they differentiate", De: "Wodurch sie sich unterscheiden",
 			Vi: "Điều gì làm họ khác biệt",
 		},
-		string(crmcontracts.CompanyProfileFieldFieldCustomerPains): {
+		string(companiesapi.CompanyProfileFieldFieldCustomerPains): {
 			En: "What they solve", De: "Welches Problem sie lösen",
 			Vi: "Họ giải quyết vấn đề gì",
 		},
-		string(crmcontracts.CompanyProfileFieldFieldDesiredOutcomes): {
+		string(companiesapi.CompanyProfileFieldFieldDesiredOutcomes): {
 			En: "What their customers want", De: "Was ihre Kunden erreichen wollen",
 			Vi: "Khách hàng của họ muốn đạt được gì",
 		},
-		string(crmcontracts.CompanyProfileFieldFieldBuyingCenter): {
+		string(companiesapi.CompanyProfileFieldFieldBuyingCenter): {
 			En: "Who decides there", De: "Wer dort entscheidet",
 			Vi: "Ai là người quyết định bên đó",
 		},
-		string(crmcontracts.CompanyProfileFieldFieldSalesMotion): {
+		string(companiesapi.CompanyProfileFieldFieldSalesMotion): {
 			En: "How they sell", De: "Wie sie verkaufen", Vi: "Họ bán theo cách nào",
 		},
 	},

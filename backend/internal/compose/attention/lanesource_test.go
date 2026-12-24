@@ -14,12 +14,12 @@ import (
 	"strconv"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // doneForYou is a receipt of work already finished: it puts no row on the
 // queue, so it has no queue source to be named by.
-const doneForYou = crmcontracts.AttentionLanesOmittedDoneForYou
+const doneForYou = briefapi.AttentionLanesOmittedDoneForYou
 
 func TestEveryWithheldLaneIsNamedByAQueueSource(t *testing.T) {
 	t.Parallel()
@@ -32,7 +32,7 @@ func TestEveryWithheldLaneIsNamedByAQueueSource(t *testing.T) {
 		if lane == doneForYou {
 			continue
 		}
-		source := crmcontracts.WorklistItemSource(sourceOfLane(lane))
+		source := briefapi.WorklistItemSource(sourceOfLane(lane))
 		if !source.Valid() {
 			t.Errorf("a withheld %q lane is named %q, which no queue row carries — the readings and categories "+
 				"match on the row's source, so its zero would read as a measurement", lane, source)
@@ -42,13 +42,13 @@ func TestEveryWithheldLaneIsNamedByAQueueSource(t *testing.T) {
 
 // declaredLanes reads every constant the generated contract declares of type
 // AttentionLanesOmitted.
-func declaredLanes(t *testing.T) []crmcontracts.AttentionLanesOmitted {
+func declaredLanes(t *testing.T) []briefapi.AttentionLanesOmitted {
 	t.Helper()
-	file, err := parser.ParseFile(token.NewFileSet(), "../../contracts/api_gen.go", nil, parser.SkipObjectResolution)
+	file, err := parser.ParseFile(token.NewFileSet(), "../../contracts/brief/api_gen.go", nil, parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatalf("parsing the generated contract: %v", err)
 	}
-	var lanes []crmcontracts.AttentionLanesOmitted
+	var lanes []briefapi.AttentionLanesOmitted
 	for _, decl := range file.Decls {
 		group, isGroup := decl.(*ast.GenDecl)
 		if !isGroup || group.Tok != token.CONST {
@@ -71,7 +71,7 @@ func declaredLanes(t *testing.T) []crmcontracts.AttentionLanesOmitted {
 				if err != nil {
 					t.Fatalf("unquoting %s: %v", text.Value, err)
 				}
-				lanes = append(lanes, crmcontracts.AttentionLanesOmitted(word))
+				lanes = append(lanes, briefapi.AttentionLanesOmitted(word))
 			}
 		}
 	}

@@ -7,13 +7,13 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	relationshipsapi "github.com/margince/margince/backend/internal/contracts/relationships"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
 func TestRelationshipUpdateInputReadsTheNullsItsContractAllows(t *testing.T) {
 	t.Parallel()
-	in, err := relationshipUpdateInput(crmcontracts.UpdateRelationshipRequest{}, nil, []string{"ended_at", "role", "started_at"})
+	in, err := relationshipUpdateInput(relationshipsapi.UpdateRelationshipRequest{}, nil, []string{"ended_at", "role", "started_at"})
 	if err != nil {
 		t.Fatalf("clearing the three nullable fields: %v", err)
 	}
@@ -21,7 +21,7 @@ func TestRelationshipUpdateInputReadsTheNullsItsContractAllows(t *testing.T) {
 		t.Errorf("clears = role %v, started %v, ended %v, want all three", in.ClearRole, in.ClearStartedAt, in.ClearEndedAt)
 	}
 
-	untouched, err := relationshipUpdateInput(crmcontracts.UpdateRelationshipRequest{}, nil, nil)
+	untouched, err := relationshipUpdateInput(relationshipsapi.UpdateRelationshipRequest{}, nil, nil)
 	if err != nil || untouched.ClearRole || untouched.ClearStartedAt || untouched.ClearEndedAt {
 		t.Errorf("a patch naming no null cleared something: %+v, %v", untouched, err)
 	}
@@ -30,7 +30,7 @@ func TestRelationshipUpdateInputReadsTheNullsItsContractAllows(t *testing.T) {
 func TestRelationshipUpdateInputRefusesANullOnAFieldItCannotClear(t *testing.T) {
 	t.Parallel()
 	for _, field := range []string{"is_current_primary", "employment_status", "started_precision", "ended_precision"} {
-		_, err := relationshipUpdateInput(crmcontracts.UpdateRelationshipRequest{}, nil, []string{field})
+		_, err := relationshipUpdateInput(relationshipsapi.UpdateRelationshipRequest{}, nil, []string{field})
 		var refusal *storekit.NotClearableError
 		if !errors.As(err, &refusal) || refusal.Field != field {
 			t.Errorf("%s: null → %v, want a NotClearableError naming the field", field, err)

@@ -20,7 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -292,7 +292,7 @@ func TestAContactDraftLeavesOutAColleaguesMailLinkedToTheRecipient(t *testing.T)
 	}
 }
 
-func contactActivityIDs(page crmcontracts.Contact360) map[string]bool {
+func contactActivityIDs(page contactsapi.Contact360) map[string]bool {
 	out := map[string]bool{}
 	if page.Activities == nil {
 		return out

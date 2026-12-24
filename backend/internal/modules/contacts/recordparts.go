@@ -7,7 +7,8 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,7 +38,7 @@ func projectCompanyRole(role *string) (string, error) {
 
 // CreateCompanyFact states a fact, as POST /companies/{id}/facts does.
 func (p RecordParts) CreateCompanyFact(ctx context.Context, companyID ids.UUID, body json.RawMessage) (json.RawMessage, error) {
-	var req crmcontracts.CreateCompanyFactRequest
+	var req companiesapi.CreateCompanyFactRequest
 	if err := datasource.StrictDecode(body, &req); err != nil {
 		return nil, err
 	}
@@ -108,7 +109,7 @@ func (p RecordParts) SetProjectCompany(ctx context.Context, projectID, companyID
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(crmcontracts.ProjectCompanyListResponse{Data: wireProjectCompanies(on)})
+	return json.Marshal(projectsapi.ProjectCompanyListResponse{Data: wireProjectCompanies(on)})
 }
 
 // RemoveProjectCompany takes a company off a project.

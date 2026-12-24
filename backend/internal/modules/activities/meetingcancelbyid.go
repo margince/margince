@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -52,7 +52,7 @@ func CancelMeetingByIDTx(
 	if !cancellableFrom(status) {
 		return false, nil
 	}
-	if err := writeMeetingCancellationTx(ctx, tx, id, status, string(crmcontracts.ActivityMeetingStatusCanceled), at, key); err != nil {
+	if err := writeMeetingCancellationTx(ctx, tx, id, status, string(commonapi.ActivityMeetingStatusCanceled), at, key); err != nil {
 		return false, err
 	}
 	return true, nil

@@ -22,7 +22,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -78,16 +79,16 @@ func (e *sendEnv) handlers(colleagues ColleagueDomains) Handlers {
 }
 
 // recipientOf drives GET /activities/{id}/reply-recipient and decodes it.
-func recipientOf(ctx context.Context, t *testing.T, h Handlers, anchor ids.ActivityID) crmcontracts.ReplyRecipient {
+func recipientOf(ctx context.Context, t *testing.T, h Handlers, anchor ids.ActivityID) activitiesapi.ReplyRecipient {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	h.GetReplyRecipient(rec,
 		httptest.NewRequest(http.MethodGet, "/v1/activities/x/reply-recipient", nil).WithContext(ctx),
-		crmcontracts.Id(anchor.UUID))
+		commonapi.Id(anchor.UUID))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("reply-recipient answered %d, want 200", rec.Code)
 	}
-	var out crmcontracts.ReplyRecipient
+	var out activitiesapi.ReplyRecipient
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decoding the recipient: %v", err)
 	}
@@ -100,11 +101,11 @@ func draftedTo(ctx context.Context, t *testing.T, h Handlers, anchor ids.Activit
 	rec := httptest.NewRecorder()
 	h.DraftEmail(rec,
 		httptest.NewRequest(http.MethodPost, "/v1/activities/x/draft-email", nil).WithContext(ctx),
-		crmcontracts.Id(anchor.UUID))
+		commonapi.Id(anchor.UUID))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("draft-email answered %d, want 200", rec.Code)
 	}
-	var draft crmcontracts.EmailDraft
+	var draft activitiesapi.EmailDraft
 	if err := json.Unmarshal(rec.Body.Bytes(), &draft); err != nil {
 		t.Fatalf("decoding the draft: %v", err)
 	}
@@ -373,7 +374,7 @@ func TestAddressingRefusesACallerWithoutTheContactReadGrant(t *testing.T) {
 	rec := httptest.NewRecorder()
 	e.handlers(ourDomain{suffix: "@demo.test"}).GetReplyRecipient(rec,
 		httptest.NewRequest(http.MethodGet, "/v1/activities/x/reply-recipient", nil).WithContext(ctx),
-		crmcontracts.Id(anchor.UUID))
+		commonapi.Id(anchor.UUID))
 	if rec.Code == http.StatusOK {
 		t.Errorf("reply-recipient answered 200 to a caller with no contact read grant: %s", rec.Body.String())
 	}
@@ -560,7 +561,7 @@ func (e *sendEnv) seedNamedContact(t *testing.T, name string) ids.UUID {
 func (e *sendEnv) noteFiledOn(ctx context.Context, t *testing.T, links ...ActivityLinkInput) ids.ActivityID {
 	t.Helper()
 	subject, body := "Call notes", "Asked for the revised quote."
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "note", Subject: &subject, Body: &body, Source: "manual",
 	})
 	if err != nil {

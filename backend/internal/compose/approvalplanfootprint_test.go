@@ -12,7 +12,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/approvalplan"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -23,23 +23,23 @@ import (
 func TestAPlanFootprintHoldsReferencesAndFieldNamesButNoValue(t *testing.T) {
 	company, contact := ids.NewV7(), ids.NewV7()
 	companyType, contactType := entityCompany, string(recordTypeContact)
-	details := []crmcontracts.ApprovalPreviewDetail{
-		{Field: "to", Value: crmcontracts.ApprovalPreviewValue{Kind: previewValueText, Text: "buyer@secret.test"}},
-		{Field: "read_profile_field", Value: crmcontracts.ApprovalPreviewValue{Kind: previewValueText, Text: "title"}},
-		{Field: "read_profile_value", Value: crmcontracts.ApprovalPreviewValue{Kind: previewValueText, Text: "Chief Secret Officer"}},
+	details := []commonapi.ApprovalPreviewDetail{
+		{Field: "to", Value: commonapi.ApprovalPreviewValue{Kind: previewValueText, Text: "buyer@secret.test"}},
+		{Field: "read_profile_field", Value: commonapi.ApprovalPreviewValue{Kind: previewValueText, Text: "title"}},
+		{Field: "read_profile_value", Value: commonapi.ApprovalPreviewValue{Kind: previewValueText, Text: "Chief Secret Officer"}},
 	}
-	rows := []crmcontracts.ApprovalPreviewImportRow{{Object: "lead", Changes: []crmcontracts.ApprovalPreviewChange{
-		{Field: "phone", After: crmcontracts.ApprovalPreviewValue{Kind: previewValueText, Text: "+49 30 999"}},
+	rows := []commonapi.ApprovalPreviewImportRow{{Object: "lead", Changes: []commonapi.ApprovalPreviewChange{
+		{Field: "phone", After: commonapi.ApprovalPreviewValue{Kind: previewValueText, Text: "+49 30 999"}},
 	}}}
-	preview := &crmcontracts.ApprovalPreview{
+	preview := &commonapi.ApprovalPreview{
 		Version: 1, State: previewReadyState, Details: &details, ImportRows: &rows,
-		Changes: []crmcontracts.ApprovalPreviewChange{{
+		Changes: []commonapi.ApprovalPreviewChange{{
 			Field:  "company_id",
-			Before: crmcontracts.ApprovalPreviewValue{Kind: previewValueText, Text: "Old Secret Ltd"},
-			After:  crmcontracts.ApprovalPreviewValue{Kind: previewValueText, Text: "New Secret Ltd", EntityType: &companyType, EntityId: new(openapi_types.UUID(company))},
+			Before: commonapi.ApprovalPreviewValue{Kind: previewValueText, Text: "Old Secret Ltd"},
+			After:  commonapi.ApprovalPreviewValue{Kind: previewValueText, Text: "New Secret Ltd", EntityType: &companyType, EntityId: new(openapi_types.UUID(company))},
 		}},
 	}
-	approval := crmcontracts.Approval{Kind: toolUpdateRecord, TargetEntityType: &contactType, TargetEntityId: new(openapi_types.UUID(contact))}
+	approval := commonapi.Approval{Kind: toolUpdateRecord, TargetEntityType: &contactType, TargetEntityId: new(openapi_types.UUID(contact))}
 
 	footprint := planFootprint(approval, preview, nil, true)
 	raw, err := json.Marshal(footprint)
@@ -70,11 +70,11 @@ func TestAPlanFootprintHoldsReferencesAndFieldNamesButNoValue(t *testing.T) {
 // A plan its build withholds from every reader leaves nothing a later reader
 // could clear.
 func TestAnAgentsUnreadyPlanLeavesNoFootprint(t *testing.T) {
-	stale := &crmcontracts.ApprovalPreview{Version: 1, State: previewStaleState}
-	if footprint := planFootprint(crmcontracts.Approval{Kind: toolUpdateRecord}, stale, nil, true); footprint != nil {
+	stale := &commonapi.ApprovalPreview{Version: 1, State: previewStaleState}
+	if footprint := planFootprint(commonapi.Approval{Kind: toolUpdateRecord}, stale, nil, true); footprint != nil {
 		t.Fatalf("an agent's stale plan left a footprint: %+v", footprint)
 	}
-	if footprint := planFootprint(crmcontracts.Approval{Kind: toolUpdateRecord}, stale, nil, false); footprint == nil {
+	if footprint := planFootprint(commonapi.Approval{Kind: toolUpdateRecord}, stale, nil, false); footprint == nil {
 		t.Fatal("a decider's own stale plan, which its pending card showed, left no footprint")
 	}
 }
@@ -94,7 +94,7 @@ func TestImportFootprintsKeepEachFieldsObjectAndLegacyMasks(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			viewer := principal.Principal{Type: principal.PrincipalHuman, Permissions: principal.Permissions{FieldMasks: []principal.FieldMask{{Object: "lead", Field: "full_name", Condition: test.condition}}}}
 			ctx := principal.WithActor(context.Background(), viewer)
-			visible, err := (approvalPreviewReader{}).viewerClears(ctx, []crmcontracts.Approval{{}}, []*approvalplan.Footprint{&test.footprint})
+			visible, err := (approvalPreviewReader{}).viewerClears(ctx, []commonapi.Approval{{}}, []*approvalplan.Footprint{&test.footprint})
 			if err != nil || visible[0] != test.visible {
 				t.Fatalf("visible=%v,error=%v, want %v", visible, err, test.visible)
 			}

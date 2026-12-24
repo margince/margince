@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -420,8 +420,8 @@ func TestAnOverrideWrittenEmptyIsRefusedNotCleared(t *testing.T) {
 	if _, err := TaskOverridesFromWire(nil, sent(nil)); err == nil {
 		t.Error("a null body was read as clearing every override")
 	}
-	zero, empty := 0, crmcontracts.AiTaskOverrideThinking("")
-	_, err := TaskOverridesFromWire(crmcontracts.AiTaskOverrides{
+	zero, empty := 0, aiapi.AiTaskOverrideThinking("")
+	_, err := TaskOverridesFromWire(aiapi.AiTaskOverrides{
 		"cold_start":  {AttemptTimeoutMs: &zero, Thinking: &empty},
 		"site_triage": {},
 		"summarize":   {},
@@ -442,7 +442,7 @@ func TestAnOverrideWrittenEmptyIsRefusedNotCleared(t *testing.T) {
 	if !slices.Equal(paths, want) {
 		t.Errorf("paths %v, want %v in task order", paths, want)
 	}
-	got, err := TaskOverridesFromWire(crmcontracts.AiTaskOverrides{"cold_start": {}}, sent(map[string]string{"cold_start": "{}"}))
+	got, err := TaskOverridesFromWire(aiapi.AiTaskOverrides{"cold_start": {}}, sent(map[string]string{"cold_start": "{}"}))
 	if err != nil || got[TaskColdStart] != (TaskOverride{}) {
 		t.Errorf("an override with nothing written = %+v, %v; want the task reset", got, err)
 	}

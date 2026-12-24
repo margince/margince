@@ -16,7 +16,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -157,12 +158,12 @@ func TestTheRequestRouteTellsANewRequestFromAnOpenOne(t *testing.T) {
 	e := integration.Setup(t)
 	company := e.SeedCompany(t, "Route AG", &e.Rep1)
 	h := ownershipRequestHandlers{transfers: newOwnershipTransfers(e.Pool)}
-	post := func() (int, crmcontracts.OwnershipRequest) {
+	post := func() (int, identityapi.OwnershipRequest) {
 		req := httptest.NewRequest(http.MethodPost, "/v1/records/company/"+company.String()+"/ownership-request", nil).
 			WithContext(asker(e))
 		rec := httptest.NewRecorder()
-		h.RequestOwnershipTransfer(rec, req, "company", crmcontracts.Id(company), crmcontracts.RequestOwnershipTransferParams{})
-		var out crmcontracts.OwnershipRequest
+		h.RequestOwnershipTransfer(rec, req, "company", commonapi.Id(company), identityapi.RequestOwnershipTransferParams{})
+		var out identityapi.OwnershipRequest
 		if rec.Code < 300 {
 			if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 				t.Fatalf("reading %q: %v", rec.Body.String(), err)

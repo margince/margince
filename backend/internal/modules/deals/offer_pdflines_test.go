@@ -13,12 +13,12 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 )
 
-func discountedTaxedLine() crmcontracts.OfferLineItem {
+func discountedTaxedLine() offersapi.OfferLineItem {
 	net, tax, total := int64(8749), int64(1662), int64(10411)
-	return crmcontracts.OfferLineItem{
+	return offersapi.OfferLineItem{
 		Position: 1, Description: "Consulting", Quantity: 3, Unit: unitHour, UnitPriceMinor: 3333,
 		DiscountPct: 12.5, TaxRate: 19, LineNetMinor: &net, LineTaxMinor: &tax, LineTotalMinor: &total,
 	}
@@ -28,7 +28,7 @@ func discountedTaxedLine() crmcontracts.OfferLineItem {
 // total. So the lines on the page add up to the offer's net.
 func TestRenderOfferPDF_ADiscountedTaxedLinePrintsItsOwnFigures(t *testing.T) {
 	o := testRenderOffer(8749, 1662, 10411)
-	pdf, err := RenderOfferPDF(o, []crmcontracts.OfferLineItem{discountedTaxedLine()}, nil, issuedBy("Margince GmbH"), "en", nil)
+	pdf, err := RenderOfferPDF(o, []offersapi.OfferLineItem{discountedTaxedLine()}, nil, issuedBy("Margince GmbH"), "en", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,8 +46,8 @@ func TestRenderOfferPDF_ADiscountedTaxedLinePrintsItsOwnFigures(t *testing.T) {
 // a sentinel, not a price to offer.
 func TestRenderOfferPDF_AnUngroundedLinePrintsNoAmount(t *testing.T) {
 	grounded := false
-	line := crmcontracts.OfferLineItem{Position: 1, Description: "Proposed by an agent", Quantity: 2, Unit: unitDay, PriceGrounded: &grounded}
-	pdf, err := RenderOfferPDF(testRenderOffer(0, 0, 0), []crmcontracts.OfferLineItem{line}, nil, issuedBy("Margince GmbH"), "de-DE", nil)
+	line := offersapi.OfferLineItem{Position: 1, Description: "Proposed by an agent", Quantity: 2, Unit: unitDay, PriceGrounded: &grounded}
+	pdf, err := RenderOfferPDF(testRenderOffer(0, 0, 0), []offersapi.OfferLineItem{line}, nil, issuedBy("Margince GmbH"), "de-DE", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,8 +75,8 @@ func TestRenderOfferPDF_PrintsValidUntil(t *testing.T) {
 // A long description wraps inside the margins instead of running off the page.
 func TestRenderOfferPDF_ALongDescriptionWraps(t *testing.T) {
 	description := "Opening " + strings.Repeat("implementation workshop ", 16) + "Closing"
-	line := crmcontracts.OfferLineItem{Position: 1, Description: description, Quantity: 1, UnitPriceMinor: 100}
-	pdf, err := RenderOfferPDF(testRenderOffer(100, 0, 100), []crmcontracts.OfferLineItem{line}, nil, issuedBy("Margince GmbH"), "en", nil)
+	line := offersapi.OfferLineItem{Position: 1, Description: description, Quantity: 1, UnitPriceMinor: 100}
+	pdf, err := RenderOfferPDF(testRenderOffer(100, 0, 100), []offersapi.OfferLineItem{line}, nil, issuedBy("Margince GmbH"), "en", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,9 +90,9 @@ func TestRenderOfferPDF_ALongDescriptionWraps(t *testing.T) {
 // A line's description and its price stay on one page, and every page says
 // which page of how many it is.
 func TestRenderOfferPDF_KeepsEachLineOnOnePageAndNumbersThePages(t *testing.T) {
-	var lines []crmcontracts.OfferLineItem
+	var lines []offersapi.OfferLineItem
 	for position := 1; position <= 60; position++ {
-		lines = append(lines, crmcontracts.OfferLineItem{
+		lines = append(lines, offersapi.OfferLineItem{
 			Position: position, Description: fmt.Sprintf("Bulk line %02d", position), Quantity: 1, UnitPriceMinor: 100,
 		})
 	}
@@ -118,13 +118,13 @@ func TestRenderOfferPDF_KeepsEachLineOnOnePageAndNumbersThePages(t *testing.T) {
 func TestRenderOfferPDF_FormatsNumbersForTheDocumentsLanguage(t *testing.T) {
 	o := testRenderOffer(3938, 0, 3938)
 	o.Currency = "JPY"
-	line := crmcontracts.OfferLineItem{Position: 1, Description: "Licence", Quantity: 1234567.891, UnitPriceMinor: 3938}
+	line := offersapi.OfferLineItem{Position: 1, Description: "Licence", Quantity: 1234567.891, UnitPriceMinor: 3938}
 	for locale, want := range map[string][]string{
 		"de-DE": {"1.234.567,891 x 3.938 JPY", "Nettobetrag: 3.938 JPY"},
 		"en":    {"1,234,567.891 x 3,938 JPY", "Net: 3,938 JPY"},
 		"vi":    {"1.234.567,891 x 3.938 JPY", "Net: 3.938 JPY"},
 	} {
-		pdf, err := RenderOfferPDF(o, []crmcontracts.OfferLineItem{line}, nil, issuedBy("Margince GmbH"), locale, nil)
+		pdf, err := RenderOfferPDF(o, []offersapi.OfferLineItem{line}, nil, issuedBy("Margince GmbH"), locale, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -141,13 +141,13 @@ func TestRenderOfferPDF_FormatsNumbersForTheDocumentsLanguage(t *testing.T) {
 // totals do, rather than print the term without it.
 func TestRenderOfferPDF_RefusesACommittedFigureItCannotHold(t *testing.T) {
 	line := discountedTaxedLine()
-	monthly := crmcontracts.OfferLineItemBillingIntervalMonthsN1
-	model := crmcontracts.OfferLineItemBillingModelRecurring
+	monthly := offersapi.OfferLineItemBillingIntervalMonthsN1
+	model := offersapi.OfferLineItemBillingModelRecurring
 	net, periods := int64(math.MaxInt64/2), 3
 	line.BillingModel, line.BillingIntervalMonths = &model, &monthly
 	line.LineNetMinor, line.IntervalCount = &net, &periods
 
-	_, err := RenderOfferPDF(testRenderOffer(8749, 1662, 10411), []crmcontracts.OfferLineItem{line}, nil, issuedBy("Margince GmbH"), "en", nil)
+	_, err := RenderOfferPDF(testRenderOffer(8749, 1662, 10411), []offersapi.OfferLineItem{line}, nil, issuedBy("Margince GmbH"), "en", nil)
 	if _, ok := errors.AsType[*MoneyRangeError](err); !ok {
 		t.Fatalf("RenderOfferPDF() error = %v, want a MoneyRangeError", err)
 	}

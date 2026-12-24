@@ -42,7 +42,8 @@ import (
 	"encoding/json"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -56,7 +57,7 @@ type ListRecordsResult struct {
 	NextCursor string `json:"next_cursor,omitempty"`
 	// Calendar is GET /activities' own field: present on an activity list read
 	// as the reader's diary, and only `connected` makes an empty day a free one.
-	Calendar *crmcontracts.ReaderCalendar `json:"calendar,omitempty"`
+	Calendar *commonapi.ReaderCalendar `json:"calendar,omitempty"`
 }
 
 // QueryWorkspaceResult is what query_workspace answers: the records a plan
@@ -243,7 +244,7 @@ type MergeRecordsResult struct {
 	SurvivorID ids.UUID `json:"survivor_id"`
 	// Case is a contact case decision's outcome: who keeps access, who was
 	// skipped, and whether it was only a preview.
-	Case *crmcontracts.ContactCaseOutcome `json:"case,omitempty"`
+	Case *contactsapi.ContactCaseOutcome `json:"case,omitempty"`
 }
 
 // DraftEmailResult is what draft_email answers: a message nobody has sent.
@@ -446,8 +447,8 @@ type SendEmailResult struct {
 	// a caller can read, move or cancel it. Zero for a message sent now.
 	ScheduledSendID ids.UUID `json:"scheduled_send_id,omitempty"`
 	// ScheduledAt is when a deferred message is due. Empty for one sent now.
-	ScheduledAt     string                   `json:"scheduled_at,omitempty"`
-	ScheduledIntent *crmcontracts.IntentTime `json:"scheduled_intent,omitempty"`
+	ScheduledAt     string                `json:"scheduled_at,omitempty"`
+	ScheduledIntent *commonapi.IntentTime `json:"scheduled_intent,omitempty"`
 	// Status is what the path accepted, not what the recipient did: "accepted"
 	// means it left, "scheduled" means it will leave at ScheduledAt and every
 	// gate will be asked again then. Neither means it arrived.

@@ -12,7 +12,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/companybrief"
 	"github.com/margince/margince/backend/internal/compose/companydossier"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -37,12 +38,12 @@ func TestEachTaskIsDeclaredForWhatItsWriterDoesWithoutAModel(t *testing.T) {
 	}{
 		"company brief (summarize)": {ai.TaskSummarize, func() bool {
 			_, by, laneFailed := companybrief.Write(ctx, blockedLane{}, "co-1", companybrief.Input{}, "en")
-			return by == crmcontracts.WrittenByDeterministic && laneFailed
+			return by == commonapi.WrittenByDeterministic && laneFailed
 		}},
 		"company fit (growth_fit)": {ai.TaskGrowthFit, func() bool {
 			now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 			_, by, laneFailed := companydossier.WriteGrowthFit(ctx, blockedLane{}, judgeableCompany(now), false, func() time.Time { return now }, "en")
-			return by == crmcontracts.WrittenByDeterministic && laneFailed
+			return by == commonapi.WrittenByDeterministic && laneFailed
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -58,15 +59,15 @@ func TestEachTaskIsDeclaredForWhatItsWriterDoesWithoutAModel(t *testing.T) {
 // writer asks its lane. Below the floor it abstains without asking.
 func judgeableCompany(now time.Time) companydossier.Input {
 	read := now.Add(-24 * time.Hour)
-	var fields []crmcontracts.CompanyProfileField
-	for _, field := range []crmcontracts.CompanyProfileFieldField{
-		crmcontracts.CompanyProfileFieldFieldOfferSummary, crmcontracts.CompanyProfileFieldFieldIcp,
-		crmcontracts.CompanyProfileFieldFieldIndustry, crmcontracts.CompanyProfileFieldFieldBuyingCenter,
+	var fields []companiesapi.CompanyProfileField
+	for _, field := range []companiesapi.CompanyProfileFieldField{
+		companiesapi.CompanyProfileFieldFieldOfferSummary, companiesapi.CompanyProfileFieldFieldIcp,
+		companiesapi.CompanyProfileFieldFieldIndustry, companiesapi.CompanyProfileFieldFieldBuyingCenter,
 	} {
 		id := openapi_types.UUID(ids.NewV7())
-		fields = append(fields, crmcontracts.CompanyProfileField{
+		fields = append(fields, companiesapi.CompanyProfileField{
 			Id: &id, Field: field, Value: "recorded",
-			Source: crmcontracts.CompanyProfileFieldSourceSiteRead, RetrievedAt: &read, UpdatedAt: read,
+			Source: companiesapi.CompanyProfileFieldSourceSiteRead, RetrievedAt: &read, UpdatedAt: read,
 		})
 	}
 	return companydossier.Input{CompanyID: ids.NewV7().String(), ProfileFields: fields}

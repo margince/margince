@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -32,9 +32,9 @@ func (s *Store) scopedInvitation(ctx context.Context, host ids.UserID, id ids.UU
 	return row, err
 }
 
-func (s *Store) invitationPolicy(ctx context.Context, row invitationRow) (crmcontracts.SchedulingProfile, error) {
+func (s *Store) invitationPolicy(ctx context.Context, row invitationRow) (activitiesapi.SchedulingProfile, error) {
 	profile, err := s.hostSchedulingProfile(ctx, row.Host)
-	profile.Provider = crmcontracts.SchedulingProfileProvider(row.Provider)
+	profile.Provider = activitiesapi.SchedulingProfileProvider(row.Provider)
 	profile.CalendarId = row.Calendar
 	return profile, err
 }

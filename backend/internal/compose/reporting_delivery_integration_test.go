@@ -17,7 +17,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/reportdoc"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -55,8 +56,8 @@ func TestReportingWorkerFreezesReconciledChartsAndUsesCurrentAuthority(t *testin
 	at := closed.ClosedAt.Add(time.Hour)
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	human := reportingActor(e)
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won"}, Blocks: []crmcontracts.ReportingBlockKind{"bookings_trend", "owner_attainment"}}
-	report, err := service.CreateReport(human, crmcontracts.ReportingReportInput{Name: "Weekly operating review", Audience: "private", Selection: selection})
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won"}, Blocks: []commonapi.ReportingBlockKind{"bookings_trend", "owner_attainment"}}
+	report, err := service.CreateReport(human, reportsapi.ReportingReportInput{Name: "Weekly operating review", Audience: "private", Selection: selection})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +127,7 @@ func TestReportingWorkerFreezesReconciledChartsAndUsesCurrentAuthority(t *testin
 	if !strings.Contains(string(export), "216000.00") {
 		t.Fatalf("CSV lost the major-unit amount: %s", export)
 	}
-	doc := reportdoc.Document{Blocks: []reportdoc.Block{{Kind: reportdoc.KindStatStrip, Cells: []reportdoc.Cell{{EditionRef: &crmcontracts.ReportEditionReference{EditionId: edition.Id, Metric: "bookings_won"}}, {MetricRef: &crmcontracts.ReportMetricReference{Selection: selection, Metric: "bookings_won"}}}}}}
+	doc := reportdoc.Document{Blocks: []reportdoc.Block{{Kind: reportdoc.KindStatStrip, Cells: []reportdoc.Cell{{EditionRef: &reportsapi.ReportEditionReference{EditionId: edition.Id, Metric: "bookings_won"}}, {MetricRef: &reportsapi.ReportMetricReference{Selection: selection, Metric: "bookings_won"}}}}}}
 	live, err := service.Evaluate(human, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -150,7 +151,7 @@ func TestReportingWorkerFreezesReconciledChartsAndUsesCurrentAuthority(t *testin
 		t.Fatal(err)
 	}
 
-	rule := crmcontracts.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00", Enabled: true, ReportRevision: report.Revision}
+	rule := reportsapi.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00", Enabled: true, ReportRevision: report.Revision}
 	if _, err := service.CreateSchedule(human, ids.UUID(report.Id), rule); err == nil {
 		t.Fatal("enabled without retention")
 	}

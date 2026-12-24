@@ -14,7 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/recordexport"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -46,7 +46,7 @@ var dealStoredColumns = map[string]string{
 
 // importedWinReason answers why an imported win carries no contract: its
 // agreement lives in the system the file came from. The store writes it only on a win.
-var importedWinReason = string(crmcontracts.DealWonWithoutContractReasonImported)
+var importedWinReason = string(commonapi.DealWonWithoutContractReasonImported)
 
 // dealCreate is a deal row's create input and its lost reason. The create
 // input has no member for the reason, which the import writes on a lost stage.

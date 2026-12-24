@@ -17,7 +17,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -25,7 +26,7 @@ import (
 )
 
 // offerTotals reads the derived money triple off the contract shape.
-func offerTotals(t *testing.T, o crmcontracts.Offer) (net, tax, gross int64) {
+func offerTotals(t *testing.T, o offersapi.Offer) (net, tax, gross int64) {
 	t.Helper()
 	if o.NetMinor == nil || o.TaxMinor == nil || o.GrossMinor == nil {
 		t.Fatalf("offer %s ships without derived totals", o.Id)
@@ -35,7 +36,7 @@ func offerTotals(t *testing.T, o crmcontracts.Offer) (net, tax, gross int64) {
 
 // stageLine plants one AI-proposed line on the offer the way the
 // drafting seam stores it: proposal_state='staged', position appended.
-func stageLine(t *testing.T, e *integration.Env, offerID crmcontracts.Id, position int) ids.UUID {
+func stageLine(t *testing.T, e *integration.Env, offerID commonapi.Id, position int) ids.UUID {
 	t.Helper()
 	lineID := ids.NewV7()
 	e.WsExec(t, `

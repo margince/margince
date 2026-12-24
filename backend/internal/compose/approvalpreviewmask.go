@@ -7,7 +7,7 @@ import (
 	"context"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -62,7 +62,7 @@ const previewFieldPhones = "phones"
 // maskForViewer withholds each change and detail repeating a field the
 // viewer's role masks on any object the preview read. An import row is masked
 // by its own object.
-func maskForViewer(ctx context.Context, approval crmcontracts.Approval, preview *crmcontracts.ApprovalPreview, touched *previewTouched) error {
+func maskForViewer(ctx context.Context, approval commonapi.Approval, preview *commonapi.ApprovalPreview, touched *previewTouched) error {
 	hasDetails := preview.Details != nil && len(*preview.Details) > 0
 	hasRows := preview.ImportRows != nil && len(*preview.ImportRows) > 0
 	if len(preview.Changes) == 0 && !hasDetails && !hasRows {
@@ -90,13 +90,13 @@ func maskForViewer(ctx context.Context, approval crmcontracts.Approval, preview 
 
 // viewerMaskedFields collects the fields the viewer's role masks on the target
 // and on the objects the preview read.
-func viewerMaskedFields(viewer principal.Principal, approval crmcontracts.Approval, preview *crmcontracts.ApprovalPreview, touched *previewTouched) []string {
+func viewerMaskedFields(viewer principal.Principal, approval commonapi.Approval, preview *commonapi.ApprovalPreview, touched *previewTouched) []string {
 	return maskedFieldsFor(viewer, approvalTargetType(approval), true, previewMaskObjects(approval, previewReferences(approval, preview, touched)))
 }
 
 // previewMaskObjects names the objects whose masks reach a plan: those of the
 // records it refers to, and those its kind repeats before a record exists.
-func previewMaskObjects(approval crmcontracts.Approval, refs *previewTouched) []string {
+func previewMaskObjects(approval commonapi.Approval, refs *previewTouched) []string {
 	objects := slices.Clone(previewMaskedObjects[approval.Kind])
 	for object := range refs.byType {
 		objects = append(objects, object)
@@ -125,7 +125,7 @@ func maskedFieldsFor(viewer principal.Principal, target string, targetWritable b
 	return masked
 }
 
-func approvalTargetType(approval crmcontracts.Approval) string {
+func approvalTargetType(approval commonapi.Approval) string {
 	if approval.TargetEntityType == nil {
 		return ""
 	}
@@ -134,29 +134,29 @@ func approvalTargetType(approval crmcontracts.Approval) string {
 
 // maskChanges and maskDetails tell the approvals service each value they
 // replace, so the staged call that repeats it stays behind too.
-func maskChanges(ctx context.Context, changes []crmcontracts.ApprovalPreviewChange, masked []string) {
+func maskChanges(ctx context.Context, changes []commonapi.ApprovalPreviewChange, masked []string) {
 	for i := range changes {
 		if slices.Contains(masked, changes[i].Field) {
 			approvals.RecordMasked(ctx)
-			changes[i].Before = crmcontracts.ApprovalPreviewValue{Kind: previewValueUnavailable}
-			changes[i].After = crmcontracts.ApprovalPreviewValue{Kind: previewValueUnavailable}
+			changes[i].Before = commonapi.ApprovalPreviewValue{Kind: previewValueUnavailable}
+			changes[i].After = commonapi.ApprovalPreviewValue{Kind: previewValueUnavailable}
 		}
 	}
 }
 
-func maskDetails(ctx context.Context, details []crmcontracts.ApprovalPreviewDetail, masked []string) {
+func maskDetails(ctx context.Context, details []commonapi.ApprovalPreviewDetail, masked []string) {
 	isMasked := func(field string) bool { return slices.Contains(masked, field) }
 	for i, sources := range detailFieldNames(details) {
 		if slices.ContainsFunc(sources, isMasked) {
 			approvals.RecordMasked(ctx)
-			details[i].Value = crmcontracts.ApprovalPreviewValue{Kind: previewValueUnavailable}
+			details[i].Value = commonapi.ApprovalPreviewValue{Kind: previewValueUnavailable}
 		}
 	}
 }
 
 // detailFieldNames answers, by position, every field name a detail repeats:
 // its own, the record fields it copies, and the one its namer says it carries.
-func detailFieldNames(details []crmcontracts.ApprovalPreviewDetail) [][]string {
+func detailFieldNames(details []commonapi.ApprovalPreviewDetail) [][]string {
 	named := namedFieldGroups(details)
 	out := make([][]string, len(details))
 	for i := range details {
@@ -171,9 +171,9 @@ func detailFieldNames(details []crmcontracts.ApprovalPreviewDetail) [][]string {
 
 // previewFieldNames lists, once each, every field name the mask checks compare
 // in a plan's own changes and details.
-func previewFieldNames(preview *crmcontracts.ApprovalPreview) []string {
+func previewFieldNames(preview *commonapi.ApprovalPreview) []string {
 	var fields []string
-	add := func(changes []crmcontracts.ApprovalPreviewChange, details []crmcontracts.ApprovalPreviewDetail) {
+	add := func(changes []commonapi.ApprovalPreviewChange, details []commonapi.ApprovalPreviewDetail) {
 		for i := range changes {
 			fields = append(fields, changes[i].Field)
 		}
@@ -181,7 +181,7 @@ func previewFieldNames(preview *crmcontracts.ApprovalPreview) []string {
 			fields = append(fields, sources...)
 		}
 	}
-	var details []crmcontracts.ApprovalPreviewDetail
+	var details []commonapi.ApprovalPreviewDetail
 	if preview.Details != nil {
 		details = *preview.Details
 	}
@@ -192,7 +192,7 @@ func previewFieldNames(preview *crmcontracts.ApprovalPreview) []string {
 
 // namedFieldGroups answers, by position, the field a namer says the detail
 // carries, or "" outside any named group.
-func namedFieldGroups(details []crmcontracts.ApprovalPreviewDetail) []string {
+func namedFieldGroups(details []commonapi.ApprovalPreviewDetail) []string {
 	starts := map[int]string{}
 	for i, detail := range details {
 		if offset, namer := previewFieldNamers[detail.Field]; namer && i+offset >= 0 {

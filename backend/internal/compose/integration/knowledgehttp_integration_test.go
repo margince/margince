@@ -30,7 +30,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/knowledge"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -80,7 +81,7 @@ func TestKnowledgeHandlersHTTPRoundTrip(t *testing.T) {
 	if createRec.Code != http.StatusCreated {
 		t.Fatalf("create: status %d, body %s", createRec.Code, createRec.Body.String())
 	}
-	var made crmcontracts.KnowledgeCorpus
+	var made knowledgeapi.KnowledgeCorpus
 	if err := json.Unmarshal(createRec.Body.Bytes(), &made); err != nil {
 		t.Fatalf("decode create response: %v", err)
 	}
@@ -95,11 +96,11 @@ func TestKnowledgeHandlersHTTPRoundTrip(t *testing.T) {
 
 	// List → 200 with the one set.
 	listRec := httptest.NewRecorder()
-	h.handlers.ListCorpora(listRec, httptest.NewRequest(http.MethodGet, "/v1/knowledge/corpora", nil).WithContext(ctx), crmcontracts.ListCorporaParams{})
+	h.handlers.ListCorpora(listRec, httptest.NewRequest(http.MethodGet, "/v1/knowledge/corpora", nil).WithContext(ctx), knowledgeapi.ListCorporaParams{})
 	if listRec.Code != http.StatusOK {
 		t.Fatalf("list: status %d", listRec.Code)
 	}
-	var listed crmcontracts.KnowledgeCorpusList
+	var listed knowledgeapi.KnowledgeCorpusList
 	if err := json.Unmarshal(listRec.Body.Bytes(), &listed); err != nil {
 		t.Fatalf("decode list response: %v", err)
 	}
@@ -122,7 +123,7 @@ func TestKnowledgeHandlersHTTPRoundTrip(t *testing.T) {
 	if patchRec.Code != http.StatusOK {
 		t.Fatalf("patch: status %d, body %s", patchRec.Code, patchRec.Body.String())
 	}
-	var patched crmcontracts.KnowledgeCorpus
+	var patched knowledgeapi.KnowledgeCorpus
 	if err := json.Unmarshal(patchRec.Body.Bytes(), &patched); err != nil {
 		t.Fatalf("decode patch response: %v", err)
 	}
@@ -141,7 +142,7 @@ func TestKnowledgeHandlersHTTPRoundTrip(t *testing.T) {
 	if upRec.Code != http.StatusAccepted {
 		t.Fatalf("upload: status %d, body %s", upRec.Code, upRec.Body.String())
 	}
-	var doc crmcontracts.KnowledgeDocument
+	var doc knowledgeapi.KnowledgeDocument
 	if err := json.Unmarshal(upRec.Body.Bytes(), &doc); err != nil {
 		t.Fatalf("decode upload response: %v", err)
 	}
@@ -158,7 +159,7 @@ func TestKnowledgeHandlersHTTPRoundTrip(t *testing.T) {
 	if docsRec.Code != http.StatusOK {
 		t.Fatalf("list documents: status %d", docsRec.Code)
 	}
-	var docs crmcontracts.KnowledgeDocumentList
+	var docs knowledgeapi.KnowledgeDocumentList
 	if err := json.Unmarshal(docsRec.Body.Bytes(), &docs); err != nil {
 		t.Fatalf("decode documents response: %v", err)
 	}
@@ -311,7 +312,7 @@ func TestKnowledgeOperationsOnAnUnknownSetAre404(t *testing.T) {
 	e := Setup(t)
 	h := newKnowledgeHTTP(e)
 	ctx := e.As(e.Rep1, nil, corpusAdminPerms)
-	unknown := crmcontracts.Id(ids.NewV7())
+	unknown := commonapi.Id(ids.NewV7())
 
 	for name, call := range map[string]func(*httptest.ResponseRecorder){
 		"read": func(rec *httptest.ResponseRecorder) {
@@ -368,7 +369,7 @@ func TestARepIsRefused403OnEveryKnowledgeWrite(t *testing.T) {
 	}
 }
 
-func httpCorpus(ctx context.Context, t *testing.T, h *knowledgeHTTP) crmcontracts.KnowledgeCorpus {
+func httpCorpus(ctx context.Context, t *testing.T, h *knowledgeHTTP) knowledgeapi.KnowledgeCorpus {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/knowledge/corpora",
@@ -377,7 +378,7 @@ func httpCorpus(ctx context.Context, t *testing.T, h *knowledgeHTTP) crmcontract
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create: status %d, body %s", rec.Code, rec.Body.String())
 	}
-	var made crmcontracts.KnowledgeCorpus
+	var made knowledgeapi.KnowledgeCorpus
 	if err := json.Unmarshal(rec.Body.Bytes(), &made); err != nil {
 		t.Fatalf("decode create response: %v", err)
 	}

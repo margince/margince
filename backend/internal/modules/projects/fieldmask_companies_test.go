@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -20,7 +20,7 @@ func TestFillingNoCompaniesKeepsCompanyIDItsMaskAndWriteFlag(t *testing.T) {
 	customer := openapi_types.UUID(ids.NewV7())
 	for _, writable := range []bool{false, true} {
 		masked := []string{"company_id"}
-		p := crmcontracts.Project{CompanyId: &customer, MaskedFields: &masked, Writable: &writable}
+		p := projectsapi.Project{CompanyId: &customer, MaskedFields: &masked, Writable: &writable}
 		got, err := fillCompanies(context.Background(), nil, p,
 			func(context.Context, pgx.Tx, ids.ProjectID) ([]CompanyOnProject, error) {
 				return nil, nil
@@ -45,7 +45,7 @@ func TestFillingNoCompaniesKeepsCompanyIDItsMaskAndWriteFlag(t *testing.T) {
 
 func TestACompanyReadErrorIsNotAnEmptyProjectCompanyList(t *testing.T) {
 	failure := errors.New("company read failed")
-	_, err := fillCompanies(context.Background(), nil, crmcontracts.Project{},
+	_, err := fillCompanies(context.Background(), nil, projectsapi.Project{},
 		func(context.Context, pgx.Tx, ids.ProjectID) ([]CompanyOnProject, error) {
 			return nil, failure
 		})

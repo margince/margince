@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -87,7 +87,7 @@ func storedLinks(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]ActivityL
 // and answers what has to change. It writes nothing, so an unchanged list costs
 // no version, audit row or event. A held row is left to the update trigger.
 func (in UpdateActivityInput) planParticipantEdit(
-	ctx context.Context, tx pgx.Tx, id ids.ActivityID, current crmcontracts.Activity, held bool,
+	ctx context.Context, tx pgx.Tx, id ids.ActivityID, current commonapi.Activity, held bool,
 ) (*participantEdit, error) {
 	if !in.editsParticipants() || held {
 		return nil, nil //nolint:nilnil // a nil edit is "nothing to write"; every participantEdit method answers it
@@ -121,8 +121,8 @@ const onlyMeetingOrCall = "a meeting or call"
 // admitParticipantEntry refuses an entry whose attendees are not ours to edit.
 // A kind with no attendees is refused. So is a meeting or call that a
 // calendar captured or manages, because its guest list follows the calendar.
-func admitParticipantEntry(ctx context.Context, tx pgx.Tx, id ids.ActivityID, current crmcontracts.Activity, in UpdateActivityInput) error {
-	if current.Kind != crmcontracts.ActivityKindMeeting && current.Kind != crmcontracts.ActivityKindCall {
+func admitParticipantEntry(ctx context.Context, tx pgx.Tx, id ids.ActivityID, current commonapi.Activity, in UpdateActivityInput) error {
+	if current.Kind != commonapi.ActivityKindMeeting && current.Kind != commonapi.ActivityKindCall {
 		field := fieldAttendeeUserIDs
 		if in.AttendeeContactIDs != nil {
 			field = fieldAttendeeContactIDs

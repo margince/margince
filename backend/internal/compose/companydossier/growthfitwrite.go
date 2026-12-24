@@ -28,7 +28,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -93,8 +94,8 @@ func GrowthFitRequest(in Input, lang string) model.Request {
 // it writes. A profile field cited as a fact grounds nothing and is dropped.
 type modelInput struct {
 	Company       *companyColumns                    `json:"company,omitempty"`
-	ProfileFields []crmcontracts.CompanyProfileField `json:"profile_field"`
-	Facts         []crmcontracts.CompanyFact         `json:"fact"`
+	ProfileFields []companiesapi.CompanyProfileField `json:"profile_field"`
+	Facts         []companiesapi.CompanyFact         `json:"fact"`
 }
 
 // encodeInput renders the assembled company as the JSON both prompts read.
@@ -177,12 +178,12 @@ func keepSubScores(
 // stands behind — and `generated_by` says which of the two they are reading.
 func WriteGrowthFit(ctx context.Context, lane Completer, in Input,
 	selfConfirmed bool, now nowFunc, lang string,
-) (Assessment, crmcontracts.WrittenBy, bool) {
-	floor := Assess(in, crmcontracts.GrowthFitBandUnknown, selfConfirmed, AbstainedNoWriter, now())
+) (Assessment, commonapi.WrittenBy, bool) {
+	floor := Assess(in, companiesapi.GrowthFitBandUnknown, selfConfirmed, AbstainedNoWriter, now())
 	// Below the floor Assess abstains whatever band is proposed, so asking the
 	// model cannot change the answer. With no records every rung refuses it.
 	if lane == nil || !aboveFloor(floor.Completeness) {
-		return floor, crmcontracts.WrittenByDeterministic, false
+		return floor, commonapi.WrittenByDeterministic, false
 	}
 	assessed, err := assessWithModel(ctx, lane, in, selfConfirmed, now, lang)
 	if err != nil {
@@ -194,21 +195,21 @@ func WriteGrowthFit(ctx context.Context, lane Completer, in Input,
 		// The third return says the lane FAILED rather than being absent. The
 		// caller needs that to decide whether this answer may replace a good
 		// cached one — a transient outage must not overwrite a real assessment.
-		return Assess(in, crmcontracts.GrowthFitBandUnknown, selfConfirmed, AbstainedLaneFailed, now()),
-			crmcontracts.WrittenByDeterministic, true
+		return Assess(in, companiesapi.GrowthFitBandUnknown, selfConfirmed, AbstainedLaneFailed, now()),
+			commonapi.WrittenByDeterministic, true
 	}
 	// An assessment the counting reduced to an abstention is the FLOOR's
 	// answer, not the model's: its band was discarded and its claims withheld,
 	// so nothing the model produced survives to be attributed to it. Labelling
 	// it `model` would pass the floor's answer off as the model's, which is the
 	// same dishonesty as the reverse (DOSS-AC-7).
-	if assessed.Band == crmcontracts.GrowthFitBandUnknown {
-		return assessed, crmcontracts.WrittenByDeterministic, false
+	if assessed.Band == companiesapi.GrowthFitBandUnknown {
+		return assessed, commonapi.WrittenByDeterministic, false
 	}
 	if assessed.CappedReason == unconfirmedOfferingCap.En {
 		assessed.CappedReason = langcopy.For(lang).Say(unconfirmedOfferingCap)
 	}
-	return assessed, crmcontracts.WrittenByModel, false
+	return assessed, commonapi.WrittenByModel, false
 }
 
 func assessWithModel(ctx context.Context, lane Completer, in Input,
@@ -233,7 +234,7 @@ func assessWithModel(ctx context.Context, lane Completer, in Input,
 	// so any abstention here comes from the counting and returns the gathering
 	// step before the reason is consulted.
 	out := Assess(in, proposed, selfConfirmed, AbstainedNoWriter, now())
-	if out.Band == crmcontracts.GrowthFitBandUnknown {
+	if out.Band == companiesapi.GrowthFitBandUnknown {
 		// The evidence did not support judging at all, so the claims written to
 		// justify a judgment are withheld with it. Serving "not enough evidence"
 		// beside four confident reasons would read as a band the surface is
@@ -249,8 +250,8 @@ func assessWithModel(ctx context.Context, lane Completer, in Input,
 // both are things the reader can weigh. `suggestions` is the recommended angle
 // alone, which is advice and says so.
 var (
-	observations = map[string]bool{natureFact: true, string(crmcontracts.CompanyBriefSentenceNatureAssessment): true}
-	suggestions  = map[string]bool{string(crmcontracts.CompanyBriefSentenceNatureRecommendation): true}
+	observations = map[string]bool{natureFact: true, string(commonapi.CompanyBriefSentenceNatureAssessment): true}
+	suggestions  = map[string]bool{string(commonapi.CompanyBriefSentenceNatureRecommendation): true}
 )
 
 // keepNatures is the grounding filter narrowed to the natures ONE bucket may
@@ -272,17 +273,17 @@ func keepNatures(in []claims.Sentence, known map[claims.Evidence]string, allowed
 // Exported so the AI cert case measures the parser production runs rather than
 // a copy of it — a copy stays green through the change that breaks the
 // original.
-func ParseGrowthFit(reply string, in Input) (crmcontracts.GrowthFitBand, GrowthFitClaims, error) {
+func ParseGrowthFit(reply string, in Input) (companiesapi.GrowthFitBand, GrowthFitClaims, error) {
 	var parsed growthFitClaims
 	if err := json.Unmarshal([]byte(ai.Unfence(reply)), &parsed); err != nil {
 		return "", GrowthFitClaims{}, fmt.Errorf("parse the growth-fit reply: %w", err)
 	}
 	parsed = parsed.readRefs(summaryRefs(in))
-	proposed := crmcontracts.GrowthFitBand(parsed.Band)
+	proposed := companiesapi.GrowthFitBand(parsed.Band)
 	if _, known := bandRank[proposed]; !known {
 		return "", GrowthFitClaims{}, fmt.Errorf("the growth-fit reply named no band this contract knows: %q", parsed.Band)
 	}
-	if proposed == crmcontracts.GrowthFitBandUnknown {
+	if proposed == companiesapi.GrowthFitBandUnknown {
 		// Abstention is the counting step's verdict, never the model's. A model
 		// that answers `unknown` has declined the question it was asked, and
 		// letting it through would hide a real judgment behind a figure the

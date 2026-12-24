@@ -11,7 +11,9 @@ package deals
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
@@ -32,7 +34,7 @@ func (e *RequiredFieldError) FieldFault() (field, code, message string) {
 // pathID asserts a contract path id as entity K's id — the widening
 // point between the wire and the typed store surface (the route already
 // names the entity, so the assertion lives here, not in the store).
-func pathID[K ids.EntityKind](id crmcontracts.Id) ids.ID[K] {
+func pathID[K ids.EntityKind](id commonapi.Id) ids.ID[K] {
 	return ids.From[K](ids.UUID(id))
 }
 
@@ -68,7 +70,7 @@ func requireBodyID(field string, id openapi_types.UUID) error {
 // Registry.Invoke and the agent gate resolves this tool's tier before the handler
 // runs, so `to_stage_id` has three readers — and one rule with three spellings is
 // three chances for a caller to be told something different for one mistake.
-func advanceDealInput(req crmcontracts.AdvanceDealRequest, ifVersion *int64) (AdvanceDealInput, error) {
+func advanceDealInput(req dealsapi.AdvanceDealRequest, ifVersion *int64) (AdvanceDealInput, error) {
 	// Unchecked, the zero UUID travels to the stage lookup, whose composite
 	// WHERE matches nothing and answers a bare not-found — for a deal that is in
 	// the URL and exists, sending the caller hunting for a stage it never named.
@@ -99,7 +101,7 @@ func advanceDealInput(req crmcontracts.AdvanceDealRequest, ifVersion *int64) (Ad
 
 // moveDealPipelineInput maps the move-pipeline body onto the store input. The
 // zero UUID would otherwise reach the lookups and answer a bare not-found.
-func moveDealPipelineInput(req crmcontracts.MoveDealPipelineRequest, ifVersion *int64) (MoveDealPipelineInput, error) {
+func moveDealPipelineInput(req dealsapi.MoveDealPipelineRequest, ifVersion *int64) (MoveDealPipelineInput, error) {
 	if err := requireBodyID(movePipelineField, req.PipelineId); err != nil {
 		return MoveDealPipelineInput{}, err
 	}
@@ -109,7 +111,7 @@ func moveDealPipelineInput(req crmcontracts.MoveDealPipelineRequest, ifVersion *
 // stageCreateInput maps the create-stage body onto the store input. A stage
 // without a pipeline has nowhere to be: unguarded, the zero UUID reaches the
 // pipeline probe and answers not-found for a pipeline the caller never named.
-func stageCreateInput(req crmcontracts.CreateStageRequest) (CreateStageInput, error) {
+func stageCreateInput(req pipelinesapi.CreateStageRequest) (CreateStageInput, error) {
 	if err := requireBodyID("pipeline_id", req.PipelineId); err != nil {
 		return CreateStageInput{}, err
 	}
@@ -129,17 +131,17 @@ func stageCreateInput(req crmcontracts.CreateStageRequest) (CreateStageInput, er
 }
 
 // DealCreationInput shares request admission between HTTP creation and approval review.
-func DealCreationInput(req crmcontracts.CreateDealRequest) (CreateDealInput, error) {
+func DealCreationInput(req dealsapi.CreateDealRequest) (CreateDealInput, error) {
 	return dealCreateInputAdmitting(req, false)
 }
 
 // Only declared human importers may stamp reserved source namespaces.
 // The provider uses the ordinary mapper even when acting for an importer.
-func dealCreateInputFromImporter(req crmcontracts.CreateDealRequest) (CreateDealInput, error) {
+func dealCreateInputFromImporter(req dealsapi.CreateDealRequest) (CreateDealInput, error) {
 	return dealCreateInputAdmitting(req, true)
 }
 
-func dealCreateInputAdmitting(req crmcontracts.CreateDealRequest, importer bool) (CreateDealInput, error) {
+func dealCreateInputAdmitting(req dealsapi.CreateDealRequest, importer bool) (CreateDealInput, error) {
 	name, err := httperr.RequireNonBlank("name", req.Name)
 	if err != nil {
 		return CreateDealInput{}, err
@@ -221,7 +223,7 @@ func dealCreateInputAdmitting(req crmcontracts.CreateDealRequest, importer bool)
 }
 
 // refuseClosingFields answers the first closing field a patch carries.
-func refuseClosingFields(req crmcontracts.UpdateDealRequest) error {
+func refuseClosingFields(req dealsapi.UpdateDealRequest) error {
 	switch {
 	case req.Status != nil:
 		//nolint:goconst // a wire field name; filterStatus names a query parameter, a different vocabulary
@@ -236,7 +238,7 @@ func refuseClosingFields(req crmcontracts.UpdateDealRequest) error {
 	return nil
 }
 
-func dealUpdateInput(req crmcontracts.UpdateDealRequest, ifVersion *int64) UpdateDealInput {
+func dealUpdateInput(req dealsapi.UpdateDealRequest, ifVersion *int64) UpdateDealInput {
 	in := UpdateDealInput{
 		BillingMonths: req.BillingMonths, ConfirmedBillingTotalMinor: req.ConfirmedBillingTotalMinor,
 		Name:             req.Name,

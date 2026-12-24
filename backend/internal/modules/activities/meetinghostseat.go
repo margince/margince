@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -139,8 +139,8 @@ func (s *Store) ClaimOrganizerHostTx(ctx context.Context, tx pgx.Tx, id ids.Acti
 		return false, err
 	}
 	hostID := openapi_types.UUID(organizer)
-	return true, storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{HostUserId: &hostID},
+	return true, storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{HostUserId: &hostID},
 	})
 }
 

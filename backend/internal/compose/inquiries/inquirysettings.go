@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -38,11 +38,11 @@ func NewSettings(db *database.DB, forms *webforms.Store, routing Routing, execut
 }
 
 // Save stores a form's policy and links the form to it, under the form's fence.
-func (s Settings) Save(ctx context.Context, id ids.UUID, version int64, in crmcontracts.WebsiteInquiryHandlingRequest) (crmcontracts.WebsiteInquiryHandling, error) {
+func (s Settings) Save(ctx context.Context, id ids.UUID, version int64, in webformsapi.WebsiteInquiryHandlingRequest) (webformsapi.WebsiteInquiryHandling, error) {
 	if err := auth.Require(ctx, "automation", principal.ActionRead); err != nil {
-		return crmcontracts.WebsiteInquiryHandling{}, err
+		return webformsapi.WebsiteInquiryHandling{}, err
 	}
-	var out crmcontracts.WebsiteInquiryHandling
+	var out webformsapi.WebsiteInquiryHandling
 	err := s.fence.Within(ctx, id, func(leased context.Context) error {
 		run := func() error {
 			return database.WithSnapshot(leased, s.db.Pool(), func(bound context.Context) error {
@@ -67,34 +67,34 @@ func (s Settings) SwitchOff(ctx context.Context, automationID ids.UUID) error {
 	return err
 }
 
-func (s Settings) saveHandling(ctx context.Context, id ids.UUID, version int64, in crmcontracts.WebsiteInquiryHandlingRequest) (crmcontracts.WebsiteInquiryHandling, error) {
+func (s Settings) saveHandling(ctx context.Context, id ids.UUID, version int64, in webformsapi.WebsiteInquiryHandlingRequest) (webformsapi.WebsiteInquiryHandling, error) {
 	form, err := s.forms.GetForm(ctx, id)
 	if err != nil {
-		return crmcontracts.WebsiteInquiryHandling{}, err
+		return webformsapi.WebsiteInquiryHandling{}, err
 	}
 	if form.Version != version {
-		return crmcontracts.WebsiteInquiryHandling{}, apperrors.ErrVersionSkew
+		return webformsapi.WebsiteInquiryHandling{}, apperrors.ErrVersionSkew
 	}
 	policy, err := s.savePolicy(ctx, form, in)
 	if err != nil {
-		return crmcontracts.WebsiteInquiryHandling{}, err
+		return webformsapi.WebsiteInquiryHandling{}, err
 	}
 	form, err = s.forms.UpdateForm(ctx, id, webforms.UpdateInput{HandlingAutomationID: &policy.ID.UUID, IfVersion: &version})
 	if err != nil {
-		return crmcontracts.WebsiteInquiryHandling{}, err
+		return webformsapi.WebsiteInquiryHandling{}, err
 	}
 	policy, err = s.policies.Update(ctx, policy.ID, automation.UpdateAutomationInput{Enabled: &in.Enabled, IfVersion: &policy.Version})
 	if err != nil {
-		return crmcontracts.WebsiteInquiryHandling{}, err
+		return webformsapi.WebsiteInquiryHandling{}, err
 	}
 	wire, err := automation.WireAutomation(policy)
 	if err != nil {
-		return crmcontracts.WebsiteInquiryHandling{}, err
+		return webformsapi.WebsiteInquiryHandling{}, err
 	}
-	return crmcontracts.WebsiteInquiryHandling{Form: webforms.WireForm(form), Automation: wire}, nil
+	return webformsapi.WebsiteInquiryHandling{Form: webforms.WireForm(form), Automation: wire}, nil
 }
 
-func (s Settings) savePolicy(ctx context.Context, form webforms.Form, in crmcontracts.WebsiteInquiryHandlingRequest) (automation.Automation, error) {
+func (s Settings) savePolicy(ctx context.Context, form webforms.Form, in webformsapi.WebsiteInquiryHandlingRequest) (automation.Automation, error) {
 	raw, err := json.Marshal(in.Policy)
 	if err != nil {
 		return automation.Automation{}, err

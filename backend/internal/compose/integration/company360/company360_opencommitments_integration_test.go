@@ -17,13 +17,14 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func seedAccountClaim(t *testing.T, e *recordfixture.Env, contact ids.UUID, kind, body string, due *time.Time) crmcontracts.ConversationClaim {
+func seedAccountClaim(t *testing.T, e *recordfixture.Env, contact ids.UUID, kind, body string, due *time.Time) contactsapi.ConversationClaim {
 	t.Helper()
 	ctx := e.Admin()
 	subject, direction, at := "Re: "+body, "outbound", company360Clock.Add(-72*time.Hour)
@@ -64,10 +65,10 @@ func TestTheCompanyPageListsBothSidesOfTheOpenCommitmentsAndTheCardReadsTheSameR
 		t.Fatalf("open_commitments = %+v, want both sides", page.OpenCommitments)
 	}
 	first, second := page.OpenCommitments.Data[0], page.OpenCommitments.Data[1]
-	if first.Body != "Pay the deposit" || first.Kind != crmcontracts.Company360CommitmentKindTheirs || !first.Overdue || first.ContactName != "Carol" {
+	if first.Body != "Pay the deposit" || first.Kind != companiesapi.Company360CommitmentKindTheirs || !first.Overdue || first.ContactName != "Carol" {
 		t.Errorf("first = %+v, want their overdue promise leading", first)
 	}
-	if second.Body != "Send the signed order" || second.Kind != crmcontracts.Company360CommitmentKindOurs ||
+	if second.Body != "Send the signed order" || second.Kind != companiesapi.Company360CommitmentKindOurs ||
 		second.ClaimId.String() != ours.Id.String() {
 		t.Errorf("second = %+v, want our promise", second)
 	}
@@ -96,7 +97,7 @@ func TestACallerWithoutTheActivityGrantIsToldCommitmentsAreWithheld(t *testing.T
 	if page.OpenCommitments != nil {
 		t.Errorf("open_commitments = %+v, want the section absent", page.OpenCommitments)
 	}
-	if !slices.Contains(page.SectionsOmitted, crmcontracts.Company360SectionsOmitted("commitments")) {
+	if !slices.Contains(page.SectionsOmitted, companiesapi.Company360SectionsOmitted("commitments")) {
 		t.Errorf("sections_omitted = %v, want commitments named", page.SectionsOmitted)
 	}
 }

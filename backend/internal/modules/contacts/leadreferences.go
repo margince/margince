@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -42,7 +42,7 @@ func ensureLeadProduct(ctx context.Context, tx pgx.Tx, product *ids.UUID) error 
 }
 
 // sameLeadProduct reports a patch naming the product the lead already holds.
-func sameLeadProduct(current crmcontracts.Lead, product *ids.UUID) bool {
+func sameLeadProduct(current commonapi.Lead, product *ids.UUID) bool {
 	return product != nil && current.ProductId != nil && ids.UUID(*current.ProductId) == *product
 }
 
@@ -58,7 +58,7 @@ func foldedCompanyKey(key *string) *string {
 // setLeadReferences patches the records a lead points at that take no
 // normalising: its company routing key, project and product. The checks that
 // they exist ran in admitLeadReferences.
-func setLeadReferences(p *storekit.Patch, current crmcontracts.Lead, in UpdateLeadInput) {
+func setLeadReferences(p *storekit.Patch, current commonapi.Lead, in UpdateLeadInput) {
 	if in.CandidateCompanyKey != nil {
 		p.Set("candidate_company_key", current.CandidateCompanyKey, *foldedCompanyKey(in.CandidateCompanyKey))
 	}

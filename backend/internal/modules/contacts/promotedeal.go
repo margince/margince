@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -66,7 +66,7 @@ func (e *DealOpenerNotWiredError) MessageFault() (code, message string) {
 // PromoteOutcome is what a promotion produced: the contact, whether it merged
 // into an existing one, and the deal opened alongside when one was asked for.
 type PromoteOutcome struct {
-	Contact crmcontracts.Contact
+	Contact commonapi.Contact
 	Merged  bool
 	DealID  *ids.UUID
 }
@@ -76,14 +76,14 @@ type PromoteOutcome struct {
 // the deal opens, the contact is seated on it, and the caller writes the
 // deal's id into the promotion's own UPDATE and audit image. A deal failure
 // fails the whole promotion.
-func (s *Store) openQualifiedDeal(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, lead crmcontracts.Lead, contactID ids.ContactID, company *ids.CompanyID, in *QualifyDealInput) (*ids.UUID, error) {
+func (s *Store) openQualifiedDeal(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, lead commonapi.Lead, contactID ids.ContactID, company *ids.CompanyID, in *QualifyDealInput) (*ids.UUID, error) {
 	if in == nil {
 		return nil, nil //nolint:nilnil // Deal creation is optional during lead promotion.
 	}
 	if s.dealOpener == nil {
 		return nil, &DealOpenerNotWiredError{}
 	}
-	deal := qualifiedDealInput(leadID, lead, *in)
+	deal := qualifiedDealInput(lead, *in)
 	deal.CompanyID = company
 	dealID, err := s.dealOpener.OpenDealForLead(ctx, tx, deal)
 	if err != nil {
@@ -98,7 +98,7 @@ func (s *Store) openQualifiedDeal(ctx context.Context, tx pgx.Tx, leadID ids.Lea
 
 // defaultQualifiedDealName is the deal name when the dialog sends none: the
 // company when the lead names one, else the contact.
-func defaultQualifiedDealName(lead crmcontracts.Lead) string {
+func defaultQualifiedDealName(lead commonapi.Lead) string {
 	if lead.CompanyName != nil && strings.TrimSpace(*lead.CompanyName) != "" {
 		return strings.TrimSpace(*lead.CompanyName)
 	}
@@ -111,7 +111,7 @@ func defaultQualifiedDealName(lead crmcontracts.Lead) string {
 	return "Qualified lead"
 }
 
-func qualifiedDealInput(leadID ids.LeadID, lead crmcontracts.Lead, in QualifyDealInput) QualifyDealInput {
+func qualifiedDealInput(lead commonapi.Lead, in QualifyDealInput) QualifyDealInput {
 	deal := in
 	if strings.TrimSpace(deal.Name) == "" {
 		deal.Name = defaultQualifiedDealName(lead)
@@ -126,7 +126,7 @@ type LeadDealPreviewer interface {
 	PreviewDealForLead(context.Context, pgx.Tx, QualifyDealInput) (QualifyDealInput, error)
 }
 
-func (s *Store) previewQualifiedDeal(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, in *QualifyDealInput) (*QualifyDealInput, error) {
+func (s *Store) previewQualifiedDeal(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, in *QualifyDealInput) (*QualifyDealInput, error) {
 	if in == nil {
 		return nil, nil //nolint:nilnil // Deal creation is optional during lead promotion.
 	}
@@ -137,7 +137,7 @@ func (s *Store) previewQualifiedDeal(ctx context.Context, tx pgx.Tx, lead crmcon
 	if !ok {
 		return nil, &DealOpenerNotWiredError{}
 	}
-	resolved, err := previewer.PreviewDealForLead(ctx, tx, qualifiedDealInput(ids.From[ids.LeadKind](ids.UUID(lead.Id)), lead, *in))
+	resolved, err := previewer.PreviewDealForLead(ctx, tx, qualifiedDealInput(lead, *in))
 	if err != nil {
 		return nil, err
 	}

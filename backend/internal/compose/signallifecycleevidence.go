@@ -6,7 +6,7 @@ package compose
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -14,9 +14,9 @@ import (
 )
 
 const (
-	lifecycleScopeUnknown    = string(crmcontracts.SignalEvidenceLifecycleScopeUnknown)
-	lifecycleScopeCompany    = string(crmcontracts.SignalEvidenceLifecycleScopeCompany)
-	lifecycleScopeWorkstream = string(crmcontracts.SignalEvidenceLifecycleScopeWorkstream)
+	lifecycleScopeUnknown    = string(signalsapi.SignalEvidenceLifecycleScopeUnknown)
+	lifecycleScopeCompany    = string(signalsapi.SignalEvidenceLifecycleScopeCompany)
+	lifecycleScopeWorkstream = string(signalsapi.SignalEvidenceLifecycleScopeWorkstream)
 )
 
 // validateLifecycleEvidence judges scope only on a contract ending. On any other

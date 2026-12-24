@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -82,7 +82,7 @@ const boughtFieldsSQL = `
 // Contact-read authority covers every target but the employment: an edge names
 // a company as a pair, so it is listed only under the same edge and company
 // gates the contact's employer is read under.
-func attachBoughtFields(ctx context.Context, tx pgx.Tx, c *crmcontracts.Contact) error {
+func attachBoughtFields(ctx context.Context, tx pgx.Tx, c *commonapi.Contact) error {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	contact := arg(ids.UUID(c.Id))
@@ -99,7 +99,7 @@ func attachBoughtFields(ctx context.Context, tx pgx.Tx, c *crmcontracts.Contact)
 		return fmt.Errorf("contacts: reading which values were bought: %w", err)
 	}
 	defer rows.Close()
-	bought := []crmcontracts.BoughtField{}
+	bought := []commonapi.BoughtField{}
 	seen := map[string]bool{}
 	for rows.Next() {
 		var table, field, provider, trigger string
@@ -114,9 +114,9 @@ func attachBoughtFields(ctx context.Context, tx pgx.Tx, c *crmcontracts.Contact)
 			continue
 		}
 		seen[target] = true
-		entry := crmcontracts.BoughtField{
-			Target: target, Provider: crmcontracts.Provider(provider), AppliedAt: at,
-			Paid: paid, Trigger: crmcontracts.ProviderRunTrigger(trigger),
+		entry := commonapi.BoughtField{
+			Target: target, Provider: commonapi.Provider(provider), AppliedAt: at,
+			Paid: paid, Trigger: commonapi.ProviderRunTrigger(trigger),
 		}
 		if requestedBy != nil {
 			seat := openapi_types.UUID(*requestedBy)

@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -27,10 +27,10 @@ func (r countedRoster) LiveTeammatesOfCaller(context.Context) ([]TeamMember, boo
 	return r.members, false, nil
 }
 
-func ownedRow(owner ids.UUID) crmcontracts.WorklistItem {
+func ownedRow(owner ids.UUID) briefapi.WorklistItem {
 	id := openapi_types.UUID(owner)
-	return crmcontracts.WorklistItem{Owner: &crmcontracts.WorklistOwner{
-		Kind: crmcontracts.WorklistOwnerKindWorklistOwnerUser, Id: &id,
+	return briefapi.WorklistItem{Owner: &briefapi.WorklistOwner{
+		Kind: briefapi.WorklistOwnerKindWorklistOwnerUser, Id: &id,
 	}}
 }
 
@@ -42,10 +42,10 @@ func TestAPageIsNamedInOneBatchAcrossItsThreeLists(t *testing.T) {
 		WithTeammates(countedRoster{reads: &reads, members: []TeamMember{
 			{UserID: lena, DisplayName: "Lena"}, {UserID: ole, DisplayName: "Ole"}, {UserID: ada, DisplayName: "Ada"},
 		}})
-	optional := []crmcontracts.WorklistItem{ownedRow(ada)}
-	page := crmcontracts.Worklist{
-		Queue:                 []crmcontracts.WorklistItem{ownedRow(lena)},
-		Focus:                 &crmcontracts.WorklistFocus{Items: []crmcontracts.WorklistItem{ownedRow(ole)}},
+	optional := []briefapi.WorklistItem{ownedRow(ada)}
+	page := briefapi.Worklist{
+		Queue:                 []briefapi.WorklistItem{ownedRow(lena)},
+		Focus:                 &briefapi.WorklistFocus{Items: []briefapi.WorklistItem{ownedRow(ole)}},
 		OptionalRelationships: &optional,
 	}
 
@@ -55,7 +55,7 @@ func TestAPageIsNamedInOneBatchAcrossItsThreeLists(t *testing.T) {
 	if reads != 1 {
 		t.Errorf("the roster was read %d times, want once for the whole page", reads)
 	}
-	for list, row := range map[string]crmcontracts.WorklistItem{
+	for list, row := range map[string]briefapi.WorklistItem{
 		"queue": page.Queue[0], "focus": page.Focus.Items[0], "optional": optional[0],
 	} {
 		if row.Owner.Label == nil {

@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
@@ -257,7 +257,7 @@ func repointLinkedLeads(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.C
 		if err != nil {
 			return fmt.Errorf("audit a lead's company moving to the merge survivor: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, leadID, crmcontracts.PublicEventLeadUpdated{ChangedFields: after}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, auditID, leadID, eventsapi.PublicEventLeadUpdated{ChangedFields: after}); err != nil {
 			return fmt.Errorf("emit lead.updated for a lead's company moving to the merge survivor: %w", err)
 		}
 	}

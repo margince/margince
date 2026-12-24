@@ -23,7 +23,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -169,7 +171,7 @@ func (s *Store) RestoreProfileField(ctx context.Context, contactID ids.ContactID
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, crmcontracts.PublicEventContactUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, eventsapi.PublicEventContactUpdated{
 			ChangedFields: map[string]any{auditKeyFields: []string{field}, auditKeySource: restoreSource},
 		})
 	})
@@ -234,7 +236,7 @@ func readUndo(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, field, va
 }
 
 // RestoreContactProfileField implements POST /contacts/{id}/profile-fields/{field}/restore.
-func (h Handlers) RestoreContactProfileField(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, field crmcontracts.ContactProfileFieldKey, params crmcontracts.RestoreContactProfileFieldParams) {
+func (h Handlers) RestoreContactProfileField(w http.ResponseWriter, r *http.Request, id commonapi.Id, field commonapi.ContactProfileFieldKey, params contactsapi.RestoreContactProfileFieldParams) {
 	// No body. The field's own read overlays a human's verdict onto the stored
 	// value (contact360's readProfileFields), and answering with the row this
 	// write just made would serve the value UNDER that overlay — the one

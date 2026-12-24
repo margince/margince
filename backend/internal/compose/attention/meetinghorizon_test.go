@@ -14,39 +14,40 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // stubHorizon answers both questions and records the window it was asked about.
 type stubHorizon struct {
-	calendar    crmcontracts.ReaderCalendar
+	calendar    commonapi.ReaderCalendar
 	calendarErr error
-	next        *crmcontracts.Contact360NextMeeting
+	next        *commonapi.Contact360NextMeeting
 	nextErr     error
 	asked       bool
 	after       time.Time
 	before      time.Time
 }
 
-func (h *stubHorizon) Calendar(context.Context) (crmcontracts.ReaderCalendar, error) {
+func (h *stubHorizon) Calendar(context.Context) (commonapi.ReaderCalendar, error) {
 	return h.calendar, h.calendarErr
 }
 
 func (h *stubHorizon) NextCustomerMeeting(
 	_ context.Context, window MeetingWindow,
-) (crmcontracts.Contact360NextMeeting, bool, error) {
+) (commonapi.Contact360NextMeeting, bool, error) {
 	h.asked, h.after, h.before = true, window.From, window.Until
 	if h.next == nil {
-		return crmcontracts.Contact360NextMeeting{}, false, h.nextErr
+		return commonapi.Contact360NextMeeting{}, false, h.nextErr
 	}
 	return *h.next, true, h.nextErr
 }
 
 // threeDaysOut is a booked customer meeting past today, as the seam hands it over.
-func threeDaysOut() *crmcontracts.Contact360NextMeeting {
-	return &crmcontracts.Contact360NextMeeting{
+func threeDaysOut() *commonapi.Contact360NextMeeting {
+	return &commonapi.Contact360NextMeeting{
 		ActivityId: openapi_types.UUID(ids.NewV7()),
 		StartsAt:   readInstant.Add(72 * time.Hour),
 	}
@@ -59,7 +60,7 @@ func horizonService(meetings *stubMeetings, horizon *stubHorizon) *Service {
 		nil, nil, nil, nil, nil, nil, nil, nil, fixedClock).WithMeetingHorizon(horizon)
 }
 
-func readHorizonPage(t *testing.T, svc *Service, scope string) crmcontracts.Worklist {
+func readHorizonPage(t *testing.T, svc *Service, scope string) briefapi.Worklist {
 	t.Helper()
 	page, err := svc.Worklist(pageReader(), scope, "", ids.UUID{}, 25, "")
 	if err != nil {
@@ -69,11 +70,11 @@ func readHorizonPage(t *testing.T, svc *Service, scope string) crmcontracts.Work
 }
 
 func TestAnEmptyDayNamesTheCalendarAndTheNextCustomerMeeting(t *testing.T) {
-	horizon := &stubHorizon{calendar: crmcontracts.ReaderCalendarConnected, next: threeDaysOut()}
+	horizon := &stubHorizon{calendar: commonapi.ReaderCalendarConnected, next: threeDaysOut()}
 
 	page := readHorizonPage(t, horizonService(&stubMeetings{}, horizon), scopeMine)
 
-	if page.Calendar == nil || *page.Calendar != crmcontracts.ReaderCalendarConnected {
+	if page.Calendar == nil || *page.Calendar != commonapi.ReaderCalendarConnected {
 		t.Errorf("calendar = %v, want connected", page.Calendar)
 	}
 	if page.NextMeeting == nil || page.NextMeeting.ActivityId != horizon.next.ActivityId {
@@ -89,7 +90,7 @@ func TestAnEmptyDayNamesTheCalendarAndTheNextCustomerMeeting(t *testing.T) {
 // A meeting still ahead today is the next conversation, so nothing points past it.
 func TestADayWithAMeetingLeftNamesNoNextMeeting(t *testing.T) {
 	today := &stubMeetings{rows: []Meeting{{ID: ids.NewV7(), Subject: "later", StartsAt: readInstant.Add(time.Hour)}}}
-	horizon := &stubHorizon{calendar: crmcontracts.ReaderCalendarConnected, next: threeDaysOut()}
+	horizon := &stubHorizon{calendar: commonapi.ReaderCalendarConnected, next: threeDaysOut()}
 
 	page := readHorizonPage(t, horizonService(today, horizon), scopeMine)
 
@@ -105,7 +106,7 @@ func TestADayWithAMeetingLeftNamesNoNextMeeting(t *testing.T) {
 // withheld source is named by the word the meetings reading matches on.
 func TestAWithheldMeetingsLaneIsNamedAsTheMeetingSourceAndPointsNowhere(t *testing.T) {
 	refused := &stubMeetings{err: apperrors.ErrPermissionDenied}
-	horizon := &stubHorizon{calendar: crmcontracts.ReaderCalendarConnected, next: threeDaysOut()}
+	horizon := &stubHorizon{calendar: commonapi.ReaderCalendarConnected, next: threeDaysOut()}
 
 	page := readHorizonPage(t, horizonService(refused, horizon), scopeMine)
 
@@ -123,7 +124,7 @@ func TestAWithheldMeetingsLaneIsNamedAsTheMeetingSourceAndPointsNowhere(t *testi
 
 // A wider scope has no single calendar and no single next meeting.
 func TestOnlyTheReadersOwnDayCarriesTheCalendar(t *testing.T) {
-	horizon := &stubHorizon{calendar: crmcontracts.ReaderCalendarConnected, next: threeDaysOut()}
+	horizon := &stubHorizon{calendar: commonapi.ReaderCalendarConnected, next: threeDaysOut()}
 
 	page := readHorizonPage(t, horizonService(&stubMeetings{}, horizon), scopeAll)
 
@@ -155,7 +156,7 @@ func TestAFailedCalendarReadIsNamedAndARefusedOneIsAbsent(t *testing.T) {
 			if named != tc.named {
 				t.Fatalf("calendar named unavailable = %v, want %v: %+v", named, tc.named, page.SourcesUnavailable)
 			}
-			if named && entry.Reason != crmcontracts.WorklistSourceUnavailableReasonFailed {
+			if named && entry.Reason != briefapi.WorklistSourceUnavailableReasonFailed {
 				t.Errorf("reason = %q, want failed", entry.Reason)
 			}
 		})
@@ -165,7 +166,7 @@ func TestAFailedCalendarReadIsNamedAndARefusedOneIsAbsent(t *testing.T) {
 // A failed next-meeting read leaves the field unknown and names it under the
 // meetings reading, so an empty month is never claimed over a read that broke.
 func TestAFailedNextMeetingReadIsNamedUnderMeetings(t *testing.T) {
-	horizon := &stubHorizon{calendar: crmcontracts.ReaderCalendarConnected, nextErr: errors.New("statement timeout")}
+	horizon := &stubHorizon{calendar: commonapi.ReaderCalendarConnected, nextErr: errors.New("statement timeout")}
 
 	page := readHorizonPage(t, horizonService(&stubMeetings{}, horizon), scopeMine)
 
@@ -176,7 +177,7 @@ func TestAFailedNextMeetingReadIsNamedUnderMeetings(t *testing.T) {
 	if !named {
 		t.Fatalf("sources_unavailable = %+v, want %q named", page.SourcesUnavailable, sourceNextMeeting)
 	}
-	if entry.Reason != crmcontracts.WorklistSourceUnavailableReasonFailed {
+	if entry.Reason != briefapi.WorklistSourceUnavailableReasonFailed {
 		t.Errorf("reason = %q, want failed", entry.Reason)
 	}
 	if entry.Category == nil || *entry.Category != "meetings" {
@@ -217,11 +218,11 @@ func TestOnlyAMissingLaneMakesTheQueueFiguresAFloor(t *testing.T) {
 	}
 }
 
-func unavailableEntry(page crmcontracts.Worklist, source string) (crmcontracts.WorklistSourceUnavailable, bool) {
+func unavailableEntry(page briefapi.Worklist, source string) (briefapi.WorklistSourceUnavailable, bool) {
 	for _, entry := range page.SourcesUnavailable {
 		if entry.Source == source {
 			return entry, true
 		}
 	}
-	return crmcontracts.WorklistSourceUnavailable{}, false
+	return briefapi.WorklistSourceUnavailable{}, false
 }

@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -17,9 +17,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
-func disqualifyLeadPatch(current crmcontracts.Lead, in DisqualifyLeadInput) *storekit.Patch {
+func disqualifyLeadPatch(current commonapi.Lead, in DisqualifyLeadInput) *storekit.Patch {
 	patch := storekit.NewPatch()
-	patch.Set(leadStatusColumn, current.Status, crmcontracts.LeadStatusDisqualified)
+	patch.Set(leadStatusColumn, current.Status, commonapi.LeadStatusDisqualified)
 	patch.Set("disqualify_reason_id", current.DisqualifyReasonId, in.ReasonID)
 	patch.Set("disqualify_note", current.DisqualifyNote, in.Note)
 	return patch
@@ -33,7 +33,7 @@ func (s *Store) PreviewDisqualifyLead(ctx context.Context, id ids.LeadID, in Dis
 	if err := auth.Require(ctx, entityLead, principal.ActionRead); err != nil {
 		return nil, err
 	}
-	current, err := s.leadWrite(ctx, id, func(tx pgx.Tx, active []fieldcatalog.Column) (crmcontracts.Lead, error) {
+	current, err := s.leadWrite(ctx, id, func(tx pgx.Tx, active []fieldcatalog.Column) (commonapi.Lead, error) {
 		return readDisqualifiableLead(ctx, tx, id, in, writeOptions{atVersion: &version}, active)
 	})
 	if err != nil {
@@ -52,8 +52,8 @@ func (s *Store) PreviewDisqualifyLead(ctx context.Context, id ids.LeadID, in Dis
 	return disqualifyLeadPatch(current, in), nil
 }
 
-func readDisqualifiableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, in DisqualifyLeadInput, options writeOptions, active []fieldcatalog.Column) (crmcontracts.Lead, error) {
-	var empty crmcontracts.Lead
+func readDisqualifiableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, in DisqualifyLeadInput, options writeOptions, active []fieldcatalog.Column) (commonapi.Lead, error) {
+	var empty commonapi.Lead
 	if _, err := storekit.LockRow(ctx, tx, entityLead, id.UUID, storekit.LiveOnly); err != nil {
 		return empty, err
 	}
@@ -76,7 +76,7 @@ func readDisqualifiableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, in Di
 			return empty, &UnknownDisqualifyReasonError{}
 		}
 
-		if current.AssessmentStatus == nil || *current.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant {
+		if current.AssessmentStatus == nil || *current.AssessmentStatus != commonapi.LeadAssessmentStatusDormant {
 			return empty, apperrors.ErrVersionSkew
 		}
 		if err := refuseIfVersionMoved(entityLead, current.Version, writeOptions{atVersion: in.DormantVersion}); err != nil {

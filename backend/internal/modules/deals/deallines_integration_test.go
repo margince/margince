@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,7 +31,7 @@ func seedPricedProduct(t *testing.T, e *reviewEnv, name string, priceMinor int64
 	return ids.From[ids.ProductKind](ids.UUID(product.Id))
 }
 
-func addProductLine(t *testing.T, e *reviewEnv, dealID ids.DealID, revision int64, product ids.ProductID, quantity string) crmcontracts.DealCommercial {
+func addProductLine(t *testing.T, e *reviewEnv, dealID ids.DealID, revision int64, product ids.ProductID, quantity string) dealsapi.DealCommercial {
 	t.Helper()
 	state, err := e.store.AddDealLine(e.productCtx(), dealID, AddDealLineInput{
 		ExpectedRevision: revision, Currency: new("EUR"), ProductID: &product, Quantity: &quantity,
@@ -41,7 +42,7 @@ func addProductLine(t *testing.T, e *reviewEnv, dealID ids.DealID, revision int6
 	return state
 }
 
-func dealAmount(t *testing.T, e *reviewEnv, dealID ids.DealID) crmcontracts.Deal {
+func dealAmount(t *testing.T, e *reviewEnv, dealID ids.DealID) commonapi.Deal {
 	t.Helper()
 	deal, err := e.store.GetDeal(e.productCtx(), dealID, storekit.LiveOnly)
 	if err != nil {
@@ -78,7 +79,7 @@ func TestBananasPriceTheDealWithoutAnOffer(t *testing.T) {
 	bananas := seedPricedProduct(t, e, "Bananas", 200, "EUR")
 
 	state := addProductLine(t, e, dealID, 0, bananas, "100")
-	if state.Mode != crmcontracts.DealCommercialModeLines || state.CommercialRevision != 1 || !state.Complete {
+	if state.Mode != dealsapi.DealCommercialModeLines || state.CommercialRevision != 1 || !state.Complete {
 		t.Fatalf("after the first line the deal is %s at revision %d, complete %v", state.Mode, state.CommercialRevision, state.Complete)
 	}
 	wantDealAmount(t, e, dealID, 20_000)
@@ -90,7 +91,7 @@ func TestBananasPriceTheDealWithoutAnOffer(t *testing.T) {
 		t.Fatalf("reading the products: %v", err)
 	}
 	banana := allocationOf(t, products, bananas)
-	if banana.Source != crmcontracts.DealProductSourceLine || banana.AmountMinor == nil || *banana.AmountMinor != 20_000 {
+	if banana.Source != dealsapi.DealProductSourceLine || banana.AmountMinor == nil || *banana.AmountMinor != 20_000 {
 		t.Fatalf("the banana row is %+v, want a 20000 line row", banana)
 	}
 
@@ -215,7 +216,7 @@ func TestLinesOwnTheDealsValue(t *testing.T) {
 	if !errors.As(err, &owned) {
 		t.Fatalf("a typed amount answered %v, want deal_has_lines", err)
 	}
-	_, err = e.store.ReplaceDealProducts(e.productCtx(), dealID, readTag(t, e, dealID), []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(bananas.UUID)}})
+	_, err = e.store.ReplaceDealProducts(e.productCtx(), dealID, readTag(t, e, dealID), []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(bananas.UUID)}})
 	if !errors.As(err, &owned) {
 		t.Fatalf("a hand-set product list answered %v, want deal_has_lines", err)
 	}
@@ -256,7 +257,7 @@ func TestRemovingTheLastLineLeavesTheDealUnpriced(t *testing.T) {
 	if err != nil {
 		t.Fatalf("removing the line: %v", err)
 	}
-	if state.Mode != crmcontracts.DealCommercialModeLines || len(state.Lines) != 0 {
+	if state.Mode != dealsapi.DealCommercialModeLines || len(state.Lines) != 0 {
 		t.Fatalf("after removing the line the deal is %s with %d lines", state.Mode, len(state.Lines))
 	}
 	if deal := dealAmount(t, e, dealID); deal.AmountMinor != nil {

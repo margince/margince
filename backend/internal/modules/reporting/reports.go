@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -28,8 +29,8 @@ const (
 	reportFrom    = " FROM report_definition d JOIN report_definition_revision r ON r.report_id=d.id AND r.revision=d.revision"
 )
 
-func scanReport(row pgx.Row) (crmcontracts.ReportingReport, error) {
-	var report crmcontracts.ReportingReport
+func scanReport(row pgx.Row) (reportsapi.ReportingReport, error) {
+	var report reportsapi.ReportingReport
 	err := row.Scan(&report.Id, &report.OwnerId, &report.Name, &report.Description, &report.Audience, &report.AudienceTeamId, &report.Revision, &report.Version, &report.CreatedAt, &report.ArchivedAt, &report.Selection, &report.DraftRevision)
 	withChartList(&report.Selection)
 	return report, storedError(err)
@@ -56,11 +57,11 @@ func audienceClause(ctx context.Context, add func(any) string) (string, error) {
 	return "(d.owner_id=" + add(owner) + " OR d.audience='workspace' OR (d.audience='team' AND d.audience_team_id=ANY(" + add(actor.TeamIDs) + ")))", nil
 }
 
-func (s *Service) report(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool) (crmcontracts.ReportingReport, error) {
+func (s *Service) report(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool) (reportsapi.ReportingReport, error) {
 	var b bindings
 	audience, err := audienceClause(ctx, b.add)
 	if err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
 	query := "SELECT " + reportColumns + reportFrom + " WHERE " + audience + " AND d.id=" + b.add(id)
 	if lock {
@@ -71,7 +72,7 @@ func (s *Service) report(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool)
 		return report, err
 	}
 	if !s.evaluator.FeaturesAvailable(ctx, report.Selection) {
-		return crmcontracts.ReportingReport{}, errFeatureUnavailable
+		return reportsapi.ReportingReport{}, errFeatureUnavailable
 	}
 	allowed := s.canEditReport(ctx, tx, report)
 	if allowed != nil && !errors.Is(allowed, apperrors.ErrPermissionDenied) && !errors.Is(allowed, apperrors.ErrNotFound) {
@@ -87,28 +88,28 @@ func (s *Service) report(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool)
 }
 
 // GetReport enforces the saved report’s current audience.
-func (s *Service) GetReport(ctx context.Context, id ids.UUID) (crmcontracts.ReportingReport, error) {
+func (s *Service) GetReport(ctx context.Context, id ids.UUID) (reportsapi.ReportingReport, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
-	var out crmcontracts.ReportingReport
+	var out reportsapi.ReportingReport
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error { var err error; out, err = s.report(ctx, tx, id, false); return err })
 	return out, err
 }
 
 // ListReports filters the library by current audience and schedule state. It
 // lists either the live reports or, with archived, only the archived ones.
-func (s *Service) ListReports(ctx context.Context, after *ids.UUID, limit int, filter ReportFilter) (crmcontracts.ReportingReportList, error) {
+func (s *Service) ListReports(ctx context.Context, after *ids.UUID, limit int, filter ReportFilter) (reportsapi.ReportingReportList, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingReportList{}, err
+		return reportsapi.ReportingReportList{}, err
 	}
 	if filter.Scheduled {
 		if err := auth.Require(ctx, "report_schedule", principal.ActionRead); err != nil {
-			return crmcontracts.ReportingReportList{}, err
+			return reportsapi.ReportingReportList{}, err
 		}
 	}
 	limit = max(1, min(limit, 100))
-	out := crmcontracts.ReportingReportList{Data: []crmcontracts.ReportingReport{}}
+	out := reportsapi.ReportingReportList{Data: []reportsapi.ReportingReport{}}
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		var b bindings
 		where, err := audienceClause(ctx, b.add)
@@ -131,7 +132,7 @@ func (s *Service) ListReports(ctx context.Context, after *ids.UUID, limit int, f
 		if err != nil {
 			return err
 		}
-		out.Data, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.ReportingReport, error) {
+		out.Data, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.ReportingReport, error) {
 			report, err := scanReport(row)
 			report.DraftRevision = nil
 			return report, err
@@ -144,7 +145,7 @@ func (s *Service) ListReports(ctx context.Context, after *ids.UUID, limit int, f
 			out.NextCursor = &cursor
 			out.Data = out.Data[:limit]
 		}
-		out.Data = slices.DeleteFunc(out.Data, func(report crmcontracts.ReportingReport) bool {
+		out.Data = slices.DeleteFunc(out.Data, func(report reportsapi.ReportingReport) bool {
 			return !s.evaluator.FeaturesAvailable(ctx, report.Selection)
 		})
 		return populateReportSummaries(ctx, tx, out.Data)
@@ -154,7 +155,7 @@ func (s *Service) ListReports(ctx context.Context, after *ids.UUID, limit int, f
 
 // validateReport checks a submission against previous, the stored report or the
 // zero value on a create. A stored value sent back unchanged is admitted whole.
-func (s *Service) validateReport(ctx context.Context, tx pgx.Tx, in *crmcontracts.ReportingReportInput, previous crmcontracts.ReportingReport) error {
+func (s *Service) validateReport(ctx context.Context, tx pgx.Tx, in *reportsapi.ReportingReportInput, previous reportsapi.ReportingReport) error {
 	if !values.HasVisibleText(in.Name) || (strings.TrimSpace(in.Name) != previous.Name && utf8.RuneCountInString(strings.TrimSpace(in.Name)) > values.TextLabelCharacters) {
 		return refuse("name", "invalid", fmt.Sprintf("name the report in at most %d characters", values.TextLabelCharacters))
 	}
@@ -170,7 +171,7 @@ func (s *Service) validateReport(ctx context.Context, tx pgx.Tx, in *crmcontract
 
 // validateRevision checks what one revision holds, and resolves its scope. A
 // draft and a published revision pass the same checks.
-func (s *Service) validateRevision(ctx context.Context, tx pgx.Tx, selection *crmcontracts.ReportingSelection) error {
+func (s *Service) validateRevision(ctx context.Context, tx pgx.Tx, selection *commonapi.ReportingSelection) error {
 	withChartList(selection)
 	deriveLayoutBlocks(selection)
 	if err := s.validateSelection(ctx, *selection); err != nil {
@@ -201,7 +202,7 @@ func (s *Service) validateRevision(ctx context.Context, tx pgx.Tx, selection *cr
 	switch selection.CloseWindow {
 	case "all_open", reportingFiscalQuarter:
 		return nil
-	case crmcontracts.ReportingSelectionCloseWindowCustom:
+	case commonapi.ReportingSelectionCloseWindowCustom:
 		_, err := CustomCloseWindow(selection.CloseInterval)
 		return refusedField("selection.close_interval", err)
 	}
@@ -212,7 +213,7 @@ func (s *Service) validateRevision(ctx context.Context, tx pgx.Tx, selection *cr
 // asks all of its metrics in one selection, so it is at least the largest view.
 const MaxSelectionMetrics = 12
 
-func (s *Service) validateSelection(ctx context.Context, selection crmcontracts.ReportingSelection) error {
+func (s *Service) validateSelection(ctx context.Context, selection commonapi.ReportingSelection) error {
 	catalog, err := s.evaluator.Catalog(ctx, textlang.English)
 	if err != nil {
 		return err
@@ -223,13 +224,13 @@ func (s *Service) validateSelection(ctx context.Context, selection crmcontracts.
 	if len(selection.Blocks) > 20 {
 		return refuse("selection.blocks", "out_of_range", "choose at most twenty charts")
 	}
-	allowed := map[crmcontracts.ReportingBlockKind]bool{}
-	metricBlocks := map[crmcontracts.ReportingMetricID][]crmcontracts.ReportingBlockKind{}
+	allowed := map[commonapi.ReportingBlockKind]bool{}
+	metricBlocks := map[commonapi.ReportingMetricID][]commonapi.ReportingBlockKind{}
 	for _, id := range selection.Metrics {
 		if _, seen := metricBlocks[id]; seen {
 			return refuse("selection.metrics", "duplicate", "a metric may appear only once")
 		}
-		index := slices.IndexFunc(catalog.Metrics, func(m crmcontracts.ReportingMetricDefinition) bool { return m.Id == id })
+		index := slices.IndexFunc(catalog.Metrics, func(m commonapi.ReportingMetricDefinition) bool { return m.Id == id })
 		if index < 0 {
 			return refuse("selection.metrics", "unsupported", "a selected metric is unavailable")
 		}
@@ -243,7 +244,7 @@ func (s *Service) validateSelection(ctx context.Context, selection crmcontracts.
 			return err
 		}
 	}
-	blocks := map[crmcontracts.ReportingBlockKind]bool{}
+	blocks := map[commonapi.ReportingBlockKind]bool{}
 	for _, block := range selection.Blocks {
 		if !allowed[block] || blocks[block] {
 			return refuse("selection.blocks", "invalid", "choose distinct charts belonging to the selected metrics")
@@ -254,23 +255,23 @@ func (s *Service) validateSelection(ctx context.Context, selection crmcontracts.
 }
 
 // CreateReport stores the first immutable definition revision.
-func (s *Service) CreateReport(ctx context.Context, in crmcontracts.ReportingReportInput) (crmcontracts.ReportingReport, error) {
+func (s *Service) CreateReport(ctx context.Context, in reportsapi.ReportingReportInput) (reportsapi.ReportingReport, error) {
 	if err := requireReadWrite(ctx, "report_definition", principal.ActionCreate); err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
 	return s.insertReport(ctx, in, false)
 }
 
 // insertReport stores a new report. A drafted one publishes a revision with no
 // charts and holds the input's charts as its open draft.
-func (s *Service) insertReport(ctx context.Context, in crmcontracts.ReportingReportInput, drafted bool) (crmcontracts.ReportingReport, error) {
+func (s *Service) insertReport(ctx context.Context, in reportsapi.ReportingReportInput, drafted bool) (reportsapi.ReportingReport, error) {
 	owner, err := actorID(ctx)
 	if err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
-	out := crmcontracts.ReportingReport{Id: openapi_types.UUID(ids.NewV7()), OwnerId: openapi_types.UUID(owner), Name: strings.TrimSpace(in.Name), Description: reportDescription(in.Description), Audience: crmcontracts.ReportingReportAudience(in.Audience), AudienceTeamId: in.AudienceTeamId, Revision: 1, Version: 1, CreatedAt: s.now()}
+	out := reportsapi.ReportingReport{Id: openapi_types.UUID(ids.NewV7()), OwnerId: openapi_types.UUID(owner), Name: strings.TrimSpace(in.Name), Description: reportDescription(in.Description), Audience: reportsapi.ReportingReportAudience(in.Audience), AudienceTeamId: in.AudienceTeamId, Revision: 1, Version: 1, CreatedAt: s.now()}
 	err = s.store.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := s.validateReport(ctx, tx, &in, crmcontracts.ReportingReport{}); err != nil {
+		if err := s.validateReport(ctx, tx, &in, reportsapi.ReportingReport{}); err != nil {
 			return err
 		}
 		out.Selection = in.Selection
@@ -316,7 +317,7 @@ func reportDescription(typed *string) *string {
 // saveReportRevision stores the report's selection as its next revision, with
 // the questions its cards are bound to. Binding rewrites those cards in place,
 // so the caller answers and audits the selection as stored.
-func (s *Service) saveReportRevision(ctx context.Context, tx pgx.Tx, report *crmcontracts.ReportingReport) error {
+func (s *Service) saveReportRevision(ctx context.Context, tx pgx.Tx, report *reportsapi.ReportingReport) error {
 	framework, err := s.framework(ctx, tx)
 	if err != nil {
 		return err
@@ -347,7 +348,7 @@ func (s *Service) saveReportRevision(ctx context.Context, tx pgx.Tx, report *crm
 	return err
 }
 
-func (s *Service) canEditReport(ctx context.Context, tx pgx.Tx, report crmcontracts.ReportingReport) error {
+func (s *Service) canEditReport(ctx context.Context, tx pgx.Tx, report reportsapi.ReportingReport) error {
 	actor, err := actorID(ctx)
 	if err != nil {
 		return err
@@ -355,9 +356,9 @@ func (s *Service) canEditReport(ctx context.Context, tx pgx.Tx, report crmcontra
 	if actor == ids.UUID(report.OwnerId) {
 		return nil
 	}
-	scope := crmcontracts.ReportingScope{Kind: reportingWorkspace}
+	scope := commonapi.ReportingScope{Kind: reportingWorkspace}
 	if report.Audience == reportingTeam {
-		scope = crmcontracts.ReportingScope{Kind: reportingTeam, Id: report.AudienceTeamId}
+		scope = commonapi.ReportingScope{Kind: reportingTeam, Id: report.AudienceTeamId}
 	}
 	if report.Audience == reportingPrivate {
 		return apperrors.ErrNotFound
@@ -367,11 +368,11 @@ func (s *Service) canEditReport(ctx context.Context, tx pgx.Tx, report crmcontra
 }
 
 // UpdateReport appends a revision under optimistic concurrency control.
-func (s *Service) UpdateReport(ctx context.Context, id ids.UUID, version int64, in crmcontracts.ReportingReportInput) (crmcontracts.ReportingReport, error) {
+func (s *Service) UpdateReport(ctx context.Context, id ids.UUID, version int64, in reportsapi.ReportingReportInput) (reportsapi.ReportingReport, error) {
 	if err := requireReadWrite(ctx, "report_definition", principal.ActionUpdate); err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
-	var out crmcontracts.ReportingReport
+	var out reportsapi.ReportingReport
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.editableReport(ctx, tx, id, version)
 		if err != nil {
@@ -390,7 +391,7 @@ func (s *Service) UpdateReport(ctx context.Context, id ids.UUID, version int64, 
 		if in.Description != nil {
 			out.Description = reportDescription(in.Description)
 		}
-		out.Audience = crmcontracts.ReportingReportAudience(in.Audience)
+		out.Audience = reportsapi.ReportingReportAudience(in.Audience)
 		out.AudienceTeamId = in.AudienceTeamId
 		out.Selection = in.Selection
 		out.Revision++
@@ -409,11 +410,11 @@ func (s *Service) UpdateReport(ctx context.Context, id ids.UUID, version int64, 
 }
 
 // ArchiveReport pauses scheduling while preserving captured editions.
-func (s *Service) ArchiveReport(ctx context.Context, id ids.UUID) (crmcontracts.ReportingReport, error) {
+func (s *Service) ArchiveReport(ctx context.Context, id ids.UUID) (reportsapi.ReportingReport, error) {
 	if err := requireReadWrite(ctx, "report_definition", principal.ActionDelete); err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
-	var out crmcontracts.ReportingReport
+	var out reportsapi.ReportingReport
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.report(ctx, tx, id, true)
 		if err != nil {
@@ -443,7 +444,7 @@ func (s *Service) ArchiveReport(ctx context.Context, id ids.UUID) (crmcontracts.
 	return out, err
 }
 
-func (s *Service) validateReportAudience(ctx context.Context, tx pgx.Tx, in *crmcontracts.ReportingReportInput) error {
+func (s *Service) validateReportAudience(ctx context.Context, tx pgx.Tx, in *reportsapi.ReportingReportInput) error {
 	switch in.Audience {
 	case reportingPrivate:
 		if in.AudienceTeamId != nil {
@@ -453,13 +454,13 @@ func (s *Service) validateReportAudience(ctx context.Context, tx pgx.Tx, in *crm
 		if in.AudienceTeamId != nil {
 			return refuse("audience_team_id", "not_allowed", "a company report has no audience team")
 		}
-		_, err := s.authority.Scope(ctx, tx, crmcontracts.ReportingScope{Kind: reportingWorkspace}, true)
+		_, err := s.authority.Scope(ctx, tx, commonapi.ReportingScope{Kind: reportingWorkspace}, true)
 		return err
 	case reportingTeam:
 		if in.AudienceTeamId == nil {
 			return refuse("audience_team_id", "required", "choose an audience team")
 		}
-		_, err := s.authority.Scope(ctx, tx, crmcontracts.ReportingScope{Kind: reportingTeam, Id: in.AudienceTeamId}, true)
+		_, err := s.authority.Scope(ctx, tx, commonapi.ReportingScope{Kind: reportingTeam, Id: in.AudienceTeamId}, true)
 		return err
 	default:
 		return refuse("audience", "invalid", "choose private, team or company availability")

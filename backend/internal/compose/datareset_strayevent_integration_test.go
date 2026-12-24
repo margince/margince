@@ -23,7 +23,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/commissions"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -199,7 +199,7 @@ func TestARoomCommentOnAnArchivedDealIsAckedNotLeftPending(t *testing.T) {
 func orphanedRoomComment(t *testing.T, deal ids.DealID) events.Envelope {
 	t.Helper()
 	name := "Thorsten Sifferlien"
-	raw, err := json.Marshal(crmcontracts.PublicEventDealRoomCommentPosted{
+	raw, err := json.Marshal(eventsapi.PublicEventDealRoomCommentPosted{
 		DealId:      openapi_types.UUID(deal.UUID),
 		ThreadId:    openapi_types.UUID(ids.NewV7()),
 		CommentId:   openapi_types.UUID(ids.NewV7()),

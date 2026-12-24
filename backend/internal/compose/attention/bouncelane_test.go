@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -63,7 +63,7 @@ func TestABouncedSendNamesItselfAndOpensTheContact(t *testing.T) {
 	if filed.Subject == nil || ids.UUID(filed.Subject.Id) != contact {
 		t.Fatalf("subject = %v, want the contact the send is filed under", filed.Subject)
 	}
-	if !slices.Contains(filed.Actions, crmcontracts.AttentionItemActions("open")) {
+	if !slices.Contains(filed.Actions, briefapi.AttentionItemActions("open")) {
 		t.Error("a send filed under a contact offers no open — the page where fixing the address lives")
 	}
 	unfiled := (*out.Bounces)[1]
@@ -76,19 +76,19 @@ func TestABounceOffersSendAgainExactlyWhenTheStoreSaysItMayBeSentAgain(t *testin
 	contact := ids.NewV7()
 	cases := map[string]struct {
 		send BouncedSend
-		want []crmcontracts.AttentionItemActions
+		want []briefapi.AttentionItemActions
 	}{
 		"may be sent again": {
 			BouncedSend{ID: ids.NewV7(), ContactID: contact, CanSendAgain: true},
-			[]crmcontracts.AttentionItemActions{actionOpen, actionSendAgain},
+			[]briefapi.AttentionItemActions{actionOpen, actionSendAgain},
 		},
 		"already sent again, or itself a repeat": {
 			BouncedSend{ID: ids.NewV7(), ContactID: contact},
-			[]crmcontracts.AttentionItemActions{actionOpen},
+			[]briefapi.AttentionItemActions{actionOpen},
 		},
 		"filed under no contact": {
 			BouncedSend{ID: ids.NewV7(), CanSendAgain: true},
-			[]crmcontracts.AttentionItemActions{},
+			[]briefapi.AttentionItemActions{},
 		},
 	}
 	for name, tc := range cases {
@@ -106,7 +106,7 @@ func TestARefusedBounceReadIsNamedAsWithheld(t *testing.T) {
 	if out.Bounces != nil {
 		t.Fatalf("bounces = %v, want the lane withheld", out.Bounces)
 	}
-	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, crmcontracts.AttentionLanesOmitted("bounces")) {
+	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, briefapi.AttentionLanesOmitted("bounces")) {
 		t.Fatal("a refused bounce read was not named in lanes_omitted")
 	}
 }

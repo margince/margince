@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -158,14 +158,14 @@ func TestRecordAffordancesReadArchiveStateAfterProjection(t *testing.T) {
 	}
 }
 
-func requireFreshArchiveAffordances(ctx context.Context, t *testing.T, tx pgx.Tx, stale crmcontracts.Deal) error {
+func requireFreshArchiveAffordances(ctx context.Context, t *testing.T, tx pgx.Tx, stale commonapi.Deal) error {
 	t.Helper()
-	rows := []crmcontracts.Deal{stale}
+	rows := []commonapi.Deal{stale}
 	metered, meter := database.WithStatementMeter(ctx)
 	raw, err := auth.StampRecordAffordances(metered, tx, auth.DealArchive, rows,
-		func(d crmcontracts.Deal) ids.UUID { return ids.UUID(d.Id) },
-		func(d *crmcontracts.Deal, may bool) { d.Writable = &may },
-		func(d *crmcontracts.Deal, may bool) { d.Archivable = &may })
+		func(d commonapi.Deal) ids.UUID { return ids.UUID(d.Id) },
+		func(d *commonapi.Deal, may bool) { d.Writable = &may },
+		func(d *commonapi.Deal, may bool) { d.Archivable = &may })
 	if err != nil {
 		return err
 	}
@@ -183,11 +183,11 @@ func TestRecordAffordancesEmptyPageKeepsANonNilMaskMap(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	ctx := asTeam1Member(e, e.Rep1, recordAffordancePerms(recordWriteGrants{update: true}))
-	rows := []crmcontracts.Deal{}
+	rows := []commonapi.Deal{}
 	raw, err := auth.StampRecordAffordances(ctx, nil, auth.DealArchive, rows,
-		func(d crmcontracts.Deal) ids.UUID { return ids.UUID(d.Id) },
-		func(d *crmcontracts.Deal, may bool) { d.Writable = &may },
-		func(d *crmcontracts.Deal, may bool) { d.Archivable = &may })
+		func(d commonapi.Deal) ids.UUID { return ids.UUID(d.Id) },
+		func(d *commonapi.Deal, may bool) { d.Writable = &may },
+		func(d *commonapi.Deal, may bool) { d.Archivable = &may })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,14 +197,14 @@ func TestRecordAffordancesEmptyPageKeepsANonNilMaskMap(t *testing.T) {
 	// An empty page still needs an actor, on both stamps.
 	nobody := context.Background()
 	if _, err := auth.StampRecordAffordances(nobody, nil, auth.DealArchive, rows,
-		func(d crmcontracts.Deal) ids.UUID { return ids.UUID(d.Id) },
-		func(d *crmcontracts.Deal, may bool) { d.Writable = &may },
-		func(d *crmcontracts.Deal, may bool) { d.Archivable = &may }); err == nil {
+		func(d commonapi.Deal) ids.UUID { return ids.UUID(d.Id) },
+		func(d *commonapi.Deal, may bool) { d.Writable = &may },
+		func(d *commonapi.Deal, may bool) { d.Archivable = &may }); err == nil {
 		t.Error("an empty deal page was stamped without an actor")
 	}
-	if _, err := auth.StampWritable(nobody, nil, objLead, []crmcontracts.Lead{},
-		func(l crmcontracts.Lead) ids.UUID { return ids.UUID(l.Id) },
-		func(l *crmcontracts.Lead, may bool) { l.Writable = &may }); err == nil {
+	if _, err := auth.StampWritable(nobody, nil, objLead, []commonapi.Lead{},
+		func(l commonapi.Lead) ids.UUID { return ids.UUID(l.Id) },
+		func(l *commonapi.Lead, may bool) { l.Writable = &may }); err == nil {
 		t.Error("an empty lead page was stamped without an actor")
 	}
 }

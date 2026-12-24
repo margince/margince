@@ -28,16 +28,16 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
 func TestEveryWorklistCategoryIsPlacedInTheMorning(t *testing.T) {
 	t.Parallel()
 	for _, category := range worklistCategories(t) {
-		item := crmcontracts.WorklistItem{
-			Category: crmcontracts.WorklistItemCategory(category),
-			Actions:  []crmcontracts.WorklistItemActions{},
+		item := briefapi.WorklistItem{
+			Category: briefapi.WorklistItemCategory(category),
+			Actions:  []briefapi.WorklistItemActions{},
 		}
 		if section := attention.BriefSectionOf(item); section == "" {
 			t.Errorf("category %q reaches no brief section.\n"+
@@ -72,7 +72,7 @@ func TestTheCategoryCorpusIsTheContractsOwn(t *testing.T) {
 			"this gate is now judging nothing at all. Fix the parse before trusting the census above.")
 	}
 	for _, category := range found {
-		if !crmcontracts.WorklistItemCategory(category).Valid() {
+		if !briefapi.WorklistItemCategory(category).Valid() {
 			t.Errorf("crm.yaml declares category %q, which the generated validator does not know.\n"+
 				"align: run `make gen` — the contract and the generated enum have drifted, and this "+
 				"gate is judging a corpus the code cannot represent.", category)

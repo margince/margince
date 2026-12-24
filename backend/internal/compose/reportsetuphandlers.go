@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -22,7 +22,7 @@ type reportSetupHandlers struct {
 
 // ProposeReportSetup implements POST /analytics/setup-proposal.
 func (h reportSetupHandlers) ProposeReportSetup(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.ReportSetupRequest
+	var body reportsapi.ReportSetupRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

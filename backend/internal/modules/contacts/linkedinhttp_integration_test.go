@@ -14,7 +14,9 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 const companyPageBody = `https://www.linkedin.com/company/acme`
@@ -25,7 +27,7 @@ func TestQuickCaptureWithACompanyPageIsRefusedOnProfileURL(t *testing.T) {
 	h := Handlers{store: e.store}
 	rec := httptest.NewRecorder()
 	h.QuickCaptureContact(rec, httptest.NewRequestWithContext(e.as(), http.MethodPost, "/v1/contacts/quick-capture",
-		strings.NewReader(`{"full_name":"Acme Page","profile_url":"`+companyPageBody+`"}`)), crmcontracts.QuickCaptureContactParams{})
+		strings.NewReader(`{"full_name":"Acme Page","profile_url":"`+companyPageBody+`"}`)), contactsapi.QuickCaptureContactParams{})
 	body := rec.Body.String()
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, `"profile_url"`) ||
 		!strings.Contains(body, "linkedin_url_not_profile") || strings.Contains(body, `"linkedin_url"`) {
@@ -42,7 +44,7 @@ func TestPatchingAContactToACompanyPageIsRefused(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.UpdateContact(rec, httptest.NewRequestWithContext(ctx, http.MethodPatch, "/v1/contacts/"+id.String(),
 		strings.NewReader(`{"social":{"linkedin":"`+companyPageBody+`"}}`)),
-		crmcontracts.Id(id), crmcontracts.UpdateContactParams{})
+		commonapi.Id(id), contactsapi.UpdateContactParams{})
 	body := rec.Body.String()
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, "linkedin_url_not_profile") ||
 		!strings.Contains(body, `"linkedin_url"`) {
@@ -62,7 +64,7 @@ func TestACompanyCreatedOverTheWireKeepsItsLinkedInPage(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.CreateCompany(rec, httptest.NewRequestWithContext(e.as(), http.MethodPost, "/v1/companies",
 			strings.NewReader(`{"display_name":"Wire Co","source":"manual","linkedin_url":"`+linkedin+`"}`)),
-			crmcontracts.CreateCompanyParams{})
+			companiesapi.CreateCompanyParams{})
 		return rec
 	}
 	rec := create("https://linkedin.com/company/wire-co/")

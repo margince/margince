@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // This request carries any subset of three independent facts, so what an
@@ -16,7 +16,7 @@ import (
 func TestASaveCarriesOnlyTheFieldsItNames(t *testing.T) {
 	t.Parallel()
 	answer := false
-	in := saveLinkedInAccountInput(crmcontracts.SaveLinkedInAccountRequest{
+	in := saveLinkedInAccountInput(contactsapi.SaveLinkedInAccountRequest{
 		ReachVisibleToTeam: &answer,
 	})
 
@@ -37,7 +37,7 @@ func TestASaveCarriesOnlyTheFieldsItNames(t *testing.T) {
 func TestAnEmptyProfileURLIsStillAnAnswer(t *testing.T) {
 	t.Parallel()
 	empty := ""
-	in := saveLinkedInAccountInput(crmcontracts.SaveLinkedInAccountRequest{
+	in := saveLinkedInAccountInput(contactsapi.SaveLinkedInAccountRequest{
 		ProfileUrl: &empty,
 	})
 

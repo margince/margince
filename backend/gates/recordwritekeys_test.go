@@ -20,7 +20,13 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -31,21 +37,21 @@ import (
 // its generated type. The census below reads the contract, so a body added there
 // and missing here fails.
 var customFieldRequestTypes = map[string]reflect.Type{
-	"CreateActivityRequest": reflect.TypeFor[crmcontracts.CreateActivityRequest](),
-	"UpdateActivityRequest": reflect.TypeFor[crmcontracts.UpdateActivityRequest](),
-	"CreateCompanyRequest":  reflect.TypeFor[crmcontracts.CreateCompanyRequest](),
-	"UpdateCompanyRequest":  reflect.TypeFor[crmcontracts.UpdateCompanyRequest](),
-	"CreateContactRequest":  reflect.TypeFor[crmcontracts.CreateContactRequest](),
-	"UpdateContactRequest":  reflect.TypeFor[crmcontracts.UpdateContactRequest](),
-	"CreateContractRequest": reflect.TypeFor[crmcontracts.CreateContractRequest](),
-	"UpdateContractRequest": reflect.TypeFor[crmcontracts.UpdateContractRequest](),
-	"RenewContractRequest":  reflect.TypeFor[crmcontracts.RenewContractRequest](),
-	"CreateDealRequest":     reflect.TypeFor[crmcontracts.CreateDealRequest](),
-	"UpdateDealRequest":     reflect.TypeFor[crmcontracts.UpdateDealRequest](),
-	"CreateLeadRequest":     reflect.TypeFor[crmcontracts.CreateLeadRequest](),
-	"UpdateLeadRequest":     reflect.TypeFor[crmcontracts.UpdateLeadRequest](),
-	"CreateProjectRequest":  reflect.TypeFor[crmcontracts.CreateProjectRequest](),
-	"UpdateProjectRequest":  reflect.TypeFor[crmcontracts.UpdateProjectRequest](),
+	"CreateActivityRequest": reflect.TypeFor[activitiesapi.CreateActivityRequest](),
+	"UpdateActivityRequest": reflect.TypeFor[activitiesapi.UpdateActivityRequest](),
+	"CreateCompanyRequest":  reflect.TypeFor[companiesapi.CreateCompanyRequest](),
+	"UpdateCompanyRequest":  reflect.TypeFor[companiesapi.UpdateCompanyRequest](),
+	"CreateContactRequest":  reflect.TypeFor[contactsapi.CreateContactRequest](),
+	"UpdateContactRequest":  reflect.TypeFor[contactsapi.UpdateContactRequest](),
+	"CreateContractRequest": reflect.TypeFor[contractsapi.CreateContractRequest](),
+	"UpdateContractRequest": reflect.TypeFor[contractsapi.UpdateContractRequest](),
+	"RenewContractRequest":  reflect.TypeFor[contractsapi.RenewContractRequest](),
+	"CreateDealRequest":     reflect.TypeFor[dealsapi.CreateDealRequest](),
+	"UpdateDealRequest":     reflect.TypeFor[dealsapi.UpdateDealRequest](),
+	"CreateLeadRequest":     reflect.TypeFor[leadsapi.CreateLeadRequest](),
+	"UpdateLeadRequest":     reflect.TypeFor[leadsapi.UpdateLeadRequest](),
+	"CreateProjectRequest":  reflect.TypeFor[projectsapi.CreateProjectRequest](),
+	"UpdateProjectRequest":  reflect.TypeFor[projectsapi.UpdateProjectRequest](),
 }
 
 // freeFormBodies are open bodies that write no record directly: the fields are

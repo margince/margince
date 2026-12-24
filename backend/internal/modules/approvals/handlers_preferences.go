@@ -6,7 +6,7 @@ package approvals
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -17,12 +17,12 @@ func (h Handlers) ListApprovalPreferences(w http.ResponseWriter, r *http.Request
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ApprovalPreferences{Data: preferences})
+	httperr.WriteJSON(w, http.StatusOK, approvalsapi.ApprovalPreferences{Data: preferences})
 }
 
 // UpdateApprovalPreference requires an explicit choice, including false.
 func (h Handlers) UpdateApprovalPreference(w http.ResponseWriter, r *http.Request) {
-	var request crmcontracts.ApprovalPreference
+	var request approvalsapi.ApprovalPreference
 	if !httperr.Decode(w, r, &request) {
 		return
 	}
@@ -39,5 +39,5 @@ func (h Handlers) UpdateApprovalPreference(w http.ResponseWriter, r *http.Reques
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ApprovalPreferences{Data: preferences})
+	httperr.WriteJSON(w, http.StatusOK, approvalsapi.ApprovalPreferences{Data: preferences})
 }

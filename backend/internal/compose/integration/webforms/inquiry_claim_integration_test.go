@@ -17,14 +17,18 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type inquiryClaimFixture struct {
 	admin, rep *apptest.AppEnv
-	recipient  crmcontracts.User
-	tasks      []crmcontracts.Activity
+	recipient  identityapi.User
+	tasks      []commonapi.Activity
 }
 
 func setupInquiryClaim(t *testing.T) inquiryClaimFixture {
@@ -45,14 +49,14 @@ func setupInquiryClaim(t *testing.T) inquiryClaimFixture {
 		if answer.Status != http.StatusAccepted {
 			t.Fatalf("inquiry: %d", answer.Status)
 		}
-		var notes crmcontracts.ActivityListResponse
+		var notes commonapi.ActivityListResponse
 		if status := e.Call(t, "GET", "/v1/activities?website_form_id="+form.ID+"&limit=1", nil, nil, &notes); status != http.StatusOK || len(notes.Data) != 1 {
 			t.Fatalf("accepted note: %d %+v", status, notes)
 		}
 		if err := engine.HandleEvent(t.Context(), inquiryEventByID(t, e, notes.Data[0].Id, "activity.captured")); err != nil {
 			t.Fatal(err)
 		}
-		var tasks crmcontracts.ActivityListResponse
+		var tasks commonapi.ActivityListResponse
 		if status := e.Call(t, "GET", "/v1/activities?source_activity_id="+notes.Data[0].Id.String(), nil, nil, &tasks); status != http.StatusOK || len(tasks.Data) != 1 {
 			t.Fatalf("inquiry task: %d %+v", status, tasks)
 		}
@@ -61,9 +65,9 @@ func setupInquiryClaim(t *testing.T) inquiryClaimFixture {
 	return f
 }
 
-func (f inquiryClaimFixture) preview(t *testing.T) crmcontracts.WebsiteInquiryAssignment {
+func (f inquiryClaimFixture) preview(t *testing.T) activitiesapi.WebsiteInquiryAssignment {
 	t.Helper()
-	var out crmcontracts.WebsiteInquiryAssignment
+	var out activitiesapi.WebsiteInquiryAssignment
 	body := integration.AnyMap{"mode": "take", "recipient_id": f.recipient.Id}
 	if status := f.rep.Call(t, "POST", "/v1/activities/"+f.tasks[0].Id.String()+"/inquiry-assignment/preview", body, nil, &out); status != http.StatusOK {
 		t.Fatalf("preview take: %d %+v", status, out)
@@ -74,12 +78,12 @@ func (f inquiryClaimFixture) preview(t *testing.T) crmcontracts.WebsiteInquiryAs
 	return out
 }
 
-func (f inquiryClaimFixture) take(t *testing.T, preview crmcontracts.WebsiteInquiryAssignment) int {
+func (f inquiryClaimFixture) take(t *testing.T, preview activitiesapi.WebsiteInquiryAssignment) int {
 	t.Helper()
 	return applyInquiryAssignment(t, f.rep, "take", preview)
 }
 
-func applyInquiryAssignment(t *testing.T, seat *apptest.AppEnv, mode string, preview crmcontracts.WebsiteInquiryAssignment) int {
+func applyInquiryAssignment(t *testing.T, seat *apptest.AppEnv, mode string, preview activitiesapi.WebsiteInquiryAssignment) int {
 	t.Helper()
 	body := integration.AnyMap{"mode": mode, "recipient_id": preview.RecipientId, "record_type": preview.RecordType, "record_id": preview.RecordId, "record_version": preview.RecordVersion}
 	return seat.Call(t, "POST", "/v1/activities/"+preview.Task.Id.String()+"/inquiry-assignment", body, map[string]string{"If-Match": strconv.FormatInt(int64(*preview.Task.Version), 10)}, nil)
@@ -88,7 +92,7 @@ func applyInquiryAssignment(t *testing.T, seat *apptest.AppEnv, mode string, pre
 func TestTakingAnInquiryClaimsItsLeadAndOnlyItsTask(t *testing.T) {
 	t.Parallel()
 	f := setupInquiryClaim(t)
-	var work crmcontracts.Worklist
+	var work briefapi.Worklist
 	if status := f.rep.Call(t, "GET", "/v1/worklist?scope=all&view=today&filter=website_inquiries", nil, nil, nil); status != http.StatusForbidden {
 		t.Fatalf("rep gained everyone else's queue: %d", status)
 	}
@@ -178,13 +182,13 @@ func TestConcurrentInquiryClaimsHaveOneWinner(t *testing.T) {
 	t.Parallel()
 	f := setupInquiryClaim(t)
 	first := f.preview(t)
-	var other crmcontracts.User
+	var other identityapi.User
 	if status := f.admin.Call(t, "POST", "/v1/users", integration.AnyMap{"email": "other-taker@inquiry.example", "display_name": "Other colleague", "role": "rep"}, nil, &other); status != http.StatusCreated {
 		t.Fatalf("invite other taker: %d", status)
 	}
 	apptest.SetPasswordByLink(t, f.admin, other.Id.String(), "Inquiry-taker-2026!")
 	secondSeat := f.admin.AsSecondSeat(t, "other-taker@inquiry.example", "Inquiry-taker-2026!")
-	var second crmcontracts.WebsiteInquiryAssignment
+	var second activitiesapi.WebsiteInquiryAssignment
 	if status := secondSeat.Call(t, "POST", "/v1/activities/"+f.tasks[0].Id.String()+"/inquiry-assignment/preview", integration.AnyMap{"mode": "take", "recipient_id": other.Id}, nil, &second); status != http.StatusOK || second.RecordVersion == nil || second.Task.Version == nil {
 		t.Fatalf("other preview: %d %+v", status, second)
 	}
@@ -227,7 +231,7 @@ func TestACoordinatorCanTakeTheLeadOfTheirOwnInquiryTask(t *testing.T) {
 	t.Parallel()
 	f := setupInquiryClaim(t)
 	actor := apptest.SessionUserID(t, f.admin)
-	var preview crmcontracts.WebsiteInquiryAssignment
+	var preview activitiesapi.WebsiteInquiryAssignment
 	if status := f.admin.Call(t, "POST", "/v1/activities/"+f.tasks[0].Id.String()+"/inquiry-assignment/preview", integration.AnyMap{"mode": "take", "recipient_id": actor}, nil, &preview); status != http.StatusOK || !preview.ChangesRecordOwner {
 		t.Fatalf("coordinator review: %d %+v", status, preview)
 	}
@@ -246,7 +250,7 @@ func TestACoordinatorCanTakeTheLeadOfTheirOwnInquiryTask(t *testing.T) {
 func TestAssigningAndFollowingUpMovesOnlyTheReviewedInquiry(t *testing.T) {
 	t.Parallel()
 	f := setupInquiryClaim(t)
-	var preview crmcontracts.WebsiteInquiryAssignment
+	var preview activitiesapi.WebsiteInquiryAssignment
 	path := "/v1/activities/" + f.tasks[0].Id.String() + "/inquiry-assignment"
 	if status := f.admin.Call(t, "POST", path+"/preview", integration.AnyMap{"mode": "assign_and_follow_up", "recipient_id": f.recipient.Id}, nil, &preview); status != http.StatusOK || !preview.ChangesRecordOwner {
 		t.Fatalf("review handover: %d %+v", status, preview)
@@ -278,19 +282,19 @@ func TestTakingAContactInquiryKeepsTheContactOwner(t *testing.T) {
 	if err := f.e.Owner.QueryRow(t.Context(), `SELECT l.id,l.version FROM lead l JOIN activity_link a ON a.lead_id=l.id WHERE a.activity_id=@id`, pgx.NamedArgs{"id": f.note.Id}).Scan(&lead, &version); err != nil {
 		t.Fatal(err)
 	}
-	var promoted crmcontracts.PromoteLeadResponse
+	var promoted leadsapi.PromoteLeadResponse
 	if status := f.e.Call(t, "POST", "/v1/leads/"+lead.String()+"/promote", integration.AnyMap{"trigger": "human_qualify"}, map[string]string{"If-Match": strconv.FormatInt(version, 10)}, &promoted); status != http.StatusOK {
 		t.Fatalf("promote inquiry lead: %d", status)
 	}
-	if err := engine.HandleEvent(t.Context(), inquiryEventByID(t, f.e, crmcontracts.Id(lead), "lead.promoted")); err != nil {
+	if err := engine.HandleEvent(t.Context(), inquiryEventByID(t, f.e, commonapi.Id(lead), "lead.promoted")); err != nil {
 		t.Fatal(err)
 	}
-	var tasks crmcontracts.ActivityListResponse
+	var tasks commonapi.ActivityListResponse
 	if status := f.e.Call(t, "GET", "/v1/activities?source_activity_id="+f.note.Id.String(), nil, nil, &tasks); status != http.StatusOK || len(tasks.Data) != 1 {
 		t.Fatalf("contact inquiry task: %d %+v", status, tasks)
 	}
 	actor := apptest.SessionUserID(t, f.e)
-	var preview crmcontracts.WebsiteInquiryAssignment
+	var preview activitiesapi.WebsiteInquiryAssignment
 	if status := f.e.Call(t, "POST", "/v1/activities/"+tasks.Data[0].Id.String()+"/inquiry-assignment/preview", integration.AnyMap{"mode": "take", "recipient_id": actor}, nil, &preview); status != http.StatusOK {
 		t.Fatalf("contact task preview: %d %+v", status, preview)
 	}
@@ -313,7 +317,7 @@ func TestAnInquiryClaimRejectsAnotherRecordAtTheSameVersion(t *testing.T) {
 	t.Parallel()
 	f := setupInquiryClaim(t)
 	preview := f.preview(t)
-	preview.RecordId = crmcontracts.Id(ids.NewV7())
+	preview.RecordId = commonapi.Id(ids.NewV7())
 	if status := f.take(t, preview); status != http.StatusConflict {
 		t.Fatalf("claim accepted the wrong reviewed record: %d", status)
 	}
@@ -330,7 +334,7 @@ func TestAReadShareOnAnInquiryLeadDoesNotHandItOver(t *testing.T) {
 	t.Parallel()
 	f := setupInquiryClaim(t)
 	admin := apptest.SessionUserID(t, f.admin)
-	var taken crmcontracts.WebsiteInquiryAssignment
+	var taken activitiesapi.WebsiteInquiryAssignment
 	if status := f.admin.Call(t, "POST", "/v1/activities/"+f.tasks[0].Id.String()+"/inquiry-assignment/preview", integration.AnyMap{"mode": "take", "recipient_id": admin}, nil, &taken); status != http.StatusOK {
 		t.Fatalf("admin take preview: %d", status)
 	}
@@ -342,11 +346,11 @@ func TestAReadShareOnAnInquiryLeadDoesNotHandItOver(t *testing.T) {
 	}, nil, nil); status != http.StatusCreated {
 		t.Fatalf("read share: %d", status)
 	}
-	var held crmcontracts.Activity
+	var held commonapi.Activity
 	if status := f.admin.Call(t, "GET", "/v1/activities/"+f.tasks[0].Id.String(), nil, nil, &held); status != http.StatusOK || held.Version == nil {
 		t.Fatalf("held task: %d", status)
 	}
-	var lead crmcontracts.Lead
+	var lead commonapi.Lead
 	if status := f.rep.Call(t, "GET", "/v1/leads/"+taken.RecordId.String(), nil, nil, &lead); status != http.StatusOK || lead.Version == nil {
 		t.Fatalf("the read share does not let the colleague see the lead: %d", status)
 	}

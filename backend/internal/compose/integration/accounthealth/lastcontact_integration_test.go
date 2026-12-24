@@ -17,7 +17,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -73,7 +73,7 @@ func TestLastContactCountsMeetingsAndCallsButNotNotes(t *testing.T) {
 	if got == nil {
 		t.Fatalf("an account with a held meeting and a call has no last contact")
 	}
-	if got.ActivityId != call || got.Kind != crmcontracts.Company360LastContactKindCall {
+	if got.ActivityId != call || got.Kind != companiesapi.Company360LastContactKindCall {
 		t.Fatalf("last contact = %s %v, want the call %v: a canceled meeting and a note are not contact",
 			got.Kind, got.ActivityId, call)
 	}

@@ -23,7 +23,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/proposeroles"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -72,21 +73,21 @@ const proposalMessages = 6
 // contact who pressed the button.
 func (s *Service) ProposeRoles(
 	ctx context.Context, lane Completer, dealID ids.DealID,
-) (crmcontracts.DealRoleProposalResult, error) {
+) (dealsapi.DealRoleProposalResult, error) {
 	// It spends the workspace's model budget and writes seats colleagues act on.
 	// So a user or their agent asks for it, and passportless work never does.
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoleProposalResult{}, err
+		return dealsapi.DealRoleProposalResult{}, err
 	}
 	// The write grants, checked BEFORE the model call rather than after it. A
 	// caller who cannot create a seat must not spend a premium call to be told
 	// so, and the store would refuse the write anyway — under the substituted
 	// agent principal, where the refusal would name the wrong actor.
 	if err := auth.Require(ctx, "relationship", principal.ActionCreate); err != nil {
-		return crmcontracts.DealRoleProposalResult{}, err
+		return dealsapi.DealRoleProposalResult{}, err
 	}
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
-		return crmcontracts.DealRoleProposalResult{}, err
+		return dealsapi.DealRoleProposalResult{}, err
 	}
 	now := s.now().UTC()
 
@@ -98,7 +99,7 @@ func (s *Service) ProposeRoles(
 		return err
 	})
 	if err != nil {
-		return crmcontracts.DealRoleProposalResult{}, err
+		return dealsapi.DealRoleProposalResult{}, err
 	}
 	if len(candidates) == 0 {
 		// Nobody to read. An empty answer, not a failure: an account whose
@@ -113,18 +114,18 @@ func (s *Service) ProposeRoles(
 	proposals, err := readProposals(ai.WithSubject(ctx, dealID.Ref(), dealName),
 		lane, dealName, candidates)
 	if err != nil {
-		return crmcontracts.DealRoleProposalResult{}, err
+		return dealsapi.DealRoleProposalResult{}, err
 	}
 	kept := proposeroles.Gate(proposals, candidates)
 
 	written, err := s.writeProposedSeats(ctx, dealID, kept, candidates)
 	if err != nil {
-		return crmcontracts.DealRoleProposalResult{}, err
+		return dealsapi.DealRoleProposalResult{}, err
 	}
-	return crmcontracts.DealRoleProposalResult{
+	return dealsapi.DealRoleProposalResult{
 		Written:     written,
 		Skipped:     len(proposals) - len(kept),
-		GeneratedBy: crmcontracts.WrittenByModel,
+		GeneratedBy: commonapi.WrittenByModel,
 	}, nil
 }
 
@@ -133,11 +134,11 @@ func (s *Service) ProposeRoles(
 // Deterministic rather than Model because no model was asked: reporting the
 // lane as the author of an empty answer would credit it with a reading it
 // never performed.
-func emptyProposalResult() crmcontracts.DealRoleProposalResult {
-	return crmcontracts.DealRoleProposalResult{
-		Written:     []crmcontracts.DealRoleProposalWritten{},
+func emptyProposalResult() dealsapi.DealRoleProposalResult {
+	return dealsapi.DealRoleProposalResult{
+		Written:     []dealsapi.DealRoleProposalWritten{},
 		Skipped:     0,
-		GeneratedBy: crmcontracts.WrittenByDeterministic,
+		GeneratedBy: commonapi.WrittenByDeterministic,
 	}
 }
 

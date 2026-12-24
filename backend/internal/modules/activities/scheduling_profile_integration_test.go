@@ -10,7 +10,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -110,7 +110,7 @@ func (c *authorityCalendar) List(context.Context, ids.UserID, string) ([]connect
 
 // liveBookingPage switches a page on through the calendar check, as the first
 // enable must, and hands back what the server stored.
-func liveBookingPage(t *testing.T, e *sendEnv, calendar *authorityCalendar) crmcontracts.SchedulingProfile {
+func liveBookingPage(t *testing.T, e *sendEnv, calendar *authorityCalendar) activitiesapi.SchedulingProfile {
 	t.Helper()
 	profile := defaultSchedulingProfile()
 	profile.Provider, profile.Enabled = "gcal", true

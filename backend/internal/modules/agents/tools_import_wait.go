@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -63,9 +63,9 @@ func WithImportWait(clock WaitClock, within time.Duration) RegistryOption {
 // awaitReport reads run until its test ends, the wait runs out or the caller
 // leaves. Each read is its own transaction, so a wait holds no connection.
 func (w importWait) awaitReport(
-	ctx context.Context, imports Imports, run crmcontracts.ImportRun,
-) (crmcontracts.ImportRun, error) {
-	for waited := time.Duration(0); run.Status == crmcontracts.ImportRunStatusValidating && waited < w.within; waited += previewPoll {
+	ctx context.Context, imports Imports, run importapi.ImportRun,
+) (importapi.ImportRun, error) {
+	for waited := time.Duration(0); run.Status == importapi.ImportRunStatusValidating && waited < w.within; waited += previewPoll {
 		select {
 		case <-ctx.Done():
 			return run, nil
@@ -73,7 +73,7 @@ func (w importWait) awaitReport(
 		}
 		read, err := imports.ReadRun(ctx, ids.UUID(run.Id))
 		if err != nil {
-			return crmcontracts.ImportRun{}, err
+			return importapi.ImportRun{}, err
 		}
 		run = read
 	}
@@ -84,22 +84,22 @@ func (w importWait) awaitReport(
 // and, at awaiting_approval, its report. A test that refused the file answers
 // that refusal, as the call would have had the test run inside it.
 func (t previewImport) answered(
-	ctx context.Context, staged crmcontracts.ImportRun, preview ImportPreviewResult,
+	ctx context.Context, staged importapi.ImportRun, preview ImportPreviewResult,
 ) (json.RawMessage, error) {
 	run, err := t.wait.awaitReport(ctx, t.imports, staged)
 	if err != nil {
 		return nil, err
 	}
 	switch {
-	case run.Status == crmcontracts.ImportRunStatusAwaitingApproval:
+	case run.Status == importapi.ImportRunStatusAwaitingApproval:
 		run, preview.Report, err = t.imports.ReadReport(ctx, ids.UUID(run.Id))
 		if err != nil {
 			return nil, err
 		}
-	case run.Status == crmcontracts.ImportRunStatusPending && run.Error != nil:
+	case run.Status == importapi.ImportRunStatusPending && run.Error != nil:
 		return nil, fmt.Errorf("the test of import run %s refused it: %s: %w",
 			run.Id, *run.Error, apperrors.ErrInvalidArgument)
-	case run.Status == crmcontracts.ImportRunStatusValidating:
+	case run.Status == importapi.ImportRunStatusValidating:
 		preview.Next = stillTesting
 	default:
 		preview.Next = fmt.Sprintf(testEnded, run.Status)

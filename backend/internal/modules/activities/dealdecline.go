@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -44,8 +44,8 @@ const (
 // of them" to the open deal question of the activity's conversation. Every
 // deal Margince suggested to the caller is then declined on the activity and
 // on each unfiled message of the conversation, and its suggestion rejected.
-func (s *Store) DeclineDeal(ctx context.Context, id ids.ActivityID, deal *ids.UUID) (crmcontracts.ActivityDealDecline, error) {
-	return s.declined(ctx, func(tx pgx.Tx, out *crmcontracts.ActivityDealDecline) error {
+func (s *Store) DeclineDeal(ctx context.Context, id ids.ActivityID, deal *ids.UUID) (activitiesapi.ActivityDealDecline, error) {
+	return s.declined(ctx, func(tx pgx.Tx, out *activitiesapi.ActivityDealDecline) error {
 		if deal != nil {
 			if err := lockMarkedLink(ctx, tx, id, *deal); err != nil {
 				return err
@@ -62,8 +62,8 @@ func (s *Store) DeclineDeal(ctx context.Context, id ids.ActivityID, deal *ids.UU
 // DeclineConversationDeal says the whole conversation of the activity is not
 // about deal, so a later reply is not filed there either. It closes the caller's
 // open question about the conversation in the same transaction.
-func (s *Store) DeclineConversationDeal(ctx context.Context, id ids.ActivityID, deal ids.UUID) (crmcontracts.ActivityDealDecline, error) {
-	return s.declined(ctx, func(tx pgx.Tx, out *crmcontracts.ActivityDealDecline) error {
+func (s *Store) DeclineConversationDeal(ctx context.Context, id ids.ActivityID, deal ids.UUID) (activitiesapi.ActivityDealDecline, error) {
+	return s.declined(ctx, func(tx pgx.Tx, out *activitiesapi.ActivityDealDecline) error {
 		if err := lockMarkedLink(ctx, tx, id, deal); err != nil {
 			return err
 		}
@@ -96,8 +96,8 @@ func (s *Store) DeclineConversationDeal(ctx context.Context, id ids.ActivityID, 
 
 // declined runs a decline in one transaction under the rights every decline
 // needs.
-func (s *Store) declined(ctx context.Context, change func(tx pgx.Tx, out *crmcontracts.ActivityDealDecline) error) (crmcontracts.ActivityDealDecline, error) {
-	out := crmcontracts.ActivityDealDecline{DeclinedDealIds: []openapi_types.UUID{}}
+func (s *Store) declined(ctx context.Context, change func(tx pgx.Tx, out *activitiesapi.ActivityDealDecline) error) (activitiesapi.ActivityDealDecline, error) {
+	out := activitiesapi.ActivityDealDecline{DeclinedDealIds: []openapi_types.UUID{}}
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return out, err
 	}
@@ -115,7 +115,7 @@ func (s *Store) declined(ctx context.Context, change func(tx pgx.Tx, out *crmcon
 // conversation asked of the caller. Each deal they suggested is declined, and
 // every one of them is rejected. A deal the caller cannot see is neither
 // declined nor rejected.
-func declineEveryOfferedDeal(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, out *crmcontracts.ActivityDealDecline) error {
+func declineEveryOfferedDeal(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, out *activitiesapi.ActivityDealDecline) error {
 	questions, err := openWhichDealQuestions(ctx, tx, mail, true)
 	if err != nil {
 		return err
@@ -149,7 +149,7 @@ func declineEveryOfferedDeal(ctx context.Context, tx pgx.Tx, mail ids.ActivityID
 // declineAcrossConversation declines the deals on the locked message and on
 // each unfiled message of its conversation, as an answer to the deal question
 // does.
-func declineAcrossConversation(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals []ids.UUID, out *crmcontracts.ActivityDealDecline) error {
+func declineAcrossConversation(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals []ids.UUID, out *activitiesapi.ActivityDealDecline) error {
 	if err := declineOnMessage(ctx, tx, mail, deals, declineMessage, out); err != nil {
 		return err
 	}
@@ -168,7 +168,7 @@ func declineAcrossConversation(ctx context.Context, tx pgx.Tx, mail ids.Activity
 // declineOnMessage declines each deal on the message the caller named, which
 // lockForFilingChange holds. A project link that came from a deal marked so
 // goes too, under the project-filing undo's rules.
-func declineOnMessage(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals []ids.UUID, reach declineReach, out *crmcontracts.ActivityDealDecline) error {
+func declineOnMessage(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals []ids.UUID, reach declineReach, out *activitiesapi.ActivityDealDecline) error {
 	for _, deal := range deals {
 		decline, err := declineDealTx(ctx, tx, mail, deal, reach)
 		if err != nil {

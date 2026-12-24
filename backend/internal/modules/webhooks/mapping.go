@@ -9,18 +9,18 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	webhooksapi "github.com/margince/margince/backend/internal/contracts/webhooks"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
-func wireSubscription(s Subscription) crmcontracts.WebhookSubscription {
-	return crmcontracts.WebhookSubscription{
+func wireSubscription(s Subscription) webhooksapi.WebhookSubscription {
+	return webhooksapi.WebhookSubscription{
 		Id:              openapi_types.UUID(s.ID),
 		OwnerId:         openapi_types.UUID(s.OwnerID),
 		OwnerActive:     &s.OwnerActive,
 		TargetUrl:       s.TargetURL,
 		EventTypes:      s.EventTypes,
-		State:           crmcontracts.WebhookSubscriptionState(s.State),
+		State:           webhooksapi.WebhookSubscriptionState(s.State),
 		CustomHeaders:   wireHeaders(s.HeaderNames),
 		BodyTemplate:    s.BodyTemplate,
 		BodyContentType: wireContentType(s.BodyContentType),
@@ -31,23 +31,23 @@ func wireSubscription(s Subscription) crmcontracts.WebhookSubscription {
 	}
 }
 
-func wireHeaders(names []string) []crmcontracts.WebhookCustomHeader {
-	out := make([]crmcontracts.WebhookCustomHeader, len(names))
+func wireHeaders(names []string) []webhooksapi.WebhookCustomHeader {
+	out := make([]webhooksapi.WebhookCustomHeader, len(names))
 	for i, n := range names {
-		out[i] = crmcontracts.WebhookCustomHeader{Name: n, Configured: true}
+		out[i] = webhooksapi.WebhookCustomHeader{Name: n, Configured: true}
 	}
 	return out
 }
 
-func wireContentType(ct *string) *crmcontracts.WebhookBodyContentType {
+func wireContentType(ct *string) *webhooksapi.WebhookBodyContentType {
 	if ct == nil {
 		return nil
 	}
-	v := crmcontracts.WebhookBodyContentType(*ct)
+	v := webhooksapi.WebhookBodyContentType(*ct)
 	return &v
 }
 
-func contentTypeOf(ct *crmcontracts.WebhookBodyContentType) *string {
+func contentTypeOf(ct *webhooksapi.WebhookBodyContentType) *string {
 	if ct == nil {
 		return nil
 	}
@@ -55,7 +55,7 @@ func contentTypeOf(ct *crmcontracts.WebhookBodyContentType) *string {
 	return &v
 }
 
-func headerInputs(in []crmcontracts.WebhookCustomHeaderInput) []CustomHeaderInput {
+func headerInputs(in []webhooksapi.WebhookCustomHeaderInput) []CustomHeaderInput {
 	out := make([]CustomHeaderInput, len(in))
 	for i, h := range in {
 		out[i] = CustomHeaderInput{Name: h.Name, Value: h.Value}
@@ -63,20 +63,20 @@ func headerInputs(in []crmcontracts.WebhookCustomHeaderInput) []CustomHeaderInpu
 	return out
 }
 
-func wireCreated(s Subscription, secret string) crmcontracts.WebhookSubscriptionCreated {
-	return crmcontracts.WebhookSubscriptionCreated{
+func wireCreated(s Subscription, secret string) webhooksapi.WebhookSubscriptionCreated {
+	return webhooksapi.WebhookSubscriptionCreated{
 		Subscription:  wireSubscription(s),
 		SigningSecret: secret,
 	}
 }
 
-func wireDelivery(d Delivery) crmcontracts.WebhookDelivery {
-	return crmcontracts.WebhookDelivery{
+func wireDelivery(d Delivery) webhooksapi.WebhookDelivery {
+	return webhooksapi.WebhookDelivery{
 		Id:             openapi_types.UUID(d.ID),
 		SubscriptionId: openapi_types.UUID(d.SubscriptionID),
 		EventId:        openapi_types.UUID(d.EventID),
 		EventType:      d.EventType,
-		Status:         crmcontracts.WebhookDeliveryStatus(d.Status),
+		Status:         webhooksapi.WebhookDeliveryStatus(d.Status),
 		Attempts:       d.Attempts,
 		LastStatusCode: d.LastStatusCode,
 		LastError:      d.LastError,

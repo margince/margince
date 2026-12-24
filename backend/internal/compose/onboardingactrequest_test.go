@@ -13,14 +13,14 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func actContextFixture(t *testing.T) json.RawMessage {
 	t.Helper()
-	block, err := onboardingActContext(string(crmcontracts.OnboardingActOnboardingActVoice),
+	block, err := onboardingActContext(string(companiesapi.OnboardingActOnboardingActVoice),
 		onboardingVoiceContext{CorpusTotalWords: 1240, SourceCount: 3}, true, onboardingResearchState{}, nil)
 	if err != nil {
 		t.Fatalf("assembling the act context: %v", err)
@@ -35,7 +35,7 @@ func actContextFixture(t *testing.T) json.RawMessage {
 func TestOnboardingActRequestFencesTheContextUnderTheMarkerItDeclares(t *testing.T) {
 	block := actContextFixture(t)
 
-	req := onboardingActRequest(string(crmcontracts.OnboardingActOnboardingActVoice), "How is my corpus doing?", nil, block, "en")
+	req := onboardingActRequest(string(companiesapi.OnboardingActOnboardingActVoice), "How is my corpus doing?", nil, block, "en")
 
 	marker, declared := promptfence.MarkerIn(req.System)
 	if !declared {
@@ -69,7 +69,7 @@ func TestOnboardingActRequestReplaysTheConversationInOrder(t *testing.T) {
 		{Role: "assistant", Content: "It reads nothing without a per-purpose grant."},
 	}
 
-	req := onboardingActRequest(string(crmcontracts.OnboardingActOnboardingActConnect), "And what does it not do?",
+	req := onboardingActRequest(string(companiesapi.OnboardingActOnboardingActConnect), "And what does it not do?",
 		history, actContextFixture(t), "en")
 
 	requireTurnsInOrder(t, req.Messages, append(history, model.Message{Role: chatRoleUser, Content: "And what does it not do?"}))
@@ -84,7 +84,7 @@ func TestOnboardingActRequestReplaysTheConversationInOrder(t *testing.T) {
 // thing they cannot forge.
 func TestOnboardingActRequestMintsAFreshMarkerPerCall(t *testing.T) {
 	block := actContextFixture(t)
-	act := string(crmcontracts.OnboardingActOnboardingActResults)
+	act := string(companiesapi.OnboardingActOnboardingActResults)
 
 	first, declared := promptfence.MarkerIn(onboardingActRequest(act, "Where do I stand?", nil, block, "en").System)
 	if !declared {

@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -27,19 +28,19 @@ func (h ChannelHandlers) ListTelegramBusinessConnections(w http.ResponseWriter, 
 		writeChannelErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.TelegramBusinessConnection, 0, len(links))
+	data := make([]connectorsapi.TelegramBusinessConnection, 0, len(links))
 	for _, link := range links {
 		data = append(data, wireBusinessConnection(link))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.TelegramBusinessConnectionListResponse{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, connectorsapi.TelegramBusinessConnectionListResponse{Data: data})
 }
 
 // ApproveTelegramBusinessConnection moves a waiting link to connected.
-func (h ChannelHandlers) ApproveTelegramBusinessConnection(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) ApproveTelegramBusinessConnection(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.ApproveTelegramBusinessConnectionRequest
+	var req connectorsapi.ApproveTelegramBusinessConnectionRequest
 	if r.ContentLength != 0 && !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -56,11 +57,11 @@ func (h ChannelHandlers) ApproveTelegramBusinessConnection(w http.ResponseWriter
 }
 
 // UpdateTelegramBusinessConnectionVisibility sets who may read the account's messages.
-func (h ChannelHandlers) UpdateTelegramBusinessConnectionVisibility(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) UpdateTelegramBusinessConnectionVisibility(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.UpdateTelegramBusinessConnectionVisibilityRequest
+	var req connectorsapi.UpdateTelegramBusinessConnectionVisibilityRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -73,7 +74,7 @@ func (h ChannelHandlers) UpdateTelegramBusinessConnectionVisibility(w http.Respo
 }
 
 // DisconnectTelegramBusinessConnection withdraws the workspace's acceptance of a link.
-func (h ChannelHandlers) DisconnectTelegramBusinessConnection(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) DisconnectTelegramBusinessConnection(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
@@ -84,14 +85,14 @@ func (h ChannelHandlers) DisconnectTelegramBusinessConnection(w http.ResponseWri
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func wireBusinessConnection(c BusinessConnection) crmcontracts.TelegramBusinessConnection {
-	return crmcontracts.TelegramBusinessConnection{
+func wireBusinessConnection(c BusinessConnection) connectorsapi.TelegramBusinessConnection {
+	return connectorsapi.TelegramBusinessConnection{
 		Id:             openapi_types.UUID(c.ID),
 		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass, FailedEvents: &c.FailedEvents,
 		AccountId:        c.AccountID,
 		CanAskColleagues: c.CanAskColleagues,
 		OwnerLabel:       c.OwnerLabel,
-		Status:           crmcontracts.TelegramBusinessConnectionStatus(c.Status),
+		Status:           connectorsapi.TelegramBusinessConnectionStatus(c.Status),
 		ConnectedAt:      c.ConnectedAt,
 		ApprovedAt:       c.ApprovedAt,
 		SeatId:           optionalUUID(c.SeatID),
@@ -110,11 +111,11 @@ func optionalUUID(id *ids.UUID) *openapi_types.UUID {
 	return &wire
 }
 
-func optionalVisibility(v *string) *crmcontracts.TelegramBusinessConnectionMailVisibility {
+func optionalVisibility(v *string) *connectorsapi.TelegramBusinessConnectionMailVisibility {
 	if v == nil {
 		return nil
 	}
-	wire := crmcontracts.TelegramBusinessConnectionMailVisibility(*v)
+	wire := connectorsapi.TelegramBusinessConnectionMailVisibility(*v)
 	return &wire
 }
 

@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/webformlead"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -102,7 +102,7 @@ func (leadSLAEscalation) Plan(_ context.Context, ev workflow.Event) (workflow.Ef
 }
 
 func (w leadSLAEscalation) Apply(ctx context.Context, ev workflow.Event, eff workflow.Effect, _ *workflow.ApprovalToken) (workflow.RunResult, error) {
-	var payload crmcontracts.PublicEventLeadSlaBreached
+	var payload eventsapi.PublicEventLeadSlaBreached
 	if err := json.Unmarshal(ev.Payload, &payload); err != nil {
 		return workflow.RunResult{}, fmt.Errorf("decode lead.sla_breached: %w", err)
 	}
@@ -142,7 +142,7 @@ func (w leadSLAEscalation) Apply(ctx context.Context, ev workflow.Event, eff wor
 // escalate reminds whoever answers for the lead as it stands now. A lead a team
 // hands out goes to the team and the backup, whose Worklists show the lead
 // itself. Every other lead goes to one colleague, with a task.
-func (w leadSLAEscalation) escalate(ctx context.Context, late webformlead.Overdue, breach crmcontracts.PublicEventLeadSlaBreached, task activities.LogActivityInput, owner *ids.UUID) error {
+func (w leadSLAEscalation) escalate(ctx context.Context, late webformlead.Overdue, breach eventsapi.PublicEventLeadSlaBreached, task activities.LogActivityInput, owner *ids.UUID) error {
 	var answers *ids.UUID
 	if err := w.db.Tx(ctx, func(tx pgx.Tx) (err error) {
 		answers, err = deliverableSeat(ctx, tx, owner)

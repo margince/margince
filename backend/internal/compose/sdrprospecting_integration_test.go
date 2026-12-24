@@ -15,7 +15,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -30,22 +31,22 @@ func derefCount(count *int) int {
 	return *count
 }
 
-func (f *sdrFixture) meetings(ctx context.Context, t *testing.T, owner ids.UUID, cursor *string, limit int) crmcontracts.SdrUpcomingMeetingPage {
+func (f *sdrFixture) meetings(ctx context.Context, t *testing.T, owner ids.UUID, cursor *string, limit int) reportsapi.SdrUpcomingMeetingPage {
 	t.Helper()
 	return f.meetingsIn(ctx, t, owner, nil, cursor, limit)
 }
 
 // meetingsIn reads one page of meetings in a window a summary declared, or in
 // a window from now when window is nil.
-func (f *sdrFixture) meetingsIn(ctx context.Context, t *testing.T, owner ids.UUID, window *crmcontracts.SdrUpcomingWindow, cursor *string, limit int) crmcontracts.SdrUpcomingMeetingPage {
+func (f *sdrFixture) meetingsIn(ctx context.Context, t *testing.T, owner ids.UUID, window *reportsapi.SdrUpcomingWindow, cursor *string, limit int) reportsapi.SdrUpcomingMeetingPage {
 	t.Helper()
-	kind := crmcontracts.ListSdrUpcomingMeetingsParamsScopeKindOwner
+	kind := reportsapi.ListSdrUpcomingMeetingsParamsScopeKindOwner
 	id := openapi_types.UUID(owner)
-	params := crmcontracts.ListSdrUpcomingMeetingsParams{ScopeKind: &kind, ScopeId: &id, Cursor: cursor, Limit: &limit}
+	params := reportsapi.ListSdrUpcomingMeetingsParams{ScopeKind: &kind, ScopeId: &id, Cursor: cursor, Limit: &limit}
 	if window != nil {
 		params.WindowStart, params.WindowEnd = &window.StartAt, &window.EndAt
 	}
-	var out crmcontracts.SdrUpcomingMeetingPage
+	var out reportsapi.SdrUpcomingMeetingPage
 	body := sdrServe(ctx, t, f.e, func(h sdrSummaryHandlers, w http.ResponseWriter, r *http.Request) {
 		h.ListSdrUpcomingMeetings(w, r, params)
 	}, f.at)
@@ -55,14 +56,14 @@ func (f *sdrFixture) meetingsIn(ctx context.Context, t *testing.T, owner ids.UUI
 	return out
 }
 
-func (f *sdrFixture) returned(ctx context.Context, t *testing.T, owner ids.UUID) crmcontracts.SdrWaitingHandoffPage {
+func (f *sdrFixture) returned(ctx context.Context, t *testing.T, owner ids.UUID) reportsapi.SdrWaitingHandoffPage {
 	t.Helper()
-	kind := crmcontracts.ListSdrWaitingHandoffsParamsScopeKindOwner
-	state := crmcontracts.ListSdrWaitingHandoffsParamsStateReturned
+	kind := reportsapi.ListSdrWaitingHandoffsParamsScopeKindOwner
+	state := reportsapi.ListSdrWaitingHandoffsParamsStateReturned
 	id := openapi_types.UUID(owner)
-	var out crmcontracts.SdrWaitingHandoffPage
+	var out reportsapi.SdrWaitingHandoffPage
 	body := sdrServe(ctx, t, f.e, func(h sdrSummaryHandlers, w http.ResponseWriter, r *http.Request) {
-		h.ListSdrWaitingHandoffs(w, r, crmcontracts.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: &id, State: &state})
+		h.ListSdrWaitingHandoffs(w, r, reportsapi.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: &id, State: &state})
 	}, f.at)
 	if err := json.Unmarshal(body, &out); err != nil {
 		t.Fatal(err)
@@ -98,7 +99,7 @@ func (f *sdrFixture) logMeeting(t *testing.T, name string, start time.Time, stat
 // though it starts inside the window.
 func TestSdrUpcomingMeetingsLeaveOutOneBookedAfterAsOf(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSales)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSales)
 	asked := f.at
 	f.at = f.at.Add(time.Hour)
 	f.logMeeting(t, "Booked later", asked.Add(24*time.Hour), "booked")
@@ -117,7 +118,7 @@ func TestSdrUpcomingMeetingsLeaveOutOneBookedAfterAsOf(t *testing.T) {
 // ones and no others.
 func TestSdrUpcomingMeetingsCountAndListShareOneWindow(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSales)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSales)
 	e := f.e
 	window := f.summary(f.ctx, t, e.Rep1).UpcomingWindow
 	if window == nil || !window.StartAt.Equal(f.at) || window.Timezone == "" {
@@ -147,7 +148,7 @@ func TestSdrUpcomingMeetingsCountAndListShareOneWindow(t *testing.T) {
 	if !first.Window.EndAt.Equal(end) {
 		t.Fatalf("the list counts in the summary's window: %v, want %v", first.Window.EndAt, end)
 	}
-	if row := first.Rows[0]; row.Title != "Call with Just after now" || row.Restricted || row.Record == nil || row.Record.Type != crmcontracts.SdrMeetingRecordTypeContact {
+	if row := first.Rows[0]; row.Title != "Call with Just after now" || row.Restricted || row.Record == nil || row.Record.Type != reportsapi.SdrMeetingRecordTypeContact {
 		t.Fatalf("a row names the meeting and the contact it is with: %+v", row)
 	}
 	second := f.meetingsIn(f.ctx, t, e.Rep1, got.UpcomingWindow, first.NextCursor, 1)
@@ -160,7 +161,7 @@ func TestSdrUpcomingMeetingsCountAndListShareOneWindow(t *testing.T) {
 // appears on the returned list with its reason, aged from its return.
 func TestSdrReturnedHandoffsCarryTheirReason(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSdr)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSdr)
 	e := f.e
 	handoff := f.submit(t, "Sent back prospect", &f.ae)
 	var reason ids.UUID
@@ -210,7 +211,7 @@ func TestSdrTeamReviewReadsOneSeatsOwnRounds(t *testing.T) {
 	f.decide(t, accepted, contacts.HandoffDecision{Status: contacts.HandoffAccepted, DealID: &dealID})
 	f.decide(t, sentBack, contacts.HandoffDecision{Status: contacts.HandoffRecycled, ReasonID: f.reason(t, "recycled")})
 
-	own := f.review(f.as(e.Rep1), t, crmcontracts.GetSdrTeamReviewParamsScopeKindOwner, &e.Rep1)
+	own := f.review(f.as(e.Rep1), t, reportsapi.GetSdrTeamReviewParamsScopeKindOwner, &e.Rep1)
 	if own.Handoffs == nil {
 		t.Fatalf("a seat's own review carries its handoffs: %+v", own)
 	}
@@ -237,10 +238,10 @@ func TestSdrTeamReviewReadsOneSeatsOwnRounds(t *testing.T) {
 
 // ownReviewCode asks for owner's own review as reader and returns the status.
 func (f *sdrTeamFixture) ownReviewCode(reader context.Context, owner ids.UUID) int {
-	kind := crmcontracts.GetSdrTeamReviewParamsScopeKindOwner
+	kind := reportsapi.GetSdrTeamReviewParamsScopeKindOwner
 	id := openapi_types.UUID(owner)
 	w := httptest.NewRecorder()
-	newSdrSummaryHandlers(InstallationDB(f.e.Pool), func() time.Time { return f.now }).GetSdrTeamReview(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(reader), crmcontracts.GetSdrTeamReviewParams{ScopeKind: &kind, ScopeId: &id})
+	newSdrSummaryHandlers(InstallationDB(f.e.Pool), func() time.Time { return f.now }).GetSdrTeamReview(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(reader), reportsapi.GetSdrTeamReviewParams{ScopeKind: &kind, ScopeId: &id})
 	return w.Code
 }
 
@@ -254,9 +255,9 @@ func TestWeeklyOutcomesLeaveAWeekWithNoCohortEmpty(t *testing.T) {
 	e.seedID(t, `INSERT INTO lead(id,full_name,source,captured_by,owner_id,created_at) VALUES($1,'Arrived lead','inbound','human:x',$2,$3)`, e.Rep1, arrived)
 	service := newReportingService(e.Pool, func() time.Time { return now })
 	admin := sectionsReader(e, e.Rep1, []ids.UUID{e.Team1}, principal.RowScopeAll)
-	interval := crmcontracts.ReportingWindow{StartAt: now.AddDate(0, 0, -28), EndAt: now}
-	metrics := []crmcontracts.ReportingMetricID{"leads_promoted", "meetings_held"}
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []crmcontracts.ReportingBlockKind{"sdr_outcomes"}}
+	interval := commonapi.ReportingWindow{StartAt: now.AddDate(0, 0, -28), EndAt: now}
+	metrics := []commonapi.ReportingMetricID{"leads_promoted", "meetings_held"}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []commonapi.ReportingBlockKind{"sdr_outcomes"}}
 	result, err := service.Evaluate(admin, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -292,7 +293,7 @@ func TestWeeklyOutcomesLeaveAWeekWithNoCohortEmpty(t *testing.T) {
 // starts. Pages read in the summary's window still hold what it counted.
 func TestSdrUpcomingMeetingPagesKeepTheSummarysWindow(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSales)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSales)
 	e := f.e
 	first := f.logMeeting(t, "First booked", f.at.Add(time.Minute), "booked")
 	second := f.logMeeting(t, "Second booked", f.at.Add(2*time.Minute), "booked")
@@ -314,10 +315,10 @@ func TestSdrUpcomingMeetingPagesKeepTheSummarysWindow(t *testing.T) {
 	if now := f.meetings(f.ctx, t, e.Rep1, nil, 10); len(now.Rows) != 0 {
 		t.Fatalf("a window from now holds neither, both have started: %+v", now.Rows)
 	}
-	kind := crmcontracts.ListSdrUpcomingMeetingsParamsScopeKindOwner
+	kind := reportsapi.ListSdrUpcomingMeetingsParamsScopeKindOwner
 	id := openapi_types.UUID(e.Rep1)
 	w := httptest.NewRecorder()
-	newSdrSummaryHandlers(InstallationDB(e.Pool), func() time.Time { return f.at }).ListSdrUpcomingMeetings(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.ctx), crmcontracts.ListSdrUpcomingMeetingsParams{ScopeKind: &kind, ScopeId: &id, Cursor: one.NextCursor})
+	newSdrSummaryHandlers(InstallationDB(e.Pool), func() time.Time { return f.at }).ListSdrUpcomingMeetings(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.ctx), reportsapi.ListSdrUpcomingMeetingsParams{ScopeKind: &kind, ScopeId: &id, Cursor: one.NextCursor})
 	if w.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("a cursor without its window gets %d, want 422", w.Code)
 	}

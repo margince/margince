@@ -30,7 +30,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/companybrief"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/ai/aitest"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -263,15 +264,15 @@ func TestCompanyBriefDescribesOnlyWhatItsReaderCanSee(t *testing.T) {
 // briefSentences flattens a sectioned brief. Every assertion below is about
 // what the WHOLE brief says or cites, and which heading a claim landed under
 // is a different question from whether the reader was allowed to see it.
-func briefSentences(brief crmcontracts.CompanyBrief) []crmcontracts.CompanyBriefSentence {
-	var out []crmcontracts.CompanyBriefSentence
+func briefSentences(brief companiesapi.CompanyBrief) []commonapi.CompanyBriefSentence {
+	var out []commonapi.CompanyBriefSentence
 	for _, section := range brief.Sections {
 		out = append(out, section.Sentences...)
 	}
 	return out
 }
 
-func cites(sentences []crmcontracts.CompanyBriefSentence, id ids.UUID) bool {
+func cites(sentences []commonapi.CompanyBriefSentence, id ids.UUID) bool {
 	for _, sentence := range sentences {
 		for _, cited := range sentence.Evidence {
 			if ids.UUID(cited.EntityId) == id {
@@ -284,7 +285,7 @@ func cites(sentences []crmcontracts.CompanyBriefSentence, id ids.UUID) bool {
 
 // briefText joins a brief's sentences, for the "these two differ" check and
 // for failure messages — never as the assertion itself.
-func briefText(sentences []crmcontracts.CompanyBriefSentence) string {
+func briefText(sentences []commonapi.CompanyBriefSentence) string {
 	var out strings.Builder
 	for _, sentence := range sentences {
 		out.WriteString(sentence.Text)
@@ -401,11 +402,11 @@ func TestCompanyBriefTransportServesAndForces(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	get := httptest.NewRequest(http.MethodGet, path, nil)
-	handlers.GetCompanyBrief(rec, get.WithContext(reader), crmcontracts.Id(company.UUID), crmcontracts.GetCompanyBriefParams{})
+	handlers.GetCompanyBrief(rec, get.WithContext(reader), commonapi.Id(company.UUID), companiesapi.GetCompanyBriefParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET status = %d, want 200; body %s", rec.Code, rec.Body.String())
 	}
-	var body crmcontracts.CompanyBrief
+	var body companiesapi.CompanyBrief
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decoding the brief: %v", err)
 	}
@@ -415,14 +416,14 @@ func TestCompanyBriefTransportServesAndForces(t *testing.T) {
 
 	// A second GET is the cache; the POST is the reader asking anyway.
 	rec = httptest.NewRecorder()
-	handlers.GetCompanyBrief(rec, get.WithContext(reader), crmcontracts.Id(company.UUID), crmcontracts.GetCompanyBriefParams{})
+	handlers.GetCompanyBrief(rec, get.WithContext(reader), commonapi.Id(company.UUID), companiesapi.GetCompanyBriefParams{})
 	// The status matters as much as the call count: a cache read that failed
 	// would also leave the model unasked, and "0 extra calls" would read as a
 	// hit.
 	if rec.Code != http.StatusOK {
 		t.Fatalf("cached GET status = %d, want 200; body %s", rec.Code, rec.Body.String())
 	}
-	var cachedBody crmcontracts.CompanyBrief
+	var cachedBody companiesapi.CompanyBrief
 	if err := json.Unmarshal(rec.Body.Bytes(), &cachedBody); err != nil {
 		t.Fatalf("decoding the cached brief: %v", err)
 	}
@@ -435,7 +436,7 @@ func TestCompanyBriefTransportServesAndForces(t *testing.T) {
 	}
 	rec = httptest.NewRecorder()
 	post := httptest.NewRequest(http.MethodPost, path, nil)
-	handlers.RegenerateCompanyBrief(rec, post.WithContext(reader), crmcontracts.Id(company.UUID), crmcontracts.RegenerateCompanyBriefParams{})
+	handlers.RegenerateCompanyBrief(rec, post.WithContext(reader), commonapi.Id(company.UUID), companiesapi.RegenerateCompanyBriefParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("POST status = %d, want 200; body %s", rec.Code, rec.Body.String())
 	}
@@ -459,8 +460,8 @@ func TestCompanyBriefTransportRefusesOutOfScope(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/companies/"+theirs.String()+"/brief", nil)
 	handlers.GetCompanyBrief(rec,
-		req.WithContext(e.As(e.Rep1, []ids.UUID{e.Team1}, scoped)), crmcontracts.Id(theirs.UUID),
-		crmcontracts.GetCompanyBriefParams{})
+		req.WithContext(e.As(e.Rep1, []ids.UUID{e.Team1}, scoped)), commonapi.Id(theirs.UUID),
+		companiesapi.GetCompanyBriefParams{})
 
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("status = %d for an out-of-scope account, want 404", rec.Code)
@@ -502,7 +503,7 @@ func TestCompanyBriefNamesTheAccountToTheRail(t *testing.T) {
 	}
 
 	lane.subject, lane.named = ai.Subject{}, false
-	if _, err := svc.Ask(reader, company, crmcontracts.CompanyQuestionWhatsOpen); err != nil {
+	if _, err := svc.Ask(reader, company, companiesapi.CompanyQuestionWhatsOpen); err != nil {
 		t.Fatalf("ask: %v", err)
 	}
 	if !lane.named || lane.subject != want {

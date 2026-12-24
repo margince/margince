@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -20,7 +21,7 @@ func reviewFacts(due time.Time) (facts, ids.UUID) {
 	id := ids.NewV7()
 	return facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline: []crmcontracts.Activity{act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -12))},
+		timeline: []commonapi.Activity{act(commonapi.ActivityKindEmail, testNow.AddDate(0, 0, -12))},
 		reviews:  []activities.OpenTask{{ID: id, Subject: "Review the deal", DueAt: &due, SourceSystem: provenance.NoActivityReminderSource}},
 	}, id
 }
@@ -51,7 +52,7 @@ func TestAnEmailRequestReminderIsNotAReview(t *testing.T) {
 }
 
 func TestAHeldMeetingIsNamedAsHeldWhenNoNextMeetingIsBooked(t *testing.T) {
-	held := act(crmcontracts.ActivityKindMeeting, testNow.Add(-26*time.Hour))
+	held := act(commonapi.ActivityKindMeeting, testNow.Add(-26*time.Hour))
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC, lastHeld: &held, lastExchange: &held, contactChecked: true,
 	}
@@ -68,12 +69,12 @@ func TestAcceptingAStaleCreateReturnsTheExistingTask(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, rule := range []moveRule{ruleNextStep, ruleMeetingRequest} {
-		got, found := existingTaskFor(crmcontracts.RecommendationReceipt{Rule: string(rule)}, current)
+		got, found := existingTaskFor(commonapi.RecommendationReceipt{Rule: string(rule)}, current)
 		if !found || got != id {
 			t.Errorf("a stale %s accept resolves to %v (%v), want the review %v", rule, got, found, id)
 		}
 	}
-	if _, found := existingTaskFor(crmcontracts.RecommendationReceipt{Rule: string(ruleAcceptRequest)}, current); found {
+	if _, found := existingTaskFor(commonapi.RecommendationReceipt{Rule: string(ruleAcceptRequest)}, current); found {
 		t.Error("a request acceptance must keep its own rules")
 	}
 }
@@ -85,16 +86,16 @@ func TestEvidenceKeepsTheReviewApartFromWhatTheBuyerAgreed(t *testing.T) {
 		{ID: commitment, Subject: "Send the quote Friday", SourceSystem: provenance.CommitmentTaskSource},
 		{ID: own, Subject: "Call back"},
 	}
-	held := act(crmcontracts.ActivityKindMeeting, testNow.Add(-26*time.Hour))
+	held := act(commonapi.ActivityKindMeeting, testNow.Add(-26*time.Hour))
 	held.CreatedAt = testNow
 	f.lastHeld = &held
 	out := adviceEvidenceOf(f, ids.UUID{})
-	if out.Review == nil || out.Review.TaskId != openapi_types.UUID(review) || out.Review.Origin != crmcontracts.DealAdviceTaskOriginMargince {
+	if out.Review == nil || out.Review.TaskId != openapi_types.UUID(review) || out.Review.Origin != dealsapi.DealAdviceTaskOriginMargince {
 		t.Fatalf("review = %+v", out.Review)
 	}
 	if out.NextSteps == nil || len(*out.NextSteps) != 2 ||
-		(*out.NextSteps)[0].Origin != crmcontracts.DealAdviceTaskOriginBuyerAgreed ||
-		(*out.NextSteps)[1].Origin != crmcontracts.DealAdviceTaskOriginOwn {
+		(*out.NextSteps)[0].Origin != dealsapi.DealAdviceTaskOriginBuyerAgreed ||
+		(*out.NextSteps)[1].Origin != dealsapi.DealAdviceTaskOriginOwn {
 		t.Fatalf("next steps = %+v", out.NextSteps)
 	}
 	if out.LastHeldMeeting == nil || out.LastHeldMeeting.FiledAt == nil || out.LastHeldMeeting.FiledAt.Equal(out.LastHeldMeeting.At) {
@@ -106,7 +107,7 @@ func TestEvidenceKeepsTheReviewApartFromWhatTheBuyerAgreed(t *testing.T) {
 }
 
 func TestTheModelIsToldWhenMailCaptureIsPartial(t *testing.T) {
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, mailCoverage: &crmcontracts.MailCaptureCoverage{State: crmcontracts.MailCaptureCoverageStatePartial}}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, mailCoverage: &commonapi.MailCaptureCoverage{State: commonapi.MailCaptureCoverageStatePartial}}
 	if in := project(f, decideMove(f)); in.MailScope != "partial" {
 		t.Fatalf("mail scope = %q, want partial", in.MailScope)
 	}

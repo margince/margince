@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -48,7 +48,7 @@ func captureSuspectSender(t *testing.T, e *integration.Env, displayName, address
 }
 
 // warningOn reads the warning the contact read serves to the reader.
-func warningOn(reader context.Context, t *testing.T, e *integration.Env, contact ids.ContactID) *crmcontracts.ContactImpersonationWarning {
+func warningOn(reader context.Context, t *testing.T, e *integration.Env, contact ids.ContactID) *commonapi.ContactImpersonationWarning {
 	t.Helper()
 	read, err := e.Contacts.GetContact(reader, contact, storekit.LiveOnly)
 	if err != nil {
@@ -85,15 +85,15 @@ func TestACapturedSenderShowingASignServesTheWarningWithItsReason(t *testing.T) 
 	t.Parallel()
 	cases := []struct {
 		name, displayName, address, domain string
-		want                               crmcontracts.ContactImpersonationWarningReason
+		want                               commonapi.ContactImpersonationWarningReason
 	}{
 		{
 			"a punycode domain", "Acme Billing", "billing@" + punycodeSenderDomain, punycodeSenderDomain,
-			crmcontracts.ContactImpersonationWarningReasonPunycodeDomain,
+			commonapi.ContactImpersonationWarningReasonPunycodeDomain,
 		},
 		{
 			"a display name on another domain", "ceo@real-corp.example", "boss@spoof.test", "spoof.test",
-			crmcontracts.ContactImpersonationWarningReasonDisplayNameOtherDomain,
+			commonapi.ContactImpersonationWarningReasonDisplayNameOtherDomain,
 		},
 	}
 	for _, tc := range cases {
@@ -256,7 +256,7 @@ func carriedAudits(t *testing.T, e *integration.Env, survivor ids.ContactID) int
 // goes with it. An agent may merge, and must not answer the warning that way.
 func TestAMergeCarriesAnOpenWarningToTheSurvivor(t *testing.T) {
 	t.Parallel()
-	const otherDomain = crmcontracts.ContactImpersonationWarningReasonDisplayNameOtherDomain
+	const otherDomain = commonapi.ContactImpersonationWarningReasonDisplayNameOtherDomain
 	e := integration.Setup(t)
 	suspect := captureSuspectSender(t, e, "ceo@real-corp.example", "boss@spoof.test", "spoof.test")
 	trusted := captureSuspectSender(t, e, "Carol Example", "carol@acme.test", "acme.test")
@@ -287,7 +287,7 @@ func TestAMergeReopensASurvivorWhoseOwnWarningWasCleared(t *testing.T) {
 
 	got := warningOn(e.Admin(), t, e, answered)
 	if got == nil || got.Reason == nil ||
-		*got.Reason != crmcontracts.ContactImpersonationWarningReasonDisplayNameOtherDomain {
+		*got.Reason != commonapi.ContactImpersonationWarningReasonDisplayNameOtherDomain {
 		t.Fatalf("the survivor serves warning %+v, want the merged-away contact's open one", got)
 	}
 	if audits, _ := clearedAudits(t, e, answered); audits != 1 {
@@ -307,7 +307,7 @@ func TestAMergeKeepsTheSurvivorsOwnOpenWarning(t *testing.T) {
 
 	got := warningOn(e.Admin(), t, e, warned)
 	if got == nil || got.Reason == nil ||
-		*got.Reason != crmcontracts.ContactImpersonationWarningReasonPunycodeDomain {
+		*got.Reason != commonapi.ContactImpersonationWarningReasonPunycodeDomain {
 		t.Fatalf("the survivor serves warning %+v, want its own open one", got)
 	}
 	if n := carriedAudits(t, e, warned); n != 0 {

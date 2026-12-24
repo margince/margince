@@ -6,7 +6,7 @@ package compose
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/knowledge/handbook"
 )
 
@@ -16,7 +16,7 @@ import (
 // The page is read from this binary's own copy. The shipped set was filed from
 // that copy, so a claim's lines and the sections around them agree. A claim with
 // no line, or on a page this build does not ship, is left as it is.
-func stampHandbookSections(claims []crmcontracts.KnowledgeClaim) {
+func stampHandbookSections(claims []knowledgeapi.KnowledgeClaim) {
 	for i := range claims {
 		claim := &claims[i]
 		if claim.Line == nil {
@@ -26,16 +26,16 @@ func stampHandbookSections(claims []crmcontracts.KnowledgeClaim) {
 		if !ok {
 			continue
 		}
-		claim.Section = &crmcontracts.KnowledgeClaimSection{Title: section.Title, Line: section.Line}
+		claim.Section = &knowledgeapi.KnowledgeClaimSection{Title: section.Title, Line: section.Line}
 		if section.Opens != "" {
-			claim.Opens = &crmcontracts.KnowledgeClaimOpens{SettingsPage: section.Opens}
+			claim.Opens = &knowledgeapi.KnowledgeClaimOpens{SettingsPage: section.Opens}
 		}
 	}
 }
 
 // lastLine is the line a claim's quote ends on. A bare passage carries no end,
 // and its quote is the passage itself, so its lines are counted.
-func lastLine(claim crmcontracts.KnowledgeClaim) int {
+func lastLine(claim knowledgeapi.KnowledgeClaim) int {
 	if claim.EndLine != nil {
 		return *claim.EndLine
 	}

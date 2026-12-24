@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -16,11 +16,11 @@ import (
 // leadNextTask is the next open task's subject with the descriptor it was
 // written with, selected as one row so the two describe one task.
 type leadNextTask struct {
-	ID         *ids.UUID                `json:"id"`
-	Subject    *string                  `json:"subject"`
-	SystemText *systemtext.Message      `json:"system_text"`
-	DueHasTime bool                     `json:"due_has_time"`
-	DueIntent  *crmcontracts.IntentTime `json:"due_intent"`
+	ID         *ids.UUID             `json:"id"`
+	Subject    *string               `json:"subject"`
+	SystemText *systemtext.Message   `json:"system_text"`
+	DueHasTime bool                  `json:"due_has_time"`
+	DueIntent  *commonapi.IntentTime `json:"due_intent"`
 }
 
 // decodeNextTask reads a next task's descriptor and names its subject for the
@@ -41,7 +41,7 @@ func decodeNextTask(raw []byte, reader textlang.Lang) (*leadNextTask, *string, e
 }
 
 // nameNextTask names the lead's next task for the reader.
-func nameNextTask(l *crmcontracts.Lead, raw []byte, reader textlang.Lang) error {
+func nameNextTask(l *commonapi.Lead, raw []byte, reader textlang.Lang) error {
 	task, subject, err := decodeNextTask(raw, reader)
 	if err != nil || task == nil {
 		return err

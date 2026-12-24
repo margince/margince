@@ -7,7 +7,7 @@ import (
 	"context"
 	"log/slog"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -50,7 +50,7 @@ func (h Handlers) noticeContactNames(ctx context.Context, cases ...NoticeCase) m
 // dsrSubject is the record a request's subject resolved to, as its reader may
 // see it.
 type dsrSubject struct {
-	kind  crmcontracts.DataSubjectRequestSubjectKind
+	kind  complianceapi.DataSubjectRequestSubjectKind
 	label string
 }
 
@@ -65,7 +65,7 @@ func (h Handlers) dsrSubjectLabels(ctx context.Context, requests ...dsrRow) map[
 	}
 	resolved := map[ids.UUID]dsrSubject{}
 	for id, name := range h.namesOf(ctx, entityContact, subjects) {
-		resolved[id] = dsrSubject{kind: crmcontracts.DataSubjectRequestSubjectKindContact, label: name}
+		resolved[id] = dsrSubject{kind: complianceapi.DataSubjectRequestSubjectKindContact, label: name}
 	}
 	unclaimed := make([]ids.UUID, 0, len(subjects))
 	for _, subject := range subjects {
@@ -74,7 +74,7 @@ func (h Handlers) dsrSubjectLabels(ctx context.Context, requests ...dsrRow) map[
 		}
 	}
 	for id, name := range h.namesOf(ctx, entityLead, unclaimed) {
-		resolved[id] = dsrSubject{kind: crmcontracts.DataSubjectRequestSubjectKindLead, label: name}
+		resolved[id] = dsrSubject{kind: complianceapi.DataSubjectRequestSubjectKindLead, label: name}
 	}
 	return resolved
 }

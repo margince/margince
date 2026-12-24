@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
@@ -128,8 +128,8 @@ func narrowHeldChatTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	if err != nil {
 		return err
 	}
-	audience := crmcontracts.PublicEventActivityChangedFieldsAudience(audienceParticipants)
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Audience: &audience},
+	audience := eventsapi.PublicEventActivityChangedFieldsAudience(audienceParticipants)
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Audience: &audience},
 	})
 }

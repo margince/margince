@@ -12,7 +12,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -36,7 +37,7 @@ func meetingPrepService(rows []Meeting) *Service {
 }
 
 // reasonsOn is the reason vocabulary one meeting row published.
-func reasonsOn(t *testing.T, rows []crmcontracts.WorklistItem, subject string) []string {
+func reasonsOn(t *testing.T, rows []briefapi.WorklistItem, subject string) []string {
 	t.Helper()
 	for _, row := range rows {
 		if row.Title == nil || *row.Title != subject {
@@ -112,10 +113,10 @@ func TestTheUnpreparedMarkHasOneSpelling(t *testing.T) {
 }
 
 // ownPreparation is the reader's own preparation for a meeting they attend.
-func ownPreparation(ready bool) *crmcontracts.MeetingPreparation {
-	state := crmcontracts.MeetingPreparationStateNeedsReview
+func ownPreparation(ready bool) *commonapi.MeetingPreparation {
+	state := commonapi.MeetingPreparationStateNeedsReview
 	if ready {
-		state = crmcontracts.MeetingPreparationStateReady
+		state = commonapi.MeetingPreparationStateReady
 	}
-	return &crmcontracts.MeetingPreparation{State: state, Revision: "r1", Changed: []crmcontracts.MeetingPreparationChanged{}}
+	return &commonapi.MeetingPreparation{State: state, Revision: "r1", Changed: []commonapi.MeetingPreparationChanged{}}
 }

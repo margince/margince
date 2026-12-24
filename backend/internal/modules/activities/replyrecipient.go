@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailrole"
@@ -133,7 +133,7 @@ func (s *Store) ReplyRecipientFor(ctx context.Context, id ids.ActivityID, collea
 		out.FiledAddress = target.Address
 	}
 	// A lead has no contact record to greet by, so its own name is used.
-	if out.FullName == "" && target.EntityType == crmcontracts.ActivityEmailTargetEntityTypeLead && target.offered() {
+	if out.FullName == "" && target.EntityType == commonapi.ActivityEmailTargetEntityTypeLead && target.offered() {
 		out.FullName = target.Name
 	}
 	return out, nil
@@ -196,7 +196,7 @@ func greetingContact(ctx context.Context, tx pgx.Tx, id ids.ActivityID, delivere
 
 // writtenAboutTarget says whether a reply to this kind writes about the record,
 // and the target it writes to when it does.
-func writtenAboutTarget(ctx context.Context, tx pgx.Tx, id ids.ActivityID, kind crmcontracts.ActivityKind) (bool, EmailTarget, error) {
+func writtenAboutTarget(ctx context.Context, tx pgx.Tx, id ids.ActivityID, kind commonapi.ActivityKind) (bool, EmailTarget, error) {
 	if !slices.Contains(writtenAboutKinds, kind) {
 		return false, EmailTarget{}, nil
 	}

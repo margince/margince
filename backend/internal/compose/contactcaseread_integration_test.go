@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -70,7 +70,7 @@ func TestTheOwnerOfOneMemberOfALargerCaseIsOfferedOnlyTheirPairs(t *testing.T) {
 	members := c.seedCase(t, c.e.Rep1, c.e.Rep2, c.e.Rep2)
 	rep := c.rep(c.e.Rep1)
 	read := c.read(rep, t, members[0])
-	if read.MergeMode != crmcontracts.ContactCaseMergeModePair || len(read.Edges) < 2 {
+	if read.MergeMode != contactsapi.ContactCaseMergeModePair || len(read.Edges) < 2 {
 		t.Fatalf("the owner of one member reads merge_mode %s over %d pairs, want pair over at least 2", read.MergeMode, len(read.Edges))
 	}
 	var offered []ids.UUID
@@ -104,7 +104,7 @@ func TestTheOwnerOfOneMemberOfALargerCaseIsOfferedOnlyTheirPairs(t *testing.T) {
 		}
 	}
 	out, err := c.store.MergeContactCase(rep, members[0], caseDecision(read, offered, offered[1], c.e.Rep2))
-	if err != nil || out.Mode != crmcontracts.ContactCaseOutcomeModePair {
+	if err != nil || out.Mode != contactsapi.ContactCaseOutcomeModePair {
 		t.Fatalf("merging the offered pair = %+v, %v, want a pair merge", out, err)
 	}
 }
@@ -121,7 +121,7 @@ func TestACasePairWhoseSurvivorHasNoLiveOwnerOffersNoCaseMerge(t *testing.T) {
 	members := c.seedCase(t, c.e.Rep1, c.e.Rep2)
 	c.e.WsExec(t, `UPDATE contact SET owner_id = $1 WHERE id = $2`, agent, members[1])
 	read := c.read(c.rep(c.e.Rep1), t, members[0])
-	if read.MergeMode != crmcontracts.ContactCaseMergeModeNone || read.CanMerge {
+	if read.MergeMode != contactsapi.ContactCaseMergeModeNone || read.CanMerge {
 		t.Errorf("the case reads merge_mode %s and can_merge %v, want none and false", read.MergeMode, read.CanMerge)
 	}
 	if !read.Edges[0].CanMerge {

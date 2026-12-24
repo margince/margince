@@ -19,7 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -87,15 +88,15 @@ func partiesMeetingAt(ctx context.Context, t *testing.T, e *integration.Env, sub
 	return ids.UUID(meeting.Id)
 }
 
-func upcomingRow(t *testing.T, queue []crmcontracts.WorklistItem, meeting ids.UUID) crmcontracts.WorklistItem {
+func upcomingRow(t *testing.T, queue []briefapi.WorklistItem, meeting ids.UUID) briefapi.WorklistItem {
 	t.Helper()
 	for _, row := range queue {
-		if row.Source == crmcontracts.WorklistItemSourceMeeting && row.Id == meeting.String() {
+		if row.Source == briefapi.WorklistItemSourceMeeting && row.Id == meeting.String() {
 			return row
 		}
 	}
 	t.Fatalf("meeting %v is not on the Worklist", meeting)
-	return crmcontracts.WorklistItem{}
+	return briefapi.WorklistItem{}
 }
 
 // The colleague is linked first and sorts first by name, so a reading that took
@@ -446,7 +447,7 @@ func TestAMeetingAmongColleaguesLeavesKeepMomentum(t *testing.T) {
 		t.Fatal("the room names nobody but contacts")
 	}
 	for _, other := range *row.Room.OtherParticipants {
-		if outside := other.Name == "cfo@customer.test"; outside != (other.Kind == crmcontracts.MeetingOtherParticipantKindAddress) {
+		if outside := other.Name == "cfo@customer.test"; outside != (other.Kind == commonapi.MeetingOtherParticipantKindAddress) {
 			t.Errorf("other participant %+v: only the outside address is an address", other)
 		}
 	}

@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -83,7 +83,7 @@ func TestQualifyOpensTheDealAndSeatsTheContactInOneTransaction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if after.Status != crmcontracts.LeadStatusPromoted || after.QualifiedDealId == nil || ids.UUID(*after.QualifiedDealId) != *out.DealID {
+	if after.Status != commonapi.LeadStatusPromoted || after.QualifiedDealId == nil || ids.UUID(*after.QualifiedDealId) != *out.DealID {
 		t.Errorf("lead after qualify: status=%s qualified_deal_id=%v, want promoted pointing at %s", after.Status, after.QualifiedDealId, out.DealID)
 	}
 	// The contact sits on the deal, which is what keeps the undo honest:
@@ -181,7 +181,7 @@ func TestQualifyRollsBackWhenTheDealIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the lead should still be live and open after the rollback: %v", err)
 	}
-	if after.Status != crmcontracts.LeadStatusNew || after.PromotedContactId != nil || after.QualifiedDealId != nil {
+	if after.Status != commonapi.LeadStatusNew || after.PromotedContactId != nil || after.QualifiedDealId != nil {
 		t.Errorf("lead after a refused deal: %+v, want untouched", after)
 	}
 	if e.WsCount(t, `SELECT count(*) FROM contact WHERE converted_from_lead_id = $1`, ids.UUID(lead.Id)) != 0 {

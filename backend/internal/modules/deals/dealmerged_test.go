@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -21,7 +21,7 @@ func TestMergeEventCarriesReferencesOnly(t *testing.T) {
 		payload events.Payload
 		want    string
 	}{
-		{"deal.merged", crmcontracts.PublicEventDealMerged{
+		{"deal.merged", eventsapi.PublicEventDealMerged{
 			MergedFromId: openapi_types.UUID(from), MergedIntoId: openapi_types.UUID(into),
 		}, `{"merged_from_id":"` + from.String() + `","merged_into_id":"` + into.String() + `"}`},
 	}

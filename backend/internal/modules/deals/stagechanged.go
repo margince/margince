@@ -14,7 +14,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -37,7 +37,7 @@ type StageChanged struct {
 
 // DecodeStageChanged reads one stage-move payload off the bus.
 func DecodeStageChanged(payload json.RawMessage) (StageChanged, error) {
-	var wire crmcontracts.PublicEventDealStageChanged
+	var wire eventsapi.PublicEventDealStageChanged
 	if err := json.Unmarshal(payload, &wire); err != nil {
 		return StageChanged{}, fmt.Errorf("decode deal.stage_changed: %w", err)
 	}

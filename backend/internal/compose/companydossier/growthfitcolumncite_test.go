@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -70,8 +70,8 @@ func TestTheColumnReplacesTheSiteReadValueItContradicts(t *testing.T) {
 	tech := machineFact("technology", "SAP", stale)
 	facts := stubFacts{in: Input{
 		Industry: "healthcare", SizeBand: "51-200",
-		ProfileFields: []crmcontracts.CompanyProfileField{oldIndustry, offer},
-		Facts:         []crmcontracts.CompanyFact{oldRange, tech},
+		ProfileFields: []companiesapi.CompanyProfileField{oldIndustry, offer},
+		Facts:         []companiesapi.CompanyFact{oldRange, tech},
 	}}
 	companyID := ids.New[ids.CompanyKind]()
 	in, err := BuildInput(context.Background(), facts, companyID)
@@ -106,8 +106,8 @@ func TestWithoutTheColumnTheSiteReadValueStays(t *testing.T) {
 	industry := machineField("industry", "Retail", assessedAt)
 	size := machineFact("employee_range", "1-10", assessedAt)
 	in, err := BuildInput(context.Background(), stubFacts{in: Input{
-		ProfileFields: []crmcontracts.CompanyProfileField{industry},
-		Facts:         []crmcontracts.CompanyFact{size},
+		ProfileFields: []companiesapi.CompanyProfileField{industry},
+		Facts:         []companiesapi.CompanyFact{size},
 	}}, ids.New[ids.CompanyKind]())
 	if err != nil {
 		t.Fatal(err)

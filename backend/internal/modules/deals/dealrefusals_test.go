@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -32,10 +33,10 @@ func faultOf(t *testing.T, err error) (field, code string) {
 }
 
 func TestAPatchNamingAClosingFieldIsRefusedOnThatField(t *testing.T) {
-	status := crmcontracts.UpdateDealRequestStatus("lost")
+	status := dealsapi.UpdateDealRequestStatus("lost")
 	reason, rate := "price", "1.1"
 	date := openapi_types.Date{Time: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
-	for field, req := range map[string]crmcontracts.UpdateDealRequest{
+	for field, req := range map[string]dealsapi.UpdateDealRequest{
 		"status":          {Status: &status},
 		"lost_reason":     {LostReason: &reason},
 		"fx_rate_to_base": {FxRateToBase: &rate},
@@ -47,7 +48,7 @@ func TestAPatchNamingAClosingFieldIsRefusedOnThatField(t *testing.T) {
 		}
 	}
 	name := "Renamed"
-	if err := refuseClosingFields(crmcontracts.UpdateDealRequest{Name: &name}); err != nil {
+	if err := refuseClosingFields(dealsapi.UpdateDealRequest{Name: &name}); err != nil {
 		t.Errorf("an ordinary patch was refused: %v", err)
 	}
 }
@@ -79,7 +80,7 @@ func TestAnOfferPastItsDateIsRefusedFromTheDayAfter(t *testing.T) {
 }
 
 func TestAnOfferWithoutADateIsNeverLapsed(t *testing.T) {
-	if err := (&Store{}).refuseLapsedOffer(context.Background(), nil, crmcontracts.Offer{}); err != nil {
+	if err := (&Store{}).refuseLapsedOffer(context.Background(), nil, offersapi.Offer{}); err != nil {
 		t.Errorf("an offer with no valid_until was refused: %v", err)
 	}
 }

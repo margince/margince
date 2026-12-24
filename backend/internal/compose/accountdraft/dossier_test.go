@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The Dossier field was declared on the input, advertised in the prompt as a
@@ -45,12 +45,12 @@ func TestADossierReasonSurvivesOnlyWhenADossierWasSupplied(t *testing.T) {
 		Recipient: RecipientIn{ID: "p1", Name: "Priya Raman"},
 		Dossier:   []string{"Runs its own dispatch software across three depots."},
 	}
-	if got := keptReasons(t, fed, crmcontracts.AccountDraftReasonKindDossier, "runs its own dispatch software"); len(got) != 1 {
+	if got := keptReasons(t, fed, commonapi.AccountDraftReasonKindDossier, "runs its own dispatch software"); len(got) != 1 {
 		t.Errorf("a dossier reason should survive when a dossier was supplied, got %+v", got)
 	}
 
 	starved := Input{Recipient: RecipientIn{ID: "p1", Name: "Priya Raman"}}
-	if got := keptReasons(t, starved, crmcontracts.AccountDraftReasonKindDossier, "runs its own dispatch software"); len(got) != 0 {
+	if got := keptReasons(t, starved, commonapi.AccountDraftReasonKindDossier, "runs its own dispatch software"); len(got) != 0 {
 		t.Errorf("a dossier reason with no dossier behind it should be dropped, got %+v", got)
 	}
 }
@@ -79,7 +79,7 @@ func TestADossierReasonMustActuallyComeFromTheDossier(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got := keptReasons(t, supplied, crmcontracts.AccountDraftReasonKindDossier, c.label)
+			got := keptReasons(t, supplied, commonapi.AccountDraftReasonKindDossier, c.label)
 			if (len(got) == 1) != c.keep {
 				t.Errorf("label %q: kept=%v, want %v", c.label, len(got) == 1, c.keep)
 			}
@@ -94,7 +94,7 @@ func TestADossierReasonMustActuallyComeFromTheDossier(t *testing.T) {
 // surface's dossier rule feeding it. Going through ParseDraft rather than
 // reaching for an internal also means these cases exercise the path a model
 // answer actually takes, which the direct call never did.
-func keptReasons(t *testing.T, in Input, kind crmcontracts.AccountDraftReasonKind, label string) []Reason {
+func keptReasons(t *testing.T, in Input, kind commonapi.AccountDraftReasonKind, label string) []Reason {
 	t.Helper()
 	answer, err := json.Marshal(map[string]any{
 		"subject": "Quick question",

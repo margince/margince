@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -37,7 +37,7 @@ type tailRow struct {
 // the source holds rows past it. through, when set, is the position after
 // everything the read looked at, rows or not, and throughAt its place.
 type tailBatch struct {
-	source    crmcontracts.WorklistItemSource
+	source    briefapi.WorklistItemSource
 	rows      []tailRow
 	more      bool
 	through   string
@@ -59,7 +59,7 @@ func (b tailBatch) reach() (tailPlace, bool) {
 // order, which breaks the ties left.
 type tailPlace struct {
 	at     *time.Time
-	source crmcontracts.WorklistItemSource
+	source briefapi.WorklistItemSource
 }
 
 // before orders two places: the earlier timestamp, an undated row last, then

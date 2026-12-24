@@ -6,7 +6,7 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -14,17 +14,17 @@ import (
 func TestReportingCoverageReadersUseTheirSavedLanguage(t *testing.T) {
 	pipeline := ids.NewV7()
 	for _, language := range []string{"en", "de", "vi"} {
-		frame := crmcontracts.ReportingContext{ProseLanguage: &language, PipelineId: ptrUUID(pipeline)}
+		frame := commonapi.ReportingContext{ProseLanguage: &language, PipelineId: ptrUUID(pipeline)}
 		for _, tc := range []struct {
 			read   metricReader
-			status crmcontracts.ReportingStatus
+			status commonapi.ReportingStatus
 			reason string
 		}{
 			{readReportingQualified, "not_configured", reporting.ExplanationCopy(frame).Say(reportingCoverageWords.Qualification)},
 			{readReportingMeetings, "unsupported", reporting.ExplanationCopy(frame).Say(reportingCoverageWords.MeetingPipeline)},
 			{readReportingAccepted, "unsupported", reporting.ExplanationCopy(frame).Say(reportingCoverageWords.AcceptancePipeline)},
 		} {
-			facts, coverage, err := tc.read(t.Context(), nil, frame, crmcontracts.ReportingFramework{}, metricEvaluator{})
+			facts, coverage, err := tc.read(t.Context(), nil, frame, commonapi.ReportingFramework{}, metricEvaluator{})
 			if err != nil {
 				t.Fatal(err)
 			}

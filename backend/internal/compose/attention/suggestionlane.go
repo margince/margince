@@ -12,7 +12,9 @@ import (
 	"errors"
 	"log/slog"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
@@ -25,7 +27,7 @@ const sourceDealSuggestion = "deal_suggestion"
 // suggestions the page could not show. Nil owners is unrestricted.
 type DealSuggestions interface {
 	// complete is whether the page holds every open suggestion, which is then the count.
-	OpenSuggestions(ctx context.Context, owners *storekit.OwnerSet, limit int) (page []crmcontracts.DealSuggestion, complete bool, err error)
+	OpenSuggestions(ctx context.Context, owners *storekit.OwnerSet, limit int) (page []dealsapi.DealSuggestion, complete bool, err error)
 	CountOpen(ctx context.Context, owners *storekit.OwnerSet) (int, error)
 }
 
@@ -39,11 +41,11 @@ func (s *Service) WithDealSuggestions(d DealSuggestions) *Service {
 
 // suggestionLanes reads both suggestion producers and adds their totals and
 // failures to count.
-func (s *Service) suggestionLanes(ctx context.Context, depth int, count *laneCount) (deal, tag []crmcontracts.AttentionItem) {
-	var failed, tagFailed *crmcontracts.WorklistSourceUnavailable
+func (s *Service) suggestionLanes(ctx context.Context, depth int, count *laneCount) (deal, tag []briefapi.AttentionItem) {
+	var failed, tagFailed *briefapi.WorklistSourceUnavailable
 	deal, count.suggestions, failed = s.openSuggestionItems(ctx, depth)
 	tag, count.tagSuggestions, tagFailed = s.openTagSuggestionItems(ctx, depth)
-	for _, one := range []*crmcontracts.WorklistSourceUnavailable{failed, tagFailed} {
+	for _, one := range []*briefapi.WorklistSourceUnavailable{failed, tagFailed} {
 		if one != nil {
 			count.failed = append(count.failed, one)
 		}
@@ -62,13 +64,13 @@ func (s *Service) suggestionLanes(ctx context.Context, depth int, count *laneCou
 // is denied, which shows no suggestions and no count.
 func (s *Service) openSuggestionItems(
 	ctx context.Context, depth int,
-) ([]crmcontracts.AttentionItem, *int, *crmcontracts.WorklistSourceUnavailable) {
+) ([]briefapi.AttentionItem, *int, *briefapi.WorklistSourceUnavailable) {
 	if s.suggestions == nil {
 		return nil, nil, nil
 	}
 	var owners *storekit.OwnerSet
 	return readSuggestionLane(ctx, s, sourceDealSuggestion,
-		func(ctx context.Context) ([]crmcontracts.DealSuggestion, bool, error) {
+		func(ctx context.Context) ([]dealsapi.DealSuggestion, bool, error) {
 			var err error
 			if owners, err = s.suggestionScope().recordOwners(ctx); err != nil {
 				return nil, false, err
@@ -97,8 +99,8 @@ func (s *Service) suggestionScope() *Service {
 func readSuggestionLane[T any](
 	ctx context.Context, s *Service, source string,
 	list func(context.Context) ([]T, bool, error), count func(context.Context) (int, error),
-	render func(T) crmcontracts.AttentionItem,
-) ([]crmcontracts.AttentionItem, *int, *crmcontracts.WorklistSourceUnavailable) {
+	render func(T) briefapi.AttentionItem,
+) ([]briefapi.AttentionItem, *int, *briefapi.WorklistSourceUnavailable) {
 	var page []T
 	var open int
 	err := s.degradable(ctx, source, laneBudget, func(ctx context.Context) error {
@@ -116,11 +118,11 @@ func readSuggestionLane[T any](
 		return nil, nil, nil
 	case err != nil:
 		slog.Log(ctx, laneFailureLevel(ctx), "a suggestion read failed", "source", source, "error", err)
-		return nil, nil, &crmcontracts.WorklistSourceUnavailable{
-			Source: source, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed,
+		return nil, nil, &briefapi.WorklistSourceUnavailable{
+			Source: source, Reason: briefapi.WorklistSourceUnavailableReasonFailed,
 		}
 	}
-	items := make([]crmcontracts.AttentionItem, 0, len(page))
+	items := make([]briefapi.AttentionItem, 0, len(page))
 	for _, one := range page {
 		items = append(items, render(one))
 	}
@@ -132,19 +134,19 @@ func readSuggestionLane[T any](
 // not one. The company's current owner is its decider, so the scope filters
 // route it to that owner. It carries no title: the client words the row from its source and
 // the company's name, so the row repeats no text from the evidence.
-func suggestionItem(suggestion crmcontracts.DealSuggestion) crmcontracts.AttentionItem {
+func suggestionItem(suggestion dealsapi.DealSuggestion) briefapi.AttentionItem {
 	kind := string(suggestion.Kind)
 	confidence := suggestion.Confidence
 	occurred := suggestion.CreatedAt
-	return crmcontracts.AttentionItem{
+	return briefapi.AttentionItem{
 		Id:         suggestion.Id.String(),
-		Source:     crmcontracts.AttentionItemSource(sourceDealSuggestion),
+		Source:     briefapi.AttentionItemSource(sourceDealSuggestion),
 		Kind:       &kind,
 		Confidence: &confidence,
 		OccurredAt: &occurred,
-		Subject:    &crmcontracts.AttentionSubject{Type: subjectCompany, Id: suggestion.CompanyId},
-		Actions: []crmcontracts.AttentionItemActions{
-			crmcontracts.AttentionItemActionsDecide, actionDismiss, crmcontracts.AttentionItemActionsOpen,
+		Subject:    &commonapi.AttentionSubject{Type: subjectCompany, Id: suggestion.CompanyId},
+		Actions: []briefapi.AttentionItemActions{
+			briefapi.AttentionItemActionsDecide, actionDismiss, briefapi.AttentionItemActionsOpen,
 		},
 		RequestedDeciderId: suggestion.OwnerId,
 	}
@@ -157,8 +159,8 @@ func suggestionItem(suggestion crmcontracts.DealSuggestion) crmcontracts.Attenti
 // The alternation is what keeps a lane honest when one producer floods: a
 // morning's import can raise a hundred duplicate pairs, and the reader still
 // meets their staged decisions and suggestions on the first screen.
-func interleave(limit int, lanes ...[]crmcontracts.AttentionItem) []crmcontracts.AttentionItem {
-	out := make([]crmcontracts.AttentionItem, 0, limit)
+func interleave(limit int, lanes ...[]briefapi.AttentionItem) []briefapi.AttentionItem {
+	out := make([]briefapi.AttentionItem, 0, limit)
 	for i := 0; len(out) < limit; i++ {
 		drew := false
 		for _, lane := range lanes {

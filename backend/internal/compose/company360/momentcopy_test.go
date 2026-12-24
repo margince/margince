@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -34,21 +35,21 @@ func TestAccountMomentLanguageKeepsEvidenceAndActions(t *testing.T) {
 	hoursLate.DueAt = &hours
 	cases := []struct {
 		name   string
-		tasks  []contracts.Company360NextStep
+		tasks  []companiesapi.Company360NextStep
 		claims []contacts.CompanyCommitment
 	}{
 		{name: "quiet"},
-		{name: "today", tasks: []contracts.Company360NextStep{today}},
-		{name: "contact", tasks: []contracts.Company360NextStep{contactTask}},
-		{name: "deal", tasks: []contracts.Company360NextStep{dealTask}},
-		{name: "hours late", tasks: []contracts.Company360NextStep{hoursLate}},
+		{name: "today", tasks: []companiesapi.Company360NextStep{today}},
+		{name: "contact", tasks: []companiesapi.Company360NextStep{contactTask}},
+		{name: "deal", tasks: []companiesapi.Company360NextStep{dealTask}},
+		{name: "hours late", tasks: []companiesapi.Company360NextStep{hoursLate}},
 		{name: "claim", claims: []contacts.CompanyCommitment{claim}},
-		{name: "task", tasks: []contracts.Company360NextStep{step}},
-		{name: "undated", tasks: []contracts.Company360NextStep{undated}},
+		{name: "task", tasks: []companiesapi.Company360NextStep{step}},
+		{name: "undated", tasks: []companiesapi.Company360NextStep{undated}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			render := func(lang string) contracts.ContactMoment {
+			render := func(lang string) commonapi.ContactMoment {
 				return momentCopyFor(lang).accountMoment(momentNow, tc.tasks, []time.Time{momentNow}, tc.claims)
 			}
 			english := render("en")

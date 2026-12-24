@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -21,7 +22,7 @@ func (h Handlers) ListExistingCustomerNotices(w http.ResponseWriter, r *http.Req
 		writeConsentErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.ExistingCustomerNotice, 0, len(notices))
+	data := make([]complianceapi.ExistingCustomerNotice, 0, len(notices))
 	for _, n := range notices {
 		data = append(data, wireCustomerNotice(n))
 	}
@@ -30,7 +31,7 @@ func (h Handlers) ListExistingCustomerNotices(w http.ResponseWriter, r *http.Req
 
 // DeclareExistingCustomerNotice serves POST /existing-customer-notices.
 func (h Handlers) DeclareExistingCustomerNotice(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.DeclareExistingCustomerNoticeRequest
+	var req complianceapi.DeclareExistingCustomerNoticeRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -58,8 +59,8 @@ func (h Handlers) DeclareExistingCustomerNotice(w http.ResponseWriter, r *http.R
 }
 
 // WithdrawExistingCustomerNotice serves POST /existing-customer-notices/{id}/withdraw.
-func (h Handlers) WithdrawExistingCustomerNotice(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.WithdrawExistingCustomerNoticeJSONBody
+func (h Handlers) WithdrawExistingCustomerNotice(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req complianceapi.WithdrawExistingCustomerNoticeJSONBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -71,12 +72,12 @@ func (h Handlers) WithdrawExistingCustomerNotice(w http.ResponseWriter, r *http.
 	httperr.WriteJSON(w, http.StatusOK, wireCustomerNotice(notice))
 }
 
-func wireCustomerNotice(n CustomerNotice) crmcontracts.ExistingCustomerNotice {
+func wireCustomerNotice(n CustomerNotice) complianceapi.ExistingCustomerNotice {
 	purposes := make([]openapi_types.UUID, 0, len(n.PurposeIDs))
 	for _, p := range n.PurposeIDs {
 		purposes = append(purposes, openapi_types.UUID(p))
 	}
-	return crmcontracts.ExistingCustomerNotice{
+	return complianceapi.ExistingCustomerNotice{
 		Id:                openapi_types.UUID(n.ID),
 		LegalEntityId:     openapi_types.UUID(n.LegalEntityID),
 		CustomerGroup:     n.CustomerGroup,

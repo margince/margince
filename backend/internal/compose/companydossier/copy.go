@@ -17,7 +17,7 @@ package companydossier
 // a whole sentence.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -31,50 +31,50 @@ type phrase = langcopy.Phrase
 // languages. Held by TestEveryShippedLanguageLabelsTheDossier — fieldSentence
 // SKIPS a field it has no label for, so a missing translation carries one
 // statement fewer rather than one statement in English.
-var dossierLabels = map[crmcontracts.CompanyProfileFieldField]phrase{
-	crmcontracts.CompanyProfileFieldFieldIcp: {
+var dossierLabels = map[companiesapi.CompanyProfileFieldField]phrase{
+	companiesapi.CompanyProfileFieldFieldIcp: {
 		En: "Ideal customer", De: "Idealer Kunde", Vi: "Khách hàng lý tưởng",
 	},
-	crmcontracts.CompanyProfileFieldFieldIndustry: {
+	companiesapi.CompanyProfileFieldFieldIndustry: {
 		En: "Industry", De: "Branche", Vi: "Ngành",
 	},
-	crmcontracts.CompanyProfileFieldFieldCustomerPains: {
+	companiesapi.CompanyProfileFieldFieldCustomerPains: {
 		En: "Customer pains", De: "Probleme der Kunden", Vi: "Vấn đề của khách hàng",
 	},
-	crmcontracts.CompanyProfileFieldFieldDesiredOutcomes: {
+	companiesapi.CompanyProfileFieldFieldDesiredOutcomes: {
 		En: "Desired outcomes", De: "Gewünschte Ergebnisse", Vi: "Kết quả mong muốn",
 	},
-	crmcontracts.CompanyProfileFieldFieldOfferSummary: {
+	companiesapi.CompanyProfileFieldFieldOfferSummary: {
 		En: "What they offer", De: "Was sie anbieten", Vi: "Họ cung cấp gì",
 	},
-	crmcontracts.CompanyProfileFieldFieldBuyingCenter: {
+	companiesapi.CompanyProfileFieldFieldBuyingCenter: {
 		En: "Buying center", De: "Buying Center", Vi: "Nhóm quyết định mua",
 	},
-	crmcontracts.CompanyProfileFieldFieldBuyingIntents: {
+	companiesapi.CompanyProfileFieldFieldBuyingIntents: {
 		En: "Buying intents", De: "Kaufabsichten", Vi: "Ý định mua",
 	},
-	crmcontracts.CompanyProfileFieldFieldSalesMotion: {
+	companiesapi.CompanyProfileFieldFieldSalesMotion: {
 		En: "How they sell", De: "Wie sie verkaufen", Vi: "Họ bán theo cách nào",
 	},
-	crmcontracts.CompanyProfileFieldFieldCommonObjections: {
+	companiesapi.CompanyProfileFieldFieldCommonObjections: {
 		En: "Common objections", De: "Häufige Einwände", Vi: "Phản đối thường gặp",
 	},
-	crmcontracts.CompanyProfileFieldFieldUsp: {
+	companiesapi.CompanyProfileFieldFieldUsp: {
 		En: "What sets them apart", De: "Was sie auszeichnet", Vi: "Điều làm họ nổi bật",
 	},
-	crmcontracts.CompanyProfileFieldFieldValueProposition: {
+	companiesapi.CompanyProfileFieldFieldValueProposition: {
 		En: "Value proposition", De: "Nutzenversprechen", Vi: "Giá trị mang lại",
 	},
-	crmcontracts.CompanyProfileFieldFieldLegalName: {
+	companiesapi.CompanyProfileFieldFieldLegalName: {
 		En: "Legal name", De: "Eingetragener Name", Vi: "Tên pháp lý",
 	},
-	crmcontracts.CompanyProfileFieldFieldRegisterVat: {
+	companiesapi.CompanyProfileFieldFieldRegisterVat: {
 		En: "Registration", De: "Registereintrag", Vi: "Đăng ký kinh doanh",
 	},
-	crmcontracts.CompanyProfileFieldFieldRegisteredAddress: {
+	companiesapi.CompanyProfileFieldFieldRegisteredAddress: {
 		En: "Registered address", De: "Eingetragene Anschrift", Vi: "Địa chỉ đăng ký",
 	},
-	crmcontracts.CompanyProfileFieldFieldHistory: {
+	companiesapi.CompanyProfileFieldFieldHistory: {
 		En: "History", De: "Historie", Vi: "Lịch sử",
 	},
 }
@@ -101,20 +101,20 @@ var standingLabels = struct {
 // lifecycleWords names each stage a company can be at, in the words the
 // company page uses. Unknown is absent: it says nothing about the company.
 // Held by TestEveryLifecycleButUnknownIsWorded.
-var lifecycleWords = map[crmcontracts.CompanyStatus]phrase{
-	crmcontracts.CompanyStatusTarget:         {En: "Target", De: "Zielunternehmen", Vi: "Mục tiêu"},
-	crmcontracts.CompanyStatusProspect:       {En: "Prospect", De: "Interessent", Vi: "Tiềm năng"},
-	crmcontracts.CompanyStatusOpportunity:    {En: "Opportunity", De: "Chance", Vi: "Cơ hội"},
-	crmcontracts.CompanyStatusOnboarding:     {En: "Onboarding", De: "Onboarding", Vi: "Đang triển khai"},
-	crmcontracts.CompanyStatusLive:           {En: "Live", De: "Live", Vi: "Đang vận hành"},
-	crmcontracts.CompanyStatusCustomer:       {En: "Customer", De: "Kunde", Vi: "Khách hàng"},
-	crmcontracts.CompanyStatusFormerCustomer: {En: "Former customer", De: "Ehemaliger Kunde", Vi: "Khách hàng cũ"},
-	crmcontracts.CompanyStatusDisqualified:   {En: "Disqualified", De: "Disqualifiziert", Vi: "Đã loại"},
+var lifecycleWords = map[companiesapi.CompanyStatus]phrase{
+	companiesapi.CompanyStatusTarget:         {En: "Target", De: "Zielunternehmen", Vi: "Mục tiêu"},
+	companiesapi.CompanyStatusProspect:       {En: "Prospect", De: "Interessent", Vi: "Tiềm năng"},
+	companiesapi.CompanyStatusOpportunity:    {En: "Opportunity", De: "Chance", Vi: "Cơ hội"},
+	companiesapi.CompanyStatusOnboarding:     {En: "Onboarding", De: "Onboarding", Vi: "Đang triển khai"},
+	companiesapi.CompanyStatusLive:           {En: "Live", De: "Live", Vi: "Đang vận hành"},
+	companiesapi.CompanyStatusCustomer:       {En: "Customer", De: "Kunde", Vi: "Khách hàng"},
+	companiesapi.CompanyStatusFormerCustomer: {En: "Former customer", De: "Ehemaliger Kunde", Vi: "Khách hàng cũ"},
+	companiesapi.CompanyStatusDisqualified:   {En: "Disqualified", De: "Disqualifiziert", Vi: "Đã loại"},
 }
 
 // labelFor answers one field's label in a language, falling back to English for
 // one this build does not speak.
-func labelFor(field crmcontracts.CompanyProfileFieldField, lang string) (string, bool) {
+func labelFor(field companiesapi.CompanyProfileFieldField, lang string) (string, bool) {
 	p, ok := dossierLabels[field]
 	if !ok {
 		return "", false

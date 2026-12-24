@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -184,13 +184,13 @@ func contactCommonFilters(in ListContactsInput) listFilters {
 
 // ListContacts is the row-scoped contact list read: quick-find, owner, tag and
 // custom-field filters, keyset pagination under the validated sort.
-func (s *Store) ListContacts(ctx context.Context, in ListContactsInput) ([]crmcontracts.Contact, storekit.Page, error) {
+func (s *Store) ListContacts(ctx context.Context, in ListContactsInput) ([]commonapi.Contact, storekit.Page, error) {
 	shared := contactCommonFilters(in)
 	var prepare func(context.Context, pgx.Tx) (context.Context, error)
 	if auth.ReadGranted(ctx, activityEntity) {
 		prepare = withLeadTaskIdentities
 	}
-	return listPage(ctx, s, in.Sort, in.Limit, listPageSpec[crmcontracts.Contact]{
+	return listPage(ctx, s, in.Sort, in.Limit, listPageSpec[commonapi.Contact]{
 		entity:  contactEntity,
 		cursor:  in.Cursor,
 		offset:  in.Offset,
@@ -235,7 +235,7 @@ func (s *Store) ListContacts(ctx context.Context, in ListContactsInput) ([]crmco
 			return where, nil
 		},
 		scan: scanContactPage,
-		attach: func(ctx context.Context, tx pgx.Tx, contacts []crmcontracts.Contact) error {
+		attach: func(ctx context.Context, tx pgx.Tx, contacts []commonapi.Contact) error {
 			if err := attachContactChildren(ctx, tx, contacts); err != nil {
 				return err
 			}
@@ -247,7 +247,7 @@ func (s *Store) ListContacts(ctx context.Context, in ListContactsInput) ([]crmco
 			}
 			return attachContactCreators(ctx, tx, contacts)
 		},
-		cursorKey: func(last crmcontracts.Contact) (time.Time, ids.UUID) {
+		cursorKey: func(last commonapi.Contact) (time.Time, ids.UUID) {
 			return last.CreatedAt, ids.UUID(last.Id)
 		},
 	})
@@ -271,8 +271,8 @@ func sharedWithMeClause(ctx context.Context, in ListContactsInput, arg func(any)
 // scanContactPage drains one list query's rows: each contact plus, under a
 // non-default sort, the row's cursor key (the trailing __cursor_key
 // column CursorKeySuffix appended).
-func scanContactPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.Contact, []*string, error) {
-	var contacts []crmcontracts.Contact
+func scanContactPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]commonapi.Contact, []*string, error) {
+	var contacts []commonapi.Contact
 	var cursorKeys []*string
 	for rows.Next() {
 		var key *string

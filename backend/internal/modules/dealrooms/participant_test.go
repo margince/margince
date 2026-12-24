@@ -20,7 +20,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -38,7 +38,7 @@ func TestAnInviteRefusesAnAddressItCouldNeverReach(t *testing.T) {
 		{"a header smuggled in", "buyer@example.com\nBcc: someone@else.test"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := inviteInput(crmcontracts.InviteDealRoomParticipantRequest{
+			_, err := inviteInput(dealsapi.InviteDealRoomParticipantRequest{
 				FullName: "Buyer",
 				Email:    openapi_types.Email(tc.email),
 				Source:   "manual",
@@ -54,7 +54,7 @@ func TestAnInviteNormalizesTheAddressItAccepts(t *testing.T) {
 	// The schema CHECK requires email = lower(email). Normalizing in the mapping
 	// rather than the store keeps one spelling for both transports, and means
 	// the store never has to re-derive what the validator already settled.
-	in, err := inviteInput(crmcontracts.InviteDealRoomParticipantRequest{
+	in, err := inviteInput(dealsapi.InviteDealRoomParticipantRequest{
 		FullName: "Buyer",
 		Email:    openapi_types.Email("  Buyer@Example.COM  "),
 		Source:   "manual",
@@ -70,7 +70,7 @@ func TestAnInviteNormalizesTheAddressItAccepts(t *testing.T) {
 func TestAnInviteWithoutACapabilityGetsTheLeastOne(t *testing.T) {
 	// Defaulting up would let somebody nobody granted a voice write into the
 	// room's conversation under their own name.
-	in, err := inviteInput(crmcontracts.InviteDealRoomParticipantRequest{
+	in, err := inviteInput(dealsapi.InviteDealRoomParticipantRequest{
 		FullName: "Buyer",
 		Email:    openapi_types.Email("buyer@example.com"),
 		Source:   "manual",
@@ -87,14 +87,14 @@ func TestACorrectionValidatesTheAddressToo(t *testing.T) {
 	// The correction path is where a bad address does the most harm, because it
 	// replaces one that may already have been delivered.
 	bad := openapi_types.Email("not an address")
-	if _, err := participantUpdateInput(crmcontracts.UpdateDealRoomParticipantRequest{
+	if _, err := participantUpdateInput(dealsapi.UpdateDealRoomParticipantRequest{
 		Email: &bad,
 	}); err == nil {
 		t.Error("a malformed correction must be refused")
 	}
 
 	good := openapi_types.Email("Corrected@Example.com")
-	in, err := participantUpdateInput(crmcontracts.UpdateDealRoomParticipantRequest{Email: &good})
+	in, err := participantUpdateInput(dealsapi.UpdateDealRoomParticipantRequest{Email: &good})
 	if err != nil {
 		t.Fatalf("a well-formed correction must be accepted: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestTheBuyerLinkCarriesTheCredentialInTheFragment(t *testing.T) {
 }
 
 func TestAnInviteRefusesAnUnboundedName(t *testing.T) {
-	_, err := inviteInput(crmcontracts.InviteDealRoomParticipantRequest{
+	_, err := inviteInput(dealsapi.InviteDealRoomParticipantRequest{
 		FullName: strings.Repeat("n", nameLimit+1),
 		Email:    openapi_types.Email("buyer@example.com"),
 		Source:   "manual",
@@ -144,7 +144,7 @@ func TestAttributionFailureDoesNotDiscardABuyersAccessLink(t *testing.T) {
 	handler := Handlers{}.WithInviteMailer(relay).WithInviteLinkBase("https://example.test").WithInviteContext(func(context.Context) (string, error) {
 		return "", errors.New("company settings unavailable")
 	})
-	invitation := IssuedInvitation{RoomTitle: "Northstar proposal", Credential: "fictional", ExpiresAt: time.Date(2026, 11, 15, 12, 37, 0, 0, time.UTC), Participant: crmcontracts.DealRoomParticipant{Email: openapi_types.Email("buyer@example.test")}}
+	invitation := IssuedInvitation{RoomTitle: "Northstar proposal", Credential: "fictional", ExpiresAt: time.Date(2026, 11, 15, 12, 37, 0, 0, time.UTC), Participant: dealsapi.DealRoomParticipant{Email: openapi_types.Email("buyer@example.test")}}
 	if err := handler.sendInvite(context.Background(), invitation); err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +199,7 @@ func (s *stubInviteRecords) RecordInvitationSend(_ context.Context, _ ids.DealRo
 }
 
 func heldInvite() IssuedInvitation {
-	return IssuedInvitation{RoomTitle: "Northstar proposal", Credential: "fictional", ExpiresAt: time.Date(2026, 11, 15, 12, 37, 0, 0, time.UTC), Participant: crmcontracts.DealRoomParticipant{Email: openapi_types.Email("buyer@example.test")}}
+	return IssuedInvitation{RoomTitle: "Northstar proposal", Credential: "fictional", ExpiresAt: time.Date(2026, 11, 15, 12, 37, 0, 0, time.UTC), Participant: dealsapi.DealRoomParticipant{Email: openapi_types.Email("buyer@example.test")}}
 }
 
 // inviteHandler is a handler on a relay, with the invitation records stubbed
@@ -322,7 +322,7 @@ func TestAnInvitationThatChangedBeforeTheSendIsNotMailed(t *testing.T) {
 func TestAnInviteWithNoRelayReadsAsNotQueued(t *testing.T) {
 	handler := Handlers{}.WithInviteLinkBase("https://example.test")
 	handler.sendDone = func() { t.Error("a send started with no relay configured") }
-	invitation := IssuedInvitation{Credential: "fictional", Participant: crmcontracts.DealRoomParticipant{Email: openapi_types.Email("buyer@example.test")}}
+	invitation := IssuedInvitation{Credential: "fictional", Participant: dealsapi.DealRoomParticipant{Email: openapi_types.Email("buyer@example.test")}}
 	if handler.issuedBody(httptest.NewRequest(http.MethodPost, "/", nil), invitation).Queued {
 		t.Error("an installation with no relay reads as queued")
 	}

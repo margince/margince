@@ -10,22 +10,22 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestEverySeatReachSkipsPagesWithoutTeamBadges(t *testing.T) {
-	statuses := []crmcontracts.EmailAccessStatus{
-		crmcontracts.EmailAccessStatusParticipants,
-		crmcontracts.EmailAccessStatusSelected,
-		crmcontracts.EmailAccessStatusWithheld,
-		crmcontracts.EmailAccessStatusWorkspace,
+	statuses := []commonapi.EmailAccessStatus{
+		commonapi.EmailAccessStatusParticipants,
+		commonapi.EmailAccessStatusSelected,
+		commonapi.EmailAccessStatusWithheld,
+		commonapi.EmailAccessStatusWorkspace,
 	}
-	page := []crmcontracts.Activity{{}}
+	page := []commonapi.Activity{{}}
 	for _, status := range statuses {
-		page = append(page, crmcontracts.Activity{EmailSummary: &crmcontracts.EmailSummary{DisplayStatus: status}})
+		page = append(page, commonapi.Activity{EmailSummary: &commonapi.EmailSummary{DisplayStatus: status}})
 	}
-	for _, rows := range [][]crmcontracts.Activity{nil, {}, page} {
+	for _, rows := range [][]commonapi.Activity{nil, {}, page} {
 		if err := withEverySeatReach(context.Background(), nil, rows); err != nil {
 			t.Fatal(err)
 		}
@@ -38,23 +38,23 @@ func TestEverySeatReachSkipsPagesWithoutTeamBadges(t *testing.T) {
 }
 
 func TestEverySeatReachAsksOnlyAboutTheTeamRowsOfAMixedPage(t *testing.T) {
-	statuses := []crmcontracts.EmailAccessStatus{
-		crmcontracts.EmailAccessStatusTeam,
-		crmcontracts.EmailAccessStatusParticipants,
-		crmcontracts.EmailAccessStatusSelected,
-		crmcontracts.EmailAccessStatusTeam,
-		crmcontracts.EmailAccessStatusWithheld,
-		crmcontracts.EmailAccessStatusWorkspace,
+	statuses := []commonapi.EmailAccessStatus{
+		commonapi.EmailAccessStatusTeam,
+		commonapi.EmailAccessStatusParticipants,
+		commonapi.EmailAccessStatusSelected,
+		commonapi.EmailAccessStatusTeam,
+		commonapi.EmailAccessStatusWithheld,
+		commonapi.EmailAccessStatusWorkspace,
 	}
-	page := []crmcontracts.Activity{{Id: openapi_types.UUID(ids.NewV7())}}
+	page := []commonapi.Activity{{Id: openapi_types.UUID(ids.NewV7())}}
 	var want []ids.UUID
 	for _, status := range statuses {
 		id := ids.NewV7()
-		page = append(page, crmcontracts.Activity{
+		page = append(page, commonapi.Activity{
 			Id:           openapi_types.UUID(id),
-			EmailSummary: &crmcontracts.EmailSummary{ActivityId: openapi_types.UUID(id), DisplayStatus: status},
+			EmailSummary: &commonapi.EmailSummary{ActivityId: openapi_types.UUID(id), DisplayStatus: status},
 		})
-		if status == crmcontracts.EmailAccessStatusTeam {
+		if status == commonapi.EmailAccessStatusTeam {
 			want = append(want, id)
 		}
 	}

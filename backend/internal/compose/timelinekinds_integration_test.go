@@ -19,7 +19,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -53,7 +54,7 @@ func seedBusyContact(author context.Context, t *testing.T, e *integration.Env) i
 	return contact
 }
 
-func listTimeline(ctx context.Context, t *testing.T, e *integration.Env, params crmcontracts.ListActivitiesParams) crmcontracts.ActivityListResponse {
+func listTimeline(ctx context.Context, t *testing.T, e *integration.Env, params activitiesapi.ListActivitiesParams) commonapi.ActivityListResponse {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, "/v1/activities", nil).WithContext(ctx)
 	rec := httptest.NewRecorder()
@@ -61,7 +62,7 @@ func listTimeline(ctx context.Context, t *testing.T, e *integration.Env, params 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET /activities answered %d: %s", rec.Code, rec.Body.String())
 	}
-	var page crmcontracts.ActivityListResponse
+	var page commonapi.ActivityListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decoding the page: %v", err)
 	}
@@ -73,12 +74,12 @@ func TestATimelineNarrowedToSeveralKindsPagesOverThoseKindsAlone(t *testing.T) {
 	e := integration.Setup(t)
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
 	contact := seedBusyContact(reader, t, e)
-	entity, id := crmcontracts.ListActivitiesParamsEntityTypeContact, openapi_types.UUID(contact)
+	entity, id := activitiesapi.ListActivitiesParamsEntityTypeContact, openapi_types.UUID(contact)
 	one := 1
-	mail := []crmcontracts.ListActivitiesParamsKind{crmcontracts.ListActivitiesParamsKindEmail, crmcontracts.ListActivitiesParamsKindMessage}
-	params := crmcontracts.ListActivitiesParams{EntityType: &entity, EntityId: &id, Kind: &mail, Limit: &one}
+	mail := []activitiesapi.ListActivitiesParamsKind{activitiesapi.ListActivitiesParamsKindEmail, activitiesapi.ListActivitiesParamsKindMessage}
+	params := activitiesapi.ListActivitiesParams{EntityType: &entity, EntityId: &id, Kind: &mail, Limit: &one}
 
-	var seen []crmcontracts.ActivityKind
+	var seen []commonapi.ActivityKind
 	first := listTimeline(reader, t, e, params)
 	if !first.Page.HasMore || first.Page.NextCursor == nil {
 		t.Fatalf("first page of one: has_more=%v cursor=%v, want a second page holding the other email", first.Page.HasMore, first.Page.NextCursor)
@@ -91,18 +92,18 @@ func TestATimelineNarrowedToSeveralKindsPagesOverThoseKindsAlone(t *testing.T) {
 	for _, row := range append(first.Data, second.Data...) {
 		seen = append(seen, row.Kind)
 	}
-	if len(seen) != 2 || seen[0] != crmcontracts.ActivityKindEmail || seen[1] != crmcontracts.ActivityKindEmail {
+	if len(seen) != 2 || seen[0] != commonapi.ActivityKindEmail || seen[1] != commonapi.ActivityKindEmail {
 		t.Errorf("kind=email&kind=message read %v, want the two emails and no note", seen)
 	}
 
-	notes := []crmcontracts.ListActivitiesParamsKind{crmcontracts.ListActivitiesParamsKindNote}
+	notes := []activitiesapi.ListActivitiesParamsKind{activitiesapi.ListActivitiesParamsKindNote}
 	twenty := 20
-	page := listTimeline(reader, t, e, crmcontracts.ListActivitiesParams{EntityType: &entity, EntityId: &id, Kind: &notes, Limit: &twenty})
+	page := listTimeline(reader, t, e, activitiesapi.ListActivitiesParams{EntityType: &entity, EntityId: &id, Kind: &notes, Limit: &twenty})
 	if len(page.Data) != 20 || !page.Page.HasMore {
 		t.Errorf("kind=note read %d rows, has_more=%v; want a full page of 20 with more to come", len(page.Data), page.Page.HasMore)
 	}
 	for _, row := range page.Data {
-		if row.Kind != crmcontracts.ActivityKindNote {
+		if row.Kind != commonapi.ActivityKindNote {
 			t.Errorf("kind=note listed a %s", row.Kind)
 		}
 	}

@@ -7,13 +7,13 @@ import (
 	"context"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (r approvalPreviewReader) relationshipArchivePreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) relationshipArchivePreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	scope, err := contacts.NewStore(r.db).PreviewRelationshipArchive(ctx, ids.UUID(*approval.TargetEntityId), new(int64(*approval.TargetVersion)))
 	if errors.Is(err, apperrors.ErrVersionSkew) {
 		out.State = previewStaleState
@@ -44,7 +44,7 @@ func (r approvalPreviewReader) relationshipArchivePreview(ctx context.Context, a
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "archive_primary_employer", Value: company})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: "archive_primary_employer", Value: company})
 		effects = append(effects, "archive_relationship_promote_employer")
 	} else if scope.Relationship.Kind == "employment" && scope.Relationship.IsCurrentPrimary != nil && *scope.Relationship.IsCurrentPrimary {
 		effects = append(effects, "archive_relationship_no_primary")
@@ -53,11 +53,11 @@ func (r approvalPreviewReader) relationshipArchivePreview(ctx context.Context, a
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) relationshipArchiveDetails(ctx context.Context, edge crmcontracts.Relationship) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{previewDetail("relationship_kind", string(edge.Kind))}
+func (r approvalPreviewReader) relationshipArchiveDetails(ctx context.Context, edge commonapi.Relationship) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{previewDetail("relationship_kind", string(edge.Kind))}
 	for _, endpoint := range []struct {
 		field, kind string
-		id          *crmcontracts.Id
+		id          *commonapi.Id
 	}{
 		{companionContactField, string(recordTypeContact), edge.ContactId},
 		{refColCompany, string(recordTypeCompany), edge.CompanyId},
@@ -73,16 +73,16 @@ func (r approvalPreviewReader) relationshipArchiveDetails(ctx context.Context, e
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: endpoint.field, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: endpoint.field, Value: value})
 	}
 	if edge.Role != nil {
 		details = append(details, previewDetail("archive_role", *edge.Role))
 	}
 	if edge.StartedAt != nil {
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "relationship_started", Value: crmcontracts.ApprovalPreviewValue{Kind: previewValueDate, Text: edge.StartedAt.String()}})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: "relationship_started", Value: commonapi.ApprovalPreviewValue{Kind: previewValueDate, Text: edge.StartedAt.String()}})
 	}
 	if edge.EndedAt != nil {
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "relationship_ended", Value: crmcontracts.ApprovalPreviewValue{Kind: previewValueDate, Text: edge.EndedAt.String()}})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: "relationship_ended", Value: commonapi.ApprovalPreviewValue{Kind: previewValueDate, Text: edge.EndedAt.String()}})
 	}
 	if edge.StartedPrecision != nil {
 		details = append(details, previewDetail("relationship_start_precision", string(*edge.StartedPrecision)))

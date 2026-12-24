@@ -11,7 +11,8 @@ import (
 	"context"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -85,7 +86,7 @@ func (d documentSeam) List(
 	}
 	store := d.store()
 	var (
-		found []crmcontracts.Attachment
+		found []commonapi.Attachment
 		page  storekit.Page
 		err   error
 	)
@@ -94,7 +95,7 @@ func (d documentSeam) List(
 		found, page, err = store.ListCompanyDocuments(ctx, record.EntityID,
 			activities.DocumentFilters{Cursor: cursorArg, Limit: limitArg})
 	case datasource.EntityDeal:
-		var dealDocs []crmcontracts.DealDocument
+		var dealDocs []attachmentsapi.DealDocument
 		dealDocs, page, err = store.ListDealDocuments(ctx, record.EntityID,
 			activities.DealDocumentFilters{Cursor: cursorArg, Limit: limitArg})
 		for _, doc := range dealDocs {
@@ -126,7 +127,7 @@ func (d documentSeam) MaxBytes(context.Context) int64 {
 
 // attachedDocument is the wire row without what an agent has no use for; the
 // storage key is never on the contract row to begin with.
-func attachedDocument(att crmcontracts.Attachment) agents.AttachedDocument {
+func attachedDocument(att commonapi.Attachment) agents.AttachedDocument {
 	return agents.AttachedDocument{
 		EntityType: string(att.EntityType), EntityID: ids.UUID(att.EntityId),
 		AttachmentID: ids.UUID(att.Id),
@@ -152,7 +153,7 @@ func orZero[T any](field *T) T {
 }
 
 // documentOrigin is the wire origin in the tool's flat shape.
-func documentOrigin(origin *crmcontracts.AttachmentOrigin) *agents.DocumentOrigin {
+func documentOrigin(origin *commonapi.AttachmentOrigin) *agents.DocumentOrigin {
 	if origin == nil {
 		return nil
 	}
@@ -162,7 +163,7 @@ func documentOrigin(origin *crmcontracts.AttachmentOrigin) *agents.DocumentOrigi
 		Subject:    orZero(origin.Subject),
 		OccurredAt: origin.OccurredAt,
 	}
-	if origin.OccurredPrecision == crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+	if origin.OccurredPrecision == commonapi.OccurredPrecisionOccurredPrecisionDay {
 		out.OccurredPrecision = string(origin.OccurredPrecision)
 	}
 	if origin.Sender != nil {

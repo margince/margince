@@ -28,7 +28,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -387,13 +387,13 @@ func newDeepReadTestEngine(e *integration.Env, inserter *fakeInserter) *deepRead
 
 // postDeepRead drives the start handler as the given caller and decodes
 // the 202 handle (or fails the test on any other status when want202).
-func postDeepRead(t *testing.T, e *integration.Env, engine *deepReadEngine, caller ids.UUID, company ids.UUID) (*httptest.ResponseRecorder, crmcontracts.SiteReadStarted) {
+func postDeepRead(t *testing.T, e *integration.Env, engine *deepReadEngine, caller ids.UUID, company ids.UUID) (*httptest.ResponseRecorder, companiesapi.SiteReadStarted) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/v1/companies/"+company.String()+"/deep-read", nil).
 		WithContext(e.As(caller, nil, integration.AdminPerms))
 	rec := httptest.NewRecorder()
 	engine.start(rec, req, openapi_types.UUID(company))
-	var started crmcontracts.SiteReadStarted
+	var started companiesapi.SiteReadStarted
 	if rec.Code == http.StatusAccepted {
 		if err := json.Unmarshal(rec.Body.Bytes(), &started); err != nil {
 			t.Fatalf("decoding SiteReadStarted: %v", err)
@@ -429,7 +429,7 @@ func TestSiteProfileStoresARecognizedIndustryAsItsCode(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := ids.From[ids.CompanyKind](ids.UUID(company.Id))
-	idx := newSnippetIndex([]crawlPage{{URL: "https://restaurant.example.test", Kind: crmcontracts.SiteReadPageKindHome, Text: "Our restaurant serves seasonal meals and local dishes."}})
+	idx := newSnippetIndex([]crawlPage{{URL: "https://restaurant.example.test", Kind: companiesapi.SiteReadPageKindHome, Text: "Our restaurant serves seasonal meals and local dishes."}})
 	fields, dropped := gateProfile(`{"fields":[{"f":"industry","v":"Restaurant","e":"s0","c":0.9}]}`, idx)
 	if len(fields) != 1 {
 		t.Fatalf("recognized industry refused: %v", dropped)

@@ -7,7 +7,8 @@ import (
 	"sort"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -102,10 +103,10 @@ type CommentIn struct {
 
 // FromRoom folds the room's reads into the input.
 func FromRoom(
-	room crmcontracts.DealRoom,
-	participants []crmcontracts.DealRoomParticipant,
-	documents []crmcontracts.DealRoomDocument,
-	threads []crmcontracts.DealRoomThread,
+	room dealsapi.DealRoom,
+	participants []dealsapi.DealRoomParticipant,
+	documents []dealsapi.DealRoomDocument,
+	threads []commonapi.DealRoomThread,
 ) Input {
 	in := Input{Room: ids.UUID(room.Id), Title: room.Title, State: string(room.State)}
 	if room.ExpiresAt != nil {
@@ -142,7 +143,7 @@ func seatsByName(buyers []BuyerIn) map[string]string {
 	return seats
 }
 
-func buyersFrom(participants []crmcontracts.DealRoomParticipant) []BuyerIn {
+func buyersFrom(participants []dealsapi.DealRoomParticipant) []BuyerIn {
 	out := make([]BuyerIn, 0, min(len(participants), maxBuyers))
 	for _, p := range participants {
 		if p.RevokedAt != nil || len(out) == maxBuyers {
@@ -166,7 +167,7 @@ func buyersFrom(participants []crmcontracts.DealRoomParticipant) []BuyerIn {
 // linkStillOwed reports a link request the buyer has not been in since. A
 // seller's new link clears the request; a buyer who asked and then came in
 // again is no longer waiting either. The access panel reads it the same way.
-func linkStillOwed(p crmcontracts.DealRoomParticipant) bool {
+func linkStillOwed(p dealsapi.DealRoomParticipant) bool {
 	if p.LinkRequestedAt == nil {
 		return false
 	}
@@ -177,7 +178,7 @@ func linkStillOwed(p crmcontracts.DealRoomParticipant) bool {
 // first, a waiting change request ahead of the others, then the most recently
 // active. The cap then never drops a waiting change request for
 // newer small asks, and the floor quotes it first.
-func threadsFrom(threads []crmcontracts.DealRoomThread, titles, seats map[string]string) []ThreadIn {
+func threadsFrom(threads []commonapi.DealRoomThread, titles, seats map[string]string) []ThreadIn {
 	out := make([]ThreadIn, 0, len(threads))
 	for _, thread := range threads {
 		folded := ThreadIn{
@@ -214,7 +215,7 @@ func threadsFrom(threads []crmcontracts.DealRoomThread, titles, seats map[string
 	return out[:min(len(out), maxThreads)]
 }
 
-func commentFrom(comment crmcontracts.DealRoomComment, seats map[string]string) CommentIn {
+func commentFrom(comment commonapi.DealRoomComment, seats map[string]string) CommentIn {
 	folded := CommentIn{
 		Speaker: speakerYourSide,
 		Author:  comment.Author.Name,

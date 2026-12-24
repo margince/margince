@@ -27,7 +27,7 @@ import (
 
 	"github.com/go-pdf/fpdf"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 )
 
@@ -196,7 +196,7 @@ type pdfTranslator func(string) string
 // draft with no buyer company is, or one carrying neither display_name nor
 // legal_name — omits the section entirely rather than printing an empty
 // heading.
-func writeOfferPDFHeader(pdf *fpdf.Fpdf, tr pdfTranslator, o crmcontracts.Offer, buyerBlock map[string]any, issuer PDFIssuer, layout map[string]any, labels pdfLabels) {
+func writeOfferPDFHeader(pdf *fpdf.Fpdf, tr pdfTranslator, o offersapi.Offer, buyerBlock map[string]any, issuer PDFIssuer, layout map[string]any, labels pdfLabels) {
 	number := ""
 	if o.OfferNumber != nil {
 		number = *o.OfferNumber
@@ -264,7 +264,7 @@ func writeOfferPDFHeader(pdf *fpdf.Fpdf, tr pdfTranslator, o crmcontracts.Offer,
 
 // writeOfferPDFIntro writes the offer's own intro text ahead of the lines it
 // introduces, when the offer carries one.
-func writeOfferPDFIntro(pdf *fpdf.Fpdf, tr pdfTranslator, o crmcontracts.Offer) {
+func writeOfferPDFIntro(pdf *fpdf.Fpdf, tr pdfTranslator, o offersapi.Offer) {
 	text := pdfOfferText(o.IntroText)
 	if text == "" {
 		return
@@ -277,7 +277,7 @@ func writeOfferPDFIntro(pdf *fpdf.Fpdf, tr pdfTranslator, o crmcontracts.Offer) 
 // writeOfferPDFTotals writes the money summary straight off o's already-
 // persisted Net/Tax/GrossMinor — the ONE totals figure this function (or
 // any part of this renderer) ever shows; nothing here re-sums the lines.
-func writeOfferPDFTotals(pdf *fpdf.Fpdf, tr pdfTranslator, o crmcontracts.Offer, labels pdfLabels) {
+func writeOfferPDFTotals(pdf *fpdf.Fpdf, tr pdfTranslator, o offersapi.Offer, labels pdfLabels) {
 	var net, tax, gross int64
 	if o.NetMinor != nil {
 		net = *o.NetMinor
@@ -306,7 +306,7 @@ func writeOfferPDFTotals(pdf *fpdf.Fpdf, tr pdfTranslator, o crmcontracts.Offer,
 // edited per offer under Edit header, the template form has no terms field,
 // and a template default beneath them would be a second answer nobody can
 // author.
-func writeOfferPDFTerms(pdf *fpdf.Fpdf, tr pdfTranslator, o crmcontracts.Offer, labels pdfLabels) {
+func writeOfferPDFTerms(pdf *fpdf.Fpdf, tr pdfTranslator, o offersapi.Offer, labels pdfLabels) {
 	text := pdfOfferText(o.TermsText)
 	if text == "" {
 		return
@@ -345,7 +345,7 @@ func writeOfferPDFFooter(pdf *fpdf.Fpdf, tr pdfTranslator, layout map[string]any
 // It performs no database access and no money arithmetic. Every figure it
 // prints was computed and persisted before it was called, so the rendered
 // document can never disagree with the server-computed totals.
-func RenderOfferPDF(o crmcontracts.Offer, lines []crmcontracts.OfferLineItem, buyerBlock map[string]any, issuer PDFIssuer, locale string, layout map[string]any) ([]byte, error) {
+func RenderOfferPDF(o offersapi.Offer, lines []offersapi.OfferLineItem, buyerBlock map[string]any, issuer PDFIssuer, locale string, layout map[string]any) ([]byte, error) {
 	labels := resolvePDFLabels(locale)
 	number := ""
 	if o.OfferNumber != nil {

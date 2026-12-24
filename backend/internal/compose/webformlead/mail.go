@@ -7,7 +7,7 @@ import (
 	"context"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -19,7 +19,7 @@ import (
 // MailedPost reads what the visitor sent, as the notice's reader may read it
 // now. Nil with no failure means the notice no longer stands. A failure says
 // what could not be read, in the words kept on the notice.
-func MailedPost(ctx context.Context, db *database.DB, attempt notices.EmailAttempt) (sent *crmcontracts.WebFormSubmission, failure string) {
+func MailedPost(ctx context.Context, db *database.DB, attempt notices.EmailAttempt) (sent *commonapi.WebFormSubmission, failure string) {
 	current, err := NoticeStands(ctx, db, attempt)
 	if err != nil {
 		return nil, "website lead could not be read"
@@ -42,7 +42,7 @@ func MailedPost(ctx context.Context, db *database.DB, attempt notices.EmailAttem
 
 // WriteMail lists what the visitor sent, then the two choices. Both only open
 // a page, so a mail scanner that follows them assigns nothing.
-func WriteMail(body *emailview.Content, target notices.Target, sent crmcontracts.WebFormSubmission, base string, words mailcopy.Copy) {
+func WriteMail(body *emailview.Content, target notices.Target, sent commonapi.WebFormSubmission, base string, words mailcopy.Copy) {
 	writeFacts(body, []labelledValue{
 		{words.WebsiteLeadName, sent.FullName},
 		{words.WebsiteLeadEmail, &sent.Email},

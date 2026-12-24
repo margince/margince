@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -160,7 +161,7 @@ func openPipelineRollup(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID,
 
 // openPipelineCoverage says which open deals the total leaves out. Absent when
 // the company has no open deal.
-func openPipelineCoverage(open openPipeline) *crmcontracts.ReportRowCoverage {
+func openPipelineCoverage(open openPipeline) *commonapi.ReportRowCoverage {
 	if open.dealCount == 0 {
 		return nil
 	}
@@ -168,7 +169,7 @@ func openPipelineCoverage(open openPipeline) *crmcontracts.ReportRowCoverage {
 	if open.noRateCurrencies != nil && *open.noRateCurrencies != "" {
 		currencies = strings.Split(*open.noRateCurrencies, ",")
 	}
-	return &crmcontracts.ReportRowCoverage{
+	return &commonapi.ReportRowCoverage{
 		Aggregates: []string{"open_pipeline"}, Partial: open.pricedCount < open.dealCount,
 		NoValueDeals: open.noValue, NoRateDeals: open.noRate, MissingCurrencies: currencies,
 	}
@@ -191,16 +192,16 @@ func openPipelineCoverage(open openPipeline) *crmcontracts.ReportRowCoverage {
 //     could be priced. It floors to computable:false, reason:"awaiting_fx",
 //     with no value_minor on the wire. formula_sql stays populated either way:
 //     the formula exists, only a rate for these currencies does not.
-func companyComputedFields(open openPipeline) []crmcontracts.ComputedField {
+func companyComputedFields(open openPipeline) []companiesapi.ComputedField {
 	weightedReason := servedByHierarchyRollupReason
 	customerAgeReason := notYetBuiltReason
 	nrrReason := notYetBuiltReason
 	marginReason := notYetBuiltReason
 
-	openPipelineRow := crmcontracts.ComputedField{
+	openPipelineRow := companiesapi.ComputedField{
 		Key:          "open_pipeline",
 		Label:        "Open pipeline",
-		Kind:         crmcontracts.ComputedFieldKindCurrencyMinor,
+		Kind:         companiesapi.ComputedFieldKindCurrencyMinor,
 		FormulaSql:   openPipelineFormulaSQL,
 		Dependencies: openPipelineDependencies,
 	}
@@ -229,12 +230,12 @@ func companyComputedFields(open openPipeline) []crmcontracts.ComputedField {
 
 	openPipelineRow.Coverage = openPipelineCoverage(open)
 
-	return []crmcontracts.ComputedField{
+	return []companiesapi.ComputedField{
 		openPipelineRow,
 		{
 			Key:          "weighted_pipeline",
 			Label:        "Weighted pipeline",
-			Kind:         crmcontracts.ComputedFieldKindCurrencyMinor,
+			Kind:         companiesapi.ComputedFieldKindCurrencyMinor,
 			FormulaSql:   "",
 			Dependencies: []string{},
 			Computable:   false,
@@ -243,7 +244,7 @@ func companyComputedFields(open openPipeline) []crmcontracts.ComputedField {
 		{
 			Key:          "customer_age",
 			Label:        "Customer age",
-			Kind:         crmcontracts.ComputedFieldKindDurationMonths,
+			Kind:         companiesapi.ComputedFieldKindDurationMonths,
 			FormulaSql:   "",
 			Dependencies: []string{},
 			Computable:   false,
@@ -252,7 +253,7 @@ func companyComputedFields(open openPipeline) []crmcontracts.ComputedField {
 		{
 			Key:          "net_revenue_retention",
 			Label:        "Net revenue retention",
-			Kind:         crmcontracts.ComputedFieldKindPercent,
+			Kind:         companiesapi.ComputedFieldKindPercent,
 			FormulaSql:   "",
 			Dependencies: []string{},
 			Computable:   false,
@@ -261,7 +262,7 @@ func companyComputedFields(open openPipeline) []crmcontracts.ComputedField {
 		{
 			Key:          "blended_gross_margin",
 			Label:        "Blended gross margin",
-			Kind:         crmcontracts.ComputedFieldKindPercent,
+			Kind:         companiesapi.ComputedFieldKindPercent,
 			FormulaSql:   "",
 			Dependencies: []string{},
 			Computable:   false,

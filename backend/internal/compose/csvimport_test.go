@@ -13,7 +13,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/importwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -214,14 +214,14 @@ func TestChangedFieldsComparesEmailAsTheStoreWillHoldIt(t *testing.T) {
 }
 
 func TestMappingFromRefusesTwoColumnsOntoOneField(t *testing.T) {
-	_, err := mappingFor(migration.ObjectLead, map[string]string{"Work Email": "email", "Personal Email": "email"}, crmcontracts.CreateImportRunRequest{})
+	_, err := mappingFor(migration.ObjectLead, map[string]string{"Work Email": "email", "Personal Email": "email"}, importapi.CreateImportRunRequest{})
 	if err == nil {
 		t.Fatal("two columns onto one field were accepted; the row builder would pick one at random")
 	}
 }
 
 func TestMappingFromRefusesATargetTheObjectDoesNotHave(t *testing.T) {
-	_, err := mappingFor(migration.ObjectLead, map[string]string{"Revenue": "annual_revenue"}, crmcontracts.CreateImportRunRequest{})
+	_, err := mappingFor(migration.ObjectLead, map[string]string{"Revenue": "annual_revenue"}, importapi.CreateImportRunRequest{})
 	if err == nil {
 		t.Fatal("an unknown target was accepted; the run would fail at the first row instead")
 	}
@@ -286,7 +286,7 @@ func TestMappingRefusalsNameTheFieldsTheObjectAccepts(t *testing.T) {
 
 	for name, mapping := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, err := mappingFor(migration.ObjectCompany, mapping, crmcontracts.CreateImportRunRequest{})
+			_, err := mappingFor(migration.ObjectCompany, mapping, importapi.CreateImportRunRequest{})
 			if err == nil {
 				t.Fatal("the mapping was accepted; expected a refusal")
 			}
@@ -302,7 +302,7 @@ func TestMappingRefusalsNameTheFieldsTheObjectAccepts(t *testing.T) {
 func TestMappingFromNeedsAColumnThatIdentifiesARow(t *testing.T) {
 	// Nothing maps to email, and no explicit source key is given, so no row
 	// could be recognized on a re-import or found by an undo.
-	_, err := mappingFor(migration.ObjectLead, map[string]string{"Name": "full_name"}, crmcontracts.CreateImportRunRequest{})
+	_, err := mappingFor(migration.ObjectLead, map[string]string{"Name": "full_name"}, importapi.CreateImportRunRequest{})
 	if err == nil {
 		t.Fatal("a mapping with no identifying column was accepted")
 	}
@@ -310,7 +310,7 @@ func TestMappingFromNeedsAColumnThatIdentifiesARow(t *testing.T) {
 
 func TestMappingFromRefusesASourceKeyThatIsNotMapped(t *testing.T) {
 	key := "Some Other Column"
-	_, err := mappingFor(migration.ObjectLead, map[string]string{"Email": "email"}, crmcontracts.CreateImportRunRequest{
+	_, err := mappingFor(migration.ObjectLead, map[string]string{"Email": "email"}, importapi.CreateImportRunRequest{
 		SourceKey: &key,
 	})
 	if err == nil {
@@ -319,7 +319,7 @@ func TestMappingFromRefusesASourceKeyThatIsNotMapped(t *testing.T) {
 }
 
 func TestMappingFromDefaultsTheSourceKeyToTheIdentifyingColumn(t *testing.T) {
-	mapping, err := mappingFor(migration.ObjectLead, map[string]string{"E-mail": "email", "Name": "full_name"}, crmcontracts.CreateImportRunRequest{})
+	mapping, err := mappingFor(migration.ObjectLead, map[string]string{"E-mail": "email", "Name": "full_name"}, importapi.CreateImportRunRequest{})
 	if err != nil {
 		t.Fatalf("stagedMappingFrom: %v", err)
 	}
@@ -646,7 +646,7 @@ func TestMappingCarriesTheContextTagToTheCommit(t *testing.T) {
 	t.Parallel()
 
 	word := openapi_types.UUID(ids.NewV7())
-	mapping, err := mappingFor(migration.ObjectCompany, map[string]string{"Name": "display_name"}, crmcontracts.CreateImportRunRequest{
+	mapping, err := mappingFor(migration.ObjectCompany, map[string]string{"Name": "display_name"}, importapi.CreateImportRunRequest{
 		ContextTagId: &word,
 	})
 	if err != nil {
@@ -665,7 +665,7 @@ func TestMappingRefusesTheZeroContextTag(t *testing.T) {
 	t.Parallel()
 
 	var zero openapi_types.UUID
-	_, err := mappingFor(migration.ObjectCompany, map[string]string{"Name": "display_name"}, crmcontracts.CreateImportRunRequest{
+	_, err := mappingFor(migration.ObjectCompany, map[string]string{"Name": "display_name"}, importapi.CreateImportRunRequest{
 		ContextTagId: &zero,
 	})
 	if err == nil {
@@ -677,7 +677,7 @@ func TestMappingRefusesTheZeroContextTag(t *testing.T) {
 func TestMappingWithoutAContextTagFilesNothing(t *testing.T) {
 	t.Parallel()
 
-	mapping, err := mappingFor(migration.ObjectCompany, map[string]string{"Name": "display_name"}, crmcontracts.CreateImportRunRequest{})
+	mapping, err := mappingFor(migration.ObjectCompany, map[string]string{"Name": "display_name"}, importapi.CreateImportRunRequest{})
 	if err != nil {
 		t.Fatalf("stagedMappingFrom: %v", err)
 	}
@@ -734,9 +734,9 @@ func TestNoContextTagAsksNothing(t *testing.T) {
 
 // mappingFor stages a single-CSV request for one object, as a create does.
 func mappingFor(
-	object string, mapping map[string]string, req crmcontracts.CreateImportRunRequest,
+	object string, mapping map[string]string, req importapi.CreateImportRunRequest,
 ) (migration.RunMapping, error) {
-	obj := crmcontracts.ImportObject(object)
+	obj := importapi.ImportObject(object)
 	req.Object, req.Mapping = &obj, &mapping
 	return stagedMappingFrom(req, nil)
 }

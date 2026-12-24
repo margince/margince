@@ -14,7 +14,7 @@ import (
 	"maps"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -51,7 +51,7 @@ func productLine(product ids.ProductID) []deals.OfferLineInputRow {
 	return []deals.OfferLineInputRow{{ProductID: &product, Quantity: "1"}}
 }
 
-func lineTexts(offer crmcontracts.Offer) []string {
+func lineTexts(offer offersapi.Offer) []string {
 	var out []string
 	for _, line := range *offer.LineItems {
 		out = append(out, line.Description)

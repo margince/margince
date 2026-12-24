@@ -14,7 +14,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -31,7 +33,7 @@ func TestReviewChoicesRemainFrozenAfterTemplateEdits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var template crmcontracts.ActivityReviewTemplate
+	var template activitiesapi.ActivityReviewTemplate
 	for _, candidate := range templates {
 		if candidate.Outcome == "won" {
 			template = candidate
@@ -39,8 +41,8 @@ func TestReviewChoicesRemainFrozenAfterTemplateEdits(t *testing.T) {
 	}
 	restoreReviewTemplate(t, e, template.Id)
 	options := []string{"Fit, scope", "Trust"}
-	question := crmcontracts.ReviewQuestion{Key: "reasons", Label: "Reasons", Type: "multiselect", Required: true, Options: &options}
-	req := crmcontracts.UpdateActivityReviewTemplateRequest{Version: *template.Version, Questions: new(append(template.Questions, question))}
+	question := commonapi.ReviewQuestion{Key: "reasons", Label: "Reasons", Type: "multiselect", Required: true, Options: &options}
+	req := activitiesapi.UpdateActivityReviewTemplateRequest{Version: *template.Version, Questions: new(append(template.Questions, question))}
 	updated, err := e.Activities.UpdateReviewTemplate(ctx, ids.UUID(template.Id), req)
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +53,7 @@ func TestReviewChoicesRemainFrozenAfterTemplateEdits(t *testing.T) {
 	deal, closing := closedDeal(t, e, "Choice review")
 	reviews := compose.NewOutcomeReviews(e.Pool)
 	selected := map[string][]string{"reasons": {"Fit, scope", "Trust"}}
-	review, err := reviews.Write(ctx, deal, crmcontracts.CreateOutcomeReviewRequest{
+	review, err := reviews.Write(ctx, deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(closing), SubmissionId: openapi_types.UUID(ids.NewV7()),
 		Answers: map[string]string{"why_we_won": "A good match"}, ChoiceAnswers: &selected,
 	})
@@ -63,11 +65,11 @@ func TestReviewChoicesRemainFrozenAfterTemplateEdits(t *testing.T) {
 	}
 	replacement := []string{"Other"}
 	updated.Questions[len(updated.Questions)-1].Options = &replacement
-	if _, err := e.Activities.UpdateReviewTemplate(ctx, ids.UUID(template.Id), crmcontracts.UpdateActivityReviewTemplateRequest{Version: *updated.Version, Questions: &updated.Questions}); err != nil {
+	if _, err := e.Activities.UpdateReviewTemplate(ctx, ids.UUID(template.Id), activitiesapi.UpdateActivityReviewTemplateRequest{Version: *updated.Version, Questions: &updated.Questions}); err != nil {
 		t.Fatal(err)
 	}
 
-	_, staleErr := reviews.Write(ctx, deal, crmcontracts.CreateOutcomeReviewRequest{
+	_, staleErr := reviews.Write(ctx, deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(closing), SubmissionId: openapi_types.UUID(ids.NewV7()),
 		Answers: map[string]string{"why_we_won": "Old form"}, TemplateVersion: updated.Version,
 	})

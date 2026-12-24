@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/knowledge/handbook"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,17 +24,17 @@ var documentColumns = `d.id, d.corpus_id, d.filename, d.content_type, d.byte_siz
 	(SELECT c.reindexing FROM knowledge_corpus c WHERE c.id = d.corpus_id),
 	` + passageColumns(documentChunks)
 
-func readDocument(ctx context.Context, tx pgx.Tx, id ids.UUID, identity string) (crmcontracts.KnowledgeDocument, error) {
+func readDocument(ctx context.Context, tx pgx.Tx, id ids.UUID, identity string) (knowledgeapi.KnowledgeDocument, error) {
 	doc, err := scanDocument(tx.QueryRow(ctx,
 		`SELECT `+documentColumns+` FROM knowledge_document d WHERE d.id = $1 AND d.archived_at IS NULL`, id), identity)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.KnowledgeDocument{}, apperrors.ErrNotFound
+		return knowledgeapi.KnowledgeDocument{}, apperrors.ErrNotFound
 	}
 	return doc, err
 }
 
-func scanDocument(row pgx.Row, identity string) (crmcontracts.KnowledgeDocument, error) {
-	var doc crmcontracts.KnowledgeDocument
+func scanDocument(row pgx.Row, identity string) (knowledgeapi.KnowledgeDocument, error) {
+	var doc knowledgeapi.KnowledgeDocument
 	var id, corpusID ids.UUID
 	var status string
 	var chunkCount int
@@ -44,11 +44,11 @@ func scanDocument(row pgx.Row, identity string) (crmcontracts.KnowledgeDocument,
 	if err := row.Scan(&id, &corpusID, &doc.Filename, &doc.ContentType, &doc.ByteSize,
 		&status, &doc.IngestDetail, &chunkCount, &doc.CreatedAt, &managedSource, &doc.ExternalId, &meta,
 		&p.inFlight, &p.reindexing, &p.total, &p.embedded, &p.identities); err != nil {
-		return crmcontracts.KnowledgeDocument{}, err
+		return knowledgeapi.KnowledgeDocument{}, err
 	}
 	doc.Id = openapi_types.UUID(id)
 	doc.CorpusId = openapi_types.UUID(corpusID)
-	doc.IngestStatus = crmcontracts.KnowledgeDocumentIngestStatus(status)
+	doc.IngestStatus = knowledgeapi.KnowledgeDocumentIngestStatus(status)
 	doc.ChunkCount = &chunkCount
 	doc.Shipped = managedSource != nil && *managedSource == HandbookSource
 	if len(meta) > 0 {

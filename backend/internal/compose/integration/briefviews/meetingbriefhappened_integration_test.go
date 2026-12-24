@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -198,7 +198,7 @@ func (r briefRoom) attendeeLine(t *testing.T) string {
 		t.Fatalf("Get: %v", err)
 	}
 	for _, section := range brief.Sections {
-		if section.Kind == crmcontracts.MeetingBriefSectionKindAttendees && len(section.Sentences) == 1 {
+		if section.Kind == activitiesapi.MeetingBriefSectionKindAttendees && len(section.Sentences) == 1 {
 			return section.Sentences[0].Text
 		}
 	}

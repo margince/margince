@@ -8,7 +8,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -19,7 +20,7 @@ func leadDay() homeLeadDay { return homeLeadDay{asOf: leadNow, loc: time.UTC} }
 
 func waitingLead(name string, minutesLeft int, score int) contacts.HomeLead {
 	deadline := leadNow.Add(time.Duration(minutesLeft) * time.Minute)
-	state := crmcontracts.LeadSlaStateLeadSlaStateWithinTarget
+	state := commonapi.LeadSlaStateLeadSlaStateWithinTarget
 	return contacts.HomeLead{
 		ID: ids.NewV7(), Name: name, Score: score, OwesReply: true, HasEmail: true,
 		CreatedAt: leadNow.Add(-time.Hour), Deadline: &deadline, SLAState: &state,
@@ -31,7 +32,7 @@ func dueAttempt(name string, minutesFromNow int, score int) contacts.HomeLead {
 	return contacts.HomeLead{ID: ids.NewV7(), Name: name, Score: score, CreatedAt: leadNow.Add(-48 * time.Hour), NextTaskDueAt: &due}
 }
 
-func names(rows []crmcontracts.HomeLeadRow) []string {
+func names(rows []briefapi.HomeLeadRow) []string {
 	out := make([]string, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, row.Name)
@@ -91,7 +92,7 @@ func TestAnAnsweredLeadComesBackWhenItWritesAgain(t *testing.T) {
 	sent, back := leadNow.Add(-2*time.Hour), leadNow.Add(-time.Hour)
 	lead := contacts.HomeLead{ID: ids.NewV7(), Name: "wrote back", LastOutboundAt: &sent, LastInboundAt: &back}
 	got := homeLeadSection([]contacts.HomeLead{lead}, leadDay())
-	if len(got.Rows) != 1 || got.Rows[0].State != crmcontracts.HomeLeadRowStateAnswered {
+	if len(got.Rows) != 1 || got.Rows[0].State != briefapi.HomeLeadRowStateAnswered {
 		t.Fatalf("rows = %+v, want one answered row", got.Rows)
 	}
 	lead.LastInboundAt, lead.LastOutboundAt = &sent, &back
@@ -105,7 +106,7 @@ func TestAnUnownedLeadIsMarkedUnassignedAndAskedAboutItsAction(t *testing.T) {
 	phone := waitingLead("phone only", 1, 50)
 	phone.HasEmail, phone.HasPhone = false, true
 	row := homeLeadSection([]contacts.HomeLead{phone}, leadDay()).Rows[0]
-	if !row.Unassigned || row.Action.Kind != crmcontracts.HomeLeadActionKindCall {
+	if !row.Unassigned || row.Action.Kind != briefapi.HomeLeadActionKindCall {
 		t.Fatalf("row = %+v, want unassigned with a call", row)
 	}
 	brief := leadNow.Add(-2 * time.Hour)
@@ -162,10 +163,10 @@ func TestDormantAndReviewedLeadsOnHome(t *testing.T) {
 	due := dueAttempt("call", -2, 4)
 	buyer := contacts.HomeLead{ID: ids.NewV7(), AssessmentStatus: "waiting", HasEmail: true}
 	at := day.asOf.Add(-time.Hour)
-	day.review = &crmcontracts.HomeReview{AsOf: &at, Decisions: []crmcontracts.HomeDecision{
-		{Obligation: "lead:" + pitch.ID.String(), LeadIntent: new(crmcontracts.LeadIntentVendor), Action: crmcontracts.HomeDecisionActionSkip},
-		{Obligation: "lead:" + due.ID.String(), Action: crmcontracts.HomeDecisionActionWait},
-		{Obligation: "lead:" + buyer.ID.String(), Action: crmcontracts.HomeDecisionActionCheck, Why: "Check the reply."},
+	day.review = &briefapi.HomeReview{AsOf: &at, Decisions: []briefapi.HomeDecision{
+		{Obligation: "lead:" + pitch.ID.String(), LeadIntent: new(commonapi.LeadIntentVendor), Action: briefapi.HomeDecisionActionSkip},
+		{Obligation: "lead:" + due.ID.String(), Action: briefapi.HomeDecisionActionWait},
+		{Obligation: "lead:" + buyer.ID.String(), Action: briefapi.HomeDecisionActionCheck, Why: "Check the reply."},
 	}}
 	rows := []contacts.HomeLead{old, pitch, buyer, due}
 	section := homeLeadSection(rows, day)
@@ -173,7 +174,7 @@ func TestDormantAndReviewedLeadsOnHome(t *testing.T) {
 		t.Fatalf("unexpected section %+v", section)
 	}
 	for _, r := range section.Rows {
-		if r.Id.String() == buyer.ID.String() && (r.AssessmentReason == nil || *r.AssessmentReason != "Check the reply." || r.Action.Kind != crmcontracts.HomeLeadActionKindOpenLead) {
+		if r.Id.String() == buyer.ID.String() && (r.AssessmentReason == nil || *r.AssessmentReason != "Check the reply." || r.Action.Kind != briefapi.HomeLeadActionKindOpenLead) {
 			t.Fatalf("wrong lead advice %+v", r)
 		}
 	}
@@ -181,7 +182,7 @@ func TestDormantAndReviewedLeadsOnHome(t *testing.T) {
 	if got := homeLeadSection(rows, day); len(got.Rows) != 3 {
 		t.Fatal("generic skip hid an unanswered inquiry")
 	}
-	day.review.Decisions[0].LeadIntent = new(crmcontracts.LeadIntentVendor)
+	day.review.Decisions[0].LeadIntent = new(commonapi.LeadIntentVendor)
 	rows[1].LastActivityAt = &at
 	rows[1].LastCaptureAt = &day.asOf
 	if got := homeLeadSection(rows, day); len(got.Rows) != 3 {
@@ -194,9 +195,9 @@ func TestDealReviewDoesNotPromptAnotherEmailDuringAWait(t *testing.T) {
 	at := day.asOf.Add(-48 * time.Hour)
 	sent := at.Add(time.Hour)
 	lead := contacts.HomeLead{ID: ids.NewV7(), OwnerID: new(ids.NewV7()), Status: "engaged", HasEmail: true, LastInboundAt: &at, LastOutboundAt: &sent}
-	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + lead.ID.String(), Action: crmcontracts.HomeDecisionActionWait, LeadIntent: new(crmcontracts.LeadIntentBuyer), SuggestDeal: new(true), Why: "Review the project while waiting for the reply."}}}
+	day.review = &briefapi.HomeReview{Decisions: []briefapi.HomeDecision{{Obligation: "lead:" + lead.ID.String(), Action: briefapi.HomeDecisionActionWait, LeadIntent: new(commonapi.LeadIntentBuyer), SuggestDeal: new(true), Why: "Review the project while waiting for the reply."}}}
 	got := homeLeadSection([]contacts.HomeLead{lead}, day)
-	if len(got.Rows) != 1 || got.Rows[0].SuggestDeal == nil || !*got.Rows[0].SuggestDeal || got.Rows[0].Action.Kind != crmcontracts.HomeLeadActionKindOpenLead {
+	if len(got.Rows) != 1 || got.Rows[0].SuggestDeal == nil || !*got.Rows[0].SuggestDeal || got.Rows[0].Action.Kind != briefapi.HomeLeadActionKindOpenLead {
 		t.Fatalf("internal review missing: %+v", got)
 	}
 	lead.HasEmail = false
@@ -211,9 +212,9 @@ func TestNoticeCannotReviveSavedBuyerAdvice(t *testing.T) {
 		lead := dueAttempt("Call", -2, 4)
 		lead.AssessmentStatus = status
 		key := "lead:" + lead.ID.String()
-		day.review = &crmcontracts.HomeReview{First: &key, Decisions: []crmcontracts.HomeDecision{{Obligation: key, Action: crmcontracts.HomeDecisionActionAct, Why: "They replied.", SuggestDeal: new(true)}}}
+		day.review = &briefapi.HomeReview{First: &key, Decisions: []briefapi.HomeDecision{{Obligation: key, Action: briefapi.HomeDecisionActionAct, Why: "They replied.", SuggestDeal: new(true)}}}
 		rows := homeLeadSection([]contacts.HomeLead{lead}, day).Rows
-		if len(rows) != 1 || rows[0].NextAttempt == nil || rows[0].State != crmcontracts.HomeLeadRowStateAttemptDue || rows[0].AssessmentReason != nil || rows[0].SuggestDeal != nil || day.review.First != nil || len(day.review.Decisions) != 0 {
+		if len(rows) != 1 || rows[0].NextAttempt == nil || rows[0].State != briefapi.HomeLeadRowStateAttemptDue || rows[0].AssessmentReason != nil || rows[0].SuggestDeal != nil || day.review.First != nil || len(day.review.Decisions) != 0 {
 			t.Fatalf("%s lost the call or retained advice: %+v", status, rows)
 		}
 		lead.NextTaskDueAt = nil
@@ -230,13 +231,13 @@ func TestFoldedLeadsKeepReviewedContextOutsideTheQueue(t *testing.T) {
 	for range 55 {
 		leads = append(leads, contacts.HomeLead{ID: ids.NewV7(), CreatedAt: day.asOf})
 	}
-	day.review = &crmcontracts.HomeReview{AsOf: &day.asOf, Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + host.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadIntent: new(crmcontracts.LeadIntentNonSales), Why: "Guest invitation."}}}
+	day.review = &briefapi.HomeReview{AsOf: &day.asOf, Decisions: []briefapi.HomeDecision{{Obligation: "lead:" + host.ID.String(), Action: briefapi.HomeDecisionActionRoutine, LeadIntent: new(commonapi.LeadIntentNonSales), Why: "Guest invitation."}}}
 	got := homeLeadSection(leads, day)
 	if len(got.Rows) != 0 || got.Folded == nil || got.Folded.Count != 56 || got.Folded.Entries == nil || len(*got.Folded.Entries) != 50 {
 		t.Fatalf("unexpected section %+v", got)
 	}
 	first := (*got.Folded.Entries)[0]
-	if first.Name != host.Name || first.LeadIntent == nil || *first.LeadIntent != crmcontracts.LeadIntentNonSales || first.AssessmentReason == nil || *first.AssessmentReason != "Guest invitation." {
+	if first.Name != host.Name || first.LeadIntent == nil || *first.LeadIntent != commonapi.LeadIntentNonSales || first.AssessmentReason == nil || *first.AssessmentReason != "Guest invitation." {
 		t.Fatalf("missing assessment %+v", first)
 	}
 	later := day.asOf.Add(time.Minute)
@@ -249,12 +250,12 @@ func TestFoldedLeadsKeepReviewedContextOutsideTheQueue(t *testing.T) {
 
 func TestRoutineNonBuyerDoesNotCreateSalesWorkOrHideAPromise(t *testing.T) {
 	t.Parallel()
-	for _, intent := range []crmcontracts.LeadIntent{crmcontracts.LeadIntentNonSales, crmcontracts.LeadIntentVendor, crmcontracts.LeadIntentRecruitment, crmcontracts.LeadIntentSpam, crmcontracts.LeadIntentBuyer} {
+	for _, intent := range []commonapi.LeadIntent{commonapi.LeadIntentNonSales, commonapi.LeadIntentVendor, commonapi.LeadIntentRecruitment, commonapi.LeadIntentSpam, commonapi.LeadIntentBuyer} {
 		lead := waitingLead("Sender", 30, 15)
 		day := leadDay()
-		day.review = &crmcontracts.HomeReview{AsOf: &day.asOf, Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + lead.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadIntent: &intent, Why: "Review the invitation."}}}
-		section := func() crmcontracts.HomeLeads { return homeLeadSection([]contacts.HomeLead{lead}, day) }
-		if intent == crmcontracts.LeadIntentBuyer {
+		day.review = &briefapi.HomeReview{AsOf: &day.asOf, Decisions: []briefapi.HomeDecision{{Obligation: "lead:" + lead.ID.String(), Action: briefapi.HomeDecisionActionRoutine, LeadIntent: &intent, Why: "Review the invitation."}}}
+		section := func() briefapi.HomeLeads { return homeLeadSection([]contacts.HomeLead{lead}, day) }
+		if intent == commonapi.LeadIntentBuyer {
 			if len(section().Rows) != 1 {
 				t.Fatal("buyer deadline hidden")
 			}
@@ -264,7 +265,7 @@ func TestRoutineNonBuyerDoesNotCreateSalesWorkOrHideAPromise(t *testing.T) {
 			t.Fatalf("%s created buyer work", intent)
 		}
 		lead.NextTaskDueAt = &day.asOf
-		if rows := section().Rows; len(rows) != 1 || rows[0].Action.Kind != crmcontracts.HomeLeadActionKindOpenLead {
+		if rows := section().Rows; len(rows) != 1 || rows[0].Action.Kind != briefapi.HomeLeadActionKindOpenLead {
 			t.Fatalf("%s lost a planned task or encouraged outreach", intent)
 		}
 		lead.NextTaskDueAt = nil
@@ -281,7 +282,7 @@ func TestQuietLeadPreviewShowsCurrentBuyerEvidenceAndCommitments(t *testing.T) {
 	recent := day.asOf.Add(-2 * 24 * time.Hour)
 	fresh := day.asOf.Add(-24 * time.Hour)
 	host := contacts.HomeLead{ID: ids.NewV7(), Name: "Host", LastInboundAt: &fresh, SharedEmailAt: &fresh}
-	day.review = &crmcontracts.HomeReview{AsOf: &day.asOf, Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + host.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadIntent: new(crmcontracts.LeadIntentNonSales), Why: "Guest interview"}}}
+	day.review = &briefapi.HomeReview{AsOf: &day.asOf, Decisions: []briefapi.HomeDecision{{Obligation: "lead:" + host.ID.String(), Action: briefapi.HomeDecisionActionRoutine, LeadIntent: new(commonapi.LeadIntentNonSales), Why: "Guest interview"}}}
 	leads := []contacts.HomeLead{
 		host,
 		{ID: ids.NewV7(), Name: "Shared", SharedEmailAt: &fresh},
@@ -325,12 +326,12 @@ func TestHomeProspectsRequireReviewedCommercialEvidence(t *testing.T) {
 	if homeLeadSection(leads, day).Prospects != nil {
 		t.Fatal("title recommended without a review")
 	}
-	decision := crmcontracts.HomeDecision{Obligation: "lead:" + recent.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadEngagement: new(crmcontracts.LeadEngagementNetworking), Why: "They exchanged introductions."}
-	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{decision}}
+	decision := briefapi.HomeDecision{Obligation: "lead:" + recent.ID.String(), Action: briefapi.HomeDecisionActionRoutine, LeadEngagement: new(commonapi.LeadEngagementNetworking), Why: "They exchanged introductions."}
+	day.review = &briefapi.HomeReview{Decisions: []briefapi.HomeDecision{decision}}
 	if homeLeadSection(leads, day).Prospects != nil {
 		t.Fatal("networking became buying intent")
 	}
-	decision.LeadEngagement = new(crmcontracts.LeadEngagementCommercial)
+	decision.LeadEngagement = new(commonapi.LeadEngagementCommercial)
 	decision.Why = "They discussed a pilot. Check whether the project resumed."
 	day.review.Decisions[0] = decision
 	out = homeLeadSection(leads, day)
@@ -354,7 +355,7 @@ func TestOnlyTheDisplayedLeadAttemptAbsorbsItsUrgentTask(t *testing.T) {
 	task := ids.NewV7()
 	lead.NextTaskID = &task
 	leads := homeLeadSection([]contacts.HomeLead{lead}, day)
-	queue := []crmcontracts.WorklistItem{
+	queue := []briefapi.WorklistItem{
 		{Id: task.String(), Source: sourceTask, Subject: aboutRecord(subjectLead, lead.ID), Urgent: new(true)},
 		{Id: "second", Source: sourceTask, Subject: aboutRecord(subjectLead, lead.ID), Urgent: new(true)},
 	}
@@ -368,7 +369,7 @@ func TestOnlyTheDisplayedLeadAttemptAbsorbsItsUrgentTask(t *testing.T) {
 func TestAHomeLeadRowCarriesTheDayTheLeadWasCreated(t *testing.T) {
 	lead := waitingLead("Contact A", 30, 50)
 	lead.CreatedAt = leadNow.Add(-7 * 24 * time.Hour)
-	row := homeLeadRow(homeLeadEntry{lead: lead, state: crmcontracts.HomeLeadRowStateReplyDue}, 0, leadDay())
+	row := homeLeadRow(homeLeadEntry{lead: lead, state: briefapi.HomeLeadRowStateReplyDue}, 0, leadDay())
 	if !row.ArrivedAt.Equal(lead.CreatedAt) {
 		t.Fatalf("arrived_at = %v, want %v", row.ArrivedAt, lead.CreatedAt)
 	}
@@ -388,16 +389,16 @@ func TestFreshInquiryPrecedesDeadlinesWithoutAskingForAVendorReply(t *testing.T)
 	spam.NextTaskDueAt = new(leadNow.Add(48 * time.Hour))
 	earlier := waitingLead("earlier", -10, 90)
 	earlier.LastInboundAt = &before
-	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
-		{Obligation: "lead:" + pitch.ID.String(), LeadIntent: new(crmcontracts.LeadIntentVendor), Action: crmcontracts.HomeDecisionActionSkip, Why: "They offer recruiting services."},
-		{Obligation: "lead:" + spam.ID.String(), LeadIntent: new(crmcontracts.LeadIntentSpam), Action: crmcontracts.HomeDecisionActionSkip},
+	day.review = &briefapi.HomeReview{Decisions: []briefapi.HomeDecision{
+		{Obligation: "lead:" + pitch.ID.String(), LeadIntent: new(commonapi.LeadIntentVendor), Action: briefapi.HomeDecisionActionSkip, Why: "They offer recruiting services."},
+		{Obligation: "lead:" + spam.ID.String(), LeadIntent: new(commonapi.LeadIntentSpam), Action: briefapi.HomeDecisionActionSkip},
 	}}
 	got := homeLeadSection([]contacts.HomeLead{earlier, spam, pitch}, day)
 	if len(got.Rows) != 2 || got.Rows[0].Name != "pitch" || got.Rows[1].Name != "earlier" {
 		t.Fatalf("priority: %v", names(got.Rows))
 	}
 	row := got.Rows[0]
-	if !row.NewSinceBrief || row.LastInboundAt == nil || !row.LastInboundAt.Equal(*pitch.LastInboundAt) || !row.ArrivedAt.Equal(pitch.CreatedAt) || row.LastInboundId == nil || ids.UUID(*row.LastInboundId) != pitch.InboundIDs[0] || row.AssessmentReason == nil || row.Action.Kind != crmcontracts.HomeLeadActionKindOpenLead {
+	if !row.NewSinceBrief || row.LastInboundAt == nil || !row.LastInboundAt.Equal(*pitch.LastInboundAt) || !row.ArrivedAt.Equal(pitch.CreatedAt) || row.LastInboundId == nil || ids.UUID(*row.LastInboundId) != pitch.InboundIDs[0] || row.AssessmentReason == nil || row.Action.Kind != briefapi.HomeLeadActionKindOpenLead {
 		t.Fatalf("inquiry: %+v", row)
 	}
 	pitch.LastOutboundAt = &leadNow
@@ -421,13 +422,13 @@ func TestSpamKeepsOnlyTheTaskDueToday(t *testing.T) {
 	day := leadDay()
 	spam := waitingLead("junk", 5, 95)
 	spam.LastInboundAt = &leadNow
-	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + spam.ID.String(), LeadIntent: new(crmcontracts.LeadIntentSpam)}}}
+	day.review = &briefapi.HomeReview{Decisions: []briefapi.HomeDecision{{Obligation: "lead:" + spam.ID.String(), LeadIntent: new(commonapi.LeadIntentSpam)}}}
 	if got := homeLeadSection([]contacts.HomeLead{spam}, day); len(got.Rows) != 0 {
 		t.Fatal("spam created a reply obligation")
 	}
 	spam.NextTaskDueAt = &leadNow
 	got := homeLeadSection([]contacts.HomeLead{spam}, day)
-	if len(got.Rows) != 1 || got.Rows[0].State != crmcontracts.HomeLeadRowStateAttemptDue {
+	if len(got.Rows) != 1 || got.Rows[0].State != briefapi.HomeLeadRowStateAttemptDue {
 		t.Fatalf("lost the real task: %+v", got.Rows)
 	}
 }
@@ -450,10 +451,10 @@ func TestHomeAndMyLeadsSharePotentialOrderBeforeThePageCut(t *testing.T) {
 		t.Fatal("review missed the first lead on Home")
 	}
 	leads[2].Score = high.Score
-	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
-		{Obligation: "lead:" + buyer.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadEngagement: new(crmcontracts.LeadEngagementCommercial), Why: "Asked about a pilot."},
-		{Obligation: "lead:" + leads[1].ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementNetworking), Why: "Met at a conference."},
-		{Obligation: "lead:" + high.ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementColleague), Why: "A colleague made the introduction."},
+	day.review = &briefapi.HomeReview{Decisions: []briefapi.HomeDecision{
+		{Obligation: "lead:" + buyer.ID.String(), Action: briefapi.HomeDecisionActionRoutine, LeadEngagement: new(commonapi.LeadEngagementCommercial), Why: "Asked about a pilot."},
+		{Obligation: "lead:" + leads[1].ID.String(), Action: briefapi.HomeDecisionActionSkip, LeadEngagement: new(commonapi.LeadEngagementNetworking), Why: "Met at a conference."},
+		{Obligation: "lead:" + high.ID.String(), Action: briefapi.HomeDecisionActionSkip, LeadEngagement: new(commonapi.LeadEngagementColleague), Why: "A colleague made the introduction."},
 	}}
 	home := homeLeadSection(leads, day)
 	order := LeadOrder(leads, day.asOf, day.review)
@@ -481,8 +482,8 @@ func TestMeetingEvidenceOutranksTitleOnlyBeforeReview(t *testing.T) {
 	owner := ids.NewV7()
 	contact := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Owner", Score: 15, ScoreReason: new("decision_maker_title"), AssessmentStatus: "review"}
 	booked := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Guest", Score: 29, HasEngagement: true, LastMeetingAt: new(leadNow.AddDate(0, 0, -5)), ScoreReason: new("decision_maker_title"), AssessmentStatus: "review"}
-	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
-		{Obligation: "lead:" + contact.ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementColleague), Why: "A colleague met them."},
+	day.review = &briefapi.HomeReview{Decisions: []briefapi.HomeDecision{
+		{Obligation: "lead:" + contact.ID.String(), Action: briefapi.HomeDecisionActionSkip, LeadEngagement: new(commonapi.LeadEngagementColleague), Why: "A colleague met them."},
 	}}
 	leads := []contacts.HomeLead{contact, booked}
 	home := homeLeadSection(leads, day)
@@ -503,8 +504,8 @@ func TestOldEngagementRanksBelowAReviewedReason(t *testing.T) {
 	reviewed := quiet("Reviewed", 15)
 	reviewed.HasEngagement, reviewed.ScoreReason = false, new("decision_maker_title")
 	day := leadDay()
-	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
-		{Obligation: "lead:" + reviewed.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadEngagement: new(crmcontracts.LeadEngagementNetworking), Why: "Met at a trade fair."},
+	day.review = &briefapi.HomeReview{Decisions: []briefapi.HomeDecision{
+		{Obligation: "lead:" + reviewed.ID.String(), Action: briefapi.HomeDecisionActionRoutine, LeadEngagement: new(commonapi.LeadEngagementNetworking), Why: "Met at a trade fair."},
 	}}
 	oldReply, oldMeeting := quiet("Old reply", 40), quiet("Old meeting", 55)
 	oldReply.LastInboundAt, oldMeeting.LastMeetingAt = old, old
@@ -526,11 +527,11 @@ func TestOldEngagementRanksBelowAReviewedReason(t *testing.T) {
 }
 
 func TestVerifiedBuyerCanLeadTheQueueBeforePersonalReview(t *testing.T) {
-	buyer := quietEntry(contacts.HomeLead{Score: 95, HasEngagement: true, BuyerConfirmed: true, ScoreReason: new("manual:buyer_evidence:purchase")}, crmcontracts.HomeDecision{}, leadNow)
+	buyer := quietEntry(contacts.HomeLead{Score: 95, HasEngagement: true, BuyerConfirmed: true, ScoreReason: new("manual:buyer_evidence:purchase")}, briefapi.HomeDecision{}, leadNow)
 	if quietPriority(buyer) != 0 {
 		t.Fatal("verified evidence was waiting for personal review")
 	}
-	buyer.decision.LeadEngagement = new(crmcontracts.LeadEngagementRejection)
+	buyer.decision.LeadEngagement = new(commonapi.LeadEngagementRejection)
 	if quietPriority(buyer) == 0 {
 		t.Fatal("a rejection still recommends outreach")
 	}

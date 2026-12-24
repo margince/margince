@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	contracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -39,7 +39,7 @@ func TestContactMomentLanguageDoesNotReopenDismissedWork(t *testing.T) {
 	if baseline.Moment == nil || baseline.Moment.Headline != "You owe them: Original promise" {
 		t.Fatalf("baseline: %+v", baseline.Moment)
 	}
-	dismissal := contracts.DismissContactMomentRequest{ClaimKey: baseline.Moment.ClaimKey, EvidenceFingerprint: baseline.Moment.EvidenceFingerprint}
+	dismissal := contactsapi.DismissContactMomentRequest{ClaimKey: baseline.Moment.ClaimKey, EvidenceFingerprint: baseline.Moment.EvidenceFingerprint}
 	if err := svc.DismissMoment(ctx, contact, dismissal); err != nil {
 		t.Fatal(err)
 	}

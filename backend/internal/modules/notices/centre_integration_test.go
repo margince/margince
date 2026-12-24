@@ -19,7 +19,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -425,7 +425,7 @@ func (e *noticeEnv) seedNotice(t *testing.T, to ids.UserID, subject string) ids.
 // than what this test believes the filter looks for.
 func (e *noticeEnv) seedOwnStageMove(t *testing.T) ids.UUID {
 	t.Helper()
-	origin := &crmcontracts.NoticeOrigin{
+	origin := &commonapi.NoticeOrigin{
 		EventId:    openapi_types.UUID(ids.NewV7()),
 		ActorType:  "human",
 		ActorId:    "human:" + e.recipient.String(),

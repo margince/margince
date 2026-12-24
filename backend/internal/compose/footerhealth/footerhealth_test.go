@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -21,17 +21,17 @@ func seat(objects map[string]principal.ObjectGrant) context.Context {
 
 func TestAFooterGapNamesTheEntityTheMissingDetailsAndTheHeldSends(t *testing.T) {
 	branch := ids.NewV7()
-	base := crmcontracts.HealthFinding{Id: "footer:footer_incomplete", Code: IncompleteCode, RequiresAction: true}
+	base := identityapi.HealthFinding{Id: "footer:footer_incomplete", Code: IncompleteCode, RequiresAction: true}
 	f := Finding(seat(nil), base, Gap{
 		Name: "Branch Co", Entity: branch, Missing: []string{"privacy_contact"}, HeldByUser: 2, HeldInBackground: 1,
 	})
 	gap := f.FooterGap
 	if gap == nil || gap.LegalEntityName != "Branch Co" || ids.UUID(gap.LegalEntityId) != branch ||
-		!slices.Equal(gap.Missing, []crmcontracts.HealthFooterGapMissing{"privacy_contact"}) ||
+		!slices.Equal(gap.Missing, []identityapi.HealthFooterGapMissing{"privacy_contact"}) ||
 		gap.HeldByUser != 2 || gap.HeldInBackground != 1 {
 		t.Fatalf("footer gap %+v", gap)
 	}
-	if f.Responsible != crmcontracts.HealthFindingResponsibleAdministrator || f.Impact != crmcontracts.HealthFindingImpactMeasured {
+	if f.Responsible != identityapi.HealthFindingResponsibleAdministrator || f.Impact != identityapi.HealthFindingImpactMeasured {
 		t.Errorf("finding %+v, want an administrator's measured gap", f)
 	}
 	if f.Id == base.Id {
@@ -44,13 +44,13 @@ func TestAFooterGapLeadsToWhereItsFirstDetailIsFilledIn(t *testing.T) {
 	cases := []struct {
 		name string
 		gap  consent.FooterGap
-		want crmcontracts.HealthActionDestination
+		want identityapi.HealthActionDestination
 	}{
-		{"further entity without an address", consent.FooterGap{Missing: []string{"controller_identity"}}, crmcontracts.HealthActionDestinationLegalEntities},
-		{"default entity without an address", consent.FooterGap{IsDefault: true, Missing: []string{"controller_identity"}}, crmcontracts.HealthActionDestinationDisclosures},
-		{"default entity without a name", consent.FooterGap{IsDefault: true, Missing: []string{EntityName}}, crmcontracts.HealthActionDestinationCompanyProfile},
-		{"default entity without an address or a name", consent.FooterGap{IsDefault: true, Missing: []string{"controller_identity", EntityName}}, crmcontracts.HealthActionDestinationDisclosures},
-		{"privacy contact", consent.FooterGap{Missing: []string{"privacy_contact"}}, crmcontracts.HealthActionDestinationDisclosures},
+		{"further entity without an address", consent.FooterGap{Missing: []string{"controller_identity"}}, identityapi.HealthActionDestinationLegalEntities},
+		{"default entity without an address", consent.FooterGap{IsDefault: true, Missing: []string{"controller_identity"}}, identityapi.HealthActionDestinationDisclosures},
+		{"default entity without a name", consent.FooterGap{IsDefault: true, Missing: []string{EntityName}}, identityapi.HealthActionDestinationCompanyProfile},
+		{"default entity without an address or a name", consent.FooterGap{IsDefault: true, Missing: []string{"controller_identity", EntityName}}, identityapi.HealthActionDestinationDisclosures},
+		{"privacy contact", consent.FooterGap{Missing: []string{"privacy_contact"}}, identityapi.HealthActionDestinationDisclosures},
 	}
 	for _, c := range cases {
 		if got := Destination(Gap{FooterGap: c.gap}); got != c.want {
@@ -64,14 +64,14 @@ func TestAFooterGapLeadsToWhereItsFirstDetailIsFilledIn(t *testing.T) {
 func TestAFooterButtonIsOffForASeatThatCannotChangeItsPage(t *testing.T) {
 	ops := seat(map[string]principal.ObjectGrant{"installation_settings": {Read: true, Update: true}, "legal_entity": {Read: true}})
 	onEntity := Gap{Missing: []string{"controller_identity"}}
-	if f := Finding(ops, crmcontracts.HealthFinding{}, onEntity); f.Action.Available {
+	if f := Finding(ops, identityapi.HealthFinding{}, onEntity); f.Action.Available {
 		t.Error("a seat without legal_entity update may open the entity editor")
 	}
-	if !remedyAllowed(ops, crmcontracts.HealthActionDestinationDisclosures) {
+	if !remedyAllowed(ops, identityapi.HealthActionDestinationDisclosures) {
 		t.Error("a seat that may change the settings cannot open the disclosure page")
 	}
 	editor := seat(map[string]principal.ObjectGrant{"legal_entity": {Update: true}})
-	if !remedyAllowed(editor, crmcontracts.HealthActionDestinationLegalEntities) {
+	if !remedyAllowed(editor, identityapi.HealthActionDestinationLegalEntities) {
 		t.Error("a legal entity editor's button is off")
 	}
 }
@@ -83,11 +83,11 @@ func TestAFooterButtonIsOffForASeatThatCannotChangeItsPage(t *testing.T) {
 // Mutation: ask principal.ActionRead in Summary and this fails.
 func TestTheFooterWarningIsWithheldFromASeatThatCannotFillTheDetails(t *testing.T) {
 	reader := seat(map[string]principal.ObjectGrant{"installation_settings": {Read: true}})
-	source, findings, err := Summary(reader, nil, nil, crmcontracts.HealthSource{Id: SourceID}, time.Time{}, func(int) crmcontracts.HealthFinding {
+	source, findings, err := Summary(reader, nil, nil, identityapi.HealthSource{Id: SourceID}, time.Time{}, func(int) identityapi.HealthFinding {
 		t.Fatal("a withheld source built a finding")
-		return crmcontracts.HealthFinding{}
+		return identityapi.HealthFinding{}
 	})
-	if err != nil || len(findings) != 0 || source.Availability != crmcontracts.HealthSourceAvailabilityWithheld || source.ObservedAt != nil {
+	if err != nil || len(findings) != 0 || source.Availability != identityapi.HealthSourceAvailabilityWithheld || source.ObservedAt != nil {
 		t.Fatalf("a read-only seat got %+v %v %v, want the source withheld", source, findings, err)
 	}
 	if source.Permission != "installation_settings:update" {

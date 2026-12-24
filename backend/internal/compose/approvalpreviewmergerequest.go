@@ -6,7 +6,7 @@ package compose
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -17,7 +17,7 @@ type recordMergePreviewRequest struct {
 	TargetID   ids.UUID `json:"target_id"`
 }
 
-func recordMergeRequest(approval crmcontracts.Approval) (recordMergePreviewRequest, error) {
+func recordMergeRequest(approval commonapi.Approval) (recordMergePreviewRequest, error) {
 	request, err := commercialRequest[recordMergePreviewRequest](approval)
 	if err != nil {
 		return request, err
@@ -41,7 +41,7 @@ func recordMergeRequest(approval crmcontracts.Approval) (recordMergePreviewReque
 	return request, nil
 }
 
-func mergeRouteRequest(approval crmcontracts.Approval, request recordMergePreviewRequest, kind string) (recordMergePreviewRequest, error) {
+func mergeRouteRequest(approval commonapi.Approval, request recordMergePreviewRequest, kind string) (recordMergePreviewRequest, error) {
 	path, ok := (*approval.ProposedChange)["path"].(string)
 	if !ok {
 		return request, apperrors.ErrInvalidArgument

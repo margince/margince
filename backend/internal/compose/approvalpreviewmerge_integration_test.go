@@ -12,7 +12,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -31,16 +31,16 @@ func TestRecordMergePreviewUsesTheNativeSurvivorshipPlan(t *testing.T) {
 		t.Fatal(err)
 	}
 	payload := map[string]any{"record_type": "contact", "source_id": source.String(), "target_id": survivor.String()}
-	proposal := crmcontracts.Approval{Kind: "merge_records", Status: crmcontracts.ApprovalStatusPending, TargetEntityType: new("contact"), TargetEntityId: new(openapi_types.UUID(survivor)), TargetVersion: new(int(target.Version)), ProposedChange: &payload}
+	proposal := commonapi.Approval{Kind: "merge_records", Status: commonapi.ApprovalStatusPending, TargetEntityType: new("contact"), TargetEntityId: new(openapi_types.UUID(survivor)), TargetVersion: new(int(target.Version)), ProposedChange: &payload}
 	reader := newApprovalPreviewReader(e.DB())
 	scope, scopeErr := records.PreviewMergeSurvivorship(ctx, "contact", source, survivor, nil, &target.Version)
 	if scopeErr != nil {
 		t.Fatalf("native scope: %v", scopeErr)
 	}
-	if err := reader.populateMerge(ctx, recordMergePreviewRequest{RecordType: "contact", SourceID: source, TargetID: survivor}, scope, &crmcontracts.ApprovalPreview{}); err != nil {
+	if err := reader.populateMerge(ctx, recordMergePreviewRequest{RecordType: "contact", SourceID: source, TargetID: survivor}, scope, &commonapi.ApprovalPreview{}); err != nil {
 		t.Fatalf("merge display: %v", err)
 	}
-	preview, err := reader.recordMergePreview(ctx, proposal, &crmcontracts.ApprovalPreview{Changes: []crmcontracts.ApprovalPreviewChange{}})
+	preview, err := reader.recordMergePreview(ctx, proposal, &commonapi.ApprovalPreview{Changes: []commonapi.ApprovalPreviewChange{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestRecordMergePreviewUsesTheNativeSurvivorshipPlan(t *testing.T) {
 		t.Fatalf("missing named effect: %+v", preview)
 	}
 	proposal.TargetVersion = new(int(target.Version + 1))
-	stale, err := reader.recordMergePreview(ctx, proposal, &crmcontracts.ApprovalPreview{Changes: []crmcontracts.ApprovalPreviewChange{}})
+	stale, err := reader.recordMergePreview(ctx, proposal, &commonapi.ApprovalPreview{Changes: []commonapi.ApprovalPreviewChange{}})
 	if err != nil || stale.State != previewStaleState || stale.Details != nil {
 		t.Fatalf("changed survivor disclosed ready scope: preview=%+v error=%v", stale, err)
 	}
@@ -64,7 +64,7 @@ func TestRecordMergePreviewUsesTheNativeSurvivorshipPlan(t *testing.T) {
 		t.Fatalf("native merge=%+v error=%v", result, err)
 	}
 	proposal.TargetVersion = new(int(target.Version))
-	retired, err := reader.recordMergePreview(ctx, proposal, &crmcontracts.ApprovalPreview{Changes: []crmcontracts.ApprovalPreviewChange{}})
+	retired, err := reader.recordMergePreview(ctx, proposal, &commonapi.ApprovalPreview{Changes: []commonapi.ApprovalPreviewChange{}})
 	if err != nil || retired.State == previewReadyState || retired.Details != nil {
 		t.Fatalf("retired source still reviewable: preview=%+v error=%v", retired, err)
 	}

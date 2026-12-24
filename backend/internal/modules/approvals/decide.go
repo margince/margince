@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -244,7 +244,7 @@ func countIfAContactDecided(
 // nothing should be recorded as decided.
 func landEditedPayload(
 	ctx context.Context, tx pgx.Tx, id ids.ApprovalID, edited json.RawMessage,
-	a row, auditEvidence map[string]any, decidedPayload *crmcontracts.PublicEventApprovalDecided,
+	a row, auditEvidence map[string]any, decidedPayload *eventsapi.PublicEventApprovalDecided,
 ) error {
 	if edited == nil {
 		return nil
@@ -366,9 +366,9 @@ func (s *Service) decideInTx(ctx context.Context, tx pgx.Tx, p principal.Princip
 	// without this field it cannot tell one from a human's clean approval —
 	// the autopilot would be counted as agreeing with itself.
 	bySystem := bool(by)
-	decidedPayload := crmcontracts.PublicEventApprovalDecided{
+	decidedPayload := eventsapi.PublicEventApprovalDecided{
 		Kind:            a.Kind,
-		Verdict:         crmcontracts.PublicEventApprovalDecidedVerdict(verdict),
+		Verdict:         eventsapi.PublicEventApprovalDecidedVerdict(verdict),
 		DecidedBy:       &decidedBy,
 		DecidedBySystem: &bySystem,
 	}

@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -36,7 +36,7 @@ type Lead struct{ Activities *activities.Store }
 // and the draft can read at now are fetched. They are filtered before the limit,
 // so notices, withheld rows and future or called-off meetings cannot push the
 // lead's words out.
-func (c Lead) ForLead(ctx context.Context, id ids.LeadID, now time.Time) ([]crmcontracts.Activity, error) {
+func (c Lead) ForLead(ctx context.Context, id ids.LeadID, now time.Time) ([]commonapi.Activity, error) {
 	entityType := leadLinkType
 	entityID := ids.UUID(id.UUID)
 	limit := contactdraft.DraftInputActivities

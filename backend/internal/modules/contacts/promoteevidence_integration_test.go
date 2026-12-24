@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -430,7 +430,7 @@ func TestOldEngagementDoesNotClimbTheLadder(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if (read.Status == crmcontracts.LeadStatusEngaged) != tc.engaged {
+			if (read.Status == commonapi.LeadStatusEngaged) != tc.engaged {
 				t.Errorf("a reply %s old when captured left the lead %s, want engaged=%t", tc.age, read.Status, tc.engaged)
 			}
 		})

@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -20,8 +20,8 @@ import (
 func TestTheProjectDoorsAdmitAnAuthorOnlyFromTheImporter(t *testing.T) {
 	name := "Anna Müller"
 	hubspot := "mirror:hubspot"
-	body := func(sourceSystem *string) crmcontracts.CreateProjectRequest {
-		return crmcontracts.CreateProjectRequest{
+	body := func(sourceSystem *string) projectsapi.CreateProjectRequest {
+		return projectsapi.CreateProjectRequest{
 			Name: "Imported", Source: "manual", SourceSystem: sourceSystem, SourceAuthorName: &name,
 			CompanyId: openapi_types.UUID(ids.NewV7()),
 		}

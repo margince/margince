@@ -7,7 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -50,7 +51,7 @@ func TestEachOptionalLaneFillsItsOwnField(t *testing.T) {
 	}
 	for _, lane := range []struct {
 		name   string
-		items  *[]crmcontracts.AttentionItem
+		items  *[]briefapi.AttentionItem
 		source string
 		title  string // empty when the lane's renderer sets no Title
 	}{
@@ -103,7 +104,7 @@ func TestEachOptionalLaneFillsItsOwnField(t *testing.T) {
 // Derived from the lanes rather than listed, so a fourth joins the check by
 // existing.
 func TestNoOptionalLaneOffersAnActionTheSurfaceCannotPerform(t *testing.T) {
-	performable := map[crmcontracts.AttentionItemActions]bool{
+	performable := map[briefapi.AttentionItemActions]bool{
 		"complete": true, "snooze": true, "open": true, "acknowledge": true,
 	}
 	// `dismiss` is performable on a LANE, not everywhere, and that is why it
@@ -113,7 +114,7 @@ func TestNoOptionalLaneOffersAnActionTheSurfaceCannotPerform(t *testing.T) {
 	// reason. A lane-blind entry would pass this gate for a lane the client
 	// has no route for, and the advertised verb would simply not be drawn —
 	// which is the failure this whole gate exists to catch.
-	performableOn := map[string]map[crmcontracts.AttentionItemActions]bool{
+	performableOn := map[string]map[briefapi.AttentionItemActions]bool{
 		"relationship_decay": {"dismiss": true},
 	}
 	svc := NewService(
@@ -139,7 +140,7 @@ func TestNoOptionalLaneOffersAnActionTheSurfaceCannotPerform(t *testing.T) {
 	if err != nil {
 		t.Fatalf("assembling: %v", err)
 	}
-	for name, lane := range map[string]*[]crmcontracts.AttentionItem{
+	for name, lane := range map[string]*[]briefapi.AttentionItem{
 		"meetings": out.Meetings, "at_risk": out.AtRisk, "commitments": out.Commitments,
 		"relationship_decay": out.RelationshipDecay,
 	} {
@@ -168,14 +169,14 @@ func TestNoOptionalLaneOffersAnActionTheSurfaceCannotPerform(t *testing.T) {
 func TestOpenIsOfferedOnlyWithARecordToOpen(t *testing.T) {
 	// `activity` is deliberately absent: it is a timeline entry, and no screen
 	// answers to it.
-	openable := map[crmcontracts.AttentionSubjectType]bool{
+	openable := map[commonapi.AttentionSubjectType]bool{
 		"company": true, "contact": true, "deal": true,
 		"lead": true, "project": true,
 	}
 	// Every lane carries a row, because a lane the fixture leaves empty is a
 	// lane this gate silently does not check.
 	svc := NewService(
-		stubApprovals{rows: []crmcontracts.Approval{approval("Send the Weber follow-up")}},
+		stubApprovals{rows: []commonapi.Approval{approval("Send the Weber follow-up")}},
 		stubDuplicates{}, &stubTasks{},
 		stubReceipts{rows: []Receipt{{
 			ID: ids.NewV7(), Kind: "send_email",
@@ -207,7 +208,7 @@ func TestOpenIsOfferedOnlyWithARecordToOpen(t *testing.T) {
 	// subset is the shape of gate that reports PASS over the defect it was
 	// written for: done_for_you offered `open` with no subject the whole time
 	// this test was green, because the first version of it did not look there.
-	lanes := map[string]*[]crmcontracts.AttentionItem{
+	lanes := map[string]*[]briefapi.AttentionItem{
 		"meetings": out.Meetings, "at_risk": out.AtRisk,
 		"commitments": out.Commitments, "planned": &out.Planned,
 		"relationship_decay": out.RelationshipDecay,

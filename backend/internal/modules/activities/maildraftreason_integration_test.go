@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -21,7 +21,7 @@ func TestADraftKeepsItsSendAnywayReasonUnderTheVersionCheck(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	store := draftStore(e)
 
 	const reason = "They asked for these terms on the phone this morning."

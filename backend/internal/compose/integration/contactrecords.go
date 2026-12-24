@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -79,7 +79,7 @@ func SeedLinkedContact(t *testing.T, e *Env, email string) ids.UUID {
 	const source = "gmail"
 	contact, err := e.Contacts.CreateContact(e.ConnectorOwnerCtx(e.AdminUser, source), contacts.CreateContactInput{
 		FullName: "Test Contact", Source: source,
-		Emails: []contacts.ContactEmailInput{{Email: email, EmailType: string(crmcontracts.ContactEmailInputEmailTypeWork), IsPrimary: true}},
+		Emails: []contacts.ContactEmailInput{{Email: email, EmailType: string(contactsapi.ContactEmailInputEmailTypeWork), IsPrimary: true}},
 	})
 	if err != nil {
 		t.Fatalf("seeding a contact: %v", err)

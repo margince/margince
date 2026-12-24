@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
@@ -25,7 +25,7 @@ func captureConcernCounts(ctx context.Context, tx pgx.Tx, now time.Time) (map[st
 	return counts, nil
 }
 
-func captureConcernCondition(kind string) crmcontracts.HealthSourceCondition {
+func captureConcernCondition(kind string) identityapi.HealthSourceCondition {
 	switch kind {
 	case "reauth_required", "notes_grant_missing", "notes_account_mismatch":
 		return healthWaitingHuman
@@ -38,7 +38,7 @@ func captureConcernCondition(kind string) crmcontracts.HealthSourceCondition {
 
 // messagingConcernCondition is a waiting admin for a concern only an admin's
 // choice ends, and a technical fault for work that failed.
-func messagingConcernCondition(kind string) crmcontracts.HealthSourceCondition {
+func messagingConcernCondition(kind string) identityapi.HealthSourceCondition {
 	switch kind {
 	case capture.MessagingFilingFailed, capture.MessagingPollingStopped:
 		return healthTechnical
@@ -49,7 +49,7 @@ func messagingConcernCondition(kind string) crmcontracts.HealthSourceCondition {
 
 // sendToMessagingAccounts points a messaging finding at the accounts' rows,
 // where each row names its cause and fix.
-func sendToMessagingAccounts(f *crmcontracts.HealthFinding) {
-	f.Action.Destination = crmcontracts.HealthActionDestinationMessagingAccounts
+func sendToMessagingAccounts(f *identityapi.HealthFinding) {
+	f.Action.Destination = identityapi.HealthActionDestinationMessagingAccounts
 	f.Recovery = "messaging"
 }

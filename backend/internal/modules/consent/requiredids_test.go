@@ -23,7 +23,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -52,7 +53,7 @@ func TestAnOmittedPurposeIsNamedOnTheIssuanceRefusal(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/v1/contacts/x/consent/double-opt-in", body)
 	req.Header.Set("Content-Type", "application/json")
 
-	Handlers{}.IssueDoubleOptIn(rec, req, crmcontracts.Id(ids.New[ids.ContactKind]().UUID), crmcontracts.IssueDoubleOptInParams{})
+	Handlers{}.IssueDoubleOptIn(rec, req, commonapi.Id(ids.New[ids.ContactKind]().UUID), complianceapi.IssueDoubleOptInParams{})
 
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("an omitted purpose is a 422 naming the field, got %d: %s", rec.Code, rec.Body.String())

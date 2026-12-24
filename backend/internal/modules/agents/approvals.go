@@ -17,7 +17,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -77,7 +77,7 @@ type StageRequest struct {
 	CoTargetID   ids.UUID
 	Summary      string
 	// SummaryParts is Summary taken apart, nil when Summary is a sentence alone.
-	SummaryParts *crmcontracts.ApprovalSummaryParts
+	SummaryParts *commonapi.ApprovalSummaryParts
 	// Why is the reason the call gave for itself, in the agent's words.
 	Why string
 }

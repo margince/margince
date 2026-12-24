@@ -17,7 +17,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/chatsync"
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
 	"github.com/margince/margince/backend/internal/compose/whatsappsignup"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
@@ -113,7 +114,7 @@ func (h messengerOAuthHandlers) messengerLanding(st connectState, outcome, provi
 }
 
 // ConnectMessenger starts personal consent independently of shared channel installation.
-func (s Server) ConnectMessenger(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider) {
+func (s Server) ConnectMessenger(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider) {
 	actor, ok := signedInHuman(w, r)
 	if !ok {
 		return
@@ -134,7 +135,7 @@ func (s Server) ConnectMessenger(w http.ResponseWriter, r *http.Request, provide
 	}
 	st := connectState{User: actor.UserID, Provider: "messenger:" + string(provider), Version: stateVersionNamespacedCSRF}
 	if r.ContentLength != 0 {
-		var in crmcontracts.MessengerConnectRequest
+		var in connectorsapi.MessengerConnectRequest
 		if !httperr.Decode(w, r, &in) {
 			return
 		}
@@ -165,7 +166,7 @@ func (s Server) ConnectMessenger(w http.ResponseWriter, r *http.Request, provide
 }
 
 // MessengerOAuthCallback checks the signed consent binding before storing the personal grant.
-func (s Server) MessengerOAuthCallback(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider, params crmcontracts.MessengerOAuthCallbackParams) {
+func (s Server) MessengerOAuthCallback(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider, params connectorsapi.MessengerOAuthCallbackParams) {
 	h := s.messengerOAuthHandlers
 	if h.now == nil {
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)
@@ -221,12 +222,12 @@ func (s Server) MessengerOAuthCallback(w http.ResponseWriter, r *http.Request, p
 }
 
 // GetMessengerSetup reports the consent prerequisites for a personal connection.
-func (s Server) GetMessengerSetup(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider) {
+func (s Server) GetMessengerSetup(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider) {
 	if _, ok := signedInHuman(w, r); !ok {
 		return
 	}
 	h := s.messengerOAuthHandlers
-	out := crmcontracts.MessengerSetup{Provider: provider, ParticipantScopes: []string{}}
+	out := connectorsapi.MessengerSetup{Provider: provider, ParticipantScopes: []string{}}
 	switch provider {
 	case chatlinks.ProviderDispact:
 		out.ParticipantScopes = []string{string(scopeRead), string(scopeWrite)}
@@ -297,13 +298,13 @@ func resolveMessagingApp(ctx context.Context, provider string, cfg GraphConfig, 
 	return app, nil
 }
 
-func messengerReturnOf(in crmcontracts.MessengerConnectRequest) (*messengerReturnRecord, error) {
+func messengerReturnOf(in connectorsapi.MessengerConnectRequest) (*messengerReturnRecord, error) {
 	id := ids.UUID(in.RecordId)
 	if err := httperr.RequireBodyID("record_id", id); err != nil {
 		return nil, err
 	}
 	switch in.RecordType {
-	case crmcontracts.ChannelLinkRecordType(recordTypeCompany), crmcontracts.ChannelLinkRecordType(recordTypeDeal), crmcontracts.ChannelLinkRecordType(recordTypeProject):
+	case connectorsapi.ChannelLinkRecordType(recordTypeCompany), connectorsapi.ChannelLinkRecordType(recordTypeDeal), connectorsapi.ChannelLinkRecordType(recordTypeProject):
 	default:
 		return nil, apperrors.ErrInvalidArgument
 	}

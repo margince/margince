@@ -12,7 +12,7 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // Nobody walks into a meeting that is over.
@@ -22,23 +22,23 @@ import (
 // get ready for something they already did. Recording what happened is repair.
 func TestAMeetingThatHappenedIsNotSomethingToPrepareFor(t *testing.T) {
 	t.Parallel()
-	row := crmcontracts.WorklistItem{
-		Source:   crmcontracts.WorklistItemSourceMeetingOutcome,
-		Category: crmcontracts.WorklistItemCategoryMeetings,
+	row := briefapi.WorklistItem{
+		Source:   briefapi.WorklistItemSourceMeetingOutcome,
+		Category: briefapi.WorklistItemCategoryMeetings,
 	}
-	if got := BriefSectionOf(row); got != crmcontracts.WorklistItemBriefSectionBriefSectionReviewAndRepair {
+	if got := BriefSectionOf(row); got != briefapi.WorklistItemBriefSectionBriefSectionReviewAndRepair {
 		t.Errorf("a meeting that happened is filed under %q, want %q — the row asks what "+
 			"the meeting came to, and preparing for it is no longer possible",
-			got, crmcontracts.WorklistItemBriefSectionBriefSectionReviewAndRepair)
+			got, briefapi.WorklistItemBriefSectionBriefSectionReviewAndRepair)
 	}
 	// And the lane it is the counterpart of still prepares, so the rule above
 	// separates the two rather than emptying the section.
-	ahead := crmcontracts.WorklistItem{
-		Source:   crmcontracts.WorklistItemSourceMeeting,
-		Category: crmcontracts.WorklistItemCategoryMeetings,
+	ahead := briefapi.WorklistItem{
+		Source:   briefapi.WorklistItemSourceMeeting,
+		Category: briefapi.WorklistItemCategoryMeetings,
 	}
-	if got := BriefSectionOf(ahead); got != crmcontracts.WorklistItemBriefSectionBriefSectionPrepareConversations {
+	if got := BriefSectionOf(ahead); got != briefapi.WorklistItemBriefSectionBriefSectionPrepareConversations {
 		t.Errorf("a meeting still ahead is filed under %q, want %q", got,
-			crmcontracts.WorklistItemBriefSectionBriefSectionPrepareConversations)
+			briefapi.WorklistItemBriefSectionBriefSectionPrepareConversations)
 	}
 }

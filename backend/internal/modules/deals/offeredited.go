@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -23,9 +24,9 @@ const sourceRevisionField = "source_commercial_revision"
 // announceOfferEdit stages offer.updated for a draft edit, in the transaction of
 // the audit row it follows. Every draft edit announces itself this way, header
 // and lines alike, so a subscriber hears each change the audit trail records.
-func announceOfferEdit(ctx context.Context, tx pgx.Tx, auditID ids.UUID, offer crmcontracts.Offer, changed []string) error {
+func announceOfferEdit(ctx context.Context, tx pgx.Tx, auditID ids.UUID, offer offersapi.Offer, changed []string) error {
 	slices.Sort(changed)
-	return storekit.EmitEvent(ctx, tx, auditID, ids.UUID(offer.Id), crmcontracts.PublicEventOfferUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, ids.UUID(offer.Id), eventsapi.PublicEventOfferUpdated{
 		OfferId: offer.Id, DealId: offer.DealId, ChangedFields: changed,
 	})
 }

@@ -68,7 +68,7 @@ func TestSourceAssessmentVocabularyMatchesTheDutyDecision(t *testing.T) {
 			t.Errorf("missing duty decision for %s", kind)
 		}
 	}
-	contract := parseModuleFile(t, filepath.Join(root, "internal/contracts/api_gen.go"))
+	contract := generatedContractFile(t, 0)
 	apiKinds := map[string]bool{}
 	ast.Inspect(contract, func(node ast.Node) bool {
 		spec, ok := node.(*ast.ValueSpec)

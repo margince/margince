@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -49,7 +49,7 @@ func writeTask(t *testing.T, e *Env, contact ids.UUID, spec taskSpec) string {
 	return ids.UUID(task.Id).String()
 }
 
-func worklistAt(t *testing.T, e *Env, asOf time.Time, scope, filter string) crmcontracts.Worklist {
+func worklistAt(t *testing.T, e *Env, asOf time.Time, scope, filter string) briefapi.Worklist {
 	t.Helper()
 	page, err := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return asOf }).
 		Worklist(e.Admin(), scope, filter, ids.UUID{}, 100, "")
@@ -84,8 +84,8 @@ func TestAnUndatedTaskWaitsUnderUpcomingAndNeverOnToday(t *testing.T) {
 		if !today {
 			t.Errorf("the %s Today queue lost the undated task an accepted suggestion owes now", scope)
 		}
-		page := worklistAt(t, e, asOf, scope, string(crmcontracts.WorklistFilterUpcoming))
-		if got := countTotal(page, crmcontracts.WorklistCountCategoryUpcoming); got != undatedBacklog+1 {
+		page := worklistAt(t, e, asOf, scope, string(briefapi.WorklistFilterUpcoming))
+		if got := countTotal(page, briefapi.WorklistCountCategoryUpcoming); got != undatedBacklog+1 {
 			t.Errorf("the %s upcoming total is %d, want the dated task and %d undated ones", scope, got, undatedBacklog)
 		}
 		var order []string
@@ -97,7 +97,7 @@ func TestAnUndatedTaskWaitsUnderUpcomingAndNeverOnToday(t *testing.T) {
 				continue
 			}
 			order = append(order, row.Id)
-			if undated[row.Id] && (row.DueGroup == nil || *row.DueGroup != crmcontracts.WorklistItemDueGroupWorklistDueGroupNone) {
+			if undated[row.Id] && (row.DueGroup == nil || *row.DueGroup != briefapi.WorklistItemDueGroupWorklistDueGroupNone) {
 				t.Errorf("the %s undated task %s carries group %v, want none", scope, row.Id, row.DueGroup)
 			}
 		}
@@ -127,13 +127,13 @@ func TestAnUndatedTaskWithADueReminderIsTodaysWorkOnce(t *testing.T) {
 	if seen != 1 {
 		t.Errorf("the Today queue lists the reminded task %d times, want once", seen)
 	}
-	upcoming := worklistAt(t, e, asOf, "mine", string(crmcontracts.WorklistFilterUpcoming))
+	upcoming := worklistAt(t, e, asOf, "mine", string(briefapi.WorklistFilterUpcoming))
 	for _, row := range upcoming.Queue {
 		if row.Id == reminded {
 			t.Error("the upcoming queue also holds the task whose reminder is due")
 		}
 	}
-	if got := countTotal(upcoming, crmcontracts.WorklistCountCategoryUpcoming); got != 1 {
+	if got := countTotal(upcoming, briefapi.WorklistCountCategoryUpcoming); got != 1 {
 		t.Errorf("the upcoming total is %d, want only the undated task with no reminder", got)
 	}
 }

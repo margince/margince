@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -21,11 +22,11 @@ import (
 // list of them.
 func TestAFitOnlyScoreNamesNothingAndReadsNothing(t *testing.T) {
 	t.Parallel()
-	current := crmcontracts.LeadScoreEntry{Factors: &[]crmcontracts.LeadScoreFactor{
+	current := leadsapi.LeadScoreEntry{Factors: &[]leadsapi.LeadScoreFactor{
 		{Factor: "decision_maker_title", Points: 12},
 		{Factor: "high_intent_source", Points: 8},
 	}}
-	wire := crmcontracts.LeadScoreExplanation{Explained: true, Current: &current}
+	wire := leadsapi.LeadScoreExplanation{Explained: true, Current: &current}
 
 	got, err := receiptHandlers{}.namedScore(context.Background(), wire)
 	if err != nil {
@@ -46,10 +47,10 @@ func TestAFitOnlyScoreNamesNothingAndReadsNothing(t *testing.T) {
 // rejects.
 func TestABehavioralFactorWithNoVisibleSourcesNamesAnEmptyList(t *testing.T) {
 	t.Parallel()
-	current := crmcontracts.LeadScoreEntry{Factors: &[]crmcontracts.LeadScoreFactor{
+	current := leadsapi.LeadScoreEntry{Factors: &[]leadsapi.LeadScoreFactor{
 		{Factor: "reply", Points: 4, SourceActivityIds: &[]openapi_types.UUID{}},
 	}}
-	wire := crmcontracts.LeadScoreExplanation{Explained: true, Current: &current}
+	wire := leadsapi.LeadScoreExplanation{Explained: true, Current: &current}
 
 	got, err := receiptHandlers{}.namedScore(context.Background(), wire)
 	if err != nil {
@@ -71,18 +72,18 @@ func TestABehavioralFactorWithNoVisibleSourcesNamesAnEmptyList(t *testing.T) {
 // rows as bare counts.
 func TestTheHistoryEntriesAreNamedAsWellAsTheCurrentOne(t *testing.T) {
 	t.Parallel()
-	current := crmcontracts.LeadScoreEntry{Factors: &[]crmcontracts.LeadScoreFactor{
+	current := leadsapi.LeadScoreEntry{Factors: &[]leadsapi.LeadScoreFactor{
 		{Factor: "reply", Points: 4, SourceActivityIds: &[]openapi_types.UUID{}},
 	}}
-	history := []crmcontracts.LeadScoreEntry{
-		{Factors: &[]crmcontracts.LeadScoreFactor{
+	history := []leadsapi.LeadScoreEntry{
+		{Factors: &[]leadsapi.LeadScoreFactor{
 			{Factor: "meeting_held", Points: 9, SourceActivityIds: &[]openapi_types.UUID{}},
 		}},
-		{Factors: &[]crmcontracts.LeadScoreFactor{
+		{Factors: &[]leadsapi.LeadScoreFactor{
 			{Factor: "decision_maker_title", Points: 12},
 		}},
 	}
-	wire := crmcontracts.LeadScoreExplanation{Explained: true, Current: &current, History: &history}
+	wire := leadsapi.LeadScoreExplanation{Explained: true, Current: &current, History: &history}
 
 	got, err := receiptHandlers{}.namedScore(context.Background(), wire)
 	if err != nil {
@@ -136,7 +137,7 @@ func TestEachFactorKeepsItsOwnSourcesAcrossOneRead(t *testing.T) {
 func TestTheHistoryLimitIsBoundedByThePageSize(t *testing.T) {
 	t.Parallel()
 	ask := func(n int) int {
-		return explainInputFrom(crmcontracts.ExplainLeadScoreParams{Limit: &n}).Limit
+		return explainInputFrom(leadsapi.ExplainLeadScoreParams{Limit: &n}).Limit
 	}
 	if got := ask(10); got != 10 {
 		t.Errorf("a limit inside the bounds became %d, want 10", got)
@@ -151,7 +152,7 @@ func TestTheHistoryLimitIsBoundedByThePageSize(t *testing.T) {
 	if got := ask(-1); got != explainScoreHistoryLimit {
 		t.Errorf("a negative limit became %d, want the page size %d", got, explainScoreHistoryLimit)
 	}
-	if got := explainInputFrom(crmcontracts.ExplainLeadScoreParams{}).Limit; got != explainScoreHistoryLimit {
+	if got := explainInputFrom(leadsapi.ExplainLeadScoreParams{}).Limit; got != explainScoreHistoryLimit {
 		t.Errorf("no limit became %d, want the page size %d", got, explainScoreHistoryLimit)
 	}
 }
@@ -161,14 +162,14 @@ func TestTheHistoryLimitIsBoundedByThePageSize(t *testing.T) {
 func TestTheQueryDialsReachTheRead(t *testing.T) {
 	t.Parallel()
 	history, cursor := true, "after-this-entry"
-	in := explainInputFrom(crmcontracts.ExplainLeadScoreParams{History: &history, Cursor: &cursor})
+	in := explainInputFrom(leadsapi.ExplainLeadScoreParams{History: &history, Cursor: &cursor})
 	if !in.History {
 		t.Error("a caller asking for the history did not get it")
 	}
 	if in.Cursor != cursor {
 		t.Errorf("the cursor reached the read as %q, want %q", in.Cursor, cursor)
 	}
-	if bare := explainInputFrom(crmcontracts.ExplainLeadScoreParams{}); bare.History || bare.Cursor != "" {
+	if bare := explainInputFrom(leadsapi.ExplainLeadScoreParams{}); bare.History || bare.Cursor != "" {
 		t.Errorf("a bare read asked for history=%v cursor=%q", bare.History, bare.Cursor)
 	}
 }
@@ -178,7 +179,7 @@ func TestTheQueryDialsReachTheRead(t *testing.T) {
 func TestEachGroupKeepsItsOrderAndDropsWhatTheReadDidNotReturn(t *testing.T) {
 	t.Parallel()
 	first, second, hidden := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	named := map[ids.UUID]crmcontracts.ActivityReference{
+	named := map[ids.UUID]commonapi.ActivityReference{
 		first:  {ActivityId: openapi_types.UUID(first), Kind: "email"},
 		second: {ActivityId: openapi_types.UUID(second), Kind: "call"},
 	}

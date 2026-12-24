@@ -13,7 +13,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -86,7 +87,7 @@ func (h Handlers) WithEmbedIdentity(identity func() string) Handlers {
 }
 
 // ListCorpora serves listCorpora.
-func (h Handlers) ListCorpora(w http.ResponseWriter, r *http.Request, params crmcontracts.ListCorporaParams) {
+func (h Handlers) ListCorpora(w http.ResponseWriter, r *http.Request, params knowledgeapi.ListCorporaParams) {
 	archived := storekit.LiveOnly
 	if params.IncludeArchived != nil && *params.IncludeArchived {
 		archived = storekit.IncludeArchived
@@ -96,12 +97,12 @@ func (h Handlers) ListCorpora(w http.ResponseWriter, r *http.Request, params crm
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.KnowledgeCorpusList{Items: items})
+	httperr.WriteJSON(w, http.StatusOK, knowledgeapi.KnowledgeCorpusList{Items: items})
 }
 
 // CreateCorpus serves createCorpus.
 func (h Handlers) CreateCorpus(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateCorpusJSONRequestBody
+	var req knowledgeapi.CreateCorpusJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -121,7 +122,7 @@ func (h Handlers) CreateCorpus(w http.ResponseWriter, r *http.Request) {
 }
 
 // ReadCorpus serves readCorpus.
-func (h Handlers) ReadCorpus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ReadCorpus(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	corpus, err := h.store.ReadCorpus(r.Context(), ids.UUID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -131,8 +132,8 @@ func (h Handlers) ReadCorpus(w http.ResponseWriter, r *http.Request, id crmcontr
 }
 
 // UpdateCorpus serves updateCorpus: a merge-PATCH.
-func (h Handlers) UpdateCorpus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.UpdateCorpusJSONRequestBody
+func (h Handlers) UpdateCorpus(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req knowledgeapi.UpdateCorpusJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -153,7 +154,7 @@ func (h Handlers) UpdateCorpus(w http.ResponseWriter, r *http.Request, id crmcon
 // UploadCorpusDocument serves uploadCorpusDocument: multipart is parsed here
 // (the JSON decoder cannot carry bytes); the store owns the RBAC gate, the type
 // refusal, provenance and the write shape.
-func (h Handlers) UploadCorpusDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) UploadCorpusDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.uploadLimit <= 0 {
 		httperr.Write(w, r, errUploadLimitUnset)
 		return
@@ -208,13 +209,13 @@ func (h Handlers) UploadCorpusDocument(w http.ResponseWriter, r *http.Request, i
 }
 
 // ListCorpusDocuments serves listCorpusDocuments.
-func (h Handlers) ListCorpusDocuments(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListCorpusDocuments(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	items, err := h.store.ListDocuments(r.Context(), ids.UUID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.KnowledgeDocumentList{Items: items})
+	httperr.WriteJSON(w, http.StatusOK, knowledgeapi.KnowledgeDocumentList{Items: items})
 }
 
 // writeKnowledgeErr maps this module's typed refusals onto the wire shapes the
@@ -258,7 +259,7 @@ func writeKnowledgeErr(w http.ResponseWriter, r *http.Request, err error) {
 
 // DownloadCorpusDocument serves downloadCorpusDocument: the file a citation
 // points at, streamed rather than buffered.
-func (h Handlers) DownloadCorpusDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DownloadCorpusDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	doc, body, err := h.store.OpenForDownload(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeKnowledgeErr(w, r, err)
@@ -274,7 +275,7 @@ func (h Handlers) DownloadCorpusDocument(w http.ResponseWriter, r *http.Request,
 
 // DeleteCorpusDocument serves deleteCorpusDocument: 204, a hard delete that
 // takes the passages, their vectors and the stored file with the row.
-func (h Handlers) DeleteCorpusDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DeleteCorpusDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.DeleteDocument(r.Context(), ids.UUID(id)); err != nil {
 		writeKnowledgeErr(w, r, err)
 		return
@@ -284,7 +285,7 @@ func (h Handlers) DeleteCorpusDocument(w http.ResponseWriter, r *http.Request, i
 
 // RestoreCorpus serves restoreCorpus: 200 with the corpus, back with
 // everything filed in it.
-func (h Handlers) RestoreCorpus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RestoreCorpus(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	corpus, err := h.store.RestoreCorpus(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeKnowledgeErr(w, r, err)
@@ -295,7 +296,7 @@ func (h Handlers) RestoreCorpus(w http.ResponseWriter, r *http.Request, id crmco
 
 // ArchiveCorpus serves archiveCorpus: 204, the corpus and everything filed in
 // it archived together.
-func (h Handlers) ArchiveCorpus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ArchiveCorpus(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.ArchiveCorpus(r.Context(), ids.UUID(id)); err != nil {
 		writeKnowledgeErr(w, r, err)
 		return

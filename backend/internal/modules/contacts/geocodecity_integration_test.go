@@ -9,7 +9,7 @@ import (
 	"math"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -39,7 +39,7 @@ func TestACityNameResolvesFromTheCompaniesLocatedInIt(t *testing.T) {
 	for _, row := range located {
 		company, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 			DisplayName: row.name, Source: "manual",
-			Address: &crmcontracts.Address{
+			Address: &commonapi.Address{
 				Line1: new("Teststrasse 1"),
 				City:  new(row.city),
 			},
@@ -89,7 +89,7 @@ func TestACityLookupFoldsCaseAndRefusesWhatItCannotAnswer(t *testing.T) {
 
 	company, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 		DisplayName: "Folded Case Gmbh", Source: "manual",
-		Address: &crmcontracts.Address{Line1: new("Teststrasse 2"), City: new("Düsseldorf")},
+		Address: &commonapi.Address{Line1: new("Teststrasse 2"), City: new("Düsseldorf")},
 	})
 	if err != nil {
 		t.Fatalf("seeding: %v", err)
@@ -144,7 +144,7 @@ func TestAStaleCoordinateIsNotAveragedIntoACity(t *testing.T) {
 	locate := func(name, city string, lat, lon float64, status string) {
 		company, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 			DisplayName: name, Source: "manual",
-			Address: &crmcontracts.Address{Line1: new("Teststrasse 1"), City: new(city)},
+			Address: &commonapi.Address{Line1: new("Teststrasse 1"), City: new(city)},
 		})
 		if err != nil {
 			t.Fatalf("seeding %q: %v", name, err)
@@ -198,7 +198,7 @@ func TestACityNameCoveringTwoPlacesResolvesToNeither(t *testing.T) {
 	} {
 		company, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 			DisplayName: row.name, Source: "manual",
-			Address: &crmcontracts.Address{Line1: new("Teststrasse 1"), City: new("Frankfurt")},
+			Address: &commonapi.Address{Line1: new("Teststrasse 1"), City: new("Frankfurt")},
 		})
 		if err != nil {
 			t.Fatalf("seeding %q: %v", row.name, err)

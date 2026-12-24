@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/meetingbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -89,7 +89,7 @@ func TestDealMovementReadUsesBaseLanguageAndPreservesItsSource(t *testing.T) {
 
 // stageNameIn is the stage's name as a reader of language sees it: a seeded
 // stage carries its own translation, and English is the stored name.
-func stageNameIn(t *testing.T, stage crmcontracts.Stage, language string) string {
+func stageNameIn(t *testing.T, stage commonapi.Stage, language string) string {
 	t.Helper()
 	if language == "en" {
 		return stage.Name

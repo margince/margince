@@ -15,7 +15,8 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 )
 
 // pricedIn is the currency every fixture row below holds, so a patch naming it
@@ -24,10 +25,10 @@ const pricedIn = "USD"
 
 // contractAt builds the pre-image the guard reads: the status asserted on the
 // row, and whether a conversion is frozen on it.
-func contractAt(status string, frozen bool) crmcontracts.Contract {
-	held := crmcontracts.ContractStatus(status)
+func contractAt(status string, frozen bool) commonapi.Contract {
+	held := commonapi.ContractStatus(status)
 	currency := pricedIn
-	existing := crmcontracts.Contract{Status: &held, Currency: &currency}
+	existing := commonapi.Contract{Status: &held, Currency: &currency}
 	if frozen {
 		rate := "0.9000000000"
 		existing.FxRateToBase = &rate
@@ -36,14 +37,14 @@ func contractAt(status string, frozen bool) crmcontracts.Contract {
 }
 
 // movingTo is a patch that asks for one currency and says nothing else.
-func movingTo(currency string) crmcontracts.UpdateContractRequest {
-	return crmcontracts.UpdateContractRequest{Currency: &currency}
+func movingTo(currency string) contractsapi.UpdateContractRequest {
+	return contractsapi.UpdateContractRequest{Currency: &currency}
 }
 
 // Every row whose worth is already expressed against a frozen rate refuses the
 // swap, and the status is not what decides it.
 func TestMovingTheCurrencyIsRefusedWhereverAConversionIsFrozen(t *testing.T) {
-	for name, existing := range map[string]crmcontracts.Contract{
+	for name, existing := range map[string]commonapi.Contract{
 		"an active contract": contractAt(StatusActive, true),
 		// The one that reads as permitted by status alone: draft is the
 		// re-priceable state, and a draft that has been through activation
@@ -80,7 +81,7 @@ func TestTheReadyToPriceWritesAreStillAllowed(t *testing.T) {
 	}
 	// A patch that never mentions the currency asks nothing of this guard.
 	if err := refuseRepricingAFrozenContract(contractAt(StatusActive, true),
-		crmcontracts.UpdateContractRequest{}); err != nil {
+		contractsapi.UpdateContractRequest{}); err != nil {
 		t.Errorf("a patch carrying no currency: %v", err)
 	}
 }

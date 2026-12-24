@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -57,14 +57,14 @@ func (w dealWatch) promiseDue(t *testing.T, deal ids.UUID, quote string, due *ti
 	return ids.UUID(claim.Id)
 }
 
-func (w dealWatch) verdicts(t *testing.T, deal ids.UUID) map[ids.UUID]crmcontracts.DealCommitment {
+func (w dealWatch) verdicts(t *testing.T, deal ids.UUID) map[ids.UUID]dealsapi.DealCommitment {
 	t.Helper()
 	reader := w.As(w.Rep1, []ids.UUID{w.Team1}, dealWatchPerms)
 	got, err := newDealCommitmentHandlers(w.Pool, func() time.Time { return verdictNow }).read(reader, ids.From[ids.DealKind](deal))
 	if err != nil {
 		t.Fatalf("reading the deal's commitments: %v", err)
 	}
-	rows := make(map[ids.UUID]crmcontracts.DealCommitment, len(got.Data))
+	rows := make(map[ids.UUID]dealsapi.DealCommitment, len(got.Data))
 	for _, row := range got.Data {
 		rows[ids.UUID(row.Id)] = row
 	}

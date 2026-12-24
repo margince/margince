@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
@@ -40,24 +41,24 @@ type CreatePipelineInput struct {
 // CreatePipeline creates the pipeline with its initial stages. The
 // stage_terminal_prob CHECK and uq_pipeline_default index enforce the
 // won=100/lost=0 and one-default rules at the database.
-func (s *Store) CreatePipeline(ctx context.Context, in CreatePipelineInput) (crmcontracts.Pipeline, error) {
+func (s *Store) CreatePipeline(ctx context.Context, in CreatePipelineInput) (commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionCreate); err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
 	for _, stage := range in.Stages {
 		if stage.Semantic == "" {
 			continue
 		}
 		if err := refuseAgentSemanticChange(ctx, string(SemanticOpen), &stage.Semantic); err != nil {
-			return crmcontracts.Pipeline{}, err
+			return commonapi.Pipeline{}, err
 		}
 	}
 	template, err := cleanedDealNameTemplate(in.DealNameTemplate)
 	if err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
 	in.DealNameTemplate = template
-	var out crmcontracts.Pipeline
+	var out commonapi.Pipeline
 	err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = createPipelineTx(ctx, tx, in)
 		return err
@@ -69,10 +70,10 @@ func (s *Store) CreatePipeline(ctx context.Context, in CreatePipelineInput) (crm
 // either in its own transaction (CreatePipeline) or inside a caller's — the
 // atomic bootstrap seeds defaults in the same transaction that mints the
 // workspace (C5), so a seed failure rolls the whole tenant back.
-func createPipelineTx(ctx context.Context, tx pgx.Tx, in CreatePipelineInput) (crmcontracts.Pipeline, error) {
+func createPipelineTx(ctx context.Context, tx pgx.Tx, in CreatePipelineInput) (commonapi.Pipeline, error) {
 	in.Stages = withClosingPair(in.Stages)
 	if err := checkNewLadder(in.Stages); err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
 	id := ids.New[ids.PipelineKind]()
 	_, err := tx.Exec(ctx,
@@ -80,39 +81,39 @@ func createPipelineTx(ctx context.Context, tx pgx.Tx, in CreatePipelineInput) (c
 		id, in.Name, in.IsDefault, in.Position, in.DealNameTemplate)
 	if err != nil {
 		if refused := pipelineUniqueRefusal(err); refused != nil {
-			return crmcontracts.Pipeline{}, refused
+			return commonapi.Pipeline{}, refused
 		}
-		return crmcontracts.Pipeline{}, fmt.Errorf("insert pipeline: %w", err)
+		return commonapi.Pipeline{}, fmt.Errorf("insert pipeline: %w", err)
 	}
 
 	for _, st := range in.Stages {
 		translations, err := labeltranslation.Normalize(stageNameTranslationsField, closingNames(st.Name, st.NameTranslations))
 		if err != nil {
-			return crmcontracts.Pipeline{}, err
+			return commonapi.Pipeline{}, err
 		}
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO stage (pipeline_id, name, position, semantic, win_probability, name_translations)
 			 VALUES ($1, $2, $3, $4, $5, $6)`,
 			id, st.Name, st.Position, st.Semantic, st.WinProbability, translations); err != nil {
 			if refused := stageUniqueRefusal(err, &st.Name, &st.Position); refused != nil {
-				return crmcontracts.Pipeline{}, refused
+				return commonapi.Pipeline{}, refused
 			}
-			return crmcontracts.Pipeline{}, fmt.Errorf("insert stage: %w", err)
+			return commonapi.Pipeline{}, fmt.Errorf("insert stage: %w", err)
 		}
 	}
 
 	auditID, err := storekit.Audit(ctx, tx, "create", "pipeline", id.UUID, nil, pipelineCreateImage(in))
 	if err != nil {
-		return crmcontracts.Pipeline{}, fmt.Errorf("audit pipeline create: %w", err)
+		return commonapi.Pipeline{}, fmt.Errorf("audit pipeline create: %w", err)
 	}
 	// events.md §5.3b: config changes are first-class facts — one
 	// pipeline.created carries the whole stage set.
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, pipelineCreatedPayload(in.Name, in.IsDefault, in.DealNameTemplate, in.Stages)); err != nil {
-		return crmcontracts.Pipeline{}, fmt.Errorf("emit pipeline.created: %w", err)
+		return commonapi.Pipeline{}, fmt.Errorf("emit pipeline.created: %w", err)
 	}
 	out, err := readPipeline(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.Pipeline{}, fmt.Errorf("read created pipeline: %w", err)
+		return commonapi.Pipeline{}, fmt.Errorf("read created pipeline: %w", err)
 	}
 	return out, nil
 }
@@ -121,19 +122,20 @@ func createPipelineTx(ctx context.Context, tx pgx.Tx, in CreatePipelineInput) (c
 // createPipelineTx's inputs — the ONE place that maps CreatePipeline's
 // local values onto the published schema, so a future field rename shows
 // up here rather than at an independently-drifting map literal.
-func pipelineCreatedPayload(name string, isDefault bool, template *string, stages []StageInput) crmcontracts.PublicEventPipelineCreated {
-	out := make([]crmcontracts.PublicEventPipelineCreatedStage, 0, len(stages))
+func pipelineCreatedPayload(name string, isDefault bool, template *string, stages []StageInput) eventsapi.PublicEventPipelineCreated {
+	out := make([]eventsapi.PublicEventPipelineCreatedStage, 0, len(stages))
 	for _, st := range stages {
-		out = append(out, crmcontracts.PublicEventPipelineCreatedStage{Name: st.Name, Position: st.Position, Semantic: st.Semantic})
+		out = append(out, eventsapi.PublicEventPipelineCreatedStage{Name: st.Name, Position: st.Position, Semantic: st.Semantic})
 	}
-	return crmcontracts.PublicEventPipelineCreated{Name: name, IsDefault: isDefault, DealNameTemplate: template, Stages: out}
+	return eventsapi.PublicEventPipelineCreated{Name: name, IsDefault: isDefault, DealNameTemplate: template, Stages: out}
 }
 
-func (s *Store) GetPipeline(ctx context.Context, id ids.PipelineID) (crmcontracts.Pipeline, error) {
+// GetPipeline reads one live pipeline; an archived one reads as not found.
+func (s *Store) GetPipeline(ctx context.Context, id ids.PipelineID) (commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
-	var out crmcontracts.Pipeline
+	var out commonapi.Pipeline
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = ReadPipelineTx(ctx, tx, id)
 		return err
@@ -154,11 +156,11 @@ func (s *Store) GetPipeline(ctx context.Context, id ids.PipelineID) (crmcontract
 // Its STAGES stay live-only either way: include_archived names the rows this
 // list answers about, and a stage's own archival is what listStages' copy of
 // the parameter answers.
-func (s *Store) ListPipelines(ctx context.Context, archived storekit.ArchivedFilter) ([]crmcontracts.Pipeline, error) {
+func (s *Store) ListPipelines(ctx context.Context, archived storekit.ArchivedFilter) ([]commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.Pipeline
+	var out []commonapi.Pipeline
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = listPipelinesTx(ctx, tx, archived)
 		return err
@@ -168,7 +170,7 @@ func (s *Store) ListPipelines(ctx context.Context, archived storekit.ArchivedFil
 
 // listPipelinesTx is the catalog read inside a caller's transaction, so a write
 // that reorders the catalog answers with what it committed.
-func listPipelinesTx(ctx context.Context, tx pgx.Tx, archived storekit.ArchivedFilter) ([]crmcontracts.Pipeline, error) {
+func listPipelinesTx(ctx context.Context, tx pgx.Tx, archived storekit.ArchivedFilter) ([]commonapi.Pipeline, error) {
 	archivedFilter := ""
 	if archived == storekit.LiveOnly {
 		archivedFilter = liveRowsClause
@@ -177,11 +179,11 @@ func listPipelinesTx(ctx context.Context, tx pgx.Tx, archived storekit.ArchivedF
 }
 
 // DefaultPipeline returns the workspace's seeded default.
-func (s *Store) DefaultPipeline(ctx context.Context) (crmcontracts.Pipeline, error) {
+func (s *Store) DefaultPipeline(ctx context.Context) (commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
-	var out crmcontracts.Pipeline
+	var out commonapi.Pipeline
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		var id ids.PipelineID
 		err := tx.QueryRow(ctx,
@@ -199,29 +201,29 @@ func (s *Store) DefaultPipeline(ctx context.Context) (crmcontracts.Pipeline, err
 }
 
 // ReadPipelineTx shares the authorized live catalog read with transactional reporting.
-func ReadPipelineTx(ctx context.Context, tx pgx.Tx, id ids.PipelineID) (crmcontracts.Pipeline, error) {
+func ReadPipelineTx(ctx context.Context, tx pgx.Tx, id ids.PipelineID) (commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
 	return readPipeline(ctx, tx, id)
 }
 
 // readPipeline is the single-row read every live-only caller uses: a
 // pipeline that has been archived reads as missing.
-func readPipeline(ctx context.Context, tx pgx.Tx, id ids.PipelineID) (crmcontracts.Pipeline, error) {
+func readPipeline(ctx context.Context, tx pgx.Tx, id ids.PipelineID) (commonapi.Pipeline, error) {
 	pipelines, err := readPipelines(ctx, tx, `id = $1`+liveRowsClause, []any{id})
 	if err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
 	if len(pipelines) == 0 {
-		return crmcontracts.Pipeline{}, apperrors.ErrNotFound
+		return commonapi.Pipeline{}, apperrors.ErrNotFound
 	}
 	return pipelines[0], nil
 }
 
 // readPipelines is the one assembly of a Pipeline: the rows where admits, in
 // catalog order, with their live stages read in one statement.
-func readPipelines(ctx context.Context, tx pgx.Tx, where string, args []any) ([]crmcontracts.Pipeline, error) {
+func readPipelines(ctx context.Context, tx pgx.Tx, where string, args []any) ([]commonapi.Pipeline, error) {
 	// The version travels because archivePipeline takes an If-Match. A guard
 	// whose value no response carries can only be satisfied by omitting it.
 	rows, err := tx.Query(ctx,
@@ -230,12 +232,12 @@ func readPipelines(ctx context.Context, tx pgx.Tx, where string, args []any) ([]
 	if err != nil {
 		return nil, fmt.Errorf("read pipelines: %w", err)
 	}
-	out := []crmcontracts.Pipeline{}
+	out := []commonapi.Pipeline{}
 	var pipelineIDs []ids.UUID
 	for rows.Next() {
-		var p crmcontracts.Pipeline
+		var p commonapi.Pipeline
 		var pid ids.UUID
-		var version crmcontracts.RowVersion
+		var version commonapi.RowVersion
 		if err := rows.Scan(&pid, &p.Name, &p.IsDefault, &p.Position, &p.CreatedAt, &p.UpdatedAt, &p.ArchivedAt, &version, &p.BillingAskedFromStageId, &p.DealNameTemplate); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("scan pipeline: %w", err)
@@ -253,14 +255,14 @@ func readPipelines(ctx context.Context, tx pgx.Tx, where string, args []any) ([]
 	if err != nil {
 		return nil, err
 	}
-	byPipeline := map[openapi_types.UUID][]crmcontracts.Stage{}
+	byPipeline := map[openapi_types.UUID][]commonapi.Stage{}
 	for _, stage := range stages {
 		byPipeline[stage.PipelineId] = append(byPipeline[stage.PipelineId], stage)
 	}
 	for i := range out {
 		ladder := byPipeline[out[i].Id]
 		if ladder == nil {
-			ladder = []crmcontracts.Stage{}
+			ladder = []commonapi.Stage{}
 		}
 		out[i].Stages = &ladder
 	}

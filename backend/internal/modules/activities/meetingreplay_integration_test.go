@@ -19,7 +19,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -27,12 +28,12 @@ import (
 // connector does. Returns the activity the call answered with.
 func deliverMeeting(
 	t *testing.T, e *sendEnv, key, subject string, start time.Time,
-	status crmcontracts.ActivityMeetingStatus,
-) crmcontracts.Activity {
+	status commonapi.ActivityMeetingStatus,
+) commonapi.Activity {
 	t.Helper()
 	system, id, s := "calendar-test", key, string(status)
 	out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind:          string(crmcontracts.ActivityKindMeeting),
+		Kind:          string(commonapi.ActivityKindMeeting),
 		Subject:       &subject,
 		OccurredAt:    &start,
 		MeetingStatus: &s,
@@ -82,11 +83,11 @@ func TestARedeliveredMeetingCarriesItsNewStatus(t *testing.T) {
 	e := setupSend(t)
 	start := time.Now().Add(48 * time.Hour)
 	first := deliverMeeting(t, e, "evt-cancel-1", "Northgate review", start,
-		crmcontracts.ActivityMeetingStatusBooked)
+		commonapi.ActivityMeetingStatusBooked)
 	id := ids.From[ids.ActivityKind](ids.UUID(first.Id))
 
 	second := deliverMeeting(t, e, "evt-cancel-1", "Northgate review", start,
-		crmcontracts.ActivityMeetingStatusCanceled)
+		commonapi.ActivityMeetingStatusCanceled)
 
 	if ids.UUID(second.Id) != ids.UUID(first.Id) {
 		t.Fatalf("the redelivery minted a second activity (%v, was %v) — the natural key "+
@@ -120,7 +121,7 @@ func TestARedeliveredMeetingCarriesItsNewStatus(t *testing.T) {
 	// And it is announced. Without this the lead ladder and every other
 	// consumer keep the meeting they last read, which is the booked one.
 	kinds := eventKinds(t, e, id)
-	activityUpdatedEvent := crmcontracts.PublicEventActivityUpdated{}.EventType()
+	activityUpdatedEvent := eventsapi.PublicEventActivityUpdated{}.EventType()
 	if len(kinds) != 2 || kinds[1] != activityUpdatedEvent {
 		t.Errorf("events = %v, want the capture then an activity.updated — a status that "+
 			"moved without an event is one nothing downstream re-reads", kinds)
@@ -138,11 +139,11 @@ func TestARedeliveredMeetingThatDidNotMoveWritesNothing(t *testing.T) {
 	e := setupSend(t)
 	start := time.Now().Add(48 * time.Hour)
 	first := deliverMeeting(t, e, "evt-same-1", "Kestrel sync", start,
-		crmcontracts.ActivityMeetingStatusBooked)
+		commonapi.ActivityMeetingStatusBooked)
 	id := ids.From[ids.ActivityKind](ids.UUID(first.Id))
 
 	deliverMeeting(t, e, "evt-same-1", "Kestrel sync", start,
-		crmcontracts.ActivityMeetingStatusBooked)
+		commonapi.ActivityMeetingStatusBooked)
 
 	if history := historyOf(t, e, id); len(history) != 1 {
 		t.Errorf("recorded %d transitions, want 1 — a redelivery of the same status is the "+
@@ -166,7 +167,7 @@ func TestARedeliveryLeavesTheSubjectAContactCorrected(t *testing.T) {
 	e := setupSend(t)
 	start := time.Now().Add(-48 * time.Hour)
 	first := deliverMeeting(t, e, "evt-subject-1", "mtg", start,
-		crmcontracts.ActivityMeetingStatusBooked)
+		commonapi.ActivityMeetingStatusBooked)
 	id := ids.From[ids.ActivityKind](ids.UUID(first.Id))
 	corrected := "Northgate — pricing walkthrough"
 	if _, err := meetingStore(e).UpdateActivity(meetingCtx(e), id,
@@ -175,7 +176,7 @@ func TestARedeliveryLeavesTheSubjectAContactCorrected(t *testing.T) {
 	}
 
 	deliverMeeting(t, e, "evt-subject-1", "mtg", start,
-		crmcontracts.ActivityMeetingStatusHeld)
+		commonapi.ActivityMeetingStatusHeld)
 
 	var subject, status string
 	if err := e.owner.QueryRow(context.Background(),

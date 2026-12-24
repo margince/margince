@@ -26,7 +26,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -38,15 +39,15 @@ import (
 // re-spelled — a rename upstream then fails to compile here instead of
 // leaving a question nobody can ask.
 var (
-	askWhatsOpen    = crmcontracts.CompanyQuestionWhatsOpen
-	askMeetingPrep  = crmcontracts.CompanyQuestionMeetingPrep
-	askWhatsChanged = crmcontracts.CompanyQuestionWhatsChanged
+	askWhatsOpen    = companiesapi.CompanyQuestionWhatsOpen
+	askMeetingPrep  = companiesapi.CompanyQuestionMeetingPrep
+	askWhatsChanged = companiesapi.CompanyQuestionWhatsChanged
 )
 
 // askInstruction is what each question asks the writer to do. It is the whole
 // difference between the three answers, so it is stated once per question and
 // nowhere else.
-var askInstruction = map[crmcontracts.CompanyQuestion]string{
+var askInstruction = map[companiesapi.CompanyQuestion]string{
 	askWhatsOpen: "Answer what is currently open on this account: the open deals with their stage and amount, the open tasks, and the open commitments. " +
 		"Write one sentence per open item, naming it, who holds it and when it is due. " +
 		"Do not speculate about what will close.",
@@ -62,7 +63,7 @@ var askInstruction = map[crmcontracts.CompanyQuestion]string{
 // An unknown question is a 422 rather than a default, because silently
 // answering a different question than the one asked is indistinguishable
 // from answering the one asked badly.
-func ParseQuestion(raw crmcontracts.CompanyQuestion) (crmcontracts.CompanyQuestion, error) {
+func ParseQuestion(raw companiesapi.CompanyQuestion) (companiesapi.CompanyQuestion, error) {
 	if _, prepared := askInstruction[raw]; !prepared {
 		return "", httperr.Validation("question", "unsupported",
 			fmt.Sprintf("ask one of the prepared questions: %s, %s or %s",
@@ -85,7 +86,7 @@ If what remains does not answer the question, return an empty sentences array ra
 
 // The answer goes to the reader who asked and is stored nowhere, so it is
 // written in that reader's language (Service.answerLanguage), not the base one.
-func askSystemFor(question crmcontracts.CompanyQuestion, fence promptfence.Fence, lang string) string {
+func askSystemFor(question companiesapi.CompanyQuestion, fence promptfence.Fence, lang string) string {
 	return askSystem + "\n" + openWorkRule + "\n" + askInstruction[question] + "\n" +
 		promptlang.Rule(lang) + "\n" + fence.Rule("account summary")
 }
@@ -99,7 +100,7 @@ func askSystemFor(question crmcontracts.CompanyQuestion, fence promptfence.Fence
 // prepared questions asks about them. A model that had read them could
 // paraphrase one into an answer about something else entirely, cited to the
 // company and so accepted by the grounding check.
-func AskRequest(question crmcontracts.CompanyQuestion, in Input, lang string) model.Request {
+func AskRequest(question companiesapi.CompanyQuestion, in Input, lang string) model.Request {
 	req := groundedRequest(func(fence promptfence.Fence, forLang string) string {
 		return askSystemFor(question, fence, forLang)
 	}, in.withoutProfile(), lang)
@@ -125,8 +126,8 @@ func askSchema() json.RawMessage {
 // is not an error state: it is the deployment saying this role runs no model,
 // and the deterministic floor is the answer.
 func Answer(
-	ctx context.Context, lane Completer, raw crmcontracts.CompanyQuestion, companyID string, in Input, lang string,
-) ([]Sentence, crmcontracts.WrittenBy, error) {
+	ctx context.Context, lane Completer, raw companiesapi.CompanyQuestion, companyID string, in Input, lang string,
+) ([]Sentence, commonapi.WrittenBy, error) {
 	// Validated HERE, not only in the service: this is exported, so a second
 	// caller must not be able to reach the writers with a question the package
 	// does not answer. It is what makes deterministicAnswer's default branch
@@ -137,7 +138,7 @@ func Answer(
 	}
 	deterministic := deterministicAnswer(question, companyID, in, lang)
 	if lane == nil {
-		return deterministic, crmcontracts.WrittenByDeterministic, nil
+		return deterministic, commonapi.WrittenByDeterministic, nil
 	}
 	written, modelErr := answerWithModel(ai.WithFloor(ctx), lane, question, companyID, in, lang)
 	if modelErr != nil {
@@ -146,13 +147,13 @@ func Answer(
 		// the answer down with it, and generated_by reports which the reader
 		// got.
 		//nolint:nilerr // an interactive task degrades — the fallback IS the answer, and generated_by reports it
-		return deterministic, crmcontracts.WrittenByDeterministic, nil
+		return deterministic, commonapi.WrittenByDeterministic, nil
 	}
-	return written, crmcontracts.WrittenByModel, nil
+	return written, commonapi.WrittenByModel, nil
 }
 
 func answerWithModel(
-	ctx context.Context, lane Completer, question crmcontracts.CompanyQuestion, companyID string, in Input, lang string,
+	ctx context.Context, lane Completer, question companiesapi.CompanyQuestion, companyID string, in Input, lang string,
 ) ([]Sentence, error) {
 	resp, err := ai.Ask(ctx, lane, AskRequest(question, in, lang), func(text string) error {
 		_, err := ParseBrief(text, companyID, in)
@@ -192,7 +193,7 @@ func answerWithModel(
 //
 // Unexported on purpose, and reached only through Answer, which validates its
 // question first — so a question this switch does not handle cannot arrive.
-func deterministicAnswer(question crmcontracts.CompanyQuestion, companyID string, in Input, lang string) []Sentence {
+func deterministicAnswer(question companiesapi.CompanyQuestion, companyID string, in Input, lang string) []Sentence {
 	say := companyPhrasesFor(lang)
 	var answered []Sentence
 	switch question {

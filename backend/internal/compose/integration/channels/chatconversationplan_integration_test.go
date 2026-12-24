@@ -19,7 +19,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
@@ -56,7 +57,7 @@ type planEnv struct {
 	sink     *capture.Sink
 	admin    context.Context
 	settings capture.ChatConversationSettings
-	plan     *crmcontracts.Automation
+	plan     *commonapi.Automation
 	seen     int64
 	message  int
 }
@@ -77,23 +78,23 @@ func newPlanEnv(t *testing.T) *planEnv {
 	}
 }
 
-func (p *planEnv) policy(mode crmcontracts.WebsiteInquiryMode, coordinator ids.UUID, pool ...ids.UUID) crmcontracts.ChatConversationPolicy {
+func (p *planEnv) policy(mode commonapi.WebsiteInquiryMode, coordinator ids.UUID, pool ...ids.UUID) connectorsapi.ChatConversationPolicy {
 	owners := make([]openapi_types.UUID, 0, len(pool))
 	for _, id := range pool {
 		owners = append(owners, openapi_types.UUID(id))
 	}
-	return crmcontracts.ChatConversationPolicy{
+	return connectorsapi.ChatConversationPolicy{
 		ChatAccountId: openapi_types.UUID(p.link), Mode: mode, CoordinatorId: openapi_types.UUID(coordinator),
-		Routing: crmcontracts.LeadRoutingConfig{Owners: &owners}, DueInDays: 2, Timezone: "Asia/Ho_Chi_Minh",
+		Routing: commonapi.LeadRoutingConfig{Owners: &owners}, DueInDays: 2, Timezone: "Asia/Ho_Chi_Minh",
 	}
 }
 
 // save creates the plan, or edits the saved one, and turns it on.
-func (p *planEnv) save(t *testing.T, policy crmcontracts.ChatConversationPolicy) error {
+func (p *planEnv) save(t *testing.T, policy connectorsapi.ChatConversationPolicy) error {
 	t.Helper()
-	req := crmcontracts.ChatConversationHandlingRequest{Name: "Zalo conversations", Policy: policy, Enabled: true}
+	req := connectorsapi.ChatConversationHandlingRequest{Name: "Zalo conversations", Policy: policy, Enabled: true}
 	if p.plan != nil {
-		version := crmcontracts.RowVersion(*p.plan.Version)
+		version := commonapi.RowVersion(*p.plan.Version)
 		req.AutomationId, req.AutomationVersion = &p.plan.Id, &version
 	}
 	saved, err := p.settings.Save(p.admin, p.link, req)
@@ -207,7 +208,7 @@ func (p *planEnv) answer(t *testing.T, customer string) {
 	p.e.WsExec(t, `UPDATE activity SET is_done = true, done_at = now() WHERE id = $1`, p.conversation(t, customer).task)
 }
 
-func (p *planEnv) expectHeldBy(t *testing.T, c conversation, holder ids.UUID, policy crmcontracts.ChatConversationPolicy) {
+func (p *planEnv) expectHeldBy(t *testing.T, c conversation, holder ids.UUID, policy connectorsapi.ChatConversationPolicy) {
 	t.Helper()
 	if c.holder == nil || *c.holder != holder {
 		t.Fatalf("reply task held by %v, want %s", c.holder, holder)
@@ -224,7 +225,7 @@ func TestAPlanSavedByAnAdminOutsideTheReaderTeamHandsOutThroughTheAudienceGate(t
 	if n := p.e.WsCount(t, `SELECT count(*) FROM team_membership WHERE team_id = $1 AND user_id = $2`, p.e.Team1, p.e.AdminUser); n != 0 {
 		t.Fatal("the admin who saves the plan reads the held account, so this proves nothing")
 	}
-	policy := p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1)
+	policy := p.policy(commonapi.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1)
 	if err := p.save(t, policy); err != nil {
 		t.Fatalf("save the plan: %v", err)
 	}
@@ -257,7 +258,7 @@ func TestAHolderWhoCannotOpenTheContactIsToldOfTheChatUnnamed(t *testing.T) {
 		  SELECT 'chat_answerer', 'Chat answerer', permissions #- '{objects,contact}' FROM role WHERE key = 'rep' AND is_system
 		  RETURNING id)
 		UPDATE role_assignment SET role_id = (SELECT id FROM chats) WHERE user_id = $1`, p.e.Rep2)
-	policy := p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep2)
+	policy := p.policy(commonapi.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep2)
 	if err := p.save(t, policy); err != nil {
 		t.Fatalf("save the plan: %v", err)
 	}
@@ -286,7 +287,7 @@ func TestAHolderWhoCannotOpenTheContactIsToldOfTheChatUnnamed(t *testing.T) {
 func TestAChatPlanGivesANewCustomerAnOwnerAndTheirReplyTask(t *testing.T) {
 	t.Parallel()
 	p := newPlanEnv(t)
-	policy := p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep2, p.e.Rep1)
+	policy := p.policy(commonapi.WebsiteInquiryModeOneColleague, p.e.Rep2, p.e.Rep1)
 	if err := p.save(t, policy); err != nil {
 		t.Fatalf("save the plan: %v", err)
 	}
@@ -307,7 +308,7 @@ func TestAChatPlanGivesANewCustomerAnOwnerAndTheirReplyTask(t *testing.T) {
 	// The customer's owner keeps them: a new conversation goes to Rep1 although
 	// the plan now names Rep2.
 	p.answer(t, "900001")
-	policy = p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep2)
+	policy = p.policy(commonapi.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep2)
 	if err := p.save(t, policy); err != nil {
 		t.Fatalf("edit the plan: %v", err)
 	}
@@ -329,7 +330,7 @@ func TestAChatPlanGivesANewCustomerAnOwnerAndTheirReplyTask(t *testing.T) {
 func TestARotatingChatPlanSpreadsConversationsAndSkipsAFormerReader(t *testing.T) {
 	t.Parallel()
 	p := newPlanEnv(t)
-	policy := p.policy(crmcontracts.WebsiteInquiryModeRotate, p.e.Rep1, p.e.Rep1, p.e.Rep2)
+	policy := p.policy(commonapi.WebsiteInquiryModeRotate, p.e.Rep1, p.e.Rep1, p.e.Rep2)
 	if err := p.save(t, policy); err != nil {
 		t.Fatalf("save the plan: %v", err)
 	}
@@ -356,7 +357,7 @@ func TestARotatingChatPlanSpreadsConversationsAndSkipsAFormerReader(t *testing.T
 func TestAChatThePlanGaveNobodyIsOfferedAgainWhenTheCustomerWritesAgain(t *testing.T) {
 	t.Parallel()
 	p := newPlanEnv(t)
-	policy := p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1)
+	policy := p.policy(commonapi.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1)
 	if err := p.save(t, policy); err != nil {
 		t.Fatalf("save the plan: %v", err)
 	}
@@ -402,13 +403,13 @@ func TestAChatPlanNamesOnlyReadersOfTheAccount(t *testing.T) {
 	if !offered[p.e.Rep1] || !offered[p.e.Rep2] || offered[p.e.Rep3] {
 		t.Fatalf("the plan offers %v, want the reader team's Rep1 and Rep2 and not Rep3", handling.ReaderIds)
 	}
-	err = p.save(t, p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep3))
+	err = p.save(t, p.policy(commonapi.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep3))
 	if field, ok := errors.AsType[*automation.ParamError](err); !ok || field.Field != "params.routing.owners" {
 		t.Fatalf("a colleague outside the reader team was saved: %v", err)
 	}
 	rep := p.e.As(p.e.Rep1, []ids.UUID{p.e.Team1}, replyReaderPerms)
-	if _, err := p.settings.Save(rep, p.link, crmcontracts.ChatConversationHandlingRequest{
-		Name: "mine", Policy: p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1), Enabled: true,
+	if _, err := p.settings.Save(rep, p.link, connectorsapi.ChatConversationHandlingRequest{
+		Name: "mine", Policy: p.policy(commonapi.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1), Enabled: true,
 	}); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a reader saved the account's plan: %v", err)
 	}
@@ -417,24 +418,24 @@ func TestAChatPlanNamesOnlyReadersOfTheAccount(t *testing.T) {
 func TestAnAccountKeepsOneChatPlanAndAPausedEditNeverRuns(t *testing.T) {
 	t.Parallel()
 	p := newPlanEnv(t)
-	policy := p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1)
+	policy := p.policy(commonapi.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1)
 	if err := p.save(t, policy); err != nil {
 		t.Fatalf("save the plan: %v", err)
 	}
-	if _, err := p.settings.Save(p.admin, p.link, crmcontracts.ChatConversationHandlingRequest{
+	if _, err := p.settings.Save(p.admin, p.link, connectorsapi.ChatConversationHandlingRequest{
 		Name: "second", Policy: policy, Enabled: true,
 	}); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("a second plan for one account: %v, want a conflict", err)
 	}
-	version := crmcontracts.RowVersion(*p.plan.Version)
-	saved, err := p.settings.Save(p.admin, p.link, crmcontracts.ChatConversationHandlingRequest{
-		Name: "paused", Policy: p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep2),
+	version := commonapi.RowVersion(*p.plan.Version)
+	saved, err := p.settings.Save(p.admin, p.link, connectorsapi.ChatConversationHandlingRequest{
+		Name: "paused", Policy: p.policy(commonapi.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep2),
 		AutomationId: &p.plan.Id, AutomationVersion: &version,
 	})
 	if err != nil {
 		t.Fatalf("save the edit paused: %v", err)
 	}
-	if saved.Automation.Version == nil || *saved.Automation.Version != *p.plan.Version+1 || saved.Automation.Status != crmcontracts.AutomationStatusPaused {
+	if saved.Automation.Version == nil || *saved.Automation.Version != *p.plan.Version+1 || saved.Automation.Status != commonapi.AutomationStatusPaused {
 		t.Fatalf("the paused edit took more than one write or stayed on: %+v", saved.Automation)
 	}
 	p.write(t, "930001")

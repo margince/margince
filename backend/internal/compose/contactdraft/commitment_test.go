@@ -12,7 +12,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -35,10 +36,10 @@ func envelopeAt(lang textlang.Lang, band convstate.Band) draftfloor.Envelope {
 // and that is the lesson this file was rewritten for: the first version of
 // these tests fabricated a claim kind ("commitment") the contract never emits,
 // so they passed against a branch that could not fire on a single real record.
-func claim(kind crmcontracts.ConversationClaimKind, body string,
-	status crmcontracts.ConversationClaimStatus, due *time.Time,
-) crmcontracts.ConversationClaim {
-	return crmcontracts.ConversationClaim{
+func claim(kind contactsapi.ConversationClaimKind, body string,
+	status contactsapi.ConversationClaimStatus, due *time.Time,
+) contactsapi.ConversationClaim {
+	return contactsapi.ConversationClaim{
 		Id:               openapi_types.UUID(ids.NewV7()),
 		SourceActivityId: openapi_types.UUID(ids.NewV7()),
 		Kind:             kind,
@@ -55,8 +56,8 @@ func at(day int) *time.Time {
 
 // foldedFrom runs the real fold, so a case describes a Contact360 the product
 // could actually assemble.
-func foldedFrom(claims ...crmcontracts.ConversationClaim) Input {
-	view := crmcontracts.Contact360{Claims: &claims}
+func foldedFrom(claims ...contactsapi.ConversationClaim) Input {
+	view := contactsapi.Contact360{Claims: &claims}
 	in := Input{
 		Envelope:  envelopeAt(textlang.English, convstate.BandWeeks),
 		Recipient: RecipientIn{ID: "p1", FirstName: "Priya"},
@@ -69,9 +70,9 @@ func foldedFrom(claims ...crmcontracts.ConversationClaim) Input {
 // question they asked, which is the kind that led before.
 func TestAnOverduePromiseOfOursLeadsTheDraft(t *testing.T) {
 	in := foldedFrom(
-		claim(crmcontracts.ConversationClaimKindOpenQuestion, "the API rate limits", crmcontracts.ConversationClaimStatusOpen, nil),
-		claim(crmcontracts.ConversationClaimKindCommitmentOurs, "the integration scope document",
-			crmcontracts.ConversationClaimStatusOpen, at(25)),
+		claim(contactsapi.ConversationClaimKindOpenQuestion, "the API rate limits", contactsapi.ConversationClaimStatusOpen, nil),
+		claim(contactsapi.ConversationClaimKindCommitmentOurs, "the integration scope document",
+			contactsapi.ConversationClaimStatusOpen, at(25)),
 	)
 
 	body := Deterministic(in).Body
@@ -87,40 +88,40 @@ func TestAnOverduePromiseOfOursLeadsTheDraft(t *testing.T) {
 // of them as an overdue promise of ours puts a false claim in front of a
 // customer.
 func TestOnlyAnOpenOverduePromiseOfOursLeads(t *testing.T) {
-	question := claim(crmcontracts.ConversationClaimKindOpenQuestion, "the API rate limits",
-		crmcontracts.ConversationClaimStatusOpen, nil)
+	question := claim(contactsapi.ConversationClaimKindOpenQuestion, "the API rate limits",
+		contactsapi.ConversationClaimStatusOpen, nil)
 
 	cases := []struct {
 		name  string
-		claim crmcontracts.ConversationClaim
+		claim contactsapi.ConversationClaim
 	}{
 		{
 			name: "a promise THEY made, past its date",
-			claim: claim(crmcontracts.ConversationClaimKindCommitmentTheirs, "the signed order form",
-				crmcontracts.ConversationClaimStatusOpen, at(25)),
+			claim: claim(contactsapi.ConversationClaimKindCommitmentTheirs, "the signed order form",
+				contactsapi.ConversationClaimStatusOpen, at(25)),
 		},
 		{
 			name: "a promise of ours already kept",
-			claim: claim(crmcontracts.ConversationClaimKindCommitmentOurs, "the integration scope document",
-				crmcontracts.ConversationClaimStatusDone, at(25)),
+			claim: claim(contactsapi.ConversationClaimKindCommitmentOurs, "the integration scope document",
+				contactsapi.ConversationClaimStatusDone, at(25)),
 		},
 		{
 			name: "a promise of ours still within its date",
-			claim: func() crmcontracts.ConversationClaim {
+			claim: func() contactsapi.ConversationClaim {
 				later := time.Date(2026, 9, 30, 0, 0, 0, 0, time.UTC)
-				return claim(crmcontracts.ConversationClaimKindCommitmentOurs, "the integration scope document",
-					crmcontracts.ConversationClaimStatusOpen, &later)
+				return claim(contactsapi.ConversationClaimKindCommitmentOurs, "the integration scope document",
+					contactsapi.ConversationClaimStatusOpen, &later)
 			}(),
 		},
 		{
 			name: "a promise of ours with no date at all",
-			claim: claim(crmcontracts.ConversationClaimKindCommitmentOurs, "looking into the integration",
-				crmcontracts.ConversationClaimStatusOpen, nil),
+			claim: claim(contactsapi.ConversationClaimKindCommitmentOurs, "looking into the integration",
+				contactsapi.ConversationClaimStatusOpen, nil),
 		},
 		{
 			name: "a promise due at this very instant is not yet late",
-			claim: claim(crmcontracts.ConversationClaimKindCommitmentOurs, "the integration scope document",
-				crmcontracts.ConversationClaimStatusOpen, &draftedAt),
+			claim: claim(contactsapi.ConversationClaimKindCommitmentOurs, "the integration scope document",
+				contactsapi.ConversationClaimStatusOpen, &draftedAt),
 		},
 	}
 	for _, c := range cases {
@@ -138,15 +139,15 @@ func TestOnlyAnOpenOverduePromiseOfOursLeads(t *testing.T) {
 // would fall outside the window. It is hoisted before the cap, not ranked
 // after it.
 func TestTheLongestOverduePromiseSurvivesABusyRecord(t *testing.T) {
-	var claims []crmcontracts.ConversationClaim
+	var claims []contactsapi.ConversationClaim
 	for i := range draftInputClaims + 3 {
-		claims = append(claims, claim(crmcontracts.ConversationClaimKindOpenQuestion,
+		claims = append(claims, claim(contactsapi.ConversationClaimKindOpenQuestion,
 			"a question about topic "+string(rune('A'+i)),
-			crmcontracts.ConversationClaimStatusOpen, nil))
+			contactsapi.ConversationClaimStatusOpen, nil))
 	}
 	// Oldest, so newest-first ordering puts it last of all.
-	claims = append(claims, claim(crmcontracts.ConversationClaimKindCommitmentOurs, "the integration scope document",
-		crmcontracts.ConversationClaimStatusOpen, at(2)))
+	claims = append(claims, claim(contactsapi.ConversationClaimKindCommitmentOurs, "the integration scope document",
+		contactsapi.ConversationClaimStatusOpen, at(2)))
 
 	body := Deterministic(foldedFrom(claims...)).Body
 	if !strings.Contains(body, "integration scope document") {
@@ -158,8 +159,8 @@ func TestTheLongestOverduePromiseSurvivesABusyRecord(t *testing.T) {
 // the recipient as a raw timestamp. A contact writes "last month", not
 // "2026-07-25T00:00:00Z".
 func TestTheDueDateNeverReachesTheBodyAsATimestamp(t *testing.T) {
-	in := foldedFrom(claim(crmcontracts.ConversationClaimKindCommitmentOurs, "das Angebot",
-		crmcontracts.ConversationClaimStatusOpen, at(25)))
+	in := foldedFrom(claim(contactsapi.ConversationClaimKindCommitmentOurs, "das Angebot",
+		contactsapi.ConversationClaimStatusOpen, at(25)))
 	in.Envelope = envelopeAt(textlang.German, convstate.BandWeeks)
 
 	body := Deterministic(in).Body
@@ -242,14 +243,14 @@ func TestTheSnippetIsBounded(t *testing.T) {
 	}
 }
 
-func activity(inbound bool, subject string, body *string) crmcontracts.Activity {
-	direction := crmcontracts.ActivityDirectionOutbound
+func activity(inbound bool, subject string, body *string) commonapi.Activity {
+	direction := commonapi.ActivityDirectionOutbound
 	if inbound {
-		direction = crmcontracts.ActivityDirectionInbound
+		direction = commonapi.ActivityDirectionInbound
 	}
-	return crmcontracts.Activity{
+	return commonapi.Activity{
 		Id:         openapi_types.UUID(ids.NewV7()),
-		Kind:       crmcontracts.ActivityKindEmail,
+		Kind:       commonapi.ActivityKindEmail,
 		Subject:    &subject,
 		Body:       body,
 		Direction:  &direction,
@@ -257,7 +258,7 @@ func activity(inbound bool, subject string, body *string) crmcontracts.Activity 
 	}
 }
 
-func foldedWith(acts ...crmcontracts.Activity) Input {
+func foldedWith(acts ...commonapi.Activity) Input {
 	return Input{
 		Envelope: envelopeAt(textlang.German, convstate.BandFresh),
 		Recent:   FoldRecent(acts, draftedAt, time.UTC),
@@ -348,7 +349,7 @@ func TestAnEmptyNewestInboundDoesNotFallThroughToAnOlderOne(t *testing.T) {
 // draft asking for a call when one is already booked reads as not knowing.
 func TestTheNextMeetingReachesTheDraft(t *testing.T) {
 	soon := draftedAt.Add(72 * time.Hour)
-	in := foldedWithMeeting(&crmcontracts.Contact360NextMeeting{
+	in := foldedWithMeeting(&commonapi.Contact360NextMeeting{
 		StartsAt:     soon,
 		Subject:      new("Integration review"),
 		Participants: participants(recipientID),
@@ -368,7 +369,7 @@ func TestTheNextMeetingReachesTheDraft(t *testing.T) {
 func TestAMeetingTheyAreNotOnIsNeverMentioned(t *testing.T) {
 	soon := draftedAt.Add(72 * time.Hour)
 
-	other := foldedWithMeeting(&crmcontracts.Contact360NextMeeting{
+	other := foldedWithMeeting(&commonapi.Contact360NextMeeting{
 		StartsAt:     soon,
 		Subject:      new("Internal pricing review"),
 		Participants: participants(openapi_types.UUID(ids.NewV7())),
@@ -379,7 +380,7 @@ func TestAMeetingTheyAreNotOnIsNeverMentioned(t *testing.T) {
 
 	// An absent participant list is not evidence that they attend, so it is
 	// treated as no.
-	unknown := foldedWithMeeting(&crmcontracts.Contact360NextMeeting{
+	unknown := foldedWithMeeting(&commonapi.Contact360NextMeeting{
 		StartsAt: soon, Subject: new("Unlisted"),
 	})
 	if unknown.Meeting != nil {
@@ -390,7 +391,7 @@ func TestAMeetingTheyAreNotOnIsNeverMentioned(t *testing.T) {
 // A meeting already past is not a next meeting, and referring to it as upcoming
 // is wrong in the way a reader notices immediately.
 func TestAPastMeetingIsNotTheNextOne(t *testing.T) {
-	past := foldedWithMeeting(&crmcontracts.Contact360NextMeeting{
+	past := foldedWithMeeting(&commonapi.Contact360NextMeeting{
 		StartsAt:     draftedAt.Add(-48 * time.Hour),
 		Subject:      new("Last week's call"),
 		Participants: participants(recipientID),
@@ -422,8 +423,8 @@ func participants(ids ...openapi_types.UUID) *[]struct {
 	return &out
 }
 
-func foldedWithMeeting(meeting *crmcontracts.Contact360NextMeeting) Input {
-	view := crmcontracts.Contact360{NextMeeting: meeting}
+func foldedWithMeeting(meeting *commonapi.Contact360NextMeeting) Input {
+	view := contactsapi.Contact360{NextMeeting: meeting}
 	view.Contact.Id = recipientID
 	in := Input{Envelope: envelopeAt(textlang.German, convstate.BandFresh)}
 	foldMeeting(&in, view, draftedAt)

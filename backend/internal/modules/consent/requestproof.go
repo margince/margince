@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/erasureaccount"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -59,7 +59,7 @@ type ProofStatement struct {
 	RequesterEmail *string
 }
 
-func proofStatementOf(req crmcontracts.UpdateDataSubjectRequest) ProofStatement {
+func proofStatementOf(req complianceapi.UpdateDataSubjectRequest) ProofStatement {
 	var out ProofStatement
 	if req.IdentityCheck != nil {
 		check := string(*req.IdentityCheck)
@@ -129,7 +129,7 @@ func (s *Store) readProofSource(ctx context.Context, tx pgx.Tx, current dsrRow, 
 	}
 	switch {
 	case in.Proof.IdentityCheck != nil:
-		if !crmcontracts.UpdateDataSubjectRequestIdentityCheck(*in.Proof.IdentityCheck).Valid() {
+		if !complianceapi.UpdateDataSubjectRequestIdentityCheck(*in.Proof.IdentityCheck).Valid() {
 			return proofSource{}, &ValidationError{Field: fieldIdentityCheck, Reason: "not an identity check"}
 		}
 		source.identityCheck = *in.Proof.IdentityCheck

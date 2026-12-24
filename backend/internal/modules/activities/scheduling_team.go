@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
@@ -63,24 +63,24 @@ func (h Handlers) WithTeamRequestNotice(notice TeamRequestNotice) Handlers {
 type teamCalendar struct {
 	User    ids.UserID
 	Address string
-	Profile crmcontracts.SchedulingProfile
+	Profile activitiesapi.SchedulingProfile
 }
 
-func teamMembers(p crmcontracts.SchedulingProfile) []crmcontracts.SchedulingTeamMember {
+func teamMembers(p activitiesapi.SchedulingProfile) []activitiesapi.SchedulingTeamMember {
 	if p.TeamMembers == nil {
 		return nil
 	}
 	return *p.TeamMembers
 }
 
-func memberState(m crmcontracts.SchedulingTeamMember) crmcontracts.SchedulingTeamMemberState {
+func memberState(m activitiesapi.SchedulingTeamMember) activitiesapi.SchedulingTeamMemberState {
 	if m.State == nil {
-		return crmcontracts.SchedulingTeamMemberStatePending
+		return activitiesapi.SchedulingTeamMemberStatePending
 	}
 	return *m.State
 }
 
-func memberUser(m crmcontracts.SchedulingTeamMember) ids.UserID {
+func memberUser(m activitiesapi.SchedulingTeamMember) ids.UserID {
 	return ids.From[ids.UserKind](ids.UUID(m.UserId))
 }
 
@@ -118,7 +118,7 @@ func (s *Store) memberCalendar(ctx context.Context, member ids.UserID) (teamCale
 	if err != nil {
 		return teamCalendar{}, memberUnreadable, err
 	}
-	if blocker != crmcontracts.SchedulingProfileBlockerNone && blocker != crmcontracts.SchedulingProfileBlockerCalendarReadOnly {
+	if blocker != activitiesapi.SchedulingProfileBlockerNone && blocker != activitiesapi.SchedulingProfileBlockerCalendarReadOnly {
 		return teamCalendar{}, memberUnreadable, nil
 	}
 	return teamCalendar{User: member, Address: address, Profile: profile}, memberReadable, nil
@@ -126,11 +126,11 @@ func (s *Store) memberCalendar(ctx context.Context, member ids.UserID) (teamCale
 
 // teamCalendars answers every member's calendar, and false when a member has
 // not confirmed or cannot be read. A page without members is ready.
-func (s *Store) teamCalendars(ctx context.Context, profile crmcontracts.SchedulingProfile) ([]teamCalendar, bool, error) {
+func (s *Store) teamCalendars(ctx context.Context, profile activitiesapi.SchedulingProfile) ([]teamCalendar, bool, error) {
 	members := teamMembers(profile)
 	team := make([]teamCalendar, 0, len(members))
 	for _, m := range members {
-		if memberState(m) != crmcontracts.SchedulingTeamMemberStateConfirmed {
+		if memberState(m) != activitiesapi.SchedulingTeamMemberStateConfirmed {
 			return nil, false, nil
 		}
 		calendar, standing, err := s.memberCalendar(ctx, memberUser(m))
@@ -144,26 +144,26 @@ func (s *Store) teamCalendars(ctx context.Context, profile crmcontracts.Scheduli
 
 // pageReadiness is why a standing page takes no bookings, its host's calendar
 // first and then its team. A ready page also answers its team, read once.
-func (s *Store) pageReadiness(ctx context.Context, host ids.UserID, profile crmcontracts.SchedulingProfile) (crmcontracts.SchedulingProfileBlocker, []teamCalendar, error) {
+func (s *Store) pageReadiness(ctx context.Context, host ids.UserID, profile activitiesapi.SchedulingProfile) (activitiesapi.SchedulingProfileBlocker, []teamCalendar, error) {
 	blocker, err := s.calendarBlocker(ctx, host, profile)
-	if err != nil || blocker != crmcontracts.SchedulingProfileBlockerNone {
+	if err != nil || blocker != activitiesapi.SchedulingProfileBlockerNone {
 		return blocker, nil, err
 	}
 	team, ready, err := s.teamCalendars(ctx, profile)
 	if err != nil || !ready {
-		return crmcontracts.SchedulingProfileBlockerTeamNotReady, nil, err
+		return activitiesapi.SchedulingProfileBlockerTeamNotReady, nil, err
 	}
-	return crmcontracts.SchedulingProfileBlockerNone, team, nil
+	return activitiesapi.SchedulingProfileBlockerNone, team, nil
 }
 
-func (s *Store) pageBlocker(ctx context.Context, host ids.UserID, profile crmcontracts.SchedulingProfile) (crmcontracts.SchedulingProfileBlocker, error) {
+func (s *Store) pageBlocker(ctx context.Context, host ids.UserID, profile activitiesapi.SchedulingProfile) (activitiesapi.SchedulingProfileBlocker, error) {
 	blocker, _, err := s.pageReadiness(ctx, host, profile)
 	return blocker, err
 }
 
 // describeTeam gives the owner each member's name and the state to act on. A
 // member who cannot be read shows as unavailable, unless they left.
-func (s *Store) describeTeam(ctx context.Context, profile *crmcontracts.SchedulingProfile) error {
+func (s *Store) describeTeam(ctx context.Context, profile *activitiesapi.SchedulingProfile) error {
 	members := slices.Clone(teamMembers(*profile))
 	for i, m := range members {
 		name, err := s.memberName(ctx, memberUser(m))
@@ -171,11 +171,11 @@ func (s *Store) describeTeam(ctx context.Context, profile *crmcontracts.Scheduli
 			return err
 		}
 		state := memberState(m)
-		if state != crmcontracts.SchedulingTeamMemberStateLeft {
+		if state != activitiesapi.SchedulingTeamMemberStateLeft {
 			if _, standing, err := s.memberCalendar(ctx, memberUser(m)); err != nil {
 				return err
 			} else if standing != memberReadable {
-				state = crmcontracts.SchedulingTeamMemberStateUnavailable
+				state = activitiesapi.SchedulingTeamMemberStateUnavailable
 			}
 		}
 		members[i].Name, members[i].State = &name, &state
@@ -201,7 +201,7 @@ func (s *Store) memberName(ctx context.Context, member ids.UserID) (string, erro
 // admitTeam refuses a member list the owner may not save on a team link. Only a
 // member new to the list is checked for a readable calendar: one already on it
 // keeps its place and shows its own state.
-func (s *Store) admitTeam(ctx context.Context, host ids.UserID, stored, next crmcontracts.SchedulingProfile) error {
+func (s *Store) admitTeam(ctx context.Context, host ids.UserID, stored, next activitiesapi.SchedulingProfile) error {
 	if len(teamMembers(next)) == 0 {
 		return &SchedulingArgumentError{Field: fieldTeamMembers, Code: codeRequired, Message: "Name at least one colleague on a team link"}
 	}
@@ -229,8 +229,8 @@ func (s *Store) admitTeam(ctx context.Context, host ids.UserID, stored, next crm
 
 // mergeTeam keeps each kept member's own answer; a new member starts pending.
 // The owner never writes a member's answer, and an absent list keeps the old.
-func mergeTeam(before *storedSchedulingProfile, next *[]crmcontracts.SchedulingTeamMember) *[]crmcontracts.SchedulingTeamMember {
-	var was []crmcontracts.SchedulingTeamMember
+func mergeTeam(before *storedSchedulingProfile, next *[]activitiesapi.SchedulingTeamMember) *[]activitiesapi.SchedulingTeamMember {
+	var was []activitiesapi.SchedulingTeamMember
 	if before != nil {
 		was = teamMembers(before.SchedulingProfile)
 	}
@@ -240,24 +240,24 @@ func mergeTeam(before *storedSchedulingProfile, next *[]crmcontracts.SchedulingT
 		}
 		return &was
 	}
-	merged := make([]crmcontracts.SchedulingTeamMember, 0, len(*next))
+	merged := make([]activitiesapi.SchedulingTeamMember, 0, len(*next))
 	for _, m := range *next {
-		state := crmcontracts.SchedulingTeamMemberStatePending
+		state := activitiesapi.SchedulingTeamMemberStatePending
 		if i := slices.IndexFunc(was, sameMember(m)); i >= 0 {
 			state = memberState(was[i])
 		}
-		merged = append(merged, crmcontracts.SchedulingTeamMember{UserId: m.UserId, State: &state})
+		merged = append(merged, activitiesapi.SchedulingTeamMember{UserId: m.UserId, State: &state})
 	}
 	return &merged
 }
 
 // tellTeamChanges asks each colleague new to the list to confirm, and settles
 // the request of each one taken off it. A member kept on the list hears nothing.
-func (s *Store) tellTeamChanges(ctx context.Context, tx pgx.Tx, host ids.UserID, page ids.UUID, before *storedSchedulingProfile, after crmcontracts.SchedulingProfile) error {
+func (s *Store) tellTeamChanges(ctx context.Context, tx pgx.Tx, host ids.UserID, page ids.UUID, before *storedSchedulingProfile, after activitiesapi.SchedulingProfile) error {
 	if s.teamRequests == nil {
 		return nil
 	}
-	var was []crmcontracts.SchedulingTeamMember
+	var was []activitiesapi.SchedulingTeamMember
 	if before != nil {
 		was = teamMembers(before.SchedulingProfile)
 	}
@@ -273,7 +273,7 @@ func (s *Store) tellTeamChanges(ctx context.Context, tx pgx.Tx, host ids.UserID,
 	hostName := ""
 	for _, m := range named {
 		kept := slices.ContainsFunc(was, sameMember(m))
-		if kept && (!retitled || memberState(m) != crmcontracts.SchedulingTeamMemberStatePending) {
+		if kept && (!retitled || memberState(m) != activitiesapi.SchedulingTeamMemberStatePending) {
 			continue
 		}
 		if hostName == "" {
@@ -295,6 +295,6 @@ func (s *Store) tellTeamChanges(ctx context.Context, tx pgx.Tx, host ids.UserID,
 	return nil
 }
 
-func sameMember(m crmcontracts.SchedulingTeamMember) func(crmcontracts.SchedulingTeamMember) bool {
-	return func(other crmcontracts.SchedulingTeamMember) bool { return other.UserId == m.UserId }
+func sameMember(m activitiesapi.SchedulingTeamMember) func(activitiesapi.SchedulingTeamMember) bool {
+	return func(other activitiesapi.SchedulingTeamMember) bool { return other.UserId == m.UserId }
 }

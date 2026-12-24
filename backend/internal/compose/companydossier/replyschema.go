@@ -14,7 +14,7 @@ import (
 	"maps"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
 
@@ -68,10 +68,10 @@ func growthFitSchema() json.RawMessage {
 
 // judgeableBands is the bands the model may propose, strongest first. The
 // abstention is left out because ParseGrowthFit refuses it.
-func judgeableBands() []crmcontracts.GrowthFitBand {
-	bands := slices.DeleteFunc(slices.Collect(maps.Keys(bandRank)), func(band crmcontracts.GrowthFitBand) bool {
+func judgeableBands() []companiesapi.GrowthFitBand {
+	bands := slices.DeleteFunc(slices.Collect(maps.Keys(bandRank)), func(band companiesapi.GrowthFitBand) bool {
 		return !BandIsJudgeable(band)
 	})
-	slices.SortFunc(bands, func(a, b crmcontracts.GrowthFitBand) int { return bandRank[b] - bandRank[a] })
+	slices.SortFunc(bands, func(a, b companiesapi.GrowthFitBand) int { return bandRank[b] - bandRank[a] })
 	return bands
 }

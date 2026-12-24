@@ -20,7 +20,7 @@ import (
 	"log/slog"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -29,7 +29,7 @@ import (
 type optionalLane struct {
 	name  string
 	bound bool
-	read  func() ([]crmcontracts.AttentionItem, error)
+	read  func() ([]briefapi.AttentionItem, error)
 	// total answers how many there ARE, where the lane can say. Nil means the
 	// page length is the whole truth — a lane that is not capped, or one whose
 	// source cannot count without reading. Where it is set, the badge beside the
@@ -37,7 +37,7 @@ type optionalLane struct {
 	// reading needs_you has always had: a reader with forty must be told forty,
 	// then shown the few worth one sitting.
 	total func() (int, error)
-	into  **[]crmcontracts.AttentionItem
+	into  **[]briefapi.AttentionItem
 	count **int
 }
 
@@ -56,7 +56,7 @@ func (s *Service) collect(ctx context.Context, l optionalLane, named laneRoll) l
 		return named
 	}
 	defer timeStage(ctx, l.name)()
-	var items []crmcontracts.AttentionItem
+	var items []briefapi.AttentionItem
 	err := s.degradable(ctx, l.name, laneBudget, func(context.Context) error {
 		var err error
 		items, err = l.read()
@@ -102,17 +102,17 @@ func (s *Service) collect(ctx context.Context, l optionalLane, named laneRoll) l
 // laneRoll is the two lists a lane can name itself on, carried together so a
 // lane reports on one of them and not both.
 type laneRoll struct {
-	omitted []crmcontracts.AttentionLanesOmitted
-	broken  []crmcontracts.AttentionLanesFailed
+	omitted []briefapi.AttentionLanesOmitted
+	broken  []briefapi.AttentionLanesFailed
 }
 
 func (r laneRoll) withheld(lane string) laneRoll {
-	r.omitted = append(r.omitted, crmcontracts.AttentionLanesOmitted(lane))
+	r.omitted = append(r.omitted, briefapi.AttentionLanesOmitted(lane))
 	return r
 }
 
 func (r laneRoll) failed(lane string) laneRoll {
-	r.broken = append(r.broken, crmcontracts.AttentionLanesFailed(lane))
+	r.broken = append(r.broken, briefapi.AttentionLanesFailed(lane))
 	return r
 }
 
@@ -122,12 +122,12 @@ func (r laneRoll) failed(lane string) laneRoll {
 // began an hour ago cannot be prepared for, and one that ended would be plainly
 // wrong on a lane headed "still ahead".
 func (s *Service) optionalLanes(
-	ctx context.Context, asOf, until time.Time, out *crmcontracts.Attention,
+	ctx context.Context, asOf, until time.Time, out *briefapi.Attention,
 ) []optionalLane {
 	lanes := []optionalLane{
 		{
 			name: "meetings", bound: s.meetings != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				booked, more, err := s.meetingsAhead(ctx, asOf, until)
 				if err == nil {
 					out.MeetingsMoreAvailable = &more
@@ -138,16 +138,16 @@ func (s *Service) optionalLanes(
 		},
 		{
 			name: "at_risk", bound: s.atRisk != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				return s.readRisk(ctx, out)
 			},
 			into: &out.AtRisk, count: &out.Counts.AtRisk,
 		},
 		{
 			name: "commitments", bound: s.commitments != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				due, err := s.commitments.DueBy(ctx, until, plannedCap)
-				return renderEach(due, func(promise Commitment) crmcontracts.AttentionItem {
+				return renderEach(due, func(promise Commitment) briefapi.AttentionItem {
 					return commitmentItem(promise, asOf)
 				}), err
 			},
@@ -156,7 +156,7 @@ func (s *Service) optionalLanes(
 		},
 		{
 			name: "did_not_run", bound: s.failed != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				undone, err := s.failed.Failed(ctx, doneCap)
 				return renderEach(undone, failedItem), err
 			},
@@ -164,9 +164,9 @@ func (s *Service) optionalLanes(
 		},
 		{
 			name: "dsr", bound: s.dsrs != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				owed, err := s.dsrs.OpenDueSoonest(ctx, doneCap)
-				return renderEach(owed, func(request DSRCase) crmcontracts.AttentionItem {
+				return renderEach(owed, func(request DSRCase) briefapi.AttentionItem {
 					return dsrItem(request, asOf)
 				}), err
 			},
@@ -174,13 +174,13 @@ func (s *Service) optionalLanes(
 		},
 		{
 			name: sourceNoticeCase, bound: s.noticeCases != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				// No window, for the DSR lane's reason: the deadline is the
 				// law's and it does not stop running because a case got old.
 				// An Art. 14 duty that aged out of this lane would be one the
 				// installation had quietly decided not to meet.
 				owed, err := s.noticeCases.OpenDueSoonest(ctx, doneCap, s.taskScope, s.taskOwner, s.noticeOwners)
-				return renderEach(owed, func(duty NoticeCase) crmcontracts.AttentionItem {
+				return renderEach(owed, func(duty NoticeCase) briefapi.AttentionItem {
 					return noticeCaseItem(duty, asOf)
 				}), err
 			},
@@ -188,7 +188,7 @@ func (s *Service) optionalLanes(
 		},
 		{
 			name: "relationship_decay", bound: s.decay != nil && !s.omitDecay,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				lapsed, more, err := s.decay.Lapsed(ctx, s.taskScope, s.taskOwner)
 				if err == nil {
 					out.RelationshipDecayMoreAvailable = &more
@@ -202,10 +202,10 @@ func (s *Service) optionalLanes(
 }
 
 // bookingLane is the reader's own paused booking pages, one card for each.
-func (s *Service) bookingLane(ctx context.Context, out *crmcontracts.Attention) optionalLane {
+func (s *Service) bookingLane(ctx context.Context, out *briefapi.Attention) optionalLane {
 	return optionalLane{
 		name: "booking_health", bound: s.bookingHealth != nil,
-		read: func() ([]crmcontracts.AttentionItem, error) {
+		read: func() ([]briefapi.AttentionItem, error) {
 			concerns, err := s.bookingHealth.BookingConcerns(ctx)
 			return renderEach(concerns, bookingItem), err
 		},
@@ -218,12 +218,12 @@ func (s *Service) bookingLane(ctx context.Context, out *crmcontracts.Attention) 
 // sends. Split from optionalLanes on the function-length
 // ceiling; the shared collect loop walks both halves as one list.
 func (s *Service) operationalLanes(
-	ctx context.Context, asOf time.Time, out *crmcontracts.Attention,
+	ctx context.Context, asOf time.Time, out *briefapi.Attention,
 ) []optionalLane {
 	return []optionalLane{
 		{
 			name: "capture_health", bound: s.captureHealth != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				concerns, err := s.captureHealth.CaptureConcerns(ctx)
 				return renderEach(concerns, captureItem), err
 			},
@@ -233,7 +233,7 @@ func (s *Service) operationalLanes(
 		s.recipientLane(ctx, out),
 		{
 			name: "domain_questions", bound: s.domainQuestions != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				questions, err := s.domainQuestions.OpenDomainQuestions(ctx)
 				if err == nil {
 					out.DomainQuestionsMoreAvailable = new(len(questions) >= DomainQuestionLimit)
@@ -244,7 +244,7 @@ func (s *Service) operationalLanes(
 		},
 		{
 			name: "ai_work_health", bound: s.aiWork != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				// Failures age out with the window; a day is the widest a
 				// reader still acts on, and the stalled arm ignores it.
 				troubled, err := s.aiWork.Troubled(ctx, asOf.Add(-24*time.Hour), doneCap)
@@ -254,7 +254,7 @@ func (s *Service) operationalLanes(
 		},
 		{
 			name: "notices", bound: s.notices != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				// No window: an unread notice waits until its reader settles
 				// it — aging out unseen would undo the transport's one
 				// promise.
@@ -272,7 +272,7 @@ func (s *Service) operationalLanes(
 		},
 		{
 			name: "introductions", bound: s.introductions != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				// No window, for the notices lane's reason turned around: an ask
 				// carries its OWN deadline, and the seam orders by it. Aging one
 				// out here would hide the request closest to lapsing, which is
@@ -284,7 +284,7 @@ func (s *Service) operationalLanes(
 		},
 		{
 			name: "automation_health", bound: s.automations != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				// The same week the bounce lane keeps: a broken rule needs
 				// fixing whenever its owner next sits down.
 				troubled, err := s.automations.TroubledRuns(ctx, asOf.Add(-7*24*time.Hour), doneCap)
@@ -294,7 +294,7 @@ func (s *Service) operationalLanes(
 		},
 		{
 			name: "bounces", bound: s.bounces != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				// A week, not a day: a dead address needs fixing whenever the
 				// rep next sits down, and a bounce that ages out unseen is
 				// the invisible failure this lane exists to end.
@@ -305,7 +305,7 @@ func (s *Service) operationalLanes(
 		},
 		{
 			name: "undelivered", bound: s.undelivered != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
+			read: func() ([]briefapi.AttentionItem, error) {
 				// The bounce lane's week, for the same reason: a message
 				// nobody sent is not less urgent for being a day older, and
 				// the sender is the only contact who can decide to send it
@@ -322,8 +322,8 @@ func (s *Service) operationalLanes(
 // share, so they differ only in what they read and how a row is drawn.
 //
 // Never nil: the empty slice rather than a null the contract promised was a list.
-func renderEach[T any](rows []T, draw func(T) crmcontracts.AttentionItem) []crmcontracts.AttentionItem {
-	items := make([]crmcontracts.AttentionItem, 0, len(rows))
+func renderEach[T any](rows []T, draw func(T) briefapi.AttentionItem) []briefapi.AttentionItem {
+	items := make([]briefapi.AttentionItem, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, draw(row))
 	}
@@ -346,11 +346,11 @@ func renderEach[T any](rows []T, draw func(T) crmcontracts.AttentionItem) []crmc
 // `[]` beside it, and a reader cannot tell that from a quiet day. Degrading
 // these needs the contract to let their fields be absent first.
 func fill(
-	omitted []crmcontracts.AttentionLanesOmitted, name string, err error, assign func(),
-) ([]crmcontracts.AttentionLanesOmitted, error) {
+	omitted []briefapi.AttentionLanesOmitted, name string, err error, assign func(),
+) ([]briefapi.AttentionLanesOmitted, error) {
 	switch {
 	case errors.Is(err, apperrors.ErrPermissionDenied):
-		return append(omitted, crmcontracts.AttentionLanesOmitted(name)), nil
+		return append(omitted, briefapi.AttentionLanesOmitted(name)), nil
 	case err != nil:
 		return omitted, err
 	default:
@@ -359,7 +359,7 @@ func fill(
 	}
 }
 
-func (s *Service) readRisk(ctx context.Context, out *crmcontracts.Attention) ([]crmcontracts.AttentionItem, error) {
+func (s *Service) readRisk(ctx context.Context, out *briefapi.Attention) ([]briefapi.AttentionItem, error) {
 	owners, err := s.recordOwners(ctx)
 	if err != nil {
 		return nil, err

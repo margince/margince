@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -78,7 +78,7 @@ type QuickCaptureInput struct {
 // QuickCaptureResult is the contact that landed, plus the employer they were
 // attached to and whether that employer is a record this call created.
 type QuickCaptureResult struct {
-	Contact        crmcontracts.Contact
+	Contact        commonapi.Contact
 	CompanyID      *ids.CompanyID
 	CompanyCreated bool
 }
