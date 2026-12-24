@@ -10,6 +10,7 @@ package deals
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -124,6 +125,9 @@ func (s *Store) mergeDealTx(ctx context.Context, tx pgx.Tx, sourceID, targetID i
 		return commonapi.Deal{}, err
 	}
 	src, tgt, err := recordmerge.Pair(ctx, tx, dealTable, sourceID, targetID, ifVersion, readDealMergeState)
+	if held, ok := errors.AsType[*recordmerge.HeldSourceError](err); ok {
+		return crmcontracts.Deal{}, &MergeRefusedError{Code: mergeRefusedHold, Message: held.Error()}
+	}
 	if err != nil {
 		return commonapi.Deal{}, err
 	}
@@ -189,12 +193,6 @@ func refuseUnmergeablePair(ctx context.Context, tx pgx.Tx, src, tgt commonapi.De
 		return &MergeRefusedError{
 			Code:    mergeRefusedCompany,
 			Message: "the two deals name different companies; merge the companies first",
-		}
-	}
-	if src.LegalHold != nil && *src.LegalHold {
-		return &MergeRefusedError{
-			Code:    mergeRefusedHold,
-			Message: "this deal is under a legal hold; lift the hold before merging it away",
 		}
 	}
 	return refuseDoubleHolders(ctx, tx, ids.DealID{UUID: ids.UUID(src.Id)}, ids.DealID{UUID: ids.UUID(tgt.Id)})

@@ -59,3 +59,19 @@ func (*targetReadOnlyError) MessageFault() (code, message string) {
 }
 
 func (*targetReadOnlyError) Unwrap() error { return apperrors.ErrPermissionDenied }
+
+// HeldSourceError maps to 409: a record under legal hold cannot be merged away.
+// The merge would move what the hold preserves onto a record that carries none.
+type HeldSourceError struct{ Kind string }
+
+func (e *HeldSourceError) Error() string {
+	return "this " + e.Kind + " is under a legal hold; lift the hold before merging it away"
+}
+
+// Is makes the refusal a conflict (409).
+func (e *HeldSourceError) Is(target error) bool { return target == apperrors.ErrConflict }
+
+// MessageFault names the condition; no field of the request can fix it.
+func (e *HeldSourceError) MessageFault() (code, message string) {
+	return "merge_source_legal_hold", e.Error()
+}
