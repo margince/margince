@@ -26,7 +26,7 @@ package capture
 // than encoding.
 //
 // The activities module writes the same three columns and does not repeat this
-// bound, though it does bound a meeting identity, which this door never sees.
+// bound. It does bound a meeting identity, which this door never sees.
 // Every value arriving from outside reaches the row through this sink. Mail and
 // calendar come through the connectors. An extension's inbound webhook builds a
 // NormalizedRecord and enters by the same door. What the activities path receives
