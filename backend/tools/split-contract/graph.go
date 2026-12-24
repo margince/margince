@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/token"
@@ -57,7 +58,7 @@ func readGenerated(file *ast.File, set *token.FileSet) (*generated, error) {
 		ast.Inspect(decl, g.recordRoute)
 	}
 	if len(g.routes) == 0 {
-		return nil, fmt.Errorf("found no route the chi router registers")
+		return nil, errors.New("found no route the chi router registers")
 	}
 	return g, nil
 }

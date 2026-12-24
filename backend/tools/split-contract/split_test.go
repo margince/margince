@@ -73,7 +73,7 @@ components:
 `
 
 func TestEachModelLandsInTheTagThatUsesIt(t *testing.T) {
-	files := splitOf(t, twoTags)
+	files := splitOf(t)
 	want := map[string][]string{
 		"deals/api_gen.go":    {"Deal", "DealList", "ListDealsParams"},
 		"contacts/api_gen.go": {"Contact"},
@@ -93,7 +93,7 @@ func TestEachModelLandsInTheTagThatUsesIt(t *testing.T) {
 }
 
 func TestCommonImportsNoTagPackage(t *testing.T) {
-	files := splitOf(t, twoTags)
+	files := splitOf(t)
 	if got := importsOf(t, files["common/api_gen.go"]); slices.ContainsFunc(got, isTagImport) {
 		t.Errorf("common imports %v; a model there that used a tag's model would bring that tag to every importer", got)
 	}
@@ -104,7 +104,7 @@ func TestCommonImportsNoTagPackage(t *testing.T) {
 }
 
 func TestSplitWritesTheSameBytesTwice(t *testing.T) {
-	first, second := splitOf(t, twoTags), splitOf(t, twoTags)
+	first, second := splitOf(t), splitOf(t)
 	for name, body := range first {
 		if !bytes.Equal(body, second[name]) {
 			t.Errorf("%s differs between two runs over one contract, so drift would flap", name)
@@ -113,7 +113,7 @@ func TestSplitWritesTheSameBytesTwice(t *testing.T) {
 }
 
 func TestAPinnedSchemaTheCodeLacksIsRefused(t *testing.T) {
-	source := generatedFrom(t, twoTags)
+	source := generatedFrom(t)
 	spec, err := readContract([]byte(twoTags))
 	if err != nil {
 		t.Fatal(err)
@@ -141,23 +141,23 @@ func TestAStaleTagPackageIsRemoved(t *testing.T) {
 	}
 }
 
-func splitOf(t *testing.T, spec string) map[string][]byte {
+func splitOf(t *testing.T) map[string][]byte {
 	t.Helper()
-	contract, err := readContract([]byte(spec))
+	contract, err := readContract([]byte(twoTags))
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err := split(generatedFrom(t, spec), contract)
+	files, err := split(generatedFrom(t), contract)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return files
 }
 
-// generatedFrom runs the generator as internal/contracts/oapi.yaml configures it.
-func generatedFrom(t *testing.T, spec string) []byte {
+// generatedFrom runs the generator on twoTags as internal/contracts/oapi.yaml configures it.
+func generatedFrom(t *testing.T) []byte {
 	t.Helper()
-	doc, err := openapi3.NewLoader().LoadFromData([]byte(spec))
+	doc, err := openapi3.NewLoader().LoadFromData([]byte(twoTags))
 	if err != nil {
 		t.Fatal(err)
 	}

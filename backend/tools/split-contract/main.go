@@ -56,7 +56,7 @@ func run(goFile, specFile, out string) error {
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			return err
 		}
-		if err := os.WriteFile(path, files[name], 0o600); err != nil {
+		if err := os.WriteFile(path, files[name], 0o600); err != nil { // #nosec G703 -- a package file under the output directory the caller named
 			return err
 		}
 	}

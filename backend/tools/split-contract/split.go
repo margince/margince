@@ -83,7 +83,17 @@ func split(source []byte, spec contract) (map[string][]byte, error) {
 // more than one tag reaches, goes to common. So does everything a common model
 // uses, so common imports no tag. The server parts stay in the root.
 func (g *generated) place(reached map[string][]string, pinned map[string]bool) (map[string]pkg, error) {
-	common := pkg{dir: commonDir, name: commonDir + "api"}
+	home, shared := g.firstHomes(reached, pinned)
+	g.shareClosure(home, shared)
+	if err := g.checkServerUses(home); err != nil {
+		return nil, err
+	}
+	return home, nil
+}
+
+// firstHomes places each owner by the tags that reach it, and lists the ones
+// bound for common.
+func (g *generated) firstHomes(reached map[string][]string, pinned map[string]bool) (map[string]pkg, []string) {
 	home := map[string]pkg{}
 	var shared []string
 	for _, name := range g.order {
@@ -99,6 +109,13 @@ func (g *generated) place(reached map[string][]string, pinned map[string]bool) (
 			home[name] = rootPkg
 		}
 	}
+	return home, shared
+}
+
+// shareClosure moves the shared owners to common, and everything they use with
+// them, so common imports no tag.
+func (g *generated) shareClosure(home map[string]pkg, shared []string) {
+	common := pkg{dir: commonDir, name: commonDir + "api"}
 	for len(shared) > 0 {
 		name := shared[len(shared)-1]
 		shared = shared[:len(shared)-1]
@@ -112,17 +129,22 @@ func (g *generated) place(reached map[string][]string, pinned map[string]bool) (
 			}
 		}
 	}
+}
+
+// checkServerUses refuses a moved owner that uses one the server keeps, which
+// the moved package could not import.
+func (g *generated) checkServerUses(home map[string]pkg) error {
 	for name, at := range home {
 		if at == rootPkg {
 			continue
 		}
 		for ref := range g.owners[name].refs {
 			if target, ok := home[ref]; ok && target == rootPkg && g.owners[ref] != nil {
-				return nil, fmt.Errorf("%s moves to %s but uses %s, which stays with the server", name, at.dir, ref)
+				return fmt.Errorf("%s moves to %s but uses %s, which stays with the server", name, at.dir, ref)
 			}
 		}
 	}
-	return home, nil
+	return nil
 }
 
 // declaredNames maps every top-level name to its owner, constants included.

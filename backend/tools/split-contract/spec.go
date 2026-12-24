@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -42,7 +43,7 @@ func readContract(spec []byte) (contract, error) {
 		return contract{}, fmt.Errorf("reading the contract: %w", err)
 	}
 	if len(doc.Content) != 1 {
-		return contract{}, fmt.Errorf("the contract is not one YAML document")
+		return contract{}, errors.New("the contract is not one YAML document")
 	}
 	root := doc.Content[0]
 	ops, err := readOperations(root)
@@ -86,7 +87,7 @@ func readOperations(root *yaml.Node) (map[route]operation, error) {
 		}
 	}
 	if len(ops) == 0 {
-		return nil, fmt.Errorf("the contract has no operation, and an empty split agrees with every check")
+		return nil, errors.New("the contract has no operation, and an empty split agrees with every check")
 	}
 	return ops, nil
 }

@@ -35,20 +35,8 @@ func (g *generated) emit(home map[string]pkg) (map[string][]byte, error) {
 				continue
 			}
 			for _, decl := range g.owners[owner].decls {
-				for _, id := range g.usedNames(decl) {
-					if target, ok := home[owners[id.Name]]; ok && target != at && owners[id.Name] != "" {
-						id.Name = target.name + "." + id.Name
-						uses[target.name] = target.path()
-					}
-				}
-				ast.Inspect(decl, func(n ast.Node) bool {
-					if sel, ok := n.(*ast.SelectorExpr); ok {
-						if x, ok := sel.X.(*ast.Ident); ok && imports[x.Name] != "" {
-							uses[x.Name] = imports[x.Name]
-						}
-					}
-					return true
-				})
+				g.respell(decl, at, home, owners, uses)
+				importsUsed(decl, imports, uses)
 				if err := g.print(&body, decl); err != nil {
 					return nil, fmt.Errorf("printing %s: %w", owner, err)
 				}
@@ -61,6 +49,29 @@ func (g *generated) emit(home map[string]pkg) (map[string][]byte, error) {
 		files[at.file()] = source
 	}
 	return files, nil
+}
+
+// respell qualifies each name in decl that another package declares, and
+// records that package in uses.
+func (g *generated) respell(decl ast.Decl, at pkg, home map[string]pkg, owners, uses map[string]string) {
+	for _, id := range g.usedNames(decl) {
+		if target, ok := home[owners[id.Name]]; ok && target != at && owners[id.Name] != "" {
+			id.Name = target.name + "." + id.Name
+			uses[target.name] = target.path()
+		}
+	}
+}
+
+// importsUsed records each generator import that decl selects from.
+func importsUsed(decl ast.Decl, imports, uses map[string]string) {
+	ast.Inspect(decl, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok {
+			if x, ok := sel.X.(*ast.Ident); ok && imports[x.Name] != "" {
+				uses[x.Name] = imports[x.Name]
+			}
+		}
+		return true
+	})
 }
 
 func (g *generated) print(out *bytes.Buffer, decl ast.Decl) error {
@@ -114,7 +125,7 @@ func (g *generated) packageDoc(at pkg) string {
 
 func assemble(at pkg, doc string, uses map[string]string, body []byte) ([]byte, error) {
 	var out bytes.Buffer
-	for _, line := range strings.Split(strings.TrimRight(doc, "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.TrimRight(doc, "\n"), "\n") {
 		switch {
 		case strings.HasPrefix(line, "//"):
 			out.WriteString(line + "\n")

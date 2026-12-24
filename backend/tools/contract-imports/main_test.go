@@ -38,8 +38,10 @@ var (
 
 func TestCallersFollowAModelToItsPackage(t *testing.T) {
 	got := rewritten(t, caller)
-	for _, want := range []string{"_ dealsapi.Deal", "_ commonapi.Owner", "_ crmcontracts.ServerInterface",
-		`commonapi "github.com/margince/margince/backend/internal/contracts/common"`} {
+	for _, want := range []string{
+		"_ dealsapi.Deal", "_ commonapi.Owner", "_ crmcontracts.ServerInterface",
+		`commonapi "github.com/margince/margince/backend/internal/contracts/common"`,
+	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the rewrite lacks %q:\n%s", want, got)
 		}
