@@ -1147,6 +1147,18 @@ func (stubs) ListHiddenMail(w nethttp.ResponseWriter, r *nethttp.Request, params
 	httperr.NotImplemented(w, r, "ListHiddenMail")
 }
 
+func (stubs) ListHideRules(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ListHideRules")
+}
+
+func (stubs) CreateHideRule(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "CreateHideRule")
+}
+
+func (stubs) DeleteHideRule(w nethttp.ResponseWriter, r *nethttp.Request, ruleId openapi_types.UUID) {
+	httperr.NotImplemented(w, r, "DeleteHideRule")
+}
+
 func (stubs) ListCaptureOwnerIdentities(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "ListCaptureOwnerIdentities")
 }
