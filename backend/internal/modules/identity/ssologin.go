@@ -25,13 +25,12 @@ import (
 	"net/url"
 	"time"
 
-	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
-	"github.com/margince/margince/backend/internal/platform/ratelimit"
-
 	"github.com/jackc/pgx/v5"
 
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
+	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -290,38 +289,19 @@ func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, pro
 		httperr.Write(w, r, ratelimit.Refused(h.oidcPerIP))
 		return
 	}
-	var code, state string
-	if params.Code != nil {
-		code = *params.Code
-	}
-	if params.State != nil {
-		state = *params.State
-	}
+	code, state := callbackCodeAndState(params)
 	// Read first so every later refusal of a consent-screen sign-in lands back on
 	// that screen. A state that does not verify cannot vouch for its own flag.
 	st, stateRefusal, stateErr := h.verifiedLoginState(r, provider, state)
 	if stateRefusal == "" && st.ReturnToConsent {
 		failTo = h.oidcRoutes.consentFailureURL()
 	}
-	// Checked on the CALLBACK too, not only at the start, and after the budget
-	// for the same reason it is there. A provider disabled while a browser was
-	// away at the consent screen must not be able to complete: filtering the
-	// button row alone would leave this route minting sessions for every flow
-	// already in flight.
-	enabled, policyErr := h.oidcProviderEnabled(ctx, provider)
-	if policyErr != nil {
-		fail(ctx, "provider policy", policyErr)
-		return
-	}
-	if !enabled {
-		// Through fail() and not a JSON 404, because this arm is the one a real
-		// BROWSER reaches: the admin turned the provider off while the reader
-		// was away at the consent screen, and what comes back is a full-page
-		// navigation. A problem+json document would render as raw text where
-		// the neutral failure page belongs. The reason still reaches the
-		// operator, in system_log, which is where every other refusal on this
-		// route explains itself.
-		fail(ctx, "provider disabled", nil)
+	// Checked on the callback too, after the budget, so a provider disabled
+	// mid-flow mints no session for a flow already in flight.
+	// A refusal goes through fail(), not a JSON 404, because a browser reaches it
+	// in a full-page navigation. The reason still reaches system_log.
+	if reason, err := h.oidcProviderRefusal(ctx, provider); reason != "" {
+		fail(ctx, reason, err)
 		return
 	}
 	// Resolved again on the way back rather than remembered from the start:
@@ -370,10 +350,10 @@ func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, pro
 	// Google sends `error` instead of `code` when the user denies consent —
 	// e.g. access_denied. Checked here, now that the state above has proven
 	// this is genuinely the browser's own pending flow.
-	if params.Error != nil && *params.Error != "" {
+	if denial := providerDenial(params); denial != "" {
 		// A rune-safe cut, because Postgres refuses invalid UTF-8 in the
 		// system_log row and the refusal record would be lost.
-		fail(ctx, "provider error: "+textcut.Bytes(*params.Error, oidcLoggedErrorMaxLen), nil)
+		fail(ctx, "provider error: "+textcut.Bytes(denial, oidcLoggedErrorMaxLen), nil)
 		return
 	}
 
@@ -390,6 +370,27 @@ func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, pro
 	}
 	setSessionCookie(w, token, h.svc.sessionLifetimes().Absolute)
 	http.Redirect(w, r, h.oidcRoutes.landingURL(st.ReturnToConsent), http.StatusFound)
+}
+
+// callbackCodeAndState reads the code and state the provider sent back, empty
+// where it sent none.
+func callbackCodeAndState(params identityapi.OidcSignInCallbackParams) (code, state string) {
+	if params.Code != nil {
+		code = *params.Code
+	}
+	if params.State != nil {
+		state = *params.State
+	}
+	return code, state
+}
+
+// providerDenial is the error the provider sent in place of a code, empty when
+// it sent none.
+func providerDenial(params identityapi.OidcSignInCallbackParams) string {
+	if params.Error == nil {
+		return ""
+	}
+	return *params.Error
 }
 
 // verifiedLoginState reads the login-state cookie and checks it belongs to this

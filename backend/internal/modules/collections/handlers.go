@@ -45,6 +45,7 @@ func NewHandlers(store *Store) Handlers {
 	return Handlers{store: store}
 }
 
+// ListTags implements GET /tags.
 func (h Handlers) ListTags(w http.ResponseWriter, r *http.Request, params tagsapi.ListTagsParams) {
 	archived := storekit.LiveOnly
 	if params.IncludeArchived != nil && *params.IncludeArchived {
@@ -75,6 +76,7 @@ func (h Handlers) ListTags(w http.ResponseWriter, r *http.Request, params tagsap
 	httperr.WriteJSON(w, http.StatusOK, tagsapi.TagListResponse{Data: data, Page: commonapi.PageInfo{HasMore: truncated}})
 }
 
+// CreateTag implements POST /tags.
 func (h Handlers) CreateTag(w http.ResponseWriter, r *http.Request) {
 	var req tagsapi.CreateTagRequest
 	if !httperr.Decode(w, r, &req) {
@@ -95,6 +97,7 @@ func (h Handlers) CreateTag(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusCreated, wireTag(tag))
 }
 
+// ArchiveTag implements DELETE /tags/{id}.
 func (h Handlers) ArchiveTag(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	tag, err := h.store.ArchiveTag(r.Context(), pathID[ids.TagKind](id))
 	if err != nil {
@@ -104,6 +107,7 @@ func (h Handlers) ArchiveTag(w http.ResponseWriter, r *http.Request, id commonap
 	httperr.WriteJSON(w, http.StatusOK, wireTag(tag))
 }
 
+// ApplyTag implements POST /tags/{id}/apply.
 func (h Handlers) ApplyTag(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	var req tagsapi.ApplyTagRequest
 	if !httperr.Decode(w, r, &req) {
@@ -194,6 +198,7 @@ func (h Handlers) GetFilterVocabulary(w http.ResponseWriter, r *http.Request, pa
 	})
 }
 
+// ListSavedViews implements GET /views.
 func (h Handlers) ListSavedViews(w http.ResponseWriter, r *http.Request, params viewsapi.ListSavedViewsParams) {
 	var resource *string
 	if params.Resource != nil {
@@ -216,6 +221,7 @@ func (h Handlers) ListSavedViews(w http.ResponseWriter, r *http.Request, params 
 	httperr.WriteJSON(w, http.StatusOK, viewsapi.SavedViewListResponse{Data: data, Page: commonapi.PageInfo{HasMore: truncated}})
 }
 
+// CreateSavedView implements POST /views.
 func (h Handlers) CreateSavedView(w http.ResponseWriter, r *http.Request) {
 	var req viewsapi.CreateSavedViewRequest
 	if !httperr.Decode(w, r, &req) {
@@ -233,6 +239,7 @@ func (h Handlers) CreateSavedView(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusCreated, wireSavedView(view))
 }
 
+// GetSavedView implements GET /views/{id}.
 func (h Handlers) GetSavedView(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	view, err := h.store.GetSavedView(r.Context(), pathID[ids.SavedViewKind](id))
 	if err != nil {
@@ -242,6 +249,7 @@ func (h Handlers) GetSavedView(w http.ResponseWriter, r *http.Request, id common
 	httperr.WriteJSON(w, http.StatusOK, wireSavedView(view))
 }
 
+// UpdateSavedView implements PATCH /views/{id}.
 func (h Handlers) UpdateSavedView(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ viewsapi.UpdateSavedViewParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
@@ -268,6 +276,7 @@ func (h Handlers) UpdateSavedView(w http.ResponseWriter, r *http.Request, id com
 	httperr.WriteJSON(w, http.StatusOK, wireSavedView(view))
 }
 
+// ArchiveSavedView implements DELETE /views/{id}.
 func (h Handlers) ArchiveSavedView(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	view, err := h.store.ArchiveSavedView(r.Context(), pathID[ids.SavedViewKind](id))
 	if err != nil {

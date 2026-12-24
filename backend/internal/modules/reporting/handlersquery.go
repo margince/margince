@@ -122,23 +122,11 @@ func SelectionFromQuery(q url.Values, opening OpeningSelection) (commonapi.Repor
 		Metrics: opening.Metrics, Blocks: opening.Blocks,
 	}
 	selection.Scope.Kind = commonapi.ReportingScopeKind(q.Get("scope_kind"))
-	for _, binding := range []struct {
-		name        string
-		destination **openapi_types.UUID
-	}{{"scope_id", &selection.Scope.Id}, {"pipeline_id", &selection.PipelineId}} {
-		if value := q.Get(binding.name); value != "" {
-			id, err := ids.Parse(value)
-			if err != nil {
-				return selection, refuse(binding.name, "invalid_uuid", binding.name+" must be a UUID")
-			}
-			wire := openapi_types.UUID(id)
-			*binding.destination = &wire
-		}
+	if err := uuidsFromQuery(q, []uuidParam{{"scope_id", &selection.Scope.Id}, {"pipeline_id", &selection.PipelineId}}); err != nil {
+		return selection, err
 	}
-	if selection.Scope.Kind != "" || selection.Scope.Id != nil {
-		if fault := populationscope.ShapeFault(string(selection.Scope.Kind), selection.Scope.Id != nil); fault != nil {
-			return selection, refuse("scope_"+fault.Part, "invalid", fault.Sentence)
-		}
+	if err := refuseScopeShape(selection.Scope); err != nil {
+		return selection, err
 	}
 	if value := q.Get("period"); value != "" {
 		selection.Period = commonapi.ReportingSelectionPeriod(value)
@@ -149,21 +137,8 @@ func SelectionFromQuery(q url.Values, opening OpeningSelection) (commonapi.Repor
 	if value := q.Get("close_window"); value != "" {
 		selection.CloseWindow = commonapi.ReportingSelectionCloseWindow(value)
 	}
-	if value := q.Get("product_id"); value != "" {
-		id, err := ids.Parse(value)
-		if err != nil {
-			return selection, refuse("product_id", "invalid_uuid", "product_id must be a UUID")
-		}
-		wire := openapi_types.UUID(id)
-		selection.ProductId = &wire
-	}
-	if value := q.Get("initiative_id"); value != "" {
-		id, err := ids.Parse(value)
-		if err != nil {
-			return selection, refuse("initiative_id", "invalid_uuid", "initiative_id must be a UUID")
-		}
-		wire := openapi_types.UUID(id)
-		selection.InitiativeId = &wire
+	if err := uuidsFromQuery(q, []uuidParam{{"product_id", &selection.ProductId}, {"initiative_id", &selection.InitiativeId}}); err != nil {
+		return selection, err
 	}
 	if value := q.Get("country"); value != "" {
 		selection.Country = &value
@@ -189,6 +164,39 @@ func SelectionFromQuery(q url.Values, opening OpeningSelection) (commonapi.Repor
 	}
 	chooseMembers(q, &selection)
 	return selection, nil
+}
+
+// uuidParam binds one optional UUID query parameter to its selection field.
+type uuidParam struct {
+	name        string
+	destination **openapi_types.UUID
+}
+
+// uuidsFromQuery fills each sent parameter, refusing the first that is not a
+// UUID by its own name.
+func uuidsFromQuery(q url.Values, params []uuidParam) error {
+	for _, param := range params {
+		if value := q.Get(param.name); value != "" {
+			id, err := ids.Parse(value)
+			if err != nil {
+				return refuse(param.name, "invalid_uuid", param.name+" must be a UUID")
+			}
+			wire := openapi_types.UUID(id)
+			*param.destination = &wire
+		}
+	}
+	return nil
+}
+
+// refuseScopeShape refuses a scope kind and id that do not fit together.
+func refuseScopeShape(scope commonapi.ReportingScope) error {
+	if scope.Kind == "" && scope.Id == nil {
+		return nil
+	}
+	if fault := populationscope.ShapeFault(string(scope.Kind), scope.Id != nil); fault != nil {
+		return refuse("scope_"+fault.Part, "invalid", fault.Sentence)
+	}
+	return nil
 }
 
 // windowFromQuery reads a window from its two bounds, and reports whether

@@ -100,20 +100,8 @@ func (s *Store) UploadDocument(ctx context.Context, in NewDocument, queue QueueI
 		// spares the storage write in the ordinary case, and only a check
 		// inside this transaction is safe against a second upload of the same
 		// bytes racing it.
-		existing, err := documentHoldingIn(ctx, tx, in.CorpusID, checksum)
-		if err != nil {
+		if err := refuseFiledBytes(ctx, tx, in.CorpusID, checksum); err != nil {
 			return err
-		}
-		if existing.found && !existing.failed {
-			return &AlreadyFiledError{Filename: existing.filename}
-		}
-		if existing.failed {
-			// Discarded, so the insert below files these bytes as a new
-			// document. That is the manual step the advice already requires:
-			// a re-upload only worked once somebody deleted the failed row.
-			if err := discardFailedDocument(ctx, tx, existing.id); err != nil {
-				return err
-			}
 		}
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO knowledge_document
@@ -160,35 +148,50 @@ func (s *Store) UploadDocument(ctx context.Context, in NewDocument, queue QueueI
 		return rerr
 	})
 	if err != nil {
-		// The bytes were written before this transaction opened, and no row
-		// now names them. The ordinary case is the duplicate race: two uploads
-		// of identical bytes both clear the pre-flight, both call Put, and the
-		// loser is refused by the unique index — leaving its own object behind
-		// with nothing pointing at it. The ledger would collect it a grace
-		// period later, since every sweep in this module walks ROWS and only
-		// that one walks keys; deleting it here is what makes the ordinary
-		// refusal cost nothing rather than wait a day.
-		//
-		// Reported rather than swallowed, and joined rather than substituted:
-		// the caller's refusal is the answer they need, and a storage backend
-		// that would not delete is a separate fault an operator needs to see.
-		if derr := s.blob.Delete(ctx, key); derr != nil {
-			// The intent STAYS when the delete fails, which is the ledger's whole
-			// contract: a key is retired only once its bytes are gone, so the sweep
-			// finishes what this could not.
-			return knowledgeapi.KnowledgeDocument{}, errors.Join(err,
-				fmt.Errorf("delete the corpus document's stored object after a failed write: %w", derr))
-		}
-		// User cleanup uses Clear; Retire belongs to the system sweep.
-		// A condemned intent stays with the reaper because this failed write adopted nothing.
-		if rerr := s.tx(ctx, func(tx pgx.Tx) error {
-			return storedobjects.Clear(ctx, tx, key)
-		}); rerr != nil && !errors.Is(rerr, apperrors.ErrNotFound) {
-			return knowledgeapi.KnowledgeDocument{}, errors.Join(err, rerr)
-		}
-		return knowledgeapi.KnowledgeDocument{}, err
+		return knowledgeapi.KnowledgeDocument{}, s.dropUnfiledObject(ctx, key, err)
 	}
 	return out, nil
+}
+
+// refuseFiledBytes refuses bytes a live document of the corpus already holds,
+// and discards a failed document holding them so the upload files anew.
+func refuseFiledBytes(ctx context.Context, tx pgx.Tx, corpusID ids.UUID, checksum string) error {
+	existing, err := documentHoldingIn(ctx, tx, corpusID, checksum)
+	if err != nil {
+		return err
+	}
+	if existing.found && !existing.failed {
+		return &AlreadyFiledError{Filename: existing.filename}
+	}
+	if existing.failed {
+		// Discarded, so the insert below files these bytes as a new
+		// document. That is the manual step the advice already requires:
+		// a re-upload only worked once somebody deleted the failed row.
+		return discardFailedDocument(ctx, tx, existing.id)
+	}
+	return nil
+}
+
+// dropUnfiledObject deletes the object a failed upload left behind and answers
+// the upload's error, joined with any cleanup failure.
+func (s *Store) dropUnfiledObject(ctx context.Context, key string, err error) error {
+	// No row names these bytes, most often because a duplicate upload lost the
+	// race at the unique index. The ledger sweep would collect them a day later.
+	// The cleanup error is joined, not substituted: the caller needs the refusal,
+	// and an operator needs the storage fault.
+	if derr := s.blob.Delete(ctx, key); derr != nil {
+		// The intent stays, so the sweep finishes the delete this could not.
+		return errors.Join(err,
+			fmt.Errorf("delete the corpus document's stored object after a failed write: %w", derr))
+	}
+	// User cleanup uses Clear; Retire belongs to the system sweep.
+	// A condemned intent stays with the reaper because this failed write adopted nothing.
+	if rerr := s.tx(ctx, func(tx pgx.Tx) error {
+		return storedobjects.Clear(ctx, tx, key)
+	}); rerr != nil && !errors.Is(rerr, apperrors.ErrNotFound) {
+		return errors.Join(err, rerr)
+	}
+	return err
 }
 
 // readyUpload settles everything an upload can be refused for BEFORE any bytes

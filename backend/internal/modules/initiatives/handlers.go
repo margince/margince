@@ -21,6 +21,7 @@ type Handlers struct{ store *Store }
 // NewHandlers binds the transport to the store.
 func NewHandlers(store *Store) Handlers { return Handlers{store: store} }
 
+// ListSalesInitiatives implements GET /analytics/initiatives.
 func (h Handlers) ListSalesInitiatives(w http.ResponseWriter, r *http.Request, params reportsapi.ListSalesInitiativesParams) {
 	var status *string
 	if params.Status != nil {
@@ -35,6 +36,7 @@ func (h Handlers) ListSalesInitiatives(w http.ResponseWriter, r *http.Request, p
 	httperr.WriteJSON(w, http.StatusOK, reportsapi.SalesInitiativeListResponse{Data: out})
 }
 
+// CreateSalesInitiative implements POST /analytics/initiatives.
 func (h Handlers) CreateSalesInitiative(w http.ResponseWriter, r *http.Request) {
 	var body reportsapi.SalesInitiativeInput
 	if !httperr.Decode(w, r, &body) {
@@ -53,6 +55,7 @@ func (h Handlers) CreateSalesInitiative(w http.ResponseWriter, r *http.Request) 
 	httperr.WriteJSON(w, http.StatusCreated, out)
 }
 
+// GetSalesInitiative implements GET /analytics/initiatives/{id}.
 func (h Handlers) GetSalesInitiative(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	out, err := h.store.Get(r.Context(), ids.UUID(id))
 	if err != nil {
@@ -62,6 +65,7 @@ func (h Handlers) GetSalesInitiative(w http.ResponseWriter, r *http.Request, id 
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
+// UpdateSalesInitiative implements PATCH /analytics/initiatives/{id}.
 func (h Handlers) UpdateSalesInitiative(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ reportsapi.UpdateSalesInitiativeParams) {
 	version, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
@@ -84,6 +88,7 @@ func (h Handlers) UpdateSalesInitiative(w http.ResponseWriter, r *http.Request, 
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
+// LaunchSalesInitiative implements POST /analytics/initiatives/{id}/launch.
 func (h Handlers) LaunchSalesInitiative(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ reportsapi.LaunchSalesInitiativeParams) {
 	version, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
@@ -97,6 +102,7 @@ func (h Handlers) LaunchSalesInitiative(w http.ResponseWriter, r *http.Request, 
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
+// ListSalesInitiativeMembers implements GET /analytics/initiatives/{id}/members.
 func (h Handlers) ListSalesInitiativeMembers(w http.ResponseWriter, r *http.Request, id commonapi.Id, params reportsapi.ListSalesInitiativeMembersParams) {
 	var recordType *string
 	if params.RecordType != nil {
@@ -111,6 +117,7 @@ func (h Handlers) ListSalesInitiativeMembers(w http.ResponseWriter, r *http.Requ
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
+// ReplaceSalesInitiativeMembers implements PUT /analytics/initiatives/{id}/members.
 func (h Handlers) ReplaceSalesInitiativeMembers(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	var body reportsapi.SalesInitiativeMembersInput
 	if !httperr.Decode(w, r, &body) {

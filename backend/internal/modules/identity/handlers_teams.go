@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// CreateTeam implements POST /teams.
 func (h Handlers) CreateTeam(w http.ResponseWriter, r *http.Request) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
@@ -31,6 +32,7 @@ func (h Handlers) CreateTeam(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusCreated, wireAdminTeam(team))
 }
 
+// UpdateTeam implements PATCH /teams/{id}.
 func (h Handlers) UpdateTeam(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
@@ -48,10 +50,12 @@ func (h Handlers) UpdateTeam(w http.ResponseWriter, r *http.Request, id commonap
 	httperr.WriteJSON(w, http.StatusOK, wireAdminTeam(team))
 }
 
+// AddTeamMember implements PUT /teams/{id}/members/{userId}.
 func (h Handlers) AddTeamMember(w http.ResponseWriter, r *http.Request, id commonapi.Id, userID openapi_types.UUID) {
 	h.setTeamMember(w, r, id, userID, true)
 }
 
+// RemoveTeamMember implements DELETE /teams/{id}/members/{userId}.
 func (h Handlers) RemoveTeamMember(w http.ResponseWriter, r *http.Request, id commonapi.Id, userID openapi_types.UUID) {
 	h.setTeamMember(w, r, id, userID, false)
 }
@@ -93,6 +97,7 @@ func (h Handlers) PreviewAccess(w http.ResponseWriter, r *http.Request, params i
 	httperr.WriteJSON(w, http.StatusOK, wireAccess(access))
 }
 
+// GetUserAccess implements GET /users/{id}/access.
 func (h Handlers) GetUserAccess(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actor(w, r)
 	if !ok {

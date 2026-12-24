@@ -22,7 +22,6 @@ import (
 
 	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -46,7 +45,7 @@ func (s *Store) IntroPath(ctx context.Context, signalID ids.SignalID, now time.T
 	var companyName string
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		if sig, err = readSignal(ctx, tx, signalID, storekit.LiveOnly); err != nil {
+		if sig, err = readSignal(ctx, tx, signalID); err != nil {
 			return err
 		}
 		// The proposal names the company — that is a read of the company

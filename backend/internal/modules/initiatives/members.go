@@ -313,12 +313,8 @@ func (s *Store) ReplaceMembers(ctx context.Context, id ids.UUID, picked, exclude
 	if err != nil {
 		return reportsapi.SalesInitiativeMembers{}, err
 	}
-	for _, ref := range picked {
-		for _, other := range excluded {
-			if ref.RecordType == other.RecordType && ref.RecordId == other.RecordId {
-				return reportsapi.SalesInitiativeMembers{}, httperr.Validation("excluded", "conflict", "a record is picked and excluded at once")
-			}
-		}
+	if err := refusePickedAndExcluded(picked, excluded); err != nil {
+		return reportsapi.SalesInitiativeMembers{}, err
 	}
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := lockInitiative(ctx, tx, id)
@@ -331,13 +327,8 @@ func (s *Store) ReplaceMembers(ctx context.Context, id ids.UUID, picked, exclude
 		if err := clearReadableMembers(ctx, tx, id); err != nil {
 			return err
 		}
-		for reason, refs := range map[string][]reportsapi.SalesInitiativeMemberRef{"picked": picked, "excluded": excluded} {
-			for _, ref := range refs {
-				if _, err := tx.Exec(ctx, `INSERT INTO sales_initiative_member (initiative_id, record_type, record_id, reason, captured_by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
-					id, string(ref.RecordType), ids.UUID(ref.RecordId), reason, by); err != nil {
-					return fmt.Errorf("write initiative member: %w", err)
-				}
-			}
+		if err := writeMembers(ctx, tx, id, by, picked, excluded); err != nil {
+			return err
 		}
 		tag, err := tx.Exec(ctx, `UPDATE sales_initiative SET version = version + 1, updated_at = now() WHERE id = $1 AND version = $2`, id, versionOf(before))
 		if err != nil {
@@ -360,6 +351,32 @@ func (s *Store) ReplaceMembers(ctx context.Context, id ids.UUID, picked, exclude
 		return reportsapi.SalesInitiativeMembers{}, err
 	}
 	return s.Members(ctx, id, nil)
+}
+
+// refusePickedAndExcluded refuses a save that both picks and excludes one
+// record, since the two reasons contradict each other.
+func refusePickedAndExcluded(picked, excluded []reportsapi.SalesInitiativeMemberRef) error {
+	for _, ref := range picked {
+		for _, other := range excluded {
+			if ref.RecordType == other.RecordType && ref.RecordId == other.RecordId {
+				return httperr.Validation("excluded", "conflict", "a record is picked and excluded at once")
+			}
+		}
+	}
+	return nil
+}
+
+// writeMembers inserts the picked and excluded rows of one save.
+func writeMembers(ctx context.Context, tx pgx.Tx, id ids.UUID, by string, picked, excluded []reportsapi.SalesInitiativeMemberRef) error {
+	for reason, refs := range map[string][]reportsapi.SalesInitiativeMemberRef{"picked": picked, "excluded": excluded} {
+		for _, ref := range refs {
+			if _, err := tx.Exec(ctx, `INSERT INTO sales_initiative_member (initiative_id, record_type, record_id, reason, captured_by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+				id, string(ref.RecordType), ids.UUID(ref.RecordId), reason, by); err != nil {
+				return fmt.Errorf("write initiative member: %w", err)
+			}
+		}
+	}
+	return nil
 }
 
 // clearReadableMembers deletes the member rows the editor can read, which are

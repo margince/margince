@@ -142,7 +142,7 @@ func RecordExtensionTx(ctx context.Context, tx pgx.Tx, in ExtensionSignal) (sig 
 	if err != nil {
 		return signalsapi.Signal{}, false, fmt.Errorf("audit extension signal: %w", err)
 	}
-	if sig, err = readSignal(ctx, tx, ids.From[ids.SignalKind](id), storekit.LiveOnly); err != nil {
+	if sig, err = readSignal(ctx, tx, ids.From[ids.SignalKind](id)); err != nil {
 		return signalsapi.Signal{}, false, fmt.Errorf("read extension signal: %w", err)
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, id, detectedPayload(sig)); err != nil {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -42,6 +43,24 @@ func catchUp(schedule reportsapi.ReportingSchedule, now time.Time) (duePeriods, 
 	return out, nil
 }
 
+// scheduledPeriod is the period a scheduled run reports on: the one that just
+// closed at the schedule's frequency.
+func scheduledPeriod(frequency reportsapi.ReportingScheduleInputFrequency) commonapi.ReportingSelectionPeriod {
+	if frequency == "monthly" {
+		return "last_month"
+	}
+	return "last_week"
+}
+
+// catchUpDates are the due dates to record, led by the last skipped one when
+// the catch-up dropped any.
+func catchUpDates(periods duePeriods) []time.Time {
+	if periods.Skipped > 0 {
+		return append([]time.Time{periods.LastSkipped}, periods.Recent...)
+	}
+	return periods.Recent
+}
+
 func (s *Service) materializeSchedule(ctx context.Context, tx pgx.Tx, schedule reportsapi.ReportingSchedule) (int, error) {
 	report, err := s.report(ctx, tx, ids.UUID(schedule.ReportId), false)
 	if err != nil {
@@ -67,15 +86,9 @@ func (s *Service) materializeSchedule(ctx context.Context, tx pgx.Tx, schedule r
 	if err != nil {
 		return 0, err
 	}
-	selection.Period = "last_week"
-	if schedule.Definition.Frequency == "monthly" {
-		selection.Period = "last_month"
-	}
+	selection.Period = scheduledPeriod(schedule.Definition.Frequency)
 	selection.Interval = nil
-	dates := periods.Recent
-	if periods.Skipped > 0 {
-		dates = append([]time.Time{periods.LastSkipped}, dates...)
-	}
+	dates := catchUpDates(periods)
 	for i, due := range dates {
 		interval, err := Interval(selection, calendar, due)
 		if err != nil {

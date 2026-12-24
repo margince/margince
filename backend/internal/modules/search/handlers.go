@@ -61,6 +61,7 @@ func NewHandlers(
 	return Handlers{store: store, retriever: NewRetriever(store, nil)}
 }
 
+// Search implements GET /search.
 func (h Handlers) Search(w http.ResponseWriter, r *http.Request, params searchapi.SearchParams) {
 	in := Input{Query: params.Q, AddressCompanies: true}
 	if params.Types != nil {

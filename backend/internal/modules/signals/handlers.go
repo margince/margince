@@ -31,6 +31,7 @@ func NewHandlers(db *database.DB, strength StrengthSource, words SummaryWords) H
 	return Handlers{store: NewStore(db, strength).WithSummaryWords(words)}
 }
 
+// ListSignals implements GET /signals.
 func (h Handlers) ListSignals(w http.ResponseWriter, r *http.Request, params signalsapi.ListSignalsParams) {
 	in := ListSignalsInput{
 		Cursor:          params.Cursor,
@@ -52,6 +53,7 @@ func (h Handlers) ListSignals(w http.ResponseWriter, r *http.Request, params sig
 	httperr.WriteJSON(w, http.StatusOK, signalsapi.SignalListResponse{Data: signals, Page: pageInfo(page)})
 }
 
+// CreateSignal implements POST /signals.
 func (h Handlers) CreateSignal(w http.ResponseWriter, r *http.Request, _ signalsapi.CreateSignalParams) {
 	var req signalsapi.CreateSignalRequest
 	if !httperr.Decode(w, r, &req) {
@@ -95,6 +97,7 @@ func (h Handlers) CreateSignal(w http.ResponseWriter, r *http.Request, _ signals
 	httperr.WriteJSON(w, http.StatusCreated, sig)
 }
 
+// GetSignal implements GET /signals/{id}.
 func (h Handlers) GetSignal(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	sig, err := h.store.GetSignal(r.Context(), pathID[ids.SignalKind](id), storekit.IncludeArchived)
 	if err != nil {
@@ -117,6 +120,7 @@ func updateInput(req signalsapi.UpdateSignalRequest, ifVersion *int64) UpdateSig
 	}
 }
 
+// UpdateSignal implements PATCH /signals/{id}.
 func (h Handlers) UpdateSignal(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ signalsapi.UpdateSignalParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
@@ -134,6 +138,7 @@ func (h Handlers) UpdateSignal(w http.ResponseWriter, r *http.Request, id common
 	httperr.WriteJSON(w, http.StatusOK, sig)
 }
 
+// ArchiveSignal implements DELETE /signals/{id}.
 func (h Handlers) ArchiveSignal(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	sig, err := h.store.ArchiveSignal(r.Context(), pathID[ids.SignalKind](id))
 	if err != nil {
@@ -143,6 +148,7 @@ func (h Handlers) ArchiveSignal(w http.ResponseWriter, r *http.Request, id commo
 	httperr.WriteJSON(w, http.StatusOK, sig)
 }
 
+// ResolveSignal implements POST /signals/{id}/resolve.
 func (h Handlers) ResolveSignal(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ signalsapi.ResolveSignalParams) {
 	sig, err := h.store.Resolve(r.Context(), pathID[ids.SignalKind](id))
 	if err != nil {
@@ -152,6 +158,7 @@ func (h Handlers) ResolveSignal(w http.ResponseWriter, r *http.Request, id commo
 	httperr.WriteJSON(w, http.StatusOK, sig)
 }
 
+// GetSignalWarmth implements GET /signals/{id}/warmth.
 func (h Handlers) GetSignalWarmth(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	warmth, err := h.store.Warmth(r.Context(), pathID[ids.SignalKind](id), time.Now().UTC())
 	if err != nil {
@@ -161,6 +168,7 @@ func (h Handlers) GetSignalWarmth(w http.ResponseWriter, r *http.Request, id com
 	httperr.WriteJSON(w, http.StatusOK, warmth)
 }
 
+// GetSignalIntroPath implements GET /signals/{id}/intro-path.
 func (h Handlers) GetSignalIntroPath(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	path, err := h.store.IntroPath(r.Context(), pathID[ids.SignalKind](id), time.Now().UTC())
 	if err != nil {

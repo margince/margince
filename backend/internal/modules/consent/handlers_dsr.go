@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// ListDataSubjectRequests implements GET /data-subject-requests.
 func (h Handlers) ListDataSubjectRequests(w http.ResponseWriter, r *http.Request, params complianceapi.ListDataSubjectRequestsParams) {
 	cursor := ""
 	if params.Cursor != nil {
@@ -44,6 +45,7 @@ func (h Handlers) ListDataSubjectRequests(w http.ResponseWriter, r *http.Request
 	httperr.WriteJSON(w, http.StatusOK, map[string]any{keyData: data, keyPage: info})
 }
 
+// CreateDataSubjectRequest implements POST /data-subject-requests.
 func (h Handlers) CreateDataSubjectRequest(w http.ResponseWriter, r *http.Request, _ complianceapi.CreateDataSubjectRequestParams) {
 	var req complianceapi.CreateDataSubjectRequest
 	if !httperr.Decode(w, r, &req) {
@@ -88,6 +90,7 @@ func (h Handlers) writeDSR(w http.ResponseWriter, r *http.Request, status int, d
 	httperr.WriteJSON(w, status, wireDSR(d, h.dsrSubjectLabels(r.Context(), d)))
 }
 
+// UpdateDataSubjectRequest implements PATCH /data-subject-requests/{id}.
 func (h Handlers) UpdateDataSubjectRequest(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	var req complianceapi.UpdateDataSubjectRequest
 	if !httperr.Decode(w, r, &req) {
@@ -100,22 +103,7 @@ func (h Handlers) UpdateDataSubjectRequest(w http.ResponseWriter, r *http.Reques
 			return
 		}
 	}
-	in := UpdateDSRInput{
-		Resolution: req.Resolution, AssigneeID: idArg[ids.UserKind](req.AssigneeId),
-		DisputeOpen: req.DisputeOpen, Proof: proofStatementOf(req), ExpectedUpdatedAt: req.ExpectedUpdatedAt,
-	}
-	for _, cleared := range httperr.ClearedFields(r) {
-		switch cleared {
-		case fieldAssigneeID:
-			in.ClearAssignee = true
-		case fieldResolution:
-			in.ClearResolution = true
-		}
-	}
-	if req.Status != nil {
-		status := string(*req.Status)
-		in.Status = &status
-	}
+	in := updateDSRInput(r, req)
 	// Fulfilling an erasure request EXECUTES the irreversible scrub, so it
 	// cannot ride the plain UpdateDSR path: the erase and the status flip must
 	// be serialized against every other officer touching this row, or a
@@ -161,6 +149,28 @@ func (h Handlers) UpdateDataSubjectRequest(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	h.writeDSR(w, r, http.StatusOK, updated)
+}
+
+// updateDSRInput reads the patch body, where a field sent as null clears the
+// assignee or the resolution.
+func updateDSRInput(r *http.Request, req complianceapi.UpdateDataSubjectRequest) UpdateDSRInput {
+	in := UpdateDSRInput{
+		Resolution: req.Resolution, AssigneeID: idArg[ids.UserKind](req.AssigneeId),
+		DisputeOpen: req.DisputeOpen, Proof: proofStatementOf(req), ExpectedUpdatedAt: req.ExpectedUpdatedAt,
+	}
+	for _, cleared := range httperr.ClearedFields(r) {
+		switch cleared {
+		case fieldAssigneeID:
+			in.ClearAssignee = true
+		case fieldResolution:
+			in.ClearResolution = true
+		}
+	}
+	if req.Status != nil {
+		status := string(*req.Status)
+		in.Status = &status
+	}
+	return in
 }
 
 // DownloadDataSubjectPackage answers an Art. 15 access request with the package

@@ -39,8 +39,9 @@ func (s *Store) AdvanceProjectPhase(ctx context.Context, id ids.ProjectID, in Ad
 	if err := auth.Require(ctx, projectObject, principal.ActionUpdate); err != nil {
 		return projectsapi.Project{}, err
 	}
-	by, err := storekit.CapturedBy(ctx)
-	if err != nil {
+	// The history row names no author, yet a move still needs an actor the
+	// audit row can attribute it to.
+	if _, err := storekit.CapturedBy(ctx); err != nil {
 		return projectsapi.Project{}, err
 	}
 	if err := in.normalize(); err != nil {
@@ -48,7 +49,7 @@ func (s *Store) AdvanceProjectPhase(ctx context.Context, id ids.ProjectID, in Ad
 	}
 
 	var out projectsapi.Project
-	err = s.Tx(ctx, func(tx pgx.Tx) error {
+	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
 			return err
@@ -81,7 +82,7 @@ func (s *Store) AdvanceProjectPhase(ctx context.Context, id ids.ProjectID, in Ad
 		// history row for it would inflate the record with movement that
 		// never happened.
 		if fromPhase != in.ToPhase {
-			if err := recordPhaseTransition(ctx, tx, id, current, fromPhase, in, by, nil); err != nil {
+			if err := recordPhaseTransition(ctx, tx, id, current, fromPhase, in, nil); err != nil {
 				return err
 			}
 		}
@@ -107,7 +108,7 @@ func (s *Store) AdvanceProjectPhase(ctx context.Context, id ids.ProjectID, in Ad
 // trigger is nil for the ordinary case, a human advancing a project they may
 // write. A move something else caused passes one; see automaticMove.
 func recordPhaseTransition(ctx context.Context, tx pgx.Tx, id ids.ProjectID,
-	current projectsapi.Project, fromPhase string, in AdvanceProjectPhaseInput, by string,
+	current projectsapi.Project, fromPhase string, in AdvanceProjectPhaseInput,
 	trigger *automaticMove,
 ) error {
 	p := phaseTransitionPatch(current, in)

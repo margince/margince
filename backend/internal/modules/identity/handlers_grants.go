@@ -12,6 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// ListRecordGrants implements GET /record-grants.
 func (h Handlers) ListRecordGrants(w http.ResponseWriter, r *http.Request, params accessapi.ListRecordGrantsParams) {
 	in := ListGrantsInput{}
 	if params.RecordType != nil {
@@ -47,6 +48,7 @@ func (h Handlers) ListRecordGrants(w http.ResponseWriter, r *http.Request, param
 	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": data, "page": wire})
 }
 
+// CreateRecordGrant implements POST /record-grants.
 func (h Handlers) CreateRecordGrant(w http.ResponseWriter, r *http.Request, _ accessapi.CreateRecordGrantParams) {
 	var req accessapi.CreateRecordGrantRequest
 	if !httperr.Decode(w, r, &req) {
@@ -70,6 +72,7 @@ func (h Handlers) CreateRecordGrant(w http.ResponseWriter, r *http.Request, _ ac
 	httperr.WriteJSON(w, http.StatusCreated, out)
 }
 
+// RevokeRecordGrant implements DELETE /record-grants/{id}.
 func (h Handlers) RevokeRecordGrant(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ accessapi.RevokeRecordGrantParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {

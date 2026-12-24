@@ -51,7 +51,7 @@ func (s *Store) Warmth(ctx context.Context, signalID ids.SignalID, now time.Time
 			return err
 		}
 		var err error
-		if sig, err = readSignal(ctx, tx, signalID, storekit.LiveOnly); err != nil {
+		if sig, err = readSignal(ctx, tx, signalID); err != nil {
 			return err
 		}
 		if sig.ResolutionState != resolutionResolved || sig.ResolvedCompanyId == nil {

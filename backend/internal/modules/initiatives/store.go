@@ -138,25 +138,15 @@ func (s *Store) Update(ctx context.Context, id ids.UUID, in Definition, ifVersio
 	}
 	var out reportsapi.SalesInitiative
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		before, err := lockInitiative(ctx, tx, id)
+		before, err := lockForEdit(ctx, tx, id, ifVersion)
 		if err != nil {
-			return err
-		}
-		if err := storekit.EnsureIfMatchIn(ctx, tx, table, id, ifVersion, storekit.NoArchiveColumn); err != nil {
 			return err
 		}
 		leadRule, dealRule, err := ruleJSON(in)
 		if err != nil {
 			return err
 		}
-		owner := ids.UUID(before.OwnerId)
-		if in.OwnerID != nil {
-			owner = *in.OwnerID
-		}
-		include := before.IncludeFuture
-		if in.IncludeFuture != nil {
-			include = *in.IncludeFuture
-		}
+		owner, include := ownerAndIncludeAfter(before, in)
 		if owner != ids.UUID(before.OwnerId) {
 			if err := auth.EnsureAssignee(ctx, tx, owner); err != nil {
 				return err
@@ -193,6 +183,33 @@ func (s *Store) Update(ctx context.Context, id ids.UUID, in Definition, ifVersio
 	return out, err
 }
 
+// lockForEdit locks the initiative and holds an If-Match caller to the version
+// it read.
+func lockForEdit(ctx context.Context, tx pgx.Tx, id ids.UUID, ifVersion *int64) (reportsapi.SalesInitiative, error) {
+	before, err := lockInitiative(ctx, tx, id)
+	if err != nil {
+		return reportsapi.SalesInitiative{}, err
+	}
+	if err := storekit.EnsureIfMatchIn(ctx, tx, table, id, ifVersion, storekit.NoArchiveColumn); err != nil {
+		return reportsapi.SalesInitiative{}, err
+	}
+	return before, nil
+}
+
+// ownerAndIncludeAfter answers the owner and include_future an update leaves,
+// keeping the stored value where the definition leaves a field out.
+func ownerAndIncludeAfter(before reportsapi.SalesInitiative, in Definition) (ids.UUID, bool) {
+	owner := ids.UUID(before.OwnerId)
+	if in.OwnerID != nil {
+		owner = *in.OwnerID
+	}
+	include := before.IncludeFuture
+	if in.IncludeFuture != nil {
+		include = *in.IncludeFuture
+	}
+	return owner, include
+}
+
 // Launch turns a draft live and freezes the member deals of this moment as
 // the baseline. A launch never changes a record's ownership or visibility.
 func (s *Store) Launch(ctx context.Context, id ids.UUID, ifVersion *int64) (reportsapi.SalesInitiative, error) {
@@ -205,11 +222,8 @@ func (s *Store) Launch(ctx context.Context, id ids.UUID, ifVersion *int64) (repo
 	}
 	var out reportsapi.SalesInitiative
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		before, err := lockInitiative(ctx, tx, id)
+		before, err := lockForEdit(ctx, tx, id, ifVersion)
 		if err != nil {
-			return err
-		}
-		if err := storekit.EnsureIfMatchIn(ctx, tx, table, id, ifVersion, storekit.NoArchiveColumn); err != nil {
 			return err
 		}
 		if before.Status != reportsapi.SalesInitiativeStatusDraft {

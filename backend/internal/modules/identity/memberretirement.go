@@ -167,9 +167,7 @@ func applyRetirementWork(out *identityapi.MemberRetirementPreview, work MemberWo
 	} else if work.Owned.Task > work.VisibleOwned.Task {
 		out.Blockers = append(out.Blockers, "private_tasks")
 	}
-	if work.Owned.Project > work.VisibleOwned.Project || (target != nil &&
-		(work.Owned.RecordAssignment > work.Transferable.RecordAssignment || work.Owned.SdrHandoff > work.Transferable.SdrHandoff ||
-			work.Owned.MailDraft > work.Transferable.MailDraft)) {
+	if workNotTransferable(work, target) {
 		out.Blockers = append(out.Blockers, "work_not_transferable")
 	}
 	if merge || alreadyDeactivated(member.Status) {
@@ -187,6 +185,17 @@ func applyRetirementWork(out *identityapi.MemberRetirementPreview, work MemberWo
 	if target == nil && memberHasWork(work.Owned) {
 		out.Blockers = append(out.Blockers, "choose_receiver")
 	}
+}
+
+// workNotTransferable reports owned work the move would leave behind: a project
+// the remover cannot see, or work the named receiver cannot take.
+func workNotTransferable(work MemberWorkInspection, target *ids.UUID) bool {
+	if work.Owned.Project > work.VisibleOwned.Project {
+		return true
+	}
+	return target != nil &&
+		(work.Owned.RecordAssignment > work.Transferable.RecordAssignment || work.Owned.SdrHandoff > work.Transferable.SdrHandoff ||
+			work.Owned.MailDraft > work.Transferable.MailDraft)
 }
 
 func applyMergeEligibility(out *identityapi.MemberRetirementPreview, actor Identity, target *ids.UUID) {
@@ -328,7 +337,7 @@ func (s *Service) retireMemberTx(ctx context.Context, tx pgx.Tx, actor Identity,
 
 func (s *Service) applyMemberRetirement(ctx context.Context, tx pgx.Tx, actor Identity, source ids.UserID, target *ids.UUID, preview identityapi.MemberRetirementPreview, before retirementMember, merge bool) error {
 	var confirmations []ids.UUID
-	if merge && target != nil && !before.Usage.unused() {
+	if spendsMergeConfirmations(target, before, merge) {
 		var err error
 		if confirmations, err = spendMergeConfirmations(ctx, tx, source.UUID, *target); err != nil {
 			return err
@@ -343,10 +352,7 @@ func (s *Service) applyMemberRetirement(ctx context.Context, tx pgx.Tx, actor Id
 	if err := s.revokeBorrowedAuthority(ctx, tx, source); err != nil {
 		return err
 	}
-	var merged *ids.UUID
-	if merge {
-		merged = target
-	}
+	merged, reason := retirementOutcome(target, merge)
 	if _, err := tx.Exec(ctx, `UPDATE app_user SET removed_at = now(), merged_into_user_id = @merged, `+clearedChatAccountsSQL+` WHERE id = @member`, pgx.StrictNamedArgs{memberParameter: source, "merged": merged}); err != nil {
 		return err
 	}
@@ -368,11 +374,22 @@ func (s *Service) applyMemberRetirement(ctx context.Context, tx pgx.Tx, actor Id
 		}
 	}
 
-	reason := "account removed"
-	if merge {
-		reason = "duplicate account merged"
-	}
 	return storekit.EmitEvent(ctx, tx, auditID, source.UUID, userDeactivatedPayload(source, actor.UserID, &reason))
+}
+
+// spendsMergeConfirmations reports a merge of a used account, which spends the
+// confirmations its owner gave.
+func spendsMergeConfirmations(target *ids.UUID, before retirementMember, merge bool) bool {
+	return merge && target != nil && !before.Usage.unused()
+}
+
+// retirementOutcome answers the survivor a merge names and the reason the
+// deactivation event carries.
+func retirementOutcome(target *ids.UUID, merge bool) (*ids.UUID, string) {
+	if merge {
+		return target, "duplicate account merged"
+	}
+	return nil, "account removed"
 }
 
 func recordMemberSurvivor(ctx context.Context, tx pgx.Tx, actor Identity, source ids.UserID, target ids.UUID) error {

@@ -143,7 +143,7 @@ func (s *Store) resolveTx(ctx context.Context, tx pgx.Tx, actor principal.Princi
 	if _, err := storekit.LockRow(ctx, tx, "signal", signalID.UUID, storekit.LiveOnly); err != nil {
 		return signalsapi.Signal{}, err
 	}
-	sig, err := readSignal(ctx, tx, signalID, storekit.LiveOnly)
+	sig, err := readSignal(ctx, tx, signalID)
 	if err != nil {
 		return signalsapi.Signal{}, err
 	}

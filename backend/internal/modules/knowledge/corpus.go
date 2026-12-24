@@ -170,17 +170,8 @@ func (s *Store) EditCorpus(ctx context.Context, id ids.UUID, in UpdateCorpus) (k
 	if err := auth.Require(ctx, "knowledge_corpus", principal.ActionUpdate); err != nil {
 		return knowledgeapi.KnowledgeCorpus{}, err
 	}
-	if in.TopicStatement != nil {
-		topic, err := requireCorpusText("topic_statement", *in.TopicStatement, maxCorpusTopic)
-		if err != nil {
-			return knowledgeapi.KnowledgeCorpus{}, err
-		}
-		in.TopicStatement = &topic
-	}
-	if in.Description != nil {
-		if err := httperr.RequireWithin("description", *in.Description, maxCorpusDescription); err != nil {
-			return knowledgeapi.KnowledgeCorpus{}, err
-		}
+	if err := checkCorpusEdit(&in); err != nil {
+		return knowledgeapi.KnowledgeCorpus{}, err
 	}
 	var out knowledgeapi.KnowledgeCorpus
 	err := s.tx(ctx, func(tx pgx.Tx) error {
@@ -196,15 +187,8 @@ func (s *Store) EditCorpus(ctx context.Context, id ids.UUID, in UpdateCorpus) (k
 			return err
 		}
 		current := row.wire(s.embedIdentity())
-		if in.Name != nil && *in.Name != current.Name {
-			name, err := requireCorpusText("name", *in.Name, maxCorpusName)
-			if err != nil {
-				return err
-			}
-			if err := refuseShippedCorpusName(ctx, tx, id, current.Shipped, name); err != nil {
-				return err
-			}
-			in.Name = &name
+		if in.Name, err = checkCorpusRename(ctx, tx, id, current, in.Name); err != nil {
+			return err
 		}
 		if in.DefaultAsk != nil && *in.DefaultAsk {
 			if err := clearDefaultAsk(ctx, tx, id); err != nil {

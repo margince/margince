@@ -139,6 +139,7 @@ func (h Handlers) ListConsentPurposes(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// CreateConsentPurpose implements POST /consent-purposes.
 func (h Handlers) CreateConsentPurpose(w http.ResponseWriter, r *http.Request) {
 	var req complianceapi.CreateConsentPurposeRequest
 	if !httperr.Decode(w, r, &req) {
@@ -176,6 +177,7 @@ func (h Handlers) GetContactConsent(w http.ResponseWriter, r *http.Request, id c
 	httperr.WriteJSON(w, http.StatusOK, map[string]any{fieldState: wireStates, "events": wireEvents})
 }
 
+// RecordConsent implements POST /contacts/{id}/consent.
 func (h Handlers) RecordConsent(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ complianceapi.RecordConsentParams) {
 	var req complianceapi.RecordConsentRequest
 	if !httperr.Decode(w, r, &req) {

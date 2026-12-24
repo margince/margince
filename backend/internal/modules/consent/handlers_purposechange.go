@@ -12,6 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// RenameConsentPurpose implements PATCH /consent-purposes/{id}.
 func (h Handlers) RenameConsentPurpose(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	var in complianceapi.RenameConsentPurposeJSONRequestBody
 	if !httperr.Decode(w, r, &in) {
@@ -25,6 +26,7 @@ func (h Handlers) RenameConsentPurpose(w http.ResponseWriter, r *http.Request, i
 	httperr.WriteJSON(w, http.StatusOK, wirePurpose(purpose))
 }
 
+// ArchiveConsentPurpose implements DELETE /consent-purposes/{id}.
 func (h Handlers) ArchiveConsentPurpose(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.ArchivePurpose(r.Context(), pathID[ids.PurposeKind](id)); err != nil {
 		writeConsentErr(w, r, err)

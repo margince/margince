@@ -16,7 +16,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -50,6 +49,7 @@ type CreateSignalInput struct {
 	Source     string
 }
 
+// CreateSignal files a signal and emits signal.detected in the same transaction.
 func (s *Store) CreateSignal(ctx context.Context, in CreateSignalInput) (signalsapi.Signal, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionCreate); err != nil {
 		return signalsapi.Signal{}, err
@@ -58,19 +58,8 @@ func (s *Store) CreateSignal(ctx context.Context, in CreateSignalInput) (signals
 	if err != nil {
 		return signalsapi.Signal{}, err
 	}
-	if signaltypes.IsExtensionName(in.Kind) {
-		// The kind check admits the spelling, so this path must refuse it: only
-		// the declaring unit's seam checks the layout, owner and fingerprint.
-		return signalsapi.Signal{}, &InvalidExtensionSignalError{Field: signalKindArg, Reason: "an extension kind is filed only by the extension that declares it"}
-	}
-	if err := provenance.AdmitRecordChannel(in.Source); err != nil {
+	if err := checkNewSignal(in); err != nil {
 		return signalsapi.Signal{}, err
-	}
-	if strings.TrimSpace(in.Summary) == "" {
-		return signalsapi.Signal{}, &RequiredFieldError{Field: "summary"}
-	}
-	if (in.EntityType == nil) != (in.EntityID == nil) {
-		return signalsapi.Signal{}, &RequiredFieldError{Field: "entity_id"}
 	}
 
 	d, err := deriveSignalDefaults(in)
@@ -123,6 +112,26 @@ func (s *Store) CreateSignal(ctx context.Context, in CreateSignalInput) (signals
 		return nil
 	})
 	return out, err
+}
+
+// checkNewSignal refuses a create that names an extension kind, an unknown
+// channel, a blank summary, or half a subject.
+func checkNewSignal(in CreateSignalInput) error {
+	if signaltypes.IsExtensionName(in.Kind) {
+		// The kind check admits the spelling, so this path must refuse it: only
+		// the declaring unit's seam checks the layout, owner and fingerprint.
+		return &InvalidExtensionSignalError{Field: signalKindArg, Reason: "an extension kind is filed only by the extension that declares it"}
+	}
+	if err := provenance.AdmitRecordChannel(in.Source); err != nil {
+		return err
+	}
+	if strings.TrimSpace(in.Summary) == "" {
+		return &RequiredFieldError{Field: "summary"}
+	}
+	if (in.EntityType == nil) != (in.EntityID == nil) {
+		return &RequiredFieldError{Field: "entity_id"}
+	}
+	return nil
 }
 
 // signalDefaults holds the normalized column values a CreateSignal insert
@@ -195,6 +204,7 @@ func detectedPayload(sig signalsapi.Signal) eventsapi.PublicEventSignalDetected 
 	return payload
 }
 
+// GetSignal reads one signal the caller may see, rewording its summary for them.
 func (s *Store) GetSignal(ctx context.Context, id ids.SignalID, archived storekit.ArchivedFilter) (signalsapi.Signal, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionRead); err != nil {
 		return signalsapi.Signal{}, err
@@ -234,6 +244,8 @@ type UpdateSignalInput struct {
 // from the resolver's match-basis columns).
 var humanOutcomes = map[string]bool{"acknowledged": true, "resolved": true, "dismissed": true}
 
+// UpdateSignal applies a triage or correction patch and records a human
+// outcome when the status moves to one.
 func (s *Store) UpdateSignal(ctx context.Context, id ids.SignalID, in UpdateSignalInput) (signalsapi.Signal, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionUpdate); err != nil {
 		return signalsapi.Signal{}, err
@@ -254,42 +266,9 @@ func (s *Store) UpdateSignal(ctx context.Context, id ids.SignalID, in UpdateSign
 		if err != nil {
 			return err
 		}
-		p := storekit.NewPatch()
-		// The audit before-image is where the old kind and evidence stay readable,
-		// so an erasure of the subject withholds them (privacy.tombstoneSubjectSignals).
-		// A client echoing the kind it read is not a correction, so only a move is checked.
-		// Triage is open to an agent at its own tier. Moving a kind or replacing
-		// evidence is not triage, and the allow list is the human principal alone.
-		if (in.Kind != nil && *in.Kind != string(current.Kind)) || in.Evidence != nil {
-			if actor, ok := principal.Actor(ctx); !ok || actor.Type != principal.PrincipalHuman {
-				return fmt.Errorf("a signal's kind and evidence are a human's to change: %w", apperrors.ErrPermissionDenied)
-			}
-		}
-		if in.Kind != nil {
-			// An extension signal keeps its kind: moved to a core kind it would
-			// keep its layout members, which the erasure path finds by kind.
-			if *in.Kind != string(current.Kind) &&
-				(signaltypes.IsExtensionName(string(current.Kind)) || !slices.Contains(correctableKinds, *in.Kind)) {
-				return &InvalidSignalKindError{}
-			}
-			p.Set("kind", string(current.Kind), *in.Kind)
-		}
-		if in.Evidence != nil {
-			// An extension signal's evidence follows its declared layout and
-			// carries core's provenance, which a replacement would drop.
-			if err := refuseReservedEvidence(*in.Evidence); err != nil || signaltypes.IsExtensionName(string(current.Kind)) {
-				return &InvalidExtensionSignalError{Field: signalEvidenceArg, Reason: "the evidence of an extension signal cannot be replaced, and a request may not carry fields or provenance"}
-			}
-			if err := ensureEvidenceBuyers(ctx, tx, *in.Evidence); err != nil {
-				return err
-			}
-			p.Set(signalEvidenceArg, current.Evidence, *in.Evidence)
-		}
-		if in.Status != nil {
-			p.Set("status", string(current.Status), *in.Status)
-		}
-		if in.Severity != nil {
-			p.Set("severity", string(current.Severity), *in.Severity)
+		p, err := signalPatch(ctx, tx, current, in)
+		if err != nil {
+			return err
 		}
 		if p.Empty() {
 			if err := storekit.EnsureIfMatch(ctx, tx, "signal", id.UUID, in.IfVersion); err != nil {
@@ -301,14 +280,8 @@ func (s *Store) UpdateSignal(ctx context.Context, id ids.SignalID, in UpdateSign
 		if err := p.ApplyGuarded(ctx, tx, "signal", id.UUID, in.IfVersion); err != nil {
 			return fmt.Errorf("apply signal patch: %w", err)
 		}
-		if in.Status != nil && humanOutcomes[*in.Status] && *in.Status != string(current.Status) {
-			if _, err := tx.Exec(ctx,
-				`INSERT INTO signal_resolution (id, signal_id, outcome, note, resolved_by, source, captured_by)
-				 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-				ids.NewV7(), id, *in.Status, in.Note,
-				resolvedByOf(actor), "manual", actor.ID); err != nil {
-				return fmt.Errorf("append signal outcome: %w", err)
-			}
+		if err := appendSignalOutcome(ctx, tx, id, in, current, actor); err != nil {
+			return err
 		}
 		auditID, err := storekit.Audit(ctx, tx, "update", "signal", id.UUID, p.Before(), p.After())
 		if err != nil {
@@ -325,6 +298,7 @@ func (s *Store) UpdateSignal(ctx context.Context, id ids.SignalID, in UpdateSign
 	return out, err
 }
 
+// ArchiveSignal archives a signal once; a repeat answers the archived row.
 func (s *Store) ArchiveSignal(ctx context.Context, id ids.SignalID) (signalsapi.Signal, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionDelete); err != nil {
 		return signalsapi.Signal{}, err
@@ -367,10 +341,10 @@ func signalColumns(alias string) string {
 	return strings.Join(cols, ", ") + ", " + signalResolutionColumns
 }
 
-// readSignal keeps the stored summary, for a caller that works from the text
-// rather than showing it.
-func readSignal(ctx context.Context, tx pgx.Tx, id ids.SignalID, archived storekit.ArchivedFilter) (signalsapi.Signal, error) {
-	sig, _, err := readSignalRow(ctx, tx, id, archived)
+// readSignal reads a live signal with its stored summary, for a caller that
+// works from the text rather than showing it.
+func readSignal(ctx context.Context, tx pgx.Tx, id ids.SignalID) (signalsapi.Signal, error) {
+	sig, _, err := readSignalRow(ctx, tx, id, storekit.LiveOnly)
 	return sig, err
 }
 

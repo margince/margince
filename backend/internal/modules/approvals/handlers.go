@@ -66,6 +66,7 @@ func pathID[K ids.EntityKind](id commonapi.Id) ids.ID[K] {
 	return ids.From[K](ids.UUID(id))
 }
 
+// ListApprovals implements GET /approvals.
 func (h Handlers) ListApprovals(w http.ResponseWriter, r *http.Request, params approvalsapi.ListApprovalsParams) {
 	in, invalid := listInput(params)
 	if invalid != nil {
@@ -173,6 +174,7 @@ func parseTargets(items []string) ([]ids.Ref, *httperr.DetailedError) {
 	return targets, nil
 }
 
+// GetApproval implements GET /approvals/{id}.
 func (h Handlers) GetApproval(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	a, err := h.svc.GetWire(r.Context(), pathID[ids.ApprovalKind](id))
 	if err != nil {
@@ -182,6 +184,7 @@ func (h Handlers) GetApproval(w http.ResponseWriter, r *http.Request, id commona
 	httperr.WriteJSON(w, http.StatusOK, a)
 }
 
+// ApproveApproval implements POST /approvals/{id}/approve.
 func (h Handlers) ApproveApproval(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ approvalsapi.ApproveApprovalParams) {
 	var req approvalsapi.ApproveRequest
 	if r.Body != nil && r.ContentLength != 0 {
@@ -210,6 +213,7 @@ func (h Handlers) ApproveApproval(w http.ResponseWriter, r *http.Request, id com
 	httperr.WriteJSON(w, http.StatusOK, a)
 }
 
+// RejectApproval implements POST /approvals/{id}/reject.
 func (h Handlers) RejectApproval(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	var req struct {
 		Reason *string `json:"reason"`
@@ -248,6 +252,7 @@ func (h Handlers) AcknowledgeApprovalFailure(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// ApproveApprovalBundle implements POST /approval-bundles/{bundle_id}/approve.
 func (h Handlers) ApproveApprovalBundle(w http.ResponseWriter, r *http.Request, bundleID commonapi.BundleId) {
 	h.decideBundle(w, r, bundleID, true)
 }
@@ -313,19 +318,7 @@ func wire(ctx context.Context, a row, now time.Time) commonapi.Approval {
 	}
 	out.SummaryParts = readSummaryParts(a.SummaryParts)
 	out.Why = readWhy(ctx, a.SummaryParts)
-	sentence := ""
-	if out.SummaryParts != nil {
-		sentence = out.SummaryParts.Sentence
-	} else if a.Summary != nil {
-		sentence = *a.Summary
-	}
-	metadata := SummarySystemText(a.SummaryParts)
-	if metadata != nil {
-		subject, _ := metadata.Displays(sentence, "", systemtext.Locale(ctx))
-		if subject != nil {
-			out.SystemDisplay = &commonapi.SystemDisplay{Locale: commonapi.SystemDisplayLocale(systemtext.Locale(ctx)), Subject: subject, SubjectBySystem: new(systemtext.SubjectBySystem(subject, nil))}
-		}
-	}
+	out.SystemDisplay = wireSystemDisplay(ctx, a, out.SummaryParts)
 	if recipient := requestedDecider(a); !recipient.IsZero() {
 		out.RequestedDeciderId = new(openapi_types.UUID(recipient))
 	}
@@ -341,17 +334,7 @@ func wire(ctx context.Context, a row, now time.Time) commonapi.Approval {
 		v := openapi_types.UUID(*a.BundleID)
 		out.BundleId = &v
 	}
-	if a.TargetType != nil {
-		out.TargetEntityType = a.TargetType
-	}
-	out.TargetLabel = a.TargetLabel
-	if a.TargetVersion != nil {
-		out.TargetVersion = new(int(*a.TargetVersion))
-	}
-	if a.TargetID != nil {
-		v := openapi_types.UUID(*a.TargetID)
-		out.TargetEntityId = &v
-	}
+	wireTarget(a, &out)
 	if len(a.ProposedChange) > 0 {
 		// diffhash's decode, not a plain Unmarshal: a reader shown an amount
 		// rounded to the nearest float64 would be shown a change nobody proposed,
@@ -375,6 +358,41 @@ func wire(ctx context.Context, a row, now time.Time) commonapi.Approval {
 		out.AwaitingAgent = new(true)
 	}
 	return out
+}
+
+// wireSystemDisplay is the caption in the reader's locale for a summary the
+// system wrote, nil when no caption applies.
+func wireSystemDisplay(ctx context.Context, a row, parts *commonapi.ApprovalSummaryParts) *commonapi.SystemDisplay {
+	sentence := ""
+	if parts != nil {
+		sentence = parts.Sentence
+	} else if a.Summary != nil {
+		sentence = *a.Summary
+	}
+	metadata := SummarySystemText(a.SummaryParts)
+	if metadata == nil {
+		return nil
+	}
+	subject, _ := metadata.Displays(sentence, "", systemtext.Locale(ctx))
+	if subject == nil {
+		return nil
+	}
+	return &commonapi.SystemDisplay{Locale: commonapi.SystemDisplayLocale(systemtext.Locale(ctx)), Subject: subject, SubjectBySystem: new(systemtext.SubjectBySystem(subject, nil))}
+}
+
+// wireTarget copies the record the approval acts on into the contract shape.
+func wireTarget(a row, out *commonapi.Approval) {
+	if a.TargetType != nil {
+		out.TargetEntityType = a.TargetType
+	}
+	out.TargetLabel = a.TargetLabel
+	if a.TargetVersion != nil {
+		out.TargetVersion = new(int(*a.TargetVersion))
+	}
+	if a.TargetID != nil {
+		v := openapi_types.UUID(*a.TargetID)
+		out.TargetEntityId = &v
+	}
 }
 
 // unredeemedAgentStaging is an approved agent staging that has neither run nor
