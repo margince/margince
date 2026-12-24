@@ -6,9 +6,8 @@ package aicert
 import "github.com/margince/margince/backend/internal/compose/aitasks"
 
 // CorrectionTally counts the validated runs of a site whose loop can ask for a
-// correction. Needed is how many had a reply refused; each of those ended
-// Corrected or GaveUp. Needed at zero says no run reached the correction
-// prompt, so only the scripted tests cover it.
+// correction. Needed is how many left a decision refused; each of those ended
+// Corrected or GaveUp. Needed at zero says no measured run did.
 type CorrectionTally struct {
 	Runs      int `json:"runs"`
 	Needed    int `json:"needed"`

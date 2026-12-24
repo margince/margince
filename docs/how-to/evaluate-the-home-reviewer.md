@@ -68,12 +68,15 @@ the mean tokens in and out, cached and cache-write tokens, time and cost.
 When the validator refuses some decisions of a review, the loop asks once more for only those
 decisions. A run records the result in its `correction` field:
 
-- `none`: the loop never asked for a correction.
+- `none`: no decision was left refused, so the loop never asked for a correction.
 - `corrected`: the reply to that request fixed the decisions.
-- `gave_up`: the run ended without a fix.
+- `gave_up`: the run ended with refused decisions. This includes a run whose last attempt was used
+  by a reply that was not valid JSON, so the loop could not ask.
 
-A reply that was not valid JSON gets a plain retry, which is not a correction. A run the lane
-withheld or stopped has no `correction` field, and that is not `none`.
+A first reply that is not valid JSON gets a plain retry while the run has attempts left, and that
+retry is not a correction. A reply to the correction request gets no other retry: if it is not
+valid, the run ends as `gave_up`. A run the lane withheld or stopped has no `correction` field, and that is not
+`none`.
 
 The `corrections` block of the record and of each scenario counts only the runs with a field. A
 record with no such run has no block:
@@ -81,13 +84,13 @@ record with no such run has no block:
 | Key | Means |
 |---|---|
 | `runs` | the runs with a `correction` field |
-| `needed` | the runs the loop asked for a correction |
+| `needed` | the runs that ended `corrected` or `gave_up` |
 | `corrected` | the runs whose correction fixed the decisions |
 | `gave_up` | the runs that ended without a fix |
 
 A run that passes only after a correction shows as `accepted` and also as `corrected`. The report
 prints one `CORRECTION RECORD` line for each record with a block. When `needed` is 0, no measured
-run recorded the correction prompt. The line then says that, for those runs, only the scripted tests
+run left a decision refused. The line then says that, for those runs, only the scripted tests
 in `backend/internal/compose/certcase_home_test.go` cover it.
 
 ## Compare a morning review with an update

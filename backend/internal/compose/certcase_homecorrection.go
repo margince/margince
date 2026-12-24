@@ -23,14 +23,15 @@ func (c *agentLoopCase) CorrectionOutcome(trace aitasks.Trace) string {
 	job, next := c.runJob(), 0
 	watch := &correctionWatch{replay: agentLoopReplay{replies: recorded.Replies, next: &next}, pending: job.HomeDraft.Pending}
 	res, err := runner.New(c.tools, watch).Run(context.Background(), job)
-	switch {
-	case !watch.asked:
+	// A run can end with refused decisions before it asks: its last attempt went
+	// to a broken reply. The recording keeps reply text only, so a live run its
+	// output budget stopped replays as a request it never sent.
+	switch completed := err == nil && res.Outcome == runner.OutcomeCompleted; {
+	case !watch.asked && (completed || !job.HomeDraft.Pending()):
 		return aitasks.CorrectionNone
-	case err == nil && res.Outcome == runner.OutcomeCompleted:
+	case completed:
 		return aitasks.CorrectionCorrected
 	default:
-		// The recording keeps reply text only, so a live run its output budget
-		// stopped replays as a request it never sent. Both leave the decisions unfixed.
 		return aitasks.CorrectionGaveUp
 	}
 }
