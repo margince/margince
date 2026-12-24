@@ -537,6 +537,37 @@ func TestNothingNewLeavesTheWatermark(t *testing.T) {
 	}
 }
 
+// A pull cancelled before its first command names the cancellation, as one
+// cancelled inside a command does.
+func TestAPullCancelledBeforeItsFirstCommandNamesTheCancellation(t *testing.T) {
+	addr, _, _ := backlogServer(t, 30, true)
+	for name, connect := range map[string]func(cancel context.CancelFunc) *Connector{
+		"while connecting": func(cancel context.CancelFunc) *Connector {
+			cancel()
+			return NewStanding()
+		},
+		"once connected": func(cancel context.CancelFunc) *Connector {
+			return NewStanding().withDialer(func(ctx context.Context, creds Credentials) (*imapclient.Client, net.Conn, error) {
+				client, conn, err := plainDialer(addr)(ctx, creds)
+				if err != nil {
+					return nil, nil, err
+				}
+				cancel()
+				return client, conn, conn.Close()
+			})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			t.Cleanup(cancel)
+			next, err := connect(cancel).Sync(ctx, standingAuth(t), anchoredAt(t, addr), &recordingSink{})
+			if !errors.Is(err, context.Canceled) || next != nil {
+				t.Fatalf("returned cursor %s, error %v; want no cursor and context.Canceled", next, err)
+			}
+		})
+	}
+}
+
 // A pull cancelled while the server is still answering returns at once with
 // the cancellation and no cursor.
 func TestACancelledPullStopsInsideASlowCommand(t *testing.T) {
