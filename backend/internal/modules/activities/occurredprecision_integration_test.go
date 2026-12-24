@@ -198,7 +198,11 @@ func TestAPatchedPrecisionAloneAnchorsTheStoredDate(t *testing.T) {
 	ctx := e.as(principal.RowScopeAll)
 	zone := zoneNamed(t, "Pacific/Auckland")
 	store := e.zonedStore(zone)
+	// A past instant, so the anchor is past whatever the hour. Its Auckland
+	// date is the next UTC day, so the two zones name different dates.
 	note := loggedNote(ctx, t, e)
+	at := pastDay
+	note = patchActivity(ctx, t, store, note, UpdateActivityInput{OccurredAt: &at})
 	day := PrecisionDay
 
 	out := patchActivity(ctx, t, store, note, UpdateActivityInput{OccurredPrecision: &day})
