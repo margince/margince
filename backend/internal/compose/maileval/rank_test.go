@@ -50,14 +50,21 @@ func TestPrivateRankingRequiresAccessBeforeUsingVotes(t *testing.T) {
 	}
 }
 
-func TestGuidedNoWorkStandsAgainstTheActionRule(t *testing.T) {
-	vote := &OwnerVote{Work: "no", Action: "yes"}
-	e := OwnerEvidence{Readable: true, Role: "direct", Decision: vote}
-	if got := e.rank(); got.Work != "yes" || got.ActionCandidate != "yes" {
-		t.Fatalf("unguided %+v", got)
-	}
-	e.Guided = true
-	if got := e.rank(); got.Work != "no" || got.ActionCandidate != "yes" {
-		t.Fatalf("guided %+v", got)
+func TestRecordedPreferenceCannotChangeTheRouteOrEraseAnAction(t *testing.T) {
+	one := int64(1)
+	for _, tc := range []struct{ action, protection, want string }{
+		{"no", "no", "no"}, {"yes", "no", "yes"}, {"no", "yes", "yes"},
+	} {
+		vote := OwnerVote{Work: "yes", Action: tc.action, Protection: tc.protection}
+		row := RouteRecord{Local: OwnerEvidence{Readable: true, Role: "direct", Direction: labelInbound, Flags: Signals{}}, Calls: map[OwnerStage]RecordedCall{
+			DecisionStage: {Vote: &vote, Attempts: []Attempt{{&one}}},
+			ReviewStage:   {Vote: &vote, Attempts: []Attempt{{&one}}},
+		}}
+		guided := row
+		guided.Preference = "no"
+		got, err := ReplayOwnerRoutes(RouteSample{RetainedMicros: 20, Rows: []RouteRecord{row, guided}})
+		if err != nil || len(got.Rankings) != 2 || got.Rankings[0].Work != "yes" || got.Rankings[1] != (Ranking{tc.want, tc.protection, tc.action}) || len(got.Routes[0]) != len(got.Routes[1]) {
+			t.Fatalf("replayed %+v: %+v %v", tc, got, err)
+		}
 	}
 }
