@@ -26,13 +26,14 @@ import (
 )
 
 // shiftedDay picks a zone whose today differs from UTC's at now. It also picks
-// the date of a day entry that has begun in one of the two zones only.
-func shiftedDay(now time.Time) (zone string, entry time.Time) {
+// the date of a day entry that has begun in one of the two zones only, and
+// that zone: a call is logged only once its day has begun.
+func shiftedDay(now time.Time) (zone string, entry time.Time, begunIn string) {
 	today := time.Date(now.Year(), now.Month(), now.Day(), 12, 0, 0, 0, time.UTC)
 	if now.Hour() >= 10 {
-		return "Etc/GMT-14", today.AddDate(0, 0, 1)
+		return "Etc/GMT-14", today.AddDate(0, 0, 1), "Etc/GMT-14"
 	}
-	return "Etc/GMT+12", today
+	return "Etc/GMT+12", today, "UTC"
 }
 
 func TestAZoneMoveLeavesNoStoredStrengthDateTheHistoryWouldNotGive(t *testing.T) {
@@ -40,14 +41,14 @@ func TestAZoneMoveLeavesNoStoredStrengthDateTheHistoryWouldNotGive(t *testing.T)
 	e := integration.Setup(t)
 	admin := e.Admin()
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	zone, entry := shiftedDay(now)
+	zone, entry, begunIn := shiftedDay(now)
 	setZone := func(name string) {
 		t.Helper()
 		if _, err := compose.NewInstallationSettingsFor(e.Pool).UpdateInstallation(admin, identity.InstallationPatch{Timezone: &name}); err != nil {
 			t.Fatalf("saving the installation zone %s: %v", name, err)
 		}
 	}
-	setZone("UTC")
+	setZone(begunIn)
 	contact := e.SeedContact(t, "Zone Move Contact", &e.Rep1)
 	for _, call := range []struct {
 		at        time.Time
@@ -91,6 +92,7 @@ func TestAZoneMoveLeavesNoStoredStrengthDateTheHistoryWouldNotGive(t *testing.T)
 		}
 		check(what + ", once folded again")
 	}
+	setZone("UTC")
 	check("in UTC")
 	for _, move := range []string{zone, "UTC"} {
 		setZone(move)
