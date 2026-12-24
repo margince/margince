@@ -225,3 +225,27 @@ func TestHomeCaseGradesOneMatterAcrossItsFacts(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeCorrectsTwoDecisionsInOneReply(t *testing.T) {
+	t.Parallel()
+	initial := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f2", "skip"}, [2]string{"f3", "skip"})
+	patch := homeReply(t, "f1", [2]string{"f3", "routine"}, [2]string{"f2", "check"})
+	result, script := runHomeScript(t, homeFixture(), homeWant, initial, patch)
+	if result.Result != aitasks.OutcomeAccepted || len(script.requests) != 2 {
+		t.Fatalf("correction: %+v, %d calls", result, len(script.requests))
+	}
+	second := script.requests[1]
+	feedback := second.Messages[len(second.Messages)-1].Content
+	if !strings.Contains(feedback, "f2:") || !strings.Contains(feedback, "f3:") || strings.Contains(feedback, "f1:") || strings.Contains(string(second.ResponseSchema), "read_record") {
+		t.Fatalf("unexpected correction: %s", feedback)
+	}
+}
+
+func TestHomeDoesNotSpendACorrectionOnAnAllowedGap(t *testing.T) {
+	t.Parallel()
+	reply := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f3", "routine"})
+	result, script := runHomeScript(t, homeFixture(), homeWant, reply)
+	if len(script.requests) != 1 || result.Result != aitasks.OutcomeInvalid || !strings.Contains(result.Detail, "northwind") {
+		t.Fatalf("the grader must still report the gap after one call: %d %+v", len(script.requests), result)
+	}
+}

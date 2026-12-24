@@ -466,6 +466,7 @@ func retrievedSeed(source, snippet string) runner.Grounding {
 // answered each step without calling the model again (RUNNER-AC-4). The
 // direct-call lanes use routerBrain.
 type agentBrain struct {
+	calls          *ai.CallMeter
 	task           ai.Task
 	router         *ai.Router
 	companyContext *companyContextProvider
@@ -478,6 +479,11 @@ func (b agentBrain) Complete(ctx context.Context, req model.Request) (model.Resp
 	}
 	resp, info, err := b.router.Complete(ctx, b.route(), prepared)
 	meta := runner.Meta{ModelID: info.ModelID, Tier: string(info.Tier), Reject: func() { b.router.Reject(info) }}
+	if b.calls != nil && !info.LogicalCallID.IsZero() && b.route() == ai.TaskHomeReview {
+		meta.RecordValidation = func(turn int, events []homereview.Validation) {
+			b.calls.RecordHomeValidation(ctx, info.LogicalCallID, turn, events)
+		}
+	}
 	return resp, meta, agentStepRefusal(err)
 }
 

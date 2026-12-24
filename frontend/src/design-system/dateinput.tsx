@@ -33,6 +33,7 @@ import { useDialogFocus } from "./dialogfocus";
 import { ErrorLine } from "./errorline";
 import { firstRefusedControl } from "./formvalidity";
 import { IconAction } from "./iconaction";
+import { spokenLabel } from "./spokenlabel";
 import { useTopLayer } from "./toplayer";
 import "./dateinput.css";
 
@@ -368,23 +369,6 @@ function calendarName(field: string, t: Translate): string {
   return field
     ? t("calendar.chooseDateFor", { field })
     : t("calendar.chooseDate");
-}
-
-// The words a screen reader takes from the field's label; a required mark is
-// `aria-hidden`, so it stays out.
-function spokenLabel(box: HTMLInputElement): string {
-  const label = box.labels?.[0];
-  return label ? spokenText(label).trim() : "";
-}
-
-function spokenText(node: Node): string {
-  if (node instanceof Element && node.getAttribute("aria-hidden") === "true") {
-    return "";
-  }
-  if (node.nodeType === Node.TEXT_NODE) {
-    return node.textContent ?? "";
-  }
-  return Array.from(node.childNodes, spokenText).join("");
 }
 
 function shown(day: ISODate | "", pattern: DatePattern): string {

@@ -317,11 +317,11 @@ describe("The signature’s company on the Company card", () => {
 
     await user.click(await screen.findByRole("button", { name: "Link" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("searchbox")).toHaveValue(
-      "Nordlicht Logistik GmbH",
-    );
+    expect(
+      within(dialog).getByRole("combobox", { name: /^Employer/ }),
+    ).toHaveValue("Nordlicht Logistik GmbH");
     await user.click(
-      await within(dialog).findByRole("button", {
+      await within(dialog).findByRole("option", {
         name: "Nordlicht Logistik AG",
       }),
     );
@@ -503,7 +503,7 @@ describe("The signature’s company in the rail’s About section", () => {
     await user.click(await screen.findByRole("button", { name: "Link" }));
     const dialog = await screen.findByRole("dialog");
     await user.click(
-      await within(dialog).findByRole("button", {
+      await within(dialog).findByRole("option", {
         name: "Nordlicht Logistik AG",
       }),
     );

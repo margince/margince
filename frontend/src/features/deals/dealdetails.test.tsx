@@ -186,9 +186,12 @@ it("shows why a company change is refused while the deal's contracts name anothe
     await screen.findByRole("button", { name: /^Change Company/ }),
   );
   const dialog = await screen.findByRole("dialog");
-  await user.type(within(dialog).getByRole("searchbox"), "Con");
+  await user.type(
+    within(dialog).getByRole("combobox", { name: "Company" }),
+    "Con",
+  );
   await user.click(
-    await within(dialog).findByRole("button", { name: /Contoso/ }),
+    await within(dialog).findByRole("option", { name: /Contoso/ }),
   );
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
   expect(

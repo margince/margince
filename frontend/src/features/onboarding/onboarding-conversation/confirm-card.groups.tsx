@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import {
   Avatar,
   Badge,
+  Card,
   Checkbox,
   Disclosure,
 } from "../../../design-system/atoms";
@@ -92,7 +93,7 @@ export function CompanyIdentityCard({
     });
   }
   return (
-    <div className="ob-company-card">
+    <Card as="div" inset className="ob-company-card">
       {/* The contract carries no logo/favicon field for a company; the
           monogram is the floor, not a fallback for a missing fetch. Keyed as
           the digest's is: the company once it exists, else the name. */}
@@ -111,7 +112,12 @@ export function CompanyIdentityCard({
             {facts.map((fact) => {
               const { field } = fact;
               return (
-                <div key={fact.label}>
+                <Card
+                  key={fact.label}
+                  as="div"
+                  inset
+                  className="ob-company-fact"
+                >
                   <dt className="t-eyebrow">{fact.label}</dt>
                   <dd>
                     {field === null ? (
@@ -122,13 +128,13 @@ export function CompanyIdentityCard({
                       </button>
                     )}
                   </dd>
-                </div>
+                </Card>
               );
             })}
           </dl>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

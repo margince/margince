@@ -104,13 +104,6 @@
   block-size: 12px;
   flex: none;
 }
-/* The view in use, and a toggle row while on, take the pressed filter pill's
-   neutral pair (filterpills.css): the accent is kept for the row's action. */
-.lt-vtoggle[aria-pressed="true"] {
-  background: var(--bgChip);
-  box-shadow: inset 0 0 0 1px var(--borderStrong);
-  color: var(--textPrimary);
-}
 
 /* The count and the verbs wrap as ONE item, so a row that cannot hold the
    whole sentence moves both to the next line rather than cutting the sentence
@@ -356,8 +349,6 @@
   flex-direction: column;
   gap: calc(var(--space-1) / 2);
 }
-/* On a pressed row's chip fill the value takes the row's ink, whose contrast
-   holds there; the quieter ink does not. */
 .lt-vtoggle[aria-pressed="true"] .lt-vrow-value {
   color: var(--textPrimary);
 }
@@ -1527,22 +1518,24 @@
   border-radius: var(--r-sm);
   cursor: pointer;
 }
-.lt-pager button:hover:not(:disabled, [aria-disabled="true"]) {
+.lt-pager button:hover:not(:disabled, [aria-disabled="true"], .on) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }
-/* The page in view, in the pressed filter pill's neutral pair: a filled
-   accent here read as the pager's one action. */
+/* The page in view and a toggle row while on wear the pressed filter pill's
+   look (filterpills.css); a shadow draws the edge, as neither has a border. */
+.lt-vtoggle[aria-pressed="true"],
 .lt-pager button.on {
-  background: var(--bgChip);
-  box-shadow: inset 0 0 0 1px var(--borderStrong);
+  background: var(--bgInset);
+  box-shadow: inset 0 0 0 1px var(--borderControl);
   color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
 }
 .lt-pager button:disabled {
   cursor: default;
 }
-/* The page a press asked for, while its rows are read: the ring of the page in
-   view without its fill, and the cursor that means wait. */
+/* The page a press asked for, while its rows are read: a fainter ring than the
+   page in view, no fill, and the cursor that means wait. */
 .lt-pager button[aria-busy="true"] {
   box-shadow: inset 0 0 0 1px var(--borderStrong);
   color: var(--textPrimary);

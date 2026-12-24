@@ -138,10 +138,10 @@ describe("DealLinksCard", () => {
       "Related to",
     );
     await user.type(
-      screen.getByRole("searchbox", { name: en["deal.links.search"] }),
+      screen.getByRole("combobox", { name: en["deal.links.search"] }),
       "Wa",
     );
-    const options = await screen.findAllByRole("button", {
+    const options = await screen.findAllByRole("option", {
       name: /^(Warehouse|Bob)/,
     });
     expect(options.map((option) => option.textContent)).toEqual([
@@ -162,10 +162,10 @@ describe("DealLinksCard", () => {
       "Related to",
     );
     await user.type(
-      screen.getByRole("searchbox", { name: en["deal.links.search"] }),
+      screen.getByRole("combobox", { name: en["deal.links.search"] }),
       "Bo",
     );
-    await user.click(await screen.findByRole("button", { name: /^Bob Buyer/ }));
+    await user.click(await screen.findByRole("option", { name: /^Bob Buyer/ }));
     const refusal = await screen.findByText(/linked to itself/);
     await user.click(
       screen.getByRole("button", { name: en["deal.links.cancel"] }),

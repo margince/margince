@@ -67,7 +67,7 @@ frames. A 0 means no fenced region was found in that call at all.
 | `draft_reply` | `reply` | several fenced items | 2 | 1 |
 | `enrich` | `signature` | several fenced items | 2 | 1 |
 | `growth_fit` | `growth_fit` | several fenced items | 2 | 1 |
-| `home_review` | `home_review` | one fenced item | 1 | 3 |
+| `home_review` | `home_review` | one fenced item | 1 | 2 |
 | `mail_assessment` | `action_check` | one fenced item | 1 | 1 |
 | `mail_assessment` | `classification` | one fenced item | 1 | 1 |
 | `mail_assessment` | `context_check` | one fenced item | 1 | 1 |
