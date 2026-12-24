@@ -61,12 +61,12 @@ type dealQueryParts struct {
 // one row past the section limit for truncate to judge.
 func readCompanyDeals(ctx context.Context, tx pgx.Tx, p dealQueryParts, args []any,
 ) (open, won []crmcontracts.Company360Deal, err error) {
-	branch := func(n int, where, order string) string {
+	// A won deal is never stalled, so only the open branch reads its seat touch.
+	// The close date is read as text and parsed below. pgx decodes a bare DATE
+	// into its own type, which the contract's Date wrapper refuses. A date
+	// column would fail the scan and 500 the whole page.
+	branch := func(n int, where, order, seatTouch string) string {
 		return fmt.Sprintf(`(SELECT d.id, d.name, d.status, d.stage_id, %[5]s, %[3]s, %[7]s,
-		       -- Read as text, then parsed below. pgx decodes a bare DATE into
-		       -- its own type and refuses the contract's Date wrapper, so the
-		       -- scan fails at RUNTIME on any deal that names a close date —
-		       -- and it 500s the whole company page, not just this card.
 		       to_char(d.expected_close_date, 'YYYY-MM-DD'),
 		       d.created_at, d.last_activity_at, %[10]s, %[6]s, %[4]s, d.closed_at,
 		       %[9]d AS branch, row_number() OVER (ORDER BY %[8]s) AS ord
@@ -74,12 +74,12 @@ func readCompanyDeals(ctx context.Context, tx pgx.Tx, p dealQueryParts, args []a
 		LEFT JOIN stage s ON s.id = d.stage_id
 		%[1]s
 		ORDER BY %[8]s
-		LIMIT %[2]d)`, where, sectionLimit+1, p.amountSQL, deals.MeetingAheadSQL("d"), p.stageName, deals.PauseEndsSQL("d"), p.currencySQL, order, n, deals.SeatTouchSQL("d", "now()"))
+		LIMIT %[2]d)`, where, sectionLimit+1, p.amountSQL, deals.MeetingAheadSQL("d"), p.stageName, deals.PauseEndsSQL("d"), p.currencySQL, order, n, seatTouch)
 	}
 	rows, err := tx.Query(ctx, `SELECT * FROM (`+
-		branch(0, openDealsWhere(p.companyPos, p.dealScope), "d.created_at DESC, d.id DESC")+
+		branch(0, openDealsWhere(p.companyPos, p.dealScope), "d.created_at DESC, d.id DESC", deals.SeatTouchSQL("d", "now()"))+
 		` UNION ALL `+
-		branch(1, wonDealsWhere(p.companyPos, p.dealScope), "d.closed_at DESC NULLS LAST, d.id DESC")+
+		branch(1, wonDealsWhere(p.companyPos, p.dealScope), "d.closed_at DESC NULLS LAST, d.id DESC", "NULL::timestamptz")+
 		`) u ORDER BY u.branch, u.ord`, args...)
 	if err != nil {
 		return nil, nil, err

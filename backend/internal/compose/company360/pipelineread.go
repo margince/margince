@@ -213,7 +213,7 @@ func openPipeline(
 		return pipeline{}, err
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
-		SELECT d.id, d.name, d.status, d.created_at, d.last_activity_at, %[7]s, %[5]s, %[4]s,
+		SELECT d.id, d.name, d.status, d.created_at, d.last_activity_at, stakeholder.touched_at, %[5]s, %[4]s,
 		       (SELECT count(*) FROM deal_stage_history h
 		         WHERE h.deal_id = d.id AND h.from_stage_id IS DISTINCT FROM h.to_stage_id),
 		       %[3]s,
@@ -226,9 +226,10 @@ func openPipeline(
 		       d.expected_close_date::timestamptz,
 		       %[6]s
 		FROM deal d
+		CROSS JOIN LATERAL (SELECT %[7]s AS touched_at) stakeholder
 		%[1]s
-		ORDER BY %[2]s, d.id`,
-		openDealsWhere(companyPos, dealScope), deals.IdleSinceSQL("d", "now()"), amountSQL, deals.MeetingAheadSQL("d"), deals.PauseEndsSQL("d"), currencySQL, deals.SeatTouchSQL("d", "now()")), args...)
+		ORDER BY greatest(%[2]s, stakeholder.touched_at), d.id`,
+		openDealsWhere(companyPos, dealScope), idlebase.SQL("d"), amountSQL, deals.MeetingAheadSQL("d"), deals.PauseEndsSQL("d"), currencySQL, deals.SeatTouchSQL("d", "now()")), args...)
 	if err != nil {
 		return pipeline{}, fmt.Errorf("read the account's open pipeline: %w", err)
 	}
