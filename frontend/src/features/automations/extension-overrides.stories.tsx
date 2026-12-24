@@ -7,8 +7,8 @@ import { useT } from "../../i18n";
 import { StoryProviders } from "../../testing/story-utils";
 import { borrowedFacts } from "./extension-needs";
 
-// The AI sites a unit rewrites, as the "What this unit adds" list shows them:
-// each site with how the unit's text meets the core text, and the unit's reason.
+// The AI sites a unit rewrites, as the "What this unit adds" list shows them.
+// Each site comes with how the unit's text meets the core text, and the reason.
 function Facts() {
   const t = useT();
   const ai_task_overrides = [

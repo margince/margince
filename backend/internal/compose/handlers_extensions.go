@@ -206,8 +206,8 @@ func unitNeeds(e extension.Extension) *[]extensionsapi.ComposedExtensionNeed {
 }
 
 // unitSiteOverrides lists the unit's own entries of the registered site
-// overrides in their given order, or nil for a unit that declares none, so the
-// field is absent on the wire.
+// overrides, in their given order. A unit with none gets nil, so the field is
+// absent on the wire.
 func unitSiteOverrides(unit string, all []extension.AITaskOverride) *[]extensionsapi.ComposedExtensionAiTaskOverride {
 	var out []extensionsapi.ComposedExtensionAiTaskOverride
 	for _, o := range all {
