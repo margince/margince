@@ -88,7 +88,7 @@ This comparison is not **Deal value needed** on the **Forecast** page. That figu
   Some older meetings were saved before Margince kept whether a start had a time. One of those that starts at 12:00 UTC may count on the day next to it. The details for the number say when either happens. An accepted opportunity stays with
   the SDR who created it after the deal gets a new owner. These two lines do not
   show a rate of turning one into the other.
-- **Leads:** new leads by origin and lead status changes by the new status. Leads qualified into a deal show out of all that came in. First response time is the middle wait. Lead figures take no pipeline.
+- **Leads:** new leads by origin and lead status changes by the new status. Leads qualified into a deal show out of all that came in. First response time is the middle wait from a lead's first message to your first reply, nights and days off included. Lead figures take no pipeline.
 - **Partners:** pipeline created and sales won on deals that name a partner. Each is split by partner and by whether the partner sourced or influenced the deal. Commission earned is split by partner, and active partners are counted as things stand. A partner company you cannot open shows as "Partner you cannot see".
 - **Sales and SDR summaries:** totals for the time span above their charts. Target progress
   shows only for given targets; an SDR without a target sees totals without a

@@ -259,7 +259,7 @@ func storeDeclaresMachineryApplied(call *ast.CallExpr) bool {
 // gate reads as a machinery read of its own.
 func forwardsItsCallersEntry(pkg, fn string) bool {
 	return pkg == "config" && (fn == "StoredApplyTx" || fn == "StoredApplyPairTx" || fn == "StoredApplyTripleTx" ||
-		fn == "StoredApplyChosenTx" || fn == "appliedRows")
+		fn == "StoredApplyQuadTx" || fn == "StoredApplyChosenTx" || fn == "appliedRows")
 }
 
 // entryName renders the entry argument as declaringPackage.Name.
@@ -450,6 +450,8 @@ func machineryEntryArgs(call *ast.CallExpr) []ast.Expr {
 		return call.Args[3:]
 	case calleeName(call) == "StoredApplyTripleTx" && len(call.Args) == 6:
 		return call.Args[3:]
+	case calleeName(call) == "StoredApplyQuadTx" && len(call.Args) == 7:
+		return call.Args[3:]
 	}
 	return nil
 }
@@ -491,5 +493,8 @@ func TestTheMachineryCensusReadsAStoredSettingAndItsDeclaration(t *testing.T) {
 	pair := machineryEntryArgs(parse(`config.StoredApplyPairTx(ctx, tx, cfg, contacts.Enabled, contacts.Target)`))
 	if len(pair) != 2 || entryName(pair[1], "compose", map[string]string{"contacts": "contacts"}, nil) != "contacts.Target" {
 		t.Errorf("StoredApplyPairTx's entries are not both read: %v", pair)
+	}
+	if quad := machineryEntryArgs(parse(`config.StoredApplyQuadTx(ctx, tx, cfg, contacts.A, contacts.B, contacts.C, contacts.D)`)); len(quad) != 4 {
+		t.Errorf("StoredApplyQuadTx's entries are not all read: %v", quad)
 	}
 }

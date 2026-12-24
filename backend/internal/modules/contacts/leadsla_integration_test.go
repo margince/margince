@@ -12,6 +12,7 @@ package contacts
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -262,13 +263,9 @@ func TestLeadQuickFindIncludesExactEmailAndLinkedIn(t *testing.T) {
 	}
 }
 
-// Taking on a lead nobody owned starts its response clock.
-//
-// The clock reads COALESCE(routed_at, created_at), so without the stamp a lead
-// that sat unowned for a week is a week overdue the instant somebody picks it
-// up — they inherit a breach earned while the row was nobody's. That is the
-// state a website read leaves behind, which is why it matters now.
-func TestTakingOnAnUnownedLeadStartsItsResponseClock(t *testing.T) {
+// Taking on a lead nobody owned records when it was routed and with whom. The
+// response clock does not read it.
+func TestTakingOnAnUnownedLeadStampsWhenItWasRouted(t *testing.T) {
 	t.Parallel()
 	e := setupPromoteConsent(t)
 	var now time.Time
@@ -289,17 +286,13 @@ func TestTakingOnAnUnownedLeadStartsItsResponseClock(t *testing.T) {
 		t.Fatalf("assigning the lead: %v", err)
 	}
 	if after.RoutedAt == nil {
-		t.Fatal("assigning an unowned lead left routed_at unset, so its deadline is " +
-			"still measured from a creation date nobody was answerable for")
+		t.Fatal("assigning an unowned lead left routed_at unset")
 	}
 	if after.RoutedAt.Before(weekAgo.Add(time.Hour)) {
-		t.Errorf("routed_at = %s, want roughly now — the clock starts when somebody "+
-			"takes the lead on, not when the crawler found it", *after.RoutedAt)
+		t.Errorf("routed_at = %s, want roughly now", *after.RoutedAt)
 	}
 
-	// A reassignment between contacts keeps the ORIGINAL clock: the customer has
-	// been waiting since we took the lead on, and passing it along is not an
-	// answer.
+	// A reassignment is no first routing, so the stamp stays.
 	first := *after.RoutedAt
 	colleague := ids.NewV7()
 	if _, err := e.owner.Exec(context.Background(),
@@ -331,13 +324,9 @@ func (e *promoteConsentEnv) arrivalOwner(t *testing.T, id ids.UUID) *ids.UUID {
 	return owner
 }
 
-// The "Take ownership" button starts the clock too.
-//
-// It is a different writer from an owner assignment — ClaimRecord updates
-// owner_id alone — and stamping only the update path left the button, which is
-// how a rep actually picks a lead up, handing them a deadline measured from the
-// day a crawler found the name.
-func TestClaimingAnUnownedLeadStartsItsResponseClock(t *testing.T) {
+// The "Take ownership" button is a different writer from an owner assignment,
+// and it stamps the routing too.
+func TestClaimingAnUnownedLeadStampsWhenItWasRouted(t *testing.T) {
 	t.Parallel()
 	e := setupPromoteConsent(t)
 	id := ids.NewV7()
@@ -358,8 +347,7 @@ func TestClaimingAnUnownedLeadStartsItsResponseClock(t *testing.T) {
 		t.Fatal(err)
 	}
 	if routedAt == nil {
-		t.Fatal("claiming an unowned lead left routed_at unset, so its deadline is " +
-			"still measured from the day the crawler found the name")
+		t.Fatal("claiming an unowned lead left routed_at unset")
 	}
 	if routedAt.Before(weekAgo.Add(time.Hour)) {
 		t.Errorf("routed_at = %s, want roughly now", *routedAt)
@@ -426,50 +414,38 @@ func TestALeadNobodyAskedForIsNotEscalatedForAFirstResponse(t *testing.T) {
 	}
 }
 
-// Taking a lead on clears the breach it earned while it was nobody's.
-//
-// An unowned inbound lead nobody answers breaches to the intake seat, which
-// stamps sla_breached_at. Picking it up starts a NEW deadline from routed_at,
-// and the scan admits only `sla_breached_at IS NULL` — so the old stamp would
-// make that fresh promise unbreachable, and the rep who took the lead on could
-// go quiet for a month with nobody told.
-func TestTakingOnALeadClearsTheBreachItEarnedWhileUnowned(t *testing.T) {
+// One lead gives one reminder. Taking it on neither restarts the clock nor
+// clears the mark, so the lead stays overdue and nobody is reminded twice.
+func TestTakingOnAnOverdueLeadNeitherRestartsTheClockNorRemindsAgain(t *testing.T) {
 	t.Parallel()
 	e := setupPromoteConsent(t)
 	e.enableFirstResponseSLA(t)
 	e.nameIntakeSeat(t, e.user)
-	lead := e.seedOwnerlessLeadCreatedAt(t, "picked-up@example.test",
-		time.Now().UTC().Add(-DefaultFirstResponseTarget-time.Hour))
-
-	if _, err := e.store.ScanLeadSLA(e.ctx, time.Now().UTC()); err != nil {
-		t.Fatalf("the scan that breaches it while unowned: %v", err)
+	now := time.Now().UTC()
+	lead := e.seedOwnerlessLeadCreatedAt(t, "picked-up@example.test", now.Add(-DefaultFirstResponseTarget-time.Hour))
+	first, err := e.store.ScanLeadSLA(e.ctx, now)
+	if err != nil {
+		t.Fatalf("the scan that reminds of it while unowned: %v", err)
 	}
-	if e.breachStampOf(t, lead) == nil {
-		t.Fatal("the unowned lead never breached, so this proves nothing about clearing the stamp")
+	if !slices.ContainsFunc(first, func(b SLABreach) bool { return b.LeadID == lead }) {
+		t.Fatal("the unowned lead gave no reminder, so this proves nothing about a second one")
 	}
-
 	if _, err := e.store.ClaimRecord(e.ctx, "lead", lead.UUID, nil); err != nil {
 		t.Fatalf("taking the lead on: %v", err)
 	}
-	if stamp := e.breachStampOf(t, lead); stamp != nil {
-		t.Errorf("the breach stamp survived the pickup (%s), so the new deadline can never breach", *stamp)
-	}
-
-	// And the fresh promise can be broken, which is what the cleared stamp buys:
-	// asserting the column alone would pass against a scan that had stopped
-	// reading the row for some other reason.
-	breached, err := e.store.ScanLeadSLA(e.ctx, time.Now().UTC().Add(DefaultFirstResponseTarget+time.Hour))
+	after, err := e.store.GetLead(e.ctx, lead, storekit.LiveOnly)
 	if err != nil {
-		t.Fatalf("the scan past the new deadline: %v", err)
+		t.Fatal(err)
 	}
-	var saw bool
-	for _, b := range breached {
-		if b.LeadID == lead {
-			saw = true
-		}
+	if after.SlaState == nil || *after.SlaState != crmcontracts.LeadSlaStateLeadSlaStateBreached {
+		t.Errorf("sla_state = %v after the pickup, want the lead still overdue", after.SlaState)
 	}
-	if !saw {
-		t.Error("the picked-up lead never breached again, so nobody is told the rep who took it on went quiet")
+	again, err := e.store.ScanLeadSLA(e.ctx, now.Add(2*DefaultFirstResponseTarget))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(again, func(b SLABreach) bool { return b.LeadID == lead }) {
+		t.Error("the lead gave a second reminder after somebody took it on")
 	}
 }
 

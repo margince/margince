@@ -344,6 +344,8 @@ const strengthDatesRecompute = "recomputes the stored strength dates of the cont
 
 const homeDayVersionRaise = "raises the Home day version counters in the deleting transaction and refuses no delete; each writer touches only the rows of its own backend, so a reset waits for no one, and a reset must end every cached Home answer"
 
+const homePriorityOrderSaved = "saves the reader's own order from the deleted review and refuses no delete. The saved row hangs on the review's agent_standing_grant, which the sweep deletes too: the row goes with its grant, and once the grant is gone none is saved"
+
 var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"activity home_day_version_activity":                                     homeDayVersionRaise,
 	"activity_reader_state home_day_version_reader_state":                    homeDayVersionRaise,
@@ -365,6 +367,7 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"deal_stage_history home_day_version_stage_history":                      homeDayVersionRaise,
 	"field_mask home_day_version_field_mask":                                 homeDayVersionRaise,
 	"fx_rate home_day_version_fx_rate":                                       homeDayVersionRaise,
+	"home_review save_home_priority_order":                                   homePriorityOrderSaved,
 	"lead home_day_version_lead_delete":                                      homeDayVersionRaise,
 	"lead_score_history home_day_version_lead_score_delete":                  homeDayVersionRaise,
 	"lead_manual_signal home_day_version_lead_signal_delete":                 homeDayVersionRaise,

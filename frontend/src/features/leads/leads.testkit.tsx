@@ -175,6 +175,7 @@ export function stubFetch(
       return jsonResponse({
         first_response_enabled: true,
         first_response_target_minutes: 240,
+        first_response_business_hours: false,
       });
     }
     const answer = await responder(request.url, request.method, request);
@@ -287,6 +288,7 @@ export function stubFetchWithMe(
         return jsonResponse({
           first_response_enabled: true,
           first_response_target_minutes: 240,
+          first_response_business_hours: false,
         });
       }
       const answer = await responder(request.url, request.method, request);
