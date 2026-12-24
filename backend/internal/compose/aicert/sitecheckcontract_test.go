@@ -103,7 +103,7 @@ func TestAContractTypeKeepsItsStampWhicheverPackageHoldsIt(t *testing.T) {
 	if got, want := spelling.source("example.com/p.In", split), spelling.source("example.com/p.In", single); got != want {
 		t.Errorf("a type spelled from a tag package hashes apart from the same type in one package:\n%s\nwant:\n%s", got, want)
 	}
-	inside := spelling.source(contractRoot+"/deals.Deal", "Deal struct {\n\tOwner commonapi.Person\n}")
+	inside := spelling.source(contractRoot+"/deals.Deal", "Deal struct {\n\tOwner commonapi.Owner\n}")
 	if strings.Contains(inside, "commonapi.") || strings.Contains(inside, "crmcontracts.") {
 		t.Errorf("a reference between contract packages keeps a qualifier one package would not have: %s", inside)
 	}
