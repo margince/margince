@@ -313,6 +313,9 @@ public.capture_exclusion.scope document
 public.capture_exclusion.value document checked: a mail address or domain
 public.capture_freemail_domain.domain document
 public.capture_freemail_domain.kind document
+public.capture_hide_rule.captured_by document
+public.capture_hide_rule.scope label
+public.capture_hide_rule.value document checked: a sender address or mail domain, held to 320 characters by a CHECK on the table
 public.capture_import.delivered_by document
 public.capture_import.mail_review_digest document
 public.capture_import.posture_at_import document
