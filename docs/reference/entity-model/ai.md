@@ -301,7 +301,7 @@ The 14 tables owned by `ai`, as the migrations build them. [Back to the entity m
 | `happened_chars` | `integer` | yes |  |
 | `next_chars` | `integer` | yes |  |
 | `ordinal` | `integer` | yes |  |
-| `outcome` | `text` | yes | One of `repaired`, `requested`, `corrected`, `gave_up`. |
+| `outcome` | `character varying(16)` | yes |  |
 | `reason_chars` | `integer` | yes |  |
 | `rule` | `character varying(48)` | yes |  |
 | `turn` | `integer` | yes |  |
@@ -314,7 +314,7 @@ The 14 tables owned by `ai`, as the migrations build them. [Back to the entity m
 
 **Rules**
 
-- `home_review_validation_outcome_check`: `CHECK ((outcome = ANY (ARRAY['repaired', 'requested', 'corrected', 'gave_up'])))`
+- `home_review_validation_outcome_check`: `CHECK (((outcome) = ANY ((ARRAY['repaired', 'requested', 'corrected', 'gave_up'])[])))`
 
 **Indexes**
 

@@ -7723,11 +7723,11 @@ public.home_review_validation.fact_kind character varying(24) NOT NULL gen=- def
 public.home_review_validation.fact_number integer NOT NULL gen=- def=-
 public.home_review_validation.happened_chars integer NOT NULL gen=- def=-
 public.home_review_validation.home_review_validation_ai_call_id_fkey FOREIGN KEY (ai_call_id) REFERENCES ai_call(id) ON DELETE CASCADE
-public.home_review_validation.home_review_validation_outcome_check CHECK ((outcome = ANY (ARRAY['repaired'::text, 'requested'::text, 'corrected'::text, 'gave_up'::text])))
+public.home_review_validation.home_review_validation_outcome_check CHECK (((outcome)::text = ANY ((ARRAY['repaired'::character varying, 'requested'::character varying, 'corrected'::character varying, 'gave_up'::character varying])::text[])))
 public.home_review_validation.home_review_validation_pkey PRIMARY KEY (ai_call_id, ordinal)
 public.home_review_validation.next_chars integer NOT NULL gen=- def=-
 public.home_review_validation.ordinal integer NOT NULL gen=- def=-
-public.home_review_validation.outcome text NOT NULL gen=- def=-
+public.home_review_validation.outcome character varying(16) NOT NULL gen=- def=-
 public.home_review_validation.reason_chars integer NOT NULL gen=- def=-
 public.home_review_validation.rule character varying(48) NOT NULL gen=- def=-
 public.home_review_validation.turn integer NOT NULL gen=- def=-

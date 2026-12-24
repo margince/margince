@@ -12,7 +12,7 @@ CREATE TABLE home_review_validation (
     happened_chars integer NOT NULL,
     reason_chars integer NOT NULL,
     next_chars integer NOT NULL,
-    outcome text NOT NULL CHECK (outcome IN ('repaired','requested','corrected','gave_up')),
+    outcome varchar(16) NOT NULL CHECK (outcome IN ('repaired','requested','corrected','gave_up')),
     PRIMARY KEY (ai_call_id, ordinal)
 );
 DO $$
