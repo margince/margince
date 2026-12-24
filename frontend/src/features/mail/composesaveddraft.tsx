@@ -21,6 +21,7 @@ import {
   deleteFromToast,
   restoreDeleted,
 } from "./composedraftundo";
+import type { ComposeFields } from "./composefields";
 import {
   deleteDraft,
   draftKey,
@@ -60,20 +61,20 @@ type Activity = components["schemas"]["Activity"];
  */
 export function useDraftRestore(input: {
   settle: () => void;
-  restoreSaved: (saved: SavedDraftFields) => void;
-  adoptSavedSubject: (subject: string) => void;
+  fields: Pick<ComposeFields, "restoreSaved" | "account">;
+  filing: {
+    adoptSavedSubject: (subject: string) => void;
+    setProjectId: (id: string) => void;
+  };
   setFiles: (
     update: (current: readonly ChosenFile[]) => readonly ChosenFile[],
   ) => void;
-  account: {
-    setDealId: (id: string) => void;
-    setProjectId: (id: string) => void;
-  };
   setOverrideExplanation?: (text: string) => void;
 }) {
-  const { settle, restoreSaved, adoptSavedSubject, setFiles } = input;
-  const { setOverrideExplanation } = input;
-  const { setDealId, setProjectId } = input.account;
+  const { settle, setFiles, setOverrideExplanation } = input;
+  const { restoreSaved } = input.fields;
+  const { setDealId } = input.fields.account;
+  const { adoptSavedSubject, setProjectId } = input.filing;
   const [putBack, setPutBack] = useState<SavedDraftFields | null>(null);
   const restore = useCallback(
     (saved: SavedDraftFields) => {

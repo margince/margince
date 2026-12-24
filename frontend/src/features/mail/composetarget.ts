@@ -111,11 +111,12 @@ export function useTargetFiles(
 
 type Parked = Readonly<{ fields: FieldsSnapshot; offer: OfferSnapshot }>;
 
-// Moving to another conversation parks the whole editable offer and brings
-// back the one parked there, so no field becomes part of a different reply.
+// Selecting another message parks the whole editable offer and brings back
+// the one parked there, so no field becomes part of a different reply.
 export function useConversationSwitch({
   answering,
   choose,
+  dial,
   fields,
   offer,
   busy,
@@ -123,6 +124,7 @@ export function useConversationSwitch({
 }: Readonly<{
   answering: string | undefined;
   choose: (id: string | null) => void;
+  dial: Readonly<{ turn: (next: string) => void }>;
   fields: ComposeFields;
   offer: RecipientOffer;
   /** A send or a rejection in flight holds the reader on this conversation. */
@@ -132,7 +134,7 @@ export function useConversationSwitch({
 }>) {
   const parked = useRef(new Map<string, Parked>());
   const standing: Parked = { fields: fields.snapshot(), offer: offer.standing };
-  return (id: string | null) => {
+  const selectMessage = (id: string | null) => {
     if (id === (answering ?? null) || busy) return;
     parked.current.set(answering ?? "", standing);
     const saved = parked.current.get(id ?? "");
@@ -145,4 +147,11 @@ export function useConversationSwitch({
     fields.load(next.fields);
     offer.load(next.offer, Boolean(saved));
   };
+  // A new transport is a new conversation, and the offer is per conversation.
+  const changeTransport = (next: string) => {
+    fields.clearForTransport();
+    dial.turn(next);
+    offer.rearm();
+  };
+  return { selectMessage, changeTransport };
 }
