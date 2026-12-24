@@ -3,9 +3,7 @@
 
 package contacts
 
-// Emptying a first name that holds only a title, on contacts capture named
-// before the parser dropped every leading title. "Prof Dr Weiss" left "Dr" as
-// the first name.
+// Emptying a stored first name that is only a title, such as "Dr" for "Prof Dr Weiss".
 
 import (
 	"context"
@@ -15,23 +13,20 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// TitleNamePageTx inspects up to limit live contacts with an address, after the
-// given id. Its candidates have a title for a first name and a display name
-// that is still capture's guess.
-func TitleNamePageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) (InitialsNamePage, error) {
+// TitleNamePageTx inspects up to limit contacts after the given id. A candidate
+// has a title for a first name and a display that is still capture's guess.
+func TitleNamePageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) (NameRepairPage, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
-		return InitialsNamePage{}, err
+		return NameRepairPage{}, err
 	}
 	if err := auth.Require(ctx, entityContact, principal.ActionRead); err != nil {
-		return InitialsNamePage{}, err
+		return NameRepairPage{}, err
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT c.id, coalesce(c.first_name, '') FROM contact c
@@ -40,9 +35,9 @@ func TitleNamePageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) 
 		 ORDER BY c.id
 		 LIMIT @limit`, pgx.StrictNamedArgs{"after": after, "limit": limit})
 	if err != nil {
-		return InitialsNamePage{}, fmt.Errorf("contacts: paging contacts for the title repair: %w", err)
+		return NameRepairPage{}, fmt.Errorf("contacts: paging contacts for the title repair: %w", err)
 	}
-	var page InitialsNamePage
+	var page NameRepairPage
 	var titled []ids.UUID
 	var id ids.UUID
 	var first string
@@ -66,11 +61,10 @@ func TitleNamePageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) 
 	return page, err
 }
 
-// RepairTitleNameTx gives the candidate the name today's parser reads from
-// headerNames, the names its readable originals gave its address. It answers
-// whether it wrote. Mails that disagree, or none that can be read, change nothing.
+// RepairTitleNameTx rewrites the name only where every readable original proves
+// it. A guess without that proof may be the contact's real name.
 func RepairTitleNameTx(
-	ctx context.Context, tx pgx.Tx, candidate InitialsNameCandidate, headerNames []string,
+	ctx context.Context, tx pgx.Tx, candidate NameRepairCandidate, headerNames []string,
 ) (bool, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return false, err
@@ -125,7 +119,6 @@ func agreedReading(headerNames []string, address string) (ParsedName, bool) {
 	return agreed, len(headerNames) > 0
 }
 
-// contactNameColumns is a contact's name as its three columns hold it.
 type contactNameColumns struct {
 	full        string
 	first, last *string
@@ -146,8 +139,6 @@ func (n contactNameColumns) image() map[string]any {
 	return map[string]any{fieldFullName: n.full, columnFirstName: n.first, columnLastName: n.last}
 }
 
-// rewriteNameTx moves a contact's three name columns from stored to next, with
-// the audit row and event. It answers whether the row still showed stored.
 func rewriteNameTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, stored, next contactNameColumns) (bool, error) {
 	tag, err := tx.Exec(ctx, `
 		UPDATE contact SET full_name = @full, first_name = @first, last_name = @last
@@ -163,14 +154,5 @@ func rewriteNameTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, stor
 	if tag.RowsAffected() != 1 {
 		return false, nil
 	}
-	before, after := storekit.ChangedColumns(stored.image(), next.image())
-	auditID, err := storekit.Audit(ctx, tx, "update", entityContact, contactID.UUID, before, after)
-	if err != nil {
-		return false, err
-	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID,
-		eventsapi.PublicEventContactUpdated{ChangedFields: after}); err != nil {
-		return false, err
-	}
-	return true, nil
+	return true, recordNameChangeTx(ctx, tx, contactID, stored.image(), next.image())
 }

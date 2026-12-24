@@ -31,8 +31,8 @@ func nameColumnsOf(t *testing.T, e *integration.Env, id ids.ContactID) nameColum
 	return nameColumns{full: column("full_name"), first: column("first_name"), last: column("last_name")}
 }
 
-// plantTitleName stores the name the earlier parser read, without an audit row,
-// because no current writer stores one.
+// plantTitleName writes the columns directly, because no current writer stores a
+// title as a first name. Without an audit row the name stays capture's guess.
 func plantTitleName(t *testing.T, e *integration.Env, id ids.ContactID, title string) nameColumns {
 	t.Helper()
 	e.WsExec(t, `UPDATE contact SET full_name = $2::text || ' Weiss', first_name = $2, last_name = 'Weiss' WHERE id = $1`, id, title)
@@ -146,10 +146,10 @@ func TestTheTitleTaskKeepsANameItCannotProveCaptureGuessed(t *testing.T) {
 func TestANameLearnedAfterTheTitleTaskReplacesItsRewrite(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	id := legacyTitleContact(t, e)
+	id := titleNamedContact(t, e)
 	runTitleTask(t, e)
 
-	if again := captureFromStoredMail(t, e, "Anna Weiss <w@title-legacy.test>", "Anna Weiss", "w@title-legacy.test"); again != id {
+	if again := captureFromStoredMail(t, e, "Anna Weiss <w@title-named.test>", "Anna Weiss", "w@title-named.test"); again != id {
 		t.Fatalf("the later mail landed on contact %s, want %s", again, id)
 	}
 	if got := nameColumnsOf(t, e, id); got != (nameColumns{"Anna Weiss", "Anna", "Weiss"}) {
@@ -157,9 +157,9 @@ func TestANameLearnedAfterTheTitleTaskReplacesItsRewrite(t *testing.T) {
 	}
 }
 
-func legacyTitleContact(t *testing.T, e *integration.Env) ids.ContactID {
+func titleNamedContact(t *testing.T, e *integration.Env) ids.ContactID {
 	t.Helper()
-	id := captureFromStoredMail(t, e, "Prof Dr Weiss <w@title-legacy.test>", "Prof Dr Weiss", "w@title-legacy.test")
+	id := captureFromStoredMail(t, e, "Prof Dr Weiss <w@title-named.test>", "Prof Dr Weiss", "w@title-named.test")
 	plantTitleName(t, e, id, "Dr")
 	return id
 }
@@ -167,7 +167,7 @@ func legacyTitleContact(t *testing.T, e *integration.Env) ids.ContactID {
 func TestTheTitleTaskRollsItsRewriteBackWithItsProgress(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	id := legacyTitleContact(t, e)
+	id := titleNamedContact(t, e)
 	task := titleNamesDataTask()
 	original, reached := task.Steps[0].Batch, 0
 	task.Steps[0].Batch = func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
@@ -195,7 +195,7 @@ func TestTheTitleTaskRollsItsRewriteBackWithItsProgress(t *testing.T) {
 func TestTheTitleTaskReplaysFromTheStartWithoutChangingAnything(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	id := legacyTitleContact(t, e)
+	id := titleNamedContact(t, e)
 	runTitleTask(t, e)
 	if got := shownName(t, e, id); got != "Weiss" {
 		t.Fatalf("full_name = %q after the first run, want Weiss", got)

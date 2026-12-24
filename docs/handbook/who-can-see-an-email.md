@@ -23,14 +23,14 @@ carries none of their data. Margince keeps the message itself. It still lists
 each file by name and size, with its kind where the file name shows one, marked
 as not kept.
 
-A sender verdict does not apply to a sender you marked as business under **Sender
-decisions**. It does not apply to an address on a contact either, such as one you
-type in by hand. An address you removed, or one on an archived contact, does not
-count. Nor does one that came only from a contact import, a contact card, a data provider,
-an email signature or a chat app. Some that an older version saved through **New contact** do
-not count until you remove the address, save, and add it again. A reply does not
-undo the verdict: mail from a sender judged personal loses its files even after you
-or a colleague answered.
+A sender verdict does not apply to a sender you marked as business under **Sender decisions**. It
+does not apply to an address on a contact either, such as one you type in by hand. An address you
+removed, or one on an archived contact, does not count. Nor does one that came only from a contact
+import, a contact card, a data provider, an email signature or a chat app. Some that an older
+version saved through **New contact** do not count until you remove the address, save, and add it
+again. An address that an older version took from a data provider still counts until you remove it.
+
+A reply does not undo the verdict: mail from a sender judged personal loses its files even after you or a colleague answered.
 
 Mail that came in before the verdict loses its files later, once you have
 time to change your view. On a thread held as personal, Margince stops keeping its

@@ -170,11 +170,8 @@ func captureGuessedDisplayNamesTx(
 // capture's own writers, protects the pair. Which actors count as capture's own
 // comes from captureWriterSQL, which the display-name test above renders too.
 //
-// The enrich writer and the name data tasks are admitted beside them, and that
-// is this statement's own addition rather than captureWriterSQL's. A name the
-// pass landed from one signature is still a machine's reading, so a later
-// signature that disagrees is a better one. Were it left out, the first enrich
-// write would protect the name against every later one.
+// A later signature may correct the enrich pass, a machine's reading too. The
+// name data tasks repeat capture's reading, so their writes protect nothing.
 func splitNameIsCapturesGuessTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) (bool, error) {
 	var guessed bool
 	err := tx.QueryRow(ctx, `

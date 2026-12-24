@@ -130,34 +130,9 @@ func completeContactName(ctx context.Context, tx pgx.Tx, contactID ids.ContactID
 	if err != nil {
 		return false, fmt.Errorf("contacts: filling the missing name of contact %s: %w", contactID, err)
 	}
-	// A mutation that changes a contact's stored name is auditable like any other,
-	// and every audited mutation ships its event in the same transaction —
-	// without both, the row changes with no record of what did it and nothing
-	// downstream learns the name it was waiting for.
-	//
-	// The split columns were both empty — the WHERE clause above is that
-	// guarantee, not an assumption — while full_name moved only on the branch
-	// that rewrote it, which is why the images are narrowed rather than asserted.
-	// The event's delta and the audit image describe one change, so the name the
-	// CASE rewrote is announced as well as recorded. Reported only when it moved:
-	// the arm leaves full_name alone unless it held one of the two split values.
-	changed := map[string]any{columnFirstName: parsed.First, columnLastName: parsed.Last}
-	if fullName != previousFullName {
-		changed[fieldFullName] = fullName
-	}
-	before, after := storekit.ChangedColumns(
+	return true, recordNameChangeTx(ctx, tx, contactID,
 		map[string]any{columnFirstName: nil, columnLastName: nil, fieldFullName: previousFullName},
-		map[string]any{columnFirstName: parsed.First, columnLastName: parsed.Last, fieldFullName: fullName},
-	)
-	auditID, err := storekit.Audit(ctx, tx, "update", entityContact, contactID.UUID, before, after)
-	if err != nil {
-		return false, err
-	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID,
-		eventsapi.PublicEventContactUpdated{ChangedFields: changed}); err != nil {
-		return false, err
-	}
-	return true, nil
+		map[string]any{columnFirstName: parsed.First, columnLastName: parsed.Last, fieldFullName: fullName})
 }
 
 // rewriteFullNameTx moves a contact's display name from previous to learned,
@@ -175,19 +150,17 @@ func rewriteFullNameTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, 
 	if tag.RowsAffected() != 1 {
 		return false, nil
 	}
-	before, after := storekit.ChangedColumns(
-		map[string]any{fieldFullName: previous},
-		map[string]any{fieldFullName: learned},
-	)
+	return true, recordNameChangeTx(ctx, tx, contactID,
+		map[string]any{fieldFullName: previous}, map[string]any{fieldFullName: learned})
+}
+
+// recordNameChangeTx narrows both images to the columns that moved, so the audit
+// row and the event describe one change.
+func recordNameChangeTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, before, after map[string]any) error {
+	before, after = storekit.ChangedColumns(before, after)
 	auditID, err := storekit.Audit(ctx, tx, "update", entityContact, contactID.UUID, before, after)
 	if err != nil {
-		return false, err
+		return err
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID,
-		eventsapi.PublicEventContactUpdated{
-			ChangedFields: map[string]any{fieldFullName: learned},
-		}); err != nil {
-		return false, err
-	}
-	return true, nil
+	return storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, eventsapi.PublicEventContactUpdated{ChangedFields: after})
 }

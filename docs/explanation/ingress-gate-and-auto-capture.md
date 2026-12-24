@@ -200,14 +200,14 @@ Notes on some tiers:
   meeting, a sender still passes through the other tiers.
 - **Mail to a list is no reply.** An address we wrote to once that then sends a newsletter has
   added us to a list; it has not answered us.
-- **T1 also wins over an old verdict.** A reply to a sender we once marked as noise returns
-  them in full.
+- **T1 also wins over an old verdict.** A reply to a sender we once marked as noise returns them in full.
 - **T2.5 stops a second cost.** Without it, every new message from a decided sender asks the model
-  again, and offers again a decision a human already made. A live contact counts as a
-  decided `real` when its address came from mail or was typed by hand. An address from a contact import,
-  a contact card, a data provider, an email signature or a channel connector names a contact, but is not two-way mail.
-  The address of an imported lead counts once the lead becomes a contact.
-  A removed address does not count, nor does one an older version saved through the short **New contact** form.
+  again, and offers again a decision a human already made. A live contact counts as a decided `real`
+  when its address came from mail or was typed by hand. An address from a contact import, a contact
+  card, a data provider, an email signature or a channel connector is not two-way mail. The address of
+  an imported lead counts once the lead becomes a contact, and a removed one never does. An address
+  that an older version took from a data provider still counts, but one it saved through the short
+  **New contact** form does not.
 
 **At the end of the same transaction,** the contacts module creates the contact and files the
 message under it. No reader sees the message before it is filed, so the link does not move the Home

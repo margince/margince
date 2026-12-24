@@ -14,9 +14,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
-// titleNamesDataTask empties the first name of a contact capture named by a
-// title ("Dr" for "Prof Dr Weiss"). It reads the name again from the stored
-// originals of the mails that created the contact. Without one, the name stays.
+// titleNamesDataTask empties a first name that is only a title. The stored mails
+// that created the contact must prove it; without one, the name stays.
 func titleNamesDataTask() datatask.Task {
 	return datatask.Task{
 		ID: "core/1798107514_title_first_names", Version: 1,
@@ -24,7 +23,7 @@ func titleNamesDataTask() datatask.Task {
 		Steps: []datatask.Step{{
 			Name: "contacts", Limit: 200, MinLimit: 10,
 			Audit:    datatask.AuditPolicy{PerRecord: true},
-			Estimate: estimateInitialsNames, Batch: repairTitleNamesBatch,
+			Estimate: estimateNameRepairs, Batch: repairTitleNamesBatch,
 		}},
 	}
 }
