@@ -90,7 +90,7 @@ async function openPickerAndSearch(
   );
   await user.click(screen.getByTestId("merge-record"));
   const dialog = screen.getByRole("dialog");
-  await user.type(within(dialog).getByRole("searchbox"), term);
+  await user.type(within(dialog).getByRole("combobox"), term);
   return { dialog, user };
 }
 
@@ -111,10 +111,10 @@ describe("the contact merge picker", () => {
   it("draws a contact with nothing to add by its name alone", async () => {
     const { dialog } = await openPickerAndSearch("anna");
 
-    const option = (await within(dialog).findByText("Anna Bergmann")).closest(
-      "button",
-    );
-    expect(option?.textContent).toBe("Anna Bergmann");
+    const option = await within(dialog).findByRole("option", {
+      name: "Anna Bergmann",
+    });
+    expect(option.textContent).toBe("Anna Bergmann");
   });
 
   it("never offers the contact being merged away", async () => {
@@ -123,8 +123,8 @@ describe("the contact merge picker", () => {
     await within(dialog).findByText("Anna Bergmann");
     // The source reads "Anna Berg" with no detail line; every option left
     // carries one, or is the other name.
-    const options = within(within(dialog).getByRole("list"))
-      .getAllByRole("button")
+    const options = within(within(dialog).getByRole("listbox"))
+      .getAllByRole("option")
       .map((option) => option.textContent);
     expect(options).toEqual([
       "Anna BergCompany A · CFO · anna.berg@example.com",
@@ -137,7 +137,7 @@ describe("the contact merge picker", () => {
     const { dialog, user } = await openPickerAndSearch("anna");
 
     await user.click(
-      await within(dialog).findByRole("button", { name: /Company B/ }),
+      await within(dialog).findByRole("option", { name: /Company B/ }),
     );
 
     expect(dialog.querySelector(".recordpicker-selected")?.textContent).toBe(
@@ -156,21 +156,19 @@ describe("the contact merge picker", () => {
       new Promise<Response>(() => {}),
     );
     await user.click(
-      await within(dialog).findByRole("button", { name: /Company A/ }),
+      await within(dialog).findByRole("option", { name: /Company A/ }),
     );
-    await user.type(within(dialog).getByRole("searchbox"), "anna");
+    await user.type(within(dialog).getByRole("combobox"), "anna");
     await within(dialog).findByText("Company B · a.berg@example.com");
 
     await user.click(within(dialog).getByTestId("merge-confirm"));
 
-    expect(within(dialog).getByRole("searchbox")).toHaveProperty(
+    expect(within(dialog).getByRole("combobox")).toHaveProperty(
       "disabled",
       true,
     );
-    for (const option of within(within(dialog).getByRole("list")).getAllByRole(
-      "button",
-    )) {
-      expect(option).toHaveProperty("disabled", true);
+    for (const option of within(dialog).getAllByRole("option")) {
+      expect(option.getAttribute("aria-disabled")).toBe("true");
     }
   });
 });

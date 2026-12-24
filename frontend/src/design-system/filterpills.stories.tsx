@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { FilterPills, QuickFilters } from "./filterpills";
 
@@ -103,4 +104,52 @@ function LiveQuick() {
 
 export const QuickFiltersOnePressed: Story = {
   render: () => <LiveQuick />,
+};
+
+// The pressed pill of all three layouts beside pills that are not pressed.
+export const PressedInEveryLayout: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "1.5rem", maxInlineSize: "24rem" }}>
+      <section aria-label="Row">
+        <Live initial="all" />
+      </section>
+      <section aria-label="List">
+        <Live initial="all" layout="list" />
+      </section>
+      <section aria-label="Quick">
+        <LiveQuick />
+      </section>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: resolved-value, a pressed pill draws one edge, ground, ink and weight in every layout
+    const look = (layout: string, pressed: boolean) => {
+      const [pill] = within(
+        within(canvasElement).getByRole("region", { name: layout }),
+      ).getAllByRole("button", { pressed });
+      if (!pill) {
+        throw new Error(`no pill with pressed ${pressed} in ${layout}`);
+      }
+      const drawn = getComputedStyle(pill);
+      return {
+        edge: drawn.borderTopColor,
+        ground: drawn.backgroundColor,
+        ink: drawn.color,
+        weight: drawn.fontWeight,
+      };
+    };
+    const row = look("Row", true);
+    await expect(look("List", true)).toEqual(row);
+    await expect(look("Quick", true)).toEqual(row);
+    for (const layout of ["Row", "List", "Quick"]) {
+      const rest = look(layout, false);
+      await expect(rest.edge).not.toBe(row.edge);
+      await expect(rest.ground).not.toBe(row.ground);
+    }
+  },
+};
+
+export const PressedInEveryLayoutDark: Story = {
+  ...PressedInEveryLayout,
+  globals: { theme: "dark" },
 };

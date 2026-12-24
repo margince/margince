@@ -1,14 +1,9 @@
 import { Bot, Circle, ShieldCheck } from "lucide-react";
-import { useId } from "react";
 import type { components } from "../../api/schema";
-import {
-  Checkbox,
-  Field,
-  Radio,
-  Textarea,
-  TextInput,
-} from "../../design-system/atoms";
+import { Field, Textarea, TextInput } from "../../design-system/atoms";
+import { ChoiceList } from "../../design-system/choicelist";
 import { Heading } from "../../design-system/heading";
+import { collapseSpace } from "../../design-system/markdown-highlight";
 import {
   ConfidenceMeter,
   confidenceLevel,
@@ -30,7 +25,12 @@ import {
   provenanceOf,
   SALES_FIELDS,
 } from "./onboarding";
-import { CapNotice, saveDisabled, useFactSelection } from "./onboarding-facts";
+import {
+  CapNotice,
+  type FactSelection,
+  saveDisabled,
+  useFactSelection,
+} from "./onboarding-facts";
 
 // The reviewable company form: the field groups at the house form rhythm,
 // grounded values carrying their evidence and provenance, plus the
@@ -38,6 +38,7 @@ import { CapNotice, saveDisabled, useFactSelection } from "./onboarding-facts";
 // hosts it as the "edit fields directly" escape hatch.
 
 type CompanySiteRead = components["schemas"]["CompanySiteRead"];
+type CompanySiteReadFact = components["schemas"]["CompanySiteReadFact"];
 type CompanySiteReadLegalEntity =
   components["schemas"]["CompanySiteReadLegalEntity"];
 
@@ -167,27 +168,7 @@ export function CompanyStep({
           </summary>
           <p className="ob-sub">{t("ob.factsSub")}</p>
           <CapNotice atCap={factSelection.atCap} locale={locale} />
-          <div className="fact-grid">
-            {read.facts.map((fact) => {
-              const selected = factSelection.isSelected(fact);
-              return (
-                <Checkbox
-                  key={`${fact.field}:${fact.value_key}`}
-                  className={`choice-card fact-card ${selected ? "selected" : ""}`}
-                  checked={selected}
-                  disabled={saveDisabled(factSelection, selected)}
-                  onChange={() => factSelection.toggle(fact)}
-                  label={
-                    <span>
-                      <b>{coldFieldLabel(fact.field, t)}</b>
-                      <span>{fact.value}</span>
-                      <small>{fact.evidence_snippet}</small>
-                    </span>
-                  }
-                />
-              );
-            })}
-          </div>
+          <FactChoice facts={read.facts} selection={factSelection} />
         </details>
       )}
     </section>
@@ -224,6 +205,64 @@ function CompanyFieldList({
   ));
 }
 
+const factId = (fact: CompanySiteReadFact) => `${fact.field}:${fact.value_key}`;
+
+// The facts to keep, one plate each: the kind of fact, the fact, and the words
+// it was read from.
+function FactChoice({
+  facts,
+  selection,
+}: Readonly<{
+  facts: readonly CompanySiteReadFact[];
+  selection: FactSelection;
+}>) {
+  const t = useT();
+  return (
+    <ChoiceList
+      className="confirm-facts-choice"
+      legend={t("ob.factsTitle")}
+      hideLegend
+      multiple
+      layout="cards"
+      value={facts.filter(selection.isSelected).map(factId)}
+      choices={facts.map((fact) => ({
+        value: factId(fact),
+        label: coldFieldLabel(fact.field, t),
+        description: (
+          <>
+            <span className="confirm-fact-value">{fact.value}</span>
+            {choiceLines([fact.evidence_snippet])}
+          </>
+        ),
+        disabled: saveDisabled(selection, selection.isSelected(fact)),
+      }))}
+      onChange={(next) => {
+        // Through `toggle`, not `next` whole: `next` holds this read's facts
+        // alone, so writing it drops a key kept from an earlier read.
+        const pressed = facts.find(
+          (fact) => next.includes(factId(fact)) !== selection.isSelected(fact),
+        );
+        if (pressed !== undefined) {
+          selection.toggle(pressed);
+        }
+      }}
+    />
+  );
+}
+
+// Nothing at all for a choice with no line, so its plate keeps no empty row.
+function choiceLines(lines: readonly (string | undefined)[]) {
+  const printed = new Set(lines.filter((line) => line !== undefined));
+  printed.delete("");
+  return printed.size === 0
+    ? undefined
+    : [...printed].map((line) => (
+        <span key={line} className="confirm-choice-line">
+          {line}
+        </span>
+      ));
+}
+
 // The legal-entity choice. A group's imprint states one block per company
 // — registered name, address, register number — and the read refuses to
 // guess which of them the installation belongs to, because picking wrong
@@ -242,53 +281,97 @@ function LegalEntityChoice({
   onPick: (entity: CompanySiteReadLegalEntity) => void;
 }>) {
   const t = useT();
-  const group = useId();
   const entities = read?.legal_entities ?? [];
   if (entities.length < 2) {
     return null;
   }
-  const chosen = draft.values.legal_name.trim();
+  // By position, because two entities may share every word they print.
+  const plates = entities.map((entity, position) => ({
+    entity,
+    id: `entity-${position}`,
+  }));
+  const chosen = pickedEntity(entities, draft) ?? heldEntity(entities, draft);
   return (
-    // The plates answer ONE question, so they are radios — and a fieldset with
-    // the question as its legend is what the browser already exposes as the
-    // group they belong to.
-    <fieldset className="legal-choice">
-      <legend className="l">{t("ob.legalTitle")}</legend>
-      <p className="ob-sub">{t("ob.legalSub")}</p>
-      <div className="legal-grid">
-        {entities.map((entity) => {
-          const selected = chosen !== "" && chosen === entity.name;
-          return (
-            <Radio
-              key={`${entity.name}-${entity.source_url}`}
-              className={`choice-card legal-card ${selected ? "selected" : ""}`}
-              name={group}
-              value={entity.name}
-              checked={selected}
-              onChange={() => onPick(entity)}
-              label={
-                <span>
-                  <b>{entity.name}</b>
-                  {entity.registered_address ? (
-                    <span>{entity.registered_address}</span>
-                  ) : null}
-                  {/* Both numbers, because either may be the only one a notice
-                      printed — and this is the moment a contact tells two
-                      candidates apart. */}
-                  {entity.register_number ? (
-                    <small>{entity.register_number}</small>
-                  ) : null}
-                  {entity.vat_number ? (
-                    <small>{entity.vat_number}</small>
-                  ) : null}
-                </span>
-              }
-            />
-          );
-        })}
-      </div>
-    </fieldset>
+    <ChoiceList
+      className="legal-choice"
+      legend={t("ob.legalTitle")}
+      detail={<p className="ob-sub">{t("ob.legalSub")}</p>}
+      layout="cards"
+      value={plates.find(({ entity }) => entity === chosen)?.id ?? ""}
+      choices={plates.map(({ entity, id }) => ({
+        value: id,
+        label: entity.name,
+        // Both numbers, because either may be the only one a notice printed.
+        description: choiceLines([
+          entity.registered_address,
+          entity.register_number,
+          entity.vat_number,
+        ]),
+      }))}
+      onChange={(plate) => {
+        const picked = plates.find(({ id }) => id === plate);
+        if (picked !== undefined) {
+          onPick(picked.entity);
+        }
+      }}
+    />
   );
+}
+
+const isNamed = (entity: CompanySiteReadLegalEntity, draft: CompanyDraft) =>
+  collapseSpace(entity.name) === collapseSpace(draft.values.legal_name);
+
+const printedDetails = (entity: CompanySiteReadLegalEntity) =>
+  [entity.registered_address, entity.register_number, entity.vat_number].map(
+    (detail) => collapseSpace(detail ?? ""),
+  );
+
+// The picked entity as this read holds it. A poll hands over new objects, so
+// one that prints the same words on the same page stands in for it.
+function pickedEntity(
+  entities: readonly CompanySiteReadLegalEntity[],
+  draft: CompanyDraft,
+): CompanySiteReadLegalEntity | undefined {
+  const picked = draft.pickedEntity;
+  if (picked === undefined || !isNamed(picked, draft)) {
+    return undefined;
+  }
+  const wordsOf = (entity: CompanySiteReadLegalEntity) =>
+    JSON.stringify([
+      collapseSpace(entity.name),
+      entity.source_url,
+      ...printedDetails(entity),
+    ]);
+  return (
+    entities.find((entity) => entity === picked) ??
+    entities.find((entity) => wordsOf(entity) === wordsOf(picked))
+  );
+}
+
+// With no pick to go by: a name one entity alone carries is enough. A shared
+// name needs one entity whose details agree with the draft's.
+function heldEntity(
+  entities: readonly CompanySiteReadLegalEntity[],
+  draft: CompanyDraft,
+): CompanySiteReadLegalEntity | undefined {
+  const { registered_address, register_number, register_vat } = draft.values;
+  const held = [registered_address, register_number, register_vat].map(
+    collapseSpace,
+  );
+  const named = entities.filter(
+    (entity) => entity.name.trim() !== "" && isNamed(entity, draft),
+  );
+  const matching = named.filter((entity) => {
+    // Only a detail both sides state can agree or contradict.
+    const stated = printedDetails(entity)
+      .map((detail, at) => [detail, held[at]])
+      .filter(([detail, value]) => detail && value);
+    return (
+      stated.length > 0 && stated.every(([detail, value]) => detail === value)
+    );
+  });
+  const left = named.length > 1 ? matching : named;
+  return left.length === 1 ? left[0] : undefined;
 }
 
 function CompanyFormField({

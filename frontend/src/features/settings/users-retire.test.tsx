@@ -95,11 +95,11 @@ it("shows readable blockers and only submits the selected survivor's fresh previ
   const confirm = screen.getByRole("button", { name: en["users.merge"] });
   expect(confirm).toHaveProperty("disabled", true);
   await user.type(
-    screen.getByRole("searchbox", { name: en["users.survivingMember"] }),
+    screen.getByRole("combobox", { name: en["users.survivingMember"] }),
     SURVIVOR.email,
   );
   await user.click(
-    await screen.findByRole("button", {
+    await screen.findByRole("option", {
       name: `${SURVIVOR.display_name} ${SURVIVOR.email}`,
     }),
   );
@@ -156,16 +156,16 @@ it("searches removal receivers by name and lets the administrator clear the hand
     />,
   );
   await user.type(
-    screen.getByRole("searchbox", { name: en["users.handover.action"] }),
+    screen.getByRole("combobox", { name: en["users.handover.action"] }),
     SURVIVOR.display_name,
   );
   await user.click(
-    await screen.findByRole("button", {
+    await screen.findByRole("option", {
       name: `${SURVIVOR.display_name} ${SURVIVOR.email}`,
     }),
   );
   expect(
-    screen.queryByRole("button", {
+    screen.queryByRole("option", {
       name: `${SOURCE.display_name} ${SOURCE.email}`,
     }),
   ).toBeNull();
@@ -174,7 +174,7 @@ it("searches removal receivers by name and lets the administrator clear the hand
   expect(screen.queryByText(SURVIVOR.email)).toBeNull();
   expect(screen.getByText(en["users.noHandover"])).toBeTruthy();
   expect(document.activeElement).toBe(
-    screen.getByRole("searchbox", { name: en["users.handover.action"] }),
+    screen.getByRole("combobox", { name: en["users.handover.action"] }),
   );
   await waitFor(() =>
     expect(
@@ -293,11 +293,11 @@ it("lists each holder's confirmation and asks for them from the reviewed preview
   );
   expect(screen.getByText(en["users.mergeNeedsConfirmation"])).toBeTruthy();
   await user.type(
-    screen.getByRole("searchbox", { name: en["users.survivingMember"] }),
+    screen.getByRole("combobox", { name: en["users.survivingMember"] }),
     SURVIVOR.email,
   );
   await user.click(
-    await screen.findByRole("button", {
+    await screen.findByRole("option", {
       name: `${SURVIVOR.display_name} ${SURVIVOR.email}`,
     }),
   );

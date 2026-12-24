@@ -148,7 +148,7 @@ describe("CompanyScreen — Relationships tab (P-5)", () => {
     await userEvent.click(screen.getByTestId("add-relationship"));
 
     await userEvent.type(
-      screen.getByRole("searchbox", { name: "Contact" }),
+      screen.getByRole("combobox", { name: "Contact" }),
       "anna",
     );
     vi.useFakeTimers();
@@ -424,7 +424,7 @@ describe("CompanyScreen — relationship kinds by scope (P-5)", () => {
     ).toBeNull();
     await user.click(within(kinds).getByRole("option", { name: "Partner of" }));
 
-    await user.type(screen.getByRole("searchbox", { name: "Company" }), "acme");
+    await user.type(screen.getByRole("combobox", { name: "Company" }), "acme");
     vi.useFakeTimers();
     try {
       act(() => {
