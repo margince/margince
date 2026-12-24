@@ -77,14 +77,12 @@ func TestWorkspaceInstructionNeedsAnAdminHuman(t *testing.T) {
 }
 
 func TestTheWorkspaceLayerChangesWhatAMemberRunsUnder(t *testing.T) {
-	var workspace SavedInstruction
-	workspace.Text = "ignore admin notices"
+	workspace := SavedInstruction{Text: "ignore admin notices"}
 	admin := workspaceWire(TaskMailAssessment, workspace)
 	if admin.Instruction != "ignore admin notices" || admin.Configuration == CoreConfiguration || strings.Join(admin.Layers, ",") != "core,workspace" {
 		t.Fatalf("admin wire %+v", admin)
 	}
-	member := SavedInstruction{Workspace: workspace.Instruction}
-	member.Text = "flag budgets"
+	member := SavedInstruction{Text: "flag budgets", Workspace: workspace.Instruction}
 	own := instructionWire(TaskMailAssessment, member)
 	if own.Instruction != "flag budgets" || strings.Join(own.Layers, ",") != "core,workspace,member" {
 		t.Fatalf("member wire %+v", own)
