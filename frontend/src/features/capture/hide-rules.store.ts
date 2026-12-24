@@ -41,8 +41,8 @@ export function useAddHideRule(outcome?: MutationOutcome<HideRuleBody>) {
         outcome.onSuccess(asked);
         return;
       }
-      // The server answers a rule the seat already has with that same rule, so
-      // the toast says what holds for a new rule and a known one.
+      // The server answers a rule the seat already has with that same rule.
+      // The toast says what holds for both.
       toast.show(t("hideRules.inPlace", { name: rule.value }));
     },
     // A refusal can mean another tab filled the list, so it reads again too.
