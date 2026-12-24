@@ -575,8 +575,8 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
     // its own hairline there, or the ground it lies on.
     it("parts a pressed control's edge from a resting one at 3:1, both themes", () => {
       const rules = rulesOf(
-        ["filterpills.css", "base.css", "listtable.css"].map((sheet) =>
-          join(here, sheet),
+        ["filterpills.css", "base.css", "listtable.css", "richtext.css"].map(
+          (sheet) => join(here, sheet),
         ),
       );
       const tokenOf = (value: string) =>
@@ -603,6 +603,7 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
           '.btn-ghost[aria-pressed="true"]',
           '.lt-vtoggle[aria-pressed="true"]',
           ".lt-pager button.on",
+          '.richtext-btn[aria-pressed="true"]',
         ]),
       );
       const failures: string[] = [];
