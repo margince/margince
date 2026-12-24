@@ -173,8 +173,8 @@ func holdConsentAgainstRevocation(ctx context.Context, tx pgx.Tx, clientID strin
 
 // holdMemberCredentials answers whether the member is live and, where
 // sessionHash names one, that their session still stands. It then holds that
-// until the transaction commits: a revocation that went first is seen here, and
-// one that arrives later waits and ends whatever this transaction minted.
+// until the transaction commits. A revocation that went first is seen here. One
+// that arrives later waits and ends whatever this transaction minted.
 //
 // The member row is taken before the advisory lock, the order a password change
 // and a deactivation hold them in. The session read is its own statement: under

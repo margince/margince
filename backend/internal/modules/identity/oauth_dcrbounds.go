@@ -39,9 +39,9 @@ const unusedSelfMadeClient = `c.created_via IN ('dcr', 'cimd') AND c.disabled_at
 // its first sign-in. Its grant appears only at the token exchange, so a
 // younger client may be mid-consent; evicting it would fail that sign-in.
 //
-// It is short so that one caller cannot fill the ceiling: what the edge's
-// per-peer registration limit admits inside the window stays below it, and
-// older unused clients are always there to evict.
+// It is short so that one caller cannot fill the ceiling. The edge's per-peer
+// registration limit admits fewer than that inside the window, and older unused
+// clients are always there to evict.
 const SelfMadeClientSignInWindow = 15 * time.Minute
 
 // unusedSelfMadeClientLock serialises the count and the insert of a self-made

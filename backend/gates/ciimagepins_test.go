@@ -428,7 +428,7 @@ var imageLookup = regexp.MustCompile(`ci-image-digest\.sh\s+(\S+)`)
 
 // ciImageTrustFindings names each way the action would run a job in an image
 // somebody else pushed. Every run that may write packages can move a tag or a
-// layer cache, so a lookup names a digest and a build reads no registry cache.
+// layer cache. So a lookup names a digest, and a build reads no registry cache.
 func ciImageTrustFindings(action string) (findings []string, lookups int) {
 	for _, line := range strings.Split(action, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(line), "#") {

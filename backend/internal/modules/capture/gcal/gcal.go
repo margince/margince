@@ -165,20 +165,19 @@ func (c *Connector) Sync(ctx context.Context, auth connector.Auth, cursor connec
 	return marshalCursor(nextToken, listedAt), nil
 }
 
-// walkEvents pulls the events to settle, choosing the initial-backfill or the
+// walkEvents pulls the events to settle, on the initial-backfill or the
 // incremental path, and returns the syncToken to advance to. listed is non-nil
-// when it re-listed, and names the full list alone, which retirement reads: a
-// drained token's events may name what the full list left out since.
+// when it re-listed. It then names the full list alone, which retirement reads,
+// since a drained token's events may name what the full list left out since.
 //
-// It re-lists on THREE conditions: no cursor (a fresh calendar), a token Google
-// no longer honors, and a list gone stale. The third is not an error path — the
-// token works, but occurrences that were past the capture horizon when the list
-// was taken never change, so no incremental pull will ever mention them again.
+// It re-lists on three conditions: no cursor (a fresh calendar), a token Google
+// no longer honors, and a list gone stale. The third is not an error path. The
+// token works, but occurrences past the capture horizon when the list was taken
+// never change, so no incremental pull will mention them again.
 //
-// A stale list with a working token drains the token FIRST. The full list only
-// reaches back 90 days, so a change still waiting in the old token — a decline
-// on a meeting that ended four months ago — would otherwise be dropped with the
-// token it was waiting in.
+// A stale list with a working token drains the token first. The full list only
+// reaches back 90 days. A change still waiting in the old token would otherwise
+// be dropped with it, such as a decline on a meeting that ended months ago.
 func (c *Connector) walkEvents(
 	ctx context.Context, access string, cur cursorState, settle PageFunc,
 ) (next string, listed *listing, err error) {

@@ -130,9 +130,9 @@ func TestOneSeatsOwnImportAndCaptureAreOneMessage(t *testing.T) {
 	}
 }
 
-// A create that files a known message under another record moves who reads it,
-// so it binds only for a caller who may change the message. One who may not gets
-// a row of their own.
+// A create that files a known message under another record moves who reads it. It
+// therefore binds only for a caller who may change the message. One who may not
+// gets a row of their own.
 func TestFilingAKnownMessageElsewhereNeedsAuthorityToChangeIt(t *testing.T) {
 	t.Parallel()
 	for name, mayUpdate := range map[string]bool{"cannot update": false, "can update": true} {

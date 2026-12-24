@@ -256,8 +256,8 @@ func TestAMaskedFieldIsHiddenInTheWhy(t *testing.T) {
 	}
 }
 
-// A membership event says a record matched the filter, so it tells a reader
-// refused a field of that filter no more than a live read does.
+// A membership event says a record matched the filter. It therefore tells a reader
+// who is refused a filter field no more than a live read does.
 func TestMembershipEventsAreWithheldUnderAFieldMaskOnTheFilter(t *testing.T) {
 	t.Parallel()
 	f := setupFixture(t)

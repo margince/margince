@@ -3,9 +3,9 @@
 
 package collections
 
-// A membership event is a filter's verdict on a record, computed for nobody in
-// particular. A live read answers a field this reader is refused with FALSE, so
-// a list that has ever filtered on one tells them nothing through its events.
+// A membership event is a filter's verdict on a record, computed for no one
+// reader. A live read answers `false` for a field this reader is refused. So a
+// list that has ever filtered on one tells them nothing through its events.
 
 import (
 	"context"
@@ -43,9 +43,9 @@ func (s *Store) withheldFilterFields(ctx context.Context, entityType string) ([]
 	return withheld, nil
 }
 
-// listsFilteringOn is which of these lists name one of fields in the filter
-// they have now or in any earlier version of it: a change of filter records
-// the difference between two, so the older one still shows.
+// listsFilteringOn is which of these lists name one of fields in any version of
+// their filter. A change of filter records the difference between two versions,
+// so the older one still shows.
 func listsFilteringOn(ctx context.Context, tx pgx.Tx, listIDs []ids.ListID, fields []string) (map[ids.ListID]bool, error) {
 	out := map[ids.ListID]bool{}
 	if len(fields) == 0 {

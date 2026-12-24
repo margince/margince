@@ -25,9 +25,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// exportReadGrants grants read on every object the bundle members gate on
-// — the shared searchReadGrants omits relationship, which the export
-// exercises, so this suite carries its own. audit_log is a grant of its own.
+// exportReadGrants grants read on every object the bundle members gate on. The
+// shared searchReadGrants omits relationship, which the export exercises, so this
+// suite carries its own. audit_log is a grant of its own.
 func exportReadGrants() map[string]principal.ObjectGrant {
 	grants := map[string]principal.ObjectGrant{}
 	for _, object := range []string{"contact", "company", "deal", "lead", "activity", "relationship", "audit_log"} {

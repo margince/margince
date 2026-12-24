@@ -121,9 +121,9 @@ func refuseCostlySVG(icon *oksvg.SvgIcon, canvas image.Rectangle) (err error) {
 	return nil
 }
 
-// dashSteps is how many times the renderer steps from one dash to the next:
-// along the outline, and through the offset at the start of every subpath. It
-// reads the pattern in the renderer's own fixed-point units.
+// dashSteps is how many times the renderer steps from one dash to the next. It
+// counts along the outline, and through the offset at the start of every subpath.
+// It reads the pattern in the renderer's own fixed-point units.
 func dashSteps(path oksvg.SvgPath, outline float64) float64 {
 	total := 0.0
 	for _, dash := range path.Dash {

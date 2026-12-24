@@ -133,9 +133,9 @@ type API interface {
 	// PrimaryOwner returns the address of the connected user's primary
 	// calendar — its id is the owner's email, the internal-vs-external anchor.
 	PrimaryOwner(ctx context.Context, accessToken string) (email string, err error)
-	// ListInitial walks a bounded backfill of recent events (raw event
-	// resources), handing each page to page, and returns the nextSyncToken
-	// that anchors delta sync going forward.
+	// ListInitial walks a bounded backfill of recent events, as raw event
+	// resources, handing each page to page. It returns the nextSyncToken that
+	// anchors delta sync going forward.
 	ListInitial(ctx context.Context, accessToken string, page PageFunc) (nextSyncToken string, err error)
 	// ListIncremental walks the events changed since syncToken and returns the
 	// advanced token; ErrSyncTokenGone if the token is too old.

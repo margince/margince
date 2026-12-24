@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// The cache is shared by every read in the process and its keys are hosts that
-// callers name, so it is bounded by entries and by the bytes it retains.
+// The cache is shared by every read in the process, and callers name the hosts
+// that key it. So it is bounded by entries and by the bytes it retains.
 const (
 	maxRobotsEntries = 1024
 	maxRobotsBytes   = 8 << 20

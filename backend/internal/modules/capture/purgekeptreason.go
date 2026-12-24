@@ -51,22 +51,22 @@ func (s *PurgeSubject) noteWithheld(reason string, id ids.UUID) {
 }
 
 // withheldReason renders the reason a row was kept, in precedence order: the
-// most specific act about THIS record first.
+// most specific act about this record first.
 //
-// A row can satisfy several at once — a pinned Handelsbrief named by an open
-// request is all three — and the owner is owed one answer rather than a list,
-// so the order decides. A hand-placed hold outranks the statutory window
-// because somebody decided it about this record; the window outranks an open
-// request because it outlives the request's resolution.
-// shieldedAs is the reason the shield's own arm reports — the floor names it,
+// A row can satisfy several at once. A pinned Handelsbrief named by an open
+// request is all three, and the owner is owed one answer, so the order decides.
+// A hand-placed hold outranks the statutory window because somebody decided it
+// about this record. The window outranks an open request because it outlives the
+// request's resolution.
+// shieldedAs is the reason the shield's own arm reports. The floor names it,
 // because only the floor knows whether it measured anything.
 //
 // A legal hold on any linked record is a hold, as a restriction is.
 //
-// Every arm, with no way to ask for fewer: which purge is running says nothing
-// about what the installation owes somebody outside it, and the wider arms are the
-// ones that were missing it — a workspace purge destroys every seat's copy at once
-// and the personal sweep destroys on a timer with nobody confirming.
+// Every arm applies, with no way to ask for fewer. Which purge is running says
+// nothing about what the installation owes somebody outside it. A workspace purge
+// destroys every seat's copy at once, and the personal sweep destroys on a timer
+// with nobody confirming.
 func withheldReason(shielded, shieldedAs string) string {
 	return `CASE
 		WHEN a.restricted_at IS NOT NULL OR ` + retentionscope.HeldThroughAnyLink("a.id") + ` THEN '` + withheldByHold + `'

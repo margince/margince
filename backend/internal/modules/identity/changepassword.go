@@ -50,14 +50,13 @@ var ErrPasswordUnchanged = errors.New("identity: the new password is the current
 // ChangePassword rotates the caller's own password and returns the raw token
 // of the session the caller continues on.
 //
-// Every credential that existed before the change is dead afterwards —
-// sessions, OAuth grants and their refresh chains, unconsumed authorization
-// codes, locally minted passports, unredeemed set-password tokens — the
-// session making the call included. A rotation exists to make what someone
-// else may hold stop working, and a carve-out for "this browser" is a carve-out
-// for whoever is sitting at it. What the caller keeps is not that session but a
-// fresh one, minted by the change itself in the same transaction, after the
-// revocation: it exists only if the rotation committed, and nothing that
+// Every credential that existed before the change is dead afterwards, the session
+// making the call included. That covers sessions, OAuth grants and their refresh
+// chains, unconsumed authorization codes, locally minted passports and
+// unredeemed set-password tokens. A rotation exists to stop what someone else may
+// hold, and an exception for "this browser" would be one for whoever sits at it.
+// The caller keeps a fresh session instead, minted in the same transaction after
+// the revocation. It exists only if the rotation committed, and nothing that
 // predates the new password can name it.
 //
 // The fresh session continues the caller's and never renews it: same expiry

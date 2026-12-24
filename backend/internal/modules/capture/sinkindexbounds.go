@@ -5,35 +5,32 @@ package capture
 
 // The bound between a sender-controlled header and a btree index.
 //
-// Postgres caps a btree index entry at 8191 bytes and refuses the write above
-// it (SQLSTATE 54000). Three columns on `activity` are indexed and filled from
-// headers the sender wrote — thread_key, source_id and counterparty_email — so
-// whoever sends the mail chooses whether the row can be written at all.
+// Postgres caps a btree index entry at 8191 bytes and refuses the write above it
+// (SQLSTATE 54000). Three indexed columns on `activity` are filled from headers
+// the sender wrote: thread_key, source_id and counterparty_email. So whoever
+// sends the mail chooses whether the row can be written.
 //
 // Unbounded, the refusal arrives as a plain driver error from inside the page
-// transaction. It matches none of the connector sentinels, so classifySyncError
-// calls it `internal`, recordPageFault treats it as a fault no delay repairs,
-// and the run ends. One message costs every message behind it: a mailbox that
-// stopped this way had imported 300 of 1124 and could not resume, because the
-// offending message sits at a fixed position and every retry reaches it again.
+// transaction. It matches no connector sentinel, so classifySyncError calls it
+// `internal`, recordPageFault treats it as a fault no delay repairs, and the run
+// ends. One message then costs every message behind it, and every retry reaches
+// it again.
 //
-// So the record is refused HERE, at the sink door, where a refusal is already
-// the record's own shape rather than a fault (`admitRecord`), and refused as a
-// SKIP: connector.ErrSkip is counted by every sync loop and fails nothing, so
-// the page keeps its remaining messages and the import continues.
+// So the record is refused here, at the sink door, where a refusal is already the
+// record's own shape rather than a fault (`admitRecord`). It is refused as a
+// skip: every sync loop counts connector.ErrSkip and fails nothing, so the page
+// keeps its remaining messages and the import continues.
 //
-// This is the same hazard mailmap's DSN parsing already guards on its own path,
-// where a non-UTF-8 header would fail the write and wedge the mailbox. Same
-// reachability — anyone who can send mail to a connected mailbox — and the same
-// remedy, applied to size rather than encoding.
+// mailmap's DSN parsing guards the same hazard on its own path, where a non-UTF-8
+// header would fail the write. The remedy is the same, applied to size rather
+// than encoding.
 //
-// The activities module writes the same three columns and does NOT repeat this
-// bound (it does bound a meeting identity, which this door never sees), which is deliberate rather than an oversight: every value that arrives
-// from outside reaches the row through this sink. Mail and calendar come through
-// the connectors, and an extension's inbound webhook builds a NormalizedRecord
-// and enters by this same door. What the activities path receives is either
-// derived inside the installation or read back off a row this guard already
-// admitted, so a second copy of the rule there would bind nothing.
+// The activities module writes the same three columns and does not repeat this
+// bound, though it does bound a meeting identity, which this door never sees.
+// Every value arriving from outside reaches the row through this sink. Mail and
+// calendar come through the connectors. An extension's inbound webhook builds a
+// NormalizedRecord and enters by the same door. What the activities path receives
+// is derived inside the installation, or read back off a row already admitted.
 
 import (
 	"fmt"

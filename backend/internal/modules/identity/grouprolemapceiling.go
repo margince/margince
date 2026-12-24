@@ -16,8 +16,8 @@ import (
 )
 
 // refuseUnassignableGroupRolesTx holds the group-role map to the ceiling every
-// other role grant carries: mapping a group onto a role hands that role out at
-// the next sign-in, so a writer may add only a mapping for a role they could
+// other role grant carries. Mapping a group onto a role hands that role out at
+// the next sign-in. So a writer may add a mapping only for a role they could
 // assign themselves. Entries already stored may be kept or removed.
 func (s *InstallationSettingsStore) refuseUnassignableGroupRolesTx(ctx context.Context, tx pgx.Tx, next *map[string]string) error {
 	if next == nil || auth.AdminGranted(ctx) {

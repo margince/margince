@@ -33,9 +33,9 @@ func mintIssuedLinkToken(issuer ids.UserID) (raw, hash string, err error) {
 }
 
 // refuseUnlessIssuerStillOutranks answers ErrNotFound, the neutral refusal of a
-// dead link, when the token's issuer could no longer mint it: gone, without the
-// member-administration grant, or below what the target now holds. A token that
-// names no issuer passes.
+// dead link, when the token's issuer could no longer mint it. That means gone,
+// without the member-administration grant, or below what the target now holds. A
+// token that names no issuer passes.
 func (s *Service) refuseUnlessIssuerStillOutranks(ctx context.Context, tx pgx.Tx, rawToken string, target ids.UserID) error {
 	_, named, ok := strings.Cut(rawToken, issuerSeparator)
 	if !ok {

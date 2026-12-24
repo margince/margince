@@ -781,7 +781,7 @@ func withAdminRole(ctx context.Context, t *testing.T) context.Context {
 }
 
 // A delegated sign-in policy editor may not map a group onto a role above their
-// own, and may still edit around the entries an admin stored.
+// own. They may still edit around the entries an admin stored.
 func TestTheGroupRoleMapHandsOutOnlyRolesItsWriterMayAssign(t *testing.T) {
 	t.Parallel()
 	e := setupTeams(t)

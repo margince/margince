@@ -9,8 +9,8 @@ import (
 	"github.com/margince/margince/backend/internal/modules/identity"
 )
 
-// Registration is open to anyone, so what one peer can register inside the
-// window that protects a new client must not fill the room for unused ones.
+// Registration is open to anyone. What one peer can register while a new client
+// is protected must not fill the room for unused ones.
 func TestOnePeerCannotHoldTheSelfMadeClientCeiling(t *testing.T) {
 	t.Parallel()
 	perMinute := newMCPLimiters().register.Limit()
