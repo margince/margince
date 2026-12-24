@@ -148,7 +148,7 @@ func TestHomeCaseGradesTheFirstActionAndEachActionRule(t *testing.T) {
 		},
 		"deal left out": {
 			reply:  homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f3", "routine"}),
-			result: aitasks.OutcomeInvalid, detail: "facts left unassessed, so it would not publish: northwind",
+			result: aitasks.OutcomeInvalid, detail: "f2: supply the missing decision",
 		},
 		"obligation dropped": {
 			reply:  homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f2", "check"}),
@@ -223,5 +223,20 @@ func TestHomeCaseGradesOneMatterAcrossItsFacts(t *testing.T) {
 		if got.Result != c.result || !strings.Contains(got.Detail, c.says) {
 			t.Errorf("%s: %s, %s", c.name, got.Result, got.Detail)
 		}
+	}
+}
+
+func TestHomeCorrectsTwoDecisionsInOneReply(t *testing.T) {
+	t.Parallel()
+	initial := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f2", "skip"}, [2]string{"f3", "skip"})
+	patch := homeReply(t, "f1", [2]string{"f3", "routine"}, [2]string{"f2", "check"})
+	result, script := runHomeScript(t, homeFixture(), homeWant, initial, patch)
+	if result.Result != aitasks.OutcomeAccepted || len(script.requests) != 2 {
+		t.Fatalf("correction: %+v, %d calls", result, len(script.requests))
+	}
+	second := script.requests[1]
+	feedback := second.Messages[len(second.Messages)-1].Content
+	if !strings.Contains(feedback, "f2:") || !strings.Contains(feedback, "f3:") || strings.Contains(feedback, "f1:") || strings.Contains(string(second.ResponseSchema), "read_record") {
+		t.Fatalf("unexpected correction: %s", feedback)
 	}
 }

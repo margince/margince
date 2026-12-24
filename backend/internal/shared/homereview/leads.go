@@ -14,6 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -73,9 +74,7 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	if d.Action == waitAction && d.Review != "" && d.Review <= r.input.Day {
 		d.Action, d.Review = checkFirst, ""
 		d.NextStep = langcopy.For(r.input.Language).Say(handoffWords.FollowUp)
-		if utf8.RuneCountInString(d.LeadReason()) > longestReason {
-			d.NextStep = ""
-		}
+		d.fitLeadReason(r.input.Language)
 	}
 	r.reused = append(r.reused, d)
 	return true
@@ -107,15 +106,39 @@ func (d Decision) explainsHistory() bool {
 	return d.Engagement != "" && strings.TrimSpace(d.Happened) != "" && strings.TrimSpace(d.Why) != "" && strings.TrimSpace(d.NextStep) != ""
 }
 
-func (d *Decision) combineLeadReason() error {
-	if d.Happened == "" && d.NextStep == "" {
-		return nil
+// Reserve the action first. Count separators and the ellipsis within the limit.
+func (d *Decision) fitLeadReason(language string) {
+	if utf8.RuneCountInString(d.LeadReason()) <= longestReason {
+		return
 	}
-	d.Why = d.LeadReason()
-	if utf8.RuneCountInString(d.Why) > longestReason {
-		return fmt.Errorf("keep the whole lead explanation within %d characters", longestReason)
+	// Never clip an instruction halfway through a condition. A next step that
+	// cannot stand by itself within the limit needs a human check.
+	if utf8.RuneCountInString(d.NextStep) > longestReason {
+		d.NextStep = langcopy.For(language).Say(handoffWords.Unreviewed)
 	}
-	return nil
+	left := longestReason
+	if d.NextStep != "" {
+		left -= utf8.RuneCountInString(d.NextStep) + 1
+	}
+	reserve := min(80, utf8.RuneCountInString(d.Why))
+	if reserve > 0 {
+		reserve++
+	}
+	d.Happened = fitPart(d.Happened, left-reserve)
+	if d.Happened != "" {
+		left -= utf8.RuneCountInString(d.Happened) + 1
+	}
+	d.Why = fitPart(d.Why, left)
+}
+
+func fitPart(s string, room int) string {
+	if room <= 1 {
+		return ""
+	}
+	if utf8.RuneCountInString(s) <= room {
+		return s
+	}
+	return textcut.Runes(s, room-1) + "…"
 }
 
 func (d *Decision) describeLead(f Fact) {

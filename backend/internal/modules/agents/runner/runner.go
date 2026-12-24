@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -48,8 +49,10 @@ type Invoker interface {
 // Meta names the model identity a completion was served with — the
 // RUNNER-AC-4 replay evidence the trace step records.
 type Meta struct {
-	ModelID string
-	Tier    string
+	AccountingFailed bool
+	RecordValidation func(int, []homereview.Validation)
+	ModelID          string
+	Tier             string
 	// Reject reports that the runner refused this reply, so a brain that keeps
 	// answers never serves it again. Nil for a brain that keeps none.
 	Reject func()
@@ -187,6 +190,9 @@ func (r *Runner) Run(ctx context.Context, job Job) (Result, error) {
 		return r.degrade(Result{}, "this agent's passport does not admit "+
 			strings.Join(missing, ", ")+" — grant the scope those tools need, or narrow the agent's catalog entry"), nil
 	}
+	if job.Home != nil && job.HomeDraft == nil {
+		job.HomeDraft = new(homereview.Draft)
+	}
 	win := newWindow(job, job.Narrow(admitted), r.tools.Specs())
 	return r.loop(ctx, job, win, Result{})
 }
@@ -309,7 +315,7 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		remaining := budget.MaxOutputTokens - acc.OutputTokens
 		turn, callCap := acc.StepsUsed, min(remaining, retry.ceiling)
 		if job.Home != nil {
-			turn, callCap = budget.homeTurn(turn, remaining)
+			turn, callCap = job.homeBudget(budget, turn, remaining)
 		}
 		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), turn)
 		if err != nil {
@@ -317,6 +323,9 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		}
 		resp, meta, err := r.brain.Complete(ctx, req)
 		if err != nil {
+			if job.correcting() && !errors.Is(err, ErrAllowanceUsedUp) && !errors.Is(err, ErrProviderBlocked) && !meta.AccountingFailed {
+				return Result{}, fmt.Errorf("%w: %w", ErrHomeCorrectionUnavailable, err)
+			}
 			if job.Home != nil {
 				return Result{}, fmt.Errorf("review provider: %w", err)
 			}
@@ -324,20 +333,19 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		}
 		acc.OutputTokens += resp.OutputTokens
 
+		turnState := reviewTurn{correction: job.correcting(), allTokens: callCap == remaining}
 		step, parseErr := parseStep(resp.Text, job, turn)
-		if parseErr != nil {
-			if meta.Reject != nil {
-				meta.Reject()
+		if job.Home != nil {
+			stop := job.reviewReply(win, meta, acc, resp, parseErr, turnState)
+			if stop != "" {
+				return r.degradeFromCause(acc, job, stop, homeFailureCause(parseErr)), nil
 			}
-			if job.Home != nil && resp.FinishReason == model.FinishReasonLength {
-				if callCap == remaining || acc.StepsUsed == budget.MaxSteps {
-					return r.degradeFromCause(acc, job, reasonOutputTokenBudgetExhausted, homeFailureCause(parseErr)), nil
-				}
-				win.observeThen(outputValidatorSource, "The answer was cut off.", "Return a shorter final assessment.")
+			if parseErr != nil {
 				continue
 			}
-			if job.Home != nil && acc.StepsUsed == budget.MaxSteps {
-				return r.degradeFromCause(acc, job, reasonInvalidHomeReview, homeFailureCause(parseErr)), nil
+		} else if parseErr != nil {
+			if meta.Reject != nil {
+				meta.Reject()
 			}
 			if reason, giveUp := retry.refuse(win, callCap, resp, parseErr); giveUp {
 				return r.degradeFromCause(acc, job, reason, parseErr), nil
