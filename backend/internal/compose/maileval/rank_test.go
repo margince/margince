@@ -83,8 +83,10 @@ func TestReplayAppliesPreferencesToPartialMail(t *testing.T) {
 		{"direct", "no", "yes", "yes"}, {"direct", "yes", "no", "yes"}, {"list", "no", "yes", "yes"},
 	} {
 		vote := OwnerVote{Work: tc.work, Protection: "no", Action: "no"}
-		row := RouteRecord{Local: OwnerEvidence{Readable: true, Partial: true, Role: tc.role, Direction: labelInbound, Flags: Signals{}}, Preference: tc.preference,
-			Calls: map[OwnerStage]RecordedCall{DecisionStage: {Vote: &vote, Attempts: []Attempt{{&one}}}}}
+		row := RouteRecord{
+			Local: OwnerEvidence{Readable: true, Partial: true, Role: tc.role, Direction: labelInbound, Flags: Signals{}}, Preference: tc.preference,
+			Calls: map[OwnerStage]RecordedCall{DecisionStage: {Vote: &vote, Attempts: []Attempt{{&one}}}},
+		}
 		got, err := ReplayOwnerRoutes(RouteSample{RetainedMicros: 20, Rows: []RouteRecord{row}})
 		if err != nil || got.Rankings[0].Work != tc.want {
 			t.Errorf("%+v: %+v %v", tc, got, err)
