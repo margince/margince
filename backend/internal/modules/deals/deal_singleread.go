@@ -39,7 +39,7 @@ var dealColumns = `id, name, amount_minor, expected_arr_minor, arr_source_offer_
 	description, commercial_motion, priority, acquisition_source,
 	expected_close_date, work_starts_on, close_date_provisional, closed_at, win_probability_override, win_probability_set_by,
 	` + StageWinProbabilitySQL("") + `, wait_until, ` + PauseEndsSQL("") + `, last_activity_at,
-	` + MeetingAheadSQL("") + `, ` + LastActivityDaySQL(dealTable) + `,
+	` + MeetingAheadSQL("") + `, ` + LastActivityDaySQL(dealTable) + `, ` + SeatTouchSQL("", "now()") + `,
 	source, captured_by,
 	source_system, source_author_id, source_author_name,
 	` + sourceAuthorSeatNameSQL("deal") + `,
@@ -77,7 +77,7 @@ func scanDealColumns(row pgx.Row, active []fieldcatalog.Column, lead []any, extr
 	var override *int
 	var overrideBy *string
 	var stageProbability int
-	var workStarts, expectedClose, waitUntil, fxRateDate, pauseEnds *time.Time
+	var workStarts, expectedClose, waitUntil, fxRateDate, pauseEnds, seatTouch *time.Time
 	var closeDateProvisional, meetingAhead, lastActivityDay bool
 	var version int64
 
@@ -91,7 +91,7 @@ func scanDealColumns(row pgx.Row, active []fieldcatalog.Column, lead []any, extr
 		&d.LostReasonCode, &lossBasis, &wonReason, &d.WonWithoutContractDetail,
 		&d.Description, &motion, &priority, &d.AcquisitionSource,
 		&expectedClose, &workStarts, &closeDateProvisional, &d.ClosedAt, &override, &overrideBy, &stageProbability, &waitUntil, &pauseEnds, &d.LastActivityAt,
-		&meetingAhead, &lastActivityDay,
+		&meetingAhead, &lastActivityDay, &seatTouch,
 		&d.Source, &d.CapturedBy,
 		&sourceSystem, &authorID, &authorName, &authorSeatName,
 		&version, &d.CreatedAt, &d.UpdatedAt, &d.ArchivedAt, &d.LegalHold, &mergedInto,
@@ -126,7 +126,7 @@ func scanDealColumns(row pgx.Row, active []fieldcatalog.Column, lead []any, extr
 	d.Version = &version
 	d.Author = sourceAuthorOf(authorID, authorSeatName, authorName, sourceSystem)
 	d.ImportedFrom = provenance.ImportedFrom(sourceSystem)
-	stalled := IsStalled(status, d.CreatedAt, d.LastActivityAt, pauseEnds, meetingAhead, time.Now().UTC())
+	stalled := IsStalled(status, d.CreatedAt, d.LastActivityAt, seatTouch, pauseEnds, meetingAhead, time.Now().UTC())
 	d.Stalled = &stalled
 	d.LastActivityPrecision = occurredday.ClockPrecision[crmcontracts.OccurredPrecision](d.LastActivityAt, lastActivityDay)
 	return d, nil
