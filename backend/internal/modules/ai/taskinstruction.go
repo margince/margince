@@ -134,8 +134,13 @@ type Instruction struct {
 }
 
 // Layer turns a saved instruction into the member layer of a call.
-func (i Instruction) Layer() Layer {
-	return Layer{Source: LayerMember, Instruction: i.Text, CountAsBusiness: i.CountAsBusiness, CountAsNotBusiness: i.CountAsNotBusiness}
+func (i Instruction) Layer() Layer { return i.layerFor(LayerMember) }
+
+// WorkspaceLayer turns the workspace's saved instruction into its layer of a call.
+func (i Instruction) WorkspaceLayer() Layer { return i.layerFor(LayerWorkspace) }
+
+func (i Instruction) layerFor(source string) Layer {
+	return Layer{Source: source, Instruction: i.Text, CountAsBusiness: i.CountAsBusiness, CountAsNotBusiness: i.CountAsNotBusiness}
 }
 
 // Checked trims the text and refuses what a member cannot save. That is an
