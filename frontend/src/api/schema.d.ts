@@ -34714,6 +34714,10 @@ export interface components {
             can_correct: boolean;
             requests: number;
             promises: number;
+            /** @description The instruction layers a machine decision ran under, core first. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded. */
+            layers?: ("core" | "workspace" | "member")[];
+            /** @description Opaque name of the layer content behind `layers`. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`. */
+            configuration?: string;
         };
         /**
          * @description One email, composed for reading. The message and its parties come from the activity's
