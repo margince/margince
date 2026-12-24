@@ -82,9 +82,7 @@ export function MailAttention({
       {attention.layers && attention.layers.length > 0 && (
         <div>
           {t("mailAttention.layers")}{" "}
-          {attention.layers
-            .map((name) => layerName(name, t))
-            .join(", ")}
+          {attention.layers.map((name) => layerName(name, t)).join(", ")}
         </div>
       )}
       {attention.requests > 0 && <span> {t("mailAttention.request")}</span>}

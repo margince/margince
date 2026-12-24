@@ -23,8 +23,8 @@ func ownGuidance(ctx context.Context, db *database.DB) (*ai.Guidance, error) {
 	return ai.NewGuidance(layers...).Scrubbed(ownerHide), nil
 }
 
-// stampGuidance records the layers a decision really ran under: a mail that
-// skips guidance is stored as core alone, so the screen never claims a layer
+// stampGuidance records the layers a decision really ran under. A mail that
+// skips guidance is stored as core alone. The screen then never claims a layer
 // the model did not see.
 func stampGuidance(a *activities.MailAssessment, applied *ai.Guidance) {
 	a.Configuration, a.Layers = applied.Fingerprint(), applied.Sources()
