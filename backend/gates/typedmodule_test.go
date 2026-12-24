@@ -50,7 +50,14 @@ type listedPackage struct {
 // the memory the parsed and checked module holds in flight.
 const typeCheckWorkers = 4
 
-var typedModuleOnce = sync.OnceValues(loadTypedModule)
+// heldTypedModule is the checked module while a test that asked for it runs.
+// Held for the whole binary it cost about 0.6 GB after its last reader ended.
+var heldTypedModule struct {
+	mu      sync.Mutex
+	readers int
+	pkgs    []typedPackage
+	err     error
+}
 
 // gatekitWorkingDir is the module root TestMain moved to.
 var gatekitWorkingDir = sync.OnceValue(func() string {
@@ -61,11 +68,25 @@ var gatekitWorkingDir = sync.OnceValue(func() string {
 	return wd
 })
 
-// typedModule holds the non-test packages of this module, built once per
-// test binary.
+// typedModule holds the non-test packages of this module. Tests that run at
+// once share one copy; a test that starts after them builds it again.
 func typedModule(t *testing.T) []typedPackage {
 	t.Helper()
-	pkgs, err := typedModuleOnce()
+	held := &heldTypedModule
+	held.mu.Lock()
+	if held.readers == 0 {
+		held.pkgs, held.err = loadTypedModule()
+	}
+	held.readers++
+	pkgs, err := held.pkgs, held.err
+	held.mu.Unlock()
+	t.Cleanup(func() {
+		held.mu.Lock()
+		defer held.mu.Unlock()
+		if held.readers--; held.readers == 0 {
+			held.pkgs, held.err = nil, nil
+		}
+	})
 	if err != nil {
 		t.Fatalf("type-checking the module: %v", err)
 	}
