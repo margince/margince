@@ -3,10 +3,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
-import { createElement, type ReactNode } from "react";
+import { act, renderHook } from "@testing-library/react";
+import { createElement, type ReactNode, useState } from "react";
 import { describe, expect, it } from "vitest";
 import {
+  type OfferSnapshot,
   useRecipientOffer,
   withOffer,
   withoutOffer,
@@ -126,5 +127,84 @@ describe("offering the counterparty of a reply", () => {
     rerender({ answering: "a-2" });
 
     expect(to).toEqual(["Dana@Brandt.example"]);
+  });
+});
+
+describe("the offer as the reader moves between conversations", () => {
+  const DANA = "dana@brandt.example";
+  const COLE = "cole@nordwand.example";
+  const FRESH: OfferSnapshot = { offeredAddress: undefined, offered: false };
+
+  // The To field and the offer as the composer holds them, with the anchors
+  // a-1 (Dana) and a-2 (Cole) already looked up.
+  function openOn(anchor: string | undefined) {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
+    });
+    client.setQueryData(["compose-reply-recipient", "a-1"], { address: DANA });
+    client.setQueryData(["compose-reply-recipient", "a-2"], { address: COLE });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children);
+    const { result } = renderHook(
+      () => {
+        const [answering, setAnswering] = useState(anchor);
+        const [to, setTo] = useState<string[]>([]);
+        const offer = useRecipientOffer({
+          open: true,
+          isChannelReply: false,
+          answering,
+          recordAddress: undefined,
+          to,
+          setTo: (update) => setTo(update),
+          copies: [],
+        });
+        return { to, setTo, setAnswering, offer };
+      },
+      { wrapper },
+    );
+    const switchTo = (
+      next: string,
+      parked: { to: string[]; offer: OfferSnapshot } | null,
+    ) =>
+      act(() => {
+        result.current.setAnswering(next);
+        result.current.setTo(parked?.to ?? []);
+        result.current.offer.load(parked?.offer ?? FRESH, parked !== null);
+      });
+    return { result, switchTo };
+  }
+
+  it("stands as taken over from the reader's first keystroke", () => {
+    const { result } = openOn(undefined);
+    expect(result.current.offer.standing.offered).toBe(false);
+
+    act(() => result.current.offer.settle());
+
+    expect(result.current.offer.standing.offered).toBe(true);
+  });
+
+  it("keeps a removed address out when its conversation comes back", () => {
+    const { result, switchTo } = openOn("a-1");
+    expect(result.current.to).toEqual([DANA]);
+    act(() => result.current.setTo([]));
+    const parked = { to: [], offer: result.current.offer.standing };
+
+    switchTo("a-2", null);
+    expect(result.current.to).toEqual([COLE]);
+    switchTo("a-1", parked);
+
+    expect(result.current.to).toEqual([]);
+  });
+
+  it("still withdraws a brought-back offer when the anchor moves on", () => {
+    const { result, switchTo } = openOn("a-1");
+    const parked = { to: [DANA], offer: result.current.offer.standing };
+    switchTo("a-2", null);
+    switchTo("a-1", parked);
+    expect(result.current.to).toEqual([DANA]);
+
+    act(() => result.current.setAnswering("a-2"));
+
+    expect(result.current.to).toEqual([COLE]);
   });
 });

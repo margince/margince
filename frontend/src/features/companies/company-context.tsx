@@ -57,6 +57,10 @@ type RefreshChoice = Readonly<{
 // two — which a separator drawn from ordinary punctuation could not promise.
 const SELECTION_SEPARATOR = "\u0000";
 
+function keysIn(selection: string): Set<string> {
+  return new Set(selection === "" ? [] : selection.split(SELECTION_SEPARATOR));
+}
+
 function profileInput(profile: CompanyProfile): CompanyInput {
   return {
     display_name: profile.display_name,
@@ -245,8 +249,8 @@ export function CompanyContextCard() {
   });
 
   // What the reviewer starts from, as one comparable string. The poll returns
-  // a new array every 900ms. The seed effect must run only when new proposals
-  // arrive, or it resets the reviewer's ticks.
+  // a new array every 900ms. The ticks must be seeded only when new proposals
+  // arrive, or a poll resets the reviewer's own.
   const defaultSelection = (siteRead.data?.comparisons ?? [])
     .filter(
       (item) =>
@@ -256,15 +260,11 @@ export function CompanyContextCard() {
     .map((item) => item.key)
     .join(SELECTION_SEPARATOR);
 
-  useEffect(() => {
-    setSelected(
-      new Set(
-        defaultSelection === ""
-          ? []
-          : defaultSelection.split(SELECTION_SEPARATOR),
-      ),
-    );
-  }, [defaultSelection]);
+  const [seededSelection, setSeededSelection] = useState("");
+  if (defaultSelection !== seededSelection) {
+    setSeededSelection(defaultSelection);
+    setSelected(keysIn(defaultSelection));
+  }
 
   // Everything the confirm sends arrives as the mutation's VARIABLE, for the
   // reason spelled out on startRefresh above: react-query re-arms a mutation's

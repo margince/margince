@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useState } from "react";
 import { addressKey } from "../../lib/addresskey";
 import { useReplyRecipient } from "./composereplyrecipient";
 
@@ -10,6 +10,17 @@ export type OfferSnapshot = Readonly<{
   offeredAddress: string | undefined;
   offered: boolean;
 }>;
+
+type StandingOffer = OfferSnapshot &
+  Readonly<{
+    /** The conversation the offer stands in. */
+    anchor: string | undefined;
+    /** A parked offer coming back, which must not re-offer an address the reader removed. */
+    restoring: boolean;
+    /** The address a change of conversation took out of the offer's slot. The next
+     *  one fills that slot even beside recipients the reader typed. */
+    vacated: string | undefined;
+  }>;
 
 // The field with the offered address in it. A drafted or committed recipient
 // outranks the offer, unless the field holds values beside a vacated slot. An
@@ -42,6 +53,20 @@ function offerLands(
 export function withoutOffer(current: string[], previous: string): string[] {
   const key = addressKey(previous);
   return current.filter((address) => addressKey(address) !== key);
+}
+
+function movedTo(
+  offer: StandingOffer,
+  anchor: string | undefined,
+): StandingOffer {
+  if (offer.restoring) return { ...offer, anchor, restoring: false };
+  return {
+    anchor,
+    offered: false,
+    offeredAddress: undefined,
+    restoring: false,
+    vacated: offer.offeredAddress ?? offer.vacated,
+  };
 }
 
 // The address the composer offers into To: the thread's counterparty, or the
@@ -77,77 +102,60 @@ export function useRecipientOffer({
     replyRecipient ?? (asksAddress && !answering ? recordAddress : undefined);
   // Keyed on the recipient rather than an empty field. An empty `to` can hide
   // uncommitted typing, or a prefill the reader just deleted.
-  //
-  // A ref, because re-rendering on the decision would be the repeat it avoids.
-  const offered = useRef(false);
-  // Restoring a saved target must not re-offer an address the reader removed.
-  const restoringRecipient = useRef(false);
-  // Which address was offered, so a change of conversation replaces it alone.
-  const offeredAddress = useRef<string | undefined>(undefined);
-  // The address a change of conversation took out of the offer's slot. The next
-  // anchor's address fills that slot even beside recipients the reader typed.
-  const vacated = useRef<string | undefined>(undefined);
+  const [offer, setOffer] = useState<StandingOffer>({
+    anchor: answering,
+    offered: false,
+    offeredAddress: undefined,
+    restoring: false,
+    vacated: undefined,
+  });
   // The reader has taken the field over. The first keystroke is the signal,
   // because committed values stay empty until Enter.
-  const settle = useCallback(() => {
-    offered.current = true;
-  }, []);
-  // The previous offer leaves on the change of conversation itself, so a
-  // slow or empty lookup cannot leave the old counterparty as the recipient.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the anchor alone. A change of conversation re-arms the offer, and an address resolving does not.
-  useEffect(() => {
-    if (restoringRecipient.current) {
-      restoringRecipient.current = false;
-      return;
+  const settle = useCallback(
+    () =>
+      setOffer((current) =>
+        current.offered ? current : { ...current, offered: true },
+      ),
+    [],
+  );
+  if (offer.anchor !== answering) {
+    // The previous offer leaves on the change of conversation itself, so a
+    // slow or empty lookup cannot leave the old counterparty as the recipient.
+    const previous = offer.restoring ? undefined : offer.offeredAddress;
+    setOffer(movedTo(offer, answering));
+    if (previous !== undefined) {
+      setTo((current) => withoutOffer(current, previous));
     }
-    offered.current = false;
-    const previous = offeredAddress.current;
-    if (previous === undefined) {
-      return;
-    }
-    offeredAddress.current = undefined;
-    vacated.current = previous;
-    setTo((current) => withoutOffer(current, previous));
-  }, [answering]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the anchor is a key here. Two conversations with one counterparty share an address, and the vacated slot still needs filling.
-  useEffect(() => {
-    if (threadRecipient === undefined || offered.current) {
-      return;
-    }
-    offered.current = true;
-    // The refs settle before the updater, which StrictMode may run twice.
-    const vacatedBy = vacated.current;
-    vacated.current = undefined;
-    const fillsVacancy = vacatedBy !== undefined;
+  } else if (threadRecipient !== undefined && !offer.offered) {
+    const fillsVacancy = offer.vacated !== undefined;
     // Only an offer that lands is the offer's to withdraw on the next switch.
-    const before =
-      vacatedBy === undefined ? to : withoutOffer([...to], vacatedBy);
-    if (!offerLands(before, threadRecipient, fillsVacancy, copies)) {
-      return;
-    }
-    offeredAddress.current = threadRecipient;
+    const lands = offerLands(to, threadRecipient, fillsVacancy, copies);
+    setOffer({
+      ...offer,
+      offered: true,
+      offeredAddress: lands ? threadRecipient : offer.offeredAddress,
+      vacated: undefined,
+    });
     setTo((current) =>
       withOffer(current, threadRecipient, fillsVacancy, copies),
     );
-  }, [threadRecipient, answering]);
+  }
 
   return {
-    // Read at render, as the conversation switch parks it.
     standing: {
-      offeredAddress: offeredAddress.current,
-      offered: offered.current,
+      offeredAddress: offer.offeredAddress,
+      offered: offer.offered,
     } satisfies OfferSnapshot,
     settle,
     // The offer is per conversation, and a new transport is a new one.
-    rearm: () => {
-      offered.current = false;
-    },
-    load: (next: OfferSnapshot, restoring: boolean) => {
-      offeredAddress.current = next.offeredAddress;
-      offered.current = next.offered;
-      restoringRecipient.current = restoring;
-      vacated.current = undefined;
-    },
+    rearm: () => setOffer((current) => ({ ...current, offered: false })),
+    load: (next: OfferSnapshot, restoring: boolean) =>
+      setOffer((current) => ({
+        ...current,
+        ...next,
+        restoring,
+        vacated: undefined,
+      })),
   };
 }
 

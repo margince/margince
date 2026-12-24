@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { Button, Modal } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
@@ -37,11 +37,6 @@ export function PurgeDialog({
   const [outcome, setOutcome] = useState<PurgeOutcome | null>(null);
   // The selection moved between the check and the confirm, so a fresh check ran.
   const [changed, setChanged] = useState(false);
-  useEffect(() => {
-    if (purge.data) {
-      setOutcome(purge.data);
-    }
-  }, [purge.data]);
   // A preview has been seen when one came back saying so; the button below
   // then asks for the real thing.
   const previewed = outcome?.preview === true;
@@ -51,17 +46,17 @@ export function PurgeDialog({
     outcome.destroyed + outcome.released + outcome.anonymised > 0;
   // Escape and the backdrop wait for the server too: leaving mid-purge loses
   // the receipt of what it destroyed and kept.
-  const recheck = () => purge.mutate({ id: ruleId, preview: true });
+  const recheck = () =>
+    purge.mutate({ id: ruleId, preview: true }, { onSuccess: setOutcome });
   // A rejection other than the conflict stays on `purge.error`, which the
   // callout below shows.
   const confirm = async () => {
     if (outcome === null) return;
     try {
-      await purge.mutateAsync({
-        id: ruleId,
-        preview: false,
-        expected: outcome,
-      });
+      await purge.mutateAsync(
+        { id: ruleId, preview: false, expected: outcome },
+        { onSuccess: setOutcome },
+      );
     } catch (error) {
       if (problemCodeOf(error) === "conflict") {
         setChanged(true);

@@ -104,15 +104,12 @@ const PRICED_SPEND = {
 /** A pending write, held open so `useIsMutating` reports it for the life of
  *  the test — the only way to reach `working` from outside the component. */
 function PendingWrite() {
-  const write = useMutation({
+  const { mutate } = useMutation({
     mutationFn: () => new Promise<void>(() => {}),
   });
-  // Fired once, on mount: a mutation held open for the life of the test is
-  // the only way to reach `working` from outside the component under test.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: mutate is stable for the life of this hook; listing it would refire the pending write on every render instead of holding one open.
   useEffect(() => {
-    write.mutate();
-  }, []);
+    mutate();
+  }, [mutate]);
   return null;
 }
 

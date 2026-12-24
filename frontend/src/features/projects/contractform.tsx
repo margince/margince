@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { CustomFieldControls } from "../../components/customfieldcontrols";
 import { useObjectCustomFields } from "../../components/customfields.form";
@@ -96,9 +96,31 @@ const EMPTY_DRAFT: ContractDraft = {
   customValues: {},
 };
 
+// The agreement a dialog acts on, held from its opening. A refetch of the same
+// row neither reseeds the draft nor lends the write a version nobody here read.
+export function useOpenedContract<Row extends Contract | undefined>(
+  live: Row,
+  open: boolean,
+  seed: (opened: Row) => void,
+): Row {
+  const [contract, setContract] = useState(live);
+  const [seededFor, setSeededFor] = useState<string | null>(null);
+  const opened = open ? (live?.id ?? "new") : null;
+  if (opened === seededFor) {
+    return contract;
+  }
+  setSeededFor(opened);
+  if (opened === null) {
+    return contract;
+  }
+  setContract(live);
+  seed(live);
+  return live;
+}
+
 export function ContractForm({
   companyId,
-  contract,
+  contract: live,
   open,
   onClose,
 }: Readonly<{
@@ -111,20 +133,31 @@ export function ContractForm({
   const titleId = useId();
   const formId = useId();
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState<ContractDraft>(draftOf(contract));
+  const [draft, setDraft] = useState<ContractDraft>(draftOf(live));
   const [file, setFile] = useState<File | undefined>();
 
-  const cf = useObjectCustomFields("contract", contract ? "record" : "create");
-  // What the custom fields held when this form opened, raw. The patch is a
-  // DIFF against it rather than a snapshot of the whole slice: no cf_ column
-  // is clearable, so sending every untouched empty field would be sending a
-  // clear the server refuses.
-  // The RAW stored slice the form opened on, not the converted strings the
-  // controls hold. customFieldsToPatch puts the baseline through
-  // customFieldFormValue itself, so handing it an already-converted value
-  // converts a currency twice: a stored 10000 became "100", was re-converted
-  // to "1", and a genuine edit to 1 then compared EQUAL and vanished.
+  // The raw stored values this form opened on. The patch is a diff against
+  // them: a cleared value goes out as null, an untouched field not at all.
+  // Not the control's strings: a stored 10000 would read as "100", and a real
+  // edit to 1 would then compare equal and be lost.
   const [openedCustom, setOpenedCustom] = useState<Record<string, unknown>>({});
+
+  // The agreement as this opening last wrote it, for a retry after its file
+  // failed to attach. An earlier opening's write must not answer for this one.
+  const [opening, setOpening] = useState(0);
+  const [landed, setLanded] = useState<{
+    opening: number;
+    contract: Contract;
+  } | null>(null);
+  const written = landed?.opening === opening ? landed.contract : undefined;
+
+  const contract = useOpenedContract(live, open, (opened) => {
+    setDraft(draftOf(opened));
+    setOpenedCustom({});
+    setFile(undefined);
+    setOpening((count) => count + 1);
+  });
+  const cf = useObjectCustomFields("contract", contract ? "record" : "create");
 
   // A recorded agreement keeps its own currency (draftOf preserves it); a new
   // one takes the installation's unless the reader picks another.
@@ -134,30 +167,13 @@ export function ContractForm({
     unread: currencyUnread,
   } = useContractCurrency(draft.currency);
 
-  // Re-seed when the modal opens on a DIFFERENT agreement. Without this the
-  // form keeps the previous row's values, and a reader correcting the second
-  // contract they clicked would be editing the first one's numbers.
-  //
-  // Keyed on the ID, never the CONTRACT OBJECT: react-query hands back a new
-  // object on every refetch of the same row even when nothing changed, and a
-  // background refetch while this form is open — another tab editing the same
-  // agreement, a window-focus refetch — would otherwise re-seed mid-edit and
-  // discard whatever the reader had already typed.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: contract.id decides whether to reseed; the object itself would reseed on every refetch of the same row, discarding an in-progress edit.
-  useEffect(() => {
-    if (open) {
-      setDraft(draftOf(contract));
-      setOpenedCustom({});
-      setFile(undefined);
-    }
-  }, [open, contract?.id]);
-
   // The custom half, seeded SEPARATELY from the terms above: the catalog is a
   // second read, and what a reader has already typed has to survive its arrival.
   useSeededCustomFields({
     open,
     recordId: contract?.id ?? null,
-    stored: cf.recordSlice(contract ?? {}),
+    // The live row: a field added since the opening is missing from the held one.
+    stored: cf.recordSlice(live ?? {}),
     formFields: cf.formFields,
     catalogKey: cf.fields.map((field) => field.column_name).join(","),
     values: draft.customValues,
@@ -178,18 +194,30 @@ export function ContractForm({
   // lands before React re-arms the mutation's options would otherwise submit
   // the previous render's form — choices nobody made.
   const save = useMutation({
-    mutationFn: async (submitted: { draft: ContractDraft; file?: File }) => {
-      const id = contract
+    mutationFn: async (submitted: {
+      companyId: string;
+      contract?: Contract;
+      draft: ContractDraft;
+      custom: Record<string, unknown>;
+      file?: File;
+      opening: number;
+    }) => {
+      const saved = submitted.contract
         ? await patchContract(
-            contract,
+            submitted.contract,
             submitted.draft,
-            cf.toPatch(submitted.draft.customValues, openedCustom),
+            submitted.custom,
           )
         : await createContract(
-            companyId,
+            submitted.companyId,
             submitted.draft,
-            cf.toBody(submitted.draft.customValues),
+            submitted.custom,
           );
+      setLanded((held) =>
+        held && held.opening > submitted.opening
+          ? held
+          : { opening: submitted.opening, contract: saved },
+      );
       if (submitted.file) {
         // A SECOND request, which can fail on its own. The agreement is saved
         // by then, so a failure here says the FILE did not attach rather than
@@ -199,14 +227,16 @@ export function ContractForm({
         // so the signed paper also appears in the account's own library rather
         // than only under the contract.
         await uploadAttachment(
-          { entityType: "company", entityId: companyId },
+          { entityType: "company", entityId: submitted.companyId },
           submitted.file,
-          { contract_id: id },
+          { contract_id: saved.id },
         );
       }
-      return id;
+      return saved;
     },
-    onSuccess: () => {
+    // On a refusal too: a reader told that the agreement changed reopens it on
+    // the row as it now stands.
+    onSettled: (_saved, _error, { companyId, contract }) => {
       queryClient.invalidateQueries({
         queryKey: ["companyContracts", companyId],
       });
@@ -227,7 +257,6 @@ export function ContractForm({
       // The paper list this form and the contract row both read; without it
       // an upload lands on the server and neither surface shows it.
       queryClient.invalidateQueries({ queryKey: ["contractPaper", companyId] });
-      onClose();
     },
   });
 
@@ -261,11 +290,20 @@ export function ContractForm({
               return;
             }
             if (invalid === null && !terms.refused()) {
+              const target = written ?? contract;
+              const baseline = written ? cf.recordSlice(written) : openedCustom;
               save.mutate(
-                { draft: pricedIn(draft, baseCurrency), file },
                 {
-                  onError: terms.showRefusal,
+                  companyId,
+                  contract: target,
+                  draft: pricedIn(draft, baseCurrency),
+                  custom: target
+                    ? cf.toPatch(draft.customValues, baseline)
+                    : cf.toBody(draft.customValues),
+                  file,
+                  opening,
                 },
+                { onSuccess: onClose, onError: terms.showRefusal },
               );
             }
           }}

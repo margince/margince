@@ -61,9 +61,13 @@ export function useIgnitionCore(running: boolean): {
   progress: number | undefined;
 } {
   const [beat, setBeat] = useState(0);
+  const [wasRunning, setWasRunning] = useState(running);
+  if (running !== wasRunning) {
+    setWasRunning(running);
+    setBeat(0);
+  }
   useEffect(() => {
     if (!running) {
-      setBeat(0);
       return;
     }
     const timers = CORE_BEATS.slice(1).map((b, i) =>

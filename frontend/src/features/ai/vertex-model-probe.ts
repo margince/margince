@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { type Translator, useT } from "../../i18n";
 import { type AvailableModels, useModelProbe } from "../../lib/ai-models";
 
@@ -55,14 +55,15 @@ export function useVertexModelProbe<B extends ProbedBinding>({
   const unserved = probed && probe.data?.unavailable === "no_endpoint";
   // A location change that the model does not survive empties the field
   // rather than leaving a binding the save would refuse.
+  if (unserved && target?.clearIfUnserved) {
+    setCleared(target);
+    // Once: the same model typed back in is flagged, not cleared again.
+    setTarget({ ...target, clearIfUnserved: false });
+  }
+  const emptyModel = useEffectEvent(() => onChange({ ...binding, model: "" }));
   useEffect(() => {
-    if (unserved && target?.clearIfUnserved) {
-      setCleared(target);
-      // Once: the same model typed back in is flagged, not cleared again.
-      setTarget({ ...target, clearIfUnserved: false });
-      onChange({ ...binding, model: "" });
-    }
-  }, [unserved, target, binding, onChange]);
+    if (cleared) emptyModel();
+  }, [cleared]);
 
   return {
     hint: vertexModelHint({

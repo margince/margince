@@ -253,11 +253,15 @@ func (s *Store) ActivateMailHide(ctx context.Context, restore bool, scope string
 	if err := mailHideGate(ctx, doorBulk, true); err != nil {
 		return MailHideOutcome{}, err
 	}
-	if len(keys) == 0 || !slices.Contains([]string{MailHideScopeThread, MailHideScopeSender, MailHideScopeDomain}, scope) {
+	if len(keys) == 0 || len(keys) > MailHidePageMax || !slices.Contains([]string{MailHideScopeThread, MailHideScopeSender, MailHideScopeDomain}, scope) {
 		return MailHideOutcome{}, apperrors.ErrInvalidArgument
 	}
 	var out MailHideOutcome
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		// Capture holds these locks while it stores a reply, so queue first.
+		if err := storekit.WaitThreadKeysTx(ctx, tx, keys); err != nil {
+			return err
+		}
 		current, err := hideCandidateThreads(ctx, tx, restore, MailHideSelect{ThreadKeys: keys}, "", MailHidePageMax)
 		if err != nil {
 			return err
@@ -292,6 +296,9 @@ func (s *Store) changeOneThread(ctx context.Context, restore bool, threadKey, re
 	}
 	var out MailHideOutcome
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := storekit.WaitThreadKeysTx(ctx, tx, []string{threadKey}); err != nil {
+			return err
+		}
 		current, err := hideCandidateThreads(ctx, tx, restore, MailHideSelect{ThreadKeys: []string{threadKey}}, "", 1)
 		if err != nil {
 			return err

@@ -3,7 +3,6 @@
 
 import { ChevronDown } from "lucide-react";
 import {
-  type CSSProperties,
   type RefObject,
   useEffect,
   useId,
@@ -65,7 +64,7 @@ export function AiRuntimeChip({
   const button = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLDivElement>(null);
   const open = !dismissed && (pinned || hovered || focused);
-  const room = useRoomBelow(wrapper, popover, open);
+  useRoomBelow(wrapper, popover, open);
   const region = useScrollRegion(popover, { labelledBy: headingId }, "block");
 
   // On the wrapper, so the pointer can travel onto the popover; native
@@ -196,7 +195,6 @@ export function AiRuntimeChip({
         className="mw-aistat-pop"
         id={popoverId}
         hidden={!open}
-        style={room}
         {...region}
       >
         <p className="mw-aistat-h" id={headingId}>
@@ -250,8 +248,6 @@ export function AiRuntimeChip({
   );
 }
 
-type RoomBelow = CSSProperties & Readonly<{ "--aistatRoom": string }>;
-
 /** Every box between the chip and the body, nearest first. */
 function ancestorsOf(from: HTMLElement): HTMLElement[] {
   const found: HTMLElement[] = [];
@@ -281,9 +277,13 @@ function paintedFoot(from: HTMLElement): number {
   return foot;
 }
 
-function roomBelow(anchor: HTMLElement): number {
+function fitBelow(anchor: HTMLElement | null, popover: HTMLElement | null) {
+  if (!anchor || !popover) {
+    return;
+  }
   const chipFoot = anchor.getBoundingClientRect().bottom;
-  return Math.max(paintedFoot(anchor) - chipFoot, 0);
+  const room = Math.max(paintedFoot(anchor) - chipFoot, 0);
+  popover.style.setProperty("--aistatRoom", `${room}px`);
 }
 
 // Not useAnchoredToTrigger: for a low trigger it measures the room ABOVE it,
@@ -292,13 +292,12 @@ function useRoomBelow(
   anchor: RefObject<HTMLElement | null>,
   popover: RefObject<HTMLElement | null>,
   open: boolean,
-): RoomBelow | undefined {
-  const [room, setRoom] = useState<number | null>(null);
+): void {
   // Every render while open, because the chip moves for reasons no event
   // reports: the band re-wrapping, a font arriving.
   useLayoutEffect(() => {
-    if (open && anchor.current) {
-      setRoom(roomBelow(anchor.current));
+    if (open) {
+      fitBelow(anchor.current, popover.current);
     }
   });
   useEffect(() => {
@@ -310,9 +309,7 @@ function useRoomBelow(
       if (moved instanceof Node && popover.current?.contains(moved)) {
         return;
       }
-      if (anchor.current) {
-        setRoom(roomBelow(anchor.current));
-      }
+      fitBelow(anchor.current, popover.current);
     };
     globalThis.addEventListener("resize", measure);
     globalThis.addEventListener("scroll", measure, true);
@@ -321,11 +318,7 @@ function useRoomBelow(
     const resized =
       typeof ResizeObserver === "undefined"
         ? undefined
-        : new ResizeObserver(() => {
-            if (anchor.current) {
-              setRoom(roomBelow(anchor.current));
-            }
-          });
+        : new ResizeObserver(() => fitBelow(anchor.current, popover.current));
     if (resized && anchor.current) {
       for (const box of [anchor.current, ...ancestorsOf(anchor.current)]) {
         resized.observe(box);
@@ -337,7 +330,6 @@ function useRoomBelow(
       globalThis.removeEventListener("scroll", measure, true);
     };
   }, [open, anchor, popover]);
-  return room === null ? undefined : { "--aistatRoom": `${room}px` };
 }
 
 function RuntimeRow({

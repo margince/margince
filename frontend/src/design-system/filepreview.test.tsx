@@ -214,4 +214,21 @@ describe("FilePreview", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(revoked).toEqual(["blob:preview/0"]);
   });
+
+  it("waits for fresh bytes when the same file is opened again", async () => {
+    let answers = 0;
+    serving(() => {
+      answers += 1;
+      return answers === 1 ? bytes() : new Promise(() => undefined);
+    });
+    const { user, dialog } = await openPreview("GR-2026-0092.pdf");
+    await waitFor(() => expect(dialog.querySelector("iframe")).toBeTruthy());
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("link", { name: "GR-2026-0092.pdf" }));
+    const again = await screen.findByRole("dialog");
+    expect(again.querySelector("iframe")).toBeNull();
+    expect(
+      within(again).getByText(englishCopy["filePreview.loading"]),
+    ).toBeTruthy();
+  });
 });

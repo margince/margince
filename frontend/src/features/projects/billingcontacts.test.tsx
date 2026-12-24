@@ -407,3 +407,41 @@ it("offers the three capacities in invoice order and sends the one picked", asyn
     }),
   );
 });
+
+it("leaves a new opening open when the save of an earlier one lands", async () => {
+  stubFetch([], { version: 7 });
+  const answer = globalThis.fetch;
+  const held: (() => void)[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req =
+        input instanceof Request ? input : new Request(String(input), init);
+      if (req.method === "PATCH") {
+        await new Promise<void>((resolve) => held.push(resolve));
+      }
+      return answer(req);
+    }),
+  );
+  const user = userEvent.setup();
+  const { qc } = render(
+    <BillingContactsPanel contacts={[PAT]} companyId={COMPANY} />,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Change Pat Okafor’s role" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Save change" }));
+  const [save] = qc.getMutationCache().getAll();
+  await waitFor(() => expect(held).toHaveLength(1));
+  await user.keyboard("{Escape}");
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["billing.add"] }),
+  );
+
+  held[0]?.();
+  await waitFor(() => expect(save?.state.status).toBe("success"));
+
+  expect(
+    screen.getByRole("dialog", { name: englishCopy["billing.addTitle"] }),
+  ).toBeTruthy();
+});
