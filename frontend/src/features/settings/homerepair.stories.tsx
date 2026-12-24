@@ -13,6 +13,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { HomeRepairControls } from "./homerepair";
+import { DealSinceField } from "./homerepair.deal";
 import {
   classificationRepairReview,
   dealRepairReview,
@@ -190,5 +191,18 @@ export const DealCorrections: Story = {
       canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
     );
     await canvas.findByText(englishCopy["homeRepair.correction.closeDate"]);
+  },
+};
+
+export const DealSince: Story = {
+  render: () => (
+    <StoryProviders>
+      <DealSinceField value="2026-05-01" onChange={() => undefined} />
+    </StoryProviders>
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the field is drawn with a day already chosen; no arg changes it
+    const canvas = within(canvasElement);
+    await canvas.findByLabelText(englishCopy["homeRepair.dealSince"]);
   },
 };

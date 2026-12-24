@@ -20,7 +20,7 @@ import { useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { useReviewActions } from "../../lib/reviewactions";
 import { useViewerZone } from "../../lib/viewerzone";
-import { DealSinceField, RepairDeal } from "./homerepair.deal";
+import { DealSinceField, dealScope, RepairDeal } from "./homerepair.deal";
 
 type Review = components["schemas"]["HomeRepairReview"];
 type Task = components["schemas"]["HomeRepairTask"];
@@ -222,6 +222,23 @@ function RepairSuggestion({ task }: Readonly<{ task: Task }>) {
   );
 }
 
+function RepairRow({ task }: Readonly<{ task: Task }>) {
+  const t = useT();
+  if (task.source === "suggestion") return <RepairSuggestion task={task} />;
+  if (task.source === "approval") return <RepairApproval task={task} />;
+  if (task.source !== "deal") return <RepairTask task={task} />;
+  return (
+    <RepairDeal
+      task={task}
+      reason={t(
+        HOME_REPAIR_REASON_LABELS[task.reason] ??
+          "homeRepair.reason.unverified",
+      )}
+      action={t(actionLabels[task.action] ?? "homeRepair.keepReview")}
+    />
+  );
+}
+
 export function HomeRepairControls({
   version,
   canActivate,
@@ -249,8 +266,7 @@ export function HomeRepairControls({
             limit: 25,
             after,
             source,
-            // A deal review reads only mail from the chosen day on.
-            ...(source === "deal" && { occurred_from: `${since}T00:00:00Z` }),
+            ...dealScope(source, since),
           },
         }),
       ),
@@ -372,27 +388,9 @@ export function HomeRepairControls({
             <p>{t("homeRepair.configuration", review.configuration)}</p>
           )}
           <SettingList>
-            {review.tasks.map((task) =>
-              task.source === "suggestion" ? (
-                <RepairSuggestion key={task.id} task={task} />
-              ) : task.source === "approval" ? (
-                <RepairApproval key={task.id} task={task} />
-              ) : task.source === "deal" ? (
-                <RepairDeal
-                  key={task.id}
-                  task={task}
-                  reason={t(
-                    HOME_REPAIR_REASON_LABELS[task.reason] ??
-                      "homeRepair.reason.unverified",
-                  )}
-                  action={t(
-                    actionLabels[task.action] ?? "homeRepair.keepReview",
-                  )}
-                />
-              ) : (
-                <RepairTask key={task.id} task={task} />
-              ),
-            )}
+            {review.tasks.map((task) => (
+              <RepairRow key={task.id} task={task} />
+            ))}
           </SettingList>
           {canActivate && !sourcePermission && (
             <p>

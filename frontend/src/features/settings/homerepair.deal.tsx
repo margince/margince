@@ -19,6 +19,11 @@ const correctionLabels: Record<Correction["correction"], MessageKey> = {
   stage_move: "homeRepair.correction.stage",
 };
 
+/** The mail bound a deal review needs: from the chosen day on, else none. */
+export function dealScope(source: string, since: string) {
+  return source === "deal" ? { occurred_from: `${since}T00:00:00Z` } : {};
+}
+
 /** The day the review starts reading mail from; a deal review needs one. */
 export function DealSinceField({
   value,
@@ -42,8 +47,8 @@ export function DealSinceField({
 }
 
 /**
- * One deal of a reviewed re-run, then what it would change: each correction on
- * its own row, marked as written by the review or only shown to the owner.
+ * One deal of a reviewed re-run, then its corrections, one row each. A row says
+ * whether the review writes it or only shows it to the owner.
  */
 export function RepairDeal({
   task,
