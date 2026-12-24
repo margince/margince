@@ -264,8 +264,8 @@ func (x ownerInput) questions(ctx context.Context, stage, purpose maileval.Owner
 	}
 	q, parts, err := x.coreQuestions(ctx, stage, purpose)
 	if x.guidance != nil && errors.Is(err, errUnsafeMail) {
-		// An oversized or unsafe note must not suppress a safe core decision.
-		x.guidance = x.guidance.Scrubbed(func(string) string { return "" })
+		// Dropping a note alone could leave an exclusion without its exception.
+		x.guidance = nil
 		q, parts, err = x.coreQuestions(ctx, stage, purpose)
 	}
 	if err == nil && x.guidance != nil {

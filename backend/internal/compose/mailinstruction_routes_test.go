@@ -129,12 +129,25 @@ func TestOnlyConfidentPreferencesCanChangeWork(t *testing.T) {
 	}
 }
 
-func TestOversizePreferenceKeepsTheKindQuestion(t *testing.T) {
-	x := ownerEvidence(guidedSnapshot(time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)).Evidence)
-	x.guidance = ai.NewGuidance(ai.Layer{Source: "member", Instruction: strings.Repeat("a", 14000), CountAsNotBusiness: []string{"marketing"}})
+func TestOversizePreferenceCannotRemoveAnException(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
+	s := guidedSnapshot(now)
+	s.Evidence.Authored = "Our Acme newsletter announces winter discounts."
+	g := ai.NewGuidance(ai.Layer{Source: "member", Instruction: "Keep the Acme newsletter. " + strings.Repeat("keep this ", 1400), CountAsNotBusiness: []string{"marketing"}})
+	x := ownerEvidence(s.Evidence)
+	x.guidance = g
 	q, _, err := x.questions(t.Context(), maileval.DecisionStage, maileval.DecisionStage)
-	if err != nil || q.Questions[preferenceKind].Criteria["marketing"] == "" || strings.Contains(string(q.State), "ReaderGuidance") || len(q.Questions) != 4 {
+	if err != nil || strings.Contains(string(q.State), "ReaderGuidance") || len(q.Questions) != 3 {
 		t.Fatalf("fallback questions %v err %v", q.Questions, err)
+	}
+	client := instructionScript("yes", "no", "marketing", "no")
+	pass, rank, err := rankOwnerMail(t.Context(), client, s, ids.UUID{}, now, func() error { return nil }, g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := pass.assessment(s, rank, now).Assessment.Work; got != ownerWorkLabel || client.calls != 1 {
+		t.Fatalf("work %q calls %d", got, client.calls)
 	}
 }
 
