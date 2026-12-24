@@ -39,10 +39,10 @@ func (m *instructionModel) Complete(ctx context.Context, q model.Request) (model
 }
 
 func instructionScript(work, action, kind, note string) *instructionModel {
-	return &instructionModel{scriptedMail: scriptedMail{choices: map[string]string{
+	return &instructionModel{choices: map[string]string{
 		"work": work, "action": action, "protection": "no", "private": "none", "restricted": "none", "clause": "none", "topic": "business",
 		"member": note, "workspace": "none", "matched_kind": kind,
-	}, review: `{"Work":"no","Protection":"no","Action":"no","Topic":"business","Kind":"none","Clause":""}`}}
+	}, review: `{"Work":"no","Protection":"no","Action":"no","Topic":"business","Kind":"none","Clause":""}`}
 }
 
 func TestInstructionEffectsOnIdenticalMail(t *testing.T) {

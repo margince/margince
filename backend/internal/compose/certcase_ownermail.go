@@ -145,8 +145,7 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	if err != nil {
 		return nil, err
 	}
-	outer := workspace.Layer()
-	outer.Source = ai.LayerWorkspace
+	outer := workspace.WorkspaceLayer()
 	input := ownerEvidence(e)
 	input.guidance = applicableGuidance(activities.MailSnapshot{Evidence: e}, ai.NewGuidance(outer, member.Layer()).Scrubbed(ownerHide))
 	if f.site == ownerContext && !input.Full.QuotedHistory {

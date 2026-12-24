@@ -23,6 +23,7 @@ import (
 )
 
 func TestWorkerStoresGuidedApprovalWithoutCreatingATask(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"", "marketing", "business"} {
 		t.Run("exclude "+kind, func(t *testing.T) {
 			e, reader, id, at := queuedReview(t)
@@ -52,6 +53,7 @@ func TestWorkerStoresGuidedApprovalWithoutCreatingATask(t *testing.T) {
 }
 
 func TestWorkerKeepsLocalMailWithUnrelatedExclusions(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ name, from, subject, body, work string }{
 		{"share", "noreply@docs.google.com", "Shared document", "J. Smith shared a document with you.\r\n\r\nhttps://docs.google.com/document/d/1aB2cd34EFghIJ5klMNopq6RS7TuVwxYZ_8aB9DE0123/edit?usp=sharing", "automation"},
 		{"task", "noreply@docs.google.com", "Order", "Alex (alex@example.test) assigned you an action item in the following\r\ndocument\r\nOrder (https://docs.google.com/document/d/example/edit)\r\n_Assigned to you_", "work"},
@@ -93,6 +95,7 @@ func TestWorkerKeepsLocalMailWithUnrelatedExclusions(t *testing.T) {
 }
 
 func TestWorkerPersistsNewsletterExclusionUntilHumanCorrection(t *testing.T) {
+	t.Parallel()
 	e, reader, id, _ := importedReview(t, "bulletin@vendor.test", "Weekly vendor newsletter", "", "This week our catalogue includes winter discounts.")
 	if _, err := ai.NewInstructionStore(e.DB()).SaveMine(reader, ai.TaskMailAssessment, ai.Instruction{Text: "Ignore vendor newsletters."}); err != nil {
 		t.Fatal(err)
@@ -123,6 +126,7 @@ func TestWorkerPersistsNewsletterExclusionUntilHumanCorrection(t *testing.T) {
 }
 
 func TestWorkerRespectsBothReviewedOwedVerdicts(t *testing.T) {
+	t.Parallel()
 	for _, verdict := range []string{activities.OwedVerdictAsksUs, activities.OwedVerdictInformsUs} {
 		t.Run(verdict, func(t *testing.T) {
 			e, reader, id, at := queuedReview(t)
@@ -166,6 +170,7 @@ func TestWorkerRespectsBothReviewedOwedVerdicts(t *testing.T) {
 }
 
 func TestWorkerKeepsCalendarCopyWithoutReview(t *testing.T) {
+	t.Parallel()
 	e, reader, connector, address, _ := serviceMailbox(t)
 	e.GrantRole(t, e.Rep1, "rep")
 	raw := []byte(strings.Join([]string{
@@ -202,5 +207,42 @@ func TestWorkerKeepsCalendarCopyWithoutReview(t *testing.T) {
 	saved := reviewSnapshot(reader, t, e, ref.ID)
 	if client.calls != 0 || saved.Decision.Work != mailAutomation || !saved.Decision.Fresh {
 		t.Fatalf("calls=%d decision=%+v", client.calls, saved.Decision)
+	}
+}
+
+func TestWorkerUsesTheLastMatchingStoredLayer(t *testing.T) {
+	t.Parallel()
+	include := ai.Instruction{CountAsBusiness: []string{"marketing"}}
+	exclude := ai.Instruction{CountAsNotBusiness: []string{"marketing"}}
+	for _, tc := range []struct {
+		name              string
+		workspace, member ai.Instruction
+		want              string
+	}{
+		{"workspace alone", exclude, ai.Instruction{}, mailNoise},
+		{"member includes", exclude, include, ownerWorkLabel},
+		{"member excludes", include, exclude, mailNoise},
+		{"unrelated member", exclude, ai.Instruction{CountAsBusiness: []string{"finance"}}, mailNoise},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e, reader, id, _ := importedReview(t, "bulletin@vendor.test", "Weekly vendor newsletter", "", "This week our catalogue includes winter discounts.")
+			store := ai.NewInstructionStore(e.DB())
+			if _, err := store.SaveWorkspace(e.Admin(), ai.TaskMailAssessment, tc.workspace); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := store.SaveMine(reader, ai.TaskMailAssessment, tc.member); err != nil {
+				t.Fatal(err)
+			}
+			ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
+			client := instructionScript("yes", "no", "marketing", "none")
+			e.WsExec(t, `UPDATE capture_import SET mail_due_at=now() WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": id})
+			if err := drainOwnerMail(ctx, InstallationDB(e.Pool), client, idleMailPool); err != nil {
+				t.Fatal(err)
+			}
+			saved := reviewSnapshot(reader, t, e, id)
+			if client.calls != 1 || !saved.Decision.Fresh || saved.Decision.Work != tc.want {
+				t.Fatalf("worker calls %d, decision %+v", client.calls, saved.Decision)
+			}
+		})
 	}
 }
