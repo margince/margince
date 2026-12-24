@@ -9,7 +9,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -28,13 +28,13 @@ type briefFixtureAuthor struct {
 }
 
 // voice is the projection a 360 row would carry for this author.
-func (a briefFixtureAuthor) voice() (*crmcontracts.ActivityVoice, error) {
-	kind := crmcontracts.ActivityAuthorKind(a.Kind)
+func (a briefFixtureAuthor) voice() (*commonapi.ActivityVoice, error) {
+	kind := commonapi.ActivityAuthorKind(a.Kind)
 	if !kind.Valid() {
 		return nil, fmt.Errorf("author kind %q is not one the contract carries", a.Kind)
 	}
-	author := &crmcontracts.ActivityAuthor{Kind: kind, IsReader: a.Reader}
-	if kind == crmcontracts.ActivityAuthorKindContactRecord {
+	author := &commonapi.ActivityAuthor{Kind: kind, IsReader: a.Reader}
+	if kind == commonapi.ActivityAuthorKindContactRecord {
 		contact := openapi_types.UUID(ids.NewV7())
 		author.ContactId = &contact
 	}
@@ -42,9 +42,9 @@ func (a briefFixtureAuthor) voice() (*crmcontracts.ActivityVoice, error) {
 		name := a.Name
 		author.DisplayName = &name
 	}
-	out := &crmcontracts.ActivityVoice{Author: author}
+	out := &commonapi.ActivityVoice{Author: author}
 	if a.Role != "" {
-		role := crmcontracts.ActivityVoiceContactRole(a.Role)
+		role := commonapi.ActivityVoiceContactRole(a.Role)
 		if !role.Valid() {
 			return nil, fmt.Errorf("contact role %q is not one the contract carries", a.Role)
 		}

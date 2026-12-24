@@ -25,7 +25,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
@@ -74,7 +74,7 @@ func (e *env) listedSignupKind(t *testing.T, id ids.UUID) string {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/channel-connections/whatsapp", nil).WithContext(e.admin)
 	capture.NewChannelHandlers(e.store).ListWhatsAppConnections(rec, req)
-	var list crmcontracts.WhatsAppConnectionListResponse
+	var list connectorsapi.WhatsAppConnectionListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
 		t.Fatalf("the number list answered %d %s: %v", rec.Code, rec.Body, err)
 	}

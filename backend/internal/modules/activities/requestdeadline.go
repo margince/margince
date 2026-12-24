@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/stateddeadline"
@@ -45,7 +45,7 @@ func (p *Provider) WithRecordZone(zone RecordZone) *Provider {
 // zone. A moment already over when the mail was sent is not kept. One that
 // passed since is kept, so the reader sees it late. Only the current message
 // is read, because quoted history states another deadline.
-func (s *Store) statedRequestDue(ctx context.Context, tx pgx.Tx, source crmcontracts.Activity, seat ids.UserID) (stated statedDue, ok bool, err error) {
+func (s *Store) statedRequestDue(ctx context.Context, tx pgx.Tx, source commonapi.Activity, seat ids.UserID) (stated statedDue, ok bool, err error) {
 	text := ""
 	if source.Subject != nil {
 		text = *source.Subject

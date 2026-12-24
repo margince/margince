@@ -9,17 +9,17 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Row locks precede every identity lock a per-record writer may take. It answers
 // each held row as it stood under its lock, and why each refused row is left alone.
-func holdBulkRows(ctx context.Context, tx pgx.Tx, target bulkTarget, items []crmcontracts.BulkItem, previewed map[openapi_types.UUID]bool) (
-	held map[ids.UUID]bulkRow, refused map[ids.UUID]crmcontracts.BulkSkip, err error,
+func holdBulkRows(ctx context.Context, tx pgx.Tx, target bulkTarget, items []bulkapi.BulkItem, previewed map[openapi_types.UUID]bool) (
+	held map[ids.UUID]bulkRow, refused map[ids.UUID]bulkapi.BulkSkip, err error,
 ) {
-	held, refused = map[ids.UUID]bulkRow{}, map[ids.UUID]crmcontracts.BulkSkip{}
+	held, refused = map[ids.UUID]bulkRow{}, map[ids.UUID]bulkapi.BulkSkip{}
 	for _, item := range items {
 		id := ids.UUID(item.Id)
 		if previewed != nil && !previewed[item.Id] {

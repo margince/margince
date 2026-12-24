@@ -55975,6 +55975,7 @@ components:
 
     # ---- pagination envelope ----
     HiddenRecords:
+      x-shared-model: true
       type: object
       description: >-
         What the caller's row scope withheld from one list on a record page, so a short list
@@ -57364,10 +57365,9 @@ components:
           enum: [created, updated, needs_review, proposed, skipped]
           x-extensible-enum: true
           # Pins the generated Go constant names. Unpinned, the generator names
-          # these bare whenever nothing else in api_gen.go happens to claim the
-          # word — and `Created` is already declared by publicevents_gen.go in
-          # this same package, so the package stops compiling the moment an
-          # unrelated schema shifts that coincidence.
+          # these bare whenever nothing else in its package claims the word, so a
+          # bare `Created` stops the package compiling the moment an unrelated
+          # schema in it claims the word too.
           x-enum-varnames:
             [
               VCardImportResultOutcomeCreated,
@@ -67739,6 +67739,7 @@ components:
       additionalProperties: false
 
     OptionTranslations:
+      x-shared-model: true
       type: object
       description: |
         Each picklist option's name in further UI languages, keyed by the option as stored. The
@@ -77968,6 +77969,7 @@ components:
         archived_at: { type: [string, 'null'], format: date-time }
 
     RecordReference:
+      x-shared-model: true
       type: object
       required: [id, name, archived]
       properties:
@@ -80844,6 +80846,7 @@ components:
             on the same terms as `logo_url`. A client without one draws the wide mark.
 
     CoreFeature:
+      x-shared-model: true
       type: string
       enum: [home, contacts, companies, leads, deals, projects, filters, analytics]
       x-extensible-enum: true

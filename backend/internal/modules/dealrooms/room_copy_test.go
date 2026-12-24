@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -30,7 +30,7 @@ func TestACopiedTitleReplacesTheDealNameOnlyAsWholeWords(t *testing.T) {
 func TestACopyTakesABlankTitleAsNoneAndANullWelcomeAsCleared(t *testing.T) {
 	source := openapi_types.UUID(ids.NewV7())
 	blank := "   "
-	in, err := createInput(crmcontracts.CreateDealRoomRequest{
+	in, err := createInput(dealsapi.CreateDealRoomRequest{
 		DealId: openapi_types.UUID(ids.NewV7()), Source: "user", Title: &blank, SourceRoomId: &source,
 	}, []string{"welcome_message"})
 	if err != nil {
@@ -39,7 +39,7 @@ func TestACopyTakesABlankTitleAsNoneAndANullWelcomeAsCleared(t *testing.T) {
 	if in.Title != "" || !in.WelcomeCleared {
 		t.Errorf("title %q, welcome cleared %v; want no title, so the copy takes the source's, and a cleared welcome", in.Title, in.WelcomeCleared)
 	}
-	if _, err := createInput(crmcontracts.CreateDealRoomRequest{
+	if _, err := createInput(dealsapi.CreateDealRoomRequest{
 		DealId: openapi_types.UUID(ids.NewV7()), Source: "user", Title: &blank,
 	}, nil); err == nil {
 		t.Error("a blank title with no source room was accepted")

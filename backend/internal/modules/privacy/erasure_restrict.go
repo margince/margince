@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -257,8 +257,8 @@ func tombstoneRestrictions(ctx context.Context, tx pgx.Tx, held []restrictedReco
 		}
 		until := r.RestrictedUntil
 		class := r.Class
-		if err := storekit.EmitEvent(ctx, tx, auditID, r.ID, crmcontracts.PublicEventRetentionRestricted{
-			Action:          crmcontracts.Restrict,
+		if err := storekit.EmitEvent(ctx, tx, auditID, r.ID, eventsapi.PublicEventRetentionRestricted{
+			Action:          eventsapi.Restrict,
 			ActivityId:      openapi_types.UUID(r.ID),
 			RestrictedUntil: &until,
 			RetentionClass:  &class,

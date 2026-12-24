@@ -11,7 +11,7 @@ import (
 	"context"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	integrationsapi "github.com/margince/margince/backend/internal/contracts/integrations"
 	"github.com/margince/margince/backend/internal/modules/integrations"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -45,7 +45,7 @@ func (h integrationsSettingsHandlers) UpdateIntegrationsSettings(w http.Response
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.UpdateIntegrationsSettingsRequest
+	var req integrationsapi.UpdateIntegrationsSettingsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -58,8 +58,8 @@ func (h integrationsSettingsHandlers) UpdateIntegrationsSettings(w http.Response
 }
 
 // toContractIntegrationsSettings maps the stored posture onto the wire shape.
-func toContractIntegrationsSettings(ctx context.Context, s integrations.Settings) crmcontracts.IntegrationsSettings {
-	return crmcontracts.IntegrationsSettings{
+func toContractIntegrationsSettings(ctx context.Context, s integrations.Settings) integrationsapi.IntegrationsSettings {
+	return integrationsapi.IntegrationsSettings{
 		AutomaticLookup: s.AutomaticLookup,
 		Locks:           loadedLocks(ctx, integrations.ConfigSettings()),
 	}

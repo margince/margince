@@ -34,7 +34,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/chatedge"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
@@ -545,7 +545,7 @@ func TestAChatFileIsSavedAndNeverRenderedInTheBrowser(t *testing.T) {
 	rec := httptest.NewRecorder()
 	id := c.attachmentID(t, "whatsapp", "wamid.HTML")
 	activities.NewHandlers(c.DB()).WithBlobstore(blob).DownloadAttachment(rec,
-		httptest.NewRequest(http.MethodGet, "/v1/attachments/"+id.String(), nil).WithContext(c.eraserCtx(t)), crmcontracts.Id(id))
+		httptest.NewRequest(http.MethodGet, "/v1/attachments/"+id.String(), nil).WithContext(c.eraserCtx(t)), commonapi.Id(id))
 
 	if got := rec.Header().Get("Content-Disposition"); !strings.HasPrefix(got, "attachment;") {
 		t.Errorf("Content-Disposition = %q, want attachment", got)

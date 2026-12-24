@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -59,9 +59,9 @@ func (f noonFixture) lastActivity(contact ids.ContactID) string {
 
 func (f noonFixture) book(start time.Time, contact ids.ContactID) ids.ActivityID {
 	f.t.Helper()
-	subject, booked := "Noon fixture", string(crmcontracts.ActivityMeetingStatusBooked)
+	subject, booked := "Noon fixture", string(commonapi.ActivityMeetingStatusBooked)
 	meeting, _, err := f.e.Activities.LogActivity(f.e.Admin(), activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &start, Source: "manual",
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &start, Source: "manual",
 		MeetingStatus: &booked, Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact.UUID}},
 	})
 	if err != nil {
@@ -73,9 +73,9 @@ func (f noonFixture) book(start time.Time, contact ids.ContactID) ids.ActivityID
 // bookDay logs a booked meeting that has a date and no hour.
 func (f noonFixture) bookDay(date time.Time, contact ids.ContactID) ids.ActivityID {
 	f.t.Helper()
-	subject, booked := "Noon fixture", string(crmcontracts.ActivityMeetingStatusBooked)
+	subject, booked := "Noon fixture", string(commonapi.ActivityMeetingStatusBooked)
 	meeting, _, err := f.e.Activities.LogActivity(f.e.Admin(), activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &date, Source: "manual",
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &date, Source: "manual",
 		OccurredPrecision: activities.PrecisionDay, MeetingStatus: &booked,
 		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact.UUID}},
 	})
@@ -97,7 +97,7 @@ func (f noonFixture) cutoffNow() {
 // save is the outcome save the old dialog made: the status and a new start in one update.
 func (f noonFixture) save(id ids.ActivityID, start time.Time) {
 	f.t.Helper()
-	held := string(crmcontracts.ActivityMeetingStatusHeld)
+	held := string(commonapi.ActivityMeetingStatusHeld)
 	if _, err := f.e.Activities.UpdateActivity(f.e.Admin(), id, activities.UpdateActivityInput{MeetingStatus: &held, OccurredAt: &start}); err != nil {
 		f.t.Fatalf("saving the outcome: %v", err)
 	}
@@ -144,7 +144,7 @@ func TestTheNoonTaskRestoresOnlyStartsAnOutcomeSaveMovedBeforeTheCutoff(t *testi
 	afternoon := berlinNoon.Add(3 * time.Hour)
 	f.save(movedAfterwards, afternoon)
 
-	held := string(crmcontracts.ActivityMeetingStatusHeld)
+	held := string(commonapi.ActivityMeetingStatusHeld)
 	noStatusChange := f.book(bookedAtMorning, shared)
 	f.move(e.Admin(), noStatusChange, berlinNoon, nil)
 	backToNoon := f.book(bookedAtMorning, shared)
@@ -228,7 +228,7 @@ func TestTheNoonTaskLeavesADayMeetingAtItsNoon(t *testing.T) {
 	anchor := time.Date(2026, 7, 15, 12, 0, 0, 0, time.UTC)
 
 	madeADay := f.book(bookedAtMorning, f.contact("Day Contact"))
-	held, day := string(crmcontracts.ActivityMeetingStatusHeld), activities.PrecisionDay
+	held, day := string(commonapi.ActivityMeetingStatusHeld), activities.PrecisionDay
 	if _, err := e.Activities.UpdateActivity(e.Admin(), madeADay, activities.UpdateActivityInput{
 		MeetingStatus: &held, OccurredAt: &anchor, OccurredPrecision: &day,
 	}); err != nil {
@@ -414,7 +414,7 @@ func TestTheNoonTaskBooksAMeetingWhoseRestoredStartHasNotCome(t *testing.T) {
 			f := noonFixture{t: t, e: e}
 			meeting := f.book(afternoon, f.contact("Later Contact"))
 			afterNoon := e.Activities.WithClock(func() time.Time { return noon.Add(30 * time.Minute) })
-			held := string(crmcontracts.ActivityMeetingStatusHeld)
+			held := string(commonapi.ActivityMeetingStatusHeld)
 			if _, err := afterNoon.UpdateActivity(e.Admin(), meeting, activities.UpdateActivityInput{MeetingStatus: &held, OccurredAt: &noon}); err != nil {
 				t.Fatalf("saving the outcome at noon: %v", err)
 			}

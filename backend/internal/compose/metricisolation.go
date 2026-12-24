@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 )
 
@@ -19,10 +19,10 @@ import (
 // marks only that metric failed and the metrics after it still read.
 func (e metricEvaluator) readIsolated(
 	ctx context.Context, tx pgx.Tx, spec metricSpec,
-	frame crmcontracts.ReportingContext, framework crmcontracts.ReportingFramework,
-) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+	frame commonapi.ReportingContext, framework commonapi.ReportingFramework,
+) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	var facts []reporting.Fact
-	var coverage crmcontracts.ReportingCoverage
+	var coverage commonapi.ReportingCoverage
 	failed, err := underSavepoint(ctx, tx, string(spec.definition.Id), func(savepoint pgx.Tx) error {
 		var err error
 		facts, coverage, err = spec.read(ctx, savepoint, frame, framework, e)
@@ -33,7 +33,7 @@ func (e metricEvaluator) readIsolated(
 		return err
 	})
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	if failed {
 		return nil, calculationFailed(frame), nil
@@ -41,7 +41,7 @@ func (e metricEvaluator) readIsolated(
 	return facts, coverage, nil
 }
 
-func calculationFailed(frame crmcontracts.ReportingContext) crmcontracts.ReportingCoverage {
+func calculationFailed(frame commonapi.ReportingContext) commonapi.ReportingCoverage {
 	return reportingGap(reportingFailed, reporting.ExplanationCopy(frame).Say(reportingCoverageWords.CalculationFailed))
 }
 

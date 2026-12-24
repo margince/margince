@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -62,7 +62,7 @@ func TestACommitmentBlocksCustomerWorkOnlyWhenItsSourceNamesSomeoneOutside(t *te
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			change := tc.change
-			proposals := []crmcontracts.Approval{{Kind: "commitment_task", ProposedChange: &change}}
+			proposals := []commonapi.Approval{{Kind: "commitment_task", ProposedChange: &change}}
 			feed := &Service{audience: stubAudience{outside: tc.outside}}
 			items, err := feed.approvalItems(context.Background(), proposals)
 			if err != nil {

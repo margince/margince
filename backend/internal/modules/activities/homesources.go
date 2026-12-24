@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,11 +25,11 @@ import (
 // HomeSource is the outline of one activity a Home row cites: what kind it is,
 // when it happened and who it concerns. Only an open task carries its title and assignee.
 type HomeSource struct {
-	FollowUpMove        *crmcontracts.WorklistMove
+	FollowUpMove        *commonapi.WorklistMove
 	taskSource, taskKey string
 	version             int64
 	EmailExcerpt        *string
-	DeliveryIssue       *crmcontracts.HomeDealSourceDeliveryIssue
+	DeliveryIssue       *commonapi.HomeDealSourceDeliveryIssue
 	TaskDone            bool
 	TaskTitle           *string
 	TaskAssignee        *ids.UUID

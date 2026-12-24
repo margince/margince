@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -48,12 +48,12 @@ type figureStarts struct {
 // the owners' records this reader may see. Commitments are the caller's to add.
 func (said teamCopy) figureCoverageOf(
 	ctx context.Context, tx pgx.Tx, owners []ids.UUID, start, end time.Time,
-) (*crmcontracts.WeeklyFigureCoverageSet, error) {
+) (*briefapi.WeeklyFigureCoverageSet, error) {
 	since, err := readFigureStarts(ctx, tx, owners, end)
 	if err != nil {
 		return nil, err
 	}
-	set := &crmcontracts.WeeklyFigureCoverageSet{
+	set := &briefapi.WeeklyFigureCoverageSet{
 		Deals:    said.figureCoverage(since.deals, start, end, "deal"),
 		Tasks:    said.figureCoverage(since.tasks, start, end, "task"),
 		Meetings: said.figureCoverage(since.meetings, start, end, "meeting"),
@@ -67,7 +67,7 @@ func (said teamCopy) figureCoverageOf(
 // measureRepCoverage freezes one rep's coverage onto their summary. planned is
 // false when the week settled no plan, and commitments then state nothing.
 func measureRepCoverage(
-	ctx context.Context, tx pgx.Tx, summary *crmcontracts.WeeklyNumericSummary,
+	ctx context.Context, tx pgx.Tx, summary *briefapi.WeeklyNumericSummary,
 	userID ids.UUID, start, end time.Time, planned bool,
 ) error {
 	said := teamCopyFor(string(identity.BaseLanguageForRecord(ctx, tx)))
@@ -101,7 +101,7 @@ func mayReadPlans(ctx context.Context) (bool, error) {
 // planCoverage dates a rep's commitments from their first plan week.
 func (said teamCopy) planCoverage(
 	ctx context.Context, tx pgx.Tx, owner ids.UUID, start, end time.Time,
-) (*crmcontracts.WeeklyFigureCoverage, error) {
+) (*briefapi.WeeklyFigureCoverage, error) {
 	zone, err := identity.TimezoneAppliedTx(ctx, tx)
 	if err != nil {
 		return nil, err
@@ -126,7 +126,7 @@ type memberPlans struct {
 }
 
 // add takes one counted member week's frozen statement, nil where it made none.
-func (m *memberPlans) add(plans *crmcontracts.WeeklyFigureCoverage) {
+func (m *memberPlans) add(plans *briefapi.WeeklyFigureCoverage) {
 	m.counted++
 	if plans == nil {
 		return
@@ -139,7 +139,7 @@ func (m *memberPlans) add(plans *crmcontracts.WeeklyFigureCoverage) {
 
 // coverage states the team's commitments only when every counted member week
 // stated its own: one silent week makes the summed figure unmeasured.
-func (m memberPlans) coverage(start, end time.Time, said teamCopy) *crmcontracts.WeeklyFigureCoverage {
+func (m memberPlans) coverage(start, end time.Time, said teamCopy) *briefapi.WeeklyFigureCoverage {
 	if m.counted == 0 || m.stated < m.counted {
 		return nil
 	}
@@ -149,26 +149,26 @@ func (m memberPlans) coverage(start, end time.Time, said teamCopy) *crmcontracts
 // figureCoverage judges one source's first record against the week. A record
 // at the week's first instant measures all of it, so that is recorded, not
 // partial.
-func (said teamCopy) figureCoverage(since *time.Time, start, end time.Time, noun string) *crmcontracts.WeeklyFigureCoverage {
-	var status crmcontracts.WeeklyFigureCoverageStatus
+func (said teamCopy) figureCoverage(since *time.Time, start, end time.Time, noun string) *briefapi.WeeklyFigureCoverage {
+	var status briefapi.WeeklyFigureCoverageStatus
 	var reason string
 	if phrase, ok := coverageNouns[noun]; ok {
 		noun = said.Say(phrase)
 	}
 	switch {
 	case since == nil:
-		status = crmcontracts.WeeklyFigureCoverageStatusNotRecorded
+		status = briefapi.WeeklyFigureCoverageStatusNotRecorded
 		reason = fmt.Sprintf(said.Say(coverageWords.None), noun)
 	case !since.Before(end):
-		status = crmcontracts.WeeklyFigureCoverageStatusNotRecorded
+		status = briefapi.WeeklyFigureCoverageStatusNotRecorded
 		reason = fmt.Sprintf(said.Say(coverageWords.After), noun)
 	case since.After(start):
-		status = crmcontracts.WeeklyFigureCoverageStatusPartial
+		status = briefapi.WeeklyFigureCoverageStatusPartial
 		reason = fmt.Sprintf(said.Say(coverageWords.During), noun)
 	default:
-		return &crmcontracts.WeeklyFigureCoverage{Status: crmcontracts.WeeklyFigureCoverageStatusRecorded, RecordedSince: since}
+		return &briefapi.WeeklyFigureCoverage{Status: briefapi.WeeklyFigureCoverageStatusRecorded, RecordedSince: since}
 	}
-	return &crmcontracts.WeeklyFigureCoverage{Status: status, RecordedSince: since, Reason: &reason}
+	return &briefapi.WeeklyFigureCoverage{Status: status, RecordedSince: since, Reason: &reason}
 }
 
 // readFigureStarts reads every record family's first record in one statement,

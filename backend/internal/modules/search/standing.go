@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
@@ -165,18 +166,18 @@ func orNull(column, sqlType string) string {
 }
 
 // readStandings runs the legs and keys each standing by type and id.
-func readStandings(ctx context.Context, tx pgx.Tx, statement string, args []any) (map[string]crmcontracts.SearchHitStanding, error) {
+func readStandings(ctx context.Context, tx pgx.Tx, statement string, args []any) (map[string]searchapi.SearchHitStanding, error) {
 	rows, err := tx.Query(ctx, statement, args...)
 	if err != nil {
 		return nil, fmt.Errorf("search: reading where this page's records stand: %w", err)
 	}
 	defer rows.Close()
-	standings := map[string]crmcontracts.SearchHitStanding{}
+	standings := map[string]searchapi.SearchHitStanding{}
 	for rows.Next() {
 		var (
 			hitType  string
 			recordID ids.UUID
-			standing crmcontracts.SearchHitStanding
+			standing searchapi.SearchHitStanding
 			dueOn    *time.Time
 			masked   []string
 		)
@@ -207,7 +208,7 @@ const clockPrecisionLockWait = "100ms"
 // the activity its stored clock names. It reads under its own savepoint and a
 // short lock wait. A locked or slow activity table costs the page only the
 // precision, never the search.
-func attachClockPrecisions(ctx context.Context, tx pgx.Tx, standings map[string]crmcontracts.SearchHitStanding) error {
+func attachClockPrecisions(ctx context.Context, tx pgx.Tx, standings map[string]searchapi.SearchHitStanding) error {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	var parts []string
@@ -234,7 +235,7 @@ func attachClockPrecisions(ctx context.Context, tx pgx.Tx, standings map[string]
 		return err
 	}
 	for key, standing := range standings {
-		standing.LastActivityPrecision = occurredday.ClockPrecision[crmcontracts.OccurredPrecision](standing.LastActivityAt, days[key])
+		standing.LastActivityPrecision = occurredday.ClockPrecision[commonapi.OccurredPrecision](standing.LastActivityAt, days[key])
 		standings[key] = standing
 	}
 	return nil

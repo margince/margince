@@ -4,7 +4,7 @@
 package activities
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 )
 
@@ -20,7 +20,7 @@ func (in *UpdateActivityInput) spellClearedBody() {
 // patchedOwnEnd is the stored end of the text a patch leaves. A forward subject
 // moves the end, so a patch of either field derives it again. An empty body is
 // stored as none, and so is its end.
-func patchedOwnEnd(current crmcontracts.Activity, in UpdateActivityInput) *int {
+func patchedOwnEnd(current commonapi.Activity, in UpdateActivityInput) *int {
 	subject, body := current.Subject, current.Body
 	if in.Subject != nil {
 		subject = in.Subject

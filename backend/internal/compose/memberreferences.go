@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/retirementblockers"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -30,7 +30,7 @@ const (
 
 type memberReference struct {
 	disposition, live string
-	remedy            crmcontracts.MemberRetirementBlocker
+	remedy            identityapi.MemberRetirementBlocker
 	guardColumn       string
 	// list marks a column that holds several members.
 	list bool
@@ -190,8 +190,8 @@ var memberReferences = map[string]memberReference{
 	"user_record_view.user_id":                 {disposition: referenceRetain},
 	"voice_build.requested_by":                 {disposition: referenceRetain},
 	"voice_profile.owner_id":                   {disposition: referenceResolve, live: memberLiveRows, remedy: "voice_profiles"},
-	"web_form.claimant_ids":                    {disposition: referenceResolve, live: memberActiveRows, remedy: crmcontracts.MemberRetirementBlockerWebForms, list: true},
-	"web_form.owner_id":                        {disposition: referenceResolve, live: memberActiveRows, remedy: crmcontracts.MemberRetirementBlockerWebForms},
+	"web_form.claimant_ids":                    {disposition: referenceResolve, live: memberActiveRows, remedy: identityapi.MemberRetirementBlockerWebForms, list: true},
+	"web_form.owner_id":                        {disposition: referenceResolve, live: memberActiveRows, remedy: identityapi.MemberRetirementBlockerWebForms},
 	"webhook_subscription.owner_id":            {disposition: referenceResolve, live: memberActiveRows, remedy: "webhooks"},
 	"weekly_plan.owner_id":                     {disposition: referenceResolve, live: `status = 'open'`, remedy: "weekly_plans"},
 	"weekly_plan_commitment.manager_user_id":   {disposition: referenceRetain},

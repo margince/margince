@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -33,7 +33,7 @@ type followUpThread struct {
 // It names the newest mail of the evidence's thread that the reader may read.
 // That mail must still be unanswered: the History badge's waiting_for_them move.
 // Every other case leaves it absent, and the client drafts on the deal.
-func WithFollowUpMail(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, asOf time.Time) error {
+func WithFollowUpMail(ctx context.Context, tx pgx.Tx, page []commonapi.Activity, asOf time.Time) error {
 	asks := followUpAsks(page)
 	if len(asks) == 0 {
 		return nil
@@ -56,7 +56,7 @@ func WithFollowUpMail(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activi
 			if !readable {
 				continue
 			}
-			if move == crmcontracts.EmailSummaryMoveWaitingForThem {
+			if move == commonapi.EmailSummaryMoveWaitingForThem {
 				id := openapi_types.UUID(candidate)
 				page[ask.row].FollowUpMailId = &id
 			}
@@ -69,12 +69,12 @@ func WithFollowUpMail(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activi
 // followUpAsks names the mail of each readable overnight follow-up task.
 // An older task keeps its mail in source_id. That mail counts only when
 // source_id names the task's own deal.
-func followUpAsks(page []crmcontracts.Activity) []followUpAsk {
+func followUpAsks(page []commonapi.Activity) []followUpAsk {
 	var asks []followUpAsk
 	for i := range page {
 		task := page[i]
-		available := task.ContentState != nil && *task.ContentState == crmcontracts.ActivityContentStateAvailable
-		if task.Kind != crmcontracts.ActivityKindTask || !available ||
+		available := task.ContentState != nil && *task.ContentState == commonapi.ActivityContentStateAvailable
+		if task.Kind != commonapi.ActivityKindTask || !available ||
 			task.SourceSystem == nil || *task.SourceSystem != provenance.OvernightReconcileSource {
 			continue
 		}
@@ -90,16 +90,16 @@ func followUpAsks(page []crmcontracts.Activity) []followUpAsk {
 	return asks
 }
 
-func dealLinkOf(task crmcontracts.Activity) (ids.UUID, bool) {
+func dealLinkOf(task commonapi.Activity) (ids.UUID, bool) {
 	for _, link := range valueOr(task.Links) {
-		if link.EntityType == crmcontracts.ActivityLinkEntityTypeDeal {
+		if link.EntityType == commonapi.ActivityLinkEntityTypeDeal {
 			return ids.UUID(link.EntityId), true
 		}
 	}
 	return ids.UUID{}, false
 }
 
-func followUpMailOf(task crmcontracts.Activity, deal ids.UUID) (ids.UUID, bool) {
+func followUpMailOf(task commonapi.Activity, deal ids.UUID) (ids.UUID, bool) {
 	if task.SourceActivityId != nil {
 		return ids.UUID(*task.SourceActivityId), true
 	}

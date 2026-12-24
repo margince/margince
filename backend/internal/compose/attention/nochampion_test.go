@@ -15,12 +15,12 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // reasonNoChampion is the verdict under test.
-const reasonNoChampion = crmcontracts.WorklistReasonKind("no_champion")
+const reasonNoChampion = briefapi.WorklistReasonKind("no_champion")
 
 func TestADealNobodyIsCarryingSaysSo(t *testing.T) {
 	uncovered := true
@@ -70,7 +70,7 @@ func TestADealWithNoCommitteeIsNotCalledUnchampioned(t *testing.T) {
 // crosses two shapes on the way — the lane's RiskyDeal, then the item's deal
 // facts — and a test calling classifyRisk with a hand-built item would prove
 // the reason fires while the wiring that carries the fact to it stayed broken.
-func oneRiskRow(t *testing.T, deal RiskyDeal) crmcontracts.WorklistItem {
+func oneRiskRow(t *testing.T, deal RiskyDeal) briefapi.WorklistItem {
 	t.Helper()
 	svc := NewService(
 		stubApprovals{}, stubDuplicates{}, &stubTasks{}, stubReceipts{},

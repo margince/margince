@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,8 +33,8 @@ func (*BookingCalendar) ReconnectedSince(context.Context, ids.UserID, string, ti
 }
 
 // Blocker answers none: this calendar is connected and writable.
-func (*BookingCalendar) Blocker(context.Context, ids.UserID, string) (crmcontracts.SchedulingProfileBlocker, error) {
-	return crmcontracts.SchedulingProfileBlockerNone, nil
+func (*BookingCalendar) Blocker(context.Context, ids.UserID, string) (activitiesapi.SchedulingProfileBlocker, error) {
+	return activitiesapi.SchedulingProfileBlockerNone, nil
 }
 
 func (*BookingCalendar) List(context.Context, ids.UserID, string) ([]connector.CalendarOption, error) {

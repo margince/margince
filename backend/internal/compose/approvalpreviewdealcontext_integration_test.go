@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -96,12 +96,12 @@ func TestStageDecisionCarriesAuthorizedCommercialContext(t *testing.T) {
 	}
 }
 
-func decisionDetails(t *testing.T, preview *crmcontracts.ApprovalPreview) map[string]crmcontracts.ApprovalPreviewValue {
+func decisionDetails(t *testing.T, preview *commonapi.ApprovalPreview) map[string]commonapi.ApprovalPreviewValue {
 	t.Helper()
 	if preview == nil || preview.State != previewReadyState || preview.Version != 2 || preview.Details == nil {
 		t.Fatalf("preview=%+v", preview)
 	}
-	out := map[string]crmcontracts.ApprovalPreviewValue{}
+	out := map[string]commonapi.ApprovalPreviewValue{}
 	for _, detail := range *preview.Details {
 		out[detail.Field] = detail.Value
 	}

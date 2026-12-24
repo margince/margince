@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -27,7 +27,7 @@ type leadTaskCard struct {
 	due     time.Time
 }
 
-func leadTaskCardOf(t *testing.T, lead crmcontracts.Lead) leadTaskCard {
+func leadTaskCardOf(t *testing.T, lead commonapi.Lead) leadTaskCard {
 	t.Helper()
 	if lead.OpenTaskCount == nil {
 		t.Fatalf("lead %s has no open task count", lead.Id)
@@ -45,7 +45,7 @@ func leadTaskCardOf(t *testing.T, lead crmcontracts.Lead) leadTaskCard {
 type leadTaskFixture struct {
 	e     *contactenv.Env
 	now   time.Time
-	names map[crmcontracts.Id]string
+	names map[commonapi.Id]string
 }
 
 func (f *leadTaskFixture) lead(t *testing.T, name string, owner ids.UUID) ids.UUID {
@@ -92,7 +92,7 @@ func (f *leadTaskFixture) limit(t *testing.T, task ids.ActivityID) {
 func TestALeadCardCountsItsOpenTasksAndNamesTheNextReadableOne(t *testing.T) {
 	t.Parallel()
 	e := contactenv.Setup(t)
-	f := &leadTaskFixture{e: e, now: clocktest.Now(t), names: map[crmcontracts.Id]string{}}
+	f := &leadTaskFixture{e: e, now: clocktest.Now(t), names: map[commonapi.Id]string{}}
 	day := func(n int) *time.Time { return new(f.now.AddDate(0, 0, n)) }
 
 	busy := f.lead(t, "Busy lead", e.Rep1)
@@ -146,10 +146,10 @@ func (f *leadTaskFixture) assertReads(ctx context.Context, t *testing.T, want ma
 	for id, card := range want {
 		got, err := f.e.Contacts.GetLead(ctx, ids.From[ids.LeadKind](id), storekit.LiveOnly)
 		if err != nil {
-			t.Fatalf("%s: %v", f.names[crmcontracts.Id(id)], err)
+			t.Fatalf("%s: %v", f.names[commonapi.Id(id)], err)
 		}
 		if got := leadTaskCardOf(t, got); got != card {
-			t.Errorf("%s read alone: %+v, want %+v", f.names[crmcontracts.Id(id)], got, card)
+			t.Errorf("%s read alone: %+v, want %+v", f.names[commonapi.Id(id)], got, card)
 		}
 	}
 	for _, sort := range []*string{nil, new("next_task_due_at"), new("full_name")} {
@@ -179,7 +179,7 @@ func (f *leadTaskFixture) assertReads(ctx context.Context, t *testing.T, want ma
 
 // assertDueOrder checks that a list sorted by next_task_due_at is in the order
 // of the deadlines it prints, with the leads that print none last.
-func (f *leadTaskFixture) assertDueOrder(t *testing.T, rows []crmcontracts.Lead, want map[ids.UUID]leadTaskCard) {
+func (f *leadTaskFixture) assertDueOrder(t *testing.T, rows []commonapi.Lead, want map[ids.UUID]leadTaskCard) {
 	t.Helper()
 	var dues []time.Time
 	for _, row := range rows {

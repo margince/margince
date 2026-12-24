@@ -9,17 +9,17 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func adviceRow() crmcontracts.HomeDealRow {
+func adviceRow() commonapi.HomeDealRow {
 	task := openapi_types.UUID(ids.UUID{5})
-	return crmcontracts.HomeDealRow{
-		State:  crmcontracts.HomeDealRowStateActNow,
-		Source: crmcontracts.HomeDealSource{Kind: crmcontracts.HomeDealSourceKindRequest},
-		Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindCall, TaskId: &task},
-		Due:    &crmcontracts.HomeDealDue{At: time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC), Owner: crmcontracts.HomeDealDueOwnerBuyer},
+	return commonapi.HomeDealRow{
+		State:  commonapi.HomeDealRowStateActNow,
+		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest},
+		Action: &commonapi.HomeDealAction{Kind: commonapi.HomeDealActionKindCall, TaskId: &task},
+		Due:    &commonapi.HomeDealDue{At: time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC), Owner: commonapi.HomeDealDueOwnerBuyer},
 	}
 }
 
@@ -47,11 +47,11 @@ func TestAnyChangeToWhatTheAdviceRestsOnGivesItANewName(t *testing.T) {
 	otherTask := adviceRow()
 	otherTask.Action.TaskId = new(openapi_types.UUID(ids.UUID{6}))
 	otherAction := adviceRow()
-	otherAction.Action.Kind = crmcontracts.HomeDealActionKindEmail
+	otherAction.Action.Kind = commonapi.HomeDealActionKindEmail
 	otherState := adviceRow()
-	otherState.State = crmcontracts.HomeDealRowStateSuggested
+	otherState.State = commonapi.HomeDealRowStateSuggested
 	otherTurn := adviceRow()
-	otherTurn.Due.Owner = crmcontracts.HomeDealDueOwnerMargince
+	otherTurn.Due.Owner = commonapi.HomeDealDueOwnerMargince
 	cases := map[string]string{
 		"a different task":              AdviceID(otherTask, evidence(adviceReadiness)),
 		"a changed action kind":         AdviceID(otherAction, evidence(adviceReadiness)),
@@ -82,8 +82,8 @@ func TestTheMorningDecisionAlsoChangesWithTheWordsAndTimes(t *testing.T) {
 	reworded := adviceRow()
 	reworded.Sentence.Text = "Due today."
 	otherAction := adviceRow()
-	otherAction.Action.Kind = crmcontracts.HomeDealActionKindEmail
-	for name, other := range map[string]crmcontracts.HomeDealRow{"a moved due": moved, "a new sentence": reworded, "another action": otherAction} {
+	otherAction.Action.Kind = commonapi.HomeDealActionKindEmail
+	for name, other := range map[string]commonapi.HomeDealRow{"a moved due": moved, "a new sentence": reworded, "another action": otherAction} {
 		if AdviceDecision(other) == base {
 			t.Errorf("%s kept the decision", name)
 		}

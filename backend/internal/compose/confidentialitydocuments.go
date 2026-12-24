@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -84,7 +84,7 @@ var processPDFReader = pdftext.New()
 // attachmentOpener is the slice of the activities store the verdict reads
 // files through: the gated reader that refuses an archived or withheld file.
 type attachmentOpener interface {
-	OpenAttachment(ctx context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error)
+	OpenAttachment(ctx context.Context, id ids.UUID) (commonapi.Attachment, io.ReadCloser, error)
 }
 
 // pdfEngine is the PDF reader the verdict parses through: processPDFReader,

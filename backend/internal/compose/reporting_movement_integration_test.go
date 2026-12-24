@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,8 +25,8 @@ func TestReportingMovementUsesTheDailyTeamPipelineProducer(t *testing.T) {
 	now := func() time.Time { return at }
 	service := newReportingService(e.Pool, now)
 	reader := reportingActor(e)
-	capture := crmcontracts.ReportingCaptureContext{Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, PipelineId: ptrUUID(e.pipeline)}
-	_, err := service.PublishFramework(reader, 0, crmcontracts.ReportingFrameworkInput{Template: "sales", Reason: "Capture the team operating view", Qualification: []crmcontracts.ReportingQualification{}, CaptureContexts: []crmcontracts.ReportingCaptureContext{capture}})
+	capture := commonapi.ReportingCaptureContext{Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, PipelineId: ptrUUID(e.pipeline)}
+	_, err := service.PublishFramework(reader, 0, commonapi.ReportingFrameworkInput{Template: "sales", Reason: "Capture the team operating view", Qualification: []commonapi.ReportingQualification{}, CaptureContexts: []commonapi.ReportingCaptureContext{capture}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestReportingMovementUsesTheDailyTeamPipelineProducer(t *testing.T) {
 	if err := worker.snapshotWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatal(err)
 	}
-	selection := crmcontracts.ReportingSelection{Scope: capture.Scope, PipelineId: capture.PipelineId, Period: "this_month", TargetBasis: "month", CloseWindow: "fiscal_quarter", Metrics: []crmcontracts.ReportingMetricID{"open_pipeline"}, Blocks: []crmcontracts.ReportingBlockKind{"pipeline_movement"}}
+	selection := commonapi.ReportingSelection{Scope: capture.Scope, PipelineId: capture.PipelineId, Period: "this_month", TargetBasis: "month", CloseWindow: "fiscal_quarter", Metrics: []commonapi.ReportingMetricID{"open_pipeline"}, Blocks: []commonapi.ReportingBlockKind{"pipeline_movement"}}
 	cold, err := service.Evaluate(reader, selection)
 	if err != nil {
 		t.Fatal(err)

@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 var (
@@ -41,11 +41,11 @@ const (
 
 // SplitAddressText requires a street, postal code and city without dropping
 // source text. An unplaced trailing part refuses the whole split.
-func SplitAddressText(raw string) (crmcontracts.Address, bool) {
+func SplitAddressText(raw string) (commonapi.Address, bool) {
 	return splitAddressBy(raw, splitWhenReadable)
 }
 
-func splitAddressBy(raw string, rule addressSplitRule) (crmcontracts.Address, bool) {
+func splitAddressBy(raw string, rule addressSplitRule) (commonapi.Address, bool) {
 	var parts []string
 	for part := range strings.SplitSeq(addressSeparators.Replace(raw), "\n") {
 		if part = strings.TrimSpace(part); part != "" {
@@ -58,7 +58,7 @@ func splitAddressBy(raw string, rule addressSplitRule) (crmcontracts.Address, bo
 			country, parts = code, parts[:len(parts)-1]
 		}
 	}
-	var out crmcontracts.Address
+	var out commonapi.Address
 	var ok bool
 	switch {
 	case len(parts) == 1:
@@ -68,7 +68,7 @@ func splitAddressBy(raw string, rule addressSplitRule) (crmcontracts.Address, bo
 		out, ok = splitSeparatedAddress(parts)
 	}
 	if !ok {
-		return crmcontracts.Address{}, false
+		return commonapi.Address{}, false
 	}
 	if country != "" {
 		out.Country = &country
@@ -78,11 +78,11 @@ func splitAddressBy(raw string, rule addressSplitRule) (crmcontracts.Address, bo
 
 // splitSeparatedAddress reads parts whose last one holds the postal code and
 // city, the first one the street, and those between a second line.
-func splitSeparatedAddress(parts []string) (crmcontracts.Address, bool) {
+func splitSeparatedAddress(parts []string) (commonapi.Address, bool) {
 	last := parts[len(parts)-1]
 	if m := usStateZip.FindStringSubmatch(last); m != nil && len(parts) >= 3 {
 		if !placeName(parts[len(parts)-2]) {
-			return crmcontracts.Address{}, false
+			return commonapi.Address{}, false
 		}
 		out := streetLines(parts[:len(parts)-2])
 		out.City, out.Region, out.PostalCode = new(parts[len(parts)-2]), new(m[1]), new(m[2])
@@ -90,7 +90,7 @@ func splitSeparatedAddress(parts []string) (crmcontracts.Address, bool) {
 	}
 	if m := postalThenCity.FindStringSubmatch(last); m != nil {
 		if !placeName(m[2]) {
-			return crmcontracts.Address{}, false
+			return commonapi.Address{}, false
 		}
 		out := streetLines(parts[:len(parts)-1])
 		out.PostalCode, out.City = new(m[1]), new(m[2])
@@ -101,25 +101,25 @@ func splitSeparatedAddress(parts []string) (crmcontracts.Address, bool) {
 		out.City, out.PostalCode = new(m[1]), new(m[2])
 		return out, true
 	}
-	return crmcontracts.Address{}, false
+	return commonapi.Address{}, false
 }
 
 // splitRunOnAddress reads an address with no separators at all, such as
 // "Example Street 1 Tower B 12345 Example City Germany". Multiple postal-code
 // candidates make the split ambiguous.
-func splitRunOnAddress(text, country string) (crmcontracts.Address, bool) {
+func splitRunOnAddress(text, country string) (commonapi.Address, bool) {
 	tokens := strings.Fields(text)
 	at := -1
 	for i, token := range tokens {
 		if postalToken.MatchString(token) {
 			if at >= 0 {
-				return crmcontracts.Address{}, false
+				return commonapi.Address{}, false
 			}
 			at = i
 		}
 	}
 	if at <= 0 || at == len(tokens)-1 {
-		return crmcontracts.Address{}, false
+		return commonapi.Address{}, false
 	}
 	city := tokens[at+1:]
 	if country == "" {
@@ -127,10 +127,10 @@ func splitRunOnAddress(text, country string) (crmcontracts.Address, bool) {
 	}
 	name := strings.Join(city, " ")
 	if !placeName(name) {
-		return crmcontracts.Address{}, false
+		return commonapi.Address{}, false
 	}
 	postal := strings.TrimLeft(tokens[at], "ABCDEFGHIJKLMNOPQRSTUVWXYZ-")
-	out := crmcontracts.Address{Line1: new(strings.Join(tokens[:at], " ")), PostalCode: &postal, City: &name}
+	out := commonapi.Address{Line1: new(strings.Join(tokens[:at], " ")), PostalCode: &postal, City: &name}
 	if country != "" {
 		out.Country = &country
 	}
@@ -155,8 +155,8 @@ func addressCountry(part string) (string, bool) {
 	return countryNamed(part)
 }
 
-func streetLines(parts []string) crmcontracts.Address {
-	out := crmcontracts.Address{Line1: new(parts[0])}
+func streetLines(parts []string) commonapi.Address {
+	out := commonapi.Address{Line1: new(parts[0])}
 	if len(parts) > 1 {
 		out.Line2 = new(strings.Join(parts[1:], ", "))
 	}

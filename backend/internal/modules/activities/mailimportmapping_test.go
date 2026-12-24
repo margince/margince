@@ -9,16 +9,16 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // emailRequest is the smallest create request that will reach the mail
 // identity rules: the kind that carries them, and the source every create
 // requires.
-func emailRequest() crmcontracts.CreateActivityRequest {
-	return crmcontracts.CreateActivityRequest{
-		Kind:   crmcontracts.CreateActivityRequestKindCreateActivityRequestKindEmail,
+func emailRequest() activitiesapi.CreateActivityRequest {
+	return activitiesapi.CreateActivityRequest{
+		Kind:   activitiesapi.CreateActivityRequestKindCreateActivityRequestKindEmail,
 		Source: "import",
 	}
 }
@@ -45,8 +45,8 @@ func participantsOf(from string, to, cc []string) *struct {
 	return out
 }
 
-func directionOf(d string) *crmcontracts.CreateActivityRequestDirection {
-	out := crmcontracts.CreateActivityRequestDirection(d)
+func directionOf(d string) *activitiesapi.CreateActivityRequestDirection {
+	out := activitiesapi.CreateActivityRequestDirection(d)
 	return &out
 }
 
@@ -72,18 +72,18 @@ func TestOnlyAnEmailCarriesTheHeadersOfOne(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		field string
-		apply func(*crmcontracts.CreateActivityRequest)
+		apply func(*activitiesapi.CreateActivityRequest)
 	}{
-		{"participants", fieldParticipants, func(r *crmcontracts.CreateActivityRequest) {
+		{"participants", fieldParticipants, func(r *activitiesapi.CreateActivityRequest) {
 			r.Participants = participantsOf("a@example.test", nil, nil)
 		}},
-		{"message id", fieldRFCMessageID, func(r *crmcontracts.CreateActivityRequest) {
+		{"message id", fieldRFCMessageID, func(r *activitiesapi.CreateActivityRequest) {
 			r.RfcMessageId = &msgID
 		}},
-		{"thread key", fieldThreadKey, func(r *crmcontracts.CreateActivityRequest) {
+		{"thread key", fieldThreadKey, func(r *activitiesapi.CreateActivityRequest) {
 			r.ThreadKey = &msgID
 		}},
-		{"the mail it replies to", fieldInReplyTo, func(r *crmcontracts.CreateActivityRequest) {
+		{"the mail it replies to", fieldInReplyTo, func(r *activitiesapi.CreateActivityRequest) {
 			r.InReplyToActivityId = new(openapi_types.UUID(ids.NewV7()))
 		}},
 	} {
@@ -94,11 +94,11 @@ func TestOnlyAnEmailCarriesTheHeadersOfOne(t *testing.T) {
 			// state a Message-ID could take the identity of a real message just
 			// as a note could. A guard that covered one kind would be a guard
 			// with three ways round it.
-			for _, kind := range []crmcontracts.CreateActivityRequestKind{
-				crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote,
-				crmcontracts.CreateActivityRequestKindCreateActivityRequestKindCall,
-				crmcontracts.CreateActivityRequestKindCreateActivityRequestKindTask,
-				crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting,
+			for _, kind := range []activitiesapi.CreateActivityRequestKind{
+				activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote,
+				activitiesapi.CreateActivityRequestKindCreateActivityRequestKindCall,
+				activitiesapi.CreateActivityRequestKindCreateActivityRequestKindTask,
+				activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting,
 			} {
 				req := emailRequest()
 				req.Kind = kind
@@ -125,7 +125,7 @@ func TestOnlyAMeetingCarriesACalendarIdentity(t *testing.T) {
 func TestACalendarIdentityNamesTheOccurrenceNotJustTheSeries(t *testing.T) {
 	uid := "series-1@example.test"
 	req := emailRequest()
-	req.Kind = crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting
+	req.Kind = activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting
 	req.IcalUid = &uid
 	if got := faultFieldOf(t, mustRefuse(t, req)); got != fieldICalInstance {
 		t.Fatalf("refused %q, want %q", got, fieldICalInstance)
@@ -253,13 +253,13 @@ func TestAThreadKeyFallsBackToTheMessageID(t *testing.T) {
 func TestOnlyATimedKindStatesHowLongItTook(t *testing.T) {
 	seconds := 600
 	req := emailRequest()
-	req.Kind = crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote
+	req.Kind = activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote
 	req.DurationSeconds = &seconds
 	if got := faultFieldOf(t, mustRefuse(t, req)); got != "duration_seconds" {
 		t.Fatalf("refused %q, want duration_seconds", got)
 	}
 
-	req.Kind = crmcontracts.CreateActivityRequestKindCreateActivityRequestKindCall
+	req.Kind = activitiesapi.CreateActivityRequestKindCreateActivityRequestKindCall
 	subject := "Renewal call"
 	req.Subject = &subject
 	in, err := LogActivityInputFrom(req)
@@ -304,7 +304,7 @@ func TestTheMappingLeavesTheCounterpartyToTheWrite(t *testing.T) {
 	}
 }
 
-func mustRefuse(t *testing.T, req crmcontracts.CreateActivityRequest) error {
+func mustRefuse(t *testing.T, req activitiesapi.CreateActivityRequest) error {
 	t.Helper()
 	if _, err := LogActivityInputFrom(req); err != nil {
 		return err
@@ -340,7 +340,7 @@ func TestOnlyAHandLoggedMailStartsAThreadOfItsOwn(t *testing.T) {
 	withID.RfcMessageId = &msgID
 	imported := emailRequest()
 	imported.SourceSystem = &system
-	for name, req := range map[string]crmcontracts.CreateActivityRequest{"with a Message-ID": withID, "imported": imported} {
+	for name, req := range map[string]activitiesapi.CreateActivityRequest{"with a Message-ID": withID, "imported": imported} {
 		in, err := LogActivityInputFromImporter(req)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)

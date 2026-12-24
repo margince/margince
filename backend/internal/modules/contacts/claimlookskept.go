@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,11 +30,11 @@ type KeptEvidence struct {
 	Claim, Meeting ids.UUID
 	Guest          string
 	At             time.Time
-	Precision      crmcontracts.OccurredPrecision
+	Precision      commonapi.OccurredPrecision
 }
 
-func (e KeptEvidence) contract() *crmcontracts.ConversationClaimLooksKept {
-	return &crmcontracts.ConversationClaimLooksKept{
+func (e KeptEvidence) contract() *contactsapi.ConversationClaimLooksKept {
+	return &contactsapi.ConversationClaimLooksKept{
 		GuestName: e.Guest, MeetingAt: e.At, MeetingId: openapi_types.UUID(e.Meeting),
 		MeetingPrecision: e.Precision,
 	}
@@ -42,11 +43,11 @@ func (e KeptEvidence) contract() *crmcontracts.ConversationClaimLooksKept {
 // withLooksKept sets `looks_kept` on the open promises of ours that a meeting
 // this reader may open shows kept. The claims were read under the reader's
 // scope, so their sources are readable. The meeting and guest use the same scope.
-func withLooksKept(ctx context.Context, tx pgx.Tx, claims []crmcontracts.ConversationClaim) error {
+func withLooksKept(ctx context.Context, tx pgx.Tx, claims []contactsapi.ConversationClaim) error {
 	var open []ids.UUID
 	at := map[ids.UUID]int{}
 	for i, claim := range claims {
-		if claim.Kind == crmcontracts.ConversationClaimKindCommitmentOurs && claim.Status == crmcontracts.ConversationClaimStatusOpen {
+		if claim.Kind == contactsapi.ConversationClaimKindCommitmentOurs && claim.Status == contactsapi.ConversationClaimStatusOpen {
 			open = append(open, ids.UUID(claim.Id))
 			at[ids.UUID(claim.Id)] = i
 		}

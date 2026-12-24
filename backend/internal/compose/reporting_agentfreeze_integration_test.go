@@ -8,7 +8,7 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -18,7 +18,7 @@ import (
 func TestTheSweepPublishesTheEditionAnAgentFroze(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Agent's edition", Audience: "workspace", Selection: f.selection()})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Agent's edition", Audience: "workspace", Selection: f.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}

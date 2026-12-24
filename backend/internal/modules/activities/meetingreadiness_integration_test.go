@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,9 +39,9 @@ func (e *sendEnv) seatCtx(user ids.UUID) context.Context {
 // sharedMeeting logs a meeting the rep hosts, with the colleague invited.
 func sharedMeeting(t *testing.T, e *sendEnv, start time.Time) ids.ActivityID {
 	t.Helper()
-	subject, booked := "Pricing review", string(crmcontracts.ActivityMeetingStatusBooked)
+	subject, booked := "Pricing review", string(commonapi.ActivityMeetingStatusBooked)
 	out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
 		MeetingStatus: &booked, Source: "manual", AttendeeUserIDs: []ids.UserID{ids.From[ids.UserKind](e.other)},
 	})
 	if err != nil {
@@ -227,10 +227,10 @@ func TestAnAgentConfirmsForItsUserAndTheTrailNamesTheAgent(t *testing.T) {
 func TestAHostOutsideTheMeetingsAudienceIsNotFoundAndKeepsNoReadiness(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
-	subject, booked := "Pricing review", string(crmcontracts.ActivityMeetingStatusBooked)
+	subject, booked := "Pricing review", string(commonapi.ActivityMeetingStatusBooked)
 	start, host := clocktest.Now(t).Add(time.Hour), ids.From[ids.UserKind](e.other)
 	out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
 		MeetingStatus: &booked, Source: "manual", HostUserID: &host,
 	})
 	if err != nil {
@@ -272,7 +272,7 @@ func TestATaskHasNoPreparationToBeReadyFor(t *testing.T) {
 	e := setupSend(t)
 	subject := "Send the deck"
 	out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindTask), Subject: &subject, Source: "manual",
+		Kind: string(commonapi.ActivityKindTask), Subject: &subject, Source: "manual",
 	})
 	if err != nil {
 		t.Fatalf("logging the task: %v", err)

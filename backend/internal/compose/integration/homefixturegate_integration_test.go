@@ -17,15 +17,16 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // rowsByShape names each row of the read by the shape of its deal.
-func (h *homeFixture) rowsByShape(out crmcontracts.HomeDeals) map[string]crmcontracts.HomeDealRow {
-	rows := make(map[string]crmcontracts.HomeDealRow, len(out.Deals))
+func (h *homeFixture) rowsByShape(out briefapi.HomeDeals) map[string]commonapi.HomeDealRow {
+	rows := make(map[string]commonapi.HomeDealRow, len(out.Deals))
 	for _, row := range out.Deals {
 		rows[h.shapeOf(ids.UUID(row.Id))] = row
 	}
@@ -39,20 +40,20 @@ func TestTheSuggestedSmallDealOffersEmailWithoutAPhoneAndCallWithOne(t *testing.
 	h := buildHomeFixture(t, "en", smallReadiness)
 
 	row := h.rowsByShape(h.homeDeals())[shapeSmall]
-	if row.State != crmcontracts.HomeDealRowStateSuggested {
+	if row.State != commonapi.HomeDealRowStateSuggested {
 		t.Fatalf("the small deal is %s, want suggested", row.State)
 	}
 	if row.Contact == nil || row.Contact.HasPhone {
 		t.Fatalf("the buyer has a phone number on file: %+v", row.Contact)
 	}
-	if row.Action == nil || row.Action.Kind != crmcontracts.HomeDealActionKindEmail {
+	if row.Action == nil || row.Action.Kind != commonapi.HomeDealActionKindEmail {
 		t.Fatalf("a buyer without a phone number gets %+v, want the Email action", row.Action)
 	}
 
 	h.e.WsExec(t, `INSERT INTO contact_phone (contact_id, phone, phone_type, is_primary, position, source, captured_by)
 		VALUES ($1, '+4930111111', 'work', true, 0, 'manual', 'user:test')`, h.buyers[shapeSmall])
 	row = h.rowsByShape(h.homeDeals())[shapeSmall]
-	if row.Action == nil || row.Action.Kind != crmcontracts.HomeDealActionKindCall {
+	if row.Action == nil || row.Action.Kind != commonapi.HomeDealActionKindCall {
 		t.Fatalf("a buyer with a phone number gets %+v, want the Call action", row.Action)
 	}
 }
@@ -115,7 +116,7 @@ func TestNoRunOfTheFixtureCreatesAFollowUpThroughTheAdvice(t *testing.T) {
 // sameOnTheSellersClock fails when a row of the far seller differs from the
 // row of the same deal for a UTC seller. The UTC seller's clock reads the
 // same times. The far seller's instants lie shift later.
-func sameOnTheSellersClock(t *testing.T, shape string, ref, far crmcontracts.HomeDealRow, shift time.Duration) {
+func sameOnTheSellersClock(t *testing.T, shape string, ref, far commonapi.HomeDealRow, shift time.Duration) {
 	t.Helper()
 	if ref.State != far.State {
 		t.Errorf("%s is %s on the seller's clock, want %s", shape, far.State, ref.State)
@@ -136,7 +137,7 @@ func sameOnTheSellersClock(t *testing.T, shape string, ref, far crmcontracts.Hom
 	// A task is cited by the time it was written.
 	// That is the wall clock of the run, not a time of the fixture.
 	// So it moves with no zone.
-	if ref.Source.Kind == crmcontracts.HomeDealSourceKindTask {
+	if ref.Source.Kind == commonapi.HomeDealSourceKindTask {
 		return
 	}
 	if (ref.Source.At == nil) != (far.Source.At == nil) || (ref.Source.At != nil && !far.Source.At.Equal(ref.Source.At.Add(shift))) {
@@ -215,7 +216,7 @@ func TestACallMeNextWeekIsDueOnTheSellersMondayMorning(t *testing.T) {
 			}
 			row := h.rowsByShape(h.homeDeals())[shapeSmall]
 			want := time.Date(2026, 9, 21, 9, 0, 0, 0, loc)
-			if row.State != crmcontracts.HomeDealRowStateScheduled || row.Due == nil || !row.Due.At.Equal(want) || !row.Due.HasTime {
+			if row.State != commonapi.HomeDealRowStateScheduled || row.Due == nil || !row.Due.At.Equal(want) || !row.Due.HasTime {
 				t.Errorf("the small deal is %s due %+v, want scheduled for %v", row.State, row.Due, want)
 			}
 		})
@@ -241,7 +242,7 @@ func TestADealsDueDayIsTheOwnersDayForEveryReader(t *testing.T) {
 	deal := w.deal("Due on the owner's day", e.Rep1)
 	e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, deal, company)
 	owner := ids.From[ids.UserKind](e.Rep1)
-	chosen := crmcontracts.IntentTime{WallClock: "2026-09-15T23:59:59", Timezone: "Pacific/Auckland"}
+	chosen := commonapi.IntentTime{WallClock: "2026-09-15T23:59:59", Timezone: "Pacific/Auckland"}
 	if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: new("Send the reference list"), DueIntent: &chosen, Source: "manual", AssigneeID: &owner,
 		Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: deal}},
@@ -251,7 +252,7 @@ func TestADealsDueDayIsTheOwnersDayForEveryReader(t *testing.T) {
 	now := time.Date(2026, 9, 14, 15, 0, 0, 0, time.UTC)
 	newStoredEnv(t, e, now).recompute(t, []ids.UUID{deal})
 	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
-	read := func(seat ids.UUID) crmcontracts.HomeDealRow {
+	read := func(seat ids.UUID) commonapi.HomeDealRow {
 		t.Helper()
 		out, err := svc.HomeDeals(w.reader(seat))
 		if err != nil {
@@ -263,11 +264,11 @@ func TestADealsDueDayIsTheOwnersDayForEveryReader(t *testing.T) {
 			}
 		}
 		t.Fatalf("seat %s does not list the deal", seat)
-		return crmcontracts.HomeDealRow{}
+		return commonapi.HomeDealRow{}
 	}
 	want := time.Date(2026, 9, 15, 23, 59, 59, 0, auckland)
 	seller, colleague := read(e.Rep1), read(e.Rep3)
-	if seller.State != crmcontracts.HomeDealRowStateActNow || seller.Due == nil || !seller.Due.At.Equal(want) {
+	if seller.State != commonapi.HomeDealRowStateActNow || seller.Due == nil || !seller.Due.At.Equal(want) {
 		t.Errorf("the owner reads %s due %+v, want act now due %v", seller.State, seller.Due, want)
 	}
 	if colleague.State != seller.State || colleague.Due == nil || seller.Due == nil || !colleague.Due.At.Equal(seller.Due.At) {

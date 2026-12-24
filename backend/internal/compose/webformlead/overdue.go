@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -264,7 +264,7 @@ func reminder(ctx context.Context, tx pgx.Tx, target notices.Target, recipient i
 }
 
 // waitingHeadline names the lead that waits, by its name, company or address.
-func waitingHeadline(lead crmcontracts.Lead) *systemtext.Component {
+func waitingHeadline(lead commonapi.Lead) *systemtext.Component {
 	for _, name := range []string{said(lead.FullName), said(lead.CompanyName), leadEmail(lead)} {
 		if name != "" {
 			return systemtext.Sentence("notice.lead_sla.subject", label(name))
@@ -273,7 +273,7 @@ func waitingHeadline(lead crmcontracts.Lead) *systemtext.Component {
 	return systemtext.Sentence("notice.NoticeSLASubject")
 }
 
-func leadEmail(lead crmcontracts.Lead) string {
+func leadEmail(lead commonapi.Lead) string {
 	if lead.Email == nil {
 		return ""
 	}
@@ -332,7 +332,7 @@ func OverdueMail(ctx context.Context, db *database.DB, attempt notices.EmailAtte
 
 // stillToAnswer says an unowned lead is still offered to the reader, or that they
 // are its backup too and got one reminder for both.
-func stillToAnswer(ctx context.Context, db *database.DB, attempt notices.EmailAttempt, lead crmcontracts.Lead) (stands bool, err error) {
+func stillToAnswer(ctx context.Context, db *database.DB, attempt notices.EmailAttempt, lead commonapi.Lead) (stands bool, err error) {
 	if stands, err = stillOffered(ctx, db, attempt.Notice.Target, attempt.Recipient.UUID); err != nil || stands {
 		return stands, err
 	}
@@ -345,7 +345,7 @@ func stillToAnswer(ctx context.Context, db *database.DB, attempt notices.EmailAt
 
 // reminderStands says the lead still waits for its first reply, and for the
 // colleague the reminder was written for.
-func reminderStands(ctx context.Context, tx pgx.Tx, attempt notices.EmailAttempt, lead crmcontracts.Lead) (bool, error) {
+func reminderStands(ctx context.Context, tx pgx.Tx, attempt notices.EmailAttempt, lead commonapi.Lead) (bool, error) {
 	waits, err := contacts.OwesFirstReply(ctx, tx, ids.From[ids.LeadKind](ids.UUID(lead.Id)), time.Now())
 	if err != nil || !waits {
 		return false, err
@@ -367,7 +367,7 @@ func reasonOf(attempt notices.EmailAttempt) string {
 
 // writtenFor says the lead has an owner, or none, as when the reminder was
 // written, and whether its reader got it as the backup.
-func writtenFor(attempt notices.EmailAttempt, lead crmcontracts.Lead) (same, backup bool) {
+func writtenFor(attempt notices.EmailAttempt, lead commonapi.Lead) (same, backup bool) {
 	why := reasonOf(attempt)
 	switch why {
 	case nobodyHasIt, nobodyHasItBackup:
@@ -380,7 +380,7 @@ func writtenFor(attempt notices.EmailAttempt, lead crmcontracts.Lead) (same, bac
 
 // standsForBackup says recipient is still the backup, and still needed: nobody
 // has the lead, or its owner has left.
-func standsForBackup(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, recipient ids.UUID) (bool, error) {
+func standsForBackup(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, recipient ids.UUID) (bool, error) {
 	if lead.OwnerId != nil {
 		if answers, err := contacts.SeatAnswersBreach(ctx, tx, ids.UUID(*lead.OwnerId)); err != nil || answers {
 			return false, err

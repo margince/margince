@@ -10,7 +10,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -38,9 +39,9 @@ func TestABookedMeetingKeepsTheHostsChosenClockUntilAnInstantMovesIt(t *testing.
 	}
 	// The request's own instants are an hour off: the chosen clock wins and the
 	// meeting keeps its half hour.
-	chosen := &crmcontracts.IntentTime{WallClock: "2026-10-05T11:00", Timezone: "Europe/Berlin"}
-	in := crmcontracts.MeetingInvitationRequest{
-		ContactId: crmcontracts.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Project meeting", Description: "Plan delivery.",
+	chosen := &commonapi.IntentTime{WallClock: "2026-10-05T11:00", Timezone: "Europe/Berlin"}
+	in := activitiesapi.MeetingInvitationRequest{
+		ContactId: commonapi.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Project meeting", Description: "Plan delivery.",
 		Start: clock.Add(4 * time.Hour), End: clock.Add(4*time.Hour + 30*time.Minute), StartIntent: chosen,
 	}
 	invited, err := store.CreateInvitation(ctx, in)
@@ -70,9 +71,9 @@ func TestABookedMeetingKeepsTheHostsChosenClockUntilAnInstantMovesIt(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	later := &crmcontracts.IntentTime{WallClock: "2026-10-05T12:00", Timezone: "Europe/Berlin"}
+	later := &commonapi.IntentTime{WallClock: "2026-10-05T12:00", Timezone: "Europe/Berlin"}
 	start, end := want.Add(time.Hour), want.Add(90*time.Minute)
-	if _, err := store.ChangeInvitation(ctx, ids.UUID(invited.Id), crmcontracts.MeetingInvitationChange{Action: "reschedule", Version: booked.Version, Start: &start, End: &end, StartIntent: later}); err != nil {
+	if _, err := store.ChangeInvitation(ctx, ids.UUID(invited.Id), commonapi.MeetingInvitationChange{Action: "reschedule", Version: booked.Version, Start: &start, End: &end, StartIntent: later}); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.DeliverInvitations(ctx); err != nil {
@@ -88,7 +89,7 @@ func TestABookedMeetingKeepsTheHostsChosenClockUntilAnInstantMovesIt(t *testing.
 		t.Fatal(err)
 	}
 	start, end = want.Add(2*time.Hour), want.Add(150*time.Minute)
-	if _, err := store.ChangeInvitation(ctx, ids.UUID(invited.Id), crmcontracts.MeetingInvitationChange{Action: "reschedule", Version: booked.Version, Start: &start, End: &end}); err != nil {
+	if _, err := store.ChangeInvitation(ctx, ids.UUID(invited.Id), commonapi.MeetingInvitationChange{Action: "reschedule", Version: booked.Version, Start: &start, End: &end}); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.DeliverInvitations(ctx); err != nil {
@@ -109,7 +110,7 @@ func TestOnlyAnInstantMeetingTakesAChosenLocalStart(t *testing.T) {
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	store := e.store(nil)
-	chosen := &crmcontracts.IntentTime{WallClock: "2027-03-28T02:30", Timezone: "Europe/Berlin"}
+	chosen := &commonapi.IntentTime{WallClock: "2027-03-28T02:30", Timezone: "Europe/Berlin"}
 	if _, _, err := store.LogActivity(ctx, LogActivityInput{Kind: "note", Body: new("Notes"), MeetingIntent: chosen}); err == nil {
 		t.Fatal("a note took a meeting start")
 	}
@@ -135,7 +136,7 @@ func TestOnlyAnInstantMeetingTakesAChosenLocalStart(t *testing.T) {
 		t.Fatalf("a whole-day meeting kept a local start: %+v err=%v", whole.MeetingIntent, err)
 	}
 	// Noon UTC is also the date's anchor, so going whole-day leaves the instant where it was.
-	noon, _, err := store.LogActivity(ctx, LogActivityInput{Kind: KindMeeting, Subject: new("Lunch"), MeetingIntent: &crmcontracts.IntentTime{WallClock: "2027-06-01T14:00", Timezone: "Europe/Berlin"}})
+	noon, _, err := store.LogActivity(ctx, LogActivityInput{Kind: KindMeeting, Subject: new("Lunch"), MeetingIntent: &commonapi.IntentTime{WallClock: "2027-06-01T14:00", Timezone: "Europe/Berlin"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,10 +165,10 @@ func TestAnInvitationReadsAndDeliversItsChosenClockUnderCurrentRules(t *testing.
 	if _, err := e.owner.Exec(ctx, `INSERT INTO contact(id,full_name,source,captured_by)VALUES(`+args.add(contact)+`,'Guest','manual','human:test')`, args...); err != nil {
 		t.Fatal(err)
 	}
-	chosen := &crmcontracts.IntentTime{WallClock: "2026-10-05T11:00", Timezone: "Europe/Berlin"}
+	chosen := &commonapi.IntentTime{WallClock: "2026-10-05T11:00", Timezone: "Europe/Berlin"}
 	want := time.Date(2026, 10, 5, 9, 0, 0, 0, time.UTC)
-	invited, err := store.CreateInvitation(ctx, crmcontracts.MeetingInvitationRequest{
-		ContactId: crmcontracts.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Project meeting", Description: "Plan delivery.",
+	invited, err := store.CreateInvitation(ctx, activitiesapi.MeetingInvitationRequest{
+		ContactId: commonapi.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Project meeting", Description: "Plan delivery.",
 		Start: want, End: want.Add(30 * time.Minute), StartIntent: chosen,
 	})
 	if err != nil {

@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -33,7 +33,7 @@ const (
 
 // ruleMatches evaluates one rule, or answers nothing for an initiative with
 // none: no condition means no automatic matches.
-func (s *Store) ruleMatches(ctx context.Context, tx pgx.Tx, recordType string, rule *crmcontracts.SalesInitiativeRule, read ruleRead, out *Membership) ([]ids.UUID, error) {
+func (s *Store) ruleMatches(ctx context.Context, tx pgx.Tx, recordType string, rule *reportsapi.SalesInitiativeRule, read ruleRead, out *Membership) ([]ids.UUID, error) {
 	if rule == nil || len(*rule) == 0 {
 		return nil, nil
 	}

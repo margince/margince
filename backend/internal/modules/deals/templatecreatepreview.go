@@ -30,13 +30,7 @@ func (s *Store) admitTemplateCreation(ctx context.Context, tx pgx.Tx, in CreateO
 		return err
 	}
 	var noExclusion ids.OfferTemplateID
-	if err := s.checkTemplateNameConflict(ctx, tx, noExclusion, in.Name); err != nil {
-		return err
-	}
-	if in.IsDefault {
-		return s.checkTemplateDefaultConflict(ctx, tx, noExclusion, in.Locale)
-	}
-	return nil
+	return s.checkTemplateConflicts(ctx, tx, noExclusion, in.Name, in.IsDefault, in.Locale)
 }
 
 // PreviewTemplateCreation shares defaults and conflict checks with the template writer.

@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
@@ -24,7 +25,7 @@ func TestEveryLeadReadJudgesSLAByThePinnedInstant(t *testing.T) {
 	pinned := clocktest.Now(t).Add(-2 * DefaultFirstResponseTarget).Truncate(time.Second)
 	lead := e.seedLeadCreatedAt(t, "pinned@example.test", pinned.Add(-time.Hour))
 	ctx := WithReadInstant(e.ctx, pinned)
-	within := crmcontracts.LeadSlaStateLeadSlaStateWithinTarget
+	within := commonapi.LeadSlaStateLeadSlaStateWithinTarget
 
 	single, err := e.store.GetLead(ctx, lead, storekit.LiveOnly)
 	if err != nil {
@@ -35,7 +36,7 @@ func TestEveryLeadReadJudgesSLAByThePinnedInstant(t *testing.T) {
 	}
 
 	sorted := "created_at"
-	withinFilter := crmcontracts.ListLeadsParamsSlaState(within)
+	withinFilter := leadsapi.ListLeadsParamsSlaState(within)
 	lists := map[string]ListLeadsInput{
 		"the default queue":                    {},
 		"a sorted list":                        {Sort: &sorted},
@@ -56,7 +57,7 @@ func TestEveryLeadReadJudgesSLAByThePinnedInstant(t *testing.T) {
 	}
 }
 
-func slaStateOf(state *crmcontracts.LeadSlaState) string {
+func slaStateOf(state *commonapi.LeadSlaState) string {
 	if state == nil {
 		return "no state"
 	}

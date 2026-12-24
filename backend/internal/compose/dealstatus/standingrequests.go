@@ -11,7 +11,7 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
@@ -66,7 +66,7 @@ func newestRequestByChannel(list []obligation, x standingExtras) map[sameRequest
 		if !o.request || action == requestkey.ActionNone || source.Correspondent == "" {
 			continue
 		}
-		k, spoken := sameRequest{action, source.Correspondent}, source.Kind == string(crmcontracts.ActivityKindCall) || source.Kind == string(crmcontracts.ActivityKindMeeting)
+		k, spoken := sameRequest{action, source.Correspondent}, source.Kind == string(commonapi.ActivityKindCall) || source.Kind == string(commonapi.ActivityKindMeeting)
 		if newest[k] == nil {
 			newest[k] = map[bool]int{}
 		}
@@ -120,7 +120,7 @@ func Sort(list []Standing) {
 
 // reminderHeldByAnother reports a request whose reminder exists but is not in
 // the deal owner's tasks: it is a colleague's to answer.
-func reminderHeldByAnother(request crmcontracts.Activity) bool {
+func reminderHeldByAnother(request commonapi.Activity) bool {
 	return request.EmailSummary != nil && request.EmailSummary.RequestHasReminder != nil && *request.EmailSummary.RequestHasReminder
 }
 

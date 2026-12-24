@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -152,7 +152,7 @@ func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.U
 	}
 	addressee := d.recipientFor(ctx, ids.From[ids.ActivityKind](anchor))
 	topic, body := stringValue(activity.Subject), stringValue(activities.MeetingRecordBody(activity))
-	threaded := activity.Kind == crmcontracts.ActivityKindEmail && draftcore.FromThem(activity)
+	threaded := activity.Kind == commonapi.ActivityKindEmail && draftcore.FromThem(activity)
 	state := d.conversationState(ctx, activity)
 	recipient, surname := addressee.GreetingNames()
 	written.Recipient.Name = strings.TrimSpace(recipient + " " + surname)
@@ -286,7 +286,7 @@ func (d replyDrafter) recipientFor(ctx context.Context, anchor ids.ActivityID) a
 // not. It carries a real timestamp, so the silence it produces is honest even
 // though nobody spoke: the anchor is treated as our own side's, which is the
 // reading that assumes least about them.
-func (d replyDrafter) conversationState(ctx context.Context, activity crmcontracts.Activity) convstate.State {
+func (d replyDrafter) conversationState(ctx context.Context, activity commonapi.Activity) convstate.State {
 	zone := d.envelope.Zone(ctx)
 	occurred := activitywhen.MomentOf(activity)
 	if draftcore.FromThem(activity) {
@@ -310,7 +310,7 @@ func threadFlag(threaded bool) string {
 // Empty for every row captured before it was recorded and for anything typed
 // by hand, which is the same answer: not known. The envelope's ladder falls
 // through to reading the text, which is what those rows always relied on.
-func activityLanguage(activity crmcontracts.Activity) string {
+func activityLanguage(activity commonapi.Activity) string {
 	if activity.Language == nil {
 		return ""
 	}
@@ -350,7 +350,7 @@ func (d replyDrafter) deliveredTo(ctx context.Context, anchor ids.ActivityID) ac
 	return to
 }
 
-func (d replyDrafter) replyInputs(ctx context.Context, anchor ids.UUID, steering draftfloor.Steering) (activity crmcontracts.Activity, written draftfloor.Written, thread replyThread, err error) {
+func (d replyDrafter) replyInputs(ctx context.Context, anchor ids.UUID, steering draftfloor.Steering) (activity commonapi.Activity, written draftfloor.Written, thread replyThread, err error) {
 	activity, err = d.store.GetActivityContent(ctx, ids.From[ids.ActivityKind](anchor), storekit.LiveOnly)
 	if err != nil {
 		return activity, written, thread, err
@@ -380,7 +380,7 @@ func (d replyDrafter) replyInputs(ctx context.Context, anchor ids.UUID, steering
 
 // repliedSubject is the subject the rep wrote for the reply, or "" when it is
 // the answered message's own: that one's language is the thread's.
-func repliedSubject(activity crmcontracts.Activity, steered string) string {
+func repliedSubject(activity commonapi.Activity, steered string) string {
 	if activities.IsReplySubjectOf(steered, stringValue(activity.Subject)) {
 		return ""
 	}

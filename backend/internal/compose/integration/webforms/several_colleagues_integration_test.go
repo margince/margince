@@ -20,7 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/webformlead"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -42,10 +43,10 @@ func setupColleagues(t *testing.T) claimFixture {
 
 // change patches the form and keeps its new version. It answers what was saved
 // or the refusal.
-func (f *claimFixture) change(t *testing.T, patch integration.AnyMap, want int) (crmcontracts.WebForm, refusedField) {
+func (f *claimFixture) change(t *testing.T, patch integration.AnyMap, want int) (webformsapi.WebForm, refusedField) {
 	t.Helper()
 	path, headers := "/v1/web-forms/"+f.form.ID, map[string]string{"If-Match": strconv.FormatInt(f.form.Version, 10)}
-	var saved crmcontracts.WebForm
+	var saved webformsapi.WebForm
 	var refused struct {
 		Details struct {
 			Errors []struct {
@@ -73,9 +74,9 @@ func (f *claimFixture) change(t *testing.T, patch integration.AnyMap, want int) 
 
 type refusedField struct{ field, code, name string }
 
-func (f claimFixture) read(t *testing.T) crmcontracts.WebForm {
+func (f claimFixture) read(t *testing.T) webformsapi.WebForm {
 	t.Helper()
-	var form crmcontracts.WebForm
+	var form webformsapi.WebForm
 	if status := f.admin.Call(t, "GET", "/v1/web-forms/"+f.form.ID, nil, nil, &form); status != http.StatusOK {
 		t.Fatalf("read the form: %d", status)
 	}
@@ -99,7 +100,7 @@ func (f claimFixture) deactivate(t *testing.T, user string) {
 // invite adds Nora, who has not signed in yet.
 func (f claimFixture) invite(t *testing.T, role string) string {
 	t.Helper()
-	var invited crmcontracts.User
+	var invited identityapi.User
 	if status := f.admin.Call(t, "POST", "/v1/users", integration.AnyMap{"email": "new@claims.example", "display_name": "Nora", "role": role}, nil, &invited); status != http.StatusCreated {
 		t.Fatalf("invite Nora: %d", status)
 	}
@@ -148,7 +149,7 @@ func TestAFormKeepsItsColleaguesInTheOrderNamed(t *testing.T) {
 	if got := named(saved.ClaimantIds); !slices.Equal(got, []string{f.tID, f.miaID}) {
 		t.Fatalf("saved %v, want Tom before Mia and each once", got)
 	}
-	var made crmcontracts.WebFormCreated
+	var made webformsapi.WebFormCreated
 	if status := f.admin.Call(t, "POST", "/v1/web-forms", integration.AnyMap{"name": "Demo", "sender": "browser", "allowed_origins": []string{siteOrigin}, "claimant_ids": []string{f.miaID, f.tID}}, nil, &made); status != http.StatusCreated {
 		t.Fatalf("create a form for two colleagues: %d", status)
 	}

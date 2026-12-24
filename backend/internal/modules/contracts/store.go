@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -185,9 +185,9 @@ func derivedColumns(asOfPos int) string {
 // scanContract reads one row. `active` is the custom-field columns the caller
 // asked for, appended to the select list in the same order. Their values land
 // between the core columns and the derived ones, so the derived go last.
-func scanContract(row pgx.Row, active []fieldcatalog.Column) (crmcontracts.Contract, error) {
+func scanContract(row pgx.Row, active []fieldcatalog.Column) (commonapi.Contract, error) {
 	var (
-		c             crmcontracts.Contract
+		c             commonapi.Contract
 		underContract bool
 		termState     string
 		id            ids.UUID
@@ -217,7 +217,7 @@ func scanContract(row pgx.Row, active []fieldcatalog.Column) (crmcontracts.Contr
 	}
 	cf := storekit.ScanDests(active)
 	if err := row.Scan(append(append(dests, cf...), &underContract, &termState)...); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 	if values := storekit.ExtractValues(active, cf); len(values) > 0 {
 		c.AdditionalProperties = values
@@ -228,11 +228,11 @@ func scanContract(row pgx.Row, active []fieldcatalog.Column) (crmcontracts.Contr
 	c.ProjectId = uuidPtr(projectID)
 	c.SupersededById = uuidPtr(supersededBy)
 	c.CapturedBy = &capturedBy
-	c.ValueBasis = crmcontracts.ContractValueBasis(basis)
-	contractStatus := crmcontracts.ContractStatus(status)
+	c.ValueBasis = commonapi.ContractValueBasis(basis)
+	contractStatus := commonapi.ContractStatus(status)
 	c.Status = &contractStatus
 	c.UnderContract = &underContract
-	term := crmcontracts.ContractTermState(termState)
+	term := commonapi.ContractTermState(termState)
 	c.TermState = &term
 	c.FxRateDate = datePtr(fxDate)
 	c.StartsOn = datePtr(startsOn)
@@ -259,7 +259,7 @@ func datePtr(t *time.Time) *openapi_types.Date {
 // takes its pre-image from readContract, which does not mask — so a nil anchor
 // here is a masked row that reached a write, not an agreement without a
 // company, and it stops rather than authorizing against a zero uuid.
-func anchorOf(c crmcontracts.Contract) (ids.UUID, error) {
+func anchorOf(c commonapi.Contract) (ids.UUID, error) {
 	if c.CompanyId == nil {
 		return ids.UUID{}, fmt.Errorf("contracts: a write reached contract %s with its counterparty withheld", ids.UUID(c.Id))
 	}
@@ -275,11 +275,11 @@ func uuidPtr(id *ids.UUID) *openapi_types.UUID {
 }
 
 // GetContract reads one agreement.
-func (s *Store) GetContract(ctx context.Context, id ids.ContractID) (crmcontracts.Contract, error) {
+func (s *Store) GetContract(ctx context.Context, id ids.ContractID) (commonapi.Contract, error) {
 	if err := auth.Require(ctx, contractObject, principal.ActionRead); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
-	var out crmcontracts.Contract
+	var out commonapi.Contract
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -298,7 +298,7 @@ func (s *Store) GetContract(ctx context.Context, id ids.ContractID) (crmcontract
 // readContract reads one agreement inside the caller's transaction, applying
 // the inherited row-scope gate. A row the caller cannot see answers ErrNotFound
 // rather than a denial, so a contract's existence stays hidden.
-func readContract(ctx context.Context, tx pgx.Tx, id ids.ContractID, asOf time.Time, active []fieldcatalog.Column) (crmcontracts.Contract, error) {
+func readContract(ctx context.Context, tx pgx.Tx, id ids.ContractID, asOf time.Time, active []fieldcatalog.Column) (commonapi.Contract, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	idPos := arg(id)
@@ -306,7 +306,7 @@ func readContract(ctx context.Context, tx pgx.Tx, id ids.ContractID, asOf time.T
 
 	scope, err := VisibleClause(ctx, "", arg)
 	if err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 	where := storekit.SQLf("id = $%d", idPos)
 	if scope != "" {
@@ -318,10 +318,10 @@ func readContract(ctx context.Context, tx pgx.Tx, id ids.ContractID, asOf time.T
 		contractColumns, storekit.SelectSuffix(active), derivedColumns(asOfPos), where), args...)
 	out, err := scanContract(row, active)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Contract{}, apperrors.ErrNotFound
+		return commonapi.Contract{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.Contract{}, fmt.Errorf("read contract: %w", err)
+		return commonapi.Contract{}, fmt.Errorf("read contract: %w", err)
 	}
 	return out, nil
 }

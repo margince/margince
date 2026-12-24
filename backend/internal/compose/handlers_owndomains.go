@@ -12,7 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -53,8 +53,8 @@ func (h ownDomainHandlers) ListWorkspaceEmailDomains(w http.ResponseWriter, r *h
 		httperr.Write(w, r, err)
 		return
 	}
-	resp := crmcontracts.WorkspaceEmailDomainListResponse{
-		Data: make([]crmcontracts.WorkspaceEmailDomain, 0, len(list.Domains)),
+	resp := captureapi.WorkspaceEmailDomainListResponse{
+		Data: make([]captureapi.WorkspaceEmailDomain, 0, len(list.Domains)),
 	}
 	for _, d := range list.Domains {
 		resp.Data = append(resp.Data, toContractOwnDomain(d))
@@ -78,7 +78,7 @@ func (h ownDomainHandlers) CreateWorkspaceEmailDomain(w http.ResponseWriter, r *
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.CreateWorkspaceEmailDomainRequest
+	var req captureapi.CreateWorkspaceEmailDomainRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -119,10 +119,10 @@ func (h ownDomainHandlers) DeleteWorkspaceEmailDomain(w http.ResponseWriter, r *
 }
 
 // toContractOwnDomain maps one registered domain onto the wire shape.
-func toContractOwnDomain(d capture.OwnDomain) crmcontracts.WorkspaceEmailDomain {
-	out := crmcontracts.WorkspaceEmailDomain{
+func toContractOwnDomain(d capture.OwnDomain) captureapi.WorkspaceEmailDomain {
+	out := captureapi.WorkspaceEmailDomain{
 		Domain:   d.Domain,
-		Source:   crmcontracts.WorkspaceEmailDomainSource(d.Source),
+		Source:   captureapi.WorkspaceEmailDomainSource(d.Source),
 		Verified: d.Verified,
 	}
 	if !d.CreatedAt.IsZero() {

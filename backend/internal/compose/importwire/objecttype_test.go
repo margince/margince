@@ -6,19 +6,19 @@ package importwire
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
 
 func TestAnUntypedFileSaysHowItsTypeWasChosen(t *testing.T) {
 	if object, how := ObjectOf(map[string]map[string]string{
 		migration.ObjectContact: {"First Name": "first_name"}, migration.ObjectLead: {},
-	}); object != migration.ObjectContact || how != crmcontracts.ImportSourceProfileObjectChosenByColumns {
+	}); object != migration.ObjectContact || how != importapi.ImportSourceProfileObjectChosenByColumns {
 		t.Errorf("own columns = %s by %s, want contact by columns", object, how)
 	}
 	if object, how := ObjectOf(map[string]map[string]string{
 		migration.ObjectContact: {"Email": "email"}, migration.ObjectLead: {"Email": "email"},
-	}); object != migration.ObjectLead || how != crmcontracts.ImportSourceProfileObjectChosenByNone {
+	}); object != migration.ObjectLead || how != importapi.ImportSourceProfileObjectChosenByNone {
 		t.Errorf("shared columns = %s by %s, want lead by none", object, how)
 	}
 }

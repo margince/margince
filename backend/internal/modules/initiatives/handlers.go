@@ -7,10 +7,11 @@ import (
 	"encoding/json"
 	"net/http"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -20,7 +21,8 @@ type Handlers struct{ store *Store }
 // NewHandlers binds the transport to the store.
 func NewHandlers(store *Store) Handlers { return Handlers{store: store} }
 
-func (h Handlers) ListSalesInitiatives(w http.ResponseWriter, r *http.Request, params crmcontracts.ListSalesInitiativesParams) {
+// ListSalesInitiatives implements GET /analytics/initiatives.
+func (h Handlers) ListSalesInitiatives(w http.ResponseWriter, r *http.Request, params reportsapi.ListSalesInitiativesParams) {
 	var status *string
 	if params.Status != nil {
 		value := string(*params.Status)
@@ -31,11 +33,12 @@ func (h Handlers) ListSalesInitiatives(w http.ResponseWriter, r *http.Request, p
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.SalesInitiativeListResponse{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, reportsapi.SalesInitiativeListResponse{Data: out})
 }
 
+// CreateSalesInitiative implements POST /analytics/initiatives.
 func (h Handlers) CreateSalesInitiative(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.SalesInitiativeInput
+	var body reportsapi.SalesInitiativeInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -52,7 +55,8 @@ func (h Handlers) CreateSalesInitiative(w http.ResponseWriter, r *http.Request) 
 	httperr.WriteJSON(w, http.StatusCreated, out)
 }
 
-func (h Handlers) GetSalesInitiative(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// GetSalesInitiative implements GET /analytics/initiatives/{id}.
+func (h Handlers) GetSalesInitiative(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	out, err := h.store.Get(r.Context(), ids.UUID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -61,12 +65,13 @@ func (h Handlers) GetSalesInitiative(w http.ResponseWriter, r *http.Request, id 
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h Handlers) UpdateSalesInitiative(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateSalesInitiativeParams) {
+// UpdateSalesInitiative implements PATCH /analytics/initiatives/{id}.
+func (h Handlers) UpdateSalesInitiative(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ reportsapi.UpdateSalesInitiativeParams) {
 	version, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var body crmcontracts.SalesInitiativeInput
+	var body reportsapi.SalesInitiativeInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -83,7 +88,8 @@ func (h Handlers) UpdateSalesInitiative(w http.ResponseWriter, r *http.Request, 
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h Handlers) LaunchSalesInitiative(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.LaunchSalesInitiativeParams) {
+// LaunchSalesInitiative implements POST /analytics/initiatives/{id}/launch.
+func (h Handlers) LaunchSalesInitiative(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ reportsapi.LaunchSalesInitiativeParams) {
 	version, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -96,7 +102,8 @@ func (h Handlers) LaunchSalesInitiative(w http.ResponseWriter, r *http.Request, 
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h Handlers) ListSalesInitiativeMembers(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListSalesInitiativeMembersParams) {
+// ListSalesInitiativeMembers implements GET /analytics/initiatives/{id}/members.
+func (h Handlers) ListSalesInitiativeMembers(w http.ResponseWriter, r *http.Request, id commonapi.Id, params reportsapi.ListSalesInitiativeMembersParams) {
 	var recordType *string
 	if params.RecordType != nil {
 		value := string(*params.RecordType)
@@ -110,8 +117,9 @@ func (h Handlers) ListSalesInitiativeMembers(w http.ResponseWriter, r *http.Requ
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h Handlers) ReplaceSalesInitiativeMembers(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.SalesInitiativeMembersInput
+// ReplaceSalesInitiativeMembers implements PUT /analytics/initiatives/{id}/members.
+func (h Handlers) ReplaceSalesInitiativeMembers(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body reportsapi.SalesInitiativeMembersInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -123,7 +131,7 @@ func (h Handlers) ReplaceSalesInitiativeMembers(w http.ResponseWriter, r *http.R
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func definitionOf(body crmcontracts.SalesInitiativeInput) (Definition, error) {
+func definitionOf(body reportsapi.SalesInitiativeInput) (Definition, error) {
 	out := Definition{Name: body.Name, Description: body.Description, Objective: string(body.ObjectiveMetric), Target: body.TargetValue, Deadline: body.Deadline.Time, IncludeFuture: body.IncludeFuture, Reason: body.Reason}
 	if body.OwnerId != nil {
 		owner := ids.UUID(*body.OwnerId)
@@ -139,7 +147,7 @@ func definitionOf(body crmcontracts.SalesInitiativeInput) (Definition, error) {
 
 // predicateOf reads a rule as the predicate engine's tree. An empty object is
 // no rule at all, which the editor sends for "no conditions".
-func predicateOf(field string, rule *crmcontracts.SalesInitiativeRule) (*storekit.Predicate, error) {
+func predicateOf(field string, rule *reportsapi.SalesInitiativeRule) (*storekit.Predicate, error) {
 	if rule == nil || len(*rule) == 0 {
 		return nil, nil
 	}

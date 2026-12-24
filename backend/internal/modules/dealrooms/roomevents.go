@@ -15,7 +15,7 @@ import (
 	"errors"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -52,7 +52,7 @@ type CommentPosted struct {
 
 // DecodeCommentPosted reads one comment payload off the bus.
 func DecodeCommentPosted(payload json.RawMessage) (CommentPosted, error) {
-	var wire crmcontracts.PublicEventDealRoomCommentPosted
+	var wire eventsapi.PublicEventDealRoomCommentPosted
 	if err := json.Unmarshal(payload, &wire); err != nil {
 		return CommentPosted{}, fmt.Errorf("decode %s: %w", EventCommentPosted, err)
 	}
@@ -85,7 +85,7 @@ type DecisionRecorded struct {
 
 // DecodeDecisionRecorded reads one decision payload off the bus.
 func DecodeDecisionRecorded(payload json.RawMessage) (DecisionRecorded, error) {
-	var wire crmcontracts.PublicEventDealRoomDecisionRecorded
+	var wire eventsapi.PublicEventDealRoomDecisionRecorded
 	if err := json.Unmarshal(payload, &wire); err != nil {
 		return DecisionRecorded{}, fmt.Errorf("decode %s: %w", EventDecisionRecorded, err)
 	}

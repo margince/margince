@@ -12,14 +12,14 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestARowTheReaderMayNotChangeOffersNoVerbThatWrites(t *testing.T) {
 	asOf := time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC)
 	for name, tc := range map[string]struct {
-		item     crmcontracts.AttentionItem
+		item     briefapi.AttentionItem
 		complete bool
 	}{
 		"a task they may change":    {taskItem(Task{ID: ids.NewV7()}, asOf, asOf, time.UTC), true},
@@ -27,7 +27,7 @@ func TestARowTheReaderMayNotChangeOffersNoVerbThatWrites(t *testing.T) {
 		"a promise they may settle": {commitmentItem(Commitment{ID: ids.NewV7(), DueAt: asOf}, asOf), true},
 		"a promise they may not":    {commitmentItem(Commitment{ID: ids.NewV7(), DueAt: asOf, ReadOnly: true}, asOf), false},
 	} {
-		if got := slices.Contains(tc.item.Actions, crmcontracts.AttentionItemActionsComplete); got != tc.complete {
+		if got := slices.Contains(tc.item.Actions, briefapi.AttentionItemActionsComplete); got != tc.complete {
 			t.Errorf("%s: offers complete = %v, want %v (actions %v)", name, got, tc.complete, tc.item.Actions)
 		}
 	}
@@ -44,7 +44,7 @@ func TestATaskIsOfferedTakeExactlyWhenItIsTakeable(t *testing.T) {
 		"not takeable (a held, routed or view-only seat's task)": {Task{ID: ids.NewV7()}, false},
 	} {
 		item := taskItem(tc.task, asOf, asOf, time.UTC)
-		if got := slices.Contains(item.Actions, crmcontracts.AttentionItemActionsTake); got != tc.take {
+		if got := slices.Contains(item.Actions, briefapi.AttentionItemActionsTake); got != tc.take {
 			t.Errorf("%s: offers take = %v, want %v (actions %v)", name, got, tc.take, item.Actions)
 		}
 	}
@@ -64,7 +64,7 @@ func TestATaskCarriesCompleteExactlyWhenTheReaderMayChangeIt(t *testing.T) {
 		"unheld and read-only":  {Task{ID: ids.NewV7(), ReadOnly: true}, false},
 		"held and read-only":    {Task{ID: ids.NewV7(), AssigneeID: &holder, ReadOnly: true}, false},
 	} {
-		if got := slices.Contains(taskActions(tc.task), crmcontracts.AttentionItemActionsComplete); got != tc.complete {
+		if got := slices.Contains(taskActions(tc.task), briefapi.AttentionItemActionsComplete); got != tc.complete {
 			t.Errorf("%s: carries complete = %v, want %v", name, got, tc.complete)
 		}
 	}

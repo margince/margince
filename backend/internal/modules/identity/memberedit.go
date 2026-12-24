@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -164,7 +164,7 @@ func (s *Service) editMemberIdentityTx(ctx context.Context, tx pgx.Tx, actor Ide
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, member.UUID, crmcontracts.PublicEventUserUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, member.UUID, eventsapi.PublicEventUserUpdated{
 		UserId: openapi_types.UUID(member.UUID), By: openapi_types.UUID(actor.UserID.UUID),
 	})
 }

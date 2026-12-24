@@ -9,20 +9,21 @@ import (
 	"reflect"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestUnassignedDecisionFloodCannotConsumeAPersonalDecisionPage(t *testing.T) {
-	approvals := make([]crmcontracts.Approval, needsYouPage)
+	approvals := make([]commonapi.Approval, needsYouPage)
 	pairs := make([]DuplicatePair, needsYouPage)
-	tags := make([]crmcontracts.TagSuggestion, needsYouPage)
+	tags := make([]tagsapi.TagSuggestion, needsYouPage)
 	for i := range needsYouPage {
 		approvals[i] = approval("A requested decision")
 		pairs[i] = DuplicatePair{ID: ids.NewV7(), EntityType: "contact", LeftID: ids.NewV7(), RightID: ids.NewV7()}
-		tags[i] = tagSuggestionRow(crmcontracts.TagSuggestionEntityTypeCompany)
+		tags[i] = tagSuggestionRow(tagsapi.TagSuggestionEntityTypeCompany)
 	}
 	for _, scope := range []TaskScope{TasksMine, TasksOwnedBy, TasksVisible, TasksUnassigned} {
 		t.Run(scopeNames[scope], func(t *testing.T) {
@@ -108,7 +109,7 @@ func TestSuggestionReadsReceiveTheScopeOwners(t *testing.T) {
 func TestPersonalDecisionsDoNotDependOnUnassignedProducerReads(t *testing.T) {
 	unavailable := errors.New("unassigned source unavailable")
 	for _, scope := range []TaskScope{TasksMine, TasksOwnedBy} {
-		service := decisionsService(stubApprovals{rows: []crmcontracts.Approval{approval("A requested decision")}}, stubDuplicates{ownerless: true, err: unavailable, settleErr: unavailable}).
+		service := decisionsService(stubApprovals{rows: []commonapi.Approval{approval("A requested decision")}}, stubDuplicates{ownerless: true, err: unavailable, settleErr: unavailable}).
 			WithDealSuggestions(&stubSuggestions{err: unavailable}).
 			WithTagSuggestions(&stubTagSuggestions{err: unavailable})
 		service.taskScope = scope

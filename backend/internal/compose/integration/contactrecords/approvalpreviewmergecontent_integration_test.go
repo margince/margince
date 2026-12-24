@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -43,7 +43,7 @@ func TestMergePreviewMatchesFilesAndDrafts(t *testing.T) {
 						}
 					}
 				}
-				anchor := activities.MailDraftAnchor{Type: crmcontracts.MailDraftAnchorType(kind), ID: source}
+				anchor := activities.MailDraftAnchor{Type: activitiesapi.MailDraftAnchorType(kind), ID: source}
 				draft, err := store.SaveMailDraft(ctx, anchor, activities.MailDraftContent{To: []string{"buyer@example.test"}, Subject: "Source draft", Body: "Keep these words", HTMLBody: "<p>Keep these words</p>"}, nil)
 				if err != nil {
 					t.Fatal(err)

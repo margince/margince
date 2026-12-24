@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -49,9 +49,9 @@ type bulkOutcome struct {
 // not its message or parameters: those are a rule's own words about a record,
 // and this row outlives the request that was shown them.
 type bulkResult struct {
-	Changed    []bulkOutcome                 `json:"changed"`
-	Skipped    []crmcontracts.BulkSkip       `json:"skipped"`
-	LeftBehind []crmcontracts.BulkLeftBehind `json:"left_behind,omitempty"`
+	Changed    []bulkOutcome            `json:"changed"`
+	Skipped    []bulkapi.BulkSkip       `json:"skipped"`
+	LeftBehind []bulkapi.BulkLeftBehind `json:"left_behind,omitempty"`
 }
 
 // recordBulkOperation writes the change's own row, and for an undo marks the
@@ -100,12 +100,12 @@ func recordBulkOperation(ctx context.Context, tx pgx.Tx, batchID ids.UUID, chang
 }
 
 func storedResult(run bulkRun) bulkResult {
-	out := bulkResult{Changed: run.outcomes, Skipped: make([]crmcontracts.BulkSkip, len(run.skipped)), LeftBehind: run.leftBehind}
+	out := bulkResult{Changed: run.outcomes, Skipped: make([]bulkapi.BulkSkip, len(run.skipped)), LeftBehind: run.leftBehind}
 	if out.Changed == nil {
 		out.Changed = []bulkOutcome{}
 	}
 	for i, skip := range run.skipped {
-		out.Skipped[i] = crmcontracts.BulkSkip{Id: skip.Id, Reason: skip.Reason, Code: skip.Code}
+		out.Skipped[i] = bulkapi.BulkSkip{Id: skip.Id, Reason: skip.Reason, Code: skip.Code}
 	}
 	return out
 }
@@ -113,22 +113,22 @@ func storedResult(run bulkRun) bulkResult {
 // bulkParams is bulk_operation.params: the verb's parameters as the caller
 // sent them — the new owner, the Shortlist, the tag or the task.
 type bulkParams struct {
-	OwnerID *ids.UUID              `json:"owner_id,omitempty"`
-	ListID  *ids.UUID              `json:"list_id,omitempty"`
-	TagID   *ids.UUID              `json:"tag_id,omitempty"`
-	Task    *crmcontracts.BulkTask `json:"task,omitempty"`
-	StageID *ids.UUID              `json:"stage_id,omitempty"`
+	OwnerID *ids.UUID         `json:"owner_id,omitempty"`
+	ListID  *ids.UUID         `json:"list_id,omitempty"`
+	TagID   *ids.UUID         `json:"tag_id,omitempty"`
+	Task    *bulkapi.BulkTask `json:"task,omitempty"`
+	StageID *ids.UUID         `json:"stage_id,omitempty"`
 }
 
 // bulkOperation is one bulk_operation row as its readers need it.
 type bulkOperation struct {
 	id           ids.UUID
-	recordType   crmcontracts.BulkRecordType
-	verb         crmcontracts.BulkVerb
+	recordType   bulkapi.BulkRecordType
+	verb         bulkapi.BulkVerb
 	ownerID      *ids.UUID
 	listID       *ids.UUID
 	tagID        *ids.UUID
-	task         *crmcontracts.BulkTask
+	task         *bulkapi.BulkTask
 	stageID      *ids.UUID
 	requester    batchRequester
 	changedCount int
@@ -195,10 +195,10 @@ func mayReadBatch(ctx context.Context, requester batchRequester) bool {
 }
 
 // Status answers one bulk change as GET /v1/bulk/{id} reads it.
-func (e *bulkEngine) Status(ctx context.Context, id ids.UUID) (crmcontracts.BulkOperation, error) {
+func (e *bulkEngine) Status(ctx context.Context, id ids.UUID) (bulkapi.BulkOperation, error) {
 	var op bulkOperation
-	var skipped []crmcontracts.BulkSkip
-	var leftBehind []crmcontracts.BulkLeftBehind
+	var skipped []bulkapi.BulkSkip
+	var leftBehind []bulkapi.BulkLeftBehind
 	err := e.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		if op, err = readBulkOperation(ctx, tx, id); err != nil {
@@ -208,9 +208,9 @@ func (e *bulkEngine) Status(ctx context.Context, id ids.UUID) (crmcontracts.Bulk
 		return err
 	})
 	if err != nil {
-		return crmcontracts.BulkOperation{}, err
+		return bulkapi.BulkOperation{}, err
 	}
-	return crmcontracts.BulkOperation{
+	return bulkapi.BulkOperation{
 		BatchId: openapi_types.UUID(op.id), RecordType: op.recordType, Verb: op.verb,
 		OwnerId: wireOwner(op.ownerID), ListId: wireOwner(op.listID), TagId: wireOwner(op.tagID), Task: op.task, StageId: wireOwner(op.stageID),
 		Changed: op.changedCount, Skipped: skipped, LeftBehind: leftBehind,

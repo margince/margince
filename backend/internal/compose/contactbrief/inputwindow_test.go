@@ -18,7 +18,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -28,29 +29,29 @@ import (
 // Newest first because that is the order the 360 hands the timeline over in,
 // and the fold takes the front of it: a fixture built the other way round would
 // prove the opposite of what it claims.
-func timelineOf(n int) crmcontracts.Contact360 {
+func timelineOf(n int) contactsapi.Contact360 {
 	at := time.Date(2026, time.September, 16, 9, 0, 0, 0, time.UTC)
-	available := crmcontracts.ActivityContentStateAvailable
-	direction := crmcontracts.ActivityDirectionInbound
-	var rows []crmcontracts.Activity
+	available := commonapi.ActivityContentStateAvailable
+	direction := commonapi.ActivityDirectionInbound
+	var rows []commonapi.Activity
 	for i := range n {
 		id := openapi_types.UUID(ids.NewV7())
 		subject := fmt.Sprintf("message %d", i+1)
 		preview := fmt.Sprintf("the words of message %d", i+1)
 		occurred := at.Add(-time.Duration(i) * time.Hour)
-		rows = append(rows, crmcontracts.Activity{
-			Id: id, Kind: crmcontracts.ActivityKindEmail, OccurredAt: occurred,
+		rows = append(rows, commonapi.Activity{
+			Id: id, Kind: commonapi.ActivityKindEmail, OccurredAt: occurred,
 			Subject: &subject, Direction: &direction, ContentState: &available,
-			EmailSummary: &crmcontracts.EmailSummary{
+			EmailSummary: &commonapi.EmailSummary{
 				ActivityId: id, OccurredAt: occurred, Subject: &subject, Preview: &preview,
-				Move: crmcontracts.EmailSummaryMoveNone, DisplayStatus: crmcontracts.EmailAccessStatusTeam,
+				Move: commonapi.EmailSummaryMoveNone, DisplayStatus: commonapi.EmailAccessStatusTeam,
 			},
 		})
 	}
-	view := crmcontracts.Contact360{Contact: crmcontracts.Contact{FullName: "Anna Weber"}}
+	view := contactsapi.Contact360{Contact: commonapi.Contact{FullName: "Anna Weber"}}
 	view.Activities = &struct {
-		Data []crmcontracts.Activity `json:"data"`
-		Page crmcontracts.PageInfo   `json:"page"`
+		Data []commonapi.Activity `json:"data"`
+		Page commonapi.PageInfo   `json:"page"`
 	}{Data: rows}
 	return view
 }

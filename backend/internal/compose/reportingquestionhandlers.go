@@ -10,7 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,19 +22,19 @@ import (
 var errQuestionRestricted = errors.New("compose: the question card is restricted for this reader")
 
 // restrictedQuestionAnswer is a restricted card's answer: its binding and no figure.
-func restrictedQuestionAnswer(binding *crmcontracts.ReportingQuestionBinding) crmcontracts.ReportingQuestionAnswer {
-	return crmcontracts.ReportingQuestionAnswer{Status: crmcontracts.ReportingQuestionAnswerStatusRestricted, Binding: binding}
+func restrictedQuestionAnswer(binding *reportsapi.ReportingQuestionBinding) reportsapi.ReportingQuestionAnswer {
+	return reportsapi.ReportingQuestionAnswer{Status: reportsapi.ReportingQuestionAnswerStatusRestricted, Binding: binding}
 }
 
 // AnswerReportingQuestionCard implements GET /analytics/reports/{id}/questions/{card_id}/answer.
 func (h analyticsQueryHandlers) AnswerReportingQuestionCard(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, cardID string, params crmcontracts.AnswerReportingQuestionCardParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, cardID string, params reportsapi.AnswerReportingQuestionCardParams,
 ) {
 	ctx := r.Context()
 	var (
 		query   analyticsquery.Query
 		answer  AnalyticsAnswer
-		binding *crmcontracts.ReportingQuestionBinding
+		binding *reportsapi.ReportingQuestionBinding
 	)
 	err := h.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		card, scope, err := h.reportMetrics.QuestionCardIn(ctx, tx, ids.UUID(id), params.Revision, cardID)
@@ -61,8 +62,8 @@ func (h analyticsQueryHandlers) AnswerReportingQuestionCard(
 		return
 	}
 	labelled := h.labelledAnswer(ctx, query, answer)
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ReportingQuestionAnswer{
-		Status: crmcontracts.ReportingQuestionAnswerStatusAnswered, Binding: binding, Answer: &labelled,
+	httperr.WriteJSON(w, http.StatusOK, reportsapi.ReportingQuestionAnswer{
+		Status: reportsapi.ReportingQuestionAnswerStatusAnswered, Binding: binding, Answer: &labelled,
 	})
 }
 
@@ -70,9 +71,9 @@ func (h analyticsQueryHandlers) AnswerReportingQuestionCard(
 // A reader the card is restricted for is answered as for a card that is not
 // there.
 func (h analyticsQueryHandlers) ExplainReportingQuestionCard(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, cardID string, params crmcontracts.ExplainReportingQuestionCardParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, cardID string, params reportsapi.ExplainReportingQuestionCardParams,
 ) {
-	var body crmcontracts.ReportRunCell
+	var body reportsapi.ReportRunCell
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

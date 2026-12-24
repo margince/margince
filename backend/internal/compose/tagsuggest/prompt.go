@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/collections"
@@ -104,7 +104,7 @@ const BodyReadLimit = 64000
 const bodyPromptLimit = 1500
 
 func newText(item Item) string {
-	if item.Kind != string(crmcontracts.ActivityKindEmail) {
+	if item.Kind != string(commonapi.ActivityKindEmail) {
 		return boundText(item.Body, bodyPromptLimit)
 	}
 	main := activities.SplitEmailBody(item.Body, item.Subject).Main
@@ -131,11 +131,11 @@ var (
 		ID: ids.From[ids.TagKind](ids.Nil), Name: "Product X", Description: "asks about pricing or a demo of Product X",
 	}
 	rulesetItem = Item{
-		ID: ids.Nil, Kind: string(crmcontracts.ActivityKindEmail), Subject: "Next steps", Body: "Could you send us a quote?",
+		ID: ids.Nil, Kind: string(commonapi.ActivityKindEmail), Subject: "Next steps", Body: "Could you send us a quote?",
 		OccurredAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 	}
 	rulesetForward = Item{
-		ID: ids.UUID{15: 1}, Kind: string(crmcontracts.ActivityKindEmail), Subject: "Fwd: Product X pricing",
+		ID: ids.UUID{15: 1}, Kind: string(commonapi.ActivityKindEmail), Subject: "Fwd: Product X pricing",
 		Body:       "For your review.\n\n---------- Forwarded message ---------\nFrom: Buyer <buyer@example.com>\nDate: Tue, 12 Aug 2026 09:14\nSubject: Product X pricing\nTo: Sales\n\nCould you send Product X pricing?",
 		OccurredAt: rulesetItem.OccurredAt,
 	}

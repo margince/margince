@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -23,46 +23,57 @@ func answerRetired(w http.ResponseWriter, r *http.Request) {
 	httperr.Write(w, r, errRouteRetired)
 }
 
-func (Server) RevertStageProgression(w http.ResponseWriter, r *http.Request, _ crmcontracts.Id, _ openapi_types.UUID) {
+// RevertStageProgression answers POST /deals/{id}/stage-progressions/{approvalId}/revert as retired.
+func (Server) RevertStageProgression(w http.ResponseWriter, r *http.Request, _ commonapi.Id, _ openapi_types.UUID) {
 	answerRetired(w, r)
 }
 
+// GetStageAutomationReport answers GET /stage-automation/report as retired.
 func (Server) GetStageAutomationReport(w http.ResponseWriter, r *http.Request) {
 	answerRetired(w, r)
 }
 
-func (Server) ListTransitionPolicies(w http.ResponseWriter, r *http.Request, _ crmcontracts.Id) {
+// ListTransitionPolicies answers GET /stage-automation/policies/{id} as retired.
+func (Server) ListTransitionPolicies(w http.ResponseWriter, r *http.Request, _ commonapi.Id) {
 	answerRetired(w, r)
 }
 
-func (Server) SetTransitionPolicy(w http.ResponseWriter, r *http.Request, _ crmcontracts.Id) {
+// SetTransitionPolicy answers PUT /stage-automation/policies/{id} as retired.
+func (Server) SetTransitionPolicy(w http.ResponseWriter, r *http.Request, _ commonapi.Id) {
 	answerRetired(w, r)
 }
 
-func (Server) ResumeTransitionPolicy(w http.ResponseWriter, r *http.Request, _ crmcontracts.Id) {
+// ResumeTransitionPolicy answers POST /stage-automation/policies/{id}/resume as retired.
+func (Server) ResumeTransitionPolicy(w http.ResponseWriter, r *http.Request, _ commonapi.Id) {
 	answerRetired(w, r)
 }
 
+// GetForecastAssuranceEnforcement answers GET /forecast/assurance/enforcement as retired.
 func (Server) GetForecastAssuranceEnforcement(w http.ResponseWriter, r *http.Request) {
 	answerRetired(w, r)
 }
 
+// SetForecastAssuranceEnforcement answers PUT /forecast/assurance/enforcement as retired.
 func (Server) SetForecastAssuranceEnforcement(w http.ResponseWriter, r *http.Request) {
 	answerRetired(w, r)
 }
 
+// WaitInputCheck answers POST /forecast/assurance/exceptions/{id}/wait as retired.
 func (Server) WaitInputCheck(w http.ResponseWriter, r *http.Request, _ openapi_types.UUID) {
 	answerRetired(w, r)
 }
 
+// CloseLostInputCheck answers POST /forecast/assurance/exceptions/{id}/close-lost as retired.
 func (Server) CloseLostInputCheck(w http.ResponseWriter, r *http.Request, _ openapi_types.UUID) {
 	answerRetired(w, r)
 }
 
-func (Server) GetDealViability(w http.ResponseWriter, r *http.Request, _ crmcontracts.Id) {
+// GetDealViability answers GET /deals/{id}/viability as retired.
+func (Server) GetDealViability(w http.ResponseWriter, r *http.Request, _ commonapi.Id) {
 	answerRetired(w, r)
 }
 
+// GetMorningDigest answers GET /digest as retired.
 func (Server) GetMorningDigest(w http.ResponseWriter, r *http.Request) {
 	answerRetired(w, r)
 }

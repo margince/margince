@@ -8,20 +8,20 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/closerisk"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 )
 
 // riskClassifier classifies at-risk rows against one bar and one pricing, as
 // the ranked lane and the tail both do.
-func riskClassifier(bar materialBar, money dayMoney) func(crmcontracts.AttentionItem, time.Time) ranked {
-	return func(item crmcontracts.AttentionItem, at time.Time) ranked { return classifyRisk(item, at, bar, money) }
+func riskClassifier(bar materialBar, money dayMoney) func(briefapi.AttentionItem, time.Time) ranked {
+	return func(item briefapi.AttentionItem, at time.Time) ranked { return classifyRisk(item, at, bar, money) }
 }
 
 // classifyRisk weighs both value and the time available for deal recovery.
-func classifyRisk(item crmcontracts.AttentionItem, asOf time.Time, bar materialBar, money dayMoney) ranked {
-	consequence := crmcontracts.WorklistItemConsequence("deal_drifts")
+func classifyRisk(item briefapi.AttentionItem, asOf time.Time, bar materialBar, money dayMoney) ranked {
+	consequence := briefapi.WorklistItemConsequence("deal_drifts")
 	if item.Kind != nil && *item.Kind == "close_overdue" {
 		consequence = "deal_slips_past_close"
 	}
@@ -59,8 +59,8 @@ func classifyRisk(item crmcontracts.AttentionItem, asOf time.Time, bar materialB
 	}
 }
 
-func dealInterventionReasons(item crmcontracts.AttentionItem, asOf time.Time) []crmcontracts.WorklistReason {
-	var reasons []crmcontracts.WorklistReason
+func dealInterventionReasons(item briefapi.AttentionItem, asOf time.Time) []briefapi.WorklistReason {
+	var reasons []briefapi.WorklistReason
 	// Nobody inside the account is carrying it, which is a different problem
 	// from silence and needs a different move: a quiet deal wants a touch, an
 	// unchampioned one wants somebody found. Stated whenever the lane knew the
@@ -91,7 +91,7 @@ func dealInterventionReasons(item crmcontracts.AttentionItem, asOf time.Time) []
 // materialOf is the material verdict on one at-risk row: the figure it was
 // weighed at, whether there was one, and whether it clears the bar. The queue
 // ranks by it and the daily record (MaterialAtRisk) stores it.
-func materialOf(item crmcontracts.AttentionItem, bar materialBar, money dayMoney) (expected int64, known, material bool) {
+func materialOf(item briefapi.AttentionItem, bar materialBar, money dayMoney) (expected int64, known, material bool) {
 	expected, known = expectedRevenue(item, money)
 	return expected, known, known && bar.material(expected)
 }
@@ -99,7 +99,7 @@ func materialOf(item crmcontracts.AttentionItem, bar materialBar, money dayMoney
 // recoveryDue is a dated recovery decision, independent of portfolio size.
 // A provisional close calls for requalification, not a claim that the customer
 // committed to that date. The row carries that distinction with its deal facts.
-func recoveryDue(item crmcontracts.AttentionItem, asOf time.Time) bool {
+func recoveryDue(item briefapi.AttentionItem, asOf time.Time) bool {
 	if item.DueAt == nil {
 		return false
 	}
@@ -110,11 +110,11 @@ func recoveryDue(item crmcontracts.AttentionItem, asOf time.Time) bool {
 // dealFactsOf carries the deal's own figures onto the queue row. The lane feed
 // already resolved them; dropping them here would make the client read a second
 // endpoint per row to draw a card this one could have completed.
-func dealFactsOf(item crmcontracts.AttentionItem) *crmcontracts.WorklistDealFacts {
+func dealFactsOf(item briefapi.AttentionItem) *briefapi.WorklistDealFacts {
 	if item.Deal == nil {
 		return nil
 	}
-	facts := &crmcontracts.WorklistDealFacts{
+	facts := &briefapi.WorklistDealFacts{
 		StageId: item.Deal.StageId,
 		// Carried, never multiplied: the contract states expected_minor_base is
 		// the deal's own money and this is a property of the stage it sits in.
@@ -167,7 +167,7 @@ func aFindingOnly(answer *bool) *bool {
 // deal the estate could not price answers unknown rather than a raw number in
 // the wrong units. Before conversion (an assembly without the FX seam) the raw
 // amount stands, comparable only while every deal shares one currency.
-func expectedRevenue(item crmcontracts.AttentionItem, money dayMoney) (int64, bool) {
+func expectedRevenue(item briefapi.AttentionItem, money dayMoney) (int64, bool) {
 	if item.Deal == nil || item.Deal.AmountMinor == nil {
 		return 0, false
 	}
@@ -194,7 +194,7 @@ func expectedRevenue(item crmcontracts.AttentionItem, money dayMoney) (int64, bo
 // deal with no amount, an unpriced converted item, or a converted figure with
 // no base currency named, so this is the one place that answer is spent
 // rather than a second copy of any of its three reasons.
-func priceDealsAtRiskRow(row *crmcontracts.WorklistItem, expected int64, known bool, money dayMoney) {
+func priceDealsAtRiskRow(row *briefapi.WorklistItem, expected int64, known bool, money dayMoney) {
 	if row.Deal != nil && money.converted() && known {
 		row.Deal.ExpectedMinorBase = &expected
 	}
@@ -204,9 +204,9 @@ func priceDealsAtRiskRow(row *crmcontracts.WorklistItem, expected int64, known b
 // one is not a smaller answer, it is no answer: the client refuses to format a
 // figure it cannot name the units of, so a reason that omits the currency
 // reaches the reader as a bare "material" with the number silently dropped.
-func moneyOf(minor int64, deal *crmcontracts.AttentionDealFacts) *crmcontracts.WorklistValue {
+func moneyOf(minor int64, deal *briefapi.AttentionDealFacts) *briefapi.WorklistValue {
 	value := minor
-	money := &crmcontracts.WorklistValue{Kind: valueMoney, Minor: &value}
+	money := &briefapi.WorklistValue{Kind: valueMoney, Minor: &value}
 	if deal != nil {
 		money.Currency = deal.Currency
 	}
@@ -215,6 +215,6 @@ func moneyOf(minor int64, deal *crmcontracts.AttentionDealFacts) *crmcontracts.W
 
 // The overdue flag is the deal engine's calendar-aware verdict. A past close
 // date must not be described as an expected close in the coming fortnight.
-func closingSoon(item crmcontracts.AttentionItem, asOf time.Time) bool {
+func closingSoon(item briefapi.AttentionItem, asOf time.Time) bool {
 	return recoveryDue(item, asOf) && (item.Overdue == nil || !*item.Overdue)
 }

@@ -8,22 +8,23 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestTheBriefInputLeavesOutANoteWhoseChangeWasOverruled(t *testing.T) {
 	t.Parallel()
-	note := func(overruled bool) crmcontracts.Activity {
+	note := func(overruled bool) commonapi.Activity {
 		subject := "Margince updated this deal"
-		return crmcontracts.Activity{
-			Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindNote,
+		return commonapi.Activity{
+			Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindNote,
 			OccurredAt: clocktest.Now(t), Subject: &subject, ChangeOverruled: &overruled,
 		}
 	}
 	stale, standing := note(true), note(false)
-	view := crmcontracts.Company360{Activities: &crmcontracts.ActivityListResponse{Data: []crmcontracts.Activity{stale, standing}}}
+	view := companiesapi.Company360{Activities: &commonapi.ActivityListResponse{Data: []commonapi.Activity{stale, standing}}}
 	var in Input
 	foldRecent(view, &in)
 	if len(in.Recent) != 1 || in.Recent[0].ID != standing.Id.String() {

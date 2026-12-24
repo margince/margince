@@ -4,7 +4,8 @@
 package dealstatus
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -13,7 +14,7 @@ const (
 	basisRequestReview  = "request_review"
 )
 
-func requestForMove(f facts) (crmcontracts.Activity, bool, bool) {
+func requestForMove(f facts) (commonapi.Activity, bool, bool) {
 	if current, ok := currentRequest(f); ok {
 		return current, true, true
 	}
@@ -21,8 +22,8 @@ func requestForMove(f facts) (crmcontracts.Activity, bool, bool) {
 	return row, false, found
 }
 
-func requestBasis(f facts, source crmcontracts.Activity, kind string) *crmcontracts.WorkEvidenceBasis {
-	return &crmcontracts.WorkEvidenceBasis{
+func requestBasis(f facts, source commonapi.Activity, kind string) *commonapi.WorkEvidenceBasis {
+	return &commonapi.WorkEvidenceBasis{
 		Kind: kind, Scope: linkDeal, SourceActivityId: source.Id,
 		MailCoverage: f.mailCoverage,
 		SourceAt:     source.OccurredAt, SourcePrecision: source.OccurredPrecision,
@@ -30,7 +31,7 @@ func requestBasis(f facts, source crmcontracts.Activity, kind string) *crmcontra
 	}
 }
 
-func requestMoveBasis(f facts, mv crmcontracts.DealStatusCardMove) *crmcontracts.WorkEvidenceBasis {
+func requestMoveBasis(f facts, mv dealsapi.DealStatusCardMove) *commonapi.WorkEvidenceBasis {
 	source, current, ok := requestForMove(f)
 	if !ok {
 		return nil
@@ -46,10 +47,10 @@ func requestMoveBasis(f facts, mv crmcontracts.DealStatusCardMove) *crmcontracts
 	return requestBasis(f, source, kind)
 }
 
-func factActivities(f facts) []crmcontracts.Activity {
-	rows := make([]crmcontracts.Activity, 0, len(f.timeline)+len(f.requests)+len(f.currentRequests))
+func factActivities(f facts) []commonapi.Activity {
+	rows := make([]commonapi.Activity, 0, len(f.timeline)+len(f.requests)+len(f.currentRequests))
 	seen := map[ids.UUID]bool{}
-	for _, group := range [][]crmcontracts.Activity{f.currentRequests, f.requests, f.timeline} {
+	for _, group := range [][]commonapi.Activity{f.currentRequests, f.requests, f.timeline} {
 		for _, row := range group {
 			id := ids.UUID(row.Id)
 			if !seen[id] {

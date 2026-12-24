@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -25,16 +25,16 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-func captureRows(ctx context.Context, t *testing.T, e *integration.Env, scope, view string) []crmcontracts.WorklistItem {
+func captureRows(ctx context.Context, t *testing.T, e *integration.Env, scope, view string) []briefapi.WorklistItem {
 	t.Helper()
 	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	day, err := feed.WorklistView(ctx, view, scope, "", ids.Nil, 25, "")
 	if err != nil {
 		t.Fatalf("reading the %s %s view: %v", scope, view, err)
 	}
-	var rows []crmcontracts.WorklistItem
+	var rows []briefapi.WorklistItem
 	for _, row := range day.Queue {
-		if row.Source == crmcontracts.WorklistItemSourceCaptureHealth {
+		if row.Source == briefapi.WorklistItemSourceCaptureHealth {
 			rows = append(rows, row)
 		}
 	}
@@ -87,7 +87,7 @@ func TestAFailedMailboxSyncReachesItsOwnersSystemViewAndNoOtherSellers(t *testin
 	if rows[0].Kind != nil {
 		kind = *rows[0].Kind
 	}
-	if got.Category != crmcontracts.WorklistItemCategorySystem || got.Consequence != "mailbox_blind" || kind != "sync_failing" {
+	if got.Category != briefapi.WorklistItemCategorySystem || got.Consequence != "mailbox_blind" || kind != "sync_failing" {
 		t.Errorf("the row reads category %q, consequence %q, kind %q; want system, mailbox_blind, sync_failing",
 			got.Category, got.Consequence, kind)
 	}
@@ -107,7 +107,7 @@ func TestAFailedMailboxSyncReachesItsOwnersSystemViewAndNoOtherSellers(t *testin
 // A seller keeps seeing their own failing mailbox in Home's System issues, with or
 // without the right to read job health. Only a reader with the right also sees the
 // workspace-wide rows.
-func homeSystemFor(ctx context.Context, t *testing.T, e *integration.Env) crmcontracts.HomeDeals {
+func homeSystemFor(ctx context.Context, t *testing.T, e *integration.Env) briefapi.HomeDeals {
 	t.Helper()
 	svc := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	out, err := svc.HomeDeals(ctx)
@@ -130,10 +130,10 @@ func TestASellerKeepsTheirOwnMailboxIssueAndOnlyAnEntitledReaderSeesTheWorkspace
 	cases := []struct {
 		name  string
 		perms principal.Permissions
-		kinds []crmcontracts.HomeSystemIssueKind
+		kinds []briefapi.HomeSystemIssueKind
 	}{
-		{"without the right", integration.AccountRepPerms, []crmcontracts.HomeSystemIssueKind{crmcontracts.HomeSystemIssueKindCapture}},
-		{"with the right", perms, []crmcontracts.HomeSystemIssueKind{crmcontracts.HomeSystemIssueKindCapture, crmcontracts.HomeSystemIssueKindAiWork}},
+		{"without the right", integration.AccountRepPerms, []briefapi.HomeSystemIssueKind{briefapi.HomeSystemIssueKindCapture}},
+		{"with the right", perms, []briefapi.HomeSystemIssueKind{briefapi.HomeSystemIssueKindCapture, briefapi.HomeSystemIssueKindAiWork}},
 	}
 	for _, c := range cases {
 		out := homeSystemFor(e.As(e.Rep1, []ids.UUID{e.Team1}, c.perms), t, e)
@@ -142,7 +142,7 @@ func TestASellerKeepsTheirOwnMailboxIssueAndOnlyAnEntitledReaderSeesTheWorkspace
 				c.name, out.System.Visible, len(out.System.Issues), out.Counts.SystemIssues, len(c.kinds))
 			continue
 		}
-		got := map[crmcontracts.HomeSystemIssueKind]bool{}
+		got := map[briefapi.HomeSystemIssueKind]bool{}
 		for _, issue := range out.System.Issues {
 			got[issue.Kind] = true
 		}
@@ -154,8 +154,8 @@ func TestASellerKeepsTheirOwnMailboxIssueAndOnlyAnEntitledReaderSeesTheWorkspace
 	}
 }
 
-func systemIssueIDs(out crmcontracts.HomeDeals) map[string]crmcontracts.HomeSystemIssue {
-	got := map[string]crmcontracts.HomeSystemIssue{}
+func systemIssueIDs(out briefapi.HomeDeals) map[string]briefapi.HomeSystemIssue {
+	got := map[string]briefapi.HomeSystemIssue{}
 	for _, issue := range out.System.Issues {
 		got[issue.Id] = issue
 	}
@@ -174,7 +174,7 @@ func TestOnlyAJobHealthReaderSeesAColleaguesAndASharedMailboxInHomeSystemIssues(
 	entitledPerms.Objects["job_health"] = principal.ObjectGrant{Read: true}
 
 	seen := homeSystemFor(e.As(e.Rep2, []ids.UUID{e.Team1}, entitledPerms), t, e)
-	if len(seen.System.Issues) != 2 || seen.Counts.SystemIssues != 2 || seen.System.State.State != crmcontracts.HomeSectionStateStateLoaded {
+	if len(seen.System.Issues) != 2 || seen.Counts.SystemIssues != 2 || seen.System.State.State != briefapi.HomeSectionStateStateLoaded {
 		t.Fatalf("the reader of job health got %d issues, count %d, state %s; want the colleague's and the shared mailbox",
 			len(seen.System.Issues), seen.Counts.SystemIssues, seen.System.State.State)
 	}
@@ -182,7 +182,7 @@ func TestOnlyAJobHealthReaderSeesAColleaguesAndASharedMailboxInHomeSystemIssues(
 		t.Errorf("the shared mailbox %s is not listed: %+v", shared, seen.System.Issues)
 	}
 	for _, issue := range seen.System.Issues {
-		if issue.Kind != crmcontracts.HomeSystemIssueKindCapture || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenSystemHealth {
+		if issue.Kind != briefapi.HomeSystemIssueKindCapture || issue.Fix.Screen != briefapi.HomeSystemFixScreenSystemHealth {
 			t.Errorf("issue %+v, want a capture issue fixed on System health", issue)
 		}
 	}
@@ -204,8 +204,8 @@ func TestOnlyAJobHealthReaderSeesAColleaguesPausedBookingPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	seen := homeSystemFor(h.ada, t, h.e)
-	if len(seen.System.Issues) != 1 || seen.System.Issues[0].Kind != crmcontracts.HomeSystemIssueKindBooking ||
-		seen.System.Issues[0].Fix.Screen != crmcontracts.HomeSystemFixScreenSystemHealth || seen.Counts.SystemIssues != 1 {
+	if len(seen.System.Issues) != 1 || seen.System.Issues[0].Kind != briefapi.HomeSystemIssueKindBooking ||
+		seen.System.Issues[0].Fix.Screen != briefapi.HomeSystemFixScreenSystemHealth || seen.Counts.SystemIssues != 1 {
 		t.Fatalf("the reader of job health got %+v, want Ben's paused page", seen.System.Issues)
 	}
 	plain := homeSystemFor(h.e.As(h.e.AdminUser, nil, integration.AccountRepPerms), t, h.e)
@@ -230,7 +230,7 @@ func TestAColleaguesFailedAIRunReachesAJobHealthReaderWithoutItsSubject(t *testi
 	if !ok {
 		t.Fatalf("the colleague's failed run %s is not a System issue", run)
 	}
-	if issue.Kind != crmcontracts.HomeSystemIssueKindAiWork || issue.Title != nil {
+	if issue.Kind != briefapi.HomeSystemIssueKindAiWork || issue.Title != nil {
 		t.Errorf("issue %+v, want an AI work issue with no title", issue)
 	}
 }

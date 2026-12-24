@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -36,7 +36,7 @@ type websitePost struct {
 }
 
 // notice tells one colleague about the post, with what the visitor sent.
-func (p websitePost) notice(recipient ids.UUID, sent *crmcontracts.WebFormSubmission) (notices.NewNotice, error) {
+func (p websitePost) notice(recipient ids.UUID, sent *commonapi.WebFormSubmission) (notices.NewNotice, error) {
 	if p.assignedBy != "" {
 		headline := systemtext.Sentence("form.lead_assigned", label(p.assignedBy), label(visitor(sent)))
 		return p.line(recipient, notices.WebsiteLeadNoticeKey(p.source), headline, submitted(sent))
@@ -49,7 +49,7 @@ func (p websitePost) notice(recipient ids.UUID, sent *crmcontracts.WebFormSubmis
 }
 
 // arrival says a lead came in, with what the visitor sent.
-func (p websitePost) arrival(recipient ids.UUID, key string, sent *crmcontracts.WebFormSubmission) (notices.NewNotice, error) {
+func (p websitePost) arrival(recipient ids.UUID, key string, sent *commonapi.WebFormSubmission) (notices.NewNotice, error) {
 	headline := systemtext.Sentence("form.lead_arrived", label(visitor(sent)), label(p.form))
 	if p.form == "" {
 		headline = systemtext.Sentence("form.owner_subject", label(visitor(sent)))
@@ -59,7 +59,7 @@ func (p websitePost) arrival(recipient ids.UUID, key string, sent *crmcontracts.
 
 // taken says who has the record now, on a line that offered or gave it to the
 // recipient. It names nothing the line did not already say about the visitor.
-func (p websitePost) taken(recipient ids.UUID, key, holder string, sent *crmcontracts.WebFormSubmission) (notices.NewNotice, error) {
+func (p websitePost) taken(recipient ids.UUID, key, holder string, sent *commonapi.WebFormSubmission) (notices.NewNotice, error) {
 	return p.line(recipient, key, systemtext.Sentence(notices.WebsiteLeadTakenWords, label(holder), label(visitor(sent))), nil)
 }
 
@@ -77,7 +77,7 @@ func (p websitePost) line(recipient ids.UUID, key string, headline, body *system
 }
 
 // submitted lists the fields the visitor filled in, one to a line.
-func submitted(sent *crmcontracts.WebFormSubmission) *systemtext.Component {
+func submitted(sent *commonapi.WebFormSubmission) *systemtext.Component {
 	var lines []*systemtext.Component
 	for _, field := range []struct {
 		code  string
@@ -102,7 +102,7 @@ func submitted(sent *crmcontracts.WebFormSubmission) *systemtext.Component {
 }
 
 // visitor names who wrote in: their name, with the company behind it.
-func visitor(sent *crmcontracts.WebFormSubmission) string {
+func visitor(sent *commonapi.WebFormSubmission) string {
 	name, company := said(sent.FullName), said(sent.Company)
 	switch {
 	case name == "" && company == "":

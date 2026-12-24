@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -19,9 +19,9 @@ func TestOnlySupportedCompletePreviewVersionsCanBeApproved(t *testing.T) {
 	for _, version := range []int{0, 1, 2, 3} {
 		for _, state := range []string{"ready", "incomplete", "unavailable", "stale"} {
 			for _, blocks := range []bool{false, true} {
-				preview := &crmcontracts.ApprovalPreview{
+				preview := &commonapi.ApprovalPreview{
 					Version: version, State: state,
-					Conflicts: &[]crmcontracts.ApprovalPreviewConflict{{Kind: "scope_changed", BlocksApproval: blocks}},
+					Conflicts: &[]commonapi.ApprovalPreviewConflict{{Kind: "scope_changed", BlocksApproval: blocks}},
 				}
 				want := (version == 1 || version == 2) && state == "ready" && !blocks
 				if allowed := PreviewRefusal(preview) == nil; allowed != want {
@@ -34,8 +34,8 @@ func TestOnlySupportedCompletePreviewVersionsCanBeApproved(t *testing.T) {
 
 func TestAConflictCanRefuseAnOtherwiseReadyPreview(t *testing.T) {
 	for _, blocked := range []bool{false, true} {
-		svc := NewService(nil).WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-			return &crmcontracts.ApprovalPreview{Version: 1, State: "ready", Conflicts: &[]crmcontracts.ApprovalPreviewConflict{{Kind: "active_engagement", Summary: "Support continues", BlocksApproval: blocked}}}, nil
+		svc := NewService(nil).WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+			return &commonapi.ApprovalPreview{Version: 1, State: "ready", Conflicts: &[]commonapi.ApprovalPreviewConflict{{Kind: "active_engagement", Summary: "Support continues", BlocksApproval: blocked}}}, nil
 		})
 		svc.now = func() time.Time { return time.Date(2026, 9, 15, 8, 0, 0, 0, time.UTC) }
 		err := svc.checkPreview(context.Background(), row{}, nil)
@@ -51,8 +51,8 @@ func TestAConflictCanRefuseAnOtherwiseReadyPreview(t *testing.T) {
 
 func TestMissingPreviewContextIsNotReportedAsAChangedRecord(t *testing.T) {
 	for _, state := range []string{"stale", "incomplete", "unavailable"} {
-		svc := NewService(nil).WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-			return &crmcontracts.ApprovalPreview{Version: 1, State: state}, nil
+		svc := NewService(nil).WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+			return &commonapi.ApprovalPreview{Version: 1, State: state}, nil
 		})
 		err := svc.checkPreview(context.Background(), row{}, nil)
 		if state == "stale" {
@@ -75,10 +75,10 @@ func TestMissingPreviewContextIsNotReportedAsAChangedRecord(t *testing.T) {
 func TestLegacyStageProposalsCannotPresentUnpinnedEffectsAsReady(t *testing.T) {
 	for _, kind := range []string{"advance_deal", "progress_deal"} {
 		t.Run(kind, func(t *testing.T) {
-			svc := NewService(nil).WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-				return &crmcontracts.ApprovalPreview{Version: 1, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{{Field: "stage_id"}}}, nil
+			svc := NewService(nil).WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+				return &commonapi.ApprovalPreview{Version: 1, State: "ready", Changes: []commonapi.ApprovalPreviewChange{{Field: "stage_id"}}}, nil
 			})
-			preview, _, err := svc.proposalPreview(context.Background(), row{Kind: kind}, crmcontracts.Approval{Kind: kind})
+			preview, _, err := svc.proposalPreview(context.Background(), row{Kind: kind}, commonapi.Approval{Kind: kind})
 			if err != nil || preview.State != "incomplete" || len(preview.Changes) != 0 {
 				t.Fatalf("legacy preview: %+v, %v", preview, err)
 			}
@@ -88,14 +88,14 @@ func TestLegacyStageProposalsCannotPresentUnpinnedEffectsAsReady(t *testing.T) {
 
 func TestUnavailablePreviewDoesNotPublishAnExecutableComparison(t *testing.T) {
 	for _, state := range []string{"stale", "unavailable", "incomplete"} {
-		svc := NewService(nil).WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-			return &crmcontracts.ApprovalPreview{
+		svc := NewService(nil).WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+			return &commonapi.ApprovalPreview{
 				Version: 1, State: state,
-				Changes: []crmcontracts.ApprovalPreviewChange{{Field: "lifecycle"}},
+				Changes: []commonapi.ApprovalPreviewChange{{Field: "lifecycle"}},
 				Effects: &[]string{"start_project_delivery"},
 			}, nil
 		})
-		preview, _, err := svc.proposalPreview(context.Background(), row{}, crmcontracts.Approval{})
+		preview, _, err := svc.proposalPreview(context.Background(), row{}, commonapi.Approval{})
 		if err != nil || preview.State != state || len(preview.Changes) != 0 || preview.Effects != nil {
 			t.Fatalf("unavailable comparison: %+v, %v", preview, err)
 		}
@@ -115,7 +115,7 @@ func TestStagePreviewPinMustNameTheProposedDestination(t *testing.T) {
 			if rest {
 				payload = map[string]any{"operation": "advanceDeal", "body": payload}
 			}
-			if got := previewCoTargetPinned(subject, crmcontracts.Approval{ProposedChange: &payload}); got != same {
+			if got := previewCoTargetPinned(subject, commonapi.Approval{ProposedChange: &payload}); got != same {
 				t.Fatalf("REST=%v same destination=%v pinned=%v", rest, same, got)
 			}
 		}
@@ -124,7 +124,7 @@ func TestStagePreviewPinMustNameTheProposedDestination(t *testing.T) {
 
 func TestCommittedVerdictsSurviveContextOutagesWithoutEnablingPendingMembers(t *testing.T) {
 	outage := errors.New("preview reader unavailable")
-	svc := NewService(nil).WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
+	svc := NewService(nil).WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
 		return nil, outage
 	})
 	svc.now = func() time.Time { return time.Date(2026, 9, 15, 8, 0, 0, 0, time.UTC) }
@@ -156,14 +156,14 @@ func TestTagMergePreviewCannotRetargetItsPinnedSurvivor(t *testing.T) {
 			if rest {
 				payload = map[string]any{"operation": "mergeTags", "body": payload}
 			}
-			if got := previewCoTargetPinned(subject, crmcontracts.Approval{ProposedChange: &payload}); got != same {
+			if got := previewCoTargetPinned(subject, commonapi.Approval{ProposedChange: &payload}); got != same {
 				t.Fatalf("REST=%v same=%v pinned=%v", rest, same, got)
 			}
 		}
 	}
 	subject.CoTargetVersion = nil
 	payload := map[string]any{"into_tag_id": survivor.String()}
-	if previewCoTargetPinned(subject, crmcontracts.Approval{ProposedChange: &payload}) {
+	if previewCoTargetPinned(subject, commonapi.Approval{ProposedChange: &payload}) {
 		t.Fatal("legacy unpinned survivor treated as ready")
 	}
 }
@@ -171,8 +171,8 @@ func TestTagMergePreviewCannotRetargetItsPinnedSurvivor(t *testing.T) {
 func TestAnEditedTagMergeCannotSpendAnotherSurvivorsPin(t *testing.T) {
 	survivor := ids.NewV7()
 	subject := row{Kind: "merge_tags", CoTargetType: new("tag"), CoTargetID: &survivor, CoTargetVersion: new(int64(1))}
-	service := NewService(nil).WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-		return &crmcontracts.ApprovalPreview{Version: 1, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{}, Effects: &[]string{"merge_tags_release_source"}}, nil
+	service := NewService(nil).WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+		return &commonapi.ApprovalPreview{Version: 1, State: "ready", Changes: []commonapi.ApprovalPreviewChange{}, Effects: &[]string{"merge_tags_release_source"}}, nil
 	})
 	for _, rest := range []bool{false, true} {
 		payload := map[string]any{"into_tag_id": ids.NewV7().String()}
@@ -194,7 +194,7 @@ func TestAStageMovePreviewRequiresItsOriginalDestinationPin(t *testing.T) {
 	destination := ids.NewV7()
 	subject := row{Kind: "advance_deal", CoTargetType: new("stage"), CoTargetID: &destination, CoTargetVersion: new(int64(1))}
 	payload := map[string]any{"to_stage_id": destination.String()}
-	proposal := crmcontracts.Approval{ProposedChange: &payload}
+	proposal := commonapi.Approval{ProposedChange: &payload}
 	if !previewCoTargetPinned(subject, proposal) {
 		t.Fatal("matching destination refused")
 	}
@@ -211,21 +211,21 @@ func TestAStageMovePreviewRequiresItsOriginalDestinationPin(t *testing.T) {
 
 // stalePreviewWithAnUnnamedValue answers a stale preview showing one value as
 // unavailable_name, and tells the recorder it masked it when masked is true.
-func stalePreviewWithAnUnnamedValue(masked bool) func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-	return func(ctx context.Context, _ crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
+func stalePreviewWithAnUnnamedValue(masked bool) func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+	return func(ctx context.Context, _ commonapi.Approval) (*commonapi.ApprovalPreview, error) {
 		if masked {
 			RecordMasked(ctx)
 		}
-		details := []crmcontracts.ApprovalPreviewDetail{{Field: "to", Value: crmcontracts.ApprovalPreviewValue{Kind: "unavailable_name"}}}
-		return &crmcontracts.ApprovalPreview{Version: 2, State: "stale", Changes: []crmcontracts.ApprovalPreviewChange{}, Details: &details}, nil
+		details := []commonapi.ApprovalPreviewDetail{{Field: "to", Value: commonapi.ApprovalPreviewValue{Kind: "unavailable_name"}}}
+		return &commonapi.ApprovalPreview{Version: 2, State: "stale", Changes: []commonapi.ApprovalPreviewChange{}, Details: &details}, nil
 	}
 }
 
-func stagedEmailRow() []crmcontracts.Approval {
+func stagedEmailRow() []commonapi.Approval {
 	change := map[string]any{"to": []any{"buyer@masked.test"}}
 	summary := "Write to buyer@masked.test"
-	parts := &crmcontracts.ApprovalSummaryParts{Sentence: "Send email", Fields: []crmcontracts.ApprovalSummaryField{{Field: "to", Value: "buyer@example.test"}}}
-	return []crmcontracts.Approval{{Kind: "send_email", Status: crmcontracts.ApprovalStatusPending, ProposedChange: &change, Summary: &summary, SummaryParts: parts}}
+	parts := &commonapi.ApprovalSummaryParts{Sentence: "Send email", Fields: []commonapi.ApprovalSummaryField{{Field: "to", Value: "buyer@example.test"}}}
+	return []commonapi.Approval{{Kind: "send_email", Status: commonapi.ApprovalStatusPending, ProposedChange: &change, Summary: &summary, SummaryParts: parts}}
 }
 
 // A preview that is not ready is cleared before it leaves the service. A value
@@ -260,7 +260,7 @@ func TestAnUnnamedValueThatNoMaskHidKeepsTheStagedCall(t *testing.T) {
 // A committed verdict whose context could not be read gets an unavailable
 // preview, and nothing of its plan beside it.
 func TestACommittedVerdictWithoutContextCarriesNoPlan(t *testing.T) {
-	svc := NewService(nil).WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
+	svc := NewService(nil).WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
 		return nil, errors.New("the preview reader is down")
 	})
 	summary := "Write to the buyer"
@@ -268,7 +268,7 @@ func TestACommittedVerdictWithoutContextCarriesNoPlan(t *testing.T) {
 		Kind: "send_email", Status: "pending", ProposedChange: json.RawMessage(`{"to":["buyer@example.test"]}`), Summary: &summary,
 		SummaryParts: json.RawMessage(`{"sentence":"Write to the buyer","fields":[{"field":"to","value":"buyer@example.test"}],"more_fields":0}`),
 	}
-	rows := []crmcontracts.Approval{wire(context.Background(), subject, svc.now())}
+	rows := []commonapi.Approval{wire(context.Background(), subject, svc.now())}
 	if rows[0].SummaryParts == nil {
 		t.Fatal("the fixture's parts did not read back, so the check below proves nothing")
 	}

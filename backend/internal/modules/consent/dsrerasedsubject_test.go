@@ -6,7 +6,7 @@ package consent
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -14,7 +14,7 @@ import (
 // placeholder over its answer is flagged, and an answer written later is not.
 func TestARetiredRequestSaysItsSubjectAndAnswerWereRemoved(t *testing.T) {
 	contact := ids.NewV7()
-	resolvedContact := map[ids.UUID]dsrSubject{contact: {kind: crmcontracts.DataSubjectRequestSubjectKindContact, label: "Anna Roth"}}
+	resolvedContact := map[ids.UUID]dsrSubject{contact: {kind: complianceapi.DataSubjectRequestSubjectKindContact, label: "Anna Roth"}}
 	retired := ids.NewV7()
 	cases := []struct {
 		name            string

@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/winchance"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -70,12 +71,12 @@ func (f *stageCohortFixture) openDealOf(t *testing.T, seat, stage ids.UUID, toda
 }
 
 // forecastOverHTTP reads GET /forecast with its contributions.
-func (f *stageCohortFixture) forecastOverHTTP(t *testing.T, today time.Time) crmcontracts.ForecastReadings {
+func (f *stageCohortFixture) forecastOverHTTP(t *testing.T, today time.Time) reportsapi.ForecastReadings {
 	t.Helper()
 	return f.forecastOverHTTPAs(f.forecastReader(), t, today)
 }
 
-func (f *stageCohortFixture) forecastOverHTTPAs(reader context.Context, t *testing.T, today time.Time) crmcontracts.ForecastReadings {
+func (f *stageCohortFixture) forecastOverHTTPAs(reader context.Context, t *testing.T, today time.Time) reportsapi.ForecastReadings {
 	t.Helper()
 	handlers := newForecastHandlers(f.env.Pool, func() time.Time { return today })
 	rec := httptest.NewRecorder()
@@ -84,7 +85,7 @@ func (f *stageCohortFixture) forecastOverHTTPAs(reader context.Context, t *testi
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET /forecast answered %d: %s", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.ForecastReadings
+	var out reportsapi.ForecastReadings
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +113,7 @@ func (f *stageCohortFixture) forecastOverToolAs(reader context.Context, t *testi
 	return out
 }
 
-func contributionOfDeal(t *testing.T, rows []crmcontracts.ForecastContribution, deal ids.UUID) crmcontracts.ForecastContribution {
+func contributionOfDeal(t *testing.T, rows []reportsapi.ForecastContribution, deal ids.UUID) reportsapi.ForecastContribution {
 	t.Helper()
 	for _, row := range rows {
 		if ids.UUID(row.DealId) == deal {
@@ -120,7 +121,7 @@ func contributionOfDeal(t *testing.T, rows []crmcontracts.ForecastContribution, 
 		}
 	}
 	t.Fatalf("deal %s is not among the %d contributions", deal, len(rows))
-	return crmcontracts.ForecastContribution{}
+	return reportsapi.ForecastContribution{}
 }
 
 // With no recorded outcome from its stage, a deal is weighted by the typed
@@ -224,7 +225,7 @@ func TestRecordedOutcomesMoveTheChanceAndImportedSyncedOrLegacyMovesDoNot(t *tes
 
 // asToolRows reads the HTTP door's rows in the tool's shape, so the two compare
 // field by field.
-func asToolRows(t *testing.T, rows []crmcontracts.ForecastContribution) []agents.ForecastContributionResult {
+func asToolRows(t *testing.T, rows []reportsapi.ForecastContribution) []agents.ForecastContributionResult {
 	t.Helper()
 	encoded, err := json.Marshal(rows)
 	if err != nil {
@@ -290,13 +291,13 @@ func TestIndividualPerformanceOffLimitsNoRowsOfASellersOwnForecast(t *testing.T)
 	f.openDealOf(t, f.env.Rep3, s0, today)
 	reader := auth.WithIndividualPerformance(f.forecastReader(), false)
 
-	owner, with := crmcontracts.GetForecastParamsScopeKindOwner, true
+	owner, with := reportsapi.GetForecastParamsScopeKindOwner, true
 	seller := openapi_types.UUID(f.env.Rep1)
 	rec := httptest.NewRecorder()
 	newForecastHandlers(f.env.Pool, func() time.Time { return today }).GetForecast(rec,
 		httptest.NewRequest(http.MethodGet, "/forecast", nil).WithContext(reader),
-		crmcontracts.GetForecastParams{AsOf: &openapi_types.Date{Time: today}, ScopeKind: &owner, ScopeId: &seller, Contributions: &with})
-	var overHTTP crmcontracts.ForecastReadings
+		reportsapi.GetForecastParams{AsOf: &openapi_types.Date{Time: today}, ScopeKind: &owner, ScopeId: &seller, Contributions: &with})
+	var overHTTP reportsapi.ForecastReadings
 	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &overHTTP) != nil {
 		t.Fatalf("GET /forecast for the seller answered %d: %s", rec.Code, rec.Body.String())
 	}

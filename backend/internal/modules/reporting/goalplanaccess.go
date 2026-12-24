@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -66,7 +67,7 @@ func (s *Service) goalWriteReaches(ctx context.Context, tx pgx.Tx, actor princip
 		return false, nil
 	}
 	id := openapi_types.UUID(owner)
-	return s.writeReaches(ctx, tx, crmcontracts.ReportingScope{Kind: reportingOwner, Id: &id})
+	return s.writeReaches(ctx, tx, commonapi.ReportingScope{Kind: reportingOwner, Id: &id})
 }
 
 // RequireGoalEdit refuses a plan write the caller may not make.
@@ -83,8 +84,8 @@ func (s *Service) RequireGoalEdit(ctx context.Context, tx pgx.Tx, owner ids.UUID
 
 // planOwnedIdentity reports the seller and year a target input belongs to when
 // it is a month a sales goal plan can own.
-func planOwnedIdentity(in crmcontracts.ReportingTargetInput) (ids.UUID, int, bool) {
-	if in.Metric != goalMetric || in.Scope.Kind != reportingOwner || in.Scope.Id == nil || in.PipelineId != nil || in.PeriodKind != crmcontracts.ReportingTargetInputPeriodKindMonth {
+func planOwnedIdentity(in reportsapi.ReportingTargetInput) (ids.UUID, int, bool) {
+	if in.Metric != goalMetric || in.Scope.Kind != reportingOwner || in.Scope.Id == nil || in.PipelineId != nil || in.PeriodKind != reportsapi.ReportingTargetInputPeriodKindMonth {
 		return ids.Nil, 0, false
 	}
 	return ids.UUID(*in.Scope.Id), in.PeriodStart.Year(), true
@@ -99,7 +100,7 @@ const planOwnedSQL = `(t.metric='` + string(goalMetric) + `' AND t.scope_kind='o
 // refusePlanOwned keeps the target routes off the months a published plan
 // owns, so the twelve months always add up to the plan. It takes the same lock
 // a publication takes, so the two cannot interleave.
-func (s *Service) refusePlanOwned(ctx context.Context, tx pgx.Tx, in crmcontracts.ReportingTargetInput) error {
+func (s *Service) refusePlanOwned(ctx context.Context, tx pgx.Tx, in reportsapi.ReportingTargetInput) error {
 	owner, year, eligible := planOwnedIdentity(in)
 	if !eligible {
 		return nil

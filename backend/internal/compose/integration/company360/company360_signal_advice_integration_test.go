@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -70,7 +70,7 @@ func TestAnEndedContractDoesNotContradictAnEndedRelationship(t *testing.T) {
 
 // kindsOf names what a card actually offered, so a failure says what was there
 // instead of only what was missing.
-func kindsOf(found []crmcontracts.Company360Suggestion) []string {
+func kindsOf(found []companiesapi.Company360Suggestion) []string {
 	kinds := make([]string, 0, len(found))
 	for _, suggestion := range found {
 		kinds = append(kinds, string(suggestion.Kind))

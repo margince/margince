@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/extraction"
 )
@@ -35,16 +36,16 @@ func TestExtractionReportSplitsGroundedFromOmitted(t *testing.T) {
 
 	got := extractionReport(read, created)
 
-	want := crmcontracts.AttachmentExtraction{
+	want := attachmentsapi.AttachmentExtraction{
 		Id:        openapi_types.UUID(readID),
-		Status:    crmcontracts.AttachmentExtractionStatusDone,
+		Status:    attachmentsapi.AttachmentExtractionStatusDone,
 		CreatedAt: created,
-		Fields: []crmcontracts.ExtractedField{
+		Fields: []attachmentsapi.ExtractedField{
 			{Field: "amount_minor", Value: "150000", SourceQuote: "Total: $1,500.00", PageOrSection: "p.1", Confidence: "high"},
 			{Field: "currency", Value: "USD", SourceQuote: "$1,500.00", PageOrSection: "p.1", Confidence: "medium"},
 		},
-		Omitted: []crmcontracts.OmittedExtractionField{
-			{Field: "expected_close_date", Reason: crmcontracts.OmittedExtractionFieldReason("not_stated_in_file")},
+		Omitted: []attachmentsapi.OmittedExtractionField{
+			{Field: "expected_close_date", Reason: attachmentsapi.OmittedExtractionFieldReason("not_stated_in_file")},
 		},
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -83,7 +84,7 @@ func TestExtractionReportKeepsTheTwoOmissionReasonsApart(t *testing.T) {
 func TestExtractionReportOfALiveReadingIsEmptyNotNil(t *testing.T) {
 	now := time.Date(2026, 9, 5, 12, 0, 0, 0, time.UTC)
 	got := extractionReport(ExtractionRead{Status: ExtractionReadRunning, StartedAt: &now, AttemptAt: now}, now)
-	if got.Status != crmcontracts.AttachmentExtractionStatusRunning || got.Stalled {
+	if got.Status != attachmentsapi.AttachmentExtractionStatusRunning || got.Stalled {
 		t.Errorf("Status = %q stalled %v, want running, inside its lease", got.Status, got.Stalled)
 	}
 	if got.Fields == nil || len(got.Fields) != 0 {
@@ -190,7 +191,7 @@ func TestBeginExtractionReadRefusesANonPositiveReclaimInterval(t *testing.T) {
 // entity kinds activity_link actually carries a column for.
 func TestRequestAccessLinksOnlyForLinkableEntityTypes(t *testing.T) {
 	id := ids.NewV7()
-	cases := map[crmcontracts.AttachmentEntityType]bool{
+	cases := map[commonapi.AttachmentEntityType]bool{
 		"contact":  true,
 		"company":  true,
 		"deal":     true,

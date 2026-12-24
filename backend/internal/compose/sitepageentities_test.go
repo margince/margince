@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // groupImprint is the common German shape: a parent and a subsidiary, each
@@ -32,7 +32,7 @@ func groupImprint(t *testing.T) (crawlPage, pageMenu, snippetIndex) {
 	subsidiary := "Nordwerk Systems GmbH, Kaistrasse 40, 20359 Hamburg, Germany. " +
 		"Amtsgericht Hamburg HRB 333444. USt-IdNr. DE333444555. " +
 		strings.Repeat("Geschaeftsfuehrung nach Satzung. ", 7)
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/impressum",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/impressum",
 		parent+"\n"+subsidiary)
 	if len(idx.refs) < 2 {
 		t.Fatalf("the two companies must land in separate passages, got %d", len(idx.refs))

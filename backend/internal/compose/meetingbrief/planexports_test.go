@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 // planSentences and PlanProse both claim to reach the whole plan, and the
@@ -38,7 +38,7 @@ func TestTheCertExportsReachTheWholePlan(t *testing.T) {
 		},
 		LikelyAsks: []Ask{{
 			Question: "ask-question", Basis: line("ask-basis", "id-ask"),
-			Relevance: crmcontracts.MeetingPlanTierMeetingPlanTierHigh, Prepare: "ask-prepare",
+			Relevance: activitiesapi.MeetingPlanTierMeetingPlanTierHigh, Prepare: "ask-prepare",
 		}},
 		Questions: []Question{{
 			Ask: "question-ask", Why: "question-why", ListenFor: "question-listen",

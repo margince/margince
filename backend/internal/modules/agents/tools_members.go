@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,7 +27,7 @@ const (
 
 // MemberManager keeps member retirement on the same engine as the web surface.
 type MemberManager interface {
-	Preview(context.Context, ids.UUID, *ids.UUID, bool) (crmcontracts.MemberRetirementPreview, error)
+	Preview(context.Context, ids.UUID, *ids.UUID, bool) (identityapi.MemberRetirementPreview, error)
 	Merge(context.Context, ids.UUID, ids.UUID, string) error
 }
 
@@ -67,7 +67,7 @@ func (t memberTool) Spec() mcp.ToolSpec {
 		spec.OpenAPIOp = "previewMemberRetirement"
 		spec.ReplayGrant = nil
 		spec.InputSchema = schema(`{"type":"object","required":["source_id"],"properties":{"source_id":{"type":"string","format":"uuid"},"to_user_id":{"type":"string","format":"uuid"},"mode":{"type":"string","enum":["merge","remove"],"default":"remove"}},"additionalProperties":false}`)
-		spec.OutputSchema = schemaFor[crmcontracts.MemberRetirementPreview]()
+		spec.OutputSchema = schemaFor[identityapi.MemberRetirementPreview]()
 	}
 	return spec
 }

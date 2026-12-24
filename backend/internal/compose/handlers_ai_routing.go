@@ -17,7 +17,7 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -65,7 +65,7 @@ func (h aiRoutingHandlers) ReplaceAiRouting(w http.ResponseWriter, r *http.Reque
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.AiRouting
+	var req aiapi.AiRouting
 	if !httperr.DecodeClosed(w, r, &req, routingBlockIsOwned) {
 		return
 	}
@@ -121,36 +121,36 @@ func (h aiRoutingHandlers) GetAiRoutingSchema(w http.ResponseWriter, r *http.Req
 // the store recognises as the provider's. Routing goes out as stored: resolving
 // it would write the provider's pins and the product default onto every tier
 // such a client saves.
-func toContractAiRouting(cfg ai.RoutingConfig) (crmcontracts.AiRouting, error) {
+func toContractAiRouting(cfg ai.RoutingConfig) (aiapi.AiRouting, error) {
 	host := func(provider string) string { return cfg.Providers[provider].BaseURL }
 	location := func(provider string) string { return cfg.Providers[provider].Location }
-	tiers := make(map[string]crmcontracts.AiTierBinding, len(cfg.Tiers))
+	tiers := make(map[string]aiapi.AiTierBinding, len(cfg.Tiers))
 	for tier, b := range cfg.Tiers {
 		routing, err := routingToWire(b.Routing)
 		if err != nil {
-			return crmcontracts.AiRouting{}, err
+			return aiapi.AiRouting{}, err
 		}
-		tiers[string(tier)] = crmcontracts.AiTierBinding{
+		tiers[string(tier)] = aiapi.AiTierBinding{
 			Provider: b.Provider, Model: b.Model,
 			BaseUrl: optionalString(cmp.Or(b.BaseURL, host(b.Provider))), Location: optionalString(cmp.Or(b.Location, location(b.Provider))), Input: optionalStrings(b.Input),
 			Routing:       routing,
-			ThinkingLevel: optionalEnum[crmcontracts.AiTierBindingThinkingLevel](b.ThinkingLevel),
+			ThinkingLevel: optionalEnum[aiapi.AiTierBindingThinkingLevel](b.ThinkingLevel),
 		}
 	}
 	embeddingsRouting, err := routingToWire(cfg.Embeddings.Routing)
 	if err != nil {
-		return crmcontracts.AiRouting{}, err
+		return aiapi.AiRouting{}, err
 	}
-	return crmcontracts.AiRouting{
-		Profile: crmcontracts.AiRoutingProfile(cfg.Profile),
+	return aiapi.AiRouting{
+		Profile: aiapi.AiRoutingProfile(cfg.Profile),
 		Tiers:   tiers,
-		Embeddings: crmcontracts.AiEmbeddingsBinding{
+		Embeddings: aiapi.AiEmbeddingsBinding{
 			Provider: cfg.Embeddings.Provider, Model: cfg.Embeddings.Model,
 			BaseUrl:       optionalString(cmp.Or(cfg.Embeddings.BaseURL, host(cfg.Embeddings.Provider))),
 			Location:      optionalString(cmp.Or(cfg.Embeddings.Location, location(cfg.Embeddings.Provider))),
 			Input:         optionalStrings(cfg.Embeddings.Input),
 			Routing:       embeddingsRouting,
-			ThinkingLevel: optionalEnum[crmcontracts.AiEmbeddingsBindingThinkingLevel](cfg.Embeddings.ThinkingLevel),
+			ThinkingLevel: optionalEnum[aiapi.AiEmbeddingsBindingThinkingLevel](cfg.Embeddings.ThinkingLevel),
 			// Reported as stored rather than as defaulted, so a round-trip of
 			// GET → PUT does not silently freeze today's compiled default into
 			// the document as though an operator had chosen it.
@@ -196,10 +196,10 @@ func taskLaddersFromWire(ladders *map[string][]string) map[ai.Task][]ai.Tier {
 // validates nothing beyond reading each routing value: the store holds the
 // document to the bar the file loader applies, so there is one place a bad
 // binding is refused. Every unreadable routing value is refused at once.
-func fromContractAiRouting(req crmcontracts.AiRouting, sent map[string]json.RawMessage) (ai.RoutingConfig, error) {
+func fromContractAiRouting(req aiapi.AiRouting, sent map[string]json.RawMessage) (ai.RoutingConfig, error) {
 	// The embeddings lane carries routing too: it may narrow which hosts read
 	// the text (only, ignore, allow_fallbacks), and the store refuses the rest.
-	embeddings := crmcontracts.AiTierBinding{
+	embeddings := aiapi.AiTierBinding{
 		Provider: req.Embeddings.Provider, Model: req.Embeddings.Model,
 		BaseUrl: req.Embeddings.BaseUrl, Location: req.Embeddings.Location, Input: req.Embeddings.Input,
 		Routing: req.Embeddings.Routing,
@@ -207,7 +207,7 @@ func fromContractAiRouting(req crmcontracts.AiRouting, sent map[string]json.RawM
 	// Mapped although this lane refuses it, so a submitted level meets the
 	// store's refusal instead of being dropped as though it were never sent.
 	if req.Embeddings.ThinkingLevel != nil {
-		level := crmcontracts.AiTierBindingThinkingLevel(*req.Embeddings.ThinkingLevel)
+		level := aiapi.AiTierBindingThinkingLevel(*req.Embeddings.ThinkingLevel)
 		embeddings.ThinkingLevel = &level
 	}
 	lane, laneErr := tierFromWire(ai.EmbeddingsRoutingPath, embeddings, sent)
@@ -237,7 +237,7 @@ func fromContractAiRouting(req crmcontracts.AiRouting, sent map[string]json.RawM
 
 // tierFromWire keeps the rest of the lane when its routing is refused, so a
 // preview judges the lane with its stored routing rather than as unbound.
-func tierFromWire(path string, b crmcontracts.AiTierBinding, sent map[string]json.RawMessage) (ai.ProviderConfig, error) {
+func tierFromWire(path string, b aiapi.AiTierBinding, sent map[string]json.RawMessage) (ai.ProviderConfig, error) {
 	routing, err := routingFromWire(path, b.Routing, sent[path])
 	out := ai.ProviderConfig{Provider: b.Provider, Model: b.Model, Routing: routing}
 	if b.BaseUrl != nil {
@@ -299,7 +299,7 @@ func (h aiRoutingHandlers) ListAvailableModels(
 	w http.ResponseWriter,
 	r *http.Request,
 	provider string,
-	params crmcontracts.ListAvailableModelsParams,
+	params aiapi.ListAvailableModelsParams,
 ) {
 	if h.store == nil {
 		httperr.NotImplemented(w, r, "ListAvailableModels")
@@ -350,17 +350,17 @@ func (h aiRoutingHandlers) ListProviderLocations(w http.ResponseWriter, r *http.
 
 // toContractProviderLocations keeps Locations an array, never null, for the
 // reason toContractAvailableModels does.
-func toContractProviderLocations(found ai.ProviderLocations) crmcontracts.ProviderLocationList {
-	locations := make([]crmcontracts.ProviderLocation, 0, len(found.Locations))
+func toContractProviderLocations(found ai.ProviderLocations) aiapi.ProviderLocationList {
+	locations := make([]aiapi.ProviderLocation, 0, len(found.Locations))
 	for _, l := range found.Locations {
-		locations = append(locations, crmcontracts.ProviderLocation{
+		locations = append(locations, aiapi.ProviderLocation{
 			Id: l.ID, DisplayName: l.DisplayName,
-			Jurisdiction: crmcontracts.ProviderLocationJurisdiction(l.Jurisdiction), Resident: l.Resident,
+			Jurisdiction: aiapi.ProviderLocationJurisdiction(l.Jurisdiction), Resident: l.Resident,
 		})
 	}
-	out := crmcontracts.ProviderLocationList{Provider: found.Provider, Locations: locations}
+	out := aiapi.ProviderLocationList{Provider: found.Provider, Locations: locations}
 	if found.Unavailable != ai.AvailabilityOK {
-		reason := crmcontracts.ProviderLocationListUnavailable(found.Unavailable)
+		reason := aiapi.ProviderLocationListUnavailable(found.Unavailable)
 		out.Unavailable = &reason
 	}
 	return out
@@ -371,10 +371,10 @@ func toContractProviderLocations(found ai.ProviderLocations) crmcontracts.Provid
 // Models is always an array, never nil: a vendor that answered with nothing and
 // a read that failed are different states, and the second is what `unavailable`
 // is for — a null here would leave a client guessing which it had.
-func toContractAvailableModels(a ai.AvailableModels) crmcontracts.AvailableModelList {
-	models := make([]crmcontracts.AvailableModel, 0, len(a.Models))
+func toContractAvailableModels(a ai.AvailableModels) aiapi.AvailableModelList {
+	models := make([]aiapi.AvailableModel, 0, len(a.Models))
 	for _, m := range a.Models {
-		models = append(models, crmcontracts.AvailableModel{
+		models = append(models, aiapi.AvailableModel{
 			Id:            m.ID,
 			DisplayName:   optionalString(m.DisplayName),
 			Lane:          availableModelLane(m.Lane),
@@ -384,12 +384,12 @@ func toContractAvailableModels(a ai.AvailableModels) crmcontracts.AvailableModel
 			RankScore:     m.RankScore,
 		})
 	}
-	out := crmcontracts.AvailableModelList{Provider: a.Provider, Models: models, RankedBy: optionalString(a.RankedBy)}
+	out := aiapi.AvailableModelList{Provider: a.Provider, Models: models, RankedBy: optionalString(a.RankedBy)}
 	if a.Complete {
 		out.Complete = &a.Complete
 	}
 	if a.Unavailable != ai.AvailabilityOK {
-		reason := crmcontracts.AvailableModelListUnavailable(a.Unavailable)
+		reason := aiapi.AvailableModelListUnavailable(a.Unavailable)
 		out.Unavailable = &reason
 	}
 	return out
@@ -399,11 +399,11 @@ func toContractAvailableModels(a ai.AvailableModels) crmcontracts.AvailableModel
 // the vendor declining to say, which the wire spells as an absent field —
 // defaulting it to chat would claim the vendor said something it did not, and
 // an embedder offered on a chat tier cannot serve a call.
-func availableModelLane(lane string) *crmcontracts.AvailableModelLane {
+func availableModelLane(lane string) *aiapi.AvailableModelLane {
 	if lane == "" {
 		return nil
 	}
-	out := crmcontracts.AvailableModelLane(lane)
+	out := aiapi.AvailableModelLane(lane)
 	return &out
 }
 
@@ -432,8 +432,8 @@ func (h aiRoutingHandlers) TestAiProviderKey(w http.ResponseWriter, r *http.Requ
 // toContractKeyTest maps a key test onto the wire. `reason` is present only on
 // a failure, and `model_count` only on a pass that listed models — a vendor
 // tested at a key endpoint passes with no count rather than with a zero.
-func toContractKeyTest(t ai.KeyTest) crmcontracts.AiProviderKeyTestResult {
-	out := crmcontracts.AiProviderKeyTestResult{Provider: t.Provider, Ok: t.OK}
+func toContractKeyTest(t ai.KeyTest) aiapi.AiProviderKeyTestResult {
+	out := aiapi.AiProviderKeyTestResult{Provider: t.Provider, Ok: t.OK}
 	if t.OK {
 		if t.Counted {
 			count := t.ModelCount
@@ -443,7 +443,7 @@ func toContractKeyTest(t ai.KeyTest) crmcontracts.AiProviderKeyTestResult {
 		out.KeyConfirmed = &confirmed
 		return out
 	}
-	reason := crmcontracts.AiProviderKeyTestResultReason(t.Reason)
+	reason := aiapi.AiProviderKeyTestResultReason(t.Reason)
 	out.Reason = &reason
 	return out
 }

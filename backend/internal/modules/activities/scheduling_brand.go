@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -32,7 +32,7 @@ func (h Handlers) WithSchedulingBrand(brand SchedulingBrand) Handlers {
 	return h
 }
 
-func (s *Store) brandSchedulingProfile(ctx context.Context, host ids.UserID, profile crmcontracts.SchedulingProfile) crmcontracts.SchedulingProfile {
+func (s *Store) brandSchedulingProfile(ctx context.Context, host ids.UserID, profile activitiesapi.SchedulingProfile) activitiesapi.SchedulingProfile {
 	profile.CompanyName, profile.LogoUrl = nil, nil
 	if s.schedulingBrand == nil {
 		return profile

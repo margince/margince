@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -26,11 +26,11 @@ func (s *Store) ActivityIDBySource(ctx context.Context, system, sourceID string)
 }
 
 // ActivityBySource applies the same row and content gates as an ID read.
-func (s *Store) ActivityBySource(ctx context.Context, system, sourceID string, archived storekit.ArchivedFilter) (crmcontracts.Activity, error) {
+func (s *Store) ActivityBySource(ctx context.Context, system, sourceID string, archived storekit.ArchivedFilter) (commonapi.Activity, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var out crmcontracts.Activity
+	var out commonapi.Activity
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var found ids.ActivityID
 		err := tx.QueryRow(ctx,

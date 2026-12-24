@@ -13,7 +13,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/cldrzone"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 )
@@ -32,15 +32,15 @@ func homeSoftWeight(read dealstatus.StoredRead) float64 {
 
 // homeSoftSignal is the newest softer signal of a standing, named with its
 // message. A Suggested row already says the buyer shows readiness.
-func homeSoftSignal(shown dealstatus.Shown, read dealstatus.StoredRead) *crmcontracts.HomeDealSoftSignal {
+func homeSoftSignal(shown dealstatus.Shown, read dealstatus.StoredRead) *commonapi.HomeDealSoftSignal {
 	if shown.State == dealstatus.StateSuggested {
 		return nil
 	}
 	for _, piece := range read.Readiness {
 		if buyerreadiness.Soft(piece.Kind) {
-			return &crmcontracts.HomeDealSoftSignal{
-				Kind: crmcontracts.HomeDealSoftSignalKind(piece.Kind),
-				Ref:  crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectTypeActivity, Id: openapi_types.UUID(piece.ActivityID)},
+			return &commonapi.HomeDealSoftSignal{
+				Kind: commonapi.HomeDealSoftSignalKind(piece.Kind),
+				Ref:  commonapi.AttentionSubject{Type: commonapi.AttentionSubjectTypeActivity, Id: openapi_types.UUID(piece.ActivityID)},
 			}
 		}
 	}
@@ -50,7 +50,7 @@ func homeSoftSignal(shown dealstatus.Shown, read dealstatus.StoredRead) *crmcont
 // homeUnchanged says the last morning email the relay accepted carried this
 // very decision for the deal. A deal that email did not name has no record and
 // is not unchanged. A row that is new since the brief is not either.
-func homeUnchanged(f homeFacts, row crmcontracts.HomeDealRow) bool {
+func homeUnchanged(f homeFacts, row commonapi.HomeDealRow) bool {
 	if row.NewSinceBrief || f.sent == nil || !dealstatus.GivesAdvice(row.State) {
 		return false
 	}

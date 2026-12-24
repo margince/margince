@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -187,7 +187,7 @@ func (s *Store) SaveMyLinkedInAccount(ctx context.Context, in SaveMyLinkedInAcco
 		// identifier, and a subscriber needs to know the authorization moved,
 		// not what their LinkedIn address is.
 		return storekit.EmitEvent(ctx, tx, auditID, actor.UserID,
-			crmcontracts.PublicEventLinkedinAccountChanged{
+			eventsapi.PublicEventLinkedinAccountChanged{
 				Connected:     after.ConnectedAt != nil,
 				HasProfileUrl: after.ProfileURL != nil,
 			})

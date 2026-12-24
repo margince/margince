@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -137,7 +137,7 @@ func workedFromContact(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) (*ids.
 
 // refuseErasedLeadEmail asks the erasure list about an address the update
 // gives the lead. The address it already holds is not asked about again.
-func refuseErasedLeadEmail(ctx context.Context, tx pgx.Tx, current crmcontracts.Lead, in UpdateLeadInput) error {
+func refuseErasedLeadEmail(ctx context.Context, tx pgx.Tx, current commonapi.Lead, in UpdateLeadInput) error {
 	if in.Email == nil {
 		return nil
 	}

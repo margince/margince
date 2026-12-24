@@ -30,7 +30,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/compose/project360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -167,7 +168,7 @@ func TestProject360AssemblesEverySectionFromTheRealWriters(t *testing.T) {
 
 // The history is the two rows the writers appended, and the fold measures
 // the stay between them from the rows' own instants.
-func assertProject360History(t *testing.T, page crmcontracts.Project360, now time.Time) {
+func assertProject360History(t *testing.T, page projectsapi.Project360, now time.Time) {
 	t.Helper()
 	if page.PhaseHistory == nil {
 		t.Fatal("phase_history absent for a rep holding the project grant")
@@ -177,7 +178,7 @@ func assertProject360History(t *testing.T, page crmcontracts.Project360, now tim
 		rows[1].FromPhase == nil || *rows[1].FromPhase != projects.PhaseInitiative || rows[1].ToPhase != "pursuing" {
 		t.Fatalf("phase_history.data = %+v, want the birth row then initiative→pursuing", rows)
 	}
-	if who := rows[1].ChangedBy; who == nil || who.ActorType != crmcontracts.PrincipalAttributionActorTypeHuman ||
+	if who := rows[1].ChangedBy; who == nil || who.ActorType != commonapi.PrincipalAttributionActorTypeHuman ||
 		who.ActorName == nil || *who.ActorName == "" {
 		t.Errorf("the transition's changed_by = %+v, want the human admin seat by name", who)
 	}
@@ -193,7 +194,7 @@ func assertProject360History(t *testing.T, page crmcontracts.Project360, now tim
 
 // A commitment carries the task row's version, which the page's Done and
 // Snooze send, so the page reads no task before writing one.
-func assertCommitmentCarriesItsTaskVersion(t *testing.T, e *Env, page crmcontracts.Project360) {
+func assertCommitmentCarriesItsTaskVersion(t *testing.T, e *Env, page projectsapi.Project360) {
 	t.Helper()
 	if page.Commitments == nil || len(page.Commitments.Data) != 1 {
 		t.Fatalf("commitments = %+v, want the one task", page.Commitments)
@@ -210,7 +211,7 @@ func assertCommitmentCarriesItsTaskVersion(t *testing.T, e *Env, page crmcontrac
 
 // The deals, the seats and the timeline come back as the writers left them,
 // and the timeline reports that it was cut.
-func assertProject360Collections(t *testing.T, page crmcontracts.Project360, f project360Fixture) {
+func assertProject360Collections(t *testing.T, page projectsapi.Project360, f project360Fixture) {
 	t.Helper()
 	if page.Company == nil || page.Company.Name != "Acme" {
 		t.Errorf("company = %+v, want Acme", page.Company)
@@ -246,7 +247,7 @@ func assertProject360Collections(t *testing.T, page crmcontracts.Project360, f p
 // under the OTHER project is somebody's and does not count, and the one on
 // the capture-private seat is invisible to this rep — it counts only for a
 // caller who may read that contact (TestProject360CoverageCountsOnlyWhatTheCallerMaySee).
-func assertProject360Counts(t *testing.T, page crmcontracts.Project360) {
+func assertProject360Counts(t *testing.T, page projectsapi.Project360) {
 	t.Helper()
 	if page.Coverage == nil || page.Coverage.Attributed != 27 || page.Coverage.UnattributedNearby != 2 {
 		t.Errorf("coverage = %+v, want attributed=27 unattributed_nearby=2", page.Coverage)
@@ -276,7 +277,7 @@ func TestProject360OmitsAndNamesTheSectionTheCallerMayNotRead(t *testing.T) {
 	if page.Contracts != nil {
 		t.Error("contracts section present for a rep who cannot read contracts — an omitted section must be absent, not empty")
 	}
-	if !slices.Contains(page.SectionsOmitted, crmcontracts.Project360SectionContracts) {
+	if !slices.Contains(page.SectionsOmitted, projectsapi.Project360SectionContracts) {
 		t.Errorf("sections_omitted = %v, want it to name contracts", page.SectionsOmitted)
 	}
 	// Losing one grant narrows the page; it does not refuse it.
@@ -359,7 +360,7 @@ func TestProject360OmitsTheCompanyForACallerWithoutThatGrant(t *testing.T) {
 	if page.Company != nil {
 		t.Error("company section present for a rep who cannot read companies")
 	}
-	if !slices.Contains(page.SectionsOmitted, crmcontracts.Project360SectionCompany) {
+	if !slices.Contains(page.SectionsOmitted, projectsapi.Project360SectionCompany) {
 		t.Errorf("sections_omitted = %v, want it to name company", page.SectionsOmitted)
 	}
 	if page.Deals == nil || page.Activities == nil || page.PhaseHistory == nil {
@@ -385,7 +386,7 @@ func TestProject360ReadsAProjectWithNoCustomerAsHavingNone(t *testing.T) {
 	if page.Company != nil || page.Project.CompanyId != nil {
 		t.Errorf("company = %+v, company_id = %v, want none", page.Company, page.Project.CompanyId)
 	}
-	if slices.Contains(page.SectionsOmitted, crmcontracts.Project360SectionCompany) {
+	if slices.Contains(page.SectionsOmitted, projectsapi.Project360SectionCompany) {
 		t.Errorf("sections_omitted = %v: a missing customer is not a withheld one", page.SectionsOmitted)
 	}
 }

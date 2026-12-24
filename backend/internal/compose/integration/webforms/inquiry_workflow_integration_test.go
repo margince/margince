@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,7 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
-func setupInquiryPolicy(t *testing.T, e *apptest.AppEnv, form createdForm, mode string) crmcontracts.Automation {
+func setupInquiryPolicy(t *testing.T, e *apptest.AppEnv, form createdForm, mode string) commonapi.Automation {
 	t.Helper()
 	var colleague string
 	if err := e.Owner.QueryRow(t.Context(), `SELECT id::text FROM app_user WHERE email='ada@example.com'`).Scan(&colleague); err != nil {
@@ -35,7 +35,7 @@ func setupInquiryPolicy(t *testing.T, e *apptest.AppEnv, form createdForm, mode 
 		routing["owners"] = []string{colleague}
 	}
 	params := integration.AnyMap{"form_id": form.ID, "mode": mode, "routing": routing, "coordinator_id": colleague, "task_title": "Answer this inquiry", "due_in_days": 1, "timezone": "Europe/Berlin"}
-	var policy crmcontracts.Automation
+	var policy commonapi.Automation
 	if status := e.Call(t, "POST", "/v1/automations", integration.AnyMap{"key": provenance.WebsiteInquirySource, "name": "Website inquiries", "params": params}, nil, &policy); status != http.StatusCreated {
 		t.Fatalf("create inquiry policy: %d", status)
 	}
@@ -116,7 +116,7 @@ func TestAPausedInquiryPolicyDoesNotReactivateLegacyLeadTasks(t *testing.T) {
 	if status := e.Call(t, "PATCH", "/v1/automations/"+policy.Id.String(), integration.AnyMap{"status": "paused"}, inquiryVersion(t, policy), nil); status != http.StatusOK {
 		t.Fatalf("pause policy: %d", status)
 	}
-	var legacy crmcontracts.Automation
+	var legacy commonapi.Automation
 	if status := e.Call(t, "POST", "/v1/automations", integration.AnyMap{"key": "route_lead", "name": "Legacy follow-up", "params": integration.AnyMap{}}, nil, &legacy); status != http.StatusCreated {
 		t.Fatalf("create legacy: %d", status)
 	}
@@ -149,7 +149,7 @@ func TestAPausedInquiryPolicyDoesNotReactivateLegacyLeadTasks(t *testing.T) {
 	}
 }
 
-func inquiryVersion(t *testing.T, policy crmcontracts.Automation) map[string]string {
+func inquiryVersion(t *testing.T, policy commonapi.Automation) map[string]string {
 	t.Helper()
 	if policy.Version == nil {
 		t.Fatal("the automation response has no edit version")

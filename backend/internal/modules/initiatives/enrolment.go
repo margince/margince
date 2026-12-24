@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -156,7 +157,7 @@ func (s *Store) WitnessLeadPromotionTx(ctx context.Context, tx pgx.Tx, lead ids.
 const enrolmentActor = "system:initiative-enrolment"
 
 // observeEnrolmentTx dates the rows of a definition, launch or members save, now.
-func (s *Store) observeEnrolmentTx(ctx context.Context, tx pgx.Tx, initiative crmcontracts.SalesInitiative) (EnrolmentChange, error) {
+func (s *Store) observeEnrolmentTx(ctx context.Context, tx pgx.Tx, initiative reportsapi.SalesInitiative) (EnrolmentChange, error) {
 	return s.reconcileEnrolmentTx(ctx, tx, initiative, observedJoin, s.now().UTC())
 }
 
@@ -164,8 +165,8 @@ func (s *Store) observeEnrolmentTx(ctx context.Context, tx pgx.Tx, initiative cr
 // initiative row. A new member gets an open row and a record that stopped
 // belonging gets its left_at. A draft or ended initiative is left as it is:
 // enrolment starts at the launch.
-func (s *Store) reconcileEnrolmentTx(ctx context.Context, tx pgx.Tx, initiative crmcontracts.SalesInitiative, dating enrolmentDating, at time.Time) (EnrolmentChange, error) {
-	if initiative.Status != crmcontracts.SalesInitiativeStatusLive {
+func (s *Store) reconcileEnrolmentTx(ctx context.Context, tx pgx.Tx, initiative reportsapi.SalesInitiative, dating enrolmentDating, at time.Time) (EnrolmentChange, error) {
+	if initiative.Status != reportsapi.SalesInitiativeStatusLive {
 		return EnrolmentChange{}, nil
 	}
 	id := ids.UUID(initiative.Id)
@@ -258,14 +259,14 @@ func splitKeys(keys []enrolmentKey) ([]string, []ids.UUID) {
 
 // recordEnrolment lands the write shape for one reconcile: an audit row on
 // the initiative with its open-membership count, and the paired event.
-func recordEnrolment(ctx context.Context, tx pgx.Tx, initiative crmcontracts.SalesInitiative, before, after int) error {
+func recordEnrolment(ctx context.Context, tx pgx.Tx, initiative reportsapi.SalesInitiative, before, after int) error {
 	id := ids.UUID(initiative.Id)
 	auditID, err := storekit.Audit(ctx, tx, "update", object, id, map[string]any{"enrolled": before}, map[string]any{"enrolled": after})
 	if err != nil {
 		return fmt.Errorf("audit initiative enrolment: %w", err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventSalesInitiativeUpdated{
-		InitiativeId: initiative.Id, Status: crmcontracts.PublicEventSalesInitiativeUpdatedStatus(initiative.Status), ChangedFields: []string{"enrolment"},
+	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventSalesInitiativeUpdated{
+		InitiativeId: initiative.Id, Status: eventsapi.PublicEventSalesInitiativeUpdatedStatus(initiative.Status), ChangedFields: []string{"enrolment"},
 	})
 }
 

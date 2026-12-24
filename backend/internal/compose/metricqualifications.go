@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 )
 
@@ -24,18 +24,18 @@ func firstQualificationSQL(at string) string {
  ORDER BY COALESCE((a.after->>'promoted_at')::timestamptz,a.occurred_at),a.id LIMIT 1) qualified ON true`
 }
 
-func readReportingLeadsQualified(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingLeadsQualified(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
 	var b reportingBindings
 	scope, withheld, err := leadMetricScope(ctx, tx, frame, reportingLeadsQualified, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	label, err := leadLabelSQL(ctx, tx, &b, b.add(reporting.ExplanationCopy(frame).Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	query := `SELECT qualified.id::text,l.id,` + label + `,qualified.owner_id,COALESCE(u.display_name,''),qualified.qualified_at,
  1::float8,CASE WHEN qualified.ownership_recorded THEN 'first_qualification' ELSE 'qualification_owner_unknown' END,'',''

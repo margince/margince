@@ -7,14 +7,14 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Ranking and cached prose do not establish a current intervention. Only facts
 // read for this reader admit an automatic suggestion; the stored brief remains reviewable.
-func admittedBriefItems(day crmcontracts.Attention, asOf time.Time) []crmcontracts.AttentionItem {
-	current := map[string]crmcontracts.AttentionItem{}
+func admittedBriefItems(day briefapi.Attention, asOf time.Time) []briefapi.AttentionItem {
+	current := map[string]briefapi.AttentionItem{}
 	if day.AtRisk != nil {
 		for _, item := range *day.AtRisk {
 			if item.Subject != nil {
@@ -22,14 +22,14 @@ func admittedBriefItems(day crmcontracts.Attention, asOf time.Time) []crmcontrac
 			}
 		}
 	}
-	admitted := make([]crmcontracts.AttentionItem, 0, len(day.ThisMorning))
+	admitted := make([]briefapi.AttentionItem, 0, len(day.ThisMorning))
 	for _, item := range day.ThisMorning {
 		if item.Subject == nil || item.Subject.Type != subjectDeal {
 			continue
 		}
 		if observed, ok := current[item.Subject.Id.String()]; ok {
 			if observed.Deal != nil {
-				facts := crmcontracts.AttentionDealFacts{}
+				facts := briefapi.AttentionDealFacts{}
 				if item.Deal != nil {
 					facts = *item.Deal
 				}
@@ -51,7 +51,7 @@ func admittedBriefItems(day crmcontracts.Attention, asOf time.Time) []crmcontrac
 	return admitted
 }
 
-func hasDealIntervention(item crmcontracts.AttentionItem, asOf time.Time) bool {
+func hasDealIntervention(item briefapi.AttentionItem, asOf time.Time) bool {
 	if quietDaysOf(item) > 0 || recoveryDue(item, asOf) {
 		return true
 	}

@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -85,7 +85,7 @@ func (f valuationFixture) totals(ctx context.Context, t *testing.T) deals.Projec
 	return totals
 }
 
-func (f valuationFixture) header(ctx context.Context, t *testing.T) crmcontracts.Project360Rollups {
+func (f valuationFixture) header(ctx context.Context, t *testing.T) projectsapi.Project360Rollups {
 	t.Helper()
 	page, err := project360Service(f.e, valuationDate).Assemble(ctx, f.project)
 	if err != nil || page.Rollups == nil {

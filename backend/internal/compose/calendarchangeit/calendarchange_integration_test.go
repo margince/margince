@@ -20,7 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -123,7 +123,7 @@ func (s meetingSend) mail(from, to, uid string) []byte {
 	return []byte(strings.Join(lines, "\r\n"))
 }
 
-func (m mailbox) calendarChange(t *testing.T, message ids.UUID, reader ids.UUID) *crmcontracts.EmailCalendarChange {
+func (m mailbox) calendarChange(t *testing.T, message ids.UUID, reader ids.UUID) *commonapi.EmailCalendarChange {
 	t.Helper()
 	summaries, err := activities.NewStore(m.e.DB()).EmailSummariesByID(m.e.As(reader, nil, integration.AdminPerms), []ids.UUID{message})
 	if err != nil {
@@ -160,7 +160,7 @@ func TestAMeetingUpdateSaysWhatChangedSinceTheInvitation(t *testing.T) {
 		t.Errorf("the first invitation reads %+v, want no change: it asks for an answer", got)
 	}
 	got := o.calendarChange(t, updated, o.owner)
-	if got == nil || got.Kind != crmcontracts.EmailCalendarChangeKindUpdated {
+	if got == nil || got.Kind != commonapi.EmailCalendarChangeKindUpdated {
 		t.Fatalf("the update reads %+v, want updated", got)
 	}
 	if strings.Join(changedNames(got.Changed), ",") != "time,location" {
@@ -174,7 +174,7 @@ func TestAMeetingUpdateSaysWhatChangedSinceTheInvitation(t *testing.T) {
 	if got.GuestsAdded == nil || (*got.GuestsAdded)[0].Email != "ben@customer.example" {
 		t.Errorf("guests added = %v, want Ben", got.GuestsAdded)
 	}
-	if off := o.calendarChange(t, canceled, o.owner); off == nil || off.Kind != crmcontracts.EmailCalendarChangeKindCanceled ||
+	if off := o.calendarChange(t, canceled, o.owner); off == nil || off.Kind != commonapi.EmailCalendarChangeKindCanceled ||
 		*off.Location != "Office Berlin" {
 		t.Errorf("the cancellation reads %+v, want canceled at the place it last had", off)
 	}
@@ -184,7 +184,7 @@ func TestAMeetingUpdateSaysWhatChangedSinceTheInvitation(t *testing.T) {
 	}
 }
 
-func changedNames(changed []crmcontracts.EmailCalendarChangeChanged) []string {
+func changedNames(changed []commonapi.EmailCalendarChangeChanged) []string {
 	out := make([]string, 0, len(changed))
 	for _, field := range changed {
 		out = append(out, string(field))

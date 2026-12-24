@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -43,7 +43,7 @@ func checkDueWindow(due *time.Time, now time.Time) error {
 // admitPatchDueWindow checks only a due date the patch moves, so a task already
 // overdue past the window can still be edited, completed or snoozed. A decision
 // task also keeps its review day at today or later.
-func (in *UpdateActivityInput) admitPatchDueWindow(ctx context.Context, tx pgx.Tx, current crmcontracts.Activity) error {
+func (in *UpdateActivityInput) admitPatchDueWindow(ctx context.Context, tx pgx.Tx, current commonapi.Activity) error {
 	if !in.confirmedDue && movesDueDate(current.DueAt, in) {
 		if err := checkDueWindow(in.DueAt, orWallClock(in.recordedAt)); err != nil {
 			return err
@@ -65,7 +65,7 @@ func (e *ReviewDayPassedError) FieldFault() (field, code, message string) {
 
 // admitPatchReviewDay keeps a recorded decision's review day at today or
 // later in the installation's calendar, whichever door moves it.
-func (in *UpdateActivityInput) admitPatchReviewDay(ctx context.Context, tx pgx.Tx, current crmcontracts.Activity) error {
+func (in *UpdateActivityInput) admitPatchReviewDay(ctx context.Context, tx pgx.Tx, current commonapi.Activity) error {
 	source := current.SourceSystem
 	if source == nil || *source != provenance.AnalyticsDecisionSource || !movesDueDate(current.DueAt, in) || in.DueAt == nil {
 		return nil

@@ -9,33 +9,33 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func withDueGroup(group crmcontracts.AttentionItemDueGroup) func(*crmcontracts.AttentionItem) {
-	return func(item *crmcontracts.AttentionItem) { item.DueGroup = &group }
+func withDueGroup(group briefapi.AttentionItemDueGroup) func(*briefapi.AttentionItem) {
+	return func(item *briefapi.AttentionItem) { item.DueGroup = &group }
 }
 
 // viewsDay holds one row of each view and one task due tomorrow.
-func viewsDay() crmcontracts.Attention {
+func viewsDay() briefapi.Attention {
 	tomorrow := rankInstant.Add(30 * time.Hour)
-	return crmcontracts.Attention{
+	return briefapi.Attention{
 		AsOf: rankInstant,
-		Planned: []crmcontracts.AttentionItem{
+		Planned: []briefapi.AttentionItem{
 			item("due-today", "task", withDue(rankInstant.Add(time.Hour)),
-				withDueGroup(crmcontracts.AttentionItemDueGroupToday)),
+				withDueGroup(briefapi.AttentionItemDueGroupToday)),
 			item("due-tomorrow", "task", withDue(tomorrow),
-				withDueGroup(crmcontracts.AttentionItemDueGroupTomorrow)),
+				withDueGroup(briefapi.AttentionItemDueGroupTomorrow)),
 		},
-		NeedsYou: []crmcontracts.AttentionItem{item("decision", "approval", withKind("send_email"), decidable())},
-		Bounces:  &[]crmcontracts.AttentionItem{item("bounce", "bounce", withOccurred(rankInstant.Add(-time.Hour)))},
+		NeedsYou: []briefapi.AttentionItem{item("decision", "approval", withKind("send_email"), decidable())},
+		Bounces:  &[]briefapi.AttentionItem{item("bounce", "bounce", withOccurred(rankInstant.Add(-time.Hour)))},
 	}
 }
 
-func queueIDs(page crmcontracts.Worklist) []string {
+func queueIDs(page briefapi.Worklist) []string {
 	out := make([]string, 0, len(page.Queue))
 	for _, row := range page.Queue {
 		out = append(out, row.Id)
@@ -51,7 +51,7 @@ func TestAViewKeepsOnlyItsOwnRows(t *testing.T) {
 		{viewToday, "", []string{"due-today"}},
 		{viewDecisions, "", []string{"decision"}},
 		{viewSystem, "", []string{"bounce"}},
-		{viewToday, string(crmcontracts.WorklistFilterUpcoming), []string{"due-tomorrow"}},
+		{viewToday, string(briefapi.WorklistFilterUpcoming), []string{"due-tomorrow"}},
 	} {
 		t.Run(tc.view+"/"+tc.filter, func(t *testing.T) {
 			svc := &Service{view: tc.view}
@@ -77,7 +77,7 @@ func TestUpcomingWorkStaysOutOfTheQueueAndTheTotal(t *testing.T) {
 	}
 	counted := false
 	for _, count := range page.Counts {
-		if count.Category == crmcontracts.WorklistCountCategory(categoryUpcoming) {
+		if count.Category == briefapi.WorklistCountCategory(categoryUpcoming) {
 			counted = count.Considered == 1
 		}
 	}
@@ -169,7 +169,7 @@ func TestAWalkThroughAViewCarriesItsViewToTheNextPage(t *testing.T) {
 	if page.NextCursor == nil {
 		t.Fatal("a four-row Today view paged by two offered no cursor")
 	}
-	if page.View == nil || *page.View != crmcontracts.WorklistViewToday {
+	if page.View == nil || *page.View != briefapi.WorklistViewToday {
 		t.Errorf("the page echoed view %v, want today", page.View)
 	}
 	if _, err := decodeCursor(*page.NextCursor, scopeAll, askedFor(viewDecisions, ""), ids.Nil); err == nil {

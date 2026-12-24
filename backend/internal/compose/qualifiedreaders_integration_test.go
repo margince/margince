@@ -17,7 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -93,7 +93,7 @@ func (f *relationshipFixture) companyPages() *company360.Service {
 		approvals.NewService(InstallationDB(f.e.Pool)), func() time.Time { return f.now })
 }
 
-func citesActivity(sentences []crmcontracts.CompanyBriefSentence, activity ids.UUID) bool {
+func citesActivity(sentences []commonapi.CompanyBriefSentence, activity ids.UUID) bool {
 	for _, sentence := range sentences {
 		for _, evidence := range sentence.Evidence {
 			if ids.UUID(evidence.EntityId) == activity {
@@ -137,7 +137,7 @@ func TestAutomaticMailPastTheCapLeavesTheHumanMessageInTheBriefs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var sentences []crmcontracts.CompanyBriefSentence
+	var sentences []commonapi.CompanyBriefSentence
 	for _, section := range company.Sections {
 		sentences = append(sentences, section.Sentences...)
 	}
@@ -200,7 +200,7 @@ func TestPostDatedNotesPastTheCapLeaveTheHumanMessageInTheContactDraft(t *testin
 	}
 }
 
-func citesRow(rows []crmcontracts.Activity, id ids.UUID) bool {
+func citesRow(rows []commonapi.Activity, id ids.UUID) bool {
 	for _, row := range rows {
 		if ids.UUID(row.Id) == id {
 			return true
@@ -242,7 +242,7 @@ func TestTheContactBriefCreditsOnlyTheContactsOwnWords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if brief.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if brief.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Fatalf("with no lane the brief is written by %q, want the floor", brief.GeneratedBy)
 	}
 	prose := briefProse(brief.Sentences)
@@ -256,7 +256,7 @@ func TestTheContactBriefCreditsOnlyTheContactsOwnWords(t *testing.T) {
 	}
 }
 
-func briefProse(sentences []crmcontracts.CompanyBriefSentence) string {
+func briefProse(sentences []commonapi.CompanyBriefSentence) string {
 	texts := make([]string, 0, len(sentences))
 	for _, sentence := range sentences {
 		texts = append(texts, sentence.Text)

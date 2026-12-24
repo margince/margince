@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/webread"
 )
 
@@ -20,7 +20,7 @@ func TestClassifyKindSeparatesLegalIdentityFromLegalProductsAndPolicies(t *testi
 		"https://example.com/c/legal",
 		"https://example.com/legal/miro-imprint",
 	} {
-		if got := classifyKind(rawURL); got != crmcontracts.SiteReadPageKindImpressum {
+		if got := classifyKind(rawURL); got != companiesapi.SiteReadPageKindImpressum {
 			t.Errorf("classifyKind(%q) = %q, want impressum", rawURL, got)
 		}
 	}
@@ -29,7 +29,7 @@ func TestClassifyKindSeparatesLegalIdentityFromLegalProductsAndPolicies(t *testi
 		"https://example.com/legal/privacy-at-example",
 		"https://example.com/legal/terms-of-service",
 	} {
-		if got := classifyKind(rawURL); got == crmcontracts.SiteReadPageKindImpressum {
+		if got := classifyKind(rawURL); got == companiesapi.SiteReadPageKindImpressum {
 			t.Errorf("classifyKind(%q) = impressum; a product or policy page must not consume legal-identity budget", rawURL)
 		}
 	}
@@ -43,12 +43,12 @@ func TestClassifyKindDoesNotPromoteGuidesBecauseTheirSlugsMentionTeamsOrProducts
 	} {
 		got := classifyKind(rawURL)
 		if strings.Contains(rawURL, "/product/") {
-			if got != crmcontracts.SiteReadPageKindProducts {
+			if got != companiesapi.SiteReadPageKindProducts {
 				t.Errorf("classifyKind(%q) = %q, want products from the leading path family", rawURL, got)
 			}
 			continue
 		}
-		if got != crmcontracts.SiteReadPageKindOther {
+		if got != companiesapi.SiteReadPageKindOther {
 			t.Errorf("classifyKind(%q) = %q, want other", rawURL, got)
 		}
 	}
@@ -61,23 +61,23 @@ func TestClassifyKindDoesNotPromoteGuidesBecauseTheirSlugsMentionTeamsOrProducts
 // that DID classify was the English /en/about-us, and that page names nobody,
 // so the company read as publishing no staff at all.
 func TestClassifyKindReadsVietnameseAndKoreanPageNames(t *testing.T) {
-	for rawURL, want := range map[string]crmcontracts.SiteReadPageKind{
-		"https://vinatechgroup.vn/gioi-thieu":                    crmcontracts.SiteReadPageKindAbout,
-		"https://thinksmart.com.vn/gioi-thieu":                   crmcontracts.SiteReadPageKindAbout,
-		"https://tinthanhphat.vn/gioi-thieu/gioi-thieu-cong-ty/": crmcontracts.SiteReadPageKindAbout,
+	for rawURL, want := range map[string]companiesapi.SiteReadPageKind{
+		"https://vinatechgroup.vn/gioi-thieu":                    companiesapi.SiteReadPageKindAbout,
+		"https://thinksmart.com.vn/gioi-thieu":                   companiesapi.SiteReadPageKindAbout,
+		"https://tinthanhphat.vn/gioi-thieu/gioi-thieu-cong-ty/": companiesapi.SiteReadPageKindAbout,
 		// The one qualifier a real about page carries is the site's OWN name,
 		// matched against the host rather than guessed at as grammar.
-		"https://tth-automation.com/gioi-thieu-ve-tth-automation.html": crmcontracts.SiteReadPageKindAbout,
-		"https://hanmyviet.vn/gioi-thieu-han-my-viet.html":             crmcontracts.SiteReadPageKindAbout,
-		"https://tth-automation.com/lien-he.html":                      crmcontracts.SiteReadPageKindContact,
-		"https://itgtechnology.vn/lien-he/":                            crmcontracts.SiteReadPageKindContact,
-		"https://aubot.vn/vi/lien-he/":                                 crmcontracts.SiteReadPageKindContact,
+		"https://tth-automation.com/gioi-thieu-ve-tth-automation.html": companiesapi.SiteReadPageKindAbout,
+		"https://hanmyviet.vn/gioi-thieu-han-my-viet.html":             companiesapi.SiteReadPageKindAbout,
+		"https://tth-automation.com/lien-he.html":                      companiesapi.SiteReadPageKindContact,
+		"https://itgtechnology.vn/lien-he/":                            companiesapi.SiteReadPageKindContact,
+		"https://aubot.vn/vi/lien-he/":                                 companiesapi.SiteReadPageKindContact,
 		// Korean sites percent-encode Hangul in links; url.Parse decodes it
 		// into Path, so both spellings have to land in the same place.
-		"https://example.co.kr/회사소개":                                 crmcontracts.SiteReadPageKindAbout,
-		"https://example.co.kr/%ED%9A%8C%EC%82%AC%EC%86%8C%EA%B0%9C": crmcontracts.SiteReadPageKindAbout,
-		"https://example.co.kr/임직원":                                  crmcontracts.SiteReadPageKindTeam,
-		"https://example.co.kr/연락처":                                  crmcontracts.SiteReadPageKindContact,
+		"https://example.co.kr/회사소개":                                 companiesapi.SiteReadPageKindAbout,
+		"https://example.co.kr/%ED%9A%8C%EC%82%AC%EC%86%8C%EA%B0%9C": companiesapi.SiteReadPageKindAbout,
+		"https://example.co.kr/임직원":                                  companiesapi.SiteReadPageKindTeam,
+		"https://example.co.kr/연락처":                                  companiesapi.SiteReadPageKindContact,
 	} {
 		if got := classifyKind(rawURL); got != want {
 			t.Errorf("classifyKind(%q) = %q, want %q", rawURL, got, want)
@@ -114,7 +114,7 @@ func TestClassifyKindStillRefusesOrdinaryPagesInEveryLanguage(t *testing.T) {
 		"https://example.com/info",
 		"https://example.co.kr/news",
 	} {
-		if got := classifyKind(rawURL); got != crmcontracts.SiteReadPageKindOther {
+		if got := classifyKind(rawURL); got != companiesapi.SiteReadPageKindOther {
 			t.Errorf("classifyKind(%q) = %q, want other", rawURL, got)
 		}
 	}
@@ -123,13 +123,13 @@ func TestClassifyKindStillRefusesOrdinaryPagesInEveryLanguage(t *testing.T) {
 func TestProfileEvidenceReadyRequiresCommercialPages(t *testing.T) {
 	pages := make([]crawlPage, profileTriggerNonLegalPages+12)
 	for i := range pages {
-		pages[i].Kind = crmcontracts.SiteReadPageKindImpressum
+		pages[i].Kind = companiesapi.SiteReadPageKindImpressum
 	}
 	if profileEvidenceReady(pages) {
 		t.Fatal("legal pages alone must not fire the one-shot profile lane")
 	}
 	for i := range profileTriggerNonLegalPages {
-		pages[i].Kind = crmcontracts.SiteReadPageKindAbout
+		pages[i].Kind = companiesapi.SiteReadPageKindAbout
 	}
 	if !profileEvidenceReady(pages) {
 		t.Fatal("the commercial evidence threshold must fire the profile lane")

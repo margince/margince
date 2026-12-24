@@ -27,22 +27,26 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 )
 
 // contractRecords binds each searchable entity to the contract type that
 // declares its fields. It is a type binding, not a field list: nothing about
 // WHICH fields are askable is decided here.
 var contractRecords = map[string]reflect.Type{
-	entityContact:       reflect.TypeFor[crmcontracts.Contact](),
-	entityCompany:       reflect.TypeFor[crmcontracts.Company](),
-	entityDeal:          reflect.TypeFor[crmcontracts.Deal](),
-	entityLead:          reflect.TypeFor[crmcontracts.Lead](),
-	entityProject:       reflect.TypeFor[crmcontracts.Project](),
-	entityActivity:      reflect.TypeFor[crmcontracts.Activity](),
-	entityProduct:       reflect.TypeFor[crmcontracts.Product](),
-	entityOfferTemplate: reflect.TypeFor[crmcontracts.OfferTemplate](),
-	entityDealRoom:      reflect.TypeFor[crmcontracts.DealRoom](),
+	entityContact:       reflect.TypeFor[commonapi.Contact](),
+	entityCompany:       reflect.TypeFor[companiesapi.Company](),
+	entityDeal:          reflect.TypeFor[commonapi.Deal](),
+	entityLead:          reflect.TypeFor[commonapi.Lead](),
+	entityProject:       reflect.TypeFor[projectsapi.Project](),
+	entityActivity:      reflect.TypeFor[commonapi.Activity](),
+	entityProduct:       reflect.TypeFor[offersapi.Product](),
+	entityOfferTemplate: reflect.TypeFor[offersapi.OfferTemplate](),
+	entityDealRoom:      reflect.TypeFor[dealsapi.DealRoom](),
 }
 
 // geoStructs names the contract types that carry a place rather than a value.
@@ -51,7 +55,7 @@ var contractRecords = map[string]reflect.Type{
 // contribute — so `address.city` matches exactly while `address` is the thing
 // a radius would be measured from.
 var geoStructs = map[reflect.Type]bool{
-	reflect.TypeFor[crmcontracts.Address](): true,
+	reflect.TypeFor[commonapi.Address](): true,
 }
 
 // Scalar contract types that are values rather than objects, recognised by

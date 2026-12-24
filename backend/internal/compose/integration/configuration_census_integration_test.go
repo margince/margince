@@ -15,7 +15,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -90,7 +91,7 @@ func lockedSurfaces() []lockedSurface {
 			{method: http.MethodPut, path: "/v1/channel-connections/zalo-oa/domain-verification", body: map[string]any{"value": "zalo_verifierAnotherCode123.html"}},
 		}},
 		{"/installation/oauth-apps/{provider}", "/v1/installation/oauth-apps/google", []lockedWrite{
-			{method: http.MethodPut, path: "/v1/installation/oauth-apps/google", body: crmcontracts.ConnectorAppInput{ClientId: "another.apps.googleusercontent.com", ClientSecret: &secret}},
+			{method: http.MethodPut, path: "/v1/installation/oauth-apps/google", body: identityapi.ConnectorAppInput{ClientId: "another.apps.googleusercontent.com", ClientSecret: &secret}},
 			{method: http.MethodDelete, path: "/v1/installation/oauth-apps/google"},
 		}},
 	}
@@ -267,7 +268,7 @@ func TestEverySettingsResponseReportsItsLocks(t *testing.T) {
 	for _, s := range surfaces {
 		for _, lock := range readLocks(t, e, s.path) {
 			reported[lock.Key] = true
-			if lock.Origin.Source != crmcontracts.SettingOriginSourceEnv || lock.Origin.Name != envOf[lock.Key] {
+			if lock.Origin.Source != commonapi.SettingOriginSourceEnv || lock.Origin.Name != envOf[lock.Key] {
 				t.Errorf("GET %s locks %s by %+v, want env %s", s.path, lock.Key, lock.Origin, envOf[lock.Key])
 			}
 		}
@@ -284,10 +285,10 @@ func TestEverySettingsResponseReportsItsLocks(t *testing.T) {
 	expectLockRefusal(t, e, doc, lockedWrite{method: http.MethodPatch, path: "/v1/companies/" + anchor, body: map[string]any{"display_name": "Renamed GmbH"}})
 }
 
-func readLocks(t *testing.T, e *apptest.AppEnv, path string) []crmcontracts.SettingLock {
+func readLocks(t *testing.T, e *apptest.AppEnv, path string) []commonapi.SettingLock {
 	t.Helper()
 	var read struct {
-		Locks []crmcontracts.SettingLock `json:"locks"`
+		Locks []commonapi.SettingLock `json:"locks"`
 	}
 	if status := e.Call(t, http.MethodGet, path, nil, nil, &read); status != http.StatusOK {
 		t.Errorf("GET %s → %d", path, status)

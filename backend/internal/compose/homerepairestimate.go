@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/costestimate"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -50,8 +50,8 @@ func (h dataTaskHandlers) writeVerdictEstimate(ctx context.Context, w http.Respo
 
 // homeRepairEstimate adds the price to the count. Cost is transparency, never a
 // gate: with no estimator or on a read fault the count still stands alone.
-func homeRepairEstimate(ctx context.Context, estimator owedVerdictEstimator, count int64) *crmcontracts.HomeRepairEstimate {
-	out := &crmcontracts.HomeRepairEstimate{Activities: int(count)}
+func homeRepairEstimate(ctx context.Context, estimator owedVerdictEstimator, count int64) *identityapi.HomeRepairEstimate {
+	out := &identityapi.HomeRepairEstimate{Activities: int(count)}
 	if estimator == nil {
 		return out
 	}
@@ -60,7 +60,7 @@ func homeRepairEstimate(ctx context.Context, estimator owedVerdictEstimator, cou
 		slog.ErrorContext(ctx, "classification review cost estimate", "err", err)
 		return out
 	}
-	tokens, quality := int(cost.InputTokens), crmcontracts.HomeRepairEstimateEstimateQuality(cost.Quality)
+	tokens, quality := int(cost.InputTokens), identityapi.HomeRepairEstimateEstimateQuality(cost.Quality)
 	out.EstimatedAiTokens, out.EstimateQuality = &tokens, &quality
 	if cost.HasCost {
 		minor := int(cost.CostMinor)

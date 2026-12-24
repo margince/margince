@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // undatedDay assembles a day whose later window read one task nobody dated,
 // and whose Today read one undated task an automatic source owes now.
-func undatedDay(t *testing.T) (crmcontracts.Attention, ids.UUID, ids.UUID) {
+func undatedDay(t *testing.T) (briefapi.Attention, ids.UUID, ids.UUID) {
 	t.Helper()
 	backlog, owedNow := ids.NewV7(), ids.NewV7()
 	tasks := &stubTasks{
@@ -31,11 +31,11 @@ func undatedDay(t *testing.T) (crmcontracts.Attention, ids.UUID, ids.UUID) {
 
 func TestAnUndatedTaskOfTheLaterWindowHeadsTheNoDueDateGroup(t *testing.T) {
 	day, backlog, owedNow := undatedDay(t)
-	groups := map[string]*crmcontracts.AttentionItemDueGroup{}
+	groups := map[string]*briefapi.AttentionItemDueGroup{}
 	for _, item := range day.Planned {
 		groups[item.Id] = item.DueGroup
 	}
-	if got := groups[backlog.String()]; got == nil || *got != crmcontracts.AttentionItemDueGroupNone {
+	if got := groups[backlog.String()]; got == nil || *got != briefapi.AttentionItemDueGroupNone {
 		t.Errorf("the undated backlog task carries group %v, want none", got)
 	}
 	if got := groups[owedNow.String()]; got != nil {
@@ -49,12 +49,12 @@ func TestAnUndatedBacklogTaskIsUpcomingWorkAndNotToday(t *testing.T) {
 	if got := queueIDs(today); len(got) != 1 || got[0] != owedNow.String() {
 		t.Errorf("Today holds %v, want only the task owed now", got)
 	}
-	upcoming := (&Service{}).worklistFrom(t.Context(), day, scopeAll, string(crmcontracts.WorklistFilterUpcoming), 25,
+	upcoming := (&Service{}).worklistFrom(t.Context(), day, scopeAll, string(briefapi.WorklistFilterUpcoming), 25,
 		waitingRead{}, worklistCursor{}, nil)
 	if len(upcoming.Queue) != 1 || upcoming.Queue[0].Id != backlog.String() {
 		t.Fatalf("Upcoming and backlog holds %v, want the undated backlog task", queueIDs(upcoming))
 	}
-	if group := upcoming.Queue[0].DueGroup; group == nil || *group != crmcontracts.WorklistItemDueGroupWorklistDueGroupNone {
+	if group := upcoming.Queue[0].DueGroup; group == nil || *group != briefapi.WorklistItemDueGroupWorklistDueGroupNone {
 		t.Errorf("the backlog row carries group %v on the queue, want none", group)
 	}
 }
@@ -73,9 +73,9 @@ func TestAnUndatedTaskBelowTheCapReadsAsTheBacklogItIsAboveIt(t *testing.T) {
 	tail := &undatedTail{task: ids.NewV7()}
 	svc := (&Service{}).WithTaskBacklog(tail)
 	walk := tailWindow{AsOf: rankInstant, Until: rankInstant.Add(time.Hour), Zone: "UTC"}
-	for filter, want := range map[string]*crmcontracts.WorklistItemDueGroup{
-		string(crmcontracts.WorklistFilterUpcoming): new(crmcontracts.WorklistItemDueGroupWorklistDueGroupNone),
-		string(crmcontracts.WorklistFilterTasks):    nil,
+	for filter, want := range map[string]*briefapi.WorklistItemDueGroup{
+		string(briefapi.WorklistFilterUpcoming): new(briefapi.WorklistItemDueGroupWorklistDueGroupNone),
+		string(briefapi.WorklistFilterTasks):    nil,
 	} {
 		batch, err := svc.moreTasks(t.Context(), tailPage{filter: filter}, walk, "", 5)
 		if err != nil {

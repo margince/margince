@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -56,7 +56,7 @@ func TestALeadCoachesATeammateAndTheNoticeIsTheirs(t *testing.T) {
 	lead, rep := e.other, e.recipient
 
 	notice, err := e.store.RaiseCoachNotice(e.asSeat(lead, true), CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: rep, Kind: crmcontracts.NoticeKindCoachReplyAging, Note: "  Kirsten has been waiting since Tuesday.  "})
+		CoachAsk{Recipient: rep, Kind: noticesapi.NoticeKindCoachReplyAging, Note: "  Kirsten has been waiting since Tuesday.  "})
 	if err != nil {
 		t.Fatalf("a Team Lead coaching their teammate: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestALeadCoachesATeammateAndTheNoticeIsTheirs(t *testing.T) {
 	if notice.Body != "Kirsten has been waiting since Tuesday." {
 		t.Fatalf("the note came back as %q", notice.Body)
 	}
-	if notice.Kind != string(crmcontracts.NoticeKindCoachReplyAging) {
+	if notice.Kind != string(noticesapi.NoticeKindCoachReplyAging) {
 		t.Fatalf("the notice recorded kind %q", notice.Kind)
 	}
 	if notice.CreatedAt.IsZero() {
@@ -100,7 +100,7 @@ func TestARepDoesNotCoachEvenATeammate(t *testing.T) {
 	e := setupNotices(t)
 
 	_, err := e.store.RaiseCoachNotice(e.asSeat(e.other, false), CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKindCoachGeneral, Note: "a word"})
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKindCoachGeneral, Note: "a word"})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a rep coaching a teammate got %v, wanted a refusal", err)
 	}
@@ -108,7 +108,7 @@ func TestARepDoesNotCoachEvenATeammate(t *testing.T) {
 	// And the admit case beside it, over the SAME membership answer, so the
 	// refusal above is about the role and nothing else.
 	if _, err := e.store.RaiseCoachNotice(e.asSeat(e.other, true), CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKindCoachGeneral, Note: "a word"}); err != nil {
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKindCoachGeneral, Note: "a word"}); err != nil {
 		t.Fatalf("a Team Lead over the same membership answer was refused: %v", err)
 	}
 }
@@ -120,7 +120,7 @@ func TestALeadDoesNotCoachSomebodyOnAnotherTeam(t *testing.T) {
 	e := setupNotices(t)
 
 	_, err := e.store.RaiseCoachNotice(e.asSeat(e.other, true), CoachReach{Mates: teammatesSaying(false)},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKindCoachGeneral, Note: "a word"})
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKindCoachGeneral, Note: "a word"})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a lead coaching a stranger got %v, wanted a refusal", err)
 	}
@@ -133,7 +133,7 @@ func TestASystemPassDoesNotCoach(t *testing.T) {
 	e := setupNotices(t)
 
 	_, err := e.store.RaiseCoachNotice(e.engineCtx(), CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKindCoachGeneral, Note: "a word"})
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKindCoachGeneral, Note: "a word"})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("the automation engine coaching a contact got %v, wanted a refusal", err)
 	}
@@ -152,11 +152,11 @@ func TestARefusedCallerCannotTellAValidRequestFromAnInvalidOne(t *testing.T) {
 	rep := e.asSeat(e.other, false)
 
 	_, valid := e.store.RaiseCoachNotice(rep, CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKindCoachGeneral, Note: "a word"})
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKindCoachGeneral, Note: "a word"})
 	_, unknownKind := e.store.RaiseCoachNotice(rep, CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKind("automation"), Note: "a word"})
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKind("automation"), Note: "a word"})
 	_, noRecipient := e.store.RaiseCoachNotice(rep, CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: ids.UserID{}, Kind: crmcontracts.NoticeKindCoachGeneral, Note: "a word"})
+		CoachAsk{Recipient: ids.UserID{}, Kind: noticesapi.NoticeKindCoachGeneral, Note: "a word"})
 
 	for name, err := range map[string]error{
 		"a well-formed ask": valid,
@@ -177,7 +177,7 @@ func TestAnUnknownKindIsRefusedBeforeAnythingIsWritten(t *testing.T) {
 	e := setupNotices(t)
 
 	_, err := e.store.RaiseCoachNotice(e.asSeat(e.other, true), CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKind("automation"), Note: "a word"})
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKind("automation"), Note: "a word"})
 	var parse *values.ParseError
 	if !errors.As(err, &parse) || parse.Field != "kind" {
 		t.Fatalf("raising an automation notice by hand got %v, wanted a validation error on kind", err)
@@ -201,7 +201,7 @@ func TestAnOversizeNoteIsRefusedRatherThanTrimmed(t *testing.T) {
 	e := setupNotices(t)
 
 	_, err := e.store.RaiseCoachNotice(e.asSeat(e.other, true), CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKindCoachGeneral, Note: strings.Repeat("x", noteBound+1)})
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKindCoachGeneral, Note: strings.Repeat("x", noteBound+1)})
 	var parse *values.ParseError
 	if !errors.As(err, &parse) || parse.Field != "note" {
 		t.Fatalf("an oversize note got %v, wanted a validation error on note", err)
@@ -210,7 +210,7 @@ func TestAnOversizeNoteIsRefusedRatherThanTrimmed(t *testing.T) {
 	// The ceiling itself is admitted, or the bound is off by one in the
 	// direction nobody notices.
 	if _, err := e.store.RaiseCoachNotice(e.asSeat(e.other, true), CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKindCoachGeneral, Note: strings.Repeat("x", noteBound)}); err != nil {
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKindCoachGeneral, Note: strings.Repeat("x", noteBound)}); err != nil {
 		t.Fatalf("a note exactly at the ceiling was refused: %v", err)
 	}
 }
@@ -222,7 +222,7 @@ func TestCoachingYourselfIsRefused(t *testing.T) {
 	e := setupNotices(t)
 
 	_, err := e.store.RaiseCoachNotice(e.asSeat(e.other, true), CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: e.other, Kind: crmcontracts.NoticeKindCoachGeneral, Note: "a word"})
+		CoachAsk{Recipient: e.other, Kind: noticesapi.NoticeKindCoachGeneral, Note: "a word"})
 	var parse *values.ParseError
 	if !errors.As(err, &parse) || parse.Field != "recipient_user_id" {
 		t.Fatalf("coaching yourself got %v, wanted a validation error on the recipient", err)
@@ -236,7 +236,7 @@ func TestANoticeWithNoNoteStillSaysWhatItIsAbout(t *testing.T) {
 	e := setupNotices(t)
 
 	notice, err := e.store.RaiseCoachNotice(e.asSeat(e.other, true), CoachReach{Mates: teammatesSaying(true)},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKindCoachReviewBacklog, Note: ""})
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKindCoachReviewBacklog, Note: ""})
 	if err != nil {
 		t.Fatalf("raising a notice with no note: %v", err)
 	}
@@ -259,7 +259,7 @@ func TestANextStepNoticeReachesItsRecipientAboutTheirDeal(t *testing.T) {
 	}}
 
 	_, err := e.store.RaiseCoachNotice(e.asSeat(e.other, true), CoachReach{Mates: teammatesSaying(true), Deals: deals},
-		CoachAsk{Recipient: e.recipient, Kind: crmcontracts.NoticeKindCoachDealNeedsNextStep, Deal: deal})
+		CoachAsk{Recipient: e.recipient, Kind: noticesapi.NoticeKindCoachDealNeedsNextStep, Deal: deal})
 	if err != nil {
 		t.Fatalf("raising a next-step notice: %v", err)
 	}

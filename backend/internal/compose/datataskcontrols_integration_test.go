@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -46,7 +46,7 @@ func TestDataTaskHTTPControlsRequireCurrentHumanAuthority(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.ListDataTasks(rec, httptest.NewRequest(http.MethodGet, "/v1/admin/data-tasks", nil).WithContext(ctx))
 	var unseeded struct {
-		Data []crmcontracts.DataTaskProgress `json:"data"`
+		Data []identityapi.DataTaskProgress `json:"data"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &unseeded); err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestDataTaskHTTPControlsRequireCurrentHumanAuthority(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := progress[0]
-	body, err := json.Marshal(crmcontracts.DataTaskControl{TaskId: p.TaskID, Step: p.Step, Action: "pause", Version: p.Version})
+	body, err := json.Marshal(identityapi.DataTaskControl{TaskId: p.TaskID, Step: p.Step, Action: "pause", Version: p.Version})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestResumingCorrectionQueuesReconciliationImmediately(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := progress[0]
-	body, err := json.Marshal(crmcontracts.DataTaskControl{TaskId: p.TaskID, Step: p.Step, Action: "resume", Version: p.Version})
+	body, err := json.Marshal(identityapi.DataTaskControl{TaskId: p.TaskID, Step: p.Step, Action: "resume", Version: p.Version})
 	if err != nil {
 		t.Fatal(err)
 	}

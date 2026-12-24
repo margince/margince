@@ -20,7 +20,7 @@ package contact360
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
 
@@ -35,7 +35,7 @@ func TestAFailedRunOnAnUnlookupableContactIsNotAProviderFault(t *testing.T) {
 	t.Parallel()
 
 	got := resolveProviderState(failedRun(), "connected", false)
-	if got != crmcontracts.ContactProviderProfileStateNothingToLookUp {
+	if got != contactsapi.ContactProviderProfileStateNothingToLookUp {
 		t.Errorf("state = %q, want nothing_to_look_up.\n\n"+
 			"A contact with no profile link and no employer cannot be looked up, so a past refusal is not "+
 			"news about the provider — and the provider_error copy tells the reader that automatic lookups "+
@@ -51,7 +51,7 @@ func TestAFailedRunOnAFindableContactStillReadsAsAProviderFault(t *testing.T) {
 	t.Parallel()
 
 	got := resolveProviderState(failedRun(), "connected", true)
-	if got != crmcontracts.ContactProviderProfileStateProviderError {
+	if got != contactsapi.ContactProviderProfileStateProviderError {
 		t.Errorf("state = %q, want provider_error: this contact carries something to match on, so a "+
 			"refusal really is the vendor's and the reader should see it", got)
 	}
@@ -64,7 +64,7 @@ func TestAnUnlookupableContactSaysSoBeforeAnybodyHasAsked(t *testing.T) {
 	t.Parallel()
 
 	got := resolveProviderState(nil, "connected", false)
-	if got != crmcontracts.ContactProviderProfileStateNothingToLookUp {
+	if got != contactsapi.ContactProviderProfileStateNothingToLookUp {
 		t.Errorf("state = %q, want nothing_to_look_up: inviting a lookup that admission will decline "+
 			"teaches a reader that the button does nothing", got)
 	}
@@ -76,10 +76,10 @@ func TestAnUnlookupableContactSaysSoBeforeAnybodyHasAsked(t *testing.T) {
 func TestTheConnectionsOwnFaultOutranksAnUnlookupableRecord(t *testing.T) {
 	t.Parallel()
 
-	for status, want := range map[string]crmcontracts.ContactProviderProfileState{
-		"invalid_credentials":  crmcontracts.ContactProviderProfileStateInvalidCredentials,
-		"insufficient_credits": crmcontracts.ContactProviderProfileStateInsufficientCredits,
-		"rate_limited":         crmcontracts.ContactProviderProfileStateRateLimited,
+	for status, want := range map[string]contactsapi.ContactProviderProfileState{
+		"invalid_credentials":  contactsapi.ContactProviderProfileStateInvalidCredentials,
+		"insufficient_credits": contactsapi.ContactProviderProfileStateInsufficientCredits,
+		"rate_limited":         contactsapi.ContactProviderProfileStateRateLimited,
 	} {
 		if got := resolveProviderState(failedRun(), status, false); got != want {
 			t.Errorf("status %q with an unlookupable contact = %q, want %q: rotating a refused key is "+
@@ -96,7 +96,7 @@ func TestADisconnectedProviderStillSaysStaleOverAnUnlookupableRecord(t *testing.
 	t.Parallel()
 
 	got := resolveProviderState(failedRun(), "disconnected", false)
-	if got != crmcontracts.ContactProviderProfileStateStale {
+	if got != contactsapi.ContactProviderProfileStateStale {
 		t.Errorf("state = %q, want stale: this contact has runs on record, and what was bought is still "+
 			"on the page below", got)
 	}
@@ -115,7 +115,7 @@ func TestAPaidRunIsNotHiddenBehindAMissingIdentifier(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		run  providerRunRow
-		want crmcontracts.ContactProviderProfileState
+		want contactsapi.ContactProviderProfileState
 	}{
 		{
 			name: "paid and nothing landed",
@@ -123,12 +123,12 @@ func TestAPaidRunIsNotHiddenBehindAMissingIdentifier(t *testing.T) {
 				State:           provider.RunCompleted,
 				ClaimsUnwritten: true,
 			},
-			want: crmcontracts.ContactProviderProfileStateCompletedClaimsUnwritten,
+			want: contactsapi.ContactProviderProfileStateCompletedClaimsUnwritten,
 		},
 		{
 			name: "outcome never learned",
 			run:  providerRunRow{State: provider.RunSubmissionUnknown},
-			want: crmcontracts.ContactProviderProfileStateSubmissionUnknown,
+			want: contactsapi.ContactProviderProfileStateSubmissionUnknown,
 		},
 		{
 			// A purchase that DID land is still on the page below, and saying
@@ -136,7 +136,7 @@ func TestAPaidRunIsNotHiddenBehindAMissingIdentifier(t *testing.T) {
 			// the contradiction this whole section exists to avoid.
 			name: "bought and delivered",
 			run:  providerRunRow{State: provider.RunCompleted},
-			want: crmcontracts.ContactProviderProfileStateCompleted,
+			want: contactsapi.ContactProviderProfileStateCompleted,
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {

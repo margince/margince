@@ -24,7 +24,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -69,7 +71,7 @@ func TestAskScopedToOneProjectDropsTheOtherEngagementAndReportsTheScope(t *testi
 	svc := briefService(e, nil, "")
 
 	answer, err := svc.AskScoped(e.Admin(), ids.From[ids.CompanyKind](f.Company),
-		crmcontracts.CompanyQuestionWhatsOpen, &f.ERP)
+		companiesapi.CompanyQuestionWhatsOpen, &f.ERP)
 	if err != nil {
 		t.Fatalf("ask scoped: %v", err)
 	}
@@ -86,7 +88,7 @@ func TestAskScopedToOneProjectDropsTheOtherEngagementAndReportsTheScope(t *testi
 	if answer.Scope == nil {
 		t.Fatal("scope = nil, want the project the answer was narrowed to")
 	}
-	if answer.Scope.ProjectId != crmcontracts.Id(f.ERP.UUID) || answer.Scope.Key == nil || *answer.Scope.Key != f.ERPKey {
+	if answer.Scope.ProjectId != commonapi.Id(f.ERP.UUID) || answer.Scope.Key == nil || *answer.Scope.Key != f.ERPKey {
 		t.Errorf("scope = %+v, want %s", *answer.Scope, f.ERPKey)
 	}
 	// Eight activities on the account; the scope drops the other
@@ -104,7 +106,7 @@ func TestAskScopedToOneProjectDropsTheOtherEngagementAndReportsTheScope(t *testi
 			*answer.Scope.InScope, *answer.Scope.Total, wantInScope, wantTotal)
 	}
 
-	unscoped, err := svc.Ask(e.Admin(), ids.From[ids.CompanyKind](f.Company), crmcontracts.CompanyQuestionWhatsOpen)
+	unscoped, err := svc.Ask(e.Admin(), ids.From[ids.CompanyKind](f.Company), companiesapi.CompanyQuestionWhatsOpen)
 	if err != nil {
 		t.Fatalf("ask unscoped: %v", err)
 	}
@@ -119,7 +121,7 @@ func TestAskScopedToAProjectTheCallerCannotSeeAnswersNotFound(t *testing.T) {
 	f := recordfixture.SeedTwoEngagements(t, &e.Env, viewfixture.FixedNow)
 	ghost := ids.From[ids.ProjectKind](ids.NewV7())
 	_, err := briefService(e, nil, "").AskScoped(e.Admin(), ids.From[ids.CompanyKind](f.Company),
-		crmcontracts.CompanyQuestionWhatsOpen, &ghost)
+		companiesapi.CompanyQuestionWhatsOpen, &ghost)
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("err = %v, want not-found for a project that does not exist", err)
 	}
@@ -146,7 +148,7 @@ func TestCompanyBriefScopedToOneProjectWritesFromTheScopedSummaryOnly(t *testing
 	if !strings.Contains(lane.prompt, "Invoice question") || !strings.Contains(lane.prompt, f.ERPKey) {
 		t.Errorf("scoped summary = %q; want the unfiled mail kept and the project named", lane.prompt)
 	}
-	if scoped.Scope == nil || scoped.Scope.ProjectId != crmcontracts.Id(f.ERP.UUID) {
+	if scoped.Scope == nil || scoped.Scope.ProjectId != commonapi.Id(f.ERP.UUID) {
 		t.Fatalf("scope = %+v, want %s", scoped.Scope, f.ERPKey)
 	}
 	if scoped.Scope.InScope == nil || scoped.Scope.Total == nil {
@@ -217,7 +219,7 @@ func TestMeetingBriefTakesARequestedProjectForAnUnattributedMeeting(t *testing.T
 	if err != nil {
 		t.Fatalf("brief scoped: %v", err)
 	}
-	if brief.Scope == nil || brief.Scope.ProjectId != crmcontracts.Id(f.ERP.UUID) {
+	if brief.Scope == nil || brief.Scope.ProjectId != commonapi.Id(f.ERP.UUID) {
 		t.Fatalf("scope = %+v, want ERP-27", brief.Scope)
 	}
 	// The attendee's nine activities include both meetings; the scope drops
@@ -260,7 +262,7 @@ func TestMeetingBriefTakesARequestedProjectForAnUnattributedMeeting(t *testing.T
 	}
 }
 
-func meetingBriefText(brief crmcontracts.MeetingBrief) string {
+func meetingBriefText(brief activitiesapi.MeetingBrief) string {
 	var text strings.Builder
 	for _, section := range brief.Sections {
 		for _, sentence := range section.Sentences {
@@ -286,7 +288,7 @@ func TestMeetingBriefRefusesAProjectTheMeetingIsNotFiledUnder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the meeting's own project refused: %v", err)
 	}
-	if agreeing.Scope == nil || agreeing.Scope.ProjectId != crmcontracts.Id(f.ERP.UUID) {
+	if agreeing.Scope == nil || agreeing.Scope.ProjectId != commonapi.Id(f.ERP.UUID) {
 		t.Errorf("scope = %+v, want the meeting's own project", agreeing.Scope)
 	}
 }

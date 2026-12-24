@@ -17,7 +17,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -51,7 +51,7 @@ type DecidedReceipt struct {
 	Approval bool
 	// Undo is a correction's way back as its review judges it; nil for an
 	// approval.
-	Undo *crmcontracts.MagicUndo
+	Undo *commonapi.MagicUndo
 }
 
 // WithDecidedReceipts binds the second source. Unbound, the lane holds the
@@ -65,17 +65,17 @@ func (s *Service) WithDecidedReceipts(d DecidedReceipts) *Service {
 // A seat that may not read approvals keeps its audit lines; the needs-you
 // lane already reports that source as withheld.
 func (s *Service) decidedPage(
-	ctx context.Context, drawn []crmcontracts.MagicLine, from time.Time, limit int,
-) (lines []crmcontracts.MagicLine, floor bool, unavailable bool, err error) {
+	ctx context.Context, drawn []commonapi.MagicLine, from time.Time, limit int,
+) (lines []commonapi.MagicLine, floor bool, unavailable bool, err error) {
 	if s.decided == nil {
-		return []crmcontracts.MagicLine{}, false, false, nil
+		return []commonapi.MagicLine{}, false, false, nil
 	}
 	// Refilled while overlap with the drawn lines leaves the page short and
 	// the source has more. Stopped at readCap, the lane's total is a floor.
 	for scan := limit; ; scan = min(scan*4, readCap) {
 		decided, more, err := s.decided.DecidedSince(ctx, from, scan)
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			return []crmcontracts.MagicLine{}, false, true, nil
+			return []commonapi.MagicLine{}, false, true, nil
 		}
 		if err != nil {
 			return nil, false, false, err
@@ -94,7 +94,7 @@ func (s *Service) decidedPage(
 	}
 }
 
-func decidedLines(drawn []crmcontracts.MagicLine, decided []DecidedReceipt) []crmcontracts.MagicLine {
+func decidedLines(drawn []commonapi.MagicLine, decided []DecidedReceipt) []commonapi.MagicLine {
 	shown := map[openapi_types.UUID]bool{}
 	for _, line := range drawn {
 		if line.ReceiptIds != nil {
@@ -103,7 +103,7 @@ func decidedLines(drawn []crmcontracts.MagicLine, decided []DecidedReceipt) []cr
 			}
 		}
 	}
-	out := make([]crmcontracts.MagicLine, 0, len(decided))
+	out := make([]commonapi.MagicLine, 0, len(decided))
 	for _, receipt := range decided {
 		id := openapi_types.UUID(receipt.ID)
 		if shown[id] {
@@ -118,27 +118,27 @@ func decidedLines(drawn []crmcontracts.MagicLine, decided []DecidedReceipt) []cr
 // decidedLine dresses one decision. An approval is revisited through the
 // record it named. A correction carries the Undo its review allows: one older
 // than the audit window has no audit line to carry it.
-func decidedLine(receipt DecidedReceipt) crmcontracts.MagicLine {
+func decidedLine(receipt DecidedReceipt) commonapi.MagicLine {
 	values := map[string]string{"kind": receipt.Kind}
 	sentence := "magic.action.decided_kind"
 	if summary := approvals.SanitizeSummary(receipt.Summary); summary != "" {
 		sentence = "magic.action.decided_summary"
 		values["summary"] = summary
 	}
-	line := crmcontracts.MagicLine{
+	line := commonapi.MagicLine{
 		Id:         openapi_types.UUID(receipt.ID),
 		ReceiptIds: new([]openapi_types.UUID{openapi_types.UUID(receipt.ID)}),
 		OccurredAt: listedOrOccurred(receipt),
-		Lane:       crmcontracts.MagicLineLaneMagicLaneDone,
-		Summary:    crmcontracts.MagicSentence{Key: sentence, Values: &values},
-		Actor: crmcontracts.MagicActor{
-			Type:  crmcontracts.MagicActorTypeMagicActorSystem,
+		Lane:       commonapi.MagicLineLaneMagicLaneDone,
+		Summary:    commonapi.MagicSentence{Key: sentence, Values: &values},
+		Actor: commonapi.MagicActor{
+			Type:  commonapi.MagicActorTypeMagicActorSystem,
 			Id:    systemProposer,
-			Label: &crmcontracts.MagicSentence{Key: "magic.by.system"},
+			Label: &commonapi.MagicSentence{Key: "magic.by.system"},
 		},
 	}
 	if receipt.TargetType != "" && !receipt.TargetID.IsZero() {
-		line.Entity = &crmcontracts.MagicEntityRef{
+		line.Entity = &commonapi.MagicEntityRef{
 			Type: receipt.TargetType, Id: openapi_types.UUID(receipt.TargetID), Label: receipt.TargetLabel,
 		}
 	}

@@ -17,7 +17,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/agents/apps"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/filedpairs"
@@ -69,7 +70,7 @@ func WithDealTaskSettler(settler DealTaskSettler) RegistryOption {
 // stubs for this in modules that never close a deal.
 type DealTaskSettler interface {
 	// OpenTasksOnDeal lists the deal's open tasks, newest first.
-	OpenTasksOnDeal(ctx context.Context, dealID ids.UUID) ([]crmcontracts.DealOpenTask, error)
+	OpenTasksOnDeal(ctx context.Context, dealID ids.UUID) ([]dealsapi.DealOpenTask, error)
 	// CompleteOpenTasksOnDeal ticks them done through the write the bulk
 	// change applies, so the audit rows match the web's "Complete all".
 	CompleteOpenTasksOnDeal(ctx context.Context, dealID ids.UUID) ([]ids.UUID, error)
@@ -421,7 +422,7 @@ func (t logActivity) Spec() mcp.ToolSpec {
 			"attendee_user_ids":{"type":"array","maxItems":25,"items":{"type":"string","format":"uuid"},
 				"description":"Meeting or call only: the company members who attended besides you, ids from the colleague roster. An id that is not an active member is refused."},
 			"source_activity_id":{"type":"string","format":"uuid","description":` + followUpSourceDescription + `},
-			"follow_up_task":` + string(argumentSchemaFor[crmcontracts.ActivityFollowUpTask](timestampRule)) + `,
+			"follow_up_task":` + string(argumentSchemaFor[activitiesapi.ActivityFollowUpTask](timestampRule)) + `,
 			"source_system":{"type":"string"},"source_id":{"type":"string"}},
 			"patternProperties":{"^cf_[a-z0-9_]+$":{"description":"An activity custom field, by its cf_ key: the column_name read_view lists with view custom_fields and object activity. A key no active activity field names is refused."}},
 			"additionalProperties":false}`),

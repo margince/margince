@@ -6,7 +6,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -81,7 +81,7 @@ func (h aiAdminHandlers) PreviewAiRouting(w http.ResponseWriter, r *http.Request
 		httperr.NotImplemented(w, r, "PreviewAiRouting")
 		return
 	}
-	var next crmcontracts.AiRouting
+	var next aiapi.AiRouting
 	if !httperr.DecodeClosed(w, r, &next, routingBlockIsOwned) {
 		return
 	}

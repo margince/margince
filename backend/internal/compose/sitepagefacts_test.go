@@ -14,12 +14,12 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 )
 
-func pageFixture(kind crmcontracts.SiteReadPageKind, url, text string) (crawlPage, pageMenu, snippetIndex) {
+func pageFixture(kind companiesapi.SiteReadPageKind, url, text string) (crawlPage, pageMenu, snippetIndex) {
 	page := crawlPage{URL: url, Kind: kind, Text: text}
 	menu, ok := menuForKind(kind)
 	if !ok {
@@ -52,14 +52,14 @@ func TestFactFieldNamesAreGloballyUniqueAcrossCategories(t *testing.T) {
 }
 
 func TestMenuForKindRoutesFactBearingKindsOnly(t *testing.T) {
-	if _, ok := menuForKind(crmcontracts.SiteReadPageKindOther); ok {
+	if _, ok := menuForKind(companiesapi.SiteReadPageKindOther); ok {
 		t.Fatal("unclassified pages must make no call")
 	}
-	menu, ok := menuForKind(crmcontracts.SiteReadPageKindImpressum)
+	menu, ok := menuForKind(companiesapi.SiteReadPageKindImpressum)
 	if !ok || !menu.entities || !menu.contacts {
 		t.Fatalf("impressum menu = %+v, want company fields + entities + contacts", menu)
 	}
-	menu, ok = menuForKind(crmcontracts.SiteReadPageKindServices)
+	menu, ok = menuForKind(companiesapi.SiteReadPageKindServices)
 	if !ok || menu.entities || menu.contacts {
 		t.Fatalf("services menu = %+v, want offering fields only", menu)
 	}
@@ -77,7 +77,7 @@ func TestMenuForKindRoutesFactBearingKindsOnly(t *testing.T) {
 			t.Fatalf("catalog menu must include %q: %+v", expected, menu.factFields)
 		}
 	}
-	home, ok := menuForKind(crmcontracts.SiteReadPageKindHome)
+	home, ok := menuForKind(companiesapi.SiteReadPageKindHome)
 	if !ok || !slices.Contains(home.factFields, contacts.FactProduct) || !slices.Contains(home.factFields, contacts.FactCompanySize) {
 		t.Fatalf("home pages must capture headline offers and markets: %+v", home)
 	}
@@ -88,7 +88,7 @@ func TestMenuForKindRoutesFactBearingKindsOnly(t *testing.T) {
 // keeping any of it out of the instruction region is a marker minted for
 // THIS call and named in THIS call's system prompt.
 func TestPageFactsRequestFencesThePageUnderTheMarkerItDeclares(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindServices, seedURL+"/services",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindServices, seedURL+"/services",
 		"Cloud Cost Audit\nA line-by-line review of cloud spend identifying waste across compute and storage budgets.")
 
 	req := pageFactsRequest(menu, idx)
@@ -121,9 +121,9 @@ func TestPageFactsRequestFencesThePageUnderTheMarkerItDeclares(t *testing.T) {
 // for a legal entity, and would offer a legal notice none of the fields it is
 // actually there to state.
 func TestPageFactsRequestAsksOnlyWhatThisPageKindsMenuOffers(t *testing.T) {
-	_, legalMenu, legalIdx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/impressum",
+	_, legalMenu, legalIdx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/impressum",
 		"Impressum. Acme Robotics GmbH, Werkstrasse 1, 70435 Stuttgart. Telefon 0711 123456. HRB 123456.")
-	_, catalogMenu, catalogIdx := pageFixture(crmcontracts.SiteReadPageKindServices, seedURL+"/services",
+	_, catalogMenu, catalogIdx := pageFixture(companiesapi.SiteReadPageKindServices, seedURL+"/services",
 		"Cloud Cost Audit\nA line-by-line review of cloud spend identifying waste across compute and storage budgets.")
 
 	legal := pageFactsRequest(legalMenu, legalIdx)
@@ -163,7 +163,7 @@ func TestPageFactsRequestAsksOnlyWhatThisPageKindsMenuOffers(t *testing.T) {
 // whoever publishes that page can spell, so reusing one would give away the
 // only thing they cannot forge.
 func TestPageFactsRequestMintsAFreshMarkerPerCall(t *testing.T) {
-	_, menu, idx := pageFixture(crmcontracts.SiteReadPageKindServices, seedURL+"/services",
+	_, menu, idx := pageFixture(companiesapi.SiteReadPageKindServices, seedURL+"/services",
 		"Cloud Cost Audit\nA line-by-line review of cloud spend identifying waste across compute and storage budgets.")
 
 	first, declared := promptfence.MarkerIn(pageFactsRequest(menu, idx).System)
@@ -180,7 +180,7 @@ func TestPageFactsRequestMintsAFreshMarkerPerCall(t *testing.T) {
 }
 
 func TestGatePageFactsDemandsTheNameInTheCitedPassage(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindServices, seedURL+"/services",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindServices, seedURL+"/services",
 		"Cloud Cost Audit\nA line-by-line review of cloud spend identifying waste across compute, storage and networking budgets.")
 	reply := `{"facts":[
 		{"f":"service","v":"Cloud Cost Audit — line-by-line review","e":"s0"},
@@ -209,7 +209,7 @@ func TestGatePageFactsDemandsTheNameInTheCitedPassage(t *testing.T) {
 }
 
 func TestGatePageFactsContactsStayPublishedOnly(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindTeam, seedURL+"/team",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindTeam, seedURL+"/team",
 		"Anna Muster is our Chief Executive Officer and founded the automation practice. Reach her at anna@acme.example for partnership topics.")
 	reply := `{"facts":[],"contacts":[
 		{"n":"Anna Muster","r":"Chief Executive Officer","q":"Anna Muster is our Chief Executive Officer","m":"anna@acme.example","l":"https://linkedin.com/in/anna","e":"s0"},
@@ -227,7 +227,7 @@ func TestGatePageFactsContactsStayPublishedOnly(t *testing.T) {
 }
 
 func TestGatePageFactsEntitiesOnlyFromShallowLegalPages(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/impressum",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/impressum",
 		"Impressum. Acme Robotics GmbH, Werkstr. 1, 70435 Stuttgart. Registergericht Stuttgart HRB 12345, USt-ID DE123456789.")
 	reply := `{"facts":[],"entities":[
 		{"n":"Acme Robotics GmbH","e":"s0"},
@@ -242,7 +242,7 @@ func TestGatePageFactsEntitiesOnlyFromShallowLegalPages(t *testing.T) {
 
 	// A deep legal path never testifies, whatever it names.
 	deepPage := crawlPage{
-		URL: seedURL + "/customers/other/legal", Kind: crmcontracts.SiteReadPageKindImpressum,
+		URL: seedURL + "/customers/other/legal", Kind: companiesapi.SiteReadPageKindImpressum,
 		Text: "Other Co AG imprint for a customer project hosted under a deep path with plenty of text.",
 	}
 	deepExcerpt, _ := pageFactsExcerpt(deepPage)
@@ -257,7 +257,7 @@ func TestGatePageFactsEntitiesOnlyFromShallowLegalPages(t *testing.T) {
 }
 
 func TestGatePageFactsValueKeysAndDuplicates(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindHome, seedURL,
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindHome, seedURL,
 		"Offices in Stuttgart and Hanoi serve industrial customers across Europe and Asia with automation projects.")
 	reply := `{"facts":[
 		{"f":"location","v":"Stuttgart","e":"s0"},
@@ -288,7 +288,7 @@ func TestGatePageFactsDropsZeroedStats(t *testing.T) {
 	// states "0 B + GMV enabled" where a visitor reads "$10B+". The
 	// citation gate cannot catch it — the passage really does say that —
 	// and recording it would publish a claim the company never made.
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindHome, seedURL,
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindHome, seedURL,
 		"Delivery at scale: $ 0 B + GMV enabled 0 M + tasks automated monthly and 97% client satisfaction across deployments.")
 	reply := `{"facts":[
 		{"f":"quantified_outcome","v":"0 B + GMV enabled","e":"s0"},
@@ -333,7 +333,7 @@ func TestZeroedStatOnlyJudgesMeasurements(t *testing.T) {
 // step later offers as a choice, so it carries the same no-guess rule as
 // every other value: on the page, or absent.
 func TestGatePageEntitiesKeepsThePrintedBlock(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/imprint",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/imprint",
 		"Imprint. Acme Robotics GmbH, Deliusstrasse 7, 24114 Kiel, Germany. Registergericht HRB 12345. "+
 			"Acme Pte. Ltd., 77 High Street, Singapore (179433). Business Profile: 201629357M.")
 	reply := `{"facts":[],"entities":[
@@ -355,7 +355,7 @@ func TestGatePageEntitiesKeepsThePrintedBlock(t *testing.T) {
 }
 
 func TestGatePageEntitiesRefusesDetailsThePageNeverPrinted(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/imprint",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/imprint",
 		"Imprint. Acme Robotics GmbH, Kiel, Germany. This notice states no register number at all.")
 	reply := `{"facts":[],"entities":[
 		{"n":"Acme Robotics GmbH","a":"Baker Street 221B, London","r":"HRB 99999","v":"DE999999999","e":"s0"}]}`
@@ -421,7 +421,7 @@ func TestGroundedDetailRefusesPartialAndForeignIdentifiers(t *testing.T) {
 func TestGatePageEntitiesRefusesASiblingBlocksAddress(t *testing.T) {
 	german := "Acme GmbH, Deliusstrasse 7, 24114 Kiel, Germany. " + strings.Repeat("Vertreten durch die Geschaeftsfuehrung. ", 8)
 	singapore := "Acme Pte. Ltd., 77 High Street, Singapore. " + strings.Repeat("Business registration details follow here. ", 8)
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/imprint",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/imprint",
 		german+"\n"+singapore)
 	if len(idx.refs) < 2 {
 		t.Fatalf("fixture must split into separate blocks, got %d", len(idx.refs))
@@ -443,7 +443,7 @@ func TestGatePageEntitiesRefusesASiblingBlocksAddress(t *testing.T) {
 func TestGatePageEntitiesJoinsALegalBlockContinuation(t *testing.T) {
 	first := "Acme GmbH, Deliusstrasse 7, 24114 Kiel, Germany. " + strings.Repeat("Represented by management. ", 9)
 	continuation := "Commercial register Amtsgericht Kiel, HRB 123456. VAT ID DE123456789. " + strings.Repeat("Legal notice detail. ", 7)
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/imprint", first+"\n"+continuation)
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/imprint", first+"\n"+continuation)
 	if len(idx.refs) < 2 {
 		t.Fatalf("fixture must create a name and continuation passage: %d", len(idx.refs))
 	}
@@ -463,7 +463,7 @@ func TestATestimonialDoesNotBecomeALead(t *testing.T) {
 	// staff on the same pages, which are worth having: a company prints an
 	// address for the contact you should talk to, and never for the customer
 	// it is quoting.
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindHome, seedURL,
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindHome, seedURL,
 		"What our clients say: Marc Costea, CEO at Qilin.Cloud, calls it amazing. "+
 			"Our founder Anna Muster runs the practice, anna@acme.example.")
 	if !menu.contacts {
@@ -484,7 +484,7 @@ func TestATestimonialDoesNotBecomeALead(t *testing.T) {
 func TestAContactWithNoPublishedEmailIsNotProposed(t *testing.T) {
 	// A lead nobody can contact is not a lead: the proposal would ask a human
 	// to confirm a name they then have no way to act on.
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindTeam, seedURL+"/team",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindTeam, seedURL+"/team",
 		"Bernd Beispiel leads sales as Head of Sales. Anna Muster is our Chief Executive Officer, anna@acme.example.")
 	reply := `{"facts":[],"contacts":[
 		{"n":"Anna Muster","r":"Chief Executive Officer","q":"Anna Muster is our Chief Executive Officer","m":"anna@acme.example","e":"s0"},
@@ -504,7 +504,7 @@ func TestTheImprintIsReadForContactsBecauseGermanLawPutsTheBoardOnIt(t *testing.
 	// anyone is named: adesso.de publishes no team directory the crawl
 	// reaches, and its imprint names five board members plus the
 	// supervisory board chair.
-	menu, ok := menuForKind(crmcontracts.SiteReadPageKindImpressum)
+	menu, ok := menuForKind(companiesapi.SiteReadPageKindImpressum)
 	if !ok {
 		t.Fatal("the imprint must make a call")
 	}
@@ -521,7 +521,7 @@ func TestTheImprintIsReadForContactsBecauseGermanLawPutsTheBoardOnIt(t *testing.
 // §35a GmbHG prints exactly that, and billiger.de's imprint is the live case:
 // "Vertretungsberechtigte Geschäftsführer: Dr. Thilo Gans Bernd Vermaaten".
 func TestOneRoleLabelServesEveryOfficerListedUnderIt(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/impressum",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/impressum",
 		"Vertretungsberechtigte Geschaeftsfuehrer: Dr. Thilo Gans Bernd Vermaaten "+
 			"Registergericht Amtsgericht Mannheim, gans@acme.example vermaaten@acme.example.")
 	reply := `{"facts":[],"contacts":[
@@ -543,7 +543,7 @@ func TestOneRoleLabelServesEveryOfficerListedUnderIt(t *testing.T) {
 // is as close to Anna Muster as her own title is. Only the words between the
 // two decide it, which is what the attribution quote carries.
 func TestANameCannotTakeTheTitlePrintedForSomebodyElse(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/impressum",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/impressum",
 		"Geschaeftsfuehrer Anna Muster anna@acme.example Prokurist Bernd Beispiel bernd@acme.example")
 	// The only verbatim quote joining "Anna Muster" to "Prokurist" has to
 	// reach across Bernd, who holds that title.
@@ -567,7 +567,7 @@ func TestANameCannotTakeTheTitlePrintedForSomebodyElse(t *testing.T) {
 // The quote is checked against the page, so a role the page never ties to the
 // name cannot be smuggled in by writing a convincing sentence.
 func TestAnInventedAttributionQuoteIsRefused(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindTeam, seedURL+"/team",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindTeam, seedURL+"/team",
 		"Anna Muster joined in 2019 and works from Berlin. Write to anna@acme.example for anything.")
 	for _, tc := range []struct{ name, quote string }{
 		{"fabricated outright", "Anna Muster, Chief Executive Officer"},
@@ -595,7 +595,7 @@ func TestAnInventedAttributionQuoteIsRefused(t *testing.T) {
 // see the layout, is the check that works — a truncated role costs a wrong
 // title, never a wrong contact.
 func TestThePromptAsksForTheWholePrintedTitle(t *testing.T) {
-	menu, ok := menuForKind(crmcontracts.SiteReadPageKindTeam)
+	menu, ok := menuForKind(companiesapi.SiteReadPageKindTeam)
 	if !ok || !menu.contacts {
 		t.Fatal("a team page must carry the contacts lane")
 	}
@@ -615,7 +615,7 @@ func TestThePromptAsksForTheWholePrintedTitle(t *testing.T) {
 // everybody the same wrong role leaves no second role to detect, so the
 // boundary cannot be read off the reply and has to come from the quote.
 func TestALaterContactCannotTakeAnEarlierContactsTitle(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/impressum",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/impressum",
 		"Geschaeftsfuehrer Anna Muster anna@acme.example Prokurist Bernd Beispiel bernd@acme.example")
 	reply := `{"facts":[],"contacts":[
 		{"n":"Bernd Beispiel","r":"Geschaeftsfuehrer","q":"Geschaeftsfuehrer Anna Muster anna@acme.example Prokurist Bernd Beispiel","m":"bernd@acme.example","e":"s0"},
@@ -651,7 +651,7 @@ func TestALaterContactCannotTakeAnEarlierContactsTitle(t *testing.T) {
 // needs the model asked directly whether the page attributes the role, which
 // is a second call this lane does not make today.
 func TestDeclaringACompanionCostsAContradiction(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindImpressum, seedURL+"/impressum",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindImpressum, seedURL+"/impressum",
 		"Geschaeftsfuehrer Anna Muster anna@acme.example Prokurist Bernd Beispiel bernd@acme.example")
 	reply := `{"facts":[],"contacts":[
 		{"n":"Bernd Beispiel","r":"Geschaeftsfuehrer","q":"Geschaeftsfuehrer Anna Muster anna@acme.example Prokurist Bernd Beispiel","w":"Anna Muster","m":"bernd@acme.example","e":"s0"},
@@ -676,7 +676,7 @@ func TestDeclaringACompanionCostsAContradiction(t *testing.T) {
 // disproves on the same line, and which then propagates into whatever the
 // account page says.
 func TestAQuotedCustomerWhoPrintsTheirOwnAddressIsStillNotALead(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindHome, seedURL,
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindHome, seedURL,
 		"What our clients say: Marc Costea, CEO at Qilin.Cloud, marc@qilin.example, calls it amazing. "+
 			"Our founder Anna Muster runs the practice, anna@acme.example.")
 	reply := `{"facts":[],"contacts":[
@@ -695,7 +695,7 @@ func TestAQuotedCustomerWhoPrintsTheirOwnAddressIsStillNotALead(t *testing.T) {
 // site actually uses: the comparison is registrable domains, which is the same
 // "same site" test the crawler's own off-domain gate applies.
 func TestAnAddressOnASubdomainOfTheSiteIsStillTheSiteS(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindTeam, "https://www.acme.example/team",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindTeam, "https://www.acme.example/team",
 		"Anna Muster is our Chief Executive Officer, anna@mail.acme.example.")
 	reply := `{"facts":[],"contacts":[
 		{"n":"Anna Muster","r":"Chief Executive Officer","q":"Anna Muster is our Chief Executive Officer","m":"anna@mail.acme.example","e":"s0"}]}`
@@ -709,7 +709,7 @@ func TestAnAddressOnASubdomainOfTheSiteIsStillTheSiteS(t *testing.T) {
 // surprise: a member of staff who publishes a personal address becomes
 // unproposable, and the drop census says which rule took them.
 func TestAStaffMemberWithAPersonalAddressIsUnproposableAndSaysSo(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindTeam, seedURL+"/team",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindTeam, seedURL+"/team",
 		"Bernd Beispiel leads sales as Head of Sales, bernd.beispiel@gmail.example.")
 	reply := `{"facts":[],"contacts":[
 		{"n":"Bernd Beispiel","r":"Head of Sales","q":"Bernd Beispiel leads sales as Head of Sales","m":"bernd.beispiel@gmail.example","e":"s0"}]}`
@@ -786,7 +786,7 @@ func TestTheDomainIsReadFromTheLastAtInTheAddress(t *testing.T) {
 // this proves is that the pair AGREE, because the write refuses them when they
 // do not and one refusal discarded twelve crawled pages and sixty good facts.
 func TestAValueEndingOnTheSeparatorStillLandsAndKeysToItsName(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindHome, seedURL+"/customers",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindHome, seedURL+"/customers",
 		"Capital One is one of the banks we serve alongside other financial institutions.")
 	reply := `{"facts":[{"f":"named_customer","v":"Capital One — ","e":"s0"}]}`
 
@@ -819,7 +819,7 @@ func TestAValueEndingOnTheSeparatorStillLandsAndKeysToItsName(t *testing.T) {
 // so before this a single unusable value cost the whole read — and `internal`
 // failures are not retried, so the company simply stayed unenriched.
 func TestAnUnusableFactCostsOneFactAndNotTheRead(t *testing.T) {
-	page, menu, idx := pageFixture(crmcontracts.SiteReadPageKindServices, seedURL+"/services",
+	page, menu, idx := pageFixture(companiesapi.SiteReadPageKindServices, seedURL+"/services",
 		"Cloud Cost Audit\nA line-by-line review of cloud spend.\nDatabase Tuning\nIndex and query work.")
 	// The second names a field the vocabulary carries, is cited, and is still
 	// unusable: an evidence snippet of whitespace is what validDeepReadFact

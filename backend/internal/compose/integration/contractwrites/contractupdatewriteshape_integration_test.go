@@ -12,7 +12,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,7 +38,7 @@ func TestAContractPatchCommitsItsRowItsAuditAndItsEventTogether(t *testing.T) {
 	correlation, _ := principal.CorrelationID(ctx)
 	retitled := "MSA 2026, amended"
 	if _, err := e.Contracts.UpdateContract(ctx, ids.From[ids.ContractKind](id),
-		crmcontracts.UpdateContractRequest{Title: &retitled}, nil, nil); err != nil {
+		contractsapi.UpdateContractRequest{Title: &retitled}, nil, nil); err != nil {
 		t.Fatalf("patching the title: %v", err)
 	}
 
@@ -68,7 +69,7 @@ func TestAContractPatchCommitsItsRowItsAuditAndItsEventTogether(t *testing.T) {
 	if err := json.Unmarshal(envelope, &env); err != nil {
 		t.Fatalf("decoding the event: %v", err)
 	}
-	var payload crmcontracts.PublicEventContractUpdated
+	var payload eventsapi.PublicEventContractUpdated
 	if err := json.Unmarshal(env.Payload, &payload); err != nil {
 		t.Fatalf("decoding the event's payload: %v", err)
 	}

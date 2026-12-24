@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 )
@@ -54,7 +54,7 @@ func partnerNameVisible(ctx context.Context, tx pgx.Tx, b *reportingBindings) (s
 // partnerGroup splits a partner deal metric by partner and by whether the
 // partner sourced or influenced the deal. An attribution never set counts as
 // sourced, as the deal page says.
-func partnerGroup(frame crmcontracts.ReportingContext) func(context.Context, pgx.Tx, *reportingBindings) (string, string, error) {
+func partnerGroup(frame commonapi.ReportingContext) func(context.Context, pgx.Tx, *reportingBindings) (string, string, error) {
 	return func(ctx context.Context, tx pgx.Tx, b *reportingBindings) (string, string, error) {
 		visible, err := partnerNameVisible(ctx, tx, b)
 		if err != nil {
@@ -69,12 +69,12 @@ func partnerGroup(frame crmcontracts.ReportingContext) func(context.Context, pgx
 	}
 }
 
-func readReportingPartnerPipeline(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingPartnerPipeline(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	query := metricFactQuery{from: partnerCompanyJoin, where: "t.archived_at IS NULL AND t.partner_company_id IS NOT NULL", owner: colOwnerID, at: "t.created_at", key: "t.id::text", stage: "''", stageLabel: "''", outcome: "t.status", provenance: "'current_state'", money: true, group: partnerGroup(frame)}
 	return readDealMetricFacts(ctx, tx, frame, reportingPartnerPipeline, query)
 }
 
-func readReportingPartnerWon(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingPartnerWon(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	query := closingMetricQuery(true)
 	query.from += " " + partnerCompanyJoin
 	query.where += " AND t.partner_company_id IS NOT NULL"
@@ -85,7 +85,7 @@ func readReportingPartnerWon(ctx context.Context, tx pgx.Tx, frame crmcontracts.
 // readReportingPartnerActivity reads every live partner as it stands now, one
 // fact each, grouped active or inactive. Active is certified with an activity
 // on its company within partnerActiveWindow, read from company.last_activity_at.
-func readReportingPartnerActivity(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingPartnerActivity(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
@@ -99,19 +99,19 @@ func readReportingPartnerActivity(ctx context.Context, tx pgx.Tx, frame crmcontr
 	var b reportingBindings
 	_, population, err := analyticsPopulationExpression(ctx, tx, reportingRequested(frame.Scope), "c.owner_id", b.arg, unownedIsExcluded)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	rowScope, err := auth.ScopeClauseFor(ctx, string(recordTypeCompany), "c", b.arg)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	companyFields, companyWithheld, err := reportingFieldScope(ctx, tx, string(recordTypeCompany), "c", []string{companyDisplayName, fieldOwnerID, partnerLastActivity}, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	partnerFields, partnerWithheld, err := reportingFieldScope(ctx, tx, objectPartner, "p", []string{partnerCertStatus}, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	said := reporting.ExplanationCopy(frame)
 	at := b.add(frame.EvaluatedAt)

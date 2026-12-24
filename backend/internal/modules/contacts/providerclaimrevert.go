@@ -30,7 +30,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
@@ -185,5 +185,5 @@ func auditReverted(ctx context.Context, tx pgx.Tx, providerName string, r Revert
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, r.ContactID,
-		crmcontracts.PublicEventContactUpdated{ChangedFields: after})
+		eventsapi.PublicEventContactUpdated{ChangedFields: after})
 }

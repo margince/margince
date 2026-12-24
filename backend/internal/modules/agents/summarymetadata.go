@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
@@ -74,7 +74,7 @@ func annotationComponent(cmd AnnotateBriefCommand) *systemtext.Component {
 	}
 }
 
-func importComponent(object string, report crmcontracts.ImportRunReport) *systemtext.Component {
+func importComponent(object string, report importapi.ImportRunReport) *systemtext.Component {
 	d := report.Disposition
 	first := systemtext.Sentence("agent.importCreate", systemtext.Count(int64(d.Created)))
 	var counts []*systemtext.Component

@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -22,7 +22,7 @@ import (
 // Writable says they may write it. CalendarManaged says an invitation holds it.
 // AwaitingOutcome, judged at asOf, says its meeting still asks how it went.
 // BusinessReply says whether they may answer a business chat as its account.
-func StampActivityAffordances(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, asOf time.Time) error {
+func StampActivityAffordances(ctx context.Context, tx pgx.Tx, page []commonapi.Activity, asOf time.Time) error {
 	if err := stampActivitiesWritable(ctx, tx, page); err != nil {
 		return err
 	}
@@ -39,7 +39,7 @@ func StampActivityAffordances(ctx context.Context, tx pgx.Tx, page []crmcontract
 // update path needs the object grant, then the row authority for the whole
 // page at once. Archivable is auth.ArchivableSubset's answer, less the meetings
 // a live invitation holds, which the archive refuses for every caller.
-func stampActivitiesWritable(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func stampActivitiesWritable(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	named := make([]ids.UUID, len(page))
 	for i := range page {
 		named[i] = ids.UUID(page[i].Id)
@@ -69,12 +69,12 @@ func stampActivitiesWritable(ctx context.Context, tx pgx.Tx, page []crmcontracts
 // stampAwaitingOutcome asks awaitingOutcomeClause of the page's readable
 // meetings. Readability is the row's own content_state, which the outcome lane
 // gets from ReadableOnly: a meeting the reader cannot read is not theirs to answer.
-func stampAwaitingOutcome(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, asOf time.Time) error {
+func stampAwaitingOutcome(ctx context.Context, tx pgx.Tx, page []commonapi.Activity, asOf time.Time) error {
 	at := make(map[ids.UUID]int)
 	for i := range page {
 		page[i].AwaitingOutcome = new(false)
-		readable := page[i].ContentState == nil || *page[i].ContentState == crmcontracts.ActivityContentStateAvailable
-		if page[i].Kind == crmcontracts.ActivityKindMeeting && readable {
+		readable := page[i].ContentState == nil || *page[i].ContentState == commonapi.ActivityContentStateAvailable
+		if page[i].Kind == commonapi.ActivityKindMeeting && readable {
 			at[ids.UUID(page[i].Id)] = i
 		}
 	}

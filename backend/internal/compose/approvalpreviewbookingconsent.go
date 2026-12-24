@@ -6,14 +6,15 @@ package compose
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (r approvalPreviewReader) appendBookingConsent(ctx context.Context, in crmcontracts.BookMeetingJSONRequestBody, out *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) appendBookingConsent(ctx context.Context, in activitiesapi.BookMeetingJSONRequestBody, out *commonapi.ApprovalPreview) error {
 	if in.Consent == nil {
 		return nil
 	}
@@ -43,7 +44,7 @@ func (r approvalPreviewReader) appendBookingConsent(ctx context.Context, in crmc
 		return err
 	}
 	details := append(*out.Details,
-		crmcontracts.ApprovalPreviewDetail{Field: "consent_contact", Value: subject},
+		commonapi.ApprovalPreviewDetail{Field: "consent_contact", Value: subject},
 		previewDetail("consent_purpose", purpose),
 		previewDetail("consent_policy_version", request.PolicyVersion),
 		previewDetail("consent_wording", request.Wording),
@@ -74,12 +75,12 @@ func bookingPurposeLabel(purposes []consent.Purpose, id ids.UUID) (string, error
 	return "", apperrors.ErrPermissionDenied
 }
 
-func bookingMarketingPreview(ctx context.Context, store *consent.Store, contact ids.UUID, purposes []consent.Purpose, request activities.BookingMarketing) ([]crmcontracts.ApprovalPreviewDetail, string, error) {
+func bookingMarketingPreview(ctx context.Context, store *consent.Store, contact ids.UUID, purposes []consent.Purpose, request activities.BookingMarketing) ([]commonapi.ApprovalPreviewDetail, string, error) {
 	purpose, err := bookingPurposeLabel(purposes, request.PurposeID)
 	if err != nil {
 		return nil, "", err
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{
+	details := []commonapi.ApprovalPreviewDetail{
 		previewDetail("marketing_purpose", purpose),
 		previewDetail("marketing_policy_version", request.PolicyVersion),
 		previewDetail("marketing_wording", request.Wording),

@@ -15,7 +15,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -32,7 +33,7 @@ func connectWith(t *testing.T, h connectorHandlers, provider, body string) *http
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/connectors/"+provider+"/connect", strings.NewReader(body)).WithContext(humanCtx())
 	req.Header.Set("Content-Type", "application/json")
-	h.ConnectConnector(rec, req, crmcontracts.CaptureProvider(provider))
+	h.ConnectConnector(rec, req, commonapi.CaptureProvider(provider))
 	return rec
 }
 
@@ -65,7 +66,7 @@ func TestConnectSignsTheChainAndTheImportWindowIntoTheState(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body)
 	}
-	var resp crmcontracts.ConnectConnectorResponse
+	var resp connectorsapi.ConnectConnectorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || resp.AuthorizeUrl == nil {
 		t.Fatalf("decode %s: %v", rec.Body, err)
 	}
@@ -78,7 +79,7 @@ func TestConnectSignsTheChainAndTheImportWindowIntoTheState(t *testing.T) {
 func TestConnectAcceptsMeetingsAsTheReturnSurface(t *testing.T) {
 	h := wiredHandlers()
 	rec := connectWith(t, h, "gcal", `{"return_to":"meetings"}`)
-	var resp crmcontracts.ConnectConnectorResponse
+	var resp connectorsapi.ConnectConnectorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || resp.AuthorizeUrl == nil {
 		t.Fatalf("status %d, body %s: %v", rec.Code, rec.Body, err)
 	}
@@ -292,7 +293,7 @@ func TestAHeldImportRidesTheChainToTheCalendarsLanding(t *testing.T) {
 	denied := "access_denied"
 	back := httptest.NewRecorder()
 	h.ConnectorOAuthCallback(back, httptest.NewRequest(http.MethodGet, "/v1/connectors/gcal/callback", nil), "gcal",
-		crmcontracts.ConnectorOAuthCallbackParams{Error: &denied, State: u.Query().Get("state")})
+		connectorsapi.ConnectorOAuthCallbackParams{Error: &denied, State: u.Query().Get("state")})
 
 	if got, want := back.Header().Get("Location"), "https://app.test/#/settings/connections/denied/gcal?import=6m"; got != want {
 		t.Errorf("Location = %q, want %q", got, want)
@@ -311,7 +312,7 @@ func TestADeclinedMailConsentOffersNoImport(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	h.ConnectorOAuthCallback(rec, httptest.NewRequest(http.MethodGet, "/v1/connectors/gmail/callback", nil), "gmail",
-		crmcontracts.ConnectorOAuthCallbackParams{Error: &denied, State: state})
+		connectorsapi.ConnectorOAuthCallbackParams{Error: &denied, State: state})
 
 	if got, want := rec.Header().Get("Location"), "https://app.test/#/settings/meetings/denied/gmail"; got != want {
 		t.Errorf("Location = %q, want %q", got, want)
@@ -330,7 +331,7 @@ func TestADeclinedMailConsentNeverAsksForItsCalendar(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	h.ConnectorOAuthCallback(rec, httptest.NewRequest(http.MethodGet, "/v1/connectors/gmail/callback", nil), "gmail",
-		crmcontracts.ConnectorOAuthCallbackParams{Error: &denied, State: state})
+		connectorsapi.ConnectorOAuthCallbackParams{Error: &denied, State: state})
 
 	if got, want := rec.Header().Get("Location"), "https://app.test/#/onboarding/connect/denied/gmail"; got != want {
 		t.Errorf("Location = %q, want %q", got, want)
@@ -342,7 +343,7 @@ func TestADeclinedMailConsentNeverAsksForItsCalendar(t *testing.T) {
 func TestConnectTakesACalendarAloneForOnboarding(t *testing.T) {
 	h := wiredHandlers()
 	rec := connectWith(t, h, "gcal", `{"return_to":"onboarding"}`)
-	var resp crmcontracts.ConnectConnectorResponse
+	var resp connectorsapi.ConnectConnectorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || resp.AuthorizeUrl == nil {
 		t.Fatalf("status %d, body %s: %v", rec.Code, rec.Body, err)
 	}

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -91,7 +91,7 @@ func TestReviewedPredictionRestoresWhatThePreviewKept(t *testing.T) {
 
 func TestLabelReviewUsesItsOwnWireFields(t *testing.T) {
 	task := homeRepairTaskRef{Source: repairSourceLabel, BeforeVerdict: "other", AfterVerdict: "meeting"}
-	var wire crmcontracts.HomeRepairTask
+	var wire identityapi.HomeRepairTask
 	setReviewedVerdicts(&wire, task)
 	if wire.BeforeLabel == nil || *wire.BeforeLabel != "other" || wire.AfterLabel == nil || *wire.AfterLabel != "meeting" || wire.BeforeReply != nil || wire.BeforeVerdict != nil {
 		t.Fatalf("wire=%+v", wire)

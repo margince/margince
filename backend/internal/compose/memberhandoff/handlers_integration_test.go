@@ -14,7 +14,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,8 +38,8 @@ func TestAHandoffOfAnArchivedProspectIsRefusedAsArchived(t *testing.T) {
 	server := NewHandlers(e.DB(), identity.RbacObjects{})
 
 	read := httptest.NewRecorder()
-	server.GetHandoffAssignee(read, httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil), crmcontracts.Id(handoff))
-	var current crmcontracts.HandoffAssignee
+	server.GetHandoffAssignee(read, httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil), commonapi.Id(handoff))
+	var current leadsapi.HandoffAssignee
 	if err := json.Unmarshal(read.Body.Bytes(), &current); err != nil || read.Code != http.StatusOK {
 		t.Fatalf("read the handoff: %d %s", read.Code, read.Body.String())
 	}
@@ -48,7 +49,7 @@ func TestAHandoffOfAnArchivedProspectIsRefusedAsArchived(t *testing.T) {
 
 	response := httptest.NewRecorder()
 	body := fmt.Sprintf(`{"assigned_to":%q,"version":%d}`, e.Rep2.String(), current.Version)
-	server.ReassignHandoff(response, httptest.NewRequestWithContext(ctx, http.MethodPatch, "/", strings.NewReader(body)), crmcontracts.Id(handoff))
+	server.ReassignHandoff(response, httptest.NewRequestWithContext(ctx, http.MethodPatch, "/", strings.NewReader(body)), commonapi.Id(handoff))
 	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), `"record_archived"`) {
 		t.Fatalf("reassigning the handoff of an archived prospect → %d %s, want 409 record_archived", response.Code, response.Body.String())
 	}

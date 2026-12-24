@@ -6,7 +6,7 @@ package assurance
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -35,7 +35,7 @@ func TestAFindingNamesTheDealItIsAbout(t *testing.T) {
 	if subject == nil {
 		t.Fatal("the finding names no record, so the review row opens nothing")
 	}
-	if subject.Type != crmcontracts.AttentionSubjectTypeDeal {
+	if subject.Type != commonapi.AttentionSubjectTypeDeal {
 		t.Errorf("subject type = %q, want deal", subject.Type)
 	}
 	if ids.UUID(subject.Id) != in.SubjectID {
@@ -61,7 +61,7 @@ func TestAFindingWithNoNameCarriesNoSubject(t *testing.T) {
 	if wire[0].Subject != nil {
 		t.Errorf("an unnamed finding produced a subject: %+v", *wire[0].Subject)
 	}
-	if wire[0].SubjectId == (crmcontracts.InputCheck{}).SubjectId {
+	if wire[0].SubjectId == (commonapi.InputCheck{}).SubjectId {
 		t.Error("the durable subject_id went missing too; the row can still say WHICH id")
 	}
 }

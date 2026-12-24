@@ -16,7 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/vacuumhealth"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -63,9 +63,9 @@ func churnedTable(t *testing.T, e *apptest.AppEnv, deletePercent int) string {
 		`ANALYZE {t}`)
 }
 
-func vacuumReport(t *testing.T, e *apptest.AppEnv, limits vacuumhealth.Thresholds) crmcontracts.VacuumRecommendations {
+func vacuumReport(t *testing.T, e *apptest.AppEnv, limits vacuumhealth.Thresholds) identityapi.VacuumRecommendations {
 	t.Helper()
-	var out crmcontracts.VacuumRecommendations
+	var out identityapi.VacuumRecommendations
 	if err := apptest.InWorkspace(e, t, func(tx pgx.Tx) error {
 		var err error
 		out, err = vacuumhealth.Read(context.Background(), tx, clocktest.Now(t), limits)
@@ -76,7 +76,7 @@ func vacuumReport(t *testing.T, e *apptest.AppEnv, limits vacuumhealth.Threshold
 	return out
 }
 
-func vacuumListed(report crmcontracts.VacuumRecommendations, table string) *crmcontracts.VacuumRecommendation {
+func vacuumListed(report identityapi.VacuumRecommendations, table string) *identityapi.VacuumRecommendation {
 	for i := range report.Tables {
 		if report.Tables[i].Table == table {
 			return &report.Tables[i]
@@ -121,7 +121,7 @@ func TestOnlyAdminsAndOpsReadTheVacuumRecommendations(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
-	var report crmcontracts.VacuumRecommendations
+	var report identityapi.VacuumRecommendations
 	if status := e.Call(t, "GET", "/v1/admin/vacuum-recommendations", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("admin read: %d", status)
 	}

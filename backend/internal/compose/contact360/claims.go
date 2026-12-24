@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -30,7 +30,7 @@ import (
 // A project scope narrows it like the timeline: a claim is evidence from a
 // conversation, so one made on another engagement's mail is not this
 // engagement's commitment.
-func (s *Service) claimsSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, out *crmcontracts.Contact360) error {
+func (s *Service) claimsSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, out *contactsapi.Contact360) error {
 	if err := requireRead(ctx, "activity"); err != nil {
 		return err
 	}
@@ -56,7 +56,7 @@ func (s *Service) claimsSection(ctx context.Context, tx pgx.Tx, contactID ids.Co
 // assignee (task_assignee_id). Held by TestALinkedTaskPastTheCapLeavesItsPromiseOwed
 // and TestAPromiseTaskPastTheCapFallsToItsAssignee.
 func (s *Service) withTaskOpen(
-	ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, claims []crmcontracts.ConversationClaim,
+	ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, claims []contactsapi.ConversationClaim,
 ) error {
 	var tasks []ids.UUID
 	for _, claim := range claims {
@@ -122,7 +122,7 @@ type openTask struct {
 // its own — newest first is what a reader scrolling the card expects — and the
 // ladder does not read position. It ranks over the whole set through
 // kernel/owedwork.
-func withOpenCommitments(page, owed []crmcontracts.ConversationClaim) []crmcontracts.ConversationClaim {
+func withOpenCommitments(page, owed []contactsapi.ConversationClaim) []contactsapi.ConversationClaim {
 	shown := make(map[openapi_types.UUID]bool, len(page))
 	for _, claim := range page {
 		shown[claim.Id] = true
@@ -152,7 +152,7 @@ func withOpenCommitments(page, owed []crmcontracts.ConversationClaim) []crmcontr
 // in another engagement's mail is not this engagement's to show.
 func (s *Service) openCommitments(
 	ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions,
-) ([]crmcontracts.ConversationClaim, error) {
+) ([]contactsapi.ConversationClaim, error) {
 	if err := requireRead(ctx, "activity"); err != nil {
 		return nil, err
 	}

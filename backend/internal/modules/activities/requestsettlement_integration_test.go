@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -210,7 +210,7 @@ func TestSettledCompletesTheReminderAndClearsTheRequest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if summaries[request].Move == crmcontracts.EmailSummaryMoveNeedsReply {
+	if summaries[request].Move == commonapi.EmailSummaryMoveNeedsReply {
 		t.Error("the message still reads as needing a reply after its request was settled")
 	}
 }

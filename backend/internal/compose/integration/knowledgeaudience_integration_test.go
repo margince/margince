@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/knowledge"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -64,7 +64,7 @@ func TestAnAudienceFilterKeepsOtherDocumentsOutOfRetrieval(t *testing.T) {
 	if err != nil {
 		t.Fatalf("retrieve: %v", err)
 	}
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
 	if len(passages) != 1 || passages[0].Text != kitchenText {
 		t.Fatalf("passages = %+v, want only the kitchen document", passages)
 	}
@@ -85,7 +85,7 @@ func TestAnAudienceFilterThatMatchesNothingIsNotCovered(t *testing.T) {
 	if err != nil {
 		t.Fatalf("retrieve: %v", err)
 	}
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
 	if len(passages) != 0 {
 		t.Fatalf("a filter matching nothing returned %d passages", len(passages))
 	}

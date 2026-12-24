@@ -6,14 +6,14 @@ package weekly
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 )
 
 // TaskDueInReportedWeek says whether an open task falls due by the end of the
 // reported week. A task with only a date is judged by the company's calendar.
-func TaskDueInReportedWeek(item crmcontracts.WorklistItem, end time.Time, zone string) (bool, error) {
-	if item.Source != crmcontracts.WorklistItemSourceTask {
+func TaskDueInReportedWeek(item briefapi.WorklistItem, end time.Time, zone string) (bool, error) {
+	if item.Source != briefapi.WorklistItemSourceTask {
 		return false, nil
 	}
 	loc, err := time.LoadLocation(zone)

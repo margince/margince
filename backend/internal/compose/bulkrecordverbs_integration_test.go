@@ -17,7 +17,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -38,9 +38,9 @@ func seedBulkTag(t *testing.T, e *integration.Env) ids.TagID {
 	return tag.ID
 }
 
-func tagChange(verb crmcontracts.BulkVerb, tag ids.TagID, items []crmcontracts.BulkItem) bulkChange {
+func tagChange(verb bulkapi.BulkVerb, tag ids.TagID, items []bulkapi.BulkItem) bulkChange {
 	id := tag.UUID
-	return bulkChange{recordType: crmcontracts.BulkRecordTypeContact, verb: verb, items: items, tagID: &id}
+	return bulkChange{recordType: bulkapi.BulkRecordTypeContact, verb: verb, items: items, tagID: &id}
 }
 
 func taggedCount(t *testing.T, e *integration.Env, tag ids.TagID) int {
@@ -71,12 +71,12 @@ func TestABulkTagPutsATagOnTheSelectionAndItsUndoTakesOffOnlyWhatItAdded(t *test
 	}
 	engine := bulkEngineFor(e)
 
-	preview, err := engine.Preview(e.Admin(), tagChange(crmcontracts.BulkVerbAddTag, tag, items))
+	preview, err := engine.Preview(e.Admin(), tagChange(bulkapi.BulkVerbAddTag, tag, items))
 	if err != nil || preview.Count != 2 {
 		t.Fatalf("preview → %+v, %v; want the two untagged contacts", preview, err)
 	}
 	assertReasons(t, "preview", skipReasons(preview.Excluded),
-		map[openapi_types.UUID]crmcontracts.BulkSkipReason{already.Id: crmcontracts.BulkSkipReasonNoChange})
+		map[openapi_types.UUID]bulkapi.BulkSkipReason{already.Id: bulkapi.BulkSkipReasonNoChange})
 	if s := preview.Sample[0]; s.Before.Tagged == nil || *s.Before.Tagged || s.After.Tagged == nil || !*s.After.Tagged {
 		t.Errorf("the sample row does not say the record gains the tag: %+v", s)
 	}
@@ -84,7 +84,7 @@ func TestABulkTagPutsATagOnTheSelectionAndItsUndoTakesOffOnlyWhatItAdded(t *test
 		t.Fatalf("the preview left %d taggings, want only the one seeded", n)
 	}
 
-	out, err := engine.Execute(e.Admin(), tagChange(crmcontracts.BulkVerbAddTag, tag, items))
+	out, err := engine.Execute(e.Admin(), tagChange(bulkapi.BulkVerbAddTag, tag, items))
 	if err != nil || out.Changed != 2 {
 		t.Fatalf("execute → %+v, %v", out, err)
 	}
@@ -112,7 +112,7 @@ func TestUndoingABulkTagLeavesATagSomebodyPutBackSince(t *testing.T) {
 	tag := seedBulkTag(t, e)
 	items := seedBulkContacts(t, e, e.Rep1, 2)
 	engine := bulkEngineFor(e)
-	out, err := engine.Execute(e.Admin(), tagChange(crmcontracts.BulkVerbAddTag, tag, items))
+	out, err := engine.Execute(e.Admin(), tagChange(bulkapi.BulkVerbAddTag, tag, items))
 	if err != nil || out.Changed != 2 {
 		t.Fatalf("execute → %+v, %v", out, err)
 	}
@@ -130,7 +130,7 @@ func TestUndoingABulkTagLeavesATagSomebodyPutBackSince(t *testing.T) {
 		t.Fatalf("undo → %+v, %v; want only the untouched assignment removed", undone, err)
 	}
 	assertReasons(t, "undo", skipReasons(undone.Skipped),
-		map[openapi_types.UUID]crmcontracts.BulkSkipReason{items[0].Id: crmcontracts.BulkSkipReasonChangedSinceBatch})
+		map[openapi_types.UUID]bulkapi.BulkSkipReason{items[0].Id: bulkapi.BulkSkipReasonChangedSinceBatch})
 	if n := e.WsCount(t, `SELECT count(*) FROM taggable WHERE tag_id = $1 AND entity_id = $2`, tag, reapplied); n != 1 {
 		t.Error("the undo removed a tag somebody put back after the batch")
 	}
@@ -155,8 +155,8 @@ func TestABulkRemoveTagAndItsUndoPutsItBack(t *testing.T) {
 	}
 	assigned := assignment()
 	engine := bulkEngineFor(e)
-	out, err := engine.Execute(e.Admin(), tagChange(crmcontracts.BulkVerbRemoveTag, tag, items))
-	if err != nil || out.Changed != 1 || len(out.Skipped) != 1 || out.Skipped[0].Reason != crmcontracts.BulkSkipReasonNoChange {
+	out, err := engine.Execute(e.Admin(), tagChange(bulkapi.BulkVerbRemoveTag, tag, items))
+	if err != nil || out.Changed != 1 || len(out.Skipped) != 1 || out.Skipped[0].Reason != bulkapi.BulkSkipReasonNoChange {
 		t.Fatalf("removing → %+v, %v; want one removed and the untagged one a no_change", out, err)
 	}
 	if n := taggedCount(t, e, tag); n != 0 {
@@ -184,16 +184,16 @@ func TestABulkTagLeavesARecordTheCallerMayOnlyReadAlone(t *testing.T) {
 	tag := seedBulkTag(t, e)
 	own := seedBulkContacts(t, e, e.Rep1, 1)
 	foreign := seedBulkContacts(t, e, e.Rep3, 1)
-	missing := crmcontracts.BulkItem{Id: openapi_types.UUID(ids.NewV7()), Version: 1}
+	missing := bulkapi.BulkItem{Id: openapi_types.UUID(ids.NewV7()), Version: 1}
 	rep1 := e.As(e.Rep1, []ids.UUID{e.Team1}, bulkTagPerms())
 
-	out, err := bulkEngineFor(e).Execute(rep1, tagChange(crmcontracts.BulkVerbAddTag, tag, []crmcontracts.BulkItem{own[0], foreign[0], missing}))
+	out, err := bulkEngineFor(e).Execute(rep1, tagChange(bulkapi.BulkVerbAddTag, tag, []bulkapi.BulkItem{own[0], foreign[0], missing}))
 	if err != nil || out.Changed != 1 {
 		t.Fatalf("execute → %+v, %v; want only the rep's own contact tagged", out, err)
 	}
-	assertReasons(t, "execution", skipReasons(out.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		foreign[0].Id: crmcontracts.BulkSkipReasonNotWritable,
-		missing.Id:    crmcontracts.BulkSkipReasonNotFound,
+	assertReasons(t, "execution", skipReasons(out.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		foreign[0].Id: bulkapi.BulkSkipReasonNotWritable,
+		missing.Id:    bulkapi.BulkSkipReasonNotFound,
 	})
 	if n := e.WsCount(t, `SELECT count(*) FROM taggable WHERE tag_id = $1 AND entity_id = $2`, tag, foreign[0].Id); n != 0 {
 		t.Error("the contact the rep may only read was tagged")
@@ -210,18 +210,18 @@ func TestATagVerbNamingNoLiveTagIsRefusedBeforeAnyRowIsTried(t *testing.T) {
 	}
 	engine := bulkEngineFor(e)
 	for name, tag := range map[string]ids.TagID{"unknown": ids.From[ids.TagKind](ids.NewV7()), "retired": retired} {
-		if _, err := engine.Preview(e.Admin(), tagChange(crmcontracts.BulkVerbAddTag, tag, items)); !errors.Is(err, apperrors.ErrNotFound) {
+		if _, err := engine.Preview(e.Admin(), tagChange(bulkapi.BulkVerbAddTag, tag, items)); !errors.Is(err, apperrors.ErrNotFound) {
 			t.Errorf("adding a %s tag answered %v, want not found", name, err)
 		}
 	}
-	if _, err := engine.Preview(e.Admin(), tagChange(crmcontracts.BulkVerbRemoveTag, retired, items)); err != nil {
+	if _, err := engine.Preview(e.Admin(), tagChange(bulkapi.BulkVerbRemoveTag, retired, items)); err != nil {
 		t.Errorf("taking a retired tag off answered %v; a retired tag stays removable", err)
 	}
 }
 
-func taskChange(items []crmcontracts.BulkItem, assignee *ids.UUID) bulkChange {
-	task := &crmcontracts.BulkTask{Subject: "Call back about the renewal", AssigneeId: wireOwner(assignee)}
-	return bulkChange{recordType: crmcontracts.BulkRecordTypeContact, verb: crmcontracts.BulkVerbCreateTask, items: items, task: task}
+func taskChange(items []bulkapi.BulkItem, assignee *ids.UUID) bulkChange {
+	task := &bulkapi.BulkTask{Subject: "Call back about the renewal", AssigneeId: wireOwner(assignee)}
+	return bulkChange{recordType: bulkapi.BulkRecordTypeContact, verb: bulkapi.BulkVerbCreateTask, items: items, task: task}
 }
 
 // tasksFiled counts the live tasks the batch's audit rows name, linked to the
@@ -276,7 +276,7 @@ func TestABulkCreateTaskFilesOneTaskPerRecordAndItsUndoArchivesThem(t *testing.T
 		t.Fatalf("undo → %+v, %v; want the two untouched tasks archived", undone, err)
 	}
 	assertReasons(t, "undo", skipReasons(undone.Skipped),
-		map[openapi_types.UUID]crmcontracts.BulkSkipReason{items[0].Id: crmcontracts.BulkSkipReasonChangedSinceBatch})
+		map[openapi_types.UUID]bulkapi.BulkSkipReason{items[0].Id: bulkapi.BulkSkipReasonChangedSinceBatch})
 	if n := tasksFiled(t, e, out.BatchId); n != 1 {
 		t.Errorf("%d of the batch's tasks are still live after the undo, want only the finished one", n)
 	}
@@ -305,15 +305,15 @@ func TestABulkCreateTaskSkipsARecordTheCallerCannotSee(t *testing.T) {
 	foreign := seedBulkContacts(t, e, e.Rep3, 1)
 	e.MakeCapturePrivate(t, "contact", ids.UUID(foreign[0].Id), e.Rep3)
 	foreign[0].Version = int64(e.WsCount(t, `SELECT version FROM contact WHERE id = $1`, foreign[0].Id))
-	missing := crmcontracts.BulkItem{Id: openapi_types.UUID(ids.NewV7()), Version: 1}
+	missing := bulkapi.BulkItem{Id: openapi_types.UUID(ids.NewV7()), Version: 1}
 	rep1 := e.As(e.Rep1, []ids.UUID{e.Team1}, bulkTagPerms())
-	out, err := bulkEngineFor(e).Execute(rep1, taskChange([]crmcontracts.BulkItem{own[0], foreign[0], missing}, nil))
+	out, err := bulkEngineFor(e).Execute(rep1, taskChange([]bulkapi.BulkItem{own[0], foreign[0], missing}, nil))
 	if err != nil || out.Changed != 1 {
 		t.Fatalf("execute → %+v, %v", out, err)
 	}
-	assertReasons(t, "execution", skipReasons(out.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		foreign[0].Id: crmcontracts.BulkSkipReasonNotFound,
-		missing.Id:    crmcontracts.BulkSkipReasonNotFound,
+	assertReasons(t, "execution", skipReasons(out.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		foreign[0].Id: bulkapi.BulkSkipReasonNotFound,
+		missing.Id:    bulkapi.BulkSkipReasonNotFound,
 	})
 	if n := e.WsCount(t, `SELECT count(*) FROM activity WHERE kind = 'task' AND assignee_id = $1
 		AND subject = 'Call back about the renewal'`, e.Rep1); n != 1 {
@@ -322,9 +322,9 @@ func TestABulkCreateTaskSkipsARecordTheCallerCannotSee(t *testing.T) {
 }
 
 // seedBulkLeads creates n leads owned by owner through the lead writer.
-func seedBulkLeads(t *testing.T, e *integration.Env, owner ids.UUID, n int) []crmcontracts.BulkItem {
+func seedBulkLeads(t *testing.T, e *integration.Env, owner ids.UUID, n int) []bulkapi.BulkItem {
 	t.Helper()
-	items := make([]crmcontracts.BulkItem, 0, n)
+	items := make([]bulkapi.BulkItem, 0, n)
 	for i := range n {
 		name := fmt.Sprintf("Bulk Lead %d %s", i, ids.NewV7().String()[24:])
 		ownerID := ids.From[ids.UserKind](owner)
@@ -332,7 +332,7 @@ func seedBulkLeads(t *testing.T, e *integration.Env, owner ids.UUID, n int) []cr
 		if err != nil {
 			t.Fatalf("seeding lead %d: %v", i, err)
 		}
-		items = append(items, crmcontracts.BulkItem{Id: created.Id, Version: *created.Version})
+		items = append(items, bulkapi.BulkItem{Id: created.Id, Version: *created.Version})
 	}
 	return items
 }
@@ -348,10 +348,10 @@ func TestABulkChangeOverAnUnnamedLeadLabelsItByItsAddress(t *testing.T) {
 	if err != nil {
 		t.Fatalf("seeding an unnamed lead: %v", err)
 	}
-	items := append(seedBulkLeads(t, e, e.Rep1, 1), crmcontracts.BulkItem{Id: unnamed.Id, Version: *unnamed.Version})
+	items := append(seedBulkLeads(t, e, e.Rep1, 1), bulkapi.BulkItem{Id: unnamed.Id, Version: *unnamed.Version})
 	owner := e.Rep2
 	preview, err := bulkEngineFor(e).Preview(e.Admin(), bulkChange{
-		recordType: crmcontracts.BulkRecordTypeLead, verb: crmcontracts.BulkVerbReassignOwner, items: items, ownerID: &owner,
+		recordType: bulkapi.BulkRecordTypeLead, verb: bulkapi.BulkVerbReassignOwner, items: items, ownerID: &owner,
 	})
 	if err != nil || preview.Count != 2 {
 		t.Fatalf("preview over an unnamed lead → %+v, %v; want both leads", preview, err)
@@ -373,7 +373,7 @@ func TestLeadsTakeEveryBulkVerbButArchive(t *testing.T) {
 	owner := e.Rep2
 
 	moved, err := engine.Execute(e.Admin(), bulkChange{
-		recordType: crmcontracts.BulkRecordTypeLead, verb: crmcontracts.BulkVerbReassignOwner, items: leads, ownerID: &owner,
+		recordType: bulkapi.BulkRecordTypeLead, verb: bulkapi.BulkVerbReassignOwner, items: leads, ownerID: &owner,
 	})
 	if err != nil || moved.Changed != 2 {
 		t.Fatalf("reassigning two leads → %+v, %v", moved, err)
@@ -390,18 +390,18 @@ func TestLeadsTakeEveryBulkVerbButArchive(t *testing.T) {
 
 	fresh := seedBulkLeads(t, e, e.Rep1, 1)
 	tag := seedBulkTag(t, e)
-	tagged := tagChange(crmcontracts.BulkVerbAddTag, tag, fresh)
-	tagged.recordType = crmcontracts.BulkRecordTypeLead
+	tagged := tagChange(bulkapi.BulkVerbAddTag, tag, fresh)
+	tagged.recordType = bulkapi.BulkRecordTypeLead
 	if out, err := engine.Execute(e.Admin(), tagged); err != nil || out.Changed != 1 {
 		t.Errorf("tagging a lead → %+v, %v", out, err)
 	}
 	task := taskChange(fresh, nil)
-	task.recordType = crmcontracts.BulkRecordTypeLead
+	task.recordType = bulkapi.BulkRecordTypeLead
 	if out, err := engine.Execute(e.Admin(), task); err != nil || out.Changed != 1 {
 		t.Errorf("filing a task under a lead → %+v, %v", out, err)
 	}
 
-	_, err = engine.Preview(e.Admin(), bulkChange{recordType: crmcontracts.BulkRecordTypeLead, verb: crmcontracts.BulkVerbArchive, items: fresh})
+	_, err = engine.Preview(e.Admin(), bulkChange{recordType: bulkapi.BulkRecordTypeLead, verb: bulkapi.BulkVerbArchive, items: fresh})
 	var refused *httperr.DetailedError
 	if !errors.As(err, &refused) || refused.Fields[0].Code != "verb_not_for_record_type" {
 		t.Errorf("archiving a lead answered %v, want verb_not_for_record_type", err)

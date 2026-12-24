@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -30,7 +30,7 @@ type offerReview struct {
 	seller        context.Context
 	buyer, anchor ids.UUID
 	thread        string
-	review        crmcontracts.Activity
+	review        commonapi.Activity
 }
 
 func seedOfferReview(t *testing.T) offerReview {
@@ -88,9 +88,9 @@ func checkBouncedReviewReply(t *testing.T, guarded bool, when string) {
 	t.Helper()
 	o := seedOfferReview(t)
 	e := o.e
-	var guard *crmcontracts.FollowUpGuard
+	var guard *commonapi.FollowUpGuard
 	if guarded {
-		guard = &crmcontracts.FollowUpGuard{TaskId: o.review.Id, TaskVersion: o.review.Version, SourceVersion: o.review.FollowUpMove.Basis.SourceVersion}
+		guard = &commonapi.FollowUpGuard{TaskId: o.review.Id, TaskVersion: o.review.Version, SourceVersion: o.review.FollowUpMove.Basis.SourceVersion}
 	}
 	adapter := newCommsAdapter(e.Pool, nil, nil, SendPath{PublicBaseURL: "https://mail.example.test", Delivery: realDeliveryStager(t, e.Env)})
 	if _, err := adapter.store.SendEmail(o.seller, activities.FromActivity(ids.From[ids.ActivityKind](o.anchor)), activities.SendEmailInput{

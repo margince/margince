@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -36,7 +37,7 @@ func (e *promoteConsentEnv) worksFrom(t *testing.T, seat ids.UUID, zone string, 
 
 // The row, the filter, the queue and the reminder each judge the deadline, one
 // in Go and three in SQL. So each instant asks all of them.
-func (e *promoteConsentEnv) requireLeadStands(t *testing.T, lead ids.LeadID, now time.Time, want crmcontracts.LeadSlaState, due time.Time) {
+func (e *promoteConsentEnv) requireLeadStands(t *testing.T, lead ids.LeadID, now time.Time, want commonapi.LeadSlaState, due time.Time) {
 	t.Helper()
 	ctx := withPinnedSLANow(e.ctx, now)
 	row, err := e.store.GetLead(ctx, lead, storekit.LiveOnly)
@@ -46,15 +47,15 @@ func (e *promoteConsentEnv) requireLeadStands(t *testing.T, lead ids.LeadID, now
 	if row.SlaState == nil || *row.SlaState != want || row.SlaDeadlineAt == nil || !row.SlaDeadlineAt.Equal(due) {
 		t.Fatalf("at %s the lead reads %v due %v, want %s due %s", now, row.SlaState, row.SlaDeadlineAt, want, due)
 	}
-	for _, state := range []crmcontracts.LeadSlaState{
-		crmcontracts.LeadSlaStateLeadSlaStateBreached, crmcontracts.LeadSlaStateLeadSlaStateAtRisk, crmcontracts.LeadSlaStateLeadSlaStateWithinTarget,
+	for _, state := range []commonapi.LeadSlaState{
+		commonapi.LeadSlaStateLeadSlaStateBreached, commonapi.LeadSlaStateLeadSlaStateAtRisk, commonapi.LeadSlaStateLeadSlaStateWithinTarget,
 	} {
-		asked := crmcontracts.ListLeadsParamsSlaState(state)
+		asked := leadsapi.ListLeadsParamsSlaState(state)
 		rows, _, err := e.store.ListLeads(ctx, ListLeadsInput{SLAState: &asked})
 		if err != nil {
 			t.Fatal(err)
 		}
-		listed := slices.ContainsFunc(rows, func(l crmcontracts.Lead) bool { return ids.UUID(l.Id) == lead.UUID })
+		listed := slices.ContainsFunc(rows, func(l commonapi.Lead) bool { return ids.UUID(l.Id) == lead.UUID })
 		if listed != (state == want) {
 			t.Errorf("at %s the %s filter lists the lead: %v, but the row reads %s", now, state, listed, want)
 		}
@@ -74,12 +75,12 @@ func TestBusinessHoursCountTheOwnersWeek(t *testing.T) {
 	due := time.Date(2026, 1, 12, 12, 30, 0, 0, saigon)
 	lead := e.seedLeadCreatedAt(t, "weekend@example.test", friday)
 
-	e.requireLeadStands(t, lead, friday.AddDate(0, 0, 2), crmcontracts.LeadSlaStateLeadSlaStateWithinTarget, due)
-	e.requireLeadStands(t, lead, due.Add(-30*time.Minute), crmcontracts.LeadSlaStateLeadSlaStateAtRisk, due)
+	e.requireLeadStands(t, lead, friday.AddDate(0, 0, 2), commonapi.LeadSlaStateLeadSlaStateWithinTarget, due)
+	e.requireLeadStands(t, lead, due.Add(-30*time.Minute), commonapi.LeadSlaStateLeadSlaStateAtRisk, due)
 	if early, err := e.store.ScanLeadSLA(e.ctx, due.Add(-time.Minute)); err != nil || len(early) != 0 {
 		t.Fatalf("a reminder went out before the deadline: %v (%v)", early, err)
 	}
-	e.requireLeadStands(t, lead, due.Add(time.Minute), crmcontracts.LeadSlaStateLeadSlaStateBreached, due)
+	e.requireLeadStands(t, lead, due.Add(time.Minute), commonapi.LeadSlaStateLeadSlaStateBreached, due)
 	late, err := e.store.ScanLeadSLA(e.ctx, due.Add(time.Minute))
 	if err != nil || len(late) != 1 || late[0].LeadID != lead || !late[0].Deadline.Equal(due) {
 		t.Fatalf("the reminder is %v (%v), want one lead due %s", late, err, due)
@@ -99,8 +100,8 @@ func TestBusinessHoursFallBackToTheBackup(t *testing.T) {
 	}
 	lead := e.seedOwnerlessLeadCreatedAt(t, "nobody@example.test", time.Date(2026, 1, 9, 11, 0, 0, 0, berlin))
 	due := time.Date(2026, 1, 12, 11, 0, 0, 0, berlin)
-	e.requireLeadStands(t, lead, due.Add(-time.Minute), crmcontracts.LeadSlaStateLeadSlaStateAtRisk, due)
-	e.requireLeadStands(t, lead, due.Add(time.Minute), crmcontracts.LeadSlaStateLeadSlaStateBreached, due)
+	e.requireLeadStands(t, lead, due.Add(-time.Minute), commonapi.LeadSlaStateLeadSlaStateAtRisk, due)
+	e.requireLeadStands(t, lead, due.Add(time.Minute), commonapi.LeadSlaStateLeadSlaStateBreached, due)
 }
 
 // A name added long ago owes a reply only once it writes in.
@@ -117,7 +118,7 @@ func TestTheClockStartsWhenTheLeadWritesIn(t *testing.T) {
 	}
 	lead := ids.From[ids.LeadKind](id)
 	e.seedLeadTouch(t, lead, "email", "inbound", "human:x", "manual", wrote)
-	e.requireLeadStands(t, lead, wrote.Add(time.Hour), crmcontracts.LeadSlaStateLeadSlaStateWithinTarget, wrote.Add(DefaultFirstResponseTarget))
+	e.requireLeadStands(t, lead, wrote.Add(time.Hour), commonapi.LeadSlaStateLeadSlaStateWithinTarget, wrote.Add(DefaultFirstResponseTarget))
 }
 
 // We wrote first and they answered weeks later. Nothing was owed before that, so
@@ -153,8 +154,8 @@ func TestBusinessHoursLeaveOutAColleagueWhoHasLeft(t *testing.T) {
 	lead := e.seedLeadCreatedAt(t, "left-behind@example.test", time.Date(2026, 1, 9, 6, 0, 0, 0, berlin))
 	e.mustExec(t, `UPDATE app_user SET status = 'suspended' WHERE id = $1`, e.user)
 	due := time.Date(2026, 1, 9, 12, 0, 0, 0, berlin)
-	e.requireLeadStands(t, lead, due.Add(-time.Minute), crmcontracts.LeadSlaStateLeadSlaStateAtRisk, due)
-	e.requireLeadStands(t, lead, due.Add(time.Minute), crmcontracts.LeadSlaStateLeadSlaStateBreached, due)
+	e.requireLeadStands(t, lead, due.Add(-time.Minute), commonapi.LeadSlaStateLeadSlaStateAtRisk, due)
+	e.requireLeadStands(t, lead, due.Add(time.Minute), commonapi.LeadSlaStateLeadSlaStateBreached, due)
 }
 
 // Both leads are late and only one was reminded of. Its reminders move to the

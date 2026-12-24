@@ -14,7 +14,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -48,7 +49,7 @@ func TestLimitingAnActivityWithholdsItsContentFromEveryoneButItsAudience(t *test
 
 	// Before: the colleague reads it whole.
 	before, err := e.Activities.GetActivity(colleague, id, storekit.LiveOnly)
-	if err != nil || before.Subject == nil || *before.ContentState != crmcontracts.ActivityContentStateAvailable {
+	if err != nil || before.Subject == nil || *before.ContentState != commonapi.ActivityContentStateAvailable {
 		t.Fatalf("before limiting: %+v %v, want the subject and content_state=available", before, err)
 	}
 
@@ -64,7 +65,7 @@ func TestLimitingAnActivityWithholdsItsContentFromEveryoneButItsAudience(t *test
 	if err != nil {
 		t.Fatalf("author limiting: %v", err)
 	}
-	if limited.Audience == nil || *limited.Audience != crmcontracts.ActivityAudienceParticipants || limited.Subject == nil {
+	if limited.Audience == nil || *limited.Audience != commonapi.ActivityAudienceParticipants || limited.Subject == nil {
 		t.Errorf("the author's own read after limiting = %+v, want audience=participants with the content", limited)
 	}
 
@@ -73,7 +74,7 @@ func TestLimitingAnActivityWithholdsItsContentFromEveryoneButItsAudience(t *test
 	if err != nil {
 		t.Fatalf("colleague reading a limited mail: %v, want the withheld row", err)
 	}
-	if *after.ContentState != crmcontracts.ActivityContentStateWithheld || after.Subject != nil || after.Body != nil {
+	if *after.ContentState != commonapi.ActivityContentStateWithheld || after.Subject != nil || after.Body != nil {
 		t.Errorf("colleague's read = %+v, want content_state=withheld with no subject/body", after)
 	}
 	// The REASON travels with the content. Why a message is held describes what
@@ -90,7 +91,7 @@ func TestLimitingAnActivityWithholdsItsContentFromEveryoneButItsAudience(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(page) != 1 || *page[0].ContentState != crmcontracts.ActivityContentStateWithheld || page[0].Subject != nil {
+	if len(page) != 1 || *page[0].ContentState != commonapi.ActivityContentStateWithheld || page[0].Subject != nil {
 		t.Errorf("colleague's list = %+v, want the one row withheld", page)
 	}
 	if len(page) == 1 && page[0].AudienceReason != nil {
@@ -174,7 +175,7 @@ func TestTheContactPageWithholdsALimitedMessagesReasonFromAColleague(t *testing.
 		t.Fatalf("assembling the colleague's page: %v", err)
 	}
 	row := onlyTimelineRow(t, theirs)
-	if row.ContentState == nil || *row.ContentState != crmcontracts.ActivityContentStateWithheld {
+	if row.ContentState == nil || *row.ContentState != commonapi.ActivityContentStateWithheld {
 		t.Fatalf("the colleague's timeline row = %+v, want content_state=withheld", row)
 	}
 	if row.AudienceReason != nil {
@@ -190,7 +191,7 @@ func TestTheContactPageWithholdsALimitedMessagesReasonFromAColleague(t *testing.
 // fails rather than returning a zero row when the section is missing or holds
 // a different number: an assertion against a row that is not there passes for
 // the wrong reason, which is the failure this whole file exists to catch.
-func onlyTimelineRow(t *testing.T, page crmcontracts.Contact360) crmcontracts.Activity {
+func onlyTimelineRow(t *testing.T, page contactsapi.Contact360) commonapi.Activity {
 	t.Helper()
 	if page.Activities == nil {
 		t.Fatal("the page carried no activities section")

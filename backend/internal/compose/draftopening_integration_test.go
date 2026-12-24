@@ -15,7 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
@@ -126,7 +126,7 @@ func TestChangedSavedChoicesOverrideTheSendersEarlierOpening(t *testing.T) {
 	id := ids.From[ids.ContactKind](f.contact)
 	for _, tc := range []struct {
 		register greetingregister.Register
-		choice   crmcontracts.Salutation
+		choice   commonapi.Salutation
 		want     string
 	}{
 		{greetingregister.Formal, "ms", opening},

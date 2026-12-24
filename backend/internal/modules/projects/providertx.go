@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -53,7 +53,7 @@ func projectUpdateFrom(in datasource.UpdateInput) (UpdateProjectInput, error) {
 	if err := datasource.ClaimKeys(raw, claimCallerChosenKey); err != nil {
 		return UpdateProjectInput{}, err
 	}
-	var req crmcontracts.UpdateProjectRequest
+	var req projectsapi.UpdateProjectRequest
 	if err := datasource.StrictDecode(raw, &req); err != nil {
 		return UpdateProjectInput{}, err
 	}

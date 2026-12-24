@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -46,17 +46,17 @@ type tailWindow struct {
 // tailSources are the sources a tail can continue, by the categories their
 // rows carry.
 type tailSource struct {
-	categories []crmcontracts.WorklistItemCategory
+	categories []briefapi.WorklistItemCategory
 	dated      bool
 }
 
 var tailSources = map[string]tailSource{
-	string(sourceTask):                              {taskCategories, true},
-	string(sourceWaiting):                           {[]crmcontracts.WorklistItemCategory{categoryOfSource(sourceWaiting)}, true},
-	string(sourceAtRisk):                            {[]crmcontracts.WorklistItemCategory{categoryOfSource(sourceAtRisk)}, true},
-	string(crmcontracts.WorklistItemSourceApproval): {[]crmcontracts.WorklistItemCategory{categoryOfSource(crmcontracts.WorklistItemSourceApproval)}, false},
-	sourceDealSuggestion:                            {[]crmcontracts.WorklistItemCategory{categoryOfSource(sourceDealSuggestion)}, false},
-	sourceTagSuggestion:                             {[]crmcontracts.WorklistItemCategory{categoryOfSource(sourceTagSuggestion)}, false},
+	string(sourceTask):                          {taskCategories, true},
+	string(sourceWaiting):                       {[]briefapi.WorklistItemCategory{categoryOfSource(sourceWaiting)}, true},
+	string(sourceAtRisk):                        {[]briefapi.WorklistItemCategory{categoryOfSource(sourceAtRisk)}, true},
+	string(briefapi.WorklistItemSourceApproval): {[]briefapi.WorklistItemCategory{categoryOfSource(briefapi.WorklistItemSourceApproval)}, false},
+	sourceDealSuggestion:                        {[]briefapi.WorklistItemCategory{categoryOfSource(sourceDealSuggestion)}, false},
+	sourceTagSuggestion:                         {[]briefapi.WorklistItemCategory{categoryOfSource(sourceTagSuggestion)}, false},
 }
 
 // valid says whether a client-held tail is one this binary could have minted.
@@ -90,9 +90,9 @@ const backlogRounds = 4
 func (s *Service) startTail(page tailPage) *backlogCursor {
 	at := map[string]string{}
 	for source, categories := range tailSources {
-		bound := s.tailReader(crmcontracts.WorklistItemSource(source)) != nil
-		if page.bounded[crmcontracts.WorklistItemSource(source)] && bound && sourceAnswers(categories.categories, s.view, page.filter) {
-			at[source] = s.tailStart(crmcontracts.WorklistItemSource(source))
+		bound := s.tailReader(briefapi.WorklistItemSource(source)) != nil
+		if page.bounded[briefapi.WorklistItemSource(source)] && bound && sourceAnswers(categories.categories, s.view, page.filter) {
+			at[source] = s.tailStart(briefapi.WorklistItemSource(source))
 		}
 	}
 	if len(at) == 0 {
@@ -111,7 +111,7 @@ func (s *Service) startTail(page tailPage) *backlogCursor {
 // tailStart is where a source's tail begins. A decision source resumes after
 // the last row of it the ranked rows hold; every other source starts at its
 // beginning.
-func (s *Service) tailStart(source crmcontracts.WorklistItemSource) string {
+func (s *Service) tailStart(source briefapi.WorklistItemSource) string {
 	return s.backlog.resumeAt[source]
 }
 
@@ -119,7 +119,7 @@ func (s *Service) tailStart(source crmcontracts.WorklistItemSource) string {
 // they have run out.
 func (s *Service) withTail(
 	ctx context.Context, page tailPage, shown []ranked, more bool, limit int, from *backlogCursor, ranking []ranked,
-) ([]ranked, *backlogCursor, []crmcontracts.WorklistSourceUnavailable) {
+) ([]ranked, *backlogCursor, []briefapi.WorklistSourceUnavailable) {
 	// The changed badge counts the ranked snapshot, so its door ends with that snapshot.
 	if page.filter == string(filterChangedSinceBrief) {
 		return shown, nil, nil
@@ -165,21 +165,21 @@ func (s *Service) aboveTheTail(ranking []ranked) map[worklistsnap.Row]bool {
 // round reads every source still continued once and merges what it may.
 func (s *Service) backlogTail(
 	ctx context.Context, page tailPage, need int, from *backlogCursor, above map[worklistsnap.Row]bool,
-) ([]ranked, *backlogCursor, []crmcontracts.WorklistSourceUnavailable) {
+) ([]ranked, *backlogCursor, []briefapi.WorklistSourceUnavailable) {
 	rest := &backlogCursor{At: maps.Clone(from.At), Window: from.Window}
 	var tail []ranked
-	var failed []crmcontracts.WorklistSourceUnavailable
+	var failed []briefapi.WorklistSourceUnavailable
 	for round := 0; round < backlogRounds && len(rest.At) > 0 && len(tail) < need; round++ {
 		var batches []tailBatch
 		for _, source := range tailReadOrder(rest.At) {
-			if frontier, bounded := tailFrontier(batches); bounded && !tailSources[source].dated && frontier.before(tailPlace{source: crmcontracts.WorklistItemSource(source)}) {
+			if frontier, bounded := tailFrontier(batches); bounded && !tailSources[source].dated && frontier.before(tailPlace{source: briefapi.WorklistItemSource(source)}) {
 				continue
 			}
-			batch, err := s.readTail(ctx, page, rest, crmcontracts.WorklistItemSource(source), need-len(tail))
+			batch, err := s.readTail(ctx, page, rest, briefapi.WorklistItemSource(source), need-len(tail))
 			if err != nil {
 				slog.Log(ctx, laneFailureLevel(ctx), "a worklist backlog source failed; scrolling stops short of it",
 					"source", source, "error", err)
-				failed = append(failed, crmcontracts.WorklistSourceUnavailable{Source: source, Reason: "failed"})
+				failed = append(failed, briefapi.WorklistSourceUnavailable{Source: source, Reason: "failed"})
 				delete(rest.At, source)
 				continue
 			}
@@ -210,7 +210,7 @@ func tailReadOrder(positions map[string]string) []string {
 // readTail reads one source's next batch after its position and runs it
 // through the page's admission, marking which rows the page keeps.
 func (s *Service) readTail(
-	ctx context.Context, page tailPage, rest *backlogCursor, source crmcontracts.WorklistItemSource, limit int,
+	ctx context.Context, page tailPage, rest *backlogCursor, source briefapi.WorklistItemSource, limit int,
 ) (tailBatch, error) {
 	read := s.tailReader(source)
 	if read == nil {
@@ -254,7 +254,7 @@ func (s *Service) readTail(
 
 // tailReader is how one source reads its next batch, or nil when the source
 // cannot be continued here.
-func (s *Service) tailReader(source crmcontracts.WorklistItemSource) func(
+func (s *Service) tailReader(source briefapi.WorklistItemSource) func(
 	context.Context, tailPage, tailWindow, string, int) (tailBatch, error) {
 	switch {
 	case source == sourceTask && s.backlog.tasks != nil:
@@ -263,7 +263,7 @@ func (s *Service) tailReader(source crmcontracts.WorklistItemSource) func(
 		return s.moreWaiting
 	case source == sourceAtRisk && s.backlog.risk != nil:
 		return s.moreRisk
-	case source == crmcontracts.WorklistItemSourceApproval && s.backlog.approvals != nil:
+	case source == briefapi.WorklistItemSourceApproval && s.backlog.approvals != nil:
 		return s.moreApprovals
 	case source == sourceDealSuggestion && s.backlog.dealSuggestions != nil:
 		return s.moreDealSuggestions
@@ -277,8 +277,8 @@ func (s *Service) tailReader(source crmcontracts.WorklistItemSource) func(
 // sources the lanes cut, and whether this is the walk's first page.
 type tailPage struct {
 	scope, filter string
-	day           crmcontracts.Attention
-	bounded       map[crmcontracts.WorklistItemSource]bool
+	day           briefapi.Attention
+	bounded       map[briefapi.WorklistItemSource]bool
 	first         bool
 	// dealsAbove are the deals a ranked row already reports. A deal is one row.
 	dealsAbove map[ids.UUID]bool
@@ -337,7 +337,7 @@ func (s *Service) moreWaiting(ctx context.Context, _ tailPage, walk tailWindow, 
 
 // waitingInTail is, for a Done check, the asked waiting cards this scope's
 // tail would serve. A failed read answers none, so the Done is refused.
-func (s *Service) waitingInTail(ctx context.Context, asOf time.Time, bounded map[crmcontracts.WorklistItemSource]bool) []ranked {
+func (s *Service) waitingInTail(ctx context.Context, asOf time.Time, bounded map[briefapi.WorklistItemSource]bool) []ranked {
 	asked := s.marked.asked[sourceWaiting]
 	if len(asked) == 0 || s.backlog.waiting == nil || !bounded[sourceWaiting] {
 		return nil
@@ -349,7 +349,7 @@ func (s *Service) waitingInTail(ctx context.Context, asOf time.Time, bounded map
 	}
 	var rows []ranked
 	for card := range served {
-		rows = append(rows, ranked{item: crmcontracts.WorklistItem{Source: sourceWaiting, Id: card.String()}})
+		rows = append(rows, ranked{item: briefapi.WorklistItem{Source: sourceWaiting, Id: card.String()}})
 	}
 	return rows
 }
@@ -363,7 +363,7 @@ func waitingJudged(limit int) int { return max(2*limit, 20) }
 // later window when the page asks for upcoming work.
 func (s *Service) taskStream(walk tailWindow, filter string) TaskWindow {
 	for key, window := range s.taskWindows(walk.AsOf, walk.Until) {
-		if (key.category == crmcontracts.WorklistCountCategory(categoryUpcoming)) == (filter == string(categoryUpcoming)) {
+		if (key.category == briefapi.WorklistCountCategory(categoryUpcoming)) == (filter == string(categoryUpcoming)) {
 			return window
 		}
 	}
@@ -382,25 +382,25 @@ func (s *Service) admitTail(ctx context.Context, page tailPage, asOf time.Time, 
 	rows = dropDone(rows, done, asOf)
 	rows = markChangedSinceBrief(rows, s.briefCutoff)
 	rows = keepInView(rows, s.view, page.filter)
-	if page.filter != "" && page.filter != string(crmcontracts.WorklistFilterAll) {
-		rows = keepFiltered(rows, crmcontracts.WorklistFilter(page.filter))
+	if page.filter != "" && page.filter != string(briefapi.WorklistFilterAll) {
+		rows = keepFiltered(rows, briefapi.WorklistFilter(page.filter))
 	}
 	return rows, nil
 }
 
 // taskCategories are the categories a task row can carry.
-var taskCategories = []crmcontracts.WorklistItemCategory{categoryOfSource(sourceTask), categoryUpcoming}
+var taskCategories = []briefapi.WorklistItemCategory{categoryOfSource(sourceTask), categoryUpcoming}
 
 // sourceAnswers says whether any of a source's categories survives the view
 // and the filter. A page that can show none of its rows reads none.
-func sourceAnswers(categories []crmcontracts.WorklistItemCategory, view, filter string) bool {
+func sourceAnswers(categories []briefapi.WorklistItemCategory, view, filter string) bool {
 	for _, category := range categories {
 		if !shownIn(category, view, filter) {
 			continue
 		}
 		// A filter naming a category is decided by the category alone, as
 		// keepsRow decides it. Every other filter is decided per row.
-		named := crmcontracts.WorklistItemCategory(filter).Valid() && filter != string(crmcontracts.WorklistFilterLeads)
+		named := briefapi.WorklistItemCategory(filter).Valid() && filter != string(briefapi.WorklistFilterLeads)
 		if !named || filter == string(category) {
 			return true
 		}

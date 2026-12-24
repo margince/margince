@@ -14,26 +14,26 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-func mail(direction crmcontracts.ActivityDirection, occurred time.Time, subject string) crmcontracts.Activity {
-	return crmcontracts.Activity{
+func mail(direction commonapi.ActivityDirection, occurred time.Time, subject string) commonapi.Activity {
+	return commonapi.Activity{
 		Id:         openapi_types.UUID(ids.NewV7()),
-		Kind:       crmcontracts.ActivityKindEmail,
+		Kind:       commonapi.ActivityKindEmail,
 		Direction:  &direction,
 		Subject:    new(subject),
 		OccurredAt: occurred,
 	}
 }
 
-func task(occurred time.Time, subject string) crmcontracts.Activity {
-	return crmcontracts.Activity{
+func task(occurred time.Time, subject string) commonapi.Activity {
+	return commonapi.Activity{
 		Id:         openapi_types.UUID(ids.NewV7()),
-		Kind:       crmcontracts.ActivityKindTask,
+		Kind:       commonapi.ActivityKindTask,
 		Subject:    new(subject),
 		OccurredAt: occurred,
 	}
@@ -44,8 +44,8 @@ func task(occurred time.Time, subject string) crmcontracts.Activity {
 func renewalThread() Input {
 	view := viewWith(
 		task(draftedAt.Add(-time.Hour), "Call Alice back about the retrofit"),
-		mail(crmcontracts.ActivityDirectionInbound, draftedAt.Add(-9*24*time.Hour), "Re: Renewal terms for Demo GmbH"),
-		mail(crmcontracts.ActivityDirectionOutbound, draftedAt.Add(-12*24*time.Hour), "Renewal terms for Demo GmbH"),
+		mail(commonapi.ActivityDirectionInbound, draftedAt.Add(-9*24*time.Hour), "Re: Renewal terms for Demo GmbH"),
+		mail(commonapi.ActivityDirectionOutbound, draftedAt.Add(-12*24*time.Hour), "Renewal terms for Demo GmbH"),
 	)
 	view.Contact.FullName = "Alice Müller"
 	return FromView(view, Request{Envelope: envelopeAt(textlang.German, convstate.BandWeeks)})
@@ -65,7 +65,7 @@ func TestANewMessageIsServedOnTheFirstCallWithInboundHistory(t *testing.T) {
 	if lane.calls != 1 {
 		t.Errorf("one click made %d model calls, want 1", lane.calls)
 	}
-	if by != crmcontracts.WrittenByModel || draft.Subject != "Renewal options" {
+	if by != commonapi.WrittenByModel || draft.Subject != "Renewal options" {
 		t.Errorf("served %q by %s, want the new subject", draft.Subject, by)
 	}
 }

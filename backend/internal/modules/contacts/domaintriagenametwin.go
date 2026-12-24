@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -191,7 +191,7 @@ func (s *Store) adoptDomainIntoCompany(
 	// and silence would leave every consumer of company.updated with a company
 	// whose domains it cannot know changed.
 	if err := storekit.EmitEvent(ctx, tx, auditID, companyID.UUID,
-		crmcontracts.PublicEventCompanyUpdated{ChangedFields: map[string]any{"domains": in.Domain}}); err != nil {
+		eventsapi.PublicEventCompanyUpdated{ChangedFields: map[string]any{"domains": in.Domain}}); err != nil {
 		return nil, err
 	}
 	return &companyID, nil

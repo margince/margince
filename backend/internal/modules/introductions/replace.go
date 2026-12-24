@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -32,10 +32,10 @@ func (s *Store) cancelTx(ctx context.Context, tx pgx.Tx, id ids.UUID, reason str
 			 WHERE id = @id AND version = @version`,
 			pgx.StrictNamedArgs{"id": id, "reason": nullIfEmpty(reason), "closed_at": s.now(), "version": version})
 	}, func(cur *Request) events.Payload {
-		return crmcontracts.PublicEventIntroRequestClosed{
+		return eventsapi.PublicEventIntroRequestClosed{
 			IntroRequestId: openapi_types.UUID(id),
 			ContactId:      openapi_types.UUID(cur.ContactID),
-			Reason:         crmcontracts.IntroRequestClosedCancelled,
+			Reason:         eventsapi.IntroRequestClosedCancelled,
 		}
 	})
 }

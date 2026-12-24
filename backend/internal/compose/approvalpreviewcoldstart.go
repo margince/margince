@@ -7,11 +7,11 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
-func (r approvalPreviewReader) coldStartPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) coldStartPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	raw, err := json.Marshal(approval.ProposedChange)
 	if err != nil {
@@ -28,7 +28,7 @@ func (r approvalPreviewReader) coldStartPreview(ctx context.Context, approval cr
 	if err != nil {
 		return nil, err
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{previewLinkDetail("read_source_url", source)}
+	details := []commonapi.ApprovalPreviewDetail{previewLinkDetail("read_source_url", source)}
 	effects := []string{"apply_company_read"}
 	if plan.QueuesVATCheck {
 		effects = append(effects, "queue_vat_check")
@@ -44,7 +44,7 @@ func (r approvalPreviewReader) coldStartPreview(ctx context.Context, approval cr
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: refColCompany, Value: target})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: refColCompany, Value: target})
 		if plan.Read.Company.Version == nil {
 			return out, nil
 		}
@@ -58,14 +58,14 @@ func (r approvalPreviewReader) coldStartPreview(ctx context.Context, approval cr
 		return nil, err
 	}
 	for _, column := range plan.Read.Columns {
-		out.Changes = append(out.Changes, crmcontracts.ApprovalPreviewChange{Field: column.Field, Before: readPreviewText(column.Before), After: readPreviewText(column.After)})
+		out.Changes = append(out.Changes, commonapi.ApprovalPreviewChange{Field: column.Field, Before: readPreviewText(column.Before), After: readPreviewText(column.After)})
 	}
 	details = append(details, companyReadEvidenceDetails(plan.Read.Profiles, "read_profile_field")...)
 	out.Details, out.Effects, out.State = &details, &effects, previewReadyState
 	return out, nil
 }
 
-func (r approvalPreviewReader) coldStartDuplicate(ctx context.Context, plan contacts.ColdStartPreview, details []crmcontracts.ApprovalPreviewDetail, effects []string) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
+func (r approvalPreviewReader) coldStartDuplicate(ctx context.Context, plan contacts.ColdStartPreview, details []commonapi.ApprovalPreviewDetail, effects []string) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	if plan.ReviewCompanyID != nil {
 		duplicate, err := r.referenceValue(ctx, refColCompany, plan.ReviewCompanyID.String())
 		if previewUnavailable(err) {
@@ -74,7 +74,7 @@ func (r approvalPreviewReader) coldStartDuplicate(ctx context.Context, plan cont
 		if err != nil {
 			return details, effects, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: previewCreationDuplicate, Value: duplicate})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: previewCreationDuplicate, Value: duplicate})
 		effects = append(effects, "queue_duplicate_review")
 	}
 	return details, effects, nil

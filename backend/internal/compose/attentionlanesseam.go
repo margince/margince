@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -69,7 +69,7 @@ func (f attentionDealFacts) Figures(
 //
 // reader is whose reminder the row may be, zero for none. A row whose content
 // is withheld is never raised, as the reminder read leaves it out.
-func taskFromActivity(row crmcontracts.Activity, reader ids.UUID, asOf time.Time) attention.Task {
+func taskFromActivity(row commonapi.Activity, reader ids.UUID, asOf time.Time) attention.Task {
 	title, _ := activities.ReaderWords(row)
 	if title == "" {
 		title = subjectOfActivity(row)
@@ -90,14 +90,7 @@ func taskFromActivity(row crmcontracts.Activity, reader ids.UUID, asOf time.Time
 		Takeable:      activities.TakeableTask(row),
 		ReminderDue:   contentReadable(row) && activities.ReminderDueFor(row, reader, asOf),
 	}
-	if row.SourceSystem != nil && row.SourceId != nil {
-		task.WebsiteInquiry = provenance.IsWebsiteInquiryTask(*row.SourceSystem, *row.SourceId)
-		task.OvernightReview = *row.SourceSystem == provenance.OvernightReconcileSource
-		task.HolderReview = *row.SourceSystem == provenance.HolderReviewTaskSource
-		if row.HeldConversationAnswers != nil {
-			task.HeldAnswers = *row.HeldConversationAnswers
-		}
-	}
+	carryTaskSource(&task, row)
 	if contentReadable(row) {
 		task.Why = attention.TaskGrounds(row)
 	}
@@ -122,8 +115,21 @@ func taskFromActivity(row crmcontracts.Activity, reader ids.UUID, asOf time.Time
 	return task
 }
 
-func contentReadable(row crmcontracts.Activity) bool {
-	return row.ContentState == nil || *row.ContentState != crmcontracts.ActivityContentStateWithheld
+// carryTaskSource sets what a task's source system and id say about the work it is.
+func carryTaskSource(task *attention.Task, row commonapi.Activity) {
+	if row.SourceSystem == nil || row.SourceId == nil {
+		return
+	}
+	task.WebsiteInquiry = provenance.IsWebsiteInquiryTask(*row.SourceSystem, *row.SourceId)
+	task.OvernightReview = *row.SourceSystem == provenance.OvernightReconcileSource
+	task.HolderReview = *row.SourceSystem == provenance.HolderReviewTaskSource
+	if row.HeldConversationAnswers != nil {
+		task.HeldAnswers = *row.HeldConversationAnswers
+	}
+}
+
+func contentReadable(row commonapi.Activity) bool {
+	return row.ContentState == nil || *row.ContentState != commonapi.ActivityContentStateWithheld
 }
 
 // attentionOverdue counts overdue tasks per assignee for the team board.

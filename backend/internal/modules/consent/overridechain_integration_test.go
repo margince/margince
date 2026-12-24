@@ -29,7 +29,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -298,7 +298,7 @@ func liftedOverrideStreams(t *testing.T, e *channelConsentEnv) map[ids.UUID]ids.
 		if err := rows.Scan(&entity, &raw); err != nil {
 			t.Fatalf("reading a staged lifted event: %v", err)
 		}
-		var payload crmcontracts.PublicEventConsentOverrideLifted
+		var payload eventsapi.PublicEventConsentOverrideLifted
 		if err := json.Unmarshal(raw, &payload); err != nil {
 			t.Fatalf("decoding the lifted payload: %v", err)
 		}

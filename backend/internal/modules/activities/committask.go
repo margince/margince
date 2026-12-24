@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -47,7 +48,7 @@ func (in *LogActivityInput) VisibleOnlyTo(users ...ids.UUID) {
 	in.audienceMembers = make([]AudienceMember, 0, len(users))
 	for _, user := range users {
 		in.audienceMembers = append(in.audienceMembers, AudienceMember{
-			SubjectType: string(crmcontracts.AudienceMemberSubjectTypeUser), SubjectID: user,
+			SubjectType: string(activitiesapi.AudienceMemberSubjectTypeUser), SubjectID: user,
 		})
 	}
 }
@@ -113,8 +114,8 @@ func (in *LogActivityInput) AdmitConfirmedDue() {
 // MessageParties is who wrote one message and who it went to, as capture
 // recorded them.
 type MessageParties struct {
-	From, To, Cc          []crmcontracts.EmailParty
-	Organizers, Attendees []crmcontracts.EmailParty
+	From, To, Cc          []commonapi.EmailParty
+	Organizers, Attendees []commonapi.EmailParty
 }
 
 // PartiesOf reads who wrote one message and who it went to.

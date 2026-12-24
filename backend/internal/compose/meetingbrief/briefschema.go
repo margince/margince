@@ -8,7 +8,7 @@ import (
 	"maps"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
 
@@ -64,9 +64,9 @@ func planSchema() json.RawMessage {
 			schema.Field("basis", schema.String()),
 			schema.Field("evidence", citations()),
 			schema.Field("relevance", schema.Enum(schema.Names(
-				crmcontracts.MeetingPlanTierMeetingPlanTierHigh,
-				crmcontracts.MeetingPlanTierMeetingPlanTierMedium,
-				crmcontracts.MeetingPlanTierMeetingPlanTierLow,
+				activitiesapi.MeetingPlanTierMeetingPlanTierHigh,
+				activitiesapi.MeetingPlanTierMeetingPlanTierMedium,
+				activitiesapi.MeetingPlanTierMeetingPlanTierLow,
 			)...)),
 			schema.Field("prepare", schema.String()),
 		))),

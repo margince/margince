@@ -6,7 +6,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -23,7 +23,7 @@ func (h aiRoutingHandlers) SetAiProviderSettings(w http.ResponseWriter, r *http.
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.AiProviderSettings
+	var req aiapi.AiProviderSettings
 	if !httperr.DecodeClosed(w, r, &req, routingBlockIsOwned) {
 		return
 	}
@@ -38,18 +38,18 @@ func (h aiRoutingHandlers) SetAiProviderSettings(w http.ResponseWriter, r *http.
 // providersToWire and providersFromWire carry the providers map. Nil on the
 // way in is "keep the stored entries", which an old client relies on, so an
 // absent map never becomes an empty one or the reverse.
-func providersToWire(in map[string]ai.ProviderSettings) *map[string]crmcontracts.AiProviderSettings {
+func providersToWire(in map[string]ai.ProviderSettings) *map[string]aiapi.AiProviderSettings {
 	if in == nil {
 		return nil
 	}
-	out := make(map[string]crmcontracts.AiProviderSettings, len(in))
+	out := make(map[string]aiapi.AiProviderSettings, len(in))
 	for name, p := range in {
-		out[name] = crmcontracts.AiProviderSettings{BaseUrl: optionalString(p.BaseURL), Upstream: upstreamToWire(p.Upstream), Location: optionalString(p.Location)}
+		out[name] = aiapi.AiProviderSettings{BaseUrl: optionalString(p.BaseURL), Upstream: upstreamToWire(p.Upstream), Location: optionalString(p.Location)}
 	}
 	return &out
 }
 
-func providersFromWire(in *map[string]crmcontracts.AiProviderSettings) map[string]ai.ProviderSettings {
+func providersFromWire(in *map[string]aiapi.AiProviderSettings) map[string]ai.ProviderSettings {
 	if in == nil {
 		return nil
 	}
@@ -60,7 +60,7 @@ func providersFromWire(in *map[string]crmcontracts.AiProviderSettings) map[strin
 	return out
 }
 
-func providerSettingsFromWire(p crmcontracts.AiProviderSettings) ai.ProviderSettings {
+func providerSettingsFromWire(p aiapi.AiProviderSettings) ai.ProviderSettings {
 	out := ai.ProviderSettings{Upstream: upstreamFromWire(p.Upstream)}
 	if p.BaseUrl != nil {
 		out.BaseURL = *p.BaseUrl
@@ -75,19 +75,19 @@ func providerSettingsFromWire(p crmcontracts.AiProviderSettings) ai.ProviderSett
 // routingToWire does: an empty upstream says "no pins", absent says nothing.
 // The connection holds only its own keys, so the flat contract shape says all
 // of it.
-func upstreamToWire(r *ai.OpenRouterRouting) *crmcontracts.AiOpenRouterUpstream {
+func upstreamToWire(r *ai.OpenRouterRouting) *aiapi.AiOpenRouterUpstream {
 	if r == nil {
 		return nil
 	}
 	p := r.Provider
-	return &crmcontracts.AiOpenRouterUpstream{
+	return &aiapi.AiOpenRouterUpstream{
 		Only: optionalStrings(p.Only), Ignore: optionalStrings(p.Ignore), AllowFallbacks: p.AllowFallbacks,
 		Zdr: p.ZDR, EnforceDistillableText: p.EnforceDistillableText,
-		DataCollection: optionalEnum[crmcontracts.AiOpenRouterUpstreamDataCollection](p.DataCollection),
+		DataCollection: optionalEnum[aiapi.AiOpenRouterUpstreamDataCollection](p.DataCollection),
 	}
 }
 
-func upstreamFromWire(r *crmcontracts.AiOpenRouterUpstream) *ai.OpenRouterRouting {
+func upstreamFromWire(r *aiapi.AiOpenRouterUpstream) *ai.OpenRouterRouting {
 	if r == nil {
 		return nil
 	}

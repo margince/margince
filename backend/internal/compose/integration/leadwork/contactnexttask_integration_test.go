@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -153,7 +153,7 @@ func TestTheNextTaskSortPagesAndServesAnUnboundedReader(t *testing.T) {
 	}
 }
 
-func cardOf(row crmcontracts.Contact) contactTaskCard {
+func cardOf(row commonapi.Contact) contactTaskCard {
 	var got contactTaskCard
 	if row.OpenTaskCount != nil {
 		got.open = *row.OpenTaskCount

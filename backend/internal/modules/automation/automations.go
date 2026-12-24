@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -456,7 +456,7 @@ func SeedStarterAutomationsTx(ctx context.Context, tx pgx.Tx) error {
 // the same setup check the Automations page uses.
 func seededEnabled(entry CatalogEntry) bool {
 	seeded := Automation{Key: entry.Key, Params: json.RawMessage(`{}`), Enabled: true}
-	return configurationOf(seeded, false).State == crmcontracts.AutomationSetupStateOn
+	return configurationOf(seeded, false).State == commonapi.AutomationSetupStateOn
 }
 
 // entrySnapshots renders the catalog entry's trigger/action jsonb

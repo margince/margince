@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/webforms"
@@ -29,7 +29,7 @@ const newsFor = 14 * 24 * time.Hour
 type arrivedPost struct {
 	post websitePost
 	form *webforms.Form
-	sent *crmcontracts.WebFormSubmission
+	sent *commonapi.WebFormSubmission
 	at   time.Time
 	// filed is when the database took the post, on the clock that also stamps
 	// a change of owner.
@@ -216,7 +216,7 @@ func (a *Announcer) post(ctx context.Context, target notices.Target, source ids.
 }
 
 // arrived reads the form behind an accepted post, and false for any other note.
-func (a *Announcer) arrived(ctx context.Context, target notices.Target, note crmcontracts.Activity) (arrivedPost, bool, error) {
+func (a *Announcer) arrived(ctx context.Context, target notices.Target, note commonapi.Activity) (arrivedPost, bool, error) {
 	if note.WebForm == nil {
 		return arrivedPost{}, false, nil
 	}

@@ -20,7 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 )
@@ -56,7 +57,7 @@ func TestTheWorklistDropsAPausedFirstDealAsHomeDoes(t *testing.T) {
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
-	var before crmcontracts.HomeDeals
+	var before briefapi.HomeDeals
 	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &before); status != http.StatusOK || before.Review == nil || before.Review.First == nil {
 		t.Fatalf("Home returned %d with review %+v", status, before.Review)
 	}
@@ -70,7 +71,7 @@ func TestTheWorklistDropsAPausedFirstDealAsHomeDoes(t *testing.T) {
 		t.Fatalf("pausing the first deal returned %d", status)
 	}
 
-	var home crmcontracts.HomeDeals
+	var home briefapi.HomeDeals
 	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK {
 		t.Fatalf("Home returned %d", status)
 	}
@@ -88,14 +89,14 @@ func TestTheWorklistDropsAPausedFirstDealAsHomeDoes(t *testing.T) {
 
 // worklistDealOrder is the order of the reader's at-risk deal rows on their own
 // Worklist, and the comparator that put the top row above the next.
-func worklistDealOrder(t *testing.T, re *runnerEnv) ([]string, crmcontracts.WorklistComparisonComparator) {
+func worklistDealOrder(t *testing.T, re *runnerEnv) ([]string, briefapi.WorklistComparisonComparator) {
 	t.Helper()
-	var day crmcontracts.Worklist
+	var day briefapi.Worklist
 	if status := re.Call(t, http.MethodGet, "/v1/worklist?scope=mine&filter=deals_at_risk&limit=50", nil, nil, &day); status != http.StatusOK {
 		t.Fatalf("Worklist returned %d", status)
 	}
 	var order []string
-	var decidedBy crmcontracts.WorklistComparisonComparator
+	var decidedBy briefapi.WorklistComparisonComparator
 	for _, row := range day.Queue {
 		if row.Subject != nil && row.Subject.Type == "deal" {
 			if order == nil && row.AboveNext != nil {
@@ -242,7 +243,7 @@ func TestWebsitePitchLeavesPersonalWorklistAfterReview(t *testing.T) {
 	}
 	check := func(want int) {
 		t.Helper()
-		var work crmcontracts.Worklist
+		var work briefapi.Worklist
 		if status := re.Call(t, "GET", "/v1/worklist?scope=mine&view=today&filter=website_inquiries", nil, nil, &work); status != http.StatusOK || len(work.Queue) != want {
 			t.Fatalf("want %d inquiries: %d %+v", want, status, work.Queue)
 		}
@@ -260,8 +261,8 @@ func TestWebsitePitchLeavesPersonalWorklistAfterReview(t *testing.T) {
 	if err := re.svc.Tick(re.wsCtx, midnight); err != nil {
 		t.Fatal(err)
 	}
-	var page crmcontracts.LeadListResponse
-	if status := re.Call(t, "GET", "/v1/leads?lead_flow=inbound", nil, nil, &page); status != http.StatusOK || len(page.Data) != 1 || page.Data[0].LeadIntent == nil || *page.Data[0].LeadIntent != crmcontracts.LeadIntentVendor || page.Data[0].ReplyDue == nil || *page.Data[0].ReplyDue {
+	var page commonapi.LeadListResponse
+	if status := re.Call(t, "GET", "/v1/leads?lead_flow=inbound", nil, nil, &page); status != http.StatusOK || len(page.Data) != 1 || page.Data[0].LeadIntent == nil || *page.Data[0].LeadIntent != commonapi.LeadIntentVendor || page.Data[0].ReplyDue == nil || *page.Data[0].ReplyDue {
 		t.Fatalf("reviewed inquiry: %d %+v (%d calls)", status, page.Data, len(re.brain.Calls()))
 	}
 	check(0)

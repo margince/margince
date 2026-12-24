@@ -127,6 +127,19 @@ func (h Handlers) WithOIDCProvidersEnabledFn(fn func(context.Context) ([]OIDCPro
 	return h
 }
 
+// oidcProviderRefusal names why the callback may not complete on this
+// provider, empty when policy allows it.
+func (h Handlers) oidcProviderRefusal(ctx context.Context, provider string) (string, error) {
+	enabled, err := h.oidcProviderEnabled(ctx, provider)
+	if err != nil {
+		return "provider policy", err
+	}
+	if !enabled {
+		return "provider disabled", nil
+	}
+	return "", nil
+}
+
 // oidcProviderEnabled reports whether one provider may be used for a sign-in
 // right now. Both routes ask it through this helper, and an unwired seam
 // answers "enabled" so a deployment that composed providers without the policy

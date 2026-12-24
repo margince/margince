@@ -9,7 +9,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -29,26 +29,26 @@ var recordKindActions = []principal.Action{
 // a kind its reader cannot open.
 func (channelProvidersHandlers) ListRecordKinds(w http.ResponseWriter, r *http.Request) {
 	declared := recordkinds.All()
-	data := make([]crmcontracts.RecordKindOption, 0, len(declared))
+	data := make([]extensionsapi.RecordKindOption, 0, len(declared))
 	for _, d := range declared {
 		if !auth.Allows(r.Context(), d.Name, principal.ActionRead) {
 			continue
 		}
-		fields := make([]crmcontracts.RecordKindField, 0, len(d.Fields))
+		fields := make([]extensionsapi.RecordKindField, 0, len(d.Fields))
 		for _, f := range d.Fields {
-			fields = append(fields, crmcontracts.RecordKindField{Name: f.Name, Label: f.Label})
+			fields = append(fields, extensionsapi.RecordKindField{Name: f.Name, Label: f.Label})
 		}
-		held := make([]crmcontracts.RecordKindOptionActions, 0, len(recordKindActions))
+		held := make([]extensionsapi.RecordKindOptionActions, 0, len(recordKindActions))
 		for _, a := range recordKindActions {
 			if auth.Allows(r.Context(), d.Name, a) {
-				held = append(held, crmcontracts.RecordKindOptionActions(a))
+				held = append(held, extensionsapi.RecordKindOptionActions(a))
 			}
 		}
-		data = append(data, crmcontracts.RecordKindOption{
+		data = append(data, extensionsapi.RecordKindOption{
 			Name: d.Name, Unit: string(d.Unit), Kind: d.Kind, DisplayName: d.DisplayName,
 			Fields: fields, NaturalKey: d.NaturalKey, View: d.View,
-			DeletePolicy: crmcontracts.RecordKindOptionDeletePolicy(d.DeletePolicy), Actions: held,
+			DeletePolicy: extensionsapi.RecordKindOptionDeletePolicy(d.DeletePolicy), Actions: held,
 		})
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RecordKindDirectory{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, extensionsapi.RecordKindDirectory{Data: data})
 }

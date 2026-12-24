@@ -30,7 +30,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -121,10 +121,10 @@ func foldEdges(t *testing.T, e *recordfixture.Env, activityID ids.UUID) {
 
 // graphUserNodes is the user nodes the card drew, by id, which is how these
 // tests state who is on our side without depending on node order.
-func graphUserNodes(graph crmcontracts.CompanyGraph) map[ids.UUID]string {
+func graphUserNodes(graph companiesapi.CompanyGraph) map[ids.UUID]string {
 	out := map[ids.UUID]string{}
 	for _, node := range graph.Nodes {
-		if node.Kind == crmcontracts.CompanyGraphNodeKindUser {
+		if node.Kind == companiesapi.CompanyGraphNodeKindUser {
 			out[ids.UUID(node.Id)] = node.Label
 		}
 	}
@@ -132,7 +132,7 @@ func graphUserNodes(graph crmcontracts.CompanyGraph) map[ids.UUID]string {
 }
 
 // graphEdgeTargets is the far end of every edge of one kind.
-func graphEdgeTargets(graph crmcontracts.CompanyGraph, kind crmcontracts.CompanyGraphEdgeKind) map[ids.UUID]ids.UUID {
+func graphEdgeTargets(graph companiesapi.CompanyGraph, kind companiesapi.CompanyGraphEdgeKind) map[ids.UUID]ids.UUID {
 	out := map[ids.UUID]ids.UUID{}
 	for _, edge := range graph.Edges {
 		if edge.Kind == kind {
@@ -172,10 +172,10 @@ func TestCompanyGraphDrawsTheOwnerAndWhoHasBeenInContact(t *testing.T) {
 	if _, drawn := users[e.Rep2]; !drawn {
 		t.Error("the colleague who emailed the contact is not on the card")
 	}
-	if got := graphEdgeTargets(graph, crmcontracts.CompanyGraphEdgeKindOwns); got[e.Rep1] != company {
+	if got := graphEdgeTargets(graph, companiesapi.CompanyGraphEdgeKindOwns); got[e.Rep1] != company {
 		t.Errorf("owns edge from the owner points at %v, want the account %v", got[e.Rep1], company)
 	}
-	if got := graphEdgeTargets(graph, crmcontracts.CompanyGraphEdgeKindInContactWith); got[e.Rep2] != contact {
+	if got := graphEdgeTargets(graph, companiesapi.CompanyGraphEdgeKindInContactWith); got[e.Rep2] != contact {
 		t.Errorf("in_contact_with edge from the writer points at %v, want the contact %v", got[e.Rep2], contact)
 	}
 	assertNoDanglingEdge(t, graph)
@@ -216,9 +216,9 @@ func TestCompanyGraphDrawsNoContactEdgeForANonInteraction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("graph: %v", err)
 	}
-	if edges := graphEdgeKinds(graph); edges[crmcontracts.CompanyGraphEdgeKindInContactWith] != 0 {
+	if edges := graphEdgeKinds(graph); edges[companiesapi.CompanyGraphEdgeKindInContactWith] != 0 {
 		t.Errorf("%d in_contact_with edges drawn from connector, agent, task and note rows",
-			edges[crmcontracts.CompanyGraphEdgeKindInContactWith])
+			edges[companiesapi.CompanyGraphEdgeKindInContactWith])
 	}
 	if _, drawn := graphUserNodes(graph)[e.Rep2]; drawn {
 		t.Error("a colleague was placed for a task and a note — neither is contact")
@@ -236,7 +236,7 @@ func TestCompanyGraphDrawsNoContactEdgeForANonInteraction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("graph after the email: %v", err)
 	}
-	if got := graphEdgeTargets(graph, crmcontracts.CompanyGraphEdgeKindInContactWith); got[e.Rep2] != contact {
+	if got := graphEdgeTargets(graph, companiesapi.CompanyGraphEdgeKindInContactWith); got[e.Rep2] != contact {
 		t.Errorf("a human-captured email drew no edge from %v to %v", e.Rep2, contact)
 	}
 }
@@ -287,7 +287,7 @@ func TestCompanyGraphOmitsOurSideWithoutTheContactOrActivityGrant(t *testing.T) 
 			if users := graphUserNodes(graph); len(users) != 0 {
 				t.Errorf("drew user nodes %v for a caller who may not read the group", users)
 			}
-			if edges := graphEdgeKinds(graph); edges[crmcontracts.CompanyGraphEdgeKindOwns] != 0 {
+			if edges := graphEdgeKinds(graph); edges[companiesapi.CompanyGraphEdgeKindOwns] != 0 {
 				t.Error("an owns edge was drawn for a caller the group was withheld from")
 			}
 			if !slices.Contains(graph.GroupsOmitted, "our_side") {
@@ -340,7 +340,7 @@ func TestCompanyGraphDrawsNoContactEdgeForACapturePrivateContact(t *testing.T) {
 	if _, drawn := users[writerToTheirs]; drawn {
 		t.Error("a colleague was drawn for contact with a capture-private contact the caller cannot read")
 	}
-	targets := graphEdgeTargets(graph, crmcontracts.CompanyGraphEdgeKindInContactWith)
+	targets := graphEdgeTargets(graph, companiesapi.CompanyGraphEdgeKindInContactWith)
 	if len(targets) != 1 || targets[writerToMine] != mine {
 		t.Errorf("in_contact_with edges = %v, want the one to %v", targets, mine)
 	}
@@ -391,16 +391,16 @@ func TestCompanyGraphDrawsNoColleagueWhoNoLongerWorksHere(t *testing.T) {
 			if _, drawn := users[e.Rep2]; drawn {
 				t.Errorf("a %s member is on the card; a rep would ask them for an intro", status)
 			}
-			if edges := graphEdgeKinds(graph); edges[crmcontracts.CompanyGraphEdgeKindOwns] != 0 {
+			if edges := graphEdgeKinds(graph); edges[companiesapi.CompanyGraphEdgeKindOwns] != 0 {
 				t.Errorf("%d owns edges drawn for a %s owner — the account is simply unowned",
-					edges[crmcontracts.CompanyGraphEdgeKindOwns], status)
+					edges[companiesapi.CompanyGraphEdgeKindOwns], status)
 			}
 			// The rest of the group survives: losing the owner blanks neither
 			// the group nor anyone else's edges.
 			if _, drawn := users[teammate]; !drawn {
 				t.Error("the live teammate who wrote to the contact went missing with the owner")
 			}
-			if got := graphEdgeTargets(graph, crmcontracts.CompanyGraphEdgeKindInContactWith); got[teammate] != contact {
+			if got := graphEdgeTargets(graph, companiesapi.CompanyGraphEdgeKindInContactWith); got[teammate] != contact {
 				t.Errorf("the live teammate's in_contact_with edge points at %v, want the contact %v",
 					got[teammate], contact)
 			}
@@ -483,7 +483,7 @@ func TestCompanyGraphCapsColleaguesAgainstTheContactsItDraws(t *testing.T) {
 
 	drawn := map[ids.UUID]bool{}
 	for _, node := range graph.Nodes {
-		if node.Kind == crmcontracts.CompanyGraphNodeKindContact {
+		if node.Kind == companiesapi.CompanyGraphNodeKindContact {
 			drawn[ids.UUID(node.Id)] = true
 		}
 	}

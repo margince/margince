@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -54,7 +54,7 @@ func openStage(t *testing.T, e *configEnv, semantic StageSemantic) ids.StageID {
 	return ids.From[ids.StageKind](ids.UUID(stage.Id))
 }
 
-func addCriterion(t *testing.T, e *configEnv, stageID ids.StageID, key string) crmcontracts.StageExitCriterion {
+func addCriterion(t *testing.T, e *configEnv, stageID ids.StageID, key string) pipelinesapi.StageExitCriterion {
 	t.Helper()
 	c, err := e.store.CreateStageExitCriterion(e.as(), CreateCriterionInput{
 		StageID: stageID, Key: key, Label: "Buyer confirmed the problem",
@@ -96,7 +96,7 @@ func TestACriterionWithoutAKeyGetsOneFromItsLabel(t *testing.T) {
 	t.Parallel()
 	e := setupConfigEnv(t)
 	stageID := openStage(t, e, SemanticOpen)
-	add := func(label string) crmcontracts.StageExitCriterion {
+	add := func(label string) pipelinesapi.StageExitCriterion {
 		c, err := e.store.CreateStageExitCriterion(e.as(), CreateCriterionInput{
 			StageID: stageID, MintKey: true, Label: label, Kind: string(CriterionCustom),
 		})

@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -57,7 +57,7 @@ func (s *Service) materializeDue(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		schedules, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.ReportingSchedule, error) { return scanSchedule(row) })
+		schedules, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.ReportingSchedule, error) { return scanSchedule(row) })
 		if err != nil {
 			return err
 		}
@@ -76,7 +76,7 @@ func (s *Service) materializeDue(ctx context.Context) error {
 	})
 }
 
-func (s *Service) suspendSchedule(ctx context.Context, tx pgx.Tx, schedule crmcontracts.ReportingSchedule, reason string) error {
+func (s *Service) suspendSchedule(ctx context.Context, tx pgx.Tx, schedule reportsapi.ReportingSchedule, reason string) error {
 	before := schedule
 	schedule.Definition.Enabled = false
 	schedule.Version++

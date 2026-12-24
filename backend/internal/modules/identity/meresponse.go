@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -25,14 +26,14 @@ import (
 // TeamWeekOf answers which teams' frozen weeks the caller may open, on the
 // predicate the week is served on. /me and /worklist both carry it, so a screen
 // that needs only this answer never assembles the day to read it.
-func TeamWeekOf(ctx context.Context) crmcontracts.TeamWeekReach {
+func TeamWeekOf(ctx context.Context) commonapi.TeamWeekReach {
 	switch auth.TeamWeekReachOf(ctx) {
 	case auth.ReachesEveryTeam:
-		return crmcontracts.TeamWeekReachEveryTeam
+		return commonapi.TeamWeekReachEveryTeam
 	case auth.ReachesTeamsLed:
-		return crmcontracts.TeamWeekReachTeamsLed
+		return commonapi.TeamWeekReachTeamsLed
 	default:
-		return crmcontracts.TeamWeekReachNone
+		return commonapi.TeamWeekReachNone
 	}
 }
 
@@ -41,12 +42,12 @@ func TeamWeekOf(ctx context.Context) crmcontracts.TeamWeekReach {
 // deployment posture, whether this caller may issue set-password links — is
 // wiring the composition root injected onto Handlers, so passing them
 // alongside would be a row of anonymous booleans at each call site.
-func (h Handlers) meResponse(ctx context.Context, id Identity) crmcontracts.MeResponse {
+func (h Handlers) meResponse(ctx context.Context, id Identity) identityapi.MeResponse {
 	adminPasswordLink := h.canIssuePasswordLink(ctx, id)
 	confirmRequests := h.canRequestConfirmation(ctx, id)
 	readerContext := actorCtx(ctx, id)
 	readerRendering := h.readerRenderingAvailable && auth.RequireHuman(readerContext) == nil && auth.Require(readerContext, "activity", principal.ActionRead) == nil
-	reportingAvailable := h.coreFeatures.Enabled(crmcontracts.CoreFeatureAnalytics)
+	reportingAvailable := h.coreFeatures.Enabled(commonapi.CoreFeatureAnalytics)
 	disabledFeatures := h.coreFeatures.Disabled()
 	roles := id.Roles
 	if roles == nil {
@@ -57,8 +58,8 @@ func (h Handlers) meResponse(ctx context.Context, id Identity) crmcontracts.MeRe
 		teams[i] = openapi_types.UUID(t.UUID)
 	}
 	lock := h.lockForMe(ctx)
-	return crmcontracts.MeResponse{
-		User: crmcontracts.User{
+	return identityapi.MeResponse{
+		User: identityapi.User{
 			Id:           openapi_types.UUID(id.UserID.UUID),
 			Email:        openapi_types.Email(id.Email),
 			DisplayName:  id.DisplayName,
@@ -90,12 +91,12 @@ func (h Handlers) meResponse(ctx context.Context, id Identity) crmcontracts.MeRe
 		TrialEnded:                 lock.trialEnded,
 		LicenseLapsed:              lock.licenseLapsed,
 		LicenseReadOnlyUntil:       lock.readOnlyUntil,
-		Authorization: &crmcontracts.Authorization{
+		Authorization: &identityapi.Authorization{
 			SeatType: contractSeatType(id.SeatType),
 			Objects:  contractObjectGrants(id.Permissions.Objects),
 			RowScope: contractRowScope(id.Permissions.RowScope),
 		},
-		SettingsAvailability: &crmcontracts.SettingsAvailability{
+		SettingsAvailability: &identityapi.SettingsAvailability{
 			DisabledFeatures: &disabledFeatures,
 			CompanyContext:   h.companyContextAvailable,
 			EmbeddingReindex: h.EmbedReindexAvailable(),
@@ -166,11 +167,11 @@ func optionalString(v string) *string {
 // would not give: the response can only ever carry a value the enum declares,
 // and a seat the kernel does not recognize reports the ceiling that denies
 // instead of the one that admits.
-func contractSeatType(seat string) crmcontracts.AuthorizationSeatType {
+func contractSeatType(seat string) identityapi.AuthorizationSeatType {
 	if principal.SeatType(seat).CanMutate() {
-		return crmcontracts.AuthorizationSeatTypeFull
+		return identityapi.AuthorizationSeatTypeFull
 	}
-	return crmcontracts.AuthorizationSeatTypeRead
+	return identityapi.AuthorizationSeatTypeRead
 }
 
 // contractRowScope maps the merged row scope onto the contract enum, failing
@@ -184,14 +185,14 @@ func contractSeatType(seat string) crmcontracts.AuthorizationSeatType {
 // next reader has no way to tell an unresolved scope from a deliberate one. Any
 // unrecognized value therefore becomes `own` HERE, so what the server sends is
 // always a value the enum names.
-func contractRowScope(scope principal.RowScope) crmcontracts.AuthorizationRowScope {
+func contractRowScope(scope principal.RowScope) identityapi.AuthorizationRowScope {
 	switch scope {
 	case principal.RowScopeAll:
-		return crmcontracts.AuthorizationRowScopeAll
+		return identityapi.AuthorizationRowScopeAll
 	case principal.RowScopeTeam:
-		return crmcontracts.AuthorizationRowScopeTeam
+		return identityapi.AuthorizationRowScopeTeam
 	default:
-		return crmcontracts.AuthorizationRowScopeOwn
+		return identityapi.AuthorizationRowScopeOwn
 	}
 }
 
@@ -202,14 +203,14 @@ func contractRowScope(scope principal.RowScope) crmcontracts.AuthorizationRowSco
 // second cast: the preview used to cast, so a principal whose scope never
 // resolved previewed as an empty enum value the contract does not declare. One
 // column, one mapping, and both readers narrow the same way.
-func accessPreviewRowScope(scope principal.RowScope) crmcontracts.AccessPreviewRowScope {
+func accessPreviewRowScope(scope principal.RowScope) identityapi.AccessPreviewRowScope {
 	switch contractRowScope(scope) {
-	case crmcontracts.AuthorizationRowScopeAll:
-		return crmcontracts.AccessPreviewRowScopeAll
-	case crmcontracts.AuthorizationRowScopeTeam:
-		return crmcontracts.AccessPreviewRowScopeTeam
+	case identityapi.AuthorizationRowScopeAll:
+		return identityapi.AccessPreviewRowScopeAll
+	case identityapi.AuthorizationRowScopeTeam:
+		return identityapi.AccessPreviewRowScopeTeam
 	default:
-		return crmcontracts.AccessPreviewRowScopeOwn
+		return identityapi.AccessPreviewRowScopeOwn
 	}
 }
 
@@ -220,10 +221,10 @@ func accessPreviewRowScope(scope principal.RowScope) crmcontracts.AccessPreviewR
 // and every client check — which asks for the lowercase names the contract
 // declares — would read absent and silently deny. That failure looks exactly
 // like a correctly withheld permission, so it is worth the explicit copy.
-func contractObjectGrants(objects map[string]principal.ObjectGrant) map[string]crmcontracts.RbacObjectGrant {
-	grants := make(map[string]crmcontracts.RbacObjectGrant, len(objects))
+func contractObjectGrants(objects map[string]principal.ObjectGrant) map[string]identityapi.RbacObjectGrant {
+	grants := make(map[string]identityapi.RbacObjectGrant, len(objects))
 	for object, grant := range objects {
-		grants[object] = crmcontracts.RbacObjectGrant{
+		grants[object] = identityapi.RbacObjectGrant{
 			Create: grant.Create,
 			Read:   grant.Read,
 			Update: grant.Update,
