@@ -3,7 +3,7 @@ import {
   type UseInfiniteQueryResult,
   useInfiniteQuery,
 } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ResolvedPassportChip } from "../../components/passportchip";
@@ -192,9 +192,8 @@ export function FieldHistoryTimeline({
   // selections below — would keep carrying the previous record's state onto
   // the newly-viewed one. Adjusted during render (React's documented pattern
   // for resetting state on a prop change) rather than in an Effect, so the
-  // reset always lands before the accumulate Effect below reads
-  // `fieldOptions`, even when the new record's data is already cached and
-  // ready on the very render the id changes.
+  // reset always lands before the new record's fields accumulate below, even
+  // when its data is already cached and ready on the very render the id changes.
   const recordKey = `${kind}:${id}`;
   const [resetFor, setResetFor] = useState(recordKey);
   if (resetFor !== recordKey) {
@@ -221,21 +220,12 @@ export function FieldHistoryTimeline({
     [query.data],
   );
 
-  useEffect(() => {
-    if (entries.length === 0) {
-      return;
-    }
-    const discovered = distinctFields(entries);
-    setFieldOptions((prev) => {
-      const next = [...prev];
-      for (const field of discovered) {
-        if (!next.includes(field)) {
-          next.push(field);
-        }
-      }
-      return next;
-    });
-  }, [entries]);
+  const discovered = distinctFields(entries).filter(
+    (field) => !fieldOptions.includes(field),
+  );
+  if (resetFor === recordKey && discovered.length > 0) {
+    setFieldOptions([...fieldOptions, ...discovered]);
+  }
 
   const isFiltered = actorFacet !== "all" || fieldFilter !== undefined;
   const clearFilters = () => {

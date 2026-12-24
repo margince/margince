@@ -39,7 +39,6 @@ export function CheckTable({
   title,
 }: Readonly<{ checks: InputCheck[]; locale: Locale; title: string }>) {
   const t = useT();
-  const zone = useCompanyZone();
   const [params] = useUrlParams();
   // A door from a finding names it; a door from a group names its type.
   const focus = params.get("finding");
@@ -113,12 +112,11 @@ export function CheckTable({
           <p className="sub">{t("review.nothingToCheck")}</p>
         ) : (
           <div ref={table}>
-            <DataTable<InputCheck>
-              fold
-              label={title}
+            <CheckRows
+              title={title}
               rows={rows}
-              rowKey={(check) => check.id}
-              columns={checkColumns(t, locale, zone, answer)}
+              locale={locale}
+              onAnswer={answer}
             />
           </div>
         )}
@@ -139,6 +137,30 @@ export function CheckTable({
         onClose={close}
       />
     </>
+  );
+}
+
+function CheckRows({
+  title,
+  rows,
+  locale,
+  onAnswer,
+}: Readonly<{
+  title: string;
+  rows: InputCheck[];
+  locale: Locale;
+  onAnswer: (check: InputCheck, button: HTMLElement) => void;
+}>) {
+  const t = useT();
+  const zone = useCompanyZone();
+  return (
+    <DataTable<InputCheck>
+      fold
+      label={title}
+      rows={rows}
+      rowKey={(check) => check.id}
+      columns={checkColumns(t, locale, zone, onAnswer)}
+    />
   );
 }
 

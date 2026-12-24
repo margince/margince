@@ -70,7 +70,8 @@ describe("FieldHistoryTimeline money", () => {
   it("names the field rather than printing its column", async () => {
     vi.stubGlobal("fetch", servingOnePage([repriced]));
     render(<FieldHistoryTimeline kind="deal" id="d1" currency="EUR" />);
-    expect(await screen.findByText("Value")).toBeTruthy();
+    // The group heading and its filter chip.
+    expect(await screen.findAllByText("Value")).toHaveLength(2);
     expect(screen.queryByText("amount_minor")).toBeNull();
   });
 });
