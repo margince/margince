@@ -87,14 +87,15 @@ func setupPromoteConsent(t *testing.T) *promoteConsentEnv {
 		// role tables rather than stubbed to true: a stub would make every
 		// nomination pass and the refusal it exists to prove would be the one
 		// case the suite could not reach.
-		WithSeatReadsLeads(func(ctx context.Context, tx pgx.Tx, seat ids.UUID) (bool, error) {
-			var reads bool
+		WithSeatWorksLeads(func(ctx context.Context, tx pgx.Tx, seat ids.UUID) (bool, error) {
+			var works bool
 			err := tx.QueryRow(ctx, `
 				SELECT EXISTS (
 				  SELECT 1 FROM role_assignment ra JOIN role r ON r.id = ra.role_id
 				   WHERE ra.user_id = $1
-				     AND (r.permissions->'objects'->'lead'->>'read')::boolean)`, seat).Scan(&reads)
-			return reads, err
+				     AND (r.permissions->'objects'->'lead'->>'read')::boolean
+				     AND (r.permissions->'objects'->'lead'->>'update')::boolean)`, seat).Scan(&works)
+			return works, err
 		})
 
 	opCtx := context.Background()

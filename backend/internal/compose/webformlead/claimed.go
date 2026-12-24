@@ -51,12 +51,12 @@ func (claimed) Spec() workflow.Spec {
 	}
 }
 
-// Match declines an update that changed no owner. Every other trigger ends the
-// record itself.
+// Match declines an update that changed no owner and gave a lead no first reply.
+// Every other trigger ends the record itself.
 func (claimed) Match(_ context.Context, ev workflow.Event) (bool, error) {
 	switch ev.Type {
 	case "lead.updated", "contact.updated":
-		return activities.NamesTheOwner(ev.Payload), nil
+		return activities.NamesTheOwner(ev.Payload) || activities.NamesField(ev.Payload, "first_response_at"), nil
 	}
 	return true, nil
 }

@@ -14,6 +14,7 @@ var formDefinitions = map[string]Definition{
 	"form.lead_arrived":   {Words: langcopy.Phrase{En: "New lead: %s via %s", De: "Neuer Lead: %s über %s", Vi: "Lead mới: %s qua %s"}, Arguments: []string{argumentText, argumentText}},
 	"form.lead_assigned":  {Words: langcopy.Phrase{En: "%s assigned you a lead: %s", De: "%s hat dir einen Lead zugewiesen: %s", Vi: "%s đã giao cho bạn một lead: %s"}, Arguments: []string{argumentText, argumentText}},
 	"form.lead_taken":     {Words: langcopy.Phrase{En: "%s has this lead now: %s", De: "%s hat diesen Lead jetzt: %s", Vi: "%s hiện phụ trách lead này: %s"}, Arguments: []string{argumentText, argumentText}},
+	"form.lead_taken_by":  {Words: langcopy.Phrase{En: "%s has this lead now", De: "%s hat diesen Lead jetzt", Vi: "%s hiện phụ trách lead này"}, Arguments: []string{argumentText}},
 	"form.lead_hidden":    {Words: langcopy.Phrase{En: "A website lead you can no longer see", De: "Ein Website-Lead, den du nicht mehr sehen kannst", Vi: "Một lead từ trang web mà bạn không còn xem được"}, Arguments: []string{}},
 	"form.lead_message":   {Words: langcopy.Phrase{En: "Message: %s", De: "Nachricht: %s", Vi: "Tin nhắn: %s"}, Arguments: []string{argumentText}},
 	"form.subject":        {Words: langcopy.Phrase{En: "Website form: %s", De: "Website-Formular: %s", Vi: "Biểu mẫu trang web: %s"}, Arguments: []string{argumentText}},

@@ -61,6 +61,23 @@ describe("the attention card for slipping deals", () => {
     ]);
   });
 
+  it("counts a deal dated from its stakeholder's last mail as gone quiet", () => {
+    const [first, second] = (slippingFixture.data as { deals: object[] }).deals;
+    const stakeholderQuiet = {
+      ...second,
+      evidence: [
+        {
+          source: "activity.stakeholder",
+          snippet: "no recorded activity since 2026-06-20",
+        },
+      ],
+    };
+    const root = mount({ deals: [first, stakeholderQuiet] });
+    expect(root.querySelector(".view-hero-sentence")?.textContent).toBe(
+      "2 deals are slipping. 2 have gone quiet.",
+    );
+  });
+
   it("states no total while a deal has no amount", () => {
     const [first, second] = (slippingFixture.data as { deals: object[] }).deals;
     const root = mount({ deals: [first, { ...second, amount_minor: null }] });

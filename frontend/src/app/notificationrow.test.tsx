@@ -125,22 +125,25 @@ function websiteRow(
   );
 }
 
-it("offers a waiting website lead to be opened first and handed on second", async () => {
-  const settle = vi.fn();
-  websiteRow(websiteLead, settle);
-  const page = `/#/leads/${websiteLead.target.id}`;
-  const choices = screen
-    .getAllByRole("link")
-    .filter((link) => link.classList.contains("btn"));
-  expect(
-    choices.map((link) => [link.textContent, link.getAttribute("href")]),
-  ).toEqual([
-    [englishCopy["notifications.action.openLead"], page],
-    [englishCopy["record.assign.action"], `${page}?action=assign`],
-  ]);
-  await userEvent.setup().click(choices[1]);
-  expect(settle).toHaveBeenCalledWith("web");
-});
+it.each(["website_lead", "lead_sla"])(
+  "offers a waiting lead to be opened first and handed on second (%s)",
+  async (kind) => {
+    const settle = vi.fn();
+    websiteRow({ ...websiteLead, kind }, settle);
+    const page = `/#/leads/${websiteLead.target.id}`;
+    const choices = screen
+      .getAllByRole("link")
+      .filter((link) => link.classList.contains("btn"));
+    expect(
+      choices.map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      [englishCopy["notifications.action.openLead"], page],
+      [englishCopy["record.assign.action"], `${page}?action=assign`],
+    ]);
+    await userEvent.setup().click(choices[1]);
+    expect(settle).toHaveBeenCalledWith("web");
+  },
+);
 
 it("asks for nothing once somebody has the lead", () => {
   websiteRow({

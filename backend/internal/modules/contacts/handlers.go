@@ -151,10 +151,10 @@ func (h Handlers) WithSettings(cfg *config.Config) Handlers {
 	return h
 }
 
-// WithSeatReadsLeads wires the identity-side grant read the escalation-seat
+// WithSeatWorksLeads wires the identity-side grant read the escalation-seat
 // check makes.
-func (h Handlers) WithSeatReadsLeads(reads SeatReadsLeads) Handlers {
-	h.store = h.store.WithSeatReadsLeads(reads)
+func (h Handlers) WithSeatWorksLeads(reads SeatWorksLeads) Handlers {
+	h.store = h.store.WithSeatWorksLeads(reads)
 	return h
 }
 

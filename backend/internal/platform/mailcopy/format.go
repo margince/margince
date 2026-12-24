@@ -47,6 +47,9 @@ func (c Copy) CountryInstant(at time.Time, country string) string {
 	return c.Date(at) + ", " + c.clock(at) + " (" + fmt.Sprintf(c.ZoneOfCountry, name) + ", " + zoneOffset(at) + ")"
 }
 
+// Moment is a day and a time on the reader's own clock.
+func (c Copy) Moment(at time.Time) string { return c.Date(at) + ", " + c.clock(at) }
+
 func (c Copy) clock(at time.Time) string {
 	if c.Language == German {
 		return at.Format("15:04") + " Uhr"
