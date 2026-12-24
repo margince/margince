@@ -374,6 +374,61 @@ describe("a run of newsletters", () => {
   });
 });
 
+describe("hidden mail beside visible mail", () => {
+  const issue = (id: string, day: number, extra: Partial<TimelineEntry>) =>
+    mail(id, "Weekly digest", `2026-10-${day}T08:00:00Z`, {
+      bulkAttested: true,
+      ...extra,
+    });
+  const members = (entries: TimelineEntry[]) =>
+    groupChronology(entries).map((g) => [g.kind, g.entries.map((e) => e.id)]);
+
+  it("splits a newsletter run where the mail turns hidden or visible", () => {
+    const inbound = { direction: "inbound" } as const;
+    const hidden = { ...inbound, mailHidden: true };
+    expect(
+      members([
+        issue("e", 28, hidden),
+        issue("d", 27, hidden),
+        issue("c", 26, inbound),
+        issue("b", 25, hidden),
+      ]),
+    ).toEqual([
+      ["newsletters", ["e", "d"]],
+      ["newsletters", ["c"]],
+      ["newsletters", ["b"]],
+    ]);
+  });
+
+  it("splits one send into its hidden and its visible copies", () => {
+    const outbound = { direction: "outbound" } as const;
+    expect(
+      members([
+        issue("d", 28, outbound),
+        issue("c", 28, { ...outbound, mailHidden: true }),
+        issue("b", 28, outbound),
+        issue("a", 28, { ...outbound, mailHidden: true }),
+      ]),
+    ).toEqual([
+      ["bulk", ["d", "b"]],
+      ["bulk", ["c", "a"]],
+    ]);
+  });
+
+  it("keeps one conversation whole when only some of it is hidden", () => {
+    const thread = { threadKey: "t-1" };
+    expect(
+      members([
+        mail("b", "Re: Pricing", "2026-07-02T10:00:00Z", thread),
+        mail("a", "Pricing", "2026-07-01T10:00:00Z", {
+          ...thread,
+          mailHidden: true,
+        }),
+      ]),
+    ).toEqual([["thread", ["b", "a"]]]);
+  });
+});
+
 describe("a thread with other activity between its messages", () => {
   const thread = { threadKey: "t-offer" };
   const day1 = mail("m1", "Offer", "2026-09-01T09:00:00Z", thread);

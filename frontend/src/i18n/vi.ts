@@ -13716,6 +13716,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "heldThreads.sub": "Nhóm không xem được các cuộc trò chuyện này.",
   "hiddenMail.title": "Thư đã ẩn",
   "hiddenMail.sub": "Không hiện trong danh sách, tìm kiếm và mọi bước AI",
+  "hiddenMail.badge": "Đã ẩn",
   "hiddenMail.action": "Ẩn vì không liên quan",
   "hiddenMail.hidden": "Đã ẩn chuỗi thư.",
   "hiddenMail.restore": "Khôi phục",

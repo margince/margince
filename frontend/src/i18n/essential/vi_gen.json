@@ -3293,6 +3293,7 @@
   "homeReview.pending": "Chưa chọn việc ưu tiên.",
   "homeReview.access": "Xem quyền truy cập",
   "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
+  "hiddenMail.badge": "Đã ẩn",
   "connectors.provGmail": "Gmail",
   "connectors.provGcal": "Google Calendar",
   "connectors.provGdocs": "Google Docs",

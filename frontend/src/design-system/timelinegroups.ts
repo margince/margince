@@ -99,6 +99,12 @@ function foldKeyOf(
   return bulkable ? key : undefined;
 }
 
+// Hidden and visible mail never share a run or a send: the folded row says
+// Hidden, or not, for every message in it.
+function isHidden(entry: TimelineEntry): boolean {
+  return entry.mailHidden === true;
+}
+
 // joinNewsletterRun adds a received mailing to the run the list is in, or
 // starts a run where the entry before it was something else.
 function joinNewsletterRun(
@@ -106,7 +112,7 @@ function joinNewsletterRun(
   entry: TimelineEntry,
   groups: TimelineGroup[],
 ): TimelineGroup {
-  if (run) {
+  if (run?.entries.every((held) => isHidden(held) === isHidden(entry))) {
     run.entries.push(entry);
     return run;
   }
@@ -283,7 +289,8 @@ function groupKeyOf(
   // alike — which is the reasoning this file refuses everywhere else, because
   // it merges two unrelated "Re: Update" exchanges.
   const key = entry.bulkAttested ? withoutSalutation(subject) : subject;
-  return { kind: "bulk", value: `bulk:${key}:${dayOf(entry.atIso)}` };
+  const shown = isHidden(entry) ? "hidden" : "visible";
+  return { kind: "bulk", value: `bulk:${shown}:${key}:${dayOf(entry.atIso)}` };
 }
 
 /**

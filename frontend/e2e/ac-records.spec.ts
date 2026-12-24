@@ -4,6 +4,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
+import { hiddenThread, restored } from "../src/testing/hiddenmail.testkit";
 import { meFixture } from "../src/testing/mefixture";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
 import {
@@ -630,3 +631,57 @@ test.describe("Authorize access on the sign-in surface", () => {
     });
   }
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`a hidden mail on a contact's History says so, restores in place and meets AA (${colorScheme})`, async ({
+    page,
+  }) => {
+    test.skip(!!process.env.BASE_URL, "The hidden thread is a mock fixture.");
+    let hidden = true;
+    await page.route(/\/v1\/activities\?/, (route) => {
+      const asked = new URL(route.request().url()).searchParams;
+      if (asked.get("include_hidden") !== "true") return route.fallback();
+      return route.fulfill({
+        json: {
+          data: hidden ? hiddenThread : hiddenThread.map(restored),
+          page: { next_cursor: null, has_more: false },
+        },
+      });
+    });
+    await page.route("**/v1/activities/threads/*/restore", (route) => {
+      hidden = false;
+      return route.fulfill({ json: { changed: [], skipped: [] } });
+    });
+    await page.route("**/v1/capture/hidden-mail*", (route) =>
+      route.fulfill({ json: { threads: [], digest: "" } }),
+    );
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/#/contacts/${CALLED_CONTACT}/timeline`);
+    await expectShellRendered(page);
+    await page
+      .getByRole("switch", { name: de["timeline.filters.showHidden"] })
+      .click();
+
+    const badge = page.getByText(de["hiddenMail.badge"], { exact: true });
+    const restore = page.getByRole("button", {
+      name: de["hiddenMail.restoreNamed"].replace(
+        "{subject}",
+        "Re: Renewal terms",
+      ),
+    });
+    await expect(badge).toBeVisible();
+    // Hover shows a row's other verbs, and the pointer is nowhere near this one.
+    await expect(restore.locator("..")).toHaveCSS("opacity", "1");
+    expect(await pageOverflow(page)).toEqual([]);
+    await settleAnimations(page);
+    await expectNoAaViolations(page, `a hidden mail row (${colorScheme})`);
+
+    await restore.focus();
+    await page.keyboard.press("Enter");
+    await expect(badge).toHaveCount(0);
+    await expect(
+      page.locator("li:focus", { hasText: "Re: Renewal terms" }),
+    ).toBeVisible();
+  });
+}

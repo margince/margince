@@ -3293,6 +3293,7 @@
   "homeReview.pending": "No priority selected yet.",
   "homeReview.access": "Review access",
   "homeReview.partial": "Some priorities could not be reviewed.",
+  "hiddenMail.badge": "Hidden",
   "connectors.provGmail": "Gmail",
   "connectors.provGcal": "Google Calendar",
   "connectors.provGdocs": "Google Docs",

@@ -14,6 +14,7 @@ import {
   outboundState,
   troubleReason,
 } from "./emailentry";
+import { HiddenMailBadge } from "./hiddenmailbadge";
 import { isFilePlaceholder, MessageFiles } from "./messagefiles";
 import { type Visibility, VisibilityBadge } from "./visibility";
 import "./composed.css";
@@ -24,7 +25,6 @@ import {
   automaticLabel,
   CopiesFlag,
   groupCountLabel,
-  MoveFlag,
   SourceWords,
   sideClass,
   sideOf,
@@ -34,6 +34,7 @@ import {
   type TimelineGroup,
   threadSides,
 } from "./timelineentry";
+import { allHidden, ThreadMove, ThreadVerbs } from "./timelinehidden";
 import { TimelineBody } from "./timelinetext";
 import {
   otherSideOf,
@@ -157,7 +158,9 @@ function firstToReview(
 }
 
 function threadMessageOpener(entry: TimelineEntry): (() => void) | undefined {
-  return entry.emailSummary ? entry.onOpenEmail : undefined;
+  return entry.emailSummary && !entry.mailHidden
+    ? entry.onOpenEmail
+    : undefined;
 }
 
 // The mark beside a message: the sender's face on their word, a send mark on
@@ -223,6 +226,7 @@ function ThreadMessage({
   rowDay,
   threadChannel,
   showWords,
+  hiddenInHead,
 }: Readonly<{
   entry: TimelineEntry;
   zone: string;
@@ -230,6 +234,8 @@ function ThreadMessage({
   rowDay: string;
   threadChannel?: string;
   showWords: boolean;
+  // The thread's own line already says it for every message.
+  hiddenInHead: boolean;
 }>) {
   const { locale } = useLocale();
   const t = useT();
@@ -273,6 +279,7 @@ function ThreadMessage({
             <Badge>{entry.channel}</Badge>
           )}
           {visibility && <VisibilityBadge state={visibility} />}
+          {entry.mailHidden && !hiddenInHead && <HiddenMailBadge />}
           {entry.emailSummary && (
             <EmailFiles summaries={[entry.emailSummary]} />
           )}
@@ -412,7 +419,7 @@ export function ThreadRow({
           <ThreadSides entries={group.entries} />
           {/* Whose move the conversation waits on, read off its newest
               message; never on the members inside. */}
-          <MoveFlag entry={newest} />
+          <ThreadMove entries={group.entries} />
           <CommitmentReviewFlag
             count={reviewCount(group.entries)}
             onOpen={firstToReview(group.entries)?.onOpenCommitments}
@@ -430,6 +437,7 @@ export function ThreadRow({
                 rowDay={rowDay}
                 threadChannel={newest.channel}
                 showWords={entry !== titledByWords}
+                hiddenInHead={allHidden(group.entries)}
               />
             </li>
           ))}
@@ -465,7 +473,7 @@ export function ThreadRow({
         )}
         {/* The newest member's verbs stand for the conversation: Reply
             answers it, and Relink on it offers to move the rest. */}
-        {newest.actions && <span className="tl-actions">{newest.actions}</span>}
+        <ThreadVerbs entries={group.entries} />
       </div>
     </li>
   );

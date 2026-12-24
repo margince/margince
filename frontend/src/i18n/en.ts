@@ -13966,6 +13966,7 @@ export const en = {
   "heldThreads.sub": "Hidden from your team",
   "hiddenMail.title": "Hidden mail",
   "hiddenMail.sub": "Left out of lists, search and every AI step",
+  "hiddenMail.badge": "Hidden",
   "hiddenMail.action": "Hide as not relevant",
   "hiddenMail.hidden": "Thread hidden.",
   "hiddenMail.restore": "Restore",

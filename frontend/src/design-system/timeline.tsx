@@ -29,6 +29,7 @@ import {
   type TimelineEntry,
   type TimelineGroup,
 } from "./timelineentry";
+import { RowVerbs, RunVerbs } from "./timelinehidden";
 import { RowLineSlot } from "./timelinerowline";
 import { TimelineBody } from "./timelinetext";
 import { ThreadRow } from "./timelinethread";
@@ -143,7 +144,12 @@ function BulkGroupRow({
   }
   const Icon = TIMELINE_ICON[newest.kind];
   return (
-    <li className={sideClass(newest)}>
+    // The copies folded in it have no row of their own for focus to land on.
+    <li
+      className={sideClass(newest)}
+      data-holds={group.entries.map((entry) => entry.id).join(" ")}
+      tabIndex={-1}
+    >
       {/* The kind's icon rather than a ring: the group is one event made of
           several messages, and a ring would say it was one. */}
       <TimelineWhen entry={newest} zone={zone} />
@@ -162,7 +168,7 @@ function BulkGroupRow({
           <EmailEntry
             summary={newest.emailSummary}
             onOpen={newest.onOpenEmail}
-            whyNotOpenable="noReader"
+            whyNotOpenable={newest.mailHidden ? "hidden" : "noReader"}
           />
         ) : (
           <>
@@ -195,7 +201,7 @@ function BulkGroupRow({
         )}
         {/* The newest copy's verbs stand for the send: Relink on it offers to
             move the rest, so a mis-filed send is fixed from its summary row. */}
-        {newest.actions && <span className="tl-actions">{newest.actions}</span>}
+        <RunVerbs entries={group.entries} open={open} />
       </div>
     </li>
   );
@@ -424,7 +430,7 @@ export function TimelineRow({
             onOpen={entry.onOpenEmail}
             // Absent on the reply composer, whose rows are the thread being
             // answered rather than a place to act from.
-            whyNotOpenable="noReader"
+            whyNotOpenable={entry.mailHidden ? "hidden" : "noReader"}
           />
           <span className="tl-head">
             <RelayTag entry={entry} />
@@ -435,7 +441,7 @@ export function TimelineRow({
               onOpen={entry.onOpenCommitments}
             />
           </span>
-          {entry.actions && <span className="tl-actions">{entry.actions}</span>}
+          <RowVerbs entry={entry} />
         </div>
       </li>
     );
