@@ -133,13 +133,19 @@ type API interface {
 	// PrimaryOwner returns the address of the connected user's primary
 	// calendar — its id is the owner's email, the internal-vs-external anchor.
 	PrimaryOwner(ctx context.Context, accessToken string) (email string, err error)
-	// ListInitial returns a bounded backfill of recent events (raw event
-	// resources) and the nextSyncToken that anchors delta sync going forward.
-	ListInitial(ctx context.Context, accessToken string) (events [][]byte, nextSyncToken string, err error)
-	// ListIncremental returns the events changed since syncToken and the
+	// ListInitial walks a bounded backfill of recent events (raw event
+	// resources), handing each page to page, and returns the nextSyncToken
+	// that anchors delta sync going forward.
+	ListInitial(ctx context.Context, accessToken string, page PageFunc) (nextSyncToken string, err error)
+	// ListIncremental walks the events changed since syncToken and returns the
 	// advanced token; ErrSyncTokenGone if the token is too old.
-	ListIncremental(ctx context.Context, accessToken, syncToken string) (events [][]byte, nextSyncToken string, err error)
+	ListIncremental(ctx context.Context, accessToken, syncToken string, page PageFunc) (nextSyncToken string, err error)
 }
+
+// PageFunc takes one page of raw event resources. An error stops the walk and
+// is returned unchanged. The walk holds one page at a time, because outsiders'
+// invitations decide how many events a calendar has.
+type PageFunc func(events [][]byte) error
 
 type httpAPI struct {
 	client *http.Client
@@ -175,7 +181,7 @@ func (a *httpAPI) PrimaryOwner(ctx context.Context, accessToken string) (string,
 	return out.ID, nil
 }
 
-func (a *httpAPI) ListInitial(ctx context.Context, accessToken string) ([][]byte, string, error) {
+func (a *httpAPI) ListInitial(ctx context.Context, accessToken string, page PageFunc) (string, error) {
 	timeMin := a.now().UTC().AddDate(0, 0, -initialBackfillDays).Format(time.RFC3339)
 	q := url.Values{
 		calendarSingleEvents: {qTrue}, // expand recurrences → each instance is its own keyable event
@@ -187,17 +193,17 @@ func (a *httpAPI) ListInitial(ctx context.Context, accessToken string) ([][]byte
 		calendarMaxResults: {strconv.Itoa(pageSize)},
 		"timeMin":          {timeMin},
 	}
-	return a.listPages(ctx, accessToken, q)
+	return a.listPages(ctx, accessToken, q, page)
 }
 
-func (a *httpAPI) ListIncremental(ctx context.Context, accessToken, syncToken string) ([][]byte, string, error) {
+func (a *httpAPI) ListIncremental(ctx context.Context, accessToken, syncToken string, page PageFunc) (string, error) {
 	q := url.Values{
 		calendarSingleEvents: {qTrue}, // must match the initial sync's expansion
 		"showDeleted":        {qTrue}, // deletions arrive as status=cancelled — the mapper drops them
 		calendarMaxResults:   {strconv.Itoa(pageSize)},
 		"syncToken":          {syncToken},
 	}
-	return a.listPages(ctx, accessToken, q)
+	return a.listPages(ctx, accessToken, q, page)
 }
 
 // eventsPage is one page of calendar.events.list. Items are kept as raw JSON so
@@ -208,11 +214,11 @@ type eventsPage struct {
 	NextSyncToken string            `json:"nextSyncToken"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
 }
 
-// listPages walks every page of an events.list query, collecting the raw event
-// resources and the terminal nextSyncToken. A 410 on any page (an expired
-// syncToken) surfaces as ErrSyncTokenGone so Sync can re-list from scratch.
-func (a *httpAPI) listPages(ctx context.Context, accessToken string, base url.Values) ([][]byte, string, error) {
-	var events [][]byte
+// listPages walks every page of an events.list query, handing each page's raw
+// event resources to yield, and returns the terminal nextSyncToken. A 410 on
+// any page (an expired syncToken) surfaces as ErrSyncTokenGone so Sync can
+// re-list from scratch.
+func (a *httpAPI) listPages(ctx context.Context, accessToken string, base url.Values, yield PageFunc) (string, error) {
 	syncToken := ""
 	pageToken := ""
 	for {
@@ -224,12 +230,16 @@ func (a *httpAPI) listPages(ctx context.Context, accessToken string, base url.Va
 		status, err := googleconn.Get(ctx, a.client, a.base, accessToken, "/calendars/primary/events", q, &page)
 		if err != nil {
 			if status == http.StatusGone {
-				return nil, "", ErrSyncTokenGone
+				return "", ErrSyncTokenGone
 			}
-			return nil, "", err
+			return "", err
 		}
+		events := make([][]byte, 0, len(page.Items))
 		for _, item := range page.Items {
 			events = append(events, []byte(item))
+		}
+		if err := yield(events); err != nil {
+			return "", err
 		}
 		if page.NextPageToken == "" {
 			// Only the terminal page carries the delta anchor; a nextSyncToken
@@ -245,9 +255,9 @@ func (a *httpAPI) listPages(ctx context.Context, accessToken string, base url.Va
 		// anchor). Its absence is a provider-contract violation; surface it as
 		// retryable rather than persist an empty cursor that would force a full
 		// re-backfill every cycle.
-		return nil, "", ErrUnreachable
+		return "", ErrUnreachable
 	}
-	return events, syncToken, nil
+	return syncToken, nil
 }
 
 // cloneValues copies a url.Values so a per-page pageToken never mutates the

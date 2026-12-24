@@ -44,20 +44,26 @@ type fakeAPI struct {
 
 func (f *fakeAPI) PrimaryOwner(context.Context, string) (string, error) { return f.owner, nil }
 
-func (f *fakeAPI) ListInitial(context.Context, string) ([][]byte, string, error) {
+func (f *fakeAPI) ListInitial(_ context.Context, _ string, page PageFunc) (string, error) {
 	f.initialCalls++
 	if f.initialErr != nil {
-		return nil, "", f.initialErr
+		return "", f.initialErr
 	}
-	return f.initial, f.initialToken, nil
+	if err := page(f.initial); err != nil {
+		return "", err
+	}
+	return f.initialToken, nil
 }
 
-func (f *fakeAPI) ListIncremental(context.Context, string, string) ([][]byte, string, error) {
+func (f *fakeAPI) ListIncremental(_ context.Context, _, _ string, page PageFunc) (string, error) {
 	f.incrementalCalls++
 	if f.deltaErr != nil {
-		return nil, "", f.deltaErr
+		return "", f.deltaErr
 	}
-	return f.delta, f.deltaToken, nil
+	if err := page(f.delta); err != nil {
+		return "", err
+	}
+	return f.deltaToken, nil
 }
 
 type recordingSink struct{ recs []connector.NormalizedRecord }

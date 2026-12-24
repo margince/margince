@@ -130,28 +130,29 @@ func (c *Connector) Sync(ctx context.Context, auth connector.Auth, cursor connec
 		// backfilling and overwriting the watermark.
 		return nil, err
 	}
-	events, listed, nextToken, relisted, err := c.selectEvents(ctx, access, prior)
+	edge := c.now().Add(captureForwards)
+	settle := func(events [][]byte) error {
+		return meetingmap.SettleEach(connectorName, events, func(raw []byte) error {
+			// Past the horizon the event is not captured, but a meeting captured
+			// while it was nearer and moved out since still moves with it.
+			if beyondHorizon(raw, owner, edge) {
+				return meetingmap.MoveOne(ctx, raw, sink, owner, connectorName, decodeEvent)
+			}
+			return meetingmap.CaptureOne(ctx, raw, sink, owner, connectorName, decodeEvent)
+		})
+	}
+	nextToken, listed, err := c.walkEvents(ctx, access, prior, settle)
 	if err != nil {
 		return nil, err
 	}
-	edge := c.now().Add(captureForwards)
-	if err := meetingmap.SettleEach(connectorName, events, func(raw []byte) error {
-		// Past the horizon the event is not captured, but a meeting captured
-		// while it was nearer and moved out since still moves with it.
-		if beyondHorizon(raw, owner, edge) {
-			return meetingmap.MoveOne(ctx, raw, sink, owner, connectorName, decodeEvent)
-		}
-		return meetingmap.CaptureOne(ctx, raw, sink, owner, connectorName, decodeEvent)
-	}); err != nil {
-		return nil, err
-	}
+	relisted := listed != nil
 	if relisted {
 		if relisted, err = retireUnlisted(ctx, sink, listed, c.now(), edge); err != nil {
 			return nil, err
 		}
 	}
 
-	// selectEvents (through listPages) guarantees a non-empty syncToken on a
+	// walkEvents (through listPages) guarantees a non-empty syncToken on a
 	// successful pull, so the advanced watermark is always real here.
 	//
 	// The listing date carries forward across an incremental round and is reset
@@ -164,10 +165,10 @@ func (c *Connector) Sync(ctx context.Context, auth connector.Auth, cursor connec
 	return marshalCursor(nextToken, listedAt), nil
 }
 
-// selectEvents resolves which events to pull and the syncToken to advance to,
-// choosing the initial-backfill or the incremental path, and reports whether it
-// re-listed. listed is the full list alone, which retirement reads: a drained
-// token's events may name what the full list left out since.
+// walkEvents pulls the events to settle, choosing the initial-backfill or the
+// incremental path, and returns the syncToken to advance to. listed is non-nil
+// when it re-listed, and names the full list alone, which retirement reads: a
+// drained token's events may name what the full list left out since.
 //
 // It re-lists on THREE conditions: no cursor (a fresh calendar), a token Google
 // no longer honors, and a list gone stale. The third is not an error path — the
@@ -178,29 +179,34 @@ func (c *Connector) Sync(ctx context.Context, auth connector.Auth, cursor connec
 // reaches back 90 days, so a change still waiting in the old token — a decline
 // on a meeting that ended four months ago — would otherwise be dropped with the
 // token it was waiting in.
-func (c *Connector) selectEvents(
-	ctx context.Context, access string, cur cursorState,
-) (events, listed [][]byte, next string, relisted bool, err error) {
-	if cur.SyncToken == "" {
-		listed, next, err = c.api.ListInitial(ctx, access)
-		return listed, listed, next, true, err
+func (c *Connector) walkEvents(
+	ctx context.Context, access string, cur cursorState, settle PageFunc,
+) (next string, listed *listing, err error) {
+	full := func() (string, *listing, error) {
+		seen := &listing{}
+		next, err := c.api.ListInitial(ctx, access, func(events [][]byte) error {
+			seen.add(events)
+			return settle(events)
+		})
+		if err != nil {
+			return "", nil, err
+		}
+		return next, seen, nil
 	}
-	events, next, err = c.api.ListIncremental(ctx, access, cur.SyncToken)
+	if cur.SyncToken == "" {
+		return full()
+	}
+	next, err = c.api.ListIncremental(ctx, access, cur.SyncToken, settle)
 	if errors.Is(err, ErrSyncTokenGone) {
-		listed, next, err = c.api.ListInitial(ctx, access)
-		return listed, listed, next, true, err
+		return full()
 	}
 	if err != nil {
-		return nil, nil, "", false, err
+		return "", nil, err
 	}
 	if c.listIsStale(cur.ListedAt) {
-		listed, next, err = c.api.ListInitial(ctx, access)
-		if err != nil {
-			return nil, nil, "", false, err
-		}
-		return append(events, listed...), listed, next, true, nil
+		return full()
 	}
-	return events, nil, next, false, nil
+	return next, nil, nil
 }
 
 // Normalize maps ONE raw Calendar event resource to its meeting activity — the
