@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
 
@@ -22,12 +24,13 @@ func checkSurnameGreeting(body string, facts noteFacts) error {
 	if first != "" || surname == "" {
 		return nil
 	}
-	neutral := draftfloor.Greeting(noteLang(facts.lang), convstate.BandFresh, "")
+	lang := noteLang(facts.lang)
 	line, _, _ := strings.Cut(norm.NFC.String(body), "\n")
-	if strings.TrimSpace(line) == neutral || greetsBySurname(line, titles, surname) {
+	if salutation.GreetsNobody(line, lang) || greetsBySurname(line, titles, surname) {
 		return nil
 	}
-	return fmt.Errorf("network: no first name is known, so the greeting must name %q whole or be %q alone", surname, neutral)
+	return fmt.Errorf("network: no first name is known, so the greeting must name %q whole or name nobody, as %q does",
+		surname, draftfloor.Greeting(lang, convstate.BandFresh, ""))
 }
 
 // greetsBySurname reports a greeting that holds the whole surname and no other
@@ -37,12 +40,22 @@ func greetsBySurname(line, titles, surname string) bool {
 	if titles != "" {
 		name = `(?:` + regexp.QuoteMeta(titles) + `\s+)?` + name
 	}
-	// Not \b: that knows ASCII letters only, and "Li" also stands in "Liebe".
-	at := regexp.MustCompile(`(?i)(?:^|\P{L})(` + name + `)(?:\P{L}|$)`).FindStringSubmatchIndex(line)
-	if at == nil {
-		return false
+	for _, at := range regexp.MustCompile(`(?i)`+name).FindAllStringIndex(line, -1) {
+		start, end := at[0], at[1]
+		// "Li" also stands in "Liebe", and "Day" in "Good day".
+		if !standsAlone(line, start, end) {
+			continue
+		}
+		greeting, ok := salutation.Opening(line[:start] + line[end:])
+		if ok && greeting.Closed && greeting.End >= start && len(greeting.Names) == 0 {
+			return true
+		}
 	}
-	start, end := at[2], at[3]
-	greeting, ok := salutation.Opening(line[:start] + line[end:])
-	return ok && greeting.Closed && greeting.End >= start && len(greeting.Names) == 0
+	return false
+}
+
+func standsAlone(line string, start, end int) bool {
+	before, _ := utf8.DecodeLastRuneInString(line[:start])
+	after, _ := utf8.DecodeRuneInString(line[end:])
+	return !unicode.IsLetter(before) && !unicode.IsLetter(after)
 }

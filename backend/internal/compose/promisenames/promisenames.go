@@ -97,14 +97,15 @@ func writtenAsName(name []string) bool {
 
 // writtenNames are the forms of a display name a sentence may hold. A surname
 // alone of a single word needs its title before it, because "Winter" by itself
-// may be the season.
+// may be the season. The "Van" of "Mr. Van Nguyen" may be the first name.
 func writtenNames(display string) [][]string {
 	titles, first, last := draftfloor.SplitName(display)
 	switch {
 	case first != "":
 		return [][]string{strings.Fields(first + " " + last), {first}}
 	case strings.Contains(last, " "):
-		return [][]string{SentenceWords(titles + " " + last), strings.Fields(last)}
+		surname := strings.Fields(last)
+		return [][]string{SentenceWords(titles + " " + last), surname, surname[:1]}
 	case last != "":
 		return [][]string{SentenceWords(titles + " " + last)}
 	default:

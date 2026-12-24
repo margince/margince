@@ -122,9 +122,7 @@ export function withoutTitles(words: readonly string[]): readonly string[] {
   let academic = false;
   for (const [index, word] of words.entries()) {
     if (isTitle(word, academic)) {
-      academic ||= !ADDRESS_FORMS.has(
-        word.toLowerCase().replace(/^\.+|\.+$/g, ""),
-      );
+      academic ||= !ADDRESS_FORMS.has(word.toLowerCase().replaceAll(".", ""));
     } else if (!academic || !isDegree(word)) {
       return words.slice(index);
     }
