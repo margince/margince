@@ -37,6 +37,8 @@ const ListedPerBlocker = 25
 type Reference struct {
 	Table, Column, Live string
 	Blocker             identityapi.MemberRetirementBlocker
+	// List says the column holds several members.
+	List bool
 }
 
 // Found holds the blockers the references raise, sorted, and the records
@@ -121,8 +123,11 @@ func listed(row blockingRow, origin string) identityapi.MemberRetirementBlocking
 func readReference(ctx context.Context, tx pgx.Tx, member ids.UUID, ref Reference) (int, []blockingRow, error) {
 	var args []any
 	arg := func(value any) int { args = append(args, value); return len(args) }
-	from := fmt.Sprintf(`FROM %s b WHERE b.%s = $%d AND (%s)`,
-		pgx.Identifier{ref.Table}.Sanitize(), pgx.Identifier{ref.Column}.Sanitize(), arg(member), ref.Live)
+	column := "b." + pgx.Identifier{ref.Column}.Sanitize()
+	if ref.List {
+		column = "ANY(" + column + ")"
+	}
+	from := fmt.Sprintf(`FROM %s b WHERE $%d = %s AND (%s)`, pgx.Identifier{ref.Table}.Sanitize(), arg(member), column, ref.Live)
 	reader, named := readers[ref.Table+"."+ref.Column]
 	if !named {
 		var total int

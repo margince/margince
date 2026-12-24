@@ -35,8 +35,8 @@ func websiteAnnouncer(db *database.DB) *webformlead.Announcer {
 // mayClaimLeadsTx asks a colleague's own role what the claim itself will ask,
 // and whether they may read the post that the notice is about.
 func mayClaimLeadsTx(ctx context.Context, tx pgx.Tx, user ids.UUID) (bool, error) {
-	member, live, err := memberPrincipalTx(ctx, tx, user)
-	if err != nil || !live {
+	member, eligible, err := workPrincipalTx(ctx, tx, user)
+	if err != nil || !eligible {
 		return false, err
 	}
 	return auth.MayClaimLeads(ctx, member), nil

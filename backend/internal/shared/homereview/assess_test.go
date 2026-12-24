@@ -873,6 +873,26 @@ func TestPartialReviewProtectsOnlyOpenPriorities(t *testing.T) {
 	if in.CanPublish(result) {
 		t.Fatal("lost open task to an incomplete review")
 	}
+	result.Decisions[0].Action = actNow
+	result.Decisions = append(result.Decisions, Decision{ID: "task", Action: checkFirst, PriorityOnly: true})
+	if in.CanPublish(result) {
+		t.Fatal("a placeholder and another action displaced the open task")
+	}
+	result.Decisions[1].PriorityOnly = false
+	if !in.CanPublish(result) {
+		t.Fatal("a checked replacement for the same task was refused")
+	}
+	result.Decisions[0].Action, result.Decisions[1].Action = routineAction, routineAction
+	if in.CanPublish(result) {
+		t.Fatal("a partial review retired every priority")
+	}
+	result.Decisions[0].Action = actNow
+	result.Decisions = result.Decisions[:1]
+	in.Prior.Decisions[0].PriorityOnly = true
+	if in.CanPublish(result) {
+		t.Fatal("an unrelated action displaced an omitted task")
+	}
+	result.Decisions[0].Action = routineAction
 	in.Facts[1].WaitingUntil = "2026-06-20"
 	if !in.CanPublish(result) {
 		t.Fatal("paused work blocked a valid update")

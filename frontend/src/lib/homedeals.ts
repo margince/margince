@@ -121,7 +121,9 @@ export function homeDealsOptions(seat: string) {
     queryFn: async ({ signal }) =>
       personalWork(unwrap(await api.GET("/home/deals", { signal }))),
     staleTime: HOME_FOLLOW_MS,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: (query) =>
+      query.state.data?.plan?.mode === "dated" ? "always" : true,
+    refetchOnReconnect: "always",
     refetchInterval: (query) =>
       Math.min(untilNextHomeDue(query.state.data, Date.now()), HOME_FOLLOW_MS),
   });

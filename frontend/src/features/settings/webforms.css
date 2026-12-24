@@ -54,3 +54,10 @@
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
+
+/* The colleagues who share a form's leads out: their faces, then their names. */
+.webform-colleagues {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
