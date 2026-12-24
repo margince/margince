@@ -20921,6 +20921,8 @@ export const en = {
     "{gone} can no longer take new leads. {live} can still keep each lead or assign it to a colleague.",
   "webForms.field.claimantsAllGone":
     "Nobody here can take leads any more, so new leads arrive unassigned. Add a colleague.",
+  "webForms.field.ownerPlanned":
+    "The handling plan decides who gets the work. New leads go to this colleague again once the plan is off.",
   "webForms.field.claimantsPlanned":
     "The handling plan decides who gets the work. These colleagues hand out the leads again once the plan is off.",
   "webForms.field.claimantsAdd": "Add colleagues",

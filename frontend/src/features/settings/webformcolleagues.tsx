@@ -74,8 +74,10 @@ export function ColleaguesField({
       : t("webForms.field.claimTeamKept");
   const hint = () => {
     if (claimTeamId !== "") return t("webForms.field.claimTeamHint");
-    if (planned && colleagues.length > 1) {
-      return t("webForms.field.claimantsPlanned");
+    if (planned && colleagues.length > 0) {
+      return colleagues.length > 1
+        ? t("webForms.field.claimantsPlanned")
+        : t("webForms.field.ownerPlanned");
     }
     return colleaguesHint(
       colleagues.filter((id) => !isGone(id)),

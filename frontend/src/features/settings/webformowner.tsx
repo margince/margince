@@ -18,9 +18,8 @@ export type LeadDestination = Readonly<{
 }>;
 
 // The drawer's part on where new leads go. A handling plan decides who gets the
-// work, so the colleagues field goes. Several colleagues or a team still named
-// stay on show, because removing a colleague or archiving the team waits for this
-// form. Whoever hands leads out is always told, so only a single owner can be
+// work, so the colleagues field goes. Anybody still named stays on show, because
+// removing a colleague or archiving a team waits for this form. Whoever hands leads out is always told, so only a single owner can be
 // told or not.
 export function DestinationFields({
   form,
@@ -34,6 +33,7 @@ export function DestinationFields({
     | "claimant_ids"
     | "handling_automation_id"
     | "idle_owner_ids"
+    | "owner_id"
   >;
   draft: LeadDestination & Readonly<{ notifyOwner: boolean }>;
   errors: ReadonlyMap<string, string>;
@@ -43,6 +43,9 @@ export function DestinationFields({
 }>) {
   const t = useT();
   const planned = Boolean(form?.handling_automation_id);
+  const namesSomebody = Boolean(
+    form?.owner_id || form?.claim_team_id || form?.claimant_ids?.length,
+  );
   const handsOut = draft.claimTeamId !== "" || draft.colleagues.length > 1;
   // Somebody the saved form always tells should not go quiet by becoming its one
   // owner.
@@ -57,7 +60,7 @@ export function DestinationFields({
     });
   return (
     <>
-      {(!planned || form?.claim_team_id || form?.claimant_ids?.length) && (
+      {(!planned || namesSomebody) && (
         <ColleaguesField
           colleagues={draft.colleagues}
           claimTeamId={draft.claimTeamId}

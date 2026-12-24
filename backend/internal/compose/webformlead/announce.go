@@ -226,14 +226,18 @@ func NoticeStands(ctx context.Context, db *database.DB, attempt notices.EmailAtt
 	return *owner == attempt.Recipient.UUID, nil
 }
 
-// stillOffered says the form behind an unowned lead still leaves it to reader. A
-// contact has no such read, so its offer stands.
+// stillOffered says the form behind an unowned lead still leaves it to reader,
+// who acts in ctx and may still work it. A contact has no such read, so its
+// offer stands.
 func stillOffered(ctx context.Context, db *database.DB, target notices.Target, reader ids.UUID) (offered bool, err error) {
 	if target.Type != leadType {
 		return true, nil
 	}
 	if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
 		return false, err
+	}
+	if member, ok := principal.Actor(ctx); !ok || !auth.MayClaimLeads(ctx, member) {
+		return false, nil
 	}
 	err = db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM lead WHERE id = $1 AND "+auth.OfferedWebsiteLeadSQL("lead", "$2")+")", target.ID, reader).Scan(&offered)

@@ -307,7 +307,7 @@ func OverdueMail(ctx context.Context, db *database.DB, attempt notices.EmailAtte
 		return body, false, "who answers for the overdue lead could not be read"
 	}
 	if stands && reasonOf(attempt) == nobodyHasIt {
-		if stands, err = stillOffered(ctx, db, attempt.Notice.Target, attempt.Recipient.UUID); err != nil {
+		if stands, err = stillToAnswer(ctx, db, attempt, lead); err != nil {
 			return body, false, "who answers for the overdue lead could not be read"
 		}
 	}
@@ -328,6 +328,19 @@ func OverdueMail(ctx context.Context, db *database.DB, attempt notices.EmailAtte
 	})
 	writeChoices(&body, attempt.Notice.Target, words.WebsiteLeadOpen, base, words)
 	return body, true, ""
+}
+
+// stillToAnswer says an unowned lead is still offered to the reader, or that they
+// are its backup too and got one reminder for both.
+func stillToAnswer(ctx context.Context, db *database.DB, attempt notices.EmailAttempt, lead crmcontracts.Lead) (stands bool, err error) {
+	if stands, err = stillOffered(ctx, db, attempt.Notice.Target, attempt.Recipient.UUID); err != nil || stands {
+		return stands, err
+	}
+	err = db.Tx(ctx, func(tx pgx.Tx) error {
+		stands, err = standsForBackup(ctx, tx, lead, attempt.Recipient.UUID)
+		return err
+	})
+	return stands, err
 }
 
 // reminderStands says the lead still waits for its first reply, and for the

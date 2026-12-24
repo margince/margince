@@ -192,6 +192,19 @@ describe("who gets a form's new leads", () => {
     expect(screen.queryByText("Tom Becker")).toBeNull();
   });
 
+  it("keeps the last colleague removable under a handling plan", async () => {
+    const user = userEvent.setup();
+    render(
+      <Drawer
+        colleagues={["u-anna"]}
+        form={{ owner_id: "u-anna", handling_automation_id: "p-1" }}
+      />,
+    );
+    expect(screen.getByText(en["webForms.field.ownerPlanned"])).toBeTruthy();
+    await user.click(await remove("Anna Weber"));
+    expect(screen.queryByText("Anna Weber")).toBeNull();
+  });
+
   it("hides the field under a handling plan with nobody to remove", () => {
     render(<Drawer form={{ handling_automation_id: "p-1" }} />);
     expect(

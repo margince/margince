@@ -361,18 +361,29 @@ func TestAQueuedMailStaysBackFromAColleagueTheFormDropped(t *testing.T) {
 	_, ritaID := f.rita(t)
 	f.post(t, "vera@visitor.example", "Hello")
 	lead, _, _ := f.lead(t, "vera@visitor.example")
-	stands := func(recipient string) bool {
+	standsAs := func(ctx context.Context, recipient string) bool {
 		attempt := notices.EmailAttempt{WebsiteClaim: true, Recipient: ids.From[ids.UserKind](mustParseForm(t, recipient)), Notice: notices.Notice{
 			Kind: notices.KindWebsiteLead, Target: notices.Target{Type: "lead", ID: mustParseForm(t, lead)},
 		}}
-		stands, err := webformlead.NoticeStands(principal.SystemActing(t.Context(), "system:test-mail"), f.admin.DB(), attempt)
+		stands, err := webformlead.NoticeStands(ctx, f.admin.DB(), attempt)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return stands
 	}
+	stands := func(recipient string) bool {
+		return standsAs(principal.SystemActing(t.Context(), "system:test-mail"), recipient)
+	}
 	if !stands(f.miaID) || !stands(f.tID) {
 		t.Fatal("a mail to a colleague on the form stays back")
+	}
+	for update, want := range map[bool]bool{true: true, false: false} {
+		mia := principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + f.miaID, UserID: mustParseForm(t, f.miaID), SeatType: principal.SeatFull, Permissions: principal.Permissions{
+			RowScope: principal.RowScopeAll, Objects: map[string]principal.ObjectGrant{"lead": {Read: true, Update: update}, "activity": {Read: true}},
+		}}
+		if got := standsAs(principal.WithActor(t.Context(), mia), f.miaID); got != want {
+			t.Fatalf("Mia may edit leads: %v, and the mail leaves: %v", update, got)
+		}
 	}
 	f.change(t, integration.AnyMap{"claimant_ids": []string{f.tID, ritaID}}, http.StatusOK)
 	if stands(f.miaID) || !stands(f.tID) {
@@ -440,6 +451,8 @@ func TestTheReminderGoesToEveryColleagueNamedAndOnceToABackupAmongThem(t *testin
 	f.change(t, integration.AnyMap{"claimant_ids": []string{f.tID, f.ritaID}}, http.StatusOK)
 	f.wantMailTo(t, f.miaID, "the form dropped Mia", false)
 	f.wantMailTo(t, f.tID, "Tom is still on it", true)
+	f.change(t, integration.AnyMap{"claimant_ids": []string{f.miaID, f.ritaID}}, http.StatusOK)
+	f.wantMailTo(t, f.tID, "the form dropped Tom, who is still the backup", true)
 }
 
 func TestTheReminderStillReachesTheOneColleagueAFormIsLeftTo(t *testing.T) {

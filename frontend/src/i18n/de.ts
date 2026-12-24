@@ -21231,6 +21231,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Keine neuen Leads mehr für {gone}. Für {live} bleibt es dabei: jeden Lead behalten oder jemandem zuweisen.",
   "webForms.field.claimantsAllGone":
     "Hier kann niemand mehr Leads übernehmen, neue Leads kommen ohne Zuweisung an. Füge ein Teammitglied hinzu.",
+  "webForms.field.ownerPlanned":
+    "Der Bearbeitungsplan entscheidet, wer die Arbeit bekommt. Neue Leads gehen wieder an dieses Teammitglied, sobald der Plan aus ist.",
   "webForms.field.claimantsPlanned":
     "Der Bearbeitungsplan entscheidet, wer die Arbeit bekommt. Diese Teammitglieder verteilen die Leads wieder, sobald der Plan aus ist.",
   "webForms.field.claimantsAdd": "Teammitglieder hinzufügen",

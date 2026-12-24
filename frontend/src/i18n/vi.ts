@@ -20643,6 +20643,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{gone} không còn nhận được lead mới. {live} vẫn có thể giữ từng lead hoặc giao cho đồng nghiệp.",
   "webForms.field.claimantsAllGone":
     "Không còn ai ở đây có thể nhận lead, nên lead mới sẽ chưa được giao. Hãy thêm một thành viên.",
+  "webForms.field.ownerPlanned":
+    "Kế hoạch xử lý quyết định ai nhận việc. Lead mới lại về thành viên này khi kế hoạch được tắt.",
   "webForms.field.claimantsPlanned":
     "Kế hoạch xử lý quyết định ai nhận việc. Các thành viên này lại phân chia lead khi kế hoạch được tắt.",
   "webForms.field.claimantsAdd": "Thêm thành viên",
