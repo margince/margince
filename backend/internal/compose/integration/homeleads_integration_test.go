@@ -89,11 +89,6 @@ func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) id
 	return id
 }
 
-func (w *leadWorld) mail(lead ids.UUID, direction string) {
-	w.t.Helper()
-	w.mailWith(lead, direction, w.emailOf(lead), nil, nil)
-}
-
 func (w *leadWorld) emailOf(lead ids.UUID) string {
 	w.t.Helper()
 	var email string
