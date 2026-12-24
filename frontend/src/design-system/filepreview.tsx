@@ -267,11 +267,15 @@ type PreviewObject =
  */
 function usePreviewObject(file: PreviewFile | null): PreviewObject {
   const [object, setObject] = useState<PreviewObject>({ status: "loading" });
+  const [reading, setReading] = useState(file);
+  if (file !== reading) {
+    setReading(file);
+    setObject({ status: "loading" });
+  }
   useEffect(() => {
     if (file === null) {
       return;
     }
-    setObject({ status: "loading" });
     const abort = new AbortController();
     let url: string | null = null;
     fetch(file.href, {

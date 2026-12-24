@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   SEARCH_DEBOUNCE_MS,
@@ -33,6 +34,38 @@ describe("a debounced search", () => {
     // matches". `pending` is what says a newer answer is on its way.
     await waitFor(() => expect(result.current.pending).toBe(true));
     expect(result.current.results).toHaveLength(1);
+  });
+
+  it("is pending from the first render of a new query", async () => {
+    const search = vi
+      .fn()
+      .mockResolvedValue([{ value: "company-1", label: "Northgate" }]);
+    const drawn: { query: string; pending: boolean }[] = [];
+    const { result, rerender } = renderHook(
+      ({ query }) => {
+        const found = useDebouncedSearch(search, query);
+        useLayoutEffect(() => {
+          drawn.push({ query, pending: found.pending });
+        });
+        return found;
+      },
+      { initialProps: { query: "north" } },
+    );
+    expect(drawn[0]).toEqual({ query: "north", pending: true });
+    await waitFor(() => expect(result.current.pending).toBe(false));
+
+    // Settled for one frame, the rows of the last query pass for this one's.
+    rerender({ query: "zzz" });
+    expect(drawn.find(({ query }) => query === "zzz")?.pending).toBe(true);
+
+    await waitFor(() => expect(result.current.pending).toBe(false));
+    rerender({ query: "" });
+    rerender({ query: "north" });
+    expect(result.current).toEqual({
+      results: [],
+      pending: true,
+      failed: false,
+    });
   });
 
   it("drops the last answer when the next search fails", async () => {

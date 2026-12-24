@@ -9,6 +9,7 @@ import { useModelCallsInFlight } from "../api/model-inflight";
 import type { components } from "../api/schema";
 import { useLocale, useT } from "../i18n";
 import { readActivity } from "../lib/activityread";
+import { homeDealsKey } from "../lib/homedeals";
 import { unwrap } from "../lib/problem";
 import { displayedSubject } from "../lib/systemdisplay";
 import { displayedKinds } from "./ai-activity-speak";
@@ -263,6 +264,22 @@ export function useAiActivity(): AiActivity {
   const running = feed?.running ?? NOTHING;
   const recent = feed?.recent ?? NOTHING;
   const faults = feed?.faults ?? NOTHING;
+  const published = recent.find(
+    (item) => item.kind === "home_review" && item.state === "done",
+  )?.id;
+  const lastHome = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!feed) return;
+    // A finished run can appear between polls, without a running event.
+    if (
+      published &&
+      lastHome.current !== undefined &&
+      lastHome.current !== published
+    ) {
+      void client.invalidateQueries({ queryKey: homeDealsKey });
+    }
+    lastHome.current = published ?? lastHome.current ?? null;
+  }, [client, feed, published]);
   const label = useTaskLabels([...running, ...recent, ...faults]);
   const asking = useLingeringAsk(open, recent[0]?.id);
   // The total counts work within its lease, so a stalled row is not in it.
@@ -339,36 +356,30 @@ function useLingeringAsk(
   open: number,
   newestSettled: string | undefined,
 ): boolean {
-  const [lingering, setLingering] = useState(false);
-  // What the feed's newest settled occurrence was when the ask left. Null
-  // while no ask is being held, so a settlement from some other run does not
-  // count as this one's.
-  const settledAtAsk = useRef<{ id: string | undefined } | null>(null);
+  // The feed's newest settled occurrence when the held ask left. Null while none
+  // is held, so a settlement from some other run does not count as this one's.
+  const [held, setHeld] = useState<{ settled: string | undefined } | null>(
+    null,
+  );
+  if (open > 0 && held === null) {
+    setHeld({ settled: newestSettled });
+  } else if (open === 0 && held !== null && held.settled !== newestSettled) {
+    setHeld(null);
+  }
+  // Armed only for a held ask, or every rail would start a timer on mount.
+  const lingering = open === 0 && held !== null;
   useEffect(() => {
-    if (open > 0) {
-      settledAtAsk.current ??= { id: newestSettled };
-      setLingering(true);
-      return undefined;
-    }
     if (!lingering) {
-      // Nothing is being held over, so there is nothing to stop holding. The
-      // guard is what keeps a rail that has never seen an ask from arming a
-      // timer on every mount, which is a page that never goes quiet.
-      settledAtAsk.current = null;
-      return undefined;
-    }
-    if (settledAtAsk.current && settledAtAsk.current.id !== newestSettled) {
-      setLingering(false);
       return undefined;
     }
     const timer = setTimeout(() => {
-      setLingering(false);
+      setHeld(null);
     }, ASK_LINGER_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [open, lingering, newestSettled]);
-  return open > 0 || lingering;
+  }, [lingering]);
+  return held !== null;
 }
 
 function taskRef(item: AiActivityItem) {

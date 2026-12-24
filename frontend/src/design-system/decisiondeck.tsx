@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { SegmentedControl } from "./atoms";
 import { Callout } from "./callout";
 import {
@@ -77,6 +77,24 @@ function bodyState(
 
 type DeckView = "deck" | "list";
 
+/** The verdicts held here, and a count of those the queue has answered. */
+function useStaged(items: readonly DecisionDeckItem[], now: number) {
+  const [staged, setStaged] = useState<readonly StagedDecision[]>([]);
+  const [tally, setTally] = useState<{ count: number; at: number } | null>(
+    null,
+  );
+  // An item that left `items` was decided. Not a success callback: it can claim
+  // a decision the list still shows as waiting.
+  const present = new Set(items.map((item) => item.id));
+  const undecided = staged.filter((entry) => present.has(entry.id));
+  const decided = staged.length - undecided.length;
+  if (decided > 0) {
+    setStaged(undecided);
+    setTally({ count: (tally?.count ?? 0) + decided, at: now });
+  }
+  return { staged, setStaged, tally };
+}
+
 export function DecisionDeck({
   items,
   now,
@@ -109,14 +127,11 @@ export function DecisionDeck({
   // reasoning that a deck IS its motion and one without it is a list drawn the
   // expensive way. That argument was never really about motion.
   const [view, setView] = useState<DeckView>("list");
-  const [staged, setStaged] = useState<readonly StagedDecision[]>([]);
+  const { staged, setStaged, tally } = useStaged(items, now);
   // The card flying off, kept only until its animation ends. It carries no text
   // and no control — it is the silhouette leaving, so nothing a reader or a test
   // can reach is on screen twice.
   const [leaving, setLeaving] = useState<Leaving | null>(null);
-  const [tally, setTally] = useState<{ count: number; at: number } | null>(
-    null,
-  );
   // Answered with a verdict that SENDS NOTHING — later, or edit-elsewhere — and
   // committed. Those items are still pending on the server, so they never leave
   // `items` and the tray would hold them for the rest of the session: the plate
@@ -128,20 +143,6 @@ export function DecisionDeck({
 
   const held = new Set([...staged.map((entry) => entry.id), ...deferred]);
   const waiting = items.filter((item) => !held.has(item.id));
-
-  // A staged verdict whose item has left `items` was DECIDED — the caller sent
-  // it and the queue answered without it. That is the one signal this component
-  // has that a commit landed, and it is a better one than a success callback:
-  // it cannot claim a decision the list still shows as waiting.
-  useEffect(() => {
-    const present = new Set(items.map((item) => item.id));
-    const gone = staged.filter((entry) => !present.has(entry.id));
-    if (gone.length === 0) {
-      return;
-    }
-    setStaged((prev) => prev.filter((entry) => present.has(entry.id)));
-    setTally((prev) => ({ count: (prev?.count ?? 0) + gone.length, at: now }));
-  }, [items, staged, now]);
 
   const stage = (
     item: DecisionDeckItem,

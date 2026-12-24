@@ -46,20 +46,27 @@ export function BillingContactModal({
   const [contact, setContact] = useState<RecordPickerCandidate | null>(null);
   const [role, setRole] = useState<BillingContactRole>("recipient");
   const write = editing ? actions.changeRole : actions.add;
-  // Pulled out because the effect below depends on THIS function rather than
-  // on the mutation object, which is a new object every render: depending on
-  // the object would reset the form under the reader mid-edit.
-  const resetWrite = write.reset;
+  const resetAdd = actions.add.reset;
+  const resetChangeRole = actions.changeRole.reset;
 
   // Seeded on the OPENING edge alone, so a background refetch of the finance
   // summary cannot replace a reader's unsaved pick with what the server holds.
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       setContact(null);
       setRole(editing?.role ?? "recipient");
-      resetWrite();
     }
-  }, [open, editing, resetWrite]);
+  }
+  // A reset also drops the callbacks of a save still out, so one that lands
+  // late cannot close this opening.
+  useEffect(() => {
+    if (open) {
+      resetAdd();
+      resetChangeRole();
+    }
+  }, [open, resetAdd, resetChangeRole]);
 
   // Stable across renders: RecordPicker treats a new `searchTargets` identity
   // as a new search space and empties whatever it was showing.
@@ -68,16 +75,18 @@ export function BillingContactModal({
     [],
   );
 
-  async function submit() {
+  function submit() {
     if (editing) {
-      await actions.changeRole.mutateAsync({ contact: editing, role });
-    } else {
-      if (!contact) {
-        return;
-      }
-      await actions.add.mutateAsync({ contactId: contact.id, role });
+      actions.changeRole.mutate(
+        { contact: editing, role },
+        { onSuccess: onClose },
+      );
+    } else if (contact) {
+      actions.add.mutate(
+        { contactId: contact.id, role },
+        { onSuccess: onClose },
+      );
     }
-    onClose();
   }
 
   return (
@@ -135,11 +144,7 @@ export function BillingContactModal({
           {t("deals.cancel")}
         </DialogCancel>
         <Button
-          onClick={() => {
-            // The alert above shows the failure from `isError`; this only stops
-            // the rejected `mutateAsync` promise going unhandled.
-            submit().catch(() => {});
-          }}
+          onClick={submit}
           disabled={write.isPending || (!editing && !contact)}
         >
           {editing ? t("billing.saveChange") : t("billing.saveAdd")}

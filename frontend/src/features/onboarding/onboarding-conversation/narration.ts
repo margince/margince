@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { components } from "../../../api/schema";
 import { formatNumber } from "../../../format/format";
 import type { Locale } from "../../../i18n";
@@ -220,7 +220,10 @@ export function useNarrationQueue({
   const queue = useRef<(NarrationSayEvent | NarrationStageEvent)[]>([]);
   const timer = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
   const handlers = useRef({ onEmit, onStage });
-  handlers.current = { onEmit, onStage };
+  // A layout effect, so a push from a passive effect of this commit reads it.
+  useLayoutEffect(() => {
+    handlers.current = { onEmit, onStage };
+  }, [onEmit, onStage]);
   const deliver = useCallback(
     (event: NarrationSayEvent | NarrationStageEvent) => {
       if (event.kind === "stage") {

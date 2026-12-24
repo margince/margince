@@ -9,7 +9,7 @@ Margince decides for each mail in your mailbox whether it is work for you. You c
 Open Settings → **Account** and find the **Your notes for mail decisions** card.
 
 Write a short note of up to 600 characters, for example "the weekly vendor bulletin is not work for me". You can also tick kinds of mail to include or exclude. A kind can be on one side only.
-**Completed work or documents** means finished work or material someone asked for. A notice that a package is on its way belongs under **Notification**.
+**Delivered work** means finished work or material someone asked for. A notice that a package is on its way belongs under **Notification**.
 
 The AI does not see the address a mail came from. Describe what the mail is about, not who sent it.
 Press **Save**. **Clear my notes** removes them again. The card shows when you last changed them.

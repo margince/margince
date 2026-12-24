@@ -4,6 +4,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from "react";
@@ -192,8 +193,7 @@ export function MenuHead({
  * would hold the first trigger and send focus back to the wrong control.
  */
 export function useCloseOnEscape(openKey: string | null, close: () => void) {
-  const latest = useRef(close);
-  latest.current = close;
+  const latest = useEffectEvent(close);
   // Captured while the menu is open, so the trigger is still the element that
   // had focus before the reader stepped into the popup.
   const opener = useRef<Element | null>(null);
@@ -206,7 +206,7 @@ export function useCloseOnEscape(openKey: string | null, close: () => void) {
       if (event.key !== "Escape" || coveredByDialog(opener.current)) {
         return;
       }
-      latest.current();
+      latest();
       const back = opener.current;
       if (back instanceof HTMLElement && back.isConnected) {
         back.focus();
@@ -220,13 +220,12 @@ export function useCloseOnEscape(openKey: string | null, close: () => void) {
 /**
  * Click anywhere that is not a menu or its trigger, and the menus close.
  *
- * The handler is read through a ref, so the listener is attached once for the
+ * The handler is an effect event, so the listener is attached once for the
  * life of the surface. It is not torn down and re-added on every render. A
  * document-level listener that churns is a real cost on a page this size.
  */
 export function useCloseOnOutsideClick(close: () => void) {
-  const latest = useRef(close);
-  latest.current = close;
+  const latest = useEffectEvent(close);
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       // An event target is not always an element: a click can land on a text
@@ -257,7 +256,7 @@ export function useCloseOnOutsideClick(close: () => void) {
       ) {
         return;
       }
-      latest.current();
+      latest();
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);

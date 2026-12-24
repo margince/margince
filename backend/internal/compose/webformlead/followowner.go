@@ -99,7 +99,7 @@ func (a *Announcer) giver(ctx context.Context, tx pgx.Tx, news bool, given handO
 // while it is still fresh and its form announces its leads.
 func (p arrivedPost) newsTo(owner ids.UUID, given handOver) bool {
 	return !given.by.IsZero() && given.by != owner && !given.at.Before(p.filed) && given.at.Sub(p.at) < newsFor &&
-		p.form != nil && (p.form.NotifyOwner || p.form.ClaimTeam() != nil)
+		p.form != nil && (p.form.NotifyOwner || p.form.HandsOutPost(p.filed))
 }
 
 // settle tells everybody but the owner who has the record now. An owner who took
@@ -172,9 +172,9 @@ func settleLine(ctx context.Context, tx pgx.Tx, store *notices.Store, line notic
 // its access stands now. Everybody else's lines about it are taken back.
 func (a *Announcer) offerAgain(ctx context.Context, arrived arrivedPost) (int64, error) {
 	claimants := []ids.UUID{}
-	if arrived.form != nil && arrived.form.ClaimTeam() != nil {
+	if arrived.form != nil && arrived.form.HandsOutPost(arrived.filed) {
 		var err error
-		if claimants, err = a.forms.Claimants(ctx, *arrived.form.ClaimTeam()); err != nil {
+		if claimants, err = a.forms.Claimants(ctx, *arrived.form); err != nil {
 			return 0, err
 		}
 	}

@@ -15,7 +15,7 @@
 // all, and a hand crossing the screen is sending a lot — the speed separates
 // the two cleanly, and the clock only bounds the answer at either end.
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 // ## Testing a component that uses this hook
 //
@@ -175,7 +175,9 @@ export function useHoverIntent(
   }> = {},
 ): HoverIntent {
   const acts = useRef({ onOpen, onClose, ownsState });
-  acts.current = { onOpen, onClose, ownsState };
+  useLayoutEffect(() => {
+    acts.current = { onOpen, onClose, ownsState };
+  }, [onOpen, onClose, ownsState]);
   // Timer handles as whatever the host hands back. A browser returns a number
   // and Node's typings return a Timeout, and this file is typechecked under
   // both — a hard `number` here compiles in one lane and fails in the other.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { factFieldLabelKey } from "../../lib/factview";
 import { skipReasonText } from "./onboarding";
 import type {
@@ -24,6 +24,11 @@ export function pageStatusWord(
   return t("ob.scan.pageStatusFetched");
 }
 
+type WalkedPages = Readonly<{
+  seen: ReadonlySet<string>;
+  latest: CompanySiteReadPage | null;
+}>;
+
 /**
  * The page the ticker should say was "just walked".
  *
@@ -41,18 +46,20 @@ export function pageStatusWord(
 export function useLatestArrivedPage(
   pages: readonly CompanySiteReadPage[],
 ): CompanySiteReadPage | null {
-  const seen = useRef<Set<string>>(new Set());
-  const latest = useRef<CompanySiteReadPage | null>(null);
-  const arrived = pages.filter((page) => !seen.current.has(page.url));
-  const arrivedFetched = arrived.filter((page) => page.status === "fetched");
-  const next = arrivedFetched.at(-1) ?? arrived.at(-1) ?? latest.current;
-  useEffect(() => {
-    for (const page of pages) {
-      seen.current.add(page.url);
-    }
-    latest.current = next;
+  const [walked, setWalked] = useState<WalkedPages>({
+    seen: new Set(),
+    latest: null,
   });
-  return next;
+  const arrived = pages.filter((page) => !walked.seen.has(page.url));
+  const arrivedFetched = arrived.filter((page) => page.status === "fetched");
+  const latest = arrivedFetched.at(-1) ?? arrived.at(-1) ?? walked.latest;
+  if (arrived.length > 0) {
+    setWalked({
+      seen: new Set([...walked.seen, ...arrived.map((page) => page.url)]),
+      latest,
+    });
+  }
+  return latest;
 }
 
 // The ticker's status word, reachable in full though it clamps to two lines.

@@ -149,7 +149,8 @@ UNCACHED_TEST_PKGS := ./gates
 # budget cannot tell that spread from a slower change. Alone, the time is
 # their own. test-cached leaves them out, from this one list.
 SOLO_TEST_PKGS := ./internal/compose
-GATES_GOMEMLIMIT ?= 4GiB
+GATES_GOMEMLIMIT ?= 5GiB
+LINT_GOMEMLIMIT ?= 3GiB
 
 # TEST_EXEC=<wrapper> runs every cached test binary through a `go test -exec`
 # wrapper, uncached. `make test-input-census` sets it to scripts/testlog-exec.sh, which logs
@@ -433,10 +434,10 @@ test-uncached: composition
 	# which fails a pull request for the lane's own size rather than for
 	# anything in the diff. The perf lanes below name theirs for the same
 	# reason.
-	# GOMEMLIMIT, because the gates binary reaches about 8 GB with no limit and
-	# check runs beside other legs. Its live heap peaks between 3 and 4 GB, so a
-	# limit under 4GiB spends the run collecting. A CI job with a runner to
-	# itself passes 6GiB.
+	# GOMEMLIMIT, because the gates binary reaches about 10 GB with no limit and
+	# check runs beside other legs. Its live heap peaks near 4 GB, so a limit of
+	# 4GiB spends the run collecting: 5GiB finishes 20 to 40 s sooner, within
+	# 0.6 GB of the same size. A CI job with a runner to itself passes 6GiB.
 	# CHECK_BASE_REF, because the citation gate diffs against it and reads no
 	# make variable: unset, it judges a develop branch against main.
 	CHECK_BASE_REF="$(CHECK_BASE_REF)" GOMEMLIMIT=$(GATES_GOMEMLIMIT) $(GOWORK_COMPOSED) $(GO) test -count=1 -timeout 25m $(TEST_SHUFFLE_FLAGS) $(UNCACHED_TEST_PKGS)
@@ -907,7 +908,7 @@ GOLANGCI_LINT_BIN := $(shell $(GO) env GOPATH)/bin/golangci-lint
 GOLANGCI_LINT ?= $(shell test -x $(GOLANGCI_LINT_BIN) && echo $(GOLANGCI_LINT_BIN) || command -v golangci-lint 2>/dev/null)
 
 # Two passes, two scopes: .golangci.yml is the repo-wide
-# baseline (the depguard DAG lives there and must never be diff-scoped);
+# baseline (the depguard DAG lives there, and CI lints it over the whole tree);
 # .golangci.strict.yml is the expanded strict set, gated to new
 # code via new-from-merge-base so the pre-existing backlog is not a burn-down.
 # CI sets CHECK_BASE_REF to the branch a pull request merges into, so a pull
@@ -923,19 +924,35 @@ CHECK_BASE_REF ?= $(shell ../scripts/check-base-ref.sh)
 
 lint: lint-base lint-strict lint-untagged ## golangci-lint: repo-wide baseline, new-code strict set, and the files only the untagged build reads
 
-# Two targets so CI can run the passes on two runners; each loads the whole tree.
+# Two targets so CI can run the passes on two runners.
 #
 # golangci keys a package's cached result on every package it imports, so a
 # change low in the tree sends most of the baseline back to analysis. CI splits
 # it over runners: LINT_BASE_PART=<k>/<n> lints part k of n (tools/lint-parts),
 # and gates/checklegsplit_test.go fails unless the runners take each part once.
+#
+# Off CI and without CHECK_FULL it lints the changed packages under a memory cap.
+# After a change low in the tree the whole tree peaked at 13 GB, and this at 3.5 GB.
 lint-base: composition lint-tool
 ifdef LINT_BASE_PART
 	@patterns="$$($(GOWORK_ROOT) $(GO) run ./tools/lint-parts -part $(LINT_BASE_PART))" && \
 		echo "lint-base: part $(LINT_BASE_PART):" $$patterns && \
 		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $$patterns
-else
+else ifneq ($(CI)$(CHECK_FULL),)
 	$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run ./...
+else
+	@if ! git rev-parse --verify -q "$(CHECK_BASE_REF)" >/dev/null; then \
+		echo "lint-base: CHECK_BASE_REF=$(CHECK_BASE_REF) does not resolve, so the whole tree is linted"; \
+		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run ./...; \
+	else \
+		pkgs="$$(../scripts/strict-lint-packages.sh "$(CHECK_BASE_REF)")" || exit 1; \
+		if [ -z "$$pkgs" ]; then \
+			echo "SKIP lint-base: no Go package under backend/ changed since the merge base with $(CHECK_BASE_REF) (CHECK_FULL=1 lints the tree)"; \
+		else \
+			echo "lint-base: $$(echo "$$pkgs" | wc -l | tr -d ' ') changed package(s); CI and CHECK_FULL=1 lint the whole tree"; \
+			GOMEMLIMIT=$(LINT_GOMEMLIMIT) $(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $$pkgs; \
+		fi; \
+	fi
 endif
 
 # One golangci pass peaks near 10 GB on a cold cache, so when one make runs

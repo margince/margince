@@ -1,5 +1,10 @@
 import type { LucideIcon } from "lucide-react";
-import { type HTMLAttributes, type ReactNode, useEffect, useRef } from "react";
+import {
+  type HTMLAttributes,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+} from "react";
 import type { RecordPickerCandidate } from "../design-system/recordpicker";
 import { isISODate } from "../format/datepattern";
 import type { Locale } from "../i18n";
@@ -150,15 +155,16 @@ export function answerless(field: CreateField): boolean {
 }
 
 // Publish after render so server-dependent choices also see seeded answers.
-// The callback ref avoids publishing again solely because its identity changed.
+// An effect event, so a new callback alone never publishes the same values again.
 export function usePublishedValues(
   values: Record<string, string>,
   publish?: (values: Record<string, string>) => void,
 ): void {
-  const latest = useRef(publish);
-  latest.current = publish;
+  const announce = useEffectEvent((next: Record<string, string>) =>
+    publish?.(next),
+  );
   useEffect(() => {
-    latest.current?.(values);
+    announce(values);
   }, [values]);
 }
 

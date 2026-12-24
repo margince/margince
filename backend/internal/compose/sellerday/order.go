@@ -63,7 +63,7 @@ func PriorityOrderTx(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.
 			out.First = refs[0]
 		}
 		out.WorkVersions[refs[0]] = choice.Version
-		out.Decisions = append(out.Decisions, homereview.Decision{ID: refs[0], Action: "check", Why: why, Evidence: choice.Evidence})
+		out.Decisions = append(out.Decisions, homereview.Decision{ID: refs[0], Action: "check", PriorityOnly: true, Why: why, Evidence: choice.Evidence})
 	}
 	return out, nil
 }

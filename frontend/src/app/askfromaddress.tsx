@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { lazy } from "../i18n/lazy";
 import {
   ASK_PARAM,
@@ -38,12 +38,10 @@ export function AskFromAddress() {
   // The dialog's own `!open` effect runs on the same edge and is what lets a
   // reopen with the SAME carried question fill the box again.
   const [everOpened, setEverOpened] = useState(false);
-  useEffect(() => {
-    if (open) {
-      setEverOpened(true);
-    }
-  }, [open]);
-  if (!(open || everOpened)) {
+  if (open && !everOpened) {
+    setEverOpened(true);
+  }
+  if (!everOpened) {
     return null;
   }
   return (

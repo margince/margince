@@ -311,19 +311,20 @@ export function SuggestPopup({
   list: SuggestList & { frame: ReturnType<typeof useAnchoredPopup> };
   selected?: string;
 }>) {
-  useTopLayer(list.popupRef, list.open && list.frame !== null);
-  if (!list.open || !list.frame) {
+  const { popupRef, open, frame, listboxId, matches, active } = list;
+  const { optionDomId, pick, setActive } = list;
+  useTopLayer(popupRef, open && frame !== null);
+  if (!open || !frame) {
     return null;
   }
-  const frame = list.frame;
   return createPortal(
     // The scroller is the listbox, so it takes no tab stop. Divs, as ul/li
     // would announce twice; no name, as the combobox is named.
     <div
-      ref={list.popupRef}
+      ref={popupRef}
       popover="manual"
       className="suggest-popup"
-      id={list.listboxId}
+      id={listboxId}
       role="listbox"
       data-above={frame.above ? "true" : undefined}
       style={{
@@ -335,24 +336,24 @@ export function SuggestPopup({
       }}
     >
       <div className="suggest-list">
-        {runsOf(list.matches).map((run) => {
+        {runsOf(matches).map((run) => {
           const options = run.rows.map((row, offset) => {
             const index = run.start + offset;
             return (
               <SuggestOption
                 key={row.value}
-                id={list.optionDomId(index)}
-                active={index === list.active}
+                id={optionDomId(index)}
+                active={index === active}
                 selected={selected !== undefined && row.value === selected}
                 hint={row.hint}
-                onPick={() => list.pick(index)}
-                onHover={() => list.setActive(index)}
+                onPick={() => pick(index)}
+                onHover={() => setActive(index)}
               >
                 {row.label ?? row.value}
               </SuggestOption>
             );
           });
-          const headingId = `${list.listboxId}-group-${run.start}`;
+          const headingId = `${listboxId}-group-${run.start}`;
           if (run.group === undefined) {
             return <Fragment key={headingId}>{options}</Fragment>;
           }

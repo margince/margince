@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import {
   Button,
   Checkbox,
@@ -102,14 +102,8 @@ export function AddEmploymentModal({
   // server's rule still exists for callers who send nothing — MCP and the API —
   // and `hasCurrentEmployment` is read off the same rows that rule reads, so the
   // two agree by construction rather than by being maintained in step.
-  const [isCurrent, setIsCurrent] = useState(!hasCurrentEmployment);
-  // A caller may keep this modal mounted across opens, so each open takes the
-  // default again.
-  useEffect(() => {
-    if (open) {
-      setIsCurrent(!hasCurrentEmployment);
-    }
-  }, [open, hasCurrentEmployment]);
+  const [chosenPrimary, setChosenPrimary] = useState<boolean>();
+  const isCurrent = chosenPrimary ?? !hasCurrentEmployment;
   const [allConnected, setAllConnected] = useState(false);
 
   // Wraps the shared company search with this contact's own already-connected
@@ -143,6 +137,7 @@ export function AddEmploymentModal({
     setStart("");
     setStatus("current");
     setEnd("");
+    setChosenPrimary(undefined);
     setAllConnected(false);
     faults.show(new Map());
     create.reset();
@@ -249,7 +244,7 @@ export function AddEmploymentModal({
           label={t("contact.rail.isPrimaryEmployer")}
           checked={status === "current" && isCurrent}
           disabled={status !== "current" || create.isPending}
-          onChange={(event) => setIsCurrent(event.target.checked)}
+          onChange={(event) => setChosenPrimary(event.target.checked)}
         />
         <ErrorLine error={create.error} />
       </div>

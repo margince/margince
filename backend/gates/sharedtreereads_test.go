@@ -42,7 +42,6 @@ var sharedTreeReaders = []string{"ReadFile", "ReadText", "ReadDir", "WalkDir", "
 // keyed "path:function".
 var directDiskReads = gatekit.Waive(map[string]string{
 	"internal/shared/gatekit/tree.go:ReadFile": "is the shared view itself, and reads each file version once",
-	"internal/shared/gatekit/tree.go:ReadText": "is the shared view itself, and reads a fixture outside it from the disk",
 	"internal/shared/gatekit/tree.go:ReadDir":  "is the shared view itself, and lists each directory version once",
 	"internal/shared/gatekit/cacheinputs.go:DeclareInputs": "must open the directory itself, since Go's test cache " +
 		"records only what the test process opens",

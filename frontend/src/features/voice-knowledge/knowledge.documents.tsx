@@ -352,7 +352,6 @@ export function DocumentList({
             canManage,
             onDelete: (doc) => {
               remove.reset();
-              deleted.current = false;
               setDeleting(doc);
             },
           })}
@@ -380,7 +379,10 @@ export function DocumentList({
             ? shippedRefusal(remove.error, t, DELETE_SHIPPED)
             : null
         }
-        onClose={() => setDeleting(null)}
+        onClose={() => {
+          deleted.current = false;
+          setDeleting(null);
+        }}
         returnFocusTo={() => (deleted.current ? afterDelete() : null)}
         onConfirm={() => {
           if (deleting) {
