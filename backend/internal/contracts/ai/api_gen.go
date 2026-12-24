@@ -1784,7 +1784,10 @@ type AiCall struct {
 
 	// ServedModel What the provider reported serving.
 	ServedModel string `json:"served_model"`
-	Task        string `json:"task"`
+
+	// SiteOverride Present only when a unit override changed the site this call went to.
+	SiteOverride *AiCallSiteOverride `json:"site_override,omitempty"`
+	Task         string              `json:"task"`
 
 	// TaskDisplayName What a screen calls the task, the same name the usage lines carry. Absent for a task with no name, which a screen shows by its key.
 	TaskDisplayName *string `json:"task_display_name,omitempty"`
@@ -1863,6 +1866,18 @@ type AiCallListResponse struct {
 
 	// Tasks Every task with at least one terminal call, sorted: the complete filter option set (matches the terminal-only list), independent of the current page.
 	Tasks []string `json:"tasks"`
+}
+
+// AiCallSiteOverride The unit override of a site that was in force when the call was made. It lets a bad answer trace to the text that was sent.
+type AiCallSiteOverride struct {
+	// Hash The content hash of the mode, system text and answer schema patch that were in force.
+	Hash string `json:"hash"`
+
+	// Reason Why the unit changes the site, as it declared.
+	Reason string `json:"reason"`
+
+	// Unit The unit that declared the override.
+	Unit string `json:"unit"`
 }
 
 // AiCallStats defines model for AiCallStats.

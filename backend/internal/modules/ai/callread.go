@@ -100,7 +100,9 @@ type CallDetail struct {
 	ConfigHash           *string
 	// Config is what ConfigHash resolves to, nil for a call whose hash is
 	// absent or whose configuration row was never planted.
-	Config             *aiapi.AiCallConfig
+	Config *aiapi.AiCallConfig
+	// Override is the site override the call ran under, nil when none.
+	Override           *SiteOverrideInfo
 	ContextScopes      []string
 	ContextFingerprint string
 	Attempts           []CallAttempt
@@ -284,17 +286,22 @@ func scanCallDetail(row rowScanner) (CallDetail, ids.UUID, error) {
 	// All four arrive NULL together when the join found no configuration.
 	var taskContractHash, routingConfigHash, promptVersion *string
 	var providerParams []byte
+	var override SiteOverrideInfo
 	target := callSummaryScan{summary: &detail.CallSummary}
 	err := row.Scan(append(target.dest(), &detail.CorrelationID,
 		&detail.AgentRunID, &detail.ServedIdentitySource, &detail.ConfigHash,
 		&detail.ContextScopes, &detail.ContextFingerprint, &logicalID,
 		&requestPayload, &responsePayload,
-		&taskContractHash, &routingConfigHash, &promptVersion, &providerParams)...)
+		&taskContractHash, &routingConfigHash, &promptVersion, &providerParams,
+		&override.Unit, &override.Hash, &override.Reason)...)
 	if err != nil {
 		return CallDetail{}, ids.UUID{}, err
 	}
 	target.finish()
 	detail.LogicalCallID = logicalID
+	if override.Unit != "" {
+		detail.Override = &override
+	}
 	if requestPayload != nil && responsePayload != nil {
 		detail.Payload = &Payload{Request: requestPayload, Response: responsePayload}
 	}
@@ -326,7 +333,8 @@ func (s *CallReadStore) GetCall(ctx context.Context, id ids.UUID) (CallDetail, e
 			`SELECT %s, c.correlation_id, c.agent_run_id, c.served_identity_source,
 				c.config_hash, c.context_scopes, c.context_fingerprint, c.logical_call_id,
 				p.request_payload, p.response_payload,
-				cfg.task_contract_hash, cfg.routing_config_hash, cfg.prompt_version, cfg.provider_params
+				cfg.task_contract_hash, cfg.routing_config_hash, cfg.prompt_version, cfg.provider_params,
+				c.override_unit, c.override_hash, c.override_reason
 			 FROM %s
 			 LEFT JOIN ai_call_payload p ON p.ai_call_id = c.id
 			 -- The dimension the call's hash names. LEFT because the hash is

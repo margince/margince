@@ -50,3 +50,30 @@ func TestACallRecordsTheExtensionItWasMadeFor(t *testing.T) {
 		}
 	}
 }
+
+func TestAICallRowCarriesTheSiteOverrideInForce(t *testing.T) {
+	t.Parallel()
+	env := setupRateStore(t)
+	ctx := context.Background()
+	ws, ctx := env.seedWorkspace(ctx, t)
+	db := env.dbFor(ws)
+	logical := ids.NewV7()
+	override := &SiteOverrideInfo{Unit: "acme", Hash: "abc123", Reason: "our deals are named by project code"}
+	call := Call{
+		LogicalCallID: logical, Attempt: 1, IsTerminal: true, Kind: callKindCompletion,
+		Task: TaskCaptureClassify, Tier: TierCheapCloud, Override: override,
+	}
+	if err := NewCallMeter(db).Record(ctx, []Call{call}); err != nil {
+		t.Fatalf("recording: %v", err)
+	}
+	var got SiteOverrideInfo
+	err := db.Pool().QueryRow(ctx,
+		`SELECT override_unit, override_hash, override_reason FROM ai_call WHERE logical_call_id = $1`, logical,
+	).Scan(&got.Unit, &got.Hash, &got.Reason)
+	if err != nil {
+		t.Fatalf("reading the row back: %v", err)
+	}
+	if got != *override {
+		t.Errorf("row holds %+v, want %+v", got, *override)
+	}
+}

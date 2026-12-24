@@ -23,6 +23,8 @@ func TestALeadDraftNeverGreetsATitleAsAFirstName(t *testing.T) {
 	for _, tc := range []struct{ full, familiar, formal string }{
 		{"Dr. Weiss", "Guten Tag,", "Guten Tag Dr. Weiss,"},
 		{"Dr. Anne Weiss", "Hallo Anne,", "Guten Tag Dr. Anne Weiss,"},
+		{"Dr. van Dijk", "Guten Tag,", "Guten Tag Dr. van Dijk,"},
+		{"van Dijk", "Guten Tag,", "Guten Tag van Dijk,"},
 		{"Dr. van der Meer", "Guten Tag,", "Guten Tag Dr. van der Meer,"},
 		{"Mag Olsen", "Hallo Mag,", "Guten Tag Mag Olsen,"},
 		{"Dr. Anna Maria Weber", "Hallo Anna Maria Weber,", "Guten Tag Dr. Anna Maria Weber,"},

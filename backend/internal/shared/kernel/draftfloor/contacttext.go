@@ -64,8 +64,8 @@ func isBidiControl(r rune) bool {
 	return (r >= '\u202a' && r <= '\u202e') || (r >= '\u2066' && r <= '\u2069')
 }
 
-// FirstName is the first name of a full name without its titles, empty when
-// none is left. A mononym or a handle is its own first name.
+// FirstName is the first name of a full name, empty for titles alone or a
+// surname alone. An untitled mononym or handle is its own first name.
 func FirstName(full string) string {
 	_, first, _ := SplitName(full)
 	return first
