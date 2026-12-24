@@ -6,7 +6,8 @@ package activities
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -42,7 +43,7 @@ func checkKind(kind string) error {
 	}
 	// A kind outside the contract's list is a picklist mistake, refused here
 	// rather than by activity_kind_fkey, which a transport reads as a missing record.
-	if !crmcontracts.CreateActivityRequestKind(kind).Valid() {
+	if !activitiesapi.CreateActivityRequestKind(kind).Valid() {
 		return &InvalidKindError{Kind: kind}
 	}
 	return nil
@@ -60,10 +61,10 @@ func checkCallOutcomeKind(kind string, callOutcome *string) error {
 	if callOutcome == nil {
 		return nil
 	}
-	if !crmcontracts.ActivityCallOutcome(*callOutcome).Valid() || *callOutcome == "" {
+	if !commonapi.ActivityCallOutcome(*callOutcome).Valid() || *callOutcome == "" {
 		return &callOutcomeValueError{}
 	}
-	if kind != string(crmcontracts.ActivityKindCall) {
+	if kind != string(commonapi.ActivityKindCall) {
 		return &KindFieldError{Field: fieldCallOutcome, Only: "a call"}
 	}
 	return nil
@@ -83,14 +84,14 @@ func (e *callOutcomeValueError) FieldFault() (string, string, string) {
 
 // checkTaskTypeKind refuses a task type the fixed list does not hold, and a
 // type on anything but a task.
-func checkTaskTypeKind(kind string, taskType *crmcontracts.TaskType) error {
+func checkTaskTypeKind(kind string, taskType *commonapi.TaskType) error {
 	if taskType == nil {
 		return nil
 	}
 	if !taskType.Valid() {
 		return &taskTypeValueError{}
 	}
-	if kind != string(crmcontracts.ActivityKindTask) {
+	if kind != string(commonapi.ActivityKindTask) {
 		return &KindFieldError{Field: fieldTaskType, Only: onlyATask}
 	}
 	return nil
@@ -139,7 +140,7 @@ type taskFields struct {
 // checkTaskFieldsKind refuses a task-only field on another kind, naming it. A
 // false is_done is what such a row already holds, so only true is refused.
 func checkTaskFieldsKind(kind string, f taskFields) error {
-	if kind == string(crmcontracts.ActivityKindTask) {
+	if kind == string(commonapi.ActivityKindTask) {
 		return nil
 	}
 	for _, set := range []struct {
@@ -162,14 +163,14 @@ func checkTaskFieldsKind(kind string, f taskFields) error {
 // promises field_not_valid_for_kind for this, and only the two kinds that
 // occupy a span of time have a duration to state.
 func checkDurationKind(kind string, durationSeconds *int) error {
-	if durationSeconds != nil && kind != KindMeeting && kind != string(crmcontracts.ActivityKindCall) {
+	if durationSeconds != nil && kind != KindMeeting && kind != string(commonapi.ActivityKindCall) {
 		return &KindFieldError{Field: fieldDurationSeconds, Only: onlyMeetingOrCall}
 	}
 	return nil
 }
 
 // meetingStatusOf is the wire's meeting status as the plain string the rule reads.
-func meetingStatusOf(status *crmcontracts.CreateActivityRequestMeetingStatus) *string {
+func meetingStatusOf(status *activitiesapi.CreateActivityRequestMeetingStatus) *string {
 	if status == nil {
 		return nil
 	}

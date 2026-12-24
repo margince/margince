@@ -6,7 +6,7 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -15,17 +15,17 @@ import (
 func TestEverySiteReadFailureCodeIsDeclaredOnBothReadShapes(t *testing.T) {
 	t.Parallel()
 	for code := range contacts.SiteReadFailureCodes {
-		if !crmcontracts.SiteReadReportStatusCode(code).Valid() {
+		if !companiesapi.SiteReadReportStatusCode(code).Valid() {
 			t.Errorf("SiteReadReport.status_code does not declare %q", code)
 		}
-		if !crmcontracts.CompanySiteReadStatusCode(code).Valid() {
+		if !companiesapi.CompanySiteReadStatusCode(code).Valid() {
 			t.Errorf("CompanySiteRead.status_code does not declare %q", code)
 		}
 	}
-	if !crmcontracts.SiteReadReportStatusCode("budget_deferred").Valid() {
+	if !companiesapi.SiteReadReportStatusCode("budget_deferred").Valid() {
 		t.Error("budget_deferred fell out of SiteReadReport.status_code")
 	}
-	if !crmcontracts.CompanySiteReadStatusCode("budget_deferred").Valid() {
+	if !companiesapi.CompanySiteReadStatusCode("budget_deferred").Valid() {
 		t.Error("budget_deferred fell out of CompanySiteRead.status_code")
 	}
 }

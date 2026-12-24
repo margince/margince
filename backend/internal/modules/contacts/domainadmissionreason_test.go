@@ -6,7 +6,7 @@ package contacts
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // A row this build has no word for travels as unknown, never as somebody's
@@ -20,7 +20,7 @@ func TestAReasonNoWriterSpellsTravelsAsUnknown(t *testing.T) {
 	}
 	for name, entry := range cases {
 		code, note, kind := reasonCodeOf(entry)
-		if code != crmcontracts.BlockedDomainReasonCodeUnknown || note != nil || kind != nil {
+		if code != commonapi.BlockedDomainReasonCodeUnknown || note != nil || kind != nil {
 			t.Errorf("%s = %q, note %v, sender kind %v, want unknown with neither", name, code, note, kind)
 		}
 	}

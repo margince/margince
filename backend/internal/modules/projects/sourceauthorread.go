@@ -13,7 +13,7 @@ package projects
 // struct literal.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -43,7 +43,7 @@ func sourceAuthorSeatNameSQL(table string) string {
 // spelling is the fallback for somebody who never held a seat, and it is also
 // what survives a hard-deleted seat, because the FK nulls the id and leaves the
 // name standing.
-func sourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *crmcontracts.SourceAuthor {
+func sourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *commonapi.SourceAuthor {
 	name := ""
 	switch {
 	case seatName != nil && *seatName != "":
@@ -54,7 +54,7 @@ func sourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *c
 	if id == nil && name == "" {
 		return nil
 	}
-	return &crmcontracts.SourceAuthor{
+	return &commonapi.SourceAuthor{
 		UserId:      uuidPtr(id),
 		DisplayName: name,
 		Via:         provenance.DisplayVia(sourceSystem),

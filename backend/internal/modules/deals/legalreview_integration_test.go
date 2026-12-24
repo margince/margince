@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/config/configtest"
@@ -406,7 +406,7 @@ func TestTheReviewerReadsThePackWithoutADealGrant(t *testing.T) {
 	}
 	// A deal upload removed since reads as unavailable and nameless; a file
 	// from mail outside the reader's audience is not listed at all.
-	shown := map[ids.UUID]crmcontracts.LegalReviewPacketDocument{}
+	shown := map[ids.UUID]dealsapi.LegalReviewPacketDocument{}
 	for _, doc := range full.Packet.Documents {
 		shown[ids.UUID(doc.AttachmentId)] = doc
 	}

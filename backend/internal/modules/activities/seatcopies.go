@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -57,7 +57,7 @@ func (c *SeatCopies) dest() []any { return []any{&c.count, &c.ids, &c.foldFull} 
 
 // stamp sets copies and the other copies' ids on the record only when it
 // stands for more than itself, so every copy stays reachable.
-func (c SeatCopies) stamp(a *crmcontracts.Activity) {
+func (c SeatCopies) stamp(a *commonapi.Activity) {
 	if c.count <= 1 {
 		return
 	}
@@ -73,11 +73,11 @@ func (c SeatCopies) stamp(a *crmcontracts.Activity) {
 }
 
 // ScanSeatCopyRow reads one row of a projection over SeatCopyFrom.
-func ScanSeatCopyRow(ctx context.Context, row pgx.Row) (crmcontracts.Activity, SeatCopies, error) {
+func ScanSeatCopyRow(ctx context.Context, row pgx.Row) (commonapi.Activity, SeatCopies, error) {
 	var copies SeatCopies
 	a, err := scanActivity(ctx, storekit.TrailingColumns{Row: row, Dest: copies.dest()})
 	if err != nil {
-		return crmcontracts.Activity{}, SeatCopies{}, err
+		return commonapi.Activity{}, SeatCopies{}, err
 	}
 	copies.stamp(&a)
 	return a, copies, nil
@@ -88,7 +88,7 @@ func ScanSeatCopyRow(ctx context.Context, row pgx.Row) (crmcontracts.Activity, S
 // Each colleague files their own copy, so the records it is about are the union
 // over the copies. Every link keeps its own row-scope check, and a record two
 // copies name shows once.
-func AttachCopyLinks(ctx context.Context, tx pgx.Tx, activities []crmcontracts.Activity, copies []SeatCopies) error {
+func AttachCopyLinks(ctx context.Context, tx pgx.Tx, activities []commonapi.Activity, copies []SeatCopies) error {
 	owner := map[ids.UUID]int{}
 	for i, group := range copies[:min(len(copies), len(activities))] {
 		for _, id := range group.ids {

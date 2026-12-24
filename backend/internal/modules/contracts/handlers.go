@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -39,7 +40,7 @@ func (h Handlers) WithFieldCatalog(catalog storekit.FieldCatalog) Handlers {
 }
 
 // pathID converts a contract path parameter into its typed id.
-func pathID(id crmcontracts.Id) ids.ContractID {
+func pathID(id commonapi.Id) ids.ContractID {
 	return ids.ContractID{UUID: ids.UUID(id)}
 }
 
@@ -66,7 +67,7 @@ func writeStoreErr(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 // ListCompanyContracts serves one account's agreements.
-func (h Handlers) ListCompanyContracts(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListCompanyContractsParams) {
+func (h Handlers) ListCompanyContracts(w http.ResponseWriter, r *http.Request, id commonapi.Id, params contractsapi.ListCompanyContractsParams) {
 	in := ListContractsInput{
 		CompanyID: ids.CompanyID{UUID: ids.UUID(id)},
 		Cursor:    params.Cursor,
@@ -89,8 +90,8 @@ func (h Handlers) ListCompanyContracts(w http.ResponseWriter, r *http.Request, i
 }
 
 // CreateContract records an agreement.
-func (h Handlers) CreateContract(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateContractParams) {
-	var req crmcontracts.CreateContractRequest
+func (h Handlers) CreateContract(w http.ResponseWriter, r *http.Request, _ contractsapi.CreateContractParams) {
+	var req contractsapi.CreateContractRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -109,7 +110,7 @@ func (h Handlers) CreateContract(w http.ResponseWriter, r *http.Request, _ crmco
 }
 
 // GetContract serves one agreement.
-func (h Handlers) GetContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetContract(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	contract, err := h.store.GetContract(r.Context(), pathID(id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -119,8 +120,8 @@ func (h Handlers) GetContract(w http.ResponseWriter, r *http.Request, id crmcont
 }
 
 // UpdateContract patches an agreement's recorded terms.
-func (h Handlers) UpdateContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateContractParams) {
-	var req crmcontracts.UpdateContractRequest
+func (h Handlers) UpdateContract(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ contractsapi.UpdateContractParams) {
+	var req contractsapi.UpdateContractRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -137,7 +138,7 @@ func (h Handlers) UpdateContract(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // ArchiveContract soft-deletes an agreement.
-func (h Handlers) ArchiveContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ArchiveContract(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.ArchiveContract(r.Context(), pathID(id)); err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -146,8 +147,8 @@ func (h Handlers) ArchiveContract(w http.ResponseWriter, r *http.Request, id crm
 }
 
 // ChangeContractStatus asserts a new status.
-func (h Handlers) ChangeContractStatus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ChangeContractStatusParams) {
-	var req crmcontracts.ChangeContractStatusRequest
+func (h Handlers) ChangeContractStatus(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ contractsapi.ChangeContractStatusParams) {
+	var req contractsapi.ChangeContractStatusRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -164,8 +165,8 @@ func (h Handlers) ChangeContractStatus(w http.ResponseWriter, r *http.Request, i
 }
 
 // CancelContract records notice and when it takes effect.
-func (h Handlers) CancelContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.CancelContractParams) {
-	var req crmcontracts.CancelContractRequest
+func (h Handlers) CancelContract(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ contractsapi.CancelContractParams) {
+	var req contractsapi.CancelContractRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -183,8 +184,8 @@ func (h Handlers) CancelContract(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // RenewContract creates the successor and supersedes this agreement.
-func (h Handlers) RenewContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RenewContractParams) {
-	var req crmcontracts.RenewContractRequest
+func (h Handlers) RenewContract(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ contractsapi.RenewContractParams) {
+	var req contractsapi.RenewContractRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -204,7 +205,7 @@ func (h Handlers) RenewContract(w http.ResponseWriter, r *http.Request, id crmco
 // createInput maps the wire body onto the store's input. Source is stamped
 // here rather than taken from the body: how a record arrived is the server's
 // observation, not the caller's claim.
-func createInput(req crmcontracts.CreateContractRequest) (CreateContractInput, error) {
+func createInput(req contractsapi.CreateContractRequest) (CreateContractInput, error) {
 	// An absent company_id decodes to the zero UUID with no error, which
 	// would reach the lookup and answer "no such company" for a company the
 	// caller never named. Refuse it by name instead.
@@ -241,7 +242,7 @@ func createInput(req crmcontracts.CreateContractRequest) (CreateContractInput, e
 // renewInput maps a renewal body onto a create. The counterparty is absent
 // here on purpose — the store takes it from the predecessor, so a renewal can
 // never quietly move an agreement to a different company.
-func renewInput(req crmcontracts.RenewContractRequest) CreateContractInput {
+func renewInput(req contractsapi.RenewContractRequest) CreateContractInput {
 	in := CreateContractInput{
 		ContractNumber: req.ContractNumber,
 		Title:          req.Title,

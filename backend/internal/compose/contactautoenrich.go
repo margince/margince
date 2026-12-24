@@ -40,7 +40,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -111,7 +111,7 @@ func (g *ContactAutoEnrich) HandleEvent(ctx context.Context, env events.Envelope
 // wrong record is worse than not enriching, and the merge itself has already
 // committed either way.
 func survivorOf(env events.Envelope) (ids.UUID, bool) {
-	var merged crmcontracts.PublicEventContactMerged
+	var merged eventsapi.PublicEventContactMerged
 	if err := json.Unmarshal(env.Payload, &merged); err != nil {
 		return ids.Nil, false
 	}

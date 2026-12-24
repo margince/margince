@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
@@ -18,8 +18,8 @@ func TestDatedNoteSilenceKeepsItsStatedDay(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 6, 12, 9, 0, 0, 0, zone)
-	meetings := []crmcontracts.Activity{{
-		Kind:              crmcontracts.ActivityKindMeeting,
+	meetings := []commonapi.Activity{{
+		Kind:              commonapi.ActivityKindMeeting,
 		OccurredAt:        time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC),
 		OccurredPrecision: "day",
 	}}
@@ -35,9 +35,9 @@ func TestLoggedTouchOrderFollowsTheRecordCalendar(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 6, 12, 9, 0, 0, 0, zone)
-	meetings := []crmcontracts.Activity{
-		{Kind: crmcontracts.ActivityKindMeeting, OccurredAt: time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC), OccurredPrecision: "day"},
-		{Kind: crmcontracts.ActivityKindMeeting, OccurredAt: time.Date(2026, 6, 10, 11, 0, 0, 0, time.UTC), OccurredPrecision: "instant"},
+	meetings := []commonapi.Activity{
+		{Kind: commonapi.ActivityKindMeeting, OccurredAt: time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC), OccurredPrecision: "day"},
+		{Kind: commonapi.ActivityKindMeeting, OccurredAt: time.Date(2026, 6, 10, 11, 0, 0, 0, time.UTC), OccurredPrecision: "instant"},
 	}
 	state := ClassifyWithLogged(now, zone, occurredday.Moment{}, occurredday.Moment{}, meetings)
 	if state.SilenceDays != 1 {
@@ -49,11 +49,11 @@ func TestLoggedTouchOrderFollowsTheRecordCalendar(t *testing.T) {
 // reported it held. A meeting still to come, a canceled one and a no-show are not.
 func TestAPastMeetingNobodyCalledOffIsPriorContact(t *testing.T) {
 	now := time.Date(2026, 6, 12, 9, 0, 0, 0, time.UTC)
-	booked, held := crmcontracts.ActivityMeetingStatusBooked, crmcontracts.ActivityMeetingStatusHeld
-	canceled, noShow := crmcontracts.ActivityMeetingStatusCanceled, crmcontracts.ActivityMeetingStatusNoShow
+	booked, held := commonapi.ActivityMeetingStatusBooked, commonapi.ActivityMeetingStatusHeld
+	canceled, noShow := commonapi.ActivityMeetingStatusCanceled, commonapi.ActivityMeetingStatusNoShow
 	past, ahead := now.AddDate(0, 0, -3), now.AddDate(0, 0, 3)
 	for name, tc := range map[string]struct {
-		status *crmcontracts.ActivityMeetingStatus
+		status *commonapi.ActivityMeetingStatus
 		at     time.Time
 		want   bool
 	}{
@@ -64,14 +64,14 @@ func TestAPastMeetingNobodyCalledOffIsPriorContact(t *testing.T) {
 		"canceled":      {&canceled, past, false},
 		"a no-show":     {&noShow, past, false},
 	} {
-		meeting := crmcontracts.Activity{
-			Kind: crmcontracts.ActivityKindMeeting, MeetingStatus: tc.status,
+		meeting := commonapi.Activity{
+			Kind: commonapi.ActivityKindMeeting, MeetingStatus: tc.status,
 			OccurredAt: tc.at, OccurredPrecision: "instant",
 		}
 		if got := IsLoggedTouch(meeting, now, time.UTC); got != tc.want {
 			t.Errorf("%s: the meeting is a logged touch = %v, want %v", name, got, tc.want)
 		}
-		state := ClassifyWithLogged(now, time.UTC, occurredday.Moment{}, occurredday.Moment{}, []crmcontracts.Activity{meeting})
+		state := ClassifyWithLogged(now, time.UTC, occurredday.Moment{}, occurredday.Moment{}, []commonapi.Activity{meeting})
 		if met := state.Band != convstate.BandNone; met != tc.want {
 			t.Errorf("%s: the meeting is prior contact = %v (state %+v), want %v", name, met, state, tc.want)
 		}
@@ -82,8 +82,8 @@ func TestAPastMeetingNobodyCalledOffIsPriorContact(t *testing.T) {
 // The first mail to a contact stays a first mail however many notes exist.
 func TestANoteIsNoPriorContact(t *testing.T) {
 	now := time.Date(2026, 6, 12, 9, 0, 0, 0, time.UTC)
-	notes := []crmcontracts.Activity{{
-		Kind:       crmcontracts.ActivityKindNote,
+	notes := []commonapi.Activity{{
+		Kind:       commonapi.ActivityKindNote,
 		OccurredAt: now.Add(-time.Hour), OccurredPrecision: "instant",
 	}}
 	state := ClassifyWithLogged(now, time.UTC, occurredday.Moment{}, occurredday.Moment{}, notes)

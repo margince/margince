@@ -22,7 +22,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -381,7 +382,7 @@ func TestAStaleCorrectionDoesNotOverwriteTheVerdictAboutTheValueThatStands(t *te
 	if err != nil {
 		t.Fatalf("ProfileFields after the stale submission: %v", err)
 	}
-	if after[0].Verdict == nil || *after[0].Verdict != crmcontracts.ContactProfileFieldVerdict(ai.VerdictConfirmed) {
+	if after[0].Verdict == nil || *after[0].Verdict != contactsapi.ContactProfileFieldVerdict(ai.VerdictConfirmed) {
 		t.Errorf("verdict = %v, want the confirmation of the value that stands — a submission about a "+
 			"sentence nobody is looking at took it with it", after[0].Verdict)
 	}
@@ -624,7 +625,7 @@ func TestADismissalHoldsUntilTheEvidenceMoves(t *testing.T) {
 	}
 	dismissed := *page.Moment
 
-	if err := svc.DismissMoment(rep, contactID, crmcontracts.DismissContactMomentRequest{
+	if err := svc.DismissMoment(rep, contactID, contactsapi.DismissContactMomentRequest{
 		ClaimKey:            dismissed.ClaimKey,
 		EvidenceFingerprint: dismissed.EvidenceFingerprint,
 	}); err != nil {
@@ -651,7 +652,7 @@ func TestADismissalHoldsUntilTheEvidenceMoves(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Assemble after the reply: %v", err)
 	}
-	if reArmed.Moment == nil || reArmed.Moment.Rule == crmcontracts.ContactMomentRuleNothingNeeded {
+	if reArmed.Moment == nil || reArmed.Moment.Rule == commonapi.ContactMomentRuleNothingNeeded {
 		t.Fatal("a reply arrived after the dismissal and the page still says nothing needs you")
 	}
 }

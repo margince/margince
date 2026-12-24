@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -72,7 +72,7 @@ func (s *Store) UpdateList(ctx context.Context, id ids.ListID, in UpdateListInpu
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventListUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventListUpdated{
 			Version: out.Version, Changed: changedKeys(p.After()),
 		})
 	})
@@ -205,13 +205,13 @@ func auditArchiveChange(ctx context.Context, tx pgx.Tx, id ids.ListID, archive b
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventListArchived{})
+		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventListArchived{})
 	}
 	auditID, err := storekit.Audit(ctx, tx, "restore", auditentity.List, id.UUID, p.Before(), p.After())
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventListRestored{})
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventListRestored{})
 }
 
 // editableList locks a list the caller may find AND change. Finding a list is

@@ -21,7 +21,7 @@ package meetingbrief
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 // intentSignal names a stated buyer request among the classification signals.
@@ -29,8 +29,8 @@ const intentSignal = "intent:stated"
 
 // MeetingType is the classification and how much to trust it.
 type MeetingType struct {
-	Value      crmcontracts.MeetingPlanTypeValue
-	Confidence crmcontracts.MeetingPlanTier
+	Value      activitiesapi.MeetingPlanTypeValue
+	Confidence activitiesapi.MeetingPlanTier
 	// Signals names what decided it, as machine keys. Kept for the plan's own
 	// reasoning and for a test that asks WHY a meeting was called a demo.
 	Signals []string
@@ -40,34 +40,34 @@ type MeetingType struct {
 // languages this product is sold in. Ordered: the first family that matches
 // wins, so a subject naming both a demo and a price is read as the demo it is.
 type subjectFamily struct {
-	value crmcontracts.MeetingPlanTypeValue
+	value activitiesapi.MeetingPlanTypeValue
 	words []string
 }
 
 var subjectFamilies = []subjectFamily{
-	{crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRenewalRisk, []string{
+	{activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRenewalRisk, []string{
 		"renewal", "verlängerung", "churn", "kündigung", "escalation",
 		"eskalation", "complaint", "beschwerde",
 	}},
-	{crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDecision, []string{
+	{activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDecision, []string{
 		"decision", "entscheidung", "sign-off", "signoff", "board",
 		"steering", "lenkungsausschuss", "freigabe",
 	}},
-	{crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial, []string{
+	{activitiesapi.MeetingPlanTypeValueMeetingPlanTypeCommercial, []string{
 		"proposal", "offer", "angebot", "pricing", "preis", "quote",
 		"negotiation", "verhandlung", "contract", "vertrag",
 	}},
-	{crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDemo, []string{
+	{activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDemo, []string{
 		"demo", "walkthrough", "präsentation", "presentation", "showcase",
 	}},
-	{crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDelivery, []string{
+	{activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDelivery, []string{
 		"kickoff", "kick-off", "onboarding", "status", "weekly", "jour fixe",
 		"sprint", "review", "cutover", "go-live", "abnahme", "retro",
 	}},
-	{crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery, []string{
+	{activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery, []string{
 		"discovery", "intro", "kennenlernen", "erstgespräch", "qualification",
 	}},
-	{crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship, []string{
+	{activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRelationship, []string{
 		"coffee", "kaffee", "lunch", "mittagessen", "catch-up", "catch up",
 		"check-in", "networking", "dinner", "abendessen",
 	}},
@@ -87,21 +87,21 @@ func classifyMeeting(in Input, intent *Intent) MeetingType {
 	switch {
 	case fromSubject == "" && fromStructure == "" && intent != nil:
 		return MeetingType{
-			Value:      refineDiscovery(crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery, in),
-			Confidence: crmcontracts.MeetingPlanTierMeetingPlanTierMedium,
+			Value:      refineDiscovery(activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery, in),
+			Confidence: activitiesapi.MeetingPlanTierMeetingPlanTierMedium,
 			Signals:    append(signals, intentSignal),
 		}
 	case fromSubject == "" && fromStructure == "":
 		return MeetingType{
-			Value:      crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown,
-			Confidence: crmcontracts.MeetingPlanTierMeetingPlanTierLow,
+			Value:      activitiesapi.MeetingPlanTypeValueMeetingPlanTypeUnknown,
+			Confidence: activitiesapi.MeetingPlanTierMeetingPlanTierLow,
 			Signals:    signals,
 		}
 	case fromSubject == "":
 		// The records say what stage this is at; nobody said what the meeting
 		// is for. That is a reading, not a reading of a statement.
 		return MeetingType{
-			Value: fromStructure, Confidence: crmcontracts.MeetingPlanTierMeetingPlanTierLow, Signals: signals,
+			Value: fromStructure, Confidence: activitiesapi.MeetingPlanTierMeetingPlanTierLow, Signals: signals,
 		}
 	case fromStructure == "" || fromStructure != fromSubject:
 		// A typed subject with nothing agreeing, or with the deal's own stage
@@ -109,17 +109,17 @@ func classifyMeeting(in Input, intent *Intent) MeetingType {
 		// confidence is middling rather than pretending the conflict away.
 		return MeetingType{
 			Value:      refineDiscovery(fromSubject, in),
-			Confidence: crmcontracts.MeetingPlanTierMeetingPlanTierMedium, Signals: signals,
+			Confidence: activitiesapi.MeetingPlanTierMeetingPlanTierMedium, Signals: signals,
 		}
 	default:
 		return MeetingType{
 			Value:      refineDiscovery(fromSubject, in),
-			Confidence: crmcontracts.MeetingPlanTierMeetingPlanTierHigh, Signals: signals,
+			Confidence: activitiesapi.MeetingPlanTierMeetingPlanTierHigh, Signals: signals,
 		}
 	}
 }
 
-func subjectSignalOf(subject string) (crmcontracts.MeetingPlanTypeValue, string) {
+func subjectSignalOf(subject string) (activitiesapi.MeetingPlanTypeValue, string) {
 	folded := strings.ToLower(subject)
 	if strings.TrimSpace(folded) == "" {
 		return "", ""
@@ -136,28 +136,28 @@ func subjectSignalOf(subject string) (crmcontracts.MeetingPlanTypeValue, string)
 
 // structuralSignalsOf reads what the records say about where this account is,
 // independently of what anyone called the meeting.
-func structuralSignalsOf(in Input) (crmcontracts.MeetingPlanTypeValue, []string) {
+func structuralSignalsOf(in Input) (activitiesapi.MeetingPlanTypeValue, []string) {
 	var signals []string
-	var value crmcontracts.MeetingPlanTypeValue
+	var value activitiesapi.MeetingPlanTypeValue
 
 	if in.Deal != nil && in.Deal.Stage != "" {
 		stage := strings.ToLower(in.Deal.Stage)
 		switch {
 		case containsAny(stage, "proposal", "angebot", "negotiation", "verhandlung", "commit"):
-			value = crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial
+			value = activitiesapi.MeetingPlanTypeValueMeetingPlanTypeCommercial
 			signals = append(signals, "stage:commercial")
 		case containsAny(stage, "discovery", "qualif"):
-			value = crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery
+			value = activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery
 			signals = append(signals, "stage:discovery")
 		case containsAny(stage, "won", "closed"):
-			value = crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDelivery
+			value = activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDelivery
 			signals = append(signals, "stage:closed")
 		}
 	}
 	if value == "" && in.Project != nil && in.Deal == nil {
 		// Work in flight and nothing being sold: this is a delivery meeting,
 		// which is the case the goal section fell silent on for months.
-		value = crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDelivery
+		value = activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDelivery
 		signals = append(signals, "project:no-open-deal")
 	}
 	if firstTimeRoom(in) {
@@ -168,15 +168,15 @@ func structuralSignalsOf(in Input) (crmcontracts.MeetingPlanTypeValue, []string)
 
 // refineDiscovery splits "discovery" by whether this room has met before.
 func refineDiscovery(
-	value crmcontracts.MeetingPlanTypeValue, in Input,
-) crmcontracts.MeetingPlanTypeValue {
-	if value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
+	value activitiesapi.MeetingPlanTypeValue, in Input,
+) activitiesapi.MeetingPlanTypeValue {
+	if value != activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
 		return value
 	}
 	if firstTimeRoom(in) {
-		return crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery
+		return activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery
 	}
-	return crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery
+	return activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery
 }
 
 // firstTimeRoom reports whether nobody in this room has met us before.

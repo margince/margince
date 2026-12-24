@@ -14,7 +14,7 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/unicode/norm"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -56,9 +56,9 @@ func (s *Store) CreatePurpose(ctx context.Context, key, label string, requiresDO
 		return Purpose{}, &ValidationError{Field: fieldKey, Reason: "use only the letters a to z, the digits 0 to 9 and underscores, such as marketing_email"}
 	}
 	if frequency == "" {
-		frequency = string(crmcontracts.ConsentPurposeFrequencyMonthly)
+		frequency = string(commonapi.ConsentPurposeFrequencyMonthly)
 	}
-	if !crmcontracts.ConsentPurposeFrequency(frequency).Valid() {
+	if !commonapi.ConsentPurposeFrequency(frequency).Valid() {
 		return Purpose{}, &ValidationError{Field: "frequency", Reason: "pick weekly, monthly or quarterly"}
 	}
 	var p Purpose

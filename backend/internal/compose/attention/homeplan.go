@@ -10,24 +10,25 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 type orderSource interface {
-	DatedOrder(context.Context) (crmcontracts.HomeReview, error)
+	DatedOrder(context.Context) (briefapi.HomeReview, error)
 }
 
 // The usual read batches a review with deal facts. A failed deal lane
 // must not make a successful personal read impossible.
-func (s *Service) independentReview(ctx context.Context) *crmcontracts.HomeReview {
+func (s *Service) independentReview(ctx context.Context) *briefapi.HomeReview {
 	src, ok := s.homeDeals.(personalReviewSource)
 	if !ok {
 		return nil
 	}
-	var review crmcontracts.HomeReview
+	var review briefapi.HomeReview
 	err := s.degradable(ctx, "home_review", laneBudget, func(ctx context.Context) error {
 		var err error
 		review, err = src.PersonalReview(ctx)
@@ -42,10 +43,10 @@ func (s *Service) independentReview(ctx context.Context) *crmcontracts.HomeRevie
 
 // A live obligation may be outside the tile window. Only a checked
 // target can be promoted to an independent link.
-func planTargets(home *crmcontracts.HomeDeals, leads []contacts.HomeLead) map[string]bool {
+func planTargets(home *briefapi.HomeDeals, leads []contacts.HomeLead) map[string]bool {
 	live := map[string]bool{}
 	for _, deal := range home.Deals {
-		live["deal:"+deal.Id.String()] = deal.PauseEndsAt == nil && (deal.State != crmcontracts.HomeDealRowStateScheduled || deal.PrivateCheck != nil && *deal.PrivateCheck)
+		live["deal:"+deal.Id.String()] = deal.PauseEndsAt == nil && (deal.State != commonapi.HomeDealRowStateScheduled || deal.PrivateCheck != nil && *deal.PrivateCheck)
 		if deal.Action != nil && deal.Action.TaskId != nil {
 			live["activity:"+deal.Action.TaskId.String()] = true
 		}
@@ -66,9 +67,9 @@ func planTargets(home *crmcontracts.HomeDeals, leads []contacts.HomeLead) map[st
 	return live
 }
 
-func planItems(review *crmcontracts.HomeReview, live map[string]bool) []crmcontracts.HomeDecision {
-	items := []crmcontracts.HomeDecision{}
-	if review == nil || review.AsOf == nil || review.Coverage == crmcontracts.HomeReviewCoverageUnavailable {
+func planItems(review *briefapi.HomeReview, live map[string]bool) []briefapi.HomeDecision {
+	items := []briefapi.HomeDecision{}
+	if review == nil || review.AsOf == nil || review.Coverage == briefapi.HomeReviewCoverageUnavailable {
 		return items
 	}
 	seen := map[string]bool{}
@@ -80,7 +81,7 @@ func planItems(review *crmcontracts.HomeReview, live map[string]bool) []crmcontr
 		items = append(items, d)
 	}
 	if review.First != nil {
-		i := slices.IndexFunc(items, func(d crmcontracts.HomeDecision) bool { return d.Obligation == *review.First })
+		i := slices.IndexFunc(items, func(d briefapi.HomeDecision) bool { return d.Obligation == *review.First })
 		if i > 0 {
 			first := items[i]
 			copy(items[1:i+1], items[:i])
@@ -90,12 +91,12 @@ func planItems(review *crmcontracts.HomeReview, live map[string]bool) []crmcontr
 	return items
 }
 
-func (s *Service) homePlan(ctx context.Context, home *crmcontracts.HomeDeals, leads []contacts.HomeLead, noPublication bool) *crmcontracts.HomePlan {
+func (s *Service) homePlan(ctx context.Context, home *briefapi.HomeDeals, leads []contacts.HomeLead, noPublication bool) *briefapi.HomePlan {
 	if noPublication {
-		return &crmcontracts.HomePlan{Mode: crmcontracts.HomePlanModeWorking, Items: []crmcontracts.HomeDecision{}}
+		return &briefapi.HomePlan{Mode: briefapi.HomePlanModeWorking, Items: []briefapi.HomeDecision{}}
 	}
 	plan := s.selectPlan(ctx, home, leads)
-	if plan.Mode == crmcontracts.HomePlanModeDated {
+	if plan.Mode == briefapi.HomePlanModeDated {
 		names := make(map[string]string, len(leads))
 		nameDealActions(home.Deals, names)
 		nameWorkItems(home.OtherWork, names)
@@ -112,7 +113,7 @@ func (s *Service) homePlan(ctx context.Context, home *crmcontracts.HomeDeals, le
 	return plan
 }
 
-func (s *Service) fillMissingLeadNames(ctx context.Context, items []crmcontracts.HomeDecision, names map[string]string) {
+func (s *Service) fillMissingLeadNames(ctx context.Context, items []briefapi.HomeDecision, names map[string]string) {
 	var missing []ids.UUID
 	for _, item := range items {
 		key, lead := strings.CutPrefix(item.Obligation, "lead:")
@@ -141,7 +142,7 @@ func (s *Service) fillMissingLeadNames(ctx context.Context, items []crmcontracts
 	}
 }
 
-func nameChoice(items []crmcontracts.HomeDecision, key, name string) {
+func nameChoice(items []briefapi.HomeDecision, key, name string) {
 	for i, d := range items {
 		if d.Obligation == key && d.Why != "" {
 			items[i].Why = name + " — " + d.Why
@@ -150,20 +151,20 @@ func nameChoice(items []crmcontracts.HomeDecision, key, name string) {
 	}
 }
 
-func (s *Service) selectPlan(ctx context.Context, home *crmcontracts.HomeDeals, leads []contacts.HomeLead) *crmcontracts.HomePlan {
+func (s *Service) selectPlan(ctx context.Context, home *briefapi.HomeDeals, leads []contacts.HomeLead) *briefapi.HomePlan {
 	review := home.Review
 	live := planTargets(home, leads)
-	p := &crmcontracts.HomePlan{Mode: crmcontracts.HomePlanModeWorking, Items: planItems(review, live)}
+	p := &briefapi.HomePlan{Mode: briefapi.HomePlanModeWorking, Items: planItems(review, live)}
 	if review != nil {
 		p.AsOf = review.AsOf
 		if len(p.Items) > 0 {
-			p.Mode = crmcontracts.HomePlanModePersonal
-			if review.Coverage == crmcontracts.HomeReviewCoveragePending {
-				p.Mode = crmcontracts.HomePlanModeDated
+			p.Mode = briefapi.HomePlanModePersonal
+			if review.Coverage == briefapi.HomeReviewCoveragePending {
+				p.Mode = briefapi.HomePlanModeDated
 			}
 		}
-		if review.Coverage == crmcontracts.HomeReviewCoverageComplete && review.AsOf != nil && review.First == nil && len(ReviewedRanks(review)) == 0 && healthyPlanSources(home) {
-			p.Mode = crmcontracts.HomePlanModeQuiet
+		if review.Coverage == briefapi.HomeReviewCoverageComplete && review.AsOf != nil && review.First == nil && len(ReviewedRanks(review)) == 0 && healthyPlanSources(home) {
+			p.Mode = briefapi.HomePlanModeQuiet
 			return p
 		}
 	}
@@ -176,7 +177,7 @@ func (s *Service) selectPlan(ctx context.Context, home *crmcontracts.HomeDeals, 
 	}
 	ctx, cancel := context.WithTimeout(ctx, laneBudget)
 	defer cancel()
-	var order crmcontracts.HomeReview
+	var order briefapi.HomeReview
 	err := s.degradable(ctx, "home_priority_order", laneBudget, func(ctx context.Context) error {
 		var err error
 		order, err = src.DatedOrder(ctx)
@@ -187,11 +188,11 @@ func (s *Service) selectPlan(ctx context.Context, home *crmcontracts.HomeDeals, 
 			return s.checkMissingMail(ctx, home, order, live)
 		})
 	} else {
-		order = crmcontracts.HomeReview{}
+		order = briefapi.HomeReview{}
 	}
 	if err != nil {
 		slog.WarnContext(ctx, "Home order read failed", "reason", "order_unavailable")
-		if home.Sections.Deals.State == crmcontracts.HomeSectionStateStateLoaded {
+		if home.Sections.Deals.State == briefapi.HomeSectionStateStateLoaded {
 			home.Sections.Deals = sectionOf(len(home.Deals), nil, []string{"review"}, false)
 		}
 	}
@@ -200,7 +201,7 @@ func (s *Service) selectPlan(ctx context.Context, home *crmcontracts.HomeDeals, 
 
 // The selected target can fall outside the card window. A negative
 // decision on a visible row (pause, dormancy) takes precedence.
-func completePlan(p *crmcontracts.HomePlan, review *crmcontracts.HomeReview, order crmcontracts.HomeReview, live map[string]bool) *crmcontracts.HomePlan {
+func completePlan(p *briefapi.HomePlan, review *briefapi.HomeReview, order briefapi.HomeReview, live map[string]bool) *briefapi.HomePlan {
 	if order.AsOf == nil {
 		return p
 	}
@@ -216,26 +217,26 @@ func completePlan(p *crmcontracts.HomePlan, review *crmcontracts.HomeReview, ord
 		// Reconciliation may already have retired the entire publication.
 		// Its earlier order must never undo that decision.
 		p.Items = planItems(review, live)
-		if review.Coverage == crmcontracts.HomeReviewCoveragePending {
+		if review.Coverage == briefapi.HomeReviewCoveragePending {
 			restoreChoiceNames(p.Items, order.Decisions)
 		}
 		if len(p.Items) > 0 {
-			p.Mode = crmcontracts.HomePlanModePersonal
-			if review.Coverage == crmcontracts.HomeReviewCoveragePending {
-				p.Mode = crmcontracts.HomePlanModeDated
+			p.Mode = briefapi.HomePlanModePersonal
+			if review.Coverage == briefapi.HomeReviewCoveragePending {
+				p.Mode = briefapi.HomePlanModeDated
 			}
 		}
 		return p
 	}
 	items := planItems(&order, live)
 	if len(items) > 0 {
-		return &crmcontracts.HomePlan{Mode: crmcontracts.HomePlanModeDated, AsOf: order.AsOf, Items: items}
+		return &briefapi.HomePlan{Mode: briefapi.HomePlanModeDated, AsOf: order.AsOf, Items: items}
 	}
 	return p
 }
 
 // An accessible message alone cannot prove that a reply is still due.
-func (s *Service) checkMissingMail(ctx context.Context, home *crmcontracts.HomeDeals, order crmcontracts.HomeReview, live map[string]bool) error {
+func (s *Service) checkMissingMail(ctx context.Context, home *briefapi.HomeDeals, order briefapi.HomeReview, live map[string]bool) error {
 	incoming, sent := unresolvedMail(order.Decisions, live)
 	var truncated bool
 	if incoming && s.waiting != nil {
@@ -262,12 +263,12 @@ func (s *Service) checkMissingMail(ctx context.Context, home *crmcontracts.HomeD
 	return nil
 }
 
-func healthyPlanSources(home *crmcontracts.HomeDeals) bool {
-	const loaded = crmcontracts.HomeSectionStateStateLoaded
+func healthyPlanSources(home *briefapi.HomeDeals) bool {
+	const loaded = briefapi.HomeSectionStateStateLoaded
 	return home.Sections.Deals.State == loaded && home.Sections.Leads.State == loaded && home.Sections.OtherWork.State == loaded
 }
 
-func nameDealActions(deals []crmcontracts.HomeDealRow, names map[string]string) {
+func nameDealActions(deals []commonapi.HomeDealRow, names map[string]string) {
 	for _, deal := range deals {
 		names["deal:"+deal.Id.String()] = deal.Name
 		if action := deal.Action; action != nil && action.TaskId != nil {
@@ -280,7 +281,7 @@ func nameDealActions(deals []crmcontracts.HomeDealRow, names map[string]string) 
 	}
 }
 
-func nameWorkItems(rows []crmcontracts.WorklistItem, names map[string]string) {
+func nameWorkItems(rows []briefapi.WorklistItem, names map[string]string) {
 	for _, row := range rows {
 		switch row.Source {
 		case sourceTask:
@@ -288,7 +289,7 @@ func nameWorkItems(rows []crmcontracts.WorklistItem, names map[string]string) {
 				names["activity:"+row.Id] = *row.Title
 			}
 		case sourceWaiting, sourceAwaitingReply:
-			if mail := row.EmailSummary; mail != nil && mail.Subject != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+			if mail := row.EmailSummary; mail != nil && mail.Subject != nil && mail.DisplayStatus != commonapi.EmailAccessStatusWithheld {
 				key := "mail:"
 				if row.Source == sourceAwaitingReply {
 					key = "sent:"
@@ -299,7 +300,7 @@ func nameWorkItems(rows []crmcontracts.WorklistItem, names map[string]string) {
 	}
 }
 
-func includeDetachedChoices(order crmcontracts.HomeReview, live map[string]bool) {
+func includeDetachedChoices(order briefapi.HomeReview, live map[string]bool) {
 	for _, d := range order.Decisions {
 		if _, present := live[d.Obligation]; present || !actionable(d) {
 			continue
@@ -312,7 +313,7 @@ func includeDetachedChoices(order crmcontracts.HomeReview, live map[string]bool)
 	}
 }
 
-func restoreChoiceNames(items, decisions []crmcontracts.HomeDecision) {
+func restoreChoiceNames(items, decisions []briefapi.HomeDecision) {
 	named := make(map[string]string, len(decisions))
 	for _, choice := range decisions {
 		named[choice.Obligation] = choice.Why
@@ -324,7 +325,7 @@ func restoreChoiceNames(items, decisions []crmcontracts.HomeDecision) {
 	}
 }
 
-func (s *Service) checkIncoming(ctx context.Context, home *crmcontracts.HomeDeals, order crmcontracts.HomeReview, live map[string]bool) (bool, error) {
+func (s *Service) checkIncoming(ctx context.Context, home *briefapi.HomeDeals, order briefapi.HomeReview, live map[string]bool) (bool, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok {
 		return false, nil
@@ -335,7 +336,7 @@ func (s *Service) checkIncoming(ctx context.Context, home *crmcontracts.HomeDeal
 	}
 
 	for _, r := range rows {
-		if r.OwnerID == actor.UserID && !r.BccOnly && !r.AddressedElsewhere && !r.JudgeWithheld && !r.AsksNothing && r.MeetingBookedAt == nil && r.EmailSummary != nil && r.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+		if r.OwnerID == actor.UserID && !r.BccOnly && !r.AddressedElsewhere && !r.JudgeWithheld && !r.AsksNothing && r.MeetingBookedAt == nil && r.EmailSummary != nil && r.EmailSummary.DisplayStatus != commonapi.EmailAccessStatusWithheld {
 			key := "mail:" + r.ActivityID.String()
 			live[key] = true
 			if subject := r.EmailSummary.Subject; subject != nil && *subject != "" {
@@ -346,7 +347,7 @@ func (s *Service) checkIncoming(ctx context.Context, home *crmcontracts.HomeDeal
 	return cut, nil
 }
 
-func unresolvedMail(items []crmcontracts.HomeDecision, live map[string]bool) (incoming, sent bool) {
+func unresolvedMail(items []briefapi.HomeDecision, live map[string]bool) (incoming, sent bool) {
 	for _, d := range items {
 		if !actionable(d) || live[d.Obligation] {
 			continue
@@ -357,13 +358,13 @@ func unresolvedMail(items []crmcontracts.HomeDecision, live map[string]bool) (in
 	return incoming, sent
 }
 
-func (s *Service) checkSent(ctx context.Context, home *crmcontracts.HomeDeals, order crmcontracts.HomeReview, live map[string]bool) (bool, error) {
+func (s *Service) checkSent(ctx context.Context, home *briefapi.HomeDeals, order briefapi.HomeReview, live map[string]bool) (bool, error) {
 	rows, cut, err := s.awaiting.ReviewFollowUps(ctx, home.AsOf)
 	if err != nil {
 		return false, err
 	}
 	for _, r := range rows {
-		if r.EmailSummary != nil && r.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+		if r.EmailSummary != nil && r.EmailSummary.DisplayStatus != commonapi.EmailAccessStatusWithheld {
 			key := "sent:" + r.ActivityID.String()
 			live[key] = true
 			if subject := r.EmailSummary.Subject; subject != nil && *subject != "" {

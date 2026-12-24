@@ -32,7 +32,7 @@ import (
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -133,7 +133,7 @@ func TestAResumedContactPageRanksAgainstTheWalksOwnInstant(t *testing.T) {
 }
 
 // computedAtOf reads the instant a page ranked against, off the wire.
-func computedAtOf(t *testing.T, rows []crmcontracts.CompanyContact) time.Time {
+func computedAtOf(t *testing.T, rows []companiesapi.CompanyContact) time.Time {
 	t.Helper()
 	if len(rows) == 0 {
 		t.Fatal("an empty page carries no instant to read")

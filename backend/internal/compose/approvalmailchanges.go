@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -33,7 +33,7 @@ const (
 // changeMailFacts is the facts for an approval with a preview, as the card
 // reads it: each changed field, operand and further effect. A preview that is
 // not ready has only the card's sentence for its state.
-func changeMailFacts(approval crmcontracts.Approval, words mailcopy.Copy) approvalMailFacts {
+func changeMailFacts(approval commonapi.Approval, words mailcopy.Copy) approvalMailFacts {
 	facts := approvalMailFacts{Rich: true}
 	if approval.TargetLabel != nil {
 		facts.Heading = *approval.TargetLabel
@@ -77,7 +77,7 @@ func changeMailFacts(approval crmcontracts.Approval, words mailcopy.Copy) approv
 // approvalSentence is the act an approval proposes, without the field values
 // the joined summary lists after it. An approval staged without parts reads
 // as its whole summary.
-func approvalSentence(approval crmcontracts.Approval) string {
+func approvalSentence(approval commonapi.Approval) string {
 	if approval.SystemDisplay != nil && approval.SystemDisplay.Subject != nil {
 		return *approval.SystemDisplay.Subject
 	}
@@ -93,7 +93,7 @@ func approvalSentence(approval crmcontracts.Approval) string {
 // summaryMailLines is the summary's own field values that the email has not
 // already rendered from the preview. A preview may leave a proposed value out,
 // or hide one side of it, and the sentence alone would then lose it.
-func summaryMailLines(parts *crmcontracts.ApprovalSummaryParts, lang textlang.Lang, rendered map[string]bool) []approvalMailLine {
+func summaryMailLines(parts *commonapi.ApprovalSummaryParts, lang textlang.Lang, rendered map[string]bool) []approvalMailLine {
 	if parts == nil {
 		return nil
 	}
@@ -113,7 +113,7 @@ func summaryMailLines(parts *crmcontracts.ApprovalSummaryParts, lang textlang.La
 
 // addMailLines lists at most mailChangeLimit lines and counts the rest,
 // together with the fields the summary itself left out.
-func addMailLines(facts *approvalMailFacts, lines []approvalMailLine, parts *crmcontracts.ApprovalSummaryParts, lang textlang.Lang) {
+func addMailLines(facts *approvalMailFacts, lines []approvalMailLine, parts *commonapi.ApprovalSummaryParts, lang textlang.Lang) {
 	shown := min(len(lines), mailChangeLimit)
 	for _, line := range lines[:shown] {
 		facts.add(line.Label, line.Value)
@@ -130,7 +130,7 @@ func addMailLines(facts *approvalMailFacts, lines []approvalMailLine, parts *crm
 // mailPreviewValue is one preview value as plain text. A value the reader may
 // not see is not shown, and neither is its line. A lifecycle code reads as its
 // words, because this side holds no translation of it.
-func mailPreviewValue(value crmcontracts.ApprovalPreviewValue, words mailcopy.Copy) (string, bool) {
+func mailPreviewValue(value commonapi.ApprovalPreviewValue, words mailcopy.Copy) (string, bool) {
 	switch value.Kind {
 	case previewValueEmpty:
 		return "—", true

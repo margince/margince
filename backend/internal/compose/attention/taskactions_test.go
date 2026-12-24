@@ -7,7 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestAHolderReviewOffersSnoozeAndNoDone(t *testing.T) {
@@ -26,10 +27,10 @@ func TestAHolderReviewOffersSnoozeAndNoDone(t *testing.T) {
 
 func TestAHolderReviewOffersTheAnswersTheReaderMayGive(t *testing.T) {
 	t.Parallel()
-	got := taskActions(Task{HolderReview: true, HeldAnswers: []crmcontracts.ActivityHeldConversationAnswers{
-		crmcontracts.ActivityHeldConversationAnswersShare, crmcontracts.ActivityHeldConversationAnswersNotAboutDeal,
+	got := taskActions(Task{HolderReview: true, HeldAnswers: []commonapi.ActivityHeldConversationAnswers{
+		commonapi.ActivityHeldConversationAnswersShare, commonapi.ActivityHeldConversationAnswersNotAboutDeal,
 	}})
-	for _, want := range []crmcontracts.AttentionItemActions{"share", "not_about_deal"} {
+	for _, want := range []briefapi.AttentionItemActions{"share", "not_about_deal"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("a holder review offers %v, want %q among them", got, want)
 		}

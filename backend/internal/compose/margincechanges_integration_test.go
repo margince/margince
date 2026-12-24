@@ -28,7 +28,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -60,15 +61,15 @@ func TestOneDealChangedThreeWaysCountsOnceAndItsUndoReportsWhatWasKept(t *testin
 		t.Fatalf("bundles = %+v, want one bundle naming the three changes", summary.Bundles)
 	}
 	bundle := summary.Bundles[0]
-	item := crmcontracts.UndoMarginceChangeItem{DealId: openapi_types.UUID(bundle.DealID.UUID), AuditLogIds: wireUUIDs(bundle.AuditLogIDs)}
+	item := dealsapi.UndoMarginceChangeItem{DealId: openapi_types.UUID(bundle.DealID.UUID), AuditLogIds: wireUUIDs(bundle.AuditLogIDs)}
 
 	item.Version = bundle.Version - 1
 	refused, err := h.undoBundle(v.owner(t), item)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if refused.Outcome != crmcontracts.UndoMarginceChangeResultOutcomeRefused || len(refused.Kept) != 3 ||
-		refused.Kept[0].Reason != crmcontracts.UndoMarginceChangeKeptReasonVersionSkew {
+	if refused.Outcome != dealsapi.UndoMarginceChangeResultOutcomeRefused || len(refused.Kept) != 3 ||
+		refused.Kept[0].Reason != dealsapi.UndoMarginceChangeKeptReasonVersionSkew {
 		t.Fatalf("undo at a version nobody read = %+v, want every change refused for the version", refused)
 	}
 
@@ -85,9 +86,9 @@ func TestOneDealChangedThreeWaysCountsOnceAndItsUndoReportsWhatWasKept(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if partly.Outcome != crmcontracts.UndoMarginceChangeResultOutcomePartlyUndone || len(partly.Undone) != 2 ||
+	if partly.Outcome != dealsapi.UndoMarginceChangeResultOutcomePartlyUndone || len(partly.Undone) != 2 ||
 		len(partly.Kept) != 1 || partly.Kept[0].Kind == nil || *partly.Kept[0].Kind != deals.VerdictAmountCorrection ||
-		partly.Kept[0].Reason != crmcontracts.UndoMarginceChangeKeptReasonChangedSince {
+		partly.Kept[0].Reason != dealsapi.UndoMarginceChangeKeptReasonChangedSince {
 		t.Fatalf("undo after a colleague's amount = %+v, want the date and probability undone and the amount kept", partly)
 	}
 	if got := v.field(t, "amount_minor"); got != "3000000" {
@@ -205,8 +206,8 @@ func TestAColleagueSeesWhatMarginceChangedButNotWhy(t *testing.T) {
 		})
 	w := httptest.NewRecorder()
 	h.ListDealMarginceChanges(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(agent),
-		openapi_types.UUID(v.deal), crmcontracts.ListDealMarginceChangesParams{})
-	var page crmcontracts.DealMarginceChanges
+		openapi_types.UUID(v.deal), dealsapi.ListDealMarginceChangesParams{})
+	var page dealsapi.DealMarginceChanges
 	if err := json.Unmarshal(w.Body.Bytes(), &page); err != nil || w.Code != http.StatusOK {
 		t.Fatalf("agent read = %d %s", w.Code, w.Body.String())
 	}
@@ -331,12 +332,12 @@ func TestAReviewedChangeStillUndoesOnEveryPath(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	h.ListDealMarginceChanges(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(v.owner(t)),
-		openapi_types.UUID(v.deal), crmcontracts.ListDealMarginceChangesParams{})
-	var page crmcontracts.DealMarginceChanges
+		openapi_types.UUID(v.deal), dealsapi.ListDealMarginceChangesParams{})
+	var page dealsapi.DealMarginceChanges
 	if err := json.Unmarshal(w.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
-	listed := slices.ContainsFunc(page.Changes, func(change crmcontracts.Receipt) bool {
+	listed := slices.ContainsFunc(page.Changes, func(change commonapi.Receipt) bool {
 		return change.Kind == deals.VerdictAmountCorrection && change.Undo != nil &&
 			change.Review != nil && change.Review.Accepted && change.Review.CanUndo
 	})
@@ -344,7 +345,7 @@ func TestAReviewedChangeStillUndoesOnEveryPath(t *testing.T) {
 		t.Fatalf("the deal's list shows the reviewed amount as %s, want it reviewed and still offering Undo", w.Body.String())
 	}
 
-	result, err := h.undoBundle(v.owner(t), crmcontracts.UndoMarginceChangeItem{
+	result, err := h.undoBundle(v.owner(t), dealsapi.UndoMarginceChangeItem{
 		DealId: openapi_types.UUID(v.deal), Version: bundle.Version, AuditLogIds: wireUUIDs(bundle.AuditLogIDs),
 	})
 	if err != nil {
@@ -490,17 +491,17 @@ func TestAnUndoRefusedForTheStageLeavesTheWholeDealAsItWas(t *testing.T) {
 	before := v.WsScalar(t, `SELECT row_to_json(d)::text FROM (SELECT stage_id, expected_close_date, win_probability_override,
 		win_probability_set_by, version FROM deal WHERE id = $1) d`, v.deal)
 
-	result, err := h.undoBundle(v.owner(t), crmcontracts.UndoMarginceChangeItem{
+	result, err := h.undoBundle(v.owner(t), dealsapi.UndoMarginceChangeItem{
 		DealId: openapi_types.UUID(v.deal), Version: summary.Bundles[0].Version, AuditLogIds: wireUUIDs(summary.Bundles[0].AuditLogIDs),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Outcome != crmcontracts.UndoMarginceChangeResultOutcomeRefused || len(result.Undone) != 0 || len(result.Kept) != 3 {
+	if result.Outcome != dealsapi.UndoMarginceChangeResultOutcomeRefused || len(result.Undone) != 0 || len(result.Kept) != 3 {
 		t.Fatalf("undo after a colleague moved the deal on = %+v, want every change kept", result)
 	}
 	for _, kept := range result.Kept {
-		if kept.Reason != crmcontracts.UndoMarginceChangeKeptReasonChangedSince {
+		if kept.Reason != dealsapi.UndoMarginceChangeKeptReasonChangedSince {
 			t.Errorf("kept %v for %s, want changed_since: the deal moved since", kept.Kind, kept.Reason)
 		}
 	}
@@ -526,18 +527,18 @@ func TestAHeldDealKeepsAReviewedChangeForTheDealsReason(t *testing.T) {
 	for id := range strings.SplitSeq(v.WsScalar(t, `SELECT string_agg(audit_log_id::text, ',') FROM deal_correction WHERE deal_id = $1`, v.deal), ",") {
 		audits = append(audits, openapi_types.UUID(ids.MustParse(id)))
 	}
-	result, err := newMarginceChangeHandlers(v.Pool).undoBundle(v.owner(t), crmcontracts.UndoMarginceChangeItem{
+	result, err := newMarginceChangeHandlers(v.Pool).undoBundle(v.owner(t), dealsapi.UndoMarginceChangeItem{
 		DealId: openapi_types.UUID(v.deal), Version: version, AuditLogIds: audits,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]crmcontracts.UndoMarginceChangeKeptReason{
-		deals.VerdictProbabilityCorrection: crmcontracts.UndoMarginceChangeKeptReasonChangedSince,
-		deals.VerdictCloseDateCorrection:   crmcontracts.UndoMarginceChangeKeptReasonChangedSince,
-		deals.VerdictStageMoveCorrection:   crmcontracts.UndoMarginceChangeKeptReasonChangedSince,
+	want := map[string]dealsapi.UndoMarginceChangeKeptReason{
+		deals.VerdictProbabilityCorrection: dealsapi.UndoMarginceChangeKeptReasonChangedSince,
+		deals.VerdictCloseDateCorrection:   dealsapi.UndoMarginceChangeKeptReasonChangedSince,
+		deals.VerdictStageMoveCorrection:   dealsapi.UndoMarginceChangeKeptReasonChangedSince,
 	}
-	if result.Outcome != crmcontracts.UndoMarginceChangeResultOutcomeRefused || len(result.Kept) != len(want) {
+	if result.Outcome != dealsapi.UndoMarginceChangeResultOutcomeRefused || len(result.Kept) != len(want) {
 		t.Fatalf("undo = %+v, want all three kept", result)
 	}
 	for _, kept := range result.Kept {

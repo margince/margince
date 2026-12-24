@@ -14,7 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -29,27 +29,27 @@ func TestTheStoredWriterSideIsTheProjectedVoicesSide(t *testing.T) {
 	o := setupOwed(t)
 	buyer := o.contact(t, "Alma Buyer", "buyer@alpha.test")
 	importer := o.e.As(o.e.AdminUser, nil, importerPerms())
-	status, imported := postActivity(importer, t, o.e, crmcontracts.CreateActivityRequest{
+	status, imported := postActivity(importer, t, o.e, activitiesapi.CreateActivityRequest{
 		Source: "manual", Kind: "email", Subject: new("Pricing"), Body: new(ourAnswer),
-		Direction:    new(crmcontracts.CreateActivityRequestDirectionInbound),
+		Direction:    new(activitiesapi.CreateActivityRequestDirectionInbound),
 		SourceSystem: new("mail_import"), SourceId: new("writer-side-import"), SourceAuthorId: new(openapi_types.UUID(o.e.Rep2)),
 	})
 	if status != http.StatusCreated {
 		t.Fatalf("import status = %d", status)
 	}
 	from, to := "buyer@alpha.test", []string{"someone@zeta.test"}
-	status, loggedSent := postActivity(importer, t, o.e, crmcontracts.CreateActivityRequest{
+	status, loggedSent := postActivity(importer, t, o.e, activitiesapi.CreateActivityRequest{
 		Source: "manual", Kind: "email", Subject: new("Pricing"), Body: new(alphaConfirms),
-		Direction: new(crmcontracts.CreateActivityRequestDirectionOutbound),
+		Direction: new(activitiesapi.CreateActivityRequestDirectionOutbound),
 		Participants: &struct {
 			Cc   *[]string `json:"cc,omitempty"`
 			From *string   `json:"from,omitempty"`
 			To   *[]string `json:"to,omitempty"`
 		}{From: &from, To: &to},
 		Links: &[]struct {
-			EntityId   openapi_types.UUID                                `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
-			EntityType crmcontracts.CreateActivityRequestLinksEntityType `json:"entity_type"`
-		}{{EntityId: openapi_types.UUID(buyer), EntityType: crmcontracts.CreateActivityRequestLinksEntityTypeContact}},
+			EntityId   openapi_types.UUID                                 `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
+			EntityType activitiesapi.CreateActivityRequestLinksEntityType `json:"entity_type"`
+		}{{EntityId: openapi_types.UUID(buyer), EntityType: activitiesapi.CreateActivityRequestLinksEntityTypeContact}},
 	})
 	if status != http.StatusCreated {
 		t.Fatalf("logging the contact's sent mail: status = %d", status)

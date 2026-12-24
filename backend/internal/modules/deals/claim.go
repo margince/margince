@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,7 +49,7 @@ func (s *Store) ClaimDeal(ctx context.Context, id ids.DealID, ifVersion *int64) 
 		if err := s.followOwner(ctx, tx, id.UUID, claim.Before, &actor.UserID); err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventDealUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventDealUpdated{
 			ChangedFields: map[string]any{"owner_id": actor.UserID},
 		})
 	})

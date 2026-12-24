@@ -16,7 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -39,7 +39,7 @@ func seedMail(
 // planFor reads the brief and returns its plan, failing when there is none.
 func planFor(
 	ctx context.Context, t *testing.T, e *integration.Env, meeting ids.UUID,
-) crmcontracts.MeetingPlan {
+) activitiesapi.MeetingPlan {
 	t.Helper()
 	brief, err := meetingBriefService(e).Get(ctx, meeting)
 	if err != nil {
@@ -119,7 +119,7 @@ func TestTheMeetingPlanRecognisesWhatTheAccountAskedFor(t *testing.T) {
 
 	// An informal subject over a commercial history: the plan must not read the
 	// coffee as a negotiation, and must say the intent is not captured.
-	if plan.MeetingType.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship {
+	if plan.MeetingType.Value != activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRelationship {
 		t.Errorf("meeting kind = %q, want relationship for a meeting called Coffee",
 			plan.MeetingType.Value)
 	}

@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -33,8 +33,8 @@ func reviewSources(ctx context.Context, tx pgx.Tx, priorities *attention.HomePri
 	return current, nil
 }
 
-func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeReview, error) {
-	var out crmcontracts.HomeReview
+func (h homeDealSource) PersonalReview(ctx context.Context) (briefapi.HomeReview, error) {
+	var out briefapi.HomeReview
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		review, err := sellerday.HomeReviewTx(ctx, tx, h.now())
 		if err != nil {
@@ -52,8 +52,8 @@ func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeRe
 
 // DatedOrder is for display only. No private words from the publication
 // survive in the reader's separate order.
-func (h homeDealSource) DatedOrder(ctx context.Context) (crmcontracts.HomeReview, error) {
-	var out crmcontracts.HomeReview
+func (h homeDealSource) DatedOrder(ctx context.Context) (briefapi.HomeReview, error) {
+	var out briefapi.HomeReview
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		result, err := sellerday.PriorityOrderTx(ctx, tx, h.now())
 		if err != nil || result.At.IsZero() {
@@ -65,8 +65,8 @@ func (h homeDealSource) DatedOrder(ctx context.Context) (crmcontracts.HomeReview
 	return out, err
 }
 
-func (h homeDealSource) checkedReview(ctx context.Context, tx pgx.Tx, p attention.HomePriorities, dated bool) (crmcontracts.HomeReview, error) {
-	var empty crmcontracts.HomeReview
+func (h homeDealSource) checkedReview(ctx context.Context, tx pgx.Tx, p attention.HomePriorities, dated bool) (briefapi.HomeReview, error) {
+	var empty briefapi.HomeReview
 	actor, ok := principal.Actor(ctx)
 	if !ok {
 		return empty, apperrors.ErrPermissionDenied
@@ -102,11 +102,11 @@ func (h homeDealSource) checkedReview(ctx context.Context, tx pgx.Tx, p attentio
 	return p.Review, nil
 }
 
-func nameDatedChoices(items []crmcontracts.HomeDecision, names map[string]string) {
+func nameDatedChoices(items []briefapi.HomeDecision, names map[string]string) {
 	for i, d := range items {
 		name := names[d.Obligation]
 		if name == "" && strings.HasPrefix(d.Obligation, "activity:") {
-			items[i] = crmcontracts.HomeDecision{Obligation: d.Obligation, Action: crmcontracts.HomeDecisionActionUnknown}
+			items[i] = briefapi.HomeDecision{Obligation: d.Obligation, Action: briefapi.HomeDecisionActionUnknown}
 		} else if name != "" && d.Why != "" {
 			items[i].Why = name + " — " + d.Why
 		}

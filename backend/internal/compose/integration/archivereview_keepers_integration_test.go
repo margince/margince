@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -42,7 +42,7 @@ func logArchivedMail(t *testing.T, e *Env, subject string, occurred time.Time, c
 }
 
 // deleteArchived posts one deletion request as ctx and decodes the answer.
-func deleteArchived(ctx context.Context, t *testing.T, e *Env, named ...ids.UUID) crmcontracts.ArchiveDeletionResult {
+func deleteArchived(ctx context.Context, t *testing.T, e *Env, named ...ids.UUID) complianceapi.ArchiveDeletionResult {
 	t.Helper()
 	quoted := make([]string, 0, len(named))
 	for _, id := range named {
@@ -51,19 +51,19 @@ func deleteArchived(ctx context.Context, t *testing.T, e *Env, named ...ids.UUID
 	rec := httptest.NewRecorder()
 	compose.NewPrivacyHandlers(e.Pool).DeleteArchivedActivities(rec, httptest.NewRequest(http.MethodPost,
 		"/v1/retention/archive/delete", strings.NewReader(`{"activity_ids":[`+strings.Join(quoted, ",")+`]}`)).
-		WithContext(ctx), crmcontracts.DeleteArchivedActivitiesParams{})
+		WithContext(ctx), complianceapi.DeleteArchivedActivitiesParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("delete = %d, want 200 (%s)", rec.Code, rec.Body)
 	}
-	var out crmcontracts.ArchiveDeletionResult
+	var out complianceapi.ArchiveDeletionResult
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
 	return out
 }
 
-func keptReasons(out crmcontracts.ArchiveDeletionResult) map[ids.UUID]crmcontracts.ArchiveKeptReason {
-	kept := map[ids.UUID]crmcontracts.ArchiveKeptReason{}
+func keptReasons(out complianceapi.ArchiveDeletionResult) map[ids.UUID]complianceapi.ArchiveKeptReason {
+	kept := map[ids.UUID]complianceapi.ArchiveKeptReason{}
 	for _, k := range out.Kept {
 		kept[ids.UUID(k.ActivityId)] = k.Reason
 	}
@@ -98,7 +98,7 @@ func TestTheArchiveDeletionKeepsWhatTheLawKeeps(t *testing.T) {
 	}
 	kept := keptReasons(out)
 	for name, id := range map[string]ids.UUID{"the won deal's mail": won, "the pinned letter": pinned} {
-		if kept[id] != crmcontracts.ArchiveKeptReasonKeptByLaw {
+		if kept[id] != complianceapi.ArchiveKeptReasonKeptByLaw {
 			t.Errorf("%s kept as %q, want kept_by_law (all kept: %v)", name, kept[id], kept)
 		}
 	}
@@ -158,7 +158,7 @@ func TestTheArchiveReviewHidesMailOnlyItsCapturerMaySee(t *testing.T) {
 	h := compose.NewPrivacyHandlers(e.Pool)
 	for _, scope := range []principal.RowScope{principal.RowScopeOwn, principal.RowScopeAll} {
 		as := httptest.NewRequest(http.MethodGet, "/v1/retention/archive", nil).WithContext(reviewer(scope))
-		_, rows := listArchive(t, h, as, crmcontracts.ListArchivedActivitiesParams{})
+		_, rows := listArchive(t, h, as, complianceapi.ListArchivedActivitiesParams{})
 		listed := make([]ids.UUID, 0, len(rows))
 		for _, row := range rows {
 			listed = append(listed, ids.UUID(row.ActivityId))
@@ -167,7 +167,7 @@ func TestTheArchiveReviewHidesMailOnlyItsCapturerMaySee(t *testing.T) {
 			t.Errorf("row scope %s listed %v, want %s and not %s", scope, listed, inside, outside)
 		}
 		out := deleteArchived(reviewer(scope), t, e, outside)
-		if reason := keptReasons(out)[outside]; len(out.Deleted) != 0 || reason != crmcontracts.ArchiveKeptReasonNotFound {
+		if reason := keptReasons(out)[outside]; len(out.Deleted) != 0 || reason != complianceapi.ArchiveKeptReasonNotFound {
 			t.Errorf("row scope %s deleting the hidden mail: deleted %v, kept as %q, want not_found", scope, out.Deleted, reason)
 		}
 	}

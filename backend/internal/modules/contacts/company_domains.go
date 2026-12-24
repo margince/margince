@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -450,11 +450,11 @@ func domainSummaries(domains []CompanyDomainInput) []map[string]any {
 	return out
 }
 
-func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []crmcontracts.Company) error {
+func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company) error {
 	if len(companies) == 0 {
 		return nil
 	}
-	idx := make(map[openapi_types.UUID]*crmcontracts.Company, len(companies))
+	idx := make(map[openapi_types.UUID]*companiesapi.Company, len(companies))
 	companyIDs := make([]ids.UUID, len(companies))
 	for i := range companies {
 		idx[companies[i].Id] = &companies[i]
@@ -471,14 +471,14 @@ func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []crmcontrac
 	defer rows.Close()
 	for rows.Next() {
 		var companyID, domainID ids.UUID
-		var d crmcontracts.CompanyDomain
+		var d companiesapi.CompanyDomain
 		if err := rows.Scan(&companyID, &domainID, &d.Domain, &d.IsPrimary, &d.Source, &d.CapturedBy); err != nil {
 			return err
 		}
 		d.Id = openapi_types.UUID(domainID)
 		o := idx[openapi_types.UUID(companyID)]
 		if o.Domains == nil {
-			o.Domains = &[]crmcontracts.CompanyDomain{}
+			o.Domains = &[]companiesapi.CompanyDomain{}
 		}
 		*o.Domains = append(*o.Domains, d)
 		// website_url is DERIVED, never stored (ADR-0085): the primary domain

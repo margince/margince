@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/importrecords"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
@@ -17,40 +17,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (r approvalPreviewReader) importCreationDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, typed map[string]any, actor principal.Principal) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
+func (r approvalPreviewReader) importCreationDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, typed map[string]any, actor principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	fields := textFields(row.Fields)
-	source := writer.provenanceOf(row.ExternalID)
 	switch writer.object {
-	case migration.ObjectCompany:
-		in := companyCreateFrom(fields, typed, writer.sourceSystem, source)
-		if err := writer.resolveSourceAuthor(execCtx, &in.Author); err != nil {
-			return nil, nil, err
-		}
-		plan, err := writer.contacts.PreviewCompanyCreationForActor(contacts.WithBulkWrite(ctx), in, actor)
-		if err != nil {
-			return nil, nil, err
-		}
-		return r.companyCreationDetails(ctx, plan)
-	case migration.ObjectContact:
-		in := contactCreateFrom(fields, typed, writer.sourceSystem, source)
-		if err := writer.resolveSourceAuthor(execCtx, &in.Author); err != nil {
-			return nil, nil, err
-		}
-		plan, err := writer.contacts.PreviewContactCreationForActor(contacts.WithBulkWrite(ctx), in, actor)
-		if err != nil {
-			return nil, nil, err
-		}
-		return r.contactCreationDetails(ctx, plan)
-	case migration.ObjectLead:
-		in := leadCreateFrom(fields, typed, writer.sourceSystem, row.ExternalID, source)
-		if err := writer.resolveSourceAuthor(execCtx, &in.Author); err != nil {
-			return nil, nil, err
-		}
-		plan, err := writer.contacts.PreviewLeadCreationForActor(contacts.WithBulkWrite(ctx), in, actor)
-		if err != nil {
-			return nil, nil, err
-		}
-		return r.leadCreationDetails(ctx, plan)
+	case migration.ObjectCompany, migration.ObjectContact, migration.ObjectLead:
+		return r.importPartyDetails(ctx, execCtx, writer, row, fields, typed, actor)
 	case migration.ObjectDeal:
 		return r.importDealDetails(ctx, writer, row, typed, actor)
 	case migration.ObjectActivity:
@@ -74,7 +45,45 @@ func (r approvalPreviewReader) importCreationDetails(ctx, execCtx context.Contex
 	}
 }
 
-func (r approvalPreviewReader) importActivityDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, typed map[string]any) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
+// importPartyDetails previews an imported company, contact or lead through the
+// contacts writer's own creation plan, as the bulk import would write it.
+func (r approvalPreviewReader) importPartyDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, fields map[string]string, typed map[string]any, actor principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error) {
+	source := writer.provenanceOf(row.ExternalID)
+	switch writer.object {
+	case migration.ObjectCompany:
+		in := companyCreateFrom(fields, typed, writer.sourceSystem, source)
+		if err := writer.resolveSourceAuthor(execCtx, &in.Author); err != nil {
+			return nil, nil, err
+		}
+		plan, err := writer.contacts.PreviewCompanyCreationForActor(contacts.WithBulkWrite(ctx), in, actor)
+		if err != nil {
+			return nil, nil, err
+		}
+		return r.companyCreationDetails(ctx, plan)
+	case migration.ObjectContact:
+		in := contactCreateFrom(fields, typed, writer.sourceSystem, source)
+		if err := writer.resolveSourceAuthor(execCtx, &in.Author); err != nil {
+			return nil, nil, err
+		}
+		plan, err := writer.contacts.PreviewContactCreationForActor(contacts.WithBulkWrite(ctx), in, actor)
+		if err != nil {
+			return nil, nil, err
+		}
+		return r.contactCreationDetails(ctx, plan)
+	default:
+		in := leadCreateFrom(fields, typed, writer.sourceSystem, row.ExternalID, source)
+		if err := writer.resolveSourceAuthor(execCtx, &in.Author); err != nil {
+			return nil, nil, err
+		}
+		plan, err := writer.contacts.PreviewLeadCreationForActor(contacts.WithBulkWrite(ctx), in, actor)
+		if err != nil {
+			return nil, nil, err
+		}
+		return r.leadCreationDetails(ctx, plan)
+	}
+}
+
+func (r approvalPreviewReader) importActivityDetails(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, typed map[string]any) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	in, why := writer.activityBirthOf(row, typed)
 	if why.Code != "" {
 		return nil, nil, apperrors.ErrInvalidArgument
@@ -101,12 +110,12 @@ func (r approvalPreviewReader) importActivityDetails(ctx, execCtx context.Contex
 		if err != nil {
 			return nil, nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: link.EntityType + "_id", Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: link.EntityType + "_id", Value: value})
 	}
 	return details, []string{"create_activity_record"}, nil
 }
 
-func (r approvalPreviewReader) importDealDetails(ctx context.Context, writer *csvWriters, row migration.Row, typed map[string]any, actor principal.Principal) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
+func (r approvalPreviewReader) importDealDetails(ctx context.Context, writer *csvWriters, row migration.Row, typed map[string]any, actor principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	in, terminal := writer.dealBirthOf(row, typed)
 	plan, err := writer.deals.PreviewImportDealCreationForActor(ctx, in.Deal, actor, terminal)
 	if err != nil {
@@ -120,7 +129,7 @@ func (r approvalPreviewReader) importDealDetails(ctx context.Context, writer *cs
 	if terminal != nil {
 		fields := map[string]any{previewFieldClosedAt: terminal.ClosedAt, previewFieldLostReason: terminal.LostReason}
 		choice, problem := writer.dealStages.resolve(textFields(row.Fields)[dealTargetPipeline], textFields(row.Fields)[dealTargetStage])
-		if problem == nil && choice.semantic == crmcontracts.StageSemanticWon {
+		if problem == nil && choice.semantic == commonapi.StageSemanticWon {
 			fields["won_without_contract_reason"] = importedWinReason
 		}
 		closed, err := r.creationFieldDetails(ctx, "deal", fields)

@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -283,7 +283,7 @@ func TestAnAddressTypedByHandCountsAsCorrespondence(t *testing.T) {
 	}
 	created, err := e.store.CreateContact(ctx, CreateContactInput{
 		FullName: "Typed Full", Source: "manual",
-		Emails: contactEmailInputs(&[]crmcontracts.ContactEmailInput{{Email: "typed-full@example.test", IsPrimary: new(true)}}),
+		Emails: contactEmailInputs(&[]contactsapi.ContactEmailInput{{Email: "typed-full@example.test", IsPrimary: new(true)}}),
 	})
 	if err != nil {
 		t.Fatalf("create contact: %v", err)
@@ -293,7 +293,7 @@ func TestAnAddressTypedByHandCountsAsCorrespondence(t *testing.T) {
 		t.Fatalf("seed contact to edit: %v", err)
 	}
 	if _, err := e.store.UpdateContact(ctx, ids.From[ids.ContactKind](ids.UUID(edited.Id)), UpdateContactInput{
-		Emails: contactEmailInputs(&[]crmcontracts.ContactEmailInput{{Email: "typed-later@example.test", IsPrimary: new(true)}}),
+		Emails: contactEmailInputs(&[]contactsapi.ContactEmailInput{{Email: "typed-later@example.test", IsPrimary: new(true)}}),
 	}); err != nil {
 		t.Fatalf("add an address: %v", err)
 	}

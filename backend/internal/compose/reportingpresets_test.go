@@ -9,14 +9,14 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-func catalogFor(t *testing.T, objects ...string) crmcontracts.ReportingCatalog {
+func catalogFor(t *testing.T, objects ...string) commonapi.ReportingCatalog {
 	t.Helper()
 	grants := map[string]principal.ObjectGrant{}
 	for _, object := range objects {
@@ -42,7 +42,7 @@ func TestEveryPresetIsPublishedWholeToAReaderOfEveryMetric(t *testing.T) {
 	if !reflect.DeepEqual(catalog.Presets, reportingPresets) {
 		t.Fatalf("published presets = %+v, want the definition %+v", catalog.Presets, reportingPresets)
 	}
-	seen := map[crmcontracts.ReportingPresetId]bool{}
+	seen := map[commonapi.ReportingPresetId]bool{}
 	for _, preset := range reportingPresets {
 		if seen[preset.Id] || !preset.Id.Valid() {
 			t.Errorf("preset %q is repeated or not in the contract", preset.Id)
@@ -57,13 +57,13 @@ func TestEveryPresetIsPublishedWholeToAReaderOfEveryMetric(t *testing.T) {
 
 func TestAPresetKeepsOnlyTheMetricsAndChartsTheReaderMayRead(t *testing.T) {
 	catalog := catalogFor(t, "activity")
-	want := []crmcontracts.ReportingPreset{{Id: crmcontracts.ReportingPresetIdSdr, Metrics: []crmcontracts.ReportingMetricID{reportingMeetingsHeld}, Blocks: []crmcontracts.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress}}}
+	want := []commonapi.ReportingPreset{{Id: commonapi.ReportingPresetIdSdr, Metrics: []commonapi.ReportingMetricID{reportingMeetingsHeld}, Blocks: []commonapi.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress}}}
 	if !reflect.DeepEqual(catalog.Presets, want) {
 		t.Fatalf("an activity reader's presets = %+v, want %+v", catalog.Presets, want)
 	}
 	catalog = catalogFor(t, reportingCreditObject)
 	sdr := catalog.Presets[0]
-	if len(catalog.Presets) != 1 || !slices.Equal(sdr.Metrics, []crmcontracts.ReportingMetricID{reportingAcceptedOpportunities}) {
+	if len(catalog.Presets) != 1 || !slices.Equal(sdr.Metrics, []commonapi.ReportingMetricID{reportingAcceptedOpportunities}) {
 		t.Fatalf("a credit reader's presets = %+v", catalog.Presets)
 	}
 	if none := catalogFor(t); len(none.Presets) != 0 || none.Presets == nil {
@@ -74,9 +74,9 @@ func TestAPresetKeepsOnlyTheMetricsAndChartsTheReaderMayRead(t *testing.T) {
 // Team prospecting reads handoffs beside its figures. A seat that may not read
 // them would be offered a view whose second read is refused.
 func TestTheTeamPresetIsOfferedOnlyToAHandoffReader(t *testing.T) {
-	offered := func(catalog crmcontracts.ReportingCatalog) bool {
-		return slices.ContainsFunc(catalog.Presets, func(preset crmcontracts.ReportingPreset) bool {
-			return preset.Id == crmcontracts.ReportingPresetIdTeam
+	offered := func(catalog commonapi.ReportingCatalog) bool {
+		return slices.ContainsFunc(catalog.Presets, func(preset commonapi.ReportingPreset) bool {
+			return preset.Id == commonapi.ReportingPresetIdTeam
 		})
 	}
 	if offered(catalogFor(t, "activity")) {

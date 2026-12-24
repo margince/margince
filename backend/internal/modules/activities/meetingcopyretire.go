@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -77,7 +77,7 @@ func (s *Store) RetireMeetingCopyTx(ctx context.Context, tx pgx.Tx, duplicate, s
 	if err != nil {
 		return err
 	}
-	archived := crmcontracts.PublicEventActivityArchived{}
+	archived := eventsapi.PublicEventActivityArchived{}
 	archived.Imported, archived.ImportRunId = storekit.ImportMark(ctx)
 	return storekit.EmitEvent(ctx, tx, auditID, duplicate.UUID, archived)
 }
@@ -173,7 +173,7 @@ func carryMeetingDocumentLinksTx(ctx context.Context, tx pgx.Tx, duplicate, surv
 	if err != nil {
 		return fmt.Errorf("activities: auditing the documents a meeting copy handed on: %w", err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, survivor.UUID, crmcontracts.PublicEventActivityUpdated{})
+	return storekit.EmitEvent(ctx, tx, auditID, survivor.UUID, eventsapi.PublicEventActivityUpdated{})
 }
 
 // carryRostersTx adds the copy's calendars to the survivor's roster rows that

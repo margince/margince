@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -24,13 +24,13 @@ import (
 // CreateProjectTx is CreateProject on the caller's transaction, for a write
 // that must commit or roll back with the caller's own. Custom fields ride on the
 // columns the caller read before it opened the transaction (ActiveProjectColumns).
-func (s *Store) CreateProjectTx(ctx context.Context, tx pgx.Tx, in CreateProjectInput, cols CustomColumns) (crmcontracts.Project, error) {
+func (s *Store) CreateProjectTx(ctx context.Context, tx pgx.Tx, in CreateProjectInput, cols CustomColumns) (projectsapi.Project, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionCreate); err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Project{}, err
+		return projectsapi.Project{}, err
 	}
 	return createProjectTx(ctx, tx, in, by, cols.cols, s.createSeams())
 }
@@ -77,7 +77,7 @@ func (s *Store) admitForImport(ctx context.Context, tx pgx.Tx, in CreateProjectI
 // project and the input alone. That is a target end before the start the project
 // would then hold. It writes nothing, so the import's test run says what the
 // commit will.
-func RefuseUpdate(current crmcontracts.Project, in UpdateProjectInput) error {
+func RefuseUpdate(current projectsapi.Project, in UpdateProjectInput) error {
 	return refuseMovedTargetEnd(current, in)
 }
 

@@ -27,7 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/compose/meetingbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -665,7 +665,7 @@ func TestMeetingBriefReportsNoCommitmentFromAnotherEngagement(t *testing.T) {
 	var commitments string
 	var commitmentsSb582 strings.Builder
 	for _, section := range brief.Sections {
-		if section.Kind == crmcontracts.MeetingBriefSectionKindCommitments {
+		if section.Kind == activitiesapi.MeetingBriefSectionKindCommitments {
 			var commitmentsSb574 strings.Builder
 			for _, sentence := range section.Sentences {
 				commitmentsSb574.WriteString(sentence.Text + "\n")

@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -189,9 +189,9 @@ func (s *Store) auditBounceTx(
 	if err != nil {
 		return err
 	}
-	err = storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventCommsDeliveryBounced{
+	err = storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, eventsapi.PublicEventCommsDeliveryBounced{
 		MessageId: messageID,
-		Kind:      crmcontracts.PublicEventCommsDeliveryBouncedKind(kind),
+		Kind:      eventsapi.PublicEventCommsDeliveryBouncedKind(kind),
 		Reason:    reasonPtr(reason),
 	})
 	if err != nil || s.partySettlement == nil {

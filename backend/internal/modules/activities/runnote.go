@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -38,19 +38,19 @@ func RunNoteBodyRefusal(body *string) error {
 // every deal link, it answers that earlier note and nothing is written. The
 // member is the one the audit row names, so a new passport is no way around it.
 // A note with no body is refused (RunNoteBodyRefusal).
-func scheduledRunNoteLanding(ctx context.Context, tx pgx.Tx, in *LogActivityInput) (crmcontracts.Activity, bool, error) {
+func scheduledRunNoteLanding(ctx context.Context, tx pgx.Tx, in *LogActivityInput) (commonapi.Activity, bool, error) {
 	actor, ok := principal.Actor(ctx)
-	if in.Origin != OriginAgent || in.Kind != string(crmcontracts.ActivityKindNote) || !ok || actor.UserID == ids.Nil {
-		return crmcontracts.Activity{}, false, nil
+	if in.Origin != OriginAgent || in.Kind != string(commonapi.ActivityKindNote) || !ok || actor.UserID == ids.Nil {
+		return commonapi.Activity{}, false, nil
 	}
 	if err := RunNoteBodyRefusal(in.Body); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	asOf := orWallClock(in.recordedAt)
 	// The limit counts UTC days, so its window does not move with a zone setting.
 	day := storekit.WorkspaceDay(asOf, time.UTC)
 	if err := lockRunNoteDeals(ctx, tx, actor.UserID, day, in.Links); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	var kept []ActivityLinkInput
 	var first *ids.ActivityID
@@ -61,7 +61,7 @@ func scheduledRunNoteLanding(ctx context.Context, tx pgx.Tx, in *LogActivityInpu
 		}
 		prior, found, err := runNoteOnDeal(ctx, tx, actor.UserID, link.EntityID, day)
 		if err != nil {
-			return crmcontracts.Activity{}, false, err
+			return commonapi.Activity{}, false, err
 		}
 		if !found {
 			kept = append(kept, link)
@@ -71,7 +71,7 @@ func scheduledRunNoteLanding(ctx context.Context, tx pgx.Tx, in *LogActivityInpu
 	}
 	in.Links = kept
 	if first == nil || slices.ContainsFunc(kept, func(l ActivityLinkInput) bool { return l.EntityType == linkEntityDeal }) {
-		return crmcontracts.Activity{}, false, nil
+		return commonapi.Activity{}, false, nil
 	}
 	out, err := readActivityAt(ctx, tx, *first, storekit.LiveOnly, asOf)
 	return out, err == nil, err
@@ -108,7 +108,7 @@ func runNoteOnDeal(ctx context.Context, tx pgx.Tx, member, deal ids.UUID, day ti
 		                WHERE al.entity_type = 'activity' AND al.entity_id = a.id
 		                  AND al.action = 'create' AND al.on_behalf_of = $5)
 		 ORDER BY a.created_at, a.id LIMIT 1`,
-		deal, string(crmcontracts.ActivityKindNote), OriginAgent, day, member).Scan(&prior)
+		deal, string(commonapi.ActivityKindNote), OriginAgent, day, member).Scan(&prior)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return prior, false, nil
 	}

@@ -23,7 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/gdocs"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -689,7 +689,7 @@ func TestMeetingNotesHintEndsWhenTheDocumentBecomesATranscript(t *testing.T) {
 	if row.MeetingNotesConnection != nil {
 		t.Fatalf("expired meeting has hint %v", *row.MeetingNotesConnection)
 	}
-	if row.Kind != crmcontracts.ActivityKindMeeting {
+	if row.Kind != commonapi.ActivityKindMeeting {
 		t.Fatal("meeting no longer readable")
 	}
 }

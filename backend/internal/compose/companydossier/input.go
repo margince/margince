@@ -16,7 +16,8 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,15 +40,15 @@ import (
 // launder and none to honour. Row scope is enforced; field scope does not exist
 // yet. See margince/margince#4.
 type Facts interface {
-	ListCompanyProfileFields(ctx context.Context, id ids.CompanyID) ([]crmcontracts.CompanyProfileField, error)
-	ListCompanyFacts(ctx context.Context, id ids.CompanyID) ([]crmcontracts.CompanyFact, error)
+	ListCompanyProfileFields(ctx context.Context, id ids.CompanyID) ([]companiesapi.CompanyProfileField, error)
+	ListCompanyFacts(ctx context.Context, id ids.CompanyID) ([]companiesapi.CompanyFact, error)
 	// GetCompany is read for the company's name and its industry column.
 	// The rail has to say which company. The column is the industry the
 	// record shows, so the assessment counts it as known.
-	GetCompany(ctx context.Context, id ids.CompanyID, archived storekit.ArchivedFilter) (crmcontracts.Company, error)
+	GetCompany(ctx context.Context, id ids.CompanyID, archived storekit.ArchivedFilter) (companiesapi.Company, error)
 	// ListCompanies is read for the company's contact and open deal counts,
 	// which the single read does not carry, under the same grants as the list.
-	ListCompanies(ctx context.Context, in contacts.ListCompaniesInput) ([]crmcontracts.Company, storekit.Page, error)
+	ListCompanies(ctx context.Context, in contacts.ListCompaniesInput) ([]companiesapi.Company, storekit.Page, error)
 }
 
 // Input is the assembled factual picture of one company.
@@ -75,8 +76,8 @@ type Input struct {
 	// both take it from here, so the cache key and the prompt use one value. It
 	// stays out of the JSON because the offering fingerprint carries its effect.
 	AssessAgainst string `json:"-"`
-	ProfileFields []crmcontracts.CompanyProfileField
-	Facts         []crmcontracts.CompanyFact
+	ProfileFields []companiesapi.CompanyProfileField
+	Facts         []companiesapi.CompanyFact
 	// Standing is read for the overview alone (readStanding).
 	Standing Standing `json:"-"`
 }
@@ -86,9 +87,9 @@ type Input struct {
 // matching a type the wire no longer carries — a citation that silently stops
 // grounding.
 var (
-	citeCompany      = string(crmcontracts.CompanyBriefEvidenceEntityTypeCompany)
-	citeProfileField = string(crmcontracts.CompanyBriefEvidenceEntityTypeProfileField)
-	citeFact         = string(crmcontracts.CompanyBriefEvidenceEntityTypeFact)
+	citeCompany      = string(commonapi.CompanyBriefEvidenceEntityTypeCompany)
+	citeProfileField = string(commonapi.CompanyBriefEvidenceEntityTypeProfileField)
+	citeFact         = string(commonapi.CompanyBriefEvidenceEntityTypeFact)
 )
 
 // BuildInput reads the sidecars under the caller's own scope.
@@ -124,23 +125,23 @@ func BuildInput(ctx context.Context, facts Facts, id ids.CompanyID) (Input, erro
 // fieldsBesideColumn drops the industry profile field when the company column
 // holds one. The column is what the record shows and what the fit counts, so a
 // second industry could only be cited against it.
-func fieldsBesideColumn(fields []crmcontracts.CompanyProfileField, industry string) []crmcontracts.CompanyProfileField {
+func fieldsBesideColumn(fields []companiesapi.CompanyProfileField, industry string) []companiesapi.CompanyProfileField {
 	if industry == "" {
 		return fields
 	}
-	return slices.DeleteFunc(fields, func(field crmcontracts.CompanyProfileField) bool {
-		return field.Field == crmcontracts.CompanyProfileFieldFieldIndustry
+	return slices.DeleteFunc(fields, func(field companiesapi.CompanyProfileField) bool {
+		return field.Field == companiesapi.CompanyProfileFieldFieldIndustry
 	})
 }
 
 // factsBesideColumn is fieldsBesideColumn for size: the size band column
 // replaces every employee range fact.
-func factsBesideColumn(facts []crmcontracts.CompanyFact, band string) []crmcontracts.CompanyFact {
+func factsBesideColumn(facts []companiesapi.CompanyFact, band string) []companiesapi.CompanyFact {
 	if band == "" {
 		return facts
 	}
-	return slices.DeleteFunc(facts, func(fact crmcontracts.CompanyFact) bool {
-		return fact.Field == crmcontracts.CompanyFactFieldEmployeeRange
+	return slices.DeleteFunc(facts, func(fact companiesapi.CompanyFact) bool {
+		return fact.Field == companiesapi.CompanyFactFieldEmployeeRange
 	})
 }
 
@@ -203,21 +204,21 @@ func companyColumnsOf(in Input, lang string) *companyColumns {
 }
 
 // companyIndustry is the trimmed industry column, or "" when the company has none.
-func companyIndustry(company crmcontracts.Company) string {
+func companyIndustry(company companiesapi.Company) string {
 	if company.Industry == nil {
 		return ""
 	}
 	return strings.TrimSpace(string(*company.Industry))
 }
 
-func companySizeBand(company crmcontracts.Company) string {
+func companySizeBand(company companiesapi.Company) string {
 	if company.SizeBand == nil {
 		return ""
 	}
 	return string(*company.SizeBand)
 }
 
-func assessAgainstOf(company crmcontracts.Company) string {
+func assessAgainstOf(company companiesapi.Company) string {
 	if company.AssessAgainstEntityId == nil {
 		return ""
 	}

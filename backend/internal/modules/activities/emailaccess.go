@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,20 +40,20 @@ func readEmailAccess(
 	ctx context.Context,
 	tx pgx.Tx,
 	id ids.ActivityID,
-	activity crmcontracts.Activity,
-) (crmcontracts.EmailAccess, bool, error) {
-	out := crmcontracts.EmailAccess{
-		ContentState:  crmcontracts.EmailAccessContentStateAvailable,
-		ChangeMode:    crmcontracts.EmailAccessChangeModeNone,
-		ChangeScope:   new(crmcontracts.EmailAccessChangeScopeNone),
-		DisplayStatus: crmcontracts.EmailAccessStatusTeam,
+	activity commonapi.Activity,
+) (activitiesapi.EmailAccess, bool, error) {
+	out := activitiesapi.EmailAccess{
+		ContentState:  activitiesapi.EmailAccessContentStateAvailable,
+		ChangeMode:    activitiesapi.EmailAccessChangeModeNone,
+		ChangeScope:   new(activitiesapi.EmailAccessChangeScopeNone),
+		DisplayStatus: commonapi.EmailAccessStatusTeam,
 	}
 	if activity.Audience != nil {
-		aud := crmcontracts.ActivityAudience(*activity.Audience)
+		aud := commonapi.ActivityAudience(*activity.Audience)
 		out.Audience = &aud
 		status, err := statusForAudience(ctx, tx, id, aud)
 		if err != nil {
-			return crmcontracts.EmailAccess{}, false, err
+			return activitiesapi.EmailAccess{}, false, err
 		}
 		out.DisplayStatus = status
 	}
@@ -61,13 +62,13 @@ func readEmailAccess(
 	out.Explanation = activity.AudienceReason
 	mailboxes, err := readSharedMailboxes(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.EmailAccess{}, false, err
+		return activitiesapi.EmailAccess{}, false, err
 	}
 	out.SharedMailboxes = &mailboxes
 
 	imported, err := activityWasImported(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.EmailAccess{}, false, err
+		return activitiesapi.EmailAccess{}, false, err
 	}
 
 	// Denial and failure are different answers and must not collapse into one.
@@ -83,15 +84,15 @@ func readEmailAccess(
 			// Denied. Not an error to report: the caller may read this message and
 			// may not change who else does.
 		default:
-			return crmcontracts.EmailAccess{}, false, err
+			return activitiesapi.EmailAccess{}, false, err
 		}
 	}
 	switch {
 	case activity.CanShareInternal != nil:
 		out.CanChange = *activity.CanShareInternal
 		if out.CanChange {
-			out.ChangeMode = crmcontracts.EmailAccessChangeModeMessageAudience
-			out.ChangeScope = new(crmcontracts.EmailAccessChangeScopeMessage)
+			out.ChangeMode = activitiesapi.EmailAccessChangeModeMessageAudience
+			out.ChangeScope = new(activitiesapi.EmailAccessChangeScopeMessage)
 		}
 	case imported:
 		// A captured message: the caller changes their own contribution to the
@@ -99,29 +100,29 @@ func readEmailAccess(
 		// is offered to an importer rather than to a writer of the row.
 		sender, err := callerHoldsThreadWrite(ctx, tx, id)
 		if err != nil {
-			return crmcontracts.EmailAccess{}, false, err
+			return activitiesapi.EmailAccess{}, false, err
 		}
 		// ThreadAudienceSetter.Decide refuses a read seat and a role without activity.update.
 		out.CanChange = sender && mayUpdateActivities(ctx)
 		if out.CanChange {
-			out.ChangeMode = crmcontracts.EmailAccessChangeModeThreadContribution
-			out.ChangeScope = new(crmcontracts.EmailAccessChangeScopeThread)
+			out.ChangeMode = activitiesapi.EmailAccessChangeModeThreadContribution
+			out.ChangeScope = new(activitiesapi.EmailAccessChangeScopeThread)
 		}
 	case writable:
 		// Hand-logged: its audience is exactly what somebody set, so a writer
 		// of the row sets it.
 		out.CanChange = true
-		out.ChangeMode = crmcontracts.EmailAccessChangeModeMessageAudience
-		out.ChangeScope = new(crmcontracts.EmailAccessChangeScopeMessage)
+		out.ChangeMode = activitiesapi.EmailAccessChangeModeMessageAudience
+		out.ChangeScope = new(activitiesapi.EmailAccessChangeScopeMessage)
 	}
 
 	// Who is named on a selected audience, read back only for the caller who
 	// may change the set. A reader with no standing to edit it has none to
 	// enumerate it either.
-	if out.CanChange && activity.Audience != nil && *activity.Audience == crmcontracts.ActivityAudienceSelected {
+	if out.CanChange && activity.Audience != nil && *activity.Audience == commonapi.ActivityAudienceSelected {
 		members, err := readSelectedMembers(ctx, tx, id)
 		if err != nil {
-			return crmcontracts.EmailAccess{}, false, err
+			return activitiesapi.EmailAccess{}, false, err
 		}
 		out.SelectedMembers = &members
 	}
@@ -143,10 +144,10 @@ func readEmailAccess(
 // team-restricted correspondence has been told something false about who is
 // reading, on the one surface where the read boundary is real.
 func statusForAudience(
-	ctx context.Context, tx pgx.Tx, id ids.ActivityID, aud crmcontracts.ActivityAudience,
-) (crmcontracts.EmailAccessStatus, error) {
+	ctx context.Context, tx pgx.Tx, id ids.ActivityID, aud commonapi.ActivityAudience,
+) (commonapi.EmailAccessStatus, error) {
 	narrow := narrowStatusForAudience(aud)
-	if narrow != crmcontracts.EmailAccessStatusTeam {
+	if narrow != commonapi.EmailAccessStatusTeam {
 		return narrow, nil
 	}
 	reach, err := auth.ActivitiesReachingEverySeat(ctx, tx, []ids.UUID{id.UUID})
@@ -154,27 +155,27 @@ func statusForAudience(
 		return "", err
 	}
 	if reach[id.UUID] {
-		return crmcontracts.EmailAccessStatusWorkspace, nil
+		return commonapi.EmailAccessStatusWorkspace, nil
 	}
-	return crmcontracts.EmailAccessStatusTeam, nil
+	return commonapi.EmailAccessStatusTeam, nil
 }
 
 // narrowStatusForAudience is the word the audience column alone can justify.
 // It is the FLOOR of the two-step above and of the page pass in
 // emailrowfacts.go, so the editor and every list row start from one reading of
 // the column and are widened by one reading of the gate.
-func narrowStatusForAudience(aud crmcontracts.ActivityAudience) crmcontracts.EmailAccessStatus {
+func narrowStatusForAudience(aud commonapi.ActivityAudience) commonapi.EmailAccessStatus {
 	switch aud {
-	case crmcontracts.ActivityAudienceParticipants:
-		return crmcontracts.EmailAccessStatusParticipants
-	case crmcontracts.ActivityAudienceSelected:
-		return crmcontracts.EmailAccessStatusSelected
+	case commonapi.ActivityAudienceParticipants:
+		return commonapi.EmailAccessStatusParticipants
+	case commonapi.ActivityAudienceSelected:
+		return commonapi.EmailAccessStatusSelected
 	default:
-		return crmcontracts.EmailAccessStatusTeam
+		return commonapi.EmailAccessStatusTeam
 	}
 }
 
-func readSelectedMembers(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]crmcontracts.AudienceMember, error) {
+func readSelectedMembers(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]activitiesapi.AudienceMember, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT subject_type, subject_id
 		  FROM activity_audience_member
@@ -184,15 +185,15 @@ func readSelectedMembers(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]c
 		return nil, err
 	}
 	defer rows.Close()
-	out := []crmcontracts.AudienceMember{}
+	out := []activitiesapi.AudienceMember{}
 	for rows.Next() {
 		var subjectType string
 		var subjectID ids.UUID
 		if err := rows.Scan(&subjectType, &subjectID); err != nil {
 			return nil, err
 		}
-		out = append(out, crmcontracts.AudienceMember{
-			SubjectType: crmcontracts.AudienceMemberSubjectType(subjectType),
+		out = append(out, activitiesapi.AudienceMember{
+			SubjectType: activitiesapi.AudienceMemberSubjectType(subjectType),
 			SubjectId:   openapi_types.UUID(subjectID),
 		})
 	}
@@ -203,7 +204,7 @@ func readSelectedMembers(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]c
 // the team it reads through. It is said beside the reason because "in a shared
 // mailbox" alone leaves a reader asking which one, and whom it lets in.
 // A disconnected mailbox is still named: its history stays with its readers.
-func readSharedMailboxes(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]crmcontracts.EmailSharedMailbox, error) {
+func readSharedMailboxes(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]activitiesapi.EmailSharedMailbox, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT box.account_label, reader.id, reader.name
 		  FROM capture_import imported
@@ -214,8 +215,8 @@ func readSharedMailboxes(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]c
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the shared mailboxes of a message: %w", err)
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.EmailSharedMailbox, error) {
-		var box crmcontracts.EmailSharedMailbox
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (activitiesapi.EmailSharedMailbox, error) {
+		var box activitiesapi.EmailSharedMailbox
 		var team ids.UUID
 		if err := row.Scan(&box.Address, &team, &box.ReaderTeamName); err != nil {
 			return box, err

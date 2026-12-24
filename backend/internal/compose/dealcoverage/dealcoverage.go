@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/moneytotal"
 )
 
@@ -45,12 +45,12 @@ func (c *Counts) Dest() []any { return []any{&c.NoValue, &c.NoRate, &c.Currencie
 
 // Wire states the counts as the contract's coverage, naming the figures they
 // qualify.
-func (c Counts) Wire(figures ...string) crmcontracts.ReportRowCoverage {
+func (c Counts) Wire(figures ...string) commonapi.ReportRowCoverage {
 	currencies := []string{}
 	if c.Currencies != nil && *c.Currencies != "" {
 		currencies = strings.Split(*c.Currencies, ",")
 	}
-	return crmcontracts.ReportRowCoverage{
+	return commonapi.ReportRowCoverage{
 		Aggregates: figures, Partial: c.NoValue+c.NoRate > 0,
 		NoValueDeals: int(c.NoValue), NoRateDeals: int(c.NoRate), MissingCurrencies: currencies,
 	}
@@ -79,7 +79,7 @@ type ScopedCounts struct {
 func (c *ScopedCounts) Dest() []any { return append(c.Counts.Dest(), &c.AnyGap) }
 
 // Wire states the visible counts, and partial when any deal is left out.
-func (c ScopedCounts) Wire(figures ...string) crmcontracts.ReportRowCoverage {
+func (c ScopedCounts) Wire(figures ...string) commonapi.ReportRowCoverage {
 	wire := c.Counts.Wire(figures...)
 	wire.Partial = c.AnyGap > 0
 	return wire

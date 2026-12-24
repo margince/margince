@@ -13,36 +13,36 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // rowProducers is each function in this package that builds a Worklist row,
 // with the sources its rows carry. The census derives the producers from the
 // code and compares both ways. A new producer fails here until it states its
 // sources, even when it reuses a source that already has a policy.
-var rowProducers = map[string][]crmcontracts.WorklistItemSource{
+var rowProducers = map[string][]briefapi.WorklistItemSource{
 	"websiteReply":                {sourceLeadResponse},
-	"classifyRecipientSuggestion": {crmcontracts.WorklistItemSourceRecipientSuggestion},
-	"classifyAwaiting":            {crmcontracts.WorklistItemSourceAwaitingReply},
-	"batchRow":                    {crmcontracts.WorklistItemSourceBatch},
-	"classifyCommitment":          {crmcontracts.WorklistItemSourceConversationClaim},
-	"classifyFailedApproval":      {crmcontracts.WorklistItemSourceFailedApproval},
-	"classifyIntroduction":        {crmcontracts.WorklistItemSourceIntroductionRequest},
-	"classifyTask":                {crmcontracts.WorklistItemSourceTask},
-	"classifyBriefItem":           {crmcontracts.WorklistItemSourceBriefItem},
-	"classifyDecay":               {crmcontracts.WorklistItemSourceRelationshipDecay},
-	"classifyDecision":            {crmcontracts.WorklistItemSourceApproval, crmcontracts.WorklistItemSourceDedupeCandidate, crmcontracts.WorklistItemSourceDealSuggestion, crmcontracts.WorklistItemSourceTagSuggestion},
-	"classifyBounce":              {crmcontracts.WorklistItemSourceBounce},
-	"classifySystem":              {crmcontracts.WorklistItemSourceCaptureHealth, crmcontracts.WorklistItemSourceBookingHealth, crmcontracts.WorklistItemSourceAiWorkHealth, crmcontracts.WorklistItemSourceAutomationRun, crmcontracts.WorklistItemSourceNotice},
-	"classifyUndelivered":         {crmcontracts.WorklistItemSourceUndelivered},
-	"classifyDomainQuestion":      {crmcontracts.WorklistItemSourceDomainQuestion},
-	"classifyLegalDeadline":       {crmcontracts.WorklistItemSourceDsr, crmcontracts.WorklistItemSourceNoticeCase},
-	"classifyRisk":                {crmcontracts.WorklistItemSourceDealAtRisk},
-	"riskInTail":                  {crmcontracts.WorklistItemSourceDealAtRisk},
-	"waitingInTail":               {crmcontracts.WorklistItemSourceCustomerWaiting},
-	"classifyWaiting":             {crmcontracts.WorklistItemSourceCustomerWaiting},
-	"classifyMeeting":             {crmcontracts.WorklistItemSourceMeeting},
-	"planRowsOf":                  {crmcontracts.WorklistItemSourceWeeklyCommitment},
+	"classifyRecipientSuggestion": {briefapi.WorklistItemSourceRecipientSuggestion},
+	"classifyAwaiting":            {briefapi.WorklistItemSourceAwaitingReply},
+	"batchRow":                    {briefapi.WorklistItemSourceBatch},
+	"classifyCommitment":          {briefapi.WorklistItemSourceConversationClaim},
+	"classifyFailedApproval":      {briefapi.WorklistItemSourceFailedApproval},
+	"classifyIntroduction":        {briefapi.WorklistItemSourceIntroductionRequest},
+	"classifyTask":                {briefapi.WorklistItemSourceTask},
+	"classifyBriefItem":           {briefapi.WorklistItemSourceBriefItem},
+	"classifyDecay":               {briefapi.WorklistItemSourceRelationshipDecay},
+	"classifyDecision":            {briefapi.WorklistItemSourceApproval, briefapi.WorklistItemSourceDedupeCandidate, briefapi.WorklistItemSourceDealSuggestion, briefapi.WorklistItemSourceTagSuggestion},
+	"classifyBounce":              {briefapi.WorklistItemSourceBounce},
+	"classifySystem":              {briefapi.WorklistItemSourceCaptureHealth, briefapi.WorklistItemSourceBookingHealth, briefapi.WorklistItemSourceAiWorkHealth, briefapi.WorklistItemSourceAutomationRun, briefapi.WorklistItemSourceNotice},
+	"classifyUndelivered":         {briefapi.WorklistItemSourceUndelivered},
+	"classifyDomainQuestion":      {briefapi.WorklistItemSourceDomainQuestion},
+	"classifyLegalDeadline":       {briefapi.WorklistItemSourceDsr, briefapi.WorklistItemSourceNoticeCase},
+	"classifyRisk":                {briefapi.WorklistItemSourceDealAtRisk},
+	"riskInTail":                  {briefapi.WorklistItemSourceDealAtRisk},
+	"waitingInTail":               {briefapi.WorklistItemSourceCustomerWaiting},
+	"classifyWaiting":             {briefapi.WorklistItemSourceCustomerWaiting},
+	"classifyMeeting":             {briefapi.WorklistItemSourceMeeting},
+	"planRowsOf":                  {briefapi.WorklistItemSourceWeeklyCommitment},
 }
 
 // packageFiles parses this package's production files, plus any planted ones.

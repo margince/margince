@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -30,7 +31,7 @@ const (
 // Activities is the content read a rendering is made from. It answers
 // ErrNotFound for a row whose words the caller may not read.
 type Activities interface {
-	GetActivityContent(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error)
+	GetActivityContent(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error)
 }
 
 // Completer is the reader_rendering model lane.
@@ -65,33 +66,33 @@ func (s *Service) WithLane(lane Completer) *Service {
 
 // Render shows one activity in the reader's language. locale is the language
 // the client asked for, nil for the reader's own.
-func (s *Service) Render(ctx context.Context, id ids.ActivityID, locale *string) (crmcontracts.ActivityReaderRendering, error) {
+func (s *Service) Render(ctx context.Context, id ids.ActivityID, locale *string) (activitiesapi.ActivityReaderRendering, error) {
 	return s.RenderPart(ctx, id, locale, nil, nil)
 }
 
 // RenderPart admits automatic prose rendering only for a verified source component.
-func (s *Service) RenderPart(ctx context.Context, id ids.ActivityID, locale, part *string, expected *int64) (crmcontracts.ActivityReaderRendering, error) {
+func (s *Service) RenderPart(ctx context.Context, id ids.ActivityID, locale, part *string, expected *int64) (activitiesapi.ActivityReaderRendering, error) {
 	// A reading aid for the member at the screen; an agent reads the original.
 	if err := auth.RequireHuman(ctx); err != nil {
-		return crmcontracts.ActivityReaderRendering{}, err
+		return activitiesapi.ActivityReaderRendering{}, err
 	}
 	activity, err := s.loadSelection(ctx, id, part, expected)
 	if err != nil {
-		return crmcontracts.ActivityReaderRendering{}, err
+		return activitiesapi.ActivityReaderRendering{}, err
 	}
 	in, err := s.input(ctx, selectedActivity(activity, part), locale)
 	if err != nil {
-		return crmcontracts.ActivityReaderRendering{}, err
+		return activitiesapi.ActivityReaderRendering{}, err
 	}
 	// Before either answer: text past the limit is refused even when it is
 	// already in the reader's language, so the two paths cannot disagree.
 	if in.TooLong() {
-		return crmcontracts.ActivityReaderRendering{}, ErrTooLong
+		return activitiesapi.ActivityReaderRendering{}, ErrTooLong
 	}
-	out := crmcontracts.ActivityReaderRendering{
+	out := activitiesapi.ActivityReaderRendering{
 		ActivityId:     activity.Id,
 		SourceLanguage: sourceLanguage(in.Source),
-		TargetLanguage: crmcontracts.ActivityReaderRenderingTargetLanguage(in.Target),
+		TargetLanguage: activitiesapi.ActivityReaderRenderingTargetLanguage(in.Target),
 		GeneratedAt:    s.now().UTC(),
 	}
 	if activity.Version != nil {
@@ -99,14 +100,14 @@ func (s *Service) RenderPart(ctx context.Context, id ids.ActivityID, locale, par
 		out.SourceVersion = &version
 	}
 	if part != nil {
-		selected := crmcontracts.ActivityReaderRenderingPart(*part)
+		selected := activitiesapi.ActivityReaderRenderingPart(*part)
 		out.Part = &selected
 	}
 	if in.Source == in.Target {
 		return unchanged(out, in), nil
 	}
 	if s.lane == nil {
-		return crmcontracts.ActivityReaderRendering{}, ErrNoModel
+		return activitiesapi.ActivityReaderRendering{}, ErrNoModel
 	}
 	res, err := ai.Ask(ai.WithSubject(ctx, id.Ref(), in.Subject), s.lane, Request(in), func(raw string) error {
 		reply, err := Parse(raw)
@@ -116,7 +117,7 @@ func (s *Service) RenderPart(ctx context.Context, id ids.ActivityID, locale, par
 		return Check(in, reply)
 	})
 	if err != nil {
-		return crmcontracts.ActivityReaderRendering{}, err
+		return activitiesapi.ActivityReaderRendering{}, err
 	}
 	// Judged again: a lane that cannot re-ask hands back the reply unchecked.
 	reply, err := Parse(res.Text)
@@ -124,10 +125,10 @@ func (s *Service) RenderPart(ctx context.Context, id ids.ActivityID, locale, par
 		err = Check(in, reply)
 	}
 	if err != nil {
-		return crmcontracts.ActivityReaderRendering{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
+		return activitiesapi.ActivityReaderRendering{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
 	}
 	if err := s.stillReadable(ctx, activity, part); err != nil {
-		return crmcontracts.ActivityReaderRendering{}, err
+		return activitiesapi.ActivityReaderRendering{}, err
 	}
 	out.ModelUsed = &res.ServedModel
 	if reply.AlreadyInTarget {
@@ -137,23 +138,23 @@ func (s *Service) RenderPart(ctx context.Context, id ids.ActivityID, locale, par
 	return out, nil
 }
 
-func (s *Service) loadSelection(ctx context.Context, id ids.ActivityID, part *string, expected *int64) (crmcontracts.Activity, error) {
+func (s *Service) loadSelection(ctx context.Context, id ids.ActivityID, part *string, expected *int64) (commonapi.Activity, error) {
 	activity, err := s.activities.GetActivityContent(ctx, id, storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if expected != nil && (activity.Version == nil || int64(*activity.Version) != *expected) {
-		return crmcontracts.Activity{}, apperrors.ErrVersionSkew
+		return commonapi.Activity{}, apperrors.ErrVersionSkew
 	}
 	if part != nil {
 		if expected == nil {
-			return crmcontracts.Activity{}, apperrors.ErrVersionSkew
+			return commonapi.Activity{}, apperrors.ErrVersionSkew
 		}
 		if *part != renderSubject && *part != renderBody {
-			return crmcontracts.Activity{}, apperrors.ErrNotFound
+			return commonapi.Activity{}, apperrors.ErrNotFound
 		}
 		if !generatedPart(activity, *part) {
-			return crmcontracts.Activity{}, apperrors.ErrNotFound
+			return commonapi.Activity{}, apperrors.ErrNotFound
 		}
 	}
 	return activity, nil
@@ -161,8 +162,8 @@ func (s *Service) loadSelection(ctx context.Context, id ids.ActivityID, part *st
 
 // input is the text a reader sees and the two languages, or ErrNotFound for a
 // row with no words to render.
-func (s *Service) input(ctx context.Context, activity crmcontracts.Activity, locale *string) (Input, error) {
-	withheld := activity.ContentState != nil && *activity.ContentState == crmcontracts.ActivityContentStateWithheld
+func (s *Service) input(ctx context.Context, activity commonapi.Activity, locale *string) (Input, error) {
+	withheld := activity.ContentState != nil && *activity.ContentState == commonapi.ActivityContentStateWithheld
 	if withheld || !rendersKind(activity.Kind) {
 		return Input{}, apperrors.ErrNotFound
 	}
@@ -184,7 +185,7 @@ func (s *Service) input(ctx context.Context, activity crmcontracts.Activity, loc
 // caller lost, archived or held meanwhile, or whose words changed, answers
 // ErrNotFound. Else the rendering would show text the caller may no longer
 // read, or words nobody wrote.
-func (s *Service) stillReadable(ctx context.Context, before crmcontracts.Activity, part *string) error {
+func (s *Service) stillReadable(ctx context.Context, before commonapi.Activity, part *string) error {
 	after, err := s.activities.GetActivityContent(ctx, ids.From[ids.ActivityKind](ids.UUID(before.Id)), storekit.LiveOnly)
 	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return apperrors.ErrNotFound
@@ -192,7 +193,7 @@ func (s *Service) stillReadable(ctx context.Context, before crmcontracts.Activit
 	if err != nil {
 		return err
 	}
-	withheld := after.ContentState != nil && *after.ContentState == crmcontracts.ActivityContentStateWithheld
+	withheld := after.ContentState != nil && *after.ContentState == commonapi.ActivityContentStateWithheld
 	if withheld || (part != nil && !generatedPart(after, *part)) || deref(after.Subject) != deref(before.Subject) || deref(after.Body) != deref(before.Body) ||
 		!sameVersion(after.Version, before.Version) {
 		return apperrors.ErrNotFound
@@ -200,7 +201,7 @@ func (s *Service) stillReadable(ctx context.Context, before crmcontracts.Activit
 	return nil
 }
 
-func sameVersion(a, b *crmcontracts.RowVersion) bool {
+func sameVersion(a, b *commonapi.RowVersion) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
@@ -209,9 +210,9 @@ func sameVersion(a, b *crmcontracts.RowVersion) bool {
 
 // ReadableBody is the text of an activity a rendering is made from. A mail
 // loses its quoted history, which is somebody else's earlier message.
-func ReadableBody(kind crmcontracts.ActivityKind, body string) string {
+func ReadableBody(kind commonapi.ActivityKind, body string) string {
 	body = strings.TrimSpace(body)
-	if kind == crmcontracts.ActivityKindEmail {
+	if kind == commonapi.ActivityKindEmail {
 		return textlang.CurrentMessage(body)
 	}
 	return body
@@ -226,10 +227,10 @@ func (s *Service) target(ctx context.Context, locale *string) textlang.Lang {
 }
 
 // rendersKind names the kinds a member writes words into.
-func rendersKind(kind crmcontracts.ActivityKind) bool {
+func rendersKind(kind commonapi.ActivityKind) bool {
 	switch kind {
-	case crmcontracts.ActivityKindNote, crmcontracts.ActivityKindEmail,
-		crmcontracts.ActivityKindMeeting, crmcontracts.ActivityKindCall, crmcontracts.ActivityKindTask:
+	case commonapi.ActivityKindNote, commonapi.ActivityKindEmail,
+		commonapi.ActivityKindMeeting, commonapi.ActivityKindCall, commonapi.ActivityKindTask:
 		return true
 	default:
 		return false
@@ -237,17 +238,17 @@ func rendersKind(kind crmcontracts.ActivityKind) bool {
 }
 
 // unchanged answers the original text, marked as already in the target.
-func unchanged(out crmcontracts.ActivityReaderRendering, in Input) crmcontracts.ActivityReaderRendering {
+func unchanged(out activitiesapi.ActivityReaderRendering, in Input) activitiesapi.ActivityReaderRendering {
 	out.Unchanged = true
 	out.Subject, out.Body = present(in.Subject), present(in.Body)
 	return out
 }
 
-func sourceLanguage(lang textlang.Lang) *crmcontracts.ActivityReaderRenderingSourceLanguage {
+func sourceLanguage(lang textlang.Lang) *activitiesapi.ActivityReaderRenderingSourceLanguage {
 	if lang == textlang.Unknown {
 		return nil
 	}
-	out := crmcontracts.ActivityReaderRenderingSourceLanguage(lang)
+	out := activitiesapi.ActivityReaderRenderingSourceLanguage(lang)
 	return &out
 }
 
@@ -267,7 +268,7 @@ func deref(s *string) string {
 	return *s
 }
 
-func generatedPart(activity crmcontracts.Activity, part string) bool {
+func generatedPart(activity commonapi.Activity, part string) bool {
 	if activity.SystemDisplay == nil || activity.SystemDisplay.GeneratedParts == nil {
 		return false
 	}
@@ -279,7 +280,7 @@ func generatedPart(activity crmcontracts.Activity, part string) bool {
 	return false
 }
 
-func selectedActivity(activity crmcontracts.Activity, part *string) crmcontracts.Activity {
+func selectedActivity(activity commonapi.Activity, part *string) commonapi.Activity {
 	if part == nil {
 		return activity
 	}

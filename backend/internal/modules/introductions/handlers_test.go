@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -64,7 +64,7 @@ func TestTheWireCarriesEachPieceOfCopySeparately(t *testing.T) {
 	}
 	// Provenance has to survive the wire or the reader cannot see that a model
 	// wrote the words they are about to send under their own name.
-	if got.NoteGeneratedBy != crmcontracts.IntroNoteOriginIntroNoteOriginModel || !got.NoteAiGenerated {
+	if got.NoteGeneratedBy != contactsapi.IntroNoteOriginIntroNoteOriginModel || !got.NoteAiGenerated {
 		t.Errorf("provenance went out as %q / %v", got.NoteGeneratedBy, got.NoteAiGenerated)
 	}
 	if got.ThroughContactId == nil || ids.UUID(*got.ThroughContactId) != through {
@@ -113,7 +113,7 @@ func TestANameDroppedAskCarriesNoIntroducedAt(t *testing.T) {
 		Status:         StatusNameDropped,
 		NameDroppedAt:  &at,
 	})
-	if got.Status != crmcontracts.IntroRequestStatusIntroRequestStatusNameDropped {
+	if got.Status != contactsapi.IntroRequestStatusIntroRequestStatusNameDropped {
 		t.Errorf("status went out as %q", got.Status)
 	}
 	if got.IntroducedAt != nil {
@@ -127,22 +127,22 @@ func TestANameDroppedAskCarriesNoIntroducedAt(t *testing.T) {
 // An unstated enum reaches the store as empty, which the store defaults, and a
 // stated one reaches it as written so an unknown value can be refused.
 func TestAnExplicitlyEmptyEnumIsRefusedNotDefaulted(t *testing.T) {
-	empty := crmcontracts.IntroNoteOrigin("")
+	empty := contactsapi.IntroNoteOrigin("")
 	if _, err := enumOf(&empty, "note_generated_by", "human, model or deterministic"); err == nil {
 		t.Error("a stated empty origin was read as unstated")
 	}
 }
 
 func TestAnOptionalEnumReachesTheStoreAsWritten(t *testing.T) {
-	got, err := enumOf[crmcontracts.IntroNoteOrigin](nil, "note_generated_by", "x")
+	got, err := enumOf[contactsapi.IntroNoteOrigin](nil, "note_generated_by", "x")
 	if got != "" || err != nil {
 		t.Errorf("an unstated origin went on as %q, %v; want empty", got, err)
 	}
-	model := crmcontracts.IntroNoteOriginIntroNoteOriginModel
+	model := contactsapi.IntroNoteOriginIntroNoteOriginModel
 	if got, err := enumOf(&model, "note_generated_by", "x"); got != "model" || err != nil {
 		t.Errorf("a stated origin became %q, %v", got, err)
 	}
-	unknown := crmcontracts.IntroFallbackPolicy("zzz")
+	unknown := contactsapi.IntroFallbackPolicy("zzz")
 	if got, err := enumOf(&unknown, "fallback_policy", "x"); got != "zzz" || err != nil {
 		t.Errorf("an unknown fallback became %q, %v instead of reaching the store to be refused", got, err)
 	}
@@ -155,18 +155,18 @@ func TestARouteNamesItsIntermediaryOrIsDirect(t *testing.T) {
 	id := openapi_types.UUID(ids.NewV7())
 	cases := []struct {
 		name    string
-		route   crmcontracts.ContactGraphRouteType
+		route   contactsapi.ContactGraphRouteType
 		through *openapi_types.UUID
 		refused bool
 	}{
-		{"direct with nobody named", crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeDirect, nil, false},
-		{"through a named contact", crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeThroughContact, &id, false},
-		{"direct that names somebody", crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeDirect, &id, true},
-		{"through nobody", crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeThroughContact, nil, true},
+		{"direct with nobody named", contactsapi.ContactGraphRouteTypeContactGraphRouteTypeDirect, nil, false},
+		{"through a named contact", contactsapi.ContactGraphRouteTypeContactGraphRouteTypeThroughContact, &id, false},
+		{"direct that names somebody", contactsapi.ContactGraphRouteTypeContactGraphRouteTypeDirect, &id, true},
+		{"through nobody", contactsapi.ContactGraphRouteTypeContactGraphRouteTypeThroughContact, nil, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			body, err := json.Marshal(crmcontracts.IntroRequestInput{
+			body, err := json.Marshal(contactsapi.IntroRequestInput{
 				IntroducerUserId: openapi_types.UUID(ids.NewV7()),
 				RouteType:        c.route,
 				ThroughContactId: c.through,
@@ -207,13 +207,13 @@ func TestTheWireLeavesAskFieldsNullOnARecordedIntroduction(t *testing.T) {
 		Status: StatusIntroduced, IntroducedAt: &introduced, RouteType: "direct",
 	})
 
-	if got.Origin != crmcontracts.IntroOriginIntroOriginRecorded {
+	if got.Origin != contactsapi.IntroOriginIntroOriginRecorded {
 		t.Errorf("origin went out as %q", got.Origin)
 	}
 	if got.InternalReason != nil || got.DueAt != nil {
 		t.Errorf("a recorded row went out with reason %v and due %v", got.InternalReason, got.DueAt)
 	}
-	if got.RecordedChannel == nil || *got.RecordedChannel != crmcontracts.IntroRecordedChannelIntroRecordedChannelInPerson {
+	if got.RecordedChannel == nil || *got.RecordedChannel != contactsapi.IntroRecordedChannelIntroRecordedChannelInPerson {
 		t.Errorf("recorded_channel went out as %v", got.RecordedChannel)
 	}
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
@@ -24,16 +24,16 @@ import (
 //
 // Which domains cover an address is the daily plant's rule; the choice among
 // several is this read's own. Consumer mail and a suppressed domain never answer.
-func (s *Store) CompanyForAddress(ctx context.Context, email string) (crmcontracts.ContactEmployer, bool, error) {
+func (s *Store) CompanyForAddress(ctx context.Context, email string) (commonapi.ContactEmployer, bool, error) {
 	if err := auth.Require(ctx, companyEntity, principal.ActionRead); err != nil {
-		return crmcontracts.ContactEmployer{}, false, err
+		return commonapi.ContactEmployer{}, false, err
 	}
 	host := owndomain.OfAddress(email)
 	base, ok := freemail.Hostname(host)
 	if !ok {
-		return crmcontracts.ContactEmployer{}, false, nil
+		return commonapi.ContactEmployer{}, false, nil
 	}
-	var out crmcontracts.ContactEmployer
+	var out commonapi.ContactEmployer
 	var found bool
 	err := s.txSnapshot(ctx, func(tx pgx.Tx) error {
 		matcher, err := s.consumerMailMatcher(ctx, tx)
@@ -61,7 +61,7 @@ func (s *Store) CompanyForAddress(ctx context.Context, email string) (crmcontrac
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.ContactEmployer{}, false, err
+		return commonapi.ContactEmployer{}, false, err
 	}
 	return out, found, nil
 }
@@ -80,7 +80,7 @@ func domainHeldByTwins(covering []coveringCompany, domain string) bool {
 }
 
 type coveringCompany struct {
-	employer crmcontracts.ContactEmployer
+	employer commonapi.ContactEmployer
 	domain   string
 }
 

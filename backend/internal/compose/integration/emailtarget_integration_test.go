@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -50,14 +50,14 @@ func (s *standingEnv) companyLink(t *testing.T, name string) activities.Activity
 }
 
 // targetOf reads the row's email_target and the To reply-recipient fills.
-func (s *standingEnv) targetOf(t *testing.T, row ids.UUID) (*crmcontracts.ActivityEmailTarget, bool, string) {
+func (s *standingEnv) targetOf(t *testing.T, row ids.UUID) (*commonapi.ActivityEmailTarget, bool, string) {
 	t.Helper()
 	ctx, h := s.leadReader(), s.replyHandlers()
-	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.GetActivity(w, r, crmcontracts.Id(row)) })
+	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.GetActivity(w, r, commonapi.Id(row)) })
 	if code != http.StatusOK {
 		t.Fatalf("GET /activities/{id} answered %d", code)
 	}
-	one := readBody[crmcontracts.Activity](t, body)
+	one := readBody[commonapi.Activity](t, body)
 	return one.EmailTarget, one.OffersEmail, filledTo(ctx, t, h, row)
 }
 
@@ -65,9 +65,9 @@ func TestATaskEmailsItsContactElseItsLiveLeadElseItsCompany(t *testing.T) {
 	t.Parallel()
 	s := setupStanding(t)
 	type want struct {
-		kind    crmcontracts.ActivityEmailTargetEntityType
+		kind    commonapi.ActivityEmailTargetEntityType
 		id      ids.UUID
-		refusal crmcontracts.ActivityEmailTargetRefusal
+		refusal commonapi.ActivityEmailTargetRefusal
 		to      string
 	}
 	contact := s.contactAt(t, "Anna Weber", "anna@buyer.test")
@@ -88,38 +88,38 @@ func TestATaskEmailsItsContactElseItsLiveLeadElseItsCompany(t *testing.T) {
 		{
 			"a contact",
 			[]activities.ActivityLinkInput{contact, live, company},
-			&want{crmcontracts.ActivityEmailTargetEntityTypeContact, contact.EntityID, "", "anna@buyer.test"},
+			&want{commonapi.ActivityEmailTargetEntityTypeContact, contact.EntityID, "", "anna@buyer.test"},
 		},
 		{
 			"one live lead",
 			[]activities.ActivityLinkInput{live},
-			&want{crmcontracts.ActivityEmailTargetEntityTypeLead, live.EntityID, "", "lena@prospect.test"},
+			&want{commonapi.ActivityEmailTargetEntityTypeLead, live.EntityID, "", "lena@prospect.test"},
 		},
 		{
 			"a live and a closed lead, and a company",
 			[]activities.ActivityLinkInput{live, closed, company},
-			&want{crmcontracts.ActivityEmailTargetEntityTypeLead, live.EntityID, "", "lena@prospect.test"},
+			&want{commonapi.ActivityEmailTargetEntityTypeLead, live.EntityID, "", "lena@prospect.test"},
 		},
 		{"two live leads", []activities.ActivityLinkInput{live, other, company}, nil},
 		{
 			"a closed lead and no company",
 			[]activities.ActivityLinkInput{closed},
-			&want{crmcontracts.ActivityEmailTargetEntityTypeLead, closed.EntityID, crmcontracts.ActivityEmailTargetRefusalLeadClosed, ""},
+			&want{commonapi.ActivityEmailTargetEntityTypeLead, closed.EntityID, commonapi.ActivityEmailTargetRefusalLeadClosed, ""},
 		},
 		{
 			"a lead with no address",
 			[]activities.ActivityLinkInput{bare},
-			&want{crmcontracts.ActivityEmailTargetEntityTypeLead, bare.EntityID, crmcontracts.ActivityEmailTargetRefusalNoAddress, ""},
+			&want{commonapi.ActivityEmailTargetEntityTypeLead, bare.EntityID, commonapi.ActivityEmailTargetRefusalNoAddress, ""},
 		},
 		{
 			"a closed lead and a company",
 			[]activities.ActivityLinkInput{closed, company},
-			&want{crmcontracts.ActivityEmailTargetEntityTypeCompany, company.EntityID, "", ""},
+			&want{commonapi.ActivityEmailTargetEntityTypeCompany, company.EntityID, "", ""},
 		},
 		{
 			"a company",
 			[]activities.ActivityLinkInput{company},
-			&want{crmcontracts.ActivityEmailTargetEntityTypeCompany, company.EntityID, "", ""},
+			&want{commonapi.ActivityEmailTargetEntityTypeCompany, company.EntityID, "", ""},
 		},
 	} {
 		rows[tc.name] = s.writtenAbout(t, "task", tc.links...)
@@ -138,7 +138,7 @@ func TestATaskEmailsItsContactElseItsLiveLeadElseItsCompany(t *testing.T) {
 			if target == nil {
 				t.Fatalf("no target, want %+v", *tc.want)
 			}
-			refusal := crmcontracts.ActivityEmailTargetRefusal("")
+			refusal := commonapi.ActivityEmailTargetRefusal("")
 			if target.Refusal != nil {
 				refusal = *target.Refusal
 			}
@@ -159,11 +159,11 @@ func TestALeadTheReaderMayNotReadIsNoTarget(t *testing.T) {
 	s := setupStanding(t)
 	row := s.writtenAbout(t, "task", s.leadAt(t, "Lena Lead", "lena@prospect.test"))
 	ctx, h := s.reader(), s.replyHandlers()
-	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.GetActivity(w, r, crmcontracts.Id(row)) })
+	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.GetActivity(w, r, commonapi.Id(row)) })
 	if code != http.StatusOK {
 		t.Fatalf("GET /activities/{id} answered %d", code)
 	}
-	if target := readBody[crmcontracts.Activity](t, body).EmailTarget; target != nil {
+	if target := readBody[commonapi.Activity](t, body).EmailTarget; target != nil {
 		t.Errorf("a reader with no lead grant was given target %+v", *target)
 	}
 }
@@ -211,11 +211,11 @@ func TestATaskOnADealOrOnContactsWritesToTheOneRecordTheyName(t *testing.T) {
 	cara := s.contactAt(t, "Cara Lind", "cara@other.test")
 	s.worksAt(t, cara, globex)
 	dana := s.contactAt(t, "Dana Roth", "dana@freelance.test")
-	contact, company := crmcontracts.ActivityEmailTargetEntityTypeContact, crmcontracts.ActivityEmailTargetEntityTypeCompany
+	contact, company := commonapi.ActivityEmailTargetEntityTypeContact, commonapi.ActivityEmailTargetEntityTypeCompany
 	for _, tc := range []struct {
 		name  string
 		links []activities.ActivityLinkInput
-		kind  crmcontracts.ActivityEmailTargetEntityType
+		kind  commonapi.ActivityEmailTargetEntityType
 		id    ids.UUID
 		to    string
 	}{

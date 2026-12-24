@@ -12,7 +12,8 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -98,7 +99,7 @@ func (a *onboardingCompanyAssistant) message(w http.ResponseWriter, r *http.Requ
 	}
 	remaining := remainingOnboardingFields(currentDraft)
 	act := onboardingRequestAct(req)
-	if act != string(crmcontracts.OnboardingActOnboardingActCompany) {
+	if act != string(companiesapi.OnboardingActOnboardingActCompany) {
 		// The recap acts speak about the company that EXISTS, not about
 		// the resumable draft: a manually saved anchor is a confirmed
 		// company with no required fields left, whatever the draft says.
@@ -151,11 +152,11 @@ func (a *onboardingCompanyAssistant) message(w http.ResponseWriter, r *http.Requ
 // converse routes the message to its act's answer path and returns the
 // reply plus the deterministic attachments the act produced: the
 // detected clarify question (company act) or the act's next action.
-func (a *onboardingCompanyAssistant) converse(ctx context.Context, req crmcontracts.OnboardingCompanyMessageRequest, act, message string, history []model.Message, conversation onboardingConversationContext, research onboardingResearchState, read *contacts.SiteRead, comparisons []contacts.SiteReadComparison, runID ids.UUID) (companyReadModelReply, *crmcontracts.OnboardingClarify, *crmcontracts.OnboardingCompanyMessageReplyAvailableAction, error) {
+func (a *onboardingCompanyAssistant) converse(ctx context.Context, req companiesapi.OnboardingCompanyMessageRequest, act, message string, history []model.Message, conversation onboardingConversationContext, research onboardingResearchState, read *contacts.SiteRead, comparisons []contacts.SiteReadComparison, runID ids.UUID) (companyReadModelReply, *companiesapi.OnboardingClarify, *companiesapi.OnboardingCompanyMessageReplyAvailableAction, error) {
 	locale := string(req.Locale)
 	remaining := conversation.RemainingRequired
 	switch {
-	case act != string(crmcontracts.OnboardingActOnboardingActCompany):
+	case act != string(companiesapi.OnboardingActOnboardingActCompany):
 		voiceCtx, err := a.voiceContext(ctx)
 		if err != nil {
 			return companyReadModelReply{}, nil, nil, err
@@ -198,7 +199,7 @@ func (a *onboardingCompanyAssistant) converse(ctx context.Context, req crmcontra
 		// question: the model's prose stays, the options are never its
 		// own, and a question the current draft already answers with an
 		// exact option value is not re-asked.
-		var clarify *crmcontracts.OnboardingClarify
+		var clarify *companiesapi.OnboardingClarify
 		if answer.Kind == "clarification" && read != nil {
 			if questions := openOnboardingClarifies(*read, comparisons, locale, conversation.CurrentDraft); len(questions) > 0 {
 				clarify = &questions[0]
@@ -215,7 +216,7 @@ func (a *onboardingCompanyAssistant) converse(ctx context.Context, req crmcontra
 // A correction, because that is what choosing a value IS — the administrator
 // correcting the draft — and it carries no source ids on purpose: the
 // provenance is the human's own click, not a page anybody crawled.
-func recordedSelection(selection crmcontracts.OnboardingClarifySelection, locale string) companyReadModelReply {
+func recordedSelection(selection companiesapi.OnboardingClarifySelection, locale string) companyReadModelReply {
 	said := copyFor(locale)
 	return companyReadModelReply{
 		Kind:    companyConversationCorrection,
@@ -235,15 +236,15 @@ func recordedSelection(selection crmcontracts.OnboardingClarifySelection, locale
 
 // onboardingRequestAct resolves the request's act; absent means company.
 // Validity was checked at decode time.
-func onboardingRequestAct(req crmcontracts.OnboardingCompanyMessageRequest) string {
+func onboardingRequestAct(req companiesapi.OnboardingCompanyMessageRequest) string {
 	if req.Act == nil {
-		return string(crmcontracts.OnboardingActOnboardingActCompany)
+		return string(companiesapi.OnboardingActOnboardingActCompany)
 	}
 	return string(*req.Act)
 }
 
-func decodeOnboardingCompanyMessage(w http.ResponseWriter, r *http.Request) (crmcontracts.OnboardingCompanyMessageRequest, string, bool) {
-	var req crmcontracts.OnboardingCompanyMessageRequest
+func decodeOnboardingCompanyMessage(w http.ResponseWriter, r *http.Request) (companiesapi.OnboardingCompanyMessageRequest, string, bool) {
+	var req companiesapi.OnboardingCompanyMessageRequest
 	if !httperr.Decode(w, r, &req) {
 		return req, "", false
 	}
@@ -282,15 +283,15 @@ func decodeOnboardingCompanyMessage(w http.ResponseWriter, r *http.Request) (crm
 // invalidOnboardingSelection checks the clarify-option echo: it exists
 // only in the company act, and it must name a real company field with a
 // non-empty value — the pair it authorizes verbatim.
-func invalidOnboardingSelection(req crmcontracts.OnboardingCompanyMessageRequest) (field, code, detail string) {
+func invalidOnboardingSelection(req companiesapi.OnboardingCompanyMessageRequest) (field, code, detail string) {
 	selection := *req.SelectedOption
-	if onboardingRequestAct(req) != string(crmcontracts.OnboardingActOnboardingActCompany) {
+	if onboardingRequestAct(req) != string(companiesapi.OnboardingActOnboardingActCompany) {
 		return "selected_option", "invalid", "a clarify selection applies only to the company act"
 	}
 	if strings.TrimSpace(selection.ClarifyId) == "" {
 		return "selected_option.clarify_id", "empty", "echo the clarify id the option belongs to"
 	}
-	if !crmcontracts.CompanySiteReadSuggestedChangeField(strings.TrimSpace(selection.Field)).Valid() {
+	if !companiesapi.CompanySiteReadSuggestedChangeField(strings.TrimSpace(selection.Field)).Valid() {
 		return "selected_option.field", "invalid", "the selection must name a known company field"
 	}
 	if strings.TrimSpace(selection.Value) == "" {
@@ -299,7 +300,7 @@ func invalidOnboardingSelection(req crmcontracts.OnboardingCompanyMessageRequest
 	return "", "", ""
 }
 
-func refuseOversizedOnboardingDraft(draft crmcontracts.OnboardingCompanyDraft) error {
+func refuseOversizedOnboardingDraft(draft commonapi.OnboardingCompanyDraft) error {
 	fields := []struct {
 		name  string
 		value *string
@@ -348,7 +349,7 @@ func (a *onboardingCompanyAssistant) onboardingEvidence(ctx context.Context, sta
 	return companyReadEvidenceSet(read), read.ID, research, &read, comparisons, nil
 }
 
-func (a *onboardingCompanyAssistant) answer(ctx context.Context, message string, history []model.Message, conversation onboardingConversationContext, locale string, selection *crmcontracts.OnboardingClarifySelection) (companyReadModelReply, error) {
+func (a *onboardingCompanyAssistant) answer(ctx context.Context, message string, history []model.Message, conversation onboardingConversationContext, locale string, selection *companiesapi.OnboardingClarifySelection) (companyReadModelReply, error) {
 	req, err := onboardingCompanyAnswerRequest(message, history, conversation, locale, selection)
 	if err != nil {
 		return companyReadModelReply{}, err
@@ -409,25 +410,25 @@ func onboardingStatusMessage(locale string, research onboardingResearchState, mi
 	}
 }
 
-func onboardingCompanyReply(act string, answer companyReadModelReply, evidence []companyReadEvidence, remaining []string, research onboardingResearchState, runtime ai.RunSummary) crmcontracts.OnboardingCompanyMessageReply {
+func onboardingCompanyReply(act string, answer companyReadModelReply, evidence []companyReadEvidence, remaining []string, research onboardingResearchState, runtime ai.RunSummary) companiesapi.OnboardingCompanyMessageReply {
 	base := contractCompanyReadReply(answer, evidence, runtime)
-	out := crmcontracts.OnboardingCompanyMessageReply{
-		Kind: base.Kind, Message: base.Message, Act: crmcontracts.OnboardingAct(act),
+	out := companiesapi.OnboardingCompanyMessageReply{
+		Kind: base.Kind, Message: base.Message, Act: companiesapi.OnboardingAct(act),
 		ProposedChanges: base.ProposedChanges,
-		Citations:       base.Citations, RemainingRequiredFields: make([]crmcontracts.OnboardingCompanyMessageReplyRemainingRequiredFields, len(remaining)),
+		Citations:       base.Citations, RemainingRequiredFields: make([]companiesapi.OnboardingCompanyMessageReplyRemainingRequiredFields, len(remaining)),
 		AiRuntime: base.AiRuntime,
 	}
 	for i, field := range remaining {
-		out.RemainingRequiredFields[i] = crmcontracts.OnboardingCompanyMessageReplyRemainingRequiredFields(field)
+		out.RemainingRequiredFields[i] = companiesapi.OnboardingCompanyMessageReplyRemainingRequiredFields(field)
 	}
-	if act != string(crmcontracts.OnboardingActOnboardingActCompany) {
+	if act != string(companiesapi.OnboardingActOnboardingActCompany) {
 		return out
 	}
 	if len(remaining) > 0 {
-		next := crmcontracts.OnboardingCompanyMessageReplyNextRequiredField(remaining[0])
+		next := companiesapi.OnboardingCompanyMessageReplyNextRequiredField(remaining[0])
 		out.NextRequiredField = &next
 	} else if research.ready && !research.confirmed {
-		action := crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionConfirmCompany
+		action := companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionConfirmCompany
 		out.AvailableAction = &action
 	}
 	return out

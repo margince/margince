@@ -27,7 +27,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	integrationsapi "github.com/margince/margince/backend/internal/contracts/integrations"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
@@ -107,6 +108,6 @@ func enrichStatus(
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.CreateContactEnrichmentRun(rec, req,
-		crmcontracts.Id(openapi_types.UUID(contact)), crmcontracts.CreateContactEnrichmentRunParams{})
+		commonapi.Id(openapi_types.UUID(contact)), integrationsapi.CreateContactEnrichmentRunParams{})
 	return rec.Code
 }

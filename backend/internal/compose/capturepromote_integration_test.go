@@ -26,7 +26,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -900,7 +900,7 @@ func TestARecordSaysWhoItIsFor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the owner reading their own captured contact: %v", err)
 	}
-	if got.Visibility == nil || *got.Visibility != crmcontracts.ContactVisibilityOwner {
+	if got.Visibility == nil || *got.Visibility != commonapi.ContactVisibilityOwner {
 		t.Fatalf("a fresh capture reads %v, want owner — a page cannot say \"private to you\" "+
 			"about a field the server never sends", got.Visibility)
 	}
@@ -913,7 +913,7 @@ func TestARecordSaysWhoItIsFor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading it back: %v", err)
 	}
-	if after.Visibility == nil || *after.Visibility != crmcontracts.ContactVisibilityWorkspace {
+	if after.Visibility == nil || *after.Visibility != commonapi.ContactVisibilityWorkspace {
 		t.Fatalf("after publishing it reads %v, want workspace", after.Visibility)
 	}
 
@@ -925,7 +925,7 @@ func TestARecordSaysWhoItIsFor(t *testing.T) {
 	}
 	for _, p := range listed {
 		if ids.UUID(p.Id) == contactID.UUID {
-			if p.Visibility == nil || *p.Visibility != crmcontracts.ContactVisibilityWorkspace {
+			if p.Visibility == nil || *p.Visibility != commonapi.ContactVisibilityWorkspace {
 				t.Fatalf("the listed row reads %v, want workspace", p.Visibility)
 			}
 			return

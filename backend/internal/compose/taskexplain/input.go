@@ -13,7 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -61,7 +61,7 @@ type TaskIn struct {
 }
 
 // FromTask folds the task the caller read.
-func FromTask(task crmcontracts.Activity, now time.Time) TaskIn {
+func FromTask(task commonapi.Activity, now time.Time) TaskIn {
 	in := TaskIn{
 		ID:      task.Id.String(),
 		Origin:  task.Source,
@@ -80,14 +80,14 @@ func FromTask(task crmcontracts.Activity, now time.Time) TaskIn {
 
 // FromSource folds the message the task came from. A message whose content
 // the reader may not read keeps only its kind and date.
-func FromSource(source crmcontracts.Activity) (*contactbrief.ActIn, string) {
+func FromSource(source commonapi.Activity) (*contactbrief.ActIn, string) {
 	folded := &contactbrief.ActIn{
 		ID:      source.Id.String(),
 		Kind:    string(source.Kind),
 		At:      activitywhen.Text(source),
 		Speaker: contactbrief.SpeakerFor(source.Voice),
 	}
-	if source.ContentState != nil && *source.ContentState == crmcontracts.ActivityContentStateWithheld {
+	if source.ContentState != nil && *source.ContentState == commonapi.ActivityContentStateWithheld {
 		folded.Withheld = true
 		folded.Speaker = nil
 		return folded, ""

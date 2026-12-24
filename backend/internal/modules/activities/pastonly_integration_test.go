@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -36,9 +36,9 @@ func TestALoggedExchangeDatedAheadIsRefused(t *testing.T) {
 	store, noon := noonStore(t, e)
 	subject, body := "Deal at risk", "No reply since the proposal."
 	for name, in := range map[string]LogActivityInput{
-		"note":            {Kind: string(crmcontracts.ActivityKindNote)},
-		"call":            {Kind: string(crmcontracts.ActivityKindCall)},
-		"call transcript": {Kind: string(crmcontracts.ActivityKindCall), SourceSystem: new(transcriptSourceSystem)},
+		"note":            {Kind: string(commonapi.ActivityKindNote)},
+		"call":            {Kind: string(commonapi.ActivityKindCall)},
+		"call transcript": {Kind: string(commonapi.ActivityKindCall), SourceSystem: new(transcriptSourceSystem)},
 	} {
 		in.Subject, in.Body, in.OccurredAt, in.Source = &subject, &body, new(noon.Add(6*time.Hour)), "manual"
 		in.Links = []ActivityLinkInput{{EntityType: "contact", EntityID: customer}}
@@ -59,9 +59,9 @@ func TestTheAheadRuleAdmitsDriftTodayAndBookings(t *testing.T) {
 	subject, booked := "Spoke to the buyer", "booked"
 	link := []ActivityLinkInput{{EntityType: "contact", EntityID: customer}}
 	for name, in := range map[string]LogActivityInput{
-		"a note a minute ahead":     {Kind: string(crmcontracts.ActivityKindNote), Subject: &subject, Body: &subject, OccurredAt: new(noon.Add(time.Minute))},
-		"a note dated today":        {Kind: string(crmcontracts.ActivityKindNote), Subject: &subject, Body: &subject, OccurredAt: new(noon.Add(11 * time.Hour)), OccurredPrecision: PrecisionDay},
-		"a meeting booked tomorrow": {Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: new(noon.AddDate(0, 0, 1)), MeetingStatus: &booked},
+		"a note a minute ahead":     {Kind: string(commonapi.ActivityKindNote), Subject: &subject, Body: &subject, OccurredAt: new(noon.Add(time.Minute))},
+		"a note dated today":        {Kind: string(commonapi.ActivityKindNote), Subject: &subject, Body: &subject, OccurredAt: new(noon.Add(11 * time.Hour)), OccurredPrecision: PrecisionDay},
+		"a meeting booked tomorrow": {Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: new(noon.AddDate(0, 0, 1)), MeetingStatus: &booked},
 	} {
 		in.Source, in.Links = "manual", link
 		if _, _, err := store.LogActivity(meetingCtx(e), in); err != nil {
@@ -78,7 +78,7 @@ func TestMovingALoggedNoteAheadIsRefused(t *testing.T) {
 	store, noon := noonStore(t, e)
 	subject := "Called back"
 	note, _, err := store.LogActivity(meetingCtx(e), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindNote), Subject: &subject, Body: &subject, OccurredAt: new(noon.Add(-time.Hour)),
+		Kind: string(commonapi.ActivityKindNote), Subject: &subject, Body: &subject, OccurredAt: new(noon.Add(-time.Hour)),
 		Source: "manual", Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
 	})
 	if err != nil {
@@ -98,7 +98,7 @@ func TestResendingASyncedNotesTimeIsAdmitted(t *testing.T) {
 	store, noon := noonStore(t, e)
 	subject, ahead := "Planned agenda", noon.AddDate(0, 0, 1)
 	note, _, err := store.LogActivity(meetingCtx(e), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindNote), Subject: &subject, Body: &subject, OccurredAt: &ahead,
+		Kind: string(commonapi.ActivityKindNote), Subject: &subject, Body: &subject, OccurredAt: &ahead,
 		Source: "capture", SourceSystem: new("notes-sync"), SourceID: &subject,
 		Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
 	})

@@ -16,7 +16,7 @@ import (
 	"reflect"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 )
 
 func TestLeadCreatedCapturePayload(t *testing.T) {
@@ -39,7 +39,7 @@ func TestLeadCreatedCapturePayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventLeadCreated
+	var decoded eventsapi.PublicEventLeadCreated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}

@@ -8,7 +8,7 @@ package contacts
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -16,9 +16,9 @@ func TestSalutationFiltersKeepAnUnsetChoiceDistinctFromNone(t *testing.T) {
 	t.Parallel()
 	e := setupPromoteConsent(t)
 	for _, choice := range []string{"ms", "none", "unset"} {
-		var stored *crmcontracts.Salutation
+		var stored *commonapi.Salutation
 		if choice != "unset" {
-			value := crmcontracts.Salutation(choice)
+			value := commonapi.Salutation(choice)
 			stored = &value
 		}
 		contact, err := e.store.CreateContact(e.ctx, CreateContactInput{FullName: "Contact " + choice, Source: "manual", Salutation: stored, Emails: []ContactEmailInput{{Email: "contact-" + choice + "@example.test", EmailType: "work", IsPrimary: true}}})
@@ -49,16 +49,16 @@ func TestPromotionCarriesSalutationWithoutOverwritingAnExistingChoice(t *testing
 	for _, existing := range []string{"", "none", "mr"} {
 		t.Run("existing-"+existing, func(t *testing.T) {
 			e := setupPromoteConsent(t)
-			var before *crmcontracts.Salutation
+			var before *commonapi.Salutation
 			if existing != "" {
-				value := crmcontracts.Salutation(existing)
+				value := commonapi.Salutation(existing)
 				before = &value
 			}
 			contact, err := e.store.CreateContact(e.ctx, CreateContactInput{FullName: "Existing buyer", Source: "manual", Salutation: before, Emails: []ContactEmailInput{{Email: "merge@example.test", EmailType: "work", IsPrimary: true}}})
 			if err != nil {
 				t.Fatal(err)
 			}
-			salutation := crmcontracts.SalutationMs
+			salutation := commonapi.SalutationMs
 			lead := seedHistoricalLeadWithEmail(e.ctx, t, e.store, CreateLeadInput{FullName: new("Incoming buyer"), Source: "manual", Salutation: &salutation}, "merge@example.test")
 			out, merged, err := e.store.PromoteLead(e.ctx, lead, PromoteLeadInput{Trigger: "human_qualify"})
 			if err != nil || !merged || out.Id != contact.Id {
@@ -78,7 +78,7 @@ func TestPromotionCarriesSalutationWithoutOverwritingAnExistingChoice(t *testing
 func TestPromotionGivesANewContactTheLeadsExplicitSalutation(t *testing.T) {
 	t.Parallel()
 	e := setupPromoteConsent(t)
-	salutation := crmcontracts.SalutationMs
+	salutation := commonapi.SalutationMs
 	lead, _, err := e.store.CreateLead(e.ctx, CreateLeadInput{FullName: new("New buyer"), Email: new("new@example.test"), Source: "manual", Salutation: &salutation})
 	if err != nil {
 		t.Fatal(err)

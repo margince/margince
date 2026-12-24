@@ -18,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -175,7 +176,7 @@ func TestTheRetainedSignaturePreviewUsesTheMailSanitizer(t *testing.T) {
 	images := newSignaturePreviewImages(newFakeAssets(t), previewClock(t))
 	server := crmcontracts.Handler(Server{contactsHandlers: newContactsHandlers(e.Pool, companytypes.Registry{}).WithSignatureImages(images)})
 	server.ServeHTTP(read, httptest.NewRequest(http.MethodGet, "/privacy/retained-signatures/"+id.String(), nil).WithContext(e.Admin()))
-	var retained crmcontracts.RetainedEmailSignature
+	var retained complianceapi.RetainedEmailSignature
 	if err := json.Unmarshal(read.Body.Bytes(), &retained); err != nil {
 		t.Fatal(err)
 	}

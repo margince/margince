@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -54,7 +54,7 @@ func ActivityColumnsFrom(ctx context.Context, catalog fieldcatalog.Reader) (Cust
 
 // attachCustomValues fills the activities a store method is about to return,
 // after its own transaction has committed.
-func (s *Store) attachCustomValues(ctx context.Context, rows ...*crmcontracts.Activity) error {
+func (s *Store) attachCustomValues(ctx context.Context, rows ...*commonapi.Activity) error {
 	if s.catalog == nil {
 		return nil
 	}
@@ -68,8 +68,8 @@ func (s *Store) attachCustomValues(ctx context.Context, rows ...*crmcontracts.Ac
 }
 
 // pageOf points at every activity of a page, so one fill writes into it.
-func pageOf(page []crmcontracts.Activity) []*crmcontracts.Activity {
-	out := make([]*crmcontracts.Activity, len(page))
+func pageOf(page []commonapi.Activity) []*commonapi.Activity {
+	out := make([]*commonapi.Activity, len(page))
 	for i := range page {
 		out[i] = &page[i]
 	}
@@ -78,14 +78,14 @@ func pageOf(page []crmcontracts.Activity) []*crmcontracts.Activity {
 
 // withCustomValues fills rows with their custom-field values in one query. A
 // withheld or held row gets none: the values are content, like its subject.
-func withCustomValues(ctx context.Context, tx pgx.Tx, active []fieldcatalog.Column, rows []*crmcontracts.Activity) error {
+func withCustomValues(ctx context.Context, tx pgx.Tx, active []fieldcatalog.Column, rows []*commonapi.Activity) error {
 	if len(active) == 0 {
 		return nil
 	}
 	readable := make([]ids.UUID, 0, len(rows))
-	at := make(map[ids.UUID][]*crmcontracts.Activity, len(rows))
+	at := make(map[ids.UUID][]*commonapi.Activity, len(rows))
 	for _, a := range rows {
-		if a.ContentState != nil && *a.ContentState == crmcontracts.ActivityContentStateWithheld {
+		if a.ContentState != nil && *a.ContentState == commonapi.ActivityContentStateWithheld {
 			continue
 		}
 		id := ids.UUID(a.Id)
@@ -118,13 +118,13 @@ func withCustomValues(ctx context.Context, tx pgx.Tx, active []fieldcatalog.Colu
 }
 
 // withCustomValuesOf is withCustomValues for one activity.
-func withCustomValuesOf(ctx context.Context, tx pgx.Tx, active []fieldcatalog.Column, a *crmcontracts.Activity) error {
-	return withCustomValues(ctx, tx, active, []*crmcontracts.Activity{a})
+func withCustomValuesOf(ctx context.Context, tx pgx.Tx, active []fieldcatalog.Column, a *commonapi.Activity) error {
+	return withCustomValues(ctx, tx, active, []*commonapi.Activity{a})
 }
 
 // customFieldImage adds the active custom fields to one side of an update's
 // audit image. A patched value then shows in the diff like a core column.
-func customFieldImage(image map[string]any, a crmcontracts.Activity, active []fieldcatalog.Column) map[string]any {
+func customFieldImage(image map[string]any, a commonapi.Activity, active []fieldcatalog.Column) map[string]any {
 	for _, c := range active {
 		image[c.Name] = a.AdditionalProperties[c.Name]
 	}
@@ -152,7 +152,7 @@ func customAssignments(active []fieldcatalog.Column, values map[string]any, arg 
 
 // changesCustom is true when the patch sets a custom field to a value the row
 // does not hold, or clears one that holds a value.
-func (in UpdateActivityInput) changesCustom(current crmcontracts.Activity) bool {
+func (in UpdateActivityInput) changesCustom(current commonapi.Activity) bool {
 	p := storekit.NewPatch()
 	for name, v := range in.CustomFields {
 		p.Set(name, current.AdditionalProperties[name], v)

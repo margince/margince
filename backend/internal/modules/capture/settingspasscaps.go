@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -87,7 +87,7 @@ func emitSettingChanged(key string) func(context.Context, pgx.Tx, ids.UUID) erro
 			return err
 		}
 		return storekit.EmitEvent(ctx, tx, auditID, installation,
-			crmcontracts.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{key}})
+			eventsapi.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{key}})
 	}
 }
 

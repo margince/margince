@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestTheChosenLocalScheduleGovernsItsCompatibleInstantFields(t *testing.T) {
 	cache := time.Date(2035, 1, 1, 9, 0, 0, 0, time.UTC)
 	oldZone := "UTC"
-	schedule, err := ParseSendSchedule(&cache, &oldZone, &crmcontracts.IntentTime{WallClock: "2026-10-25T02:30", Timezone: "Europe/Berlin"})
+	schedule, err := ParseSendSchedule(&cache, &oldZone, &commonapi.IntentTime{WallClock: "2026-10-25T02:30", Timezone: "Europe/Berlin"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestAnInvalidLocalScheduleNamesTheFieldToCorrect(t *testing.T) {
 		{"2026-10-25T02:30Z", "Europe/Berlin", "scheduled_intent.wall_clock"},
 		{"2026-10-25T02:30", "Local", "scheduled_intent.timezone"},
 	} {
-		_, err := ParseSendSchedule(nil, nil, &crmcontracts.IntentTime{WallClock: c.Wall, Timezone: c.Zone})
+		_, err := ParseSendSchedule(nil, nil, &commonapi.IntentTime{WallClock: c.Wall, Timezone: c.Zone})
 		var invalid *InvalidScheduleError
 		if !errors.As(err, &invalid) || invalid.Field != c.Field {
 			t.Errorf("got %v, want field %s", err, c.Field)

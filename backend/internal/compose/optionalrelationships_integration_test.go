@@ -18,7 +18,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -70,8 +71,8 @@ func TestRealWorklistKeepsRecordedSilenceOptionalAndHonorsTheReadersChoice(t *te
 type quietRelationship struct {
 	e       *integration.Env
 	reader  context.Context
-	read    func(context.Context) crmcontracts.Worklist
-	contact crmcontracts.Contact
+	read    func(context.Context) briefapi.Worklist
+	contact commonapi.Contact
 }
 
 func seedQuietRelationship(t *testing.T) quietRelationship {
@@ -107,14 +108,14 @@ func seedQuietRelationship(t *testing.T) quietRelationship {
 	}
 	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
 	handler := attention.NewHandlers(feed)
-	read := func(ctx context.Context) crmcontracts.Worklist {
+	read := func(ctx context.Context) briefapi.Worklist {
 		t.Helper()
 		response := httptest.NewRecorder()
-		handler.GetWorklist(response, httptest.NewRequest(http.MethodGet, "/v1/worklist", nil).WithContext(ctx), crmcontracts.GetWorklistParams{})
+		handler.GetWorklist(response, httptest.NewRequest(http.MethodGet, "/v1/worklist", nil).WithContext(ctx), briefapi.GetWorklistParams{})
 		if response.Code != http.StatusOK {
 			t.Fatalf("worklist status=%d: %s", response.Code, response.Body.String())
 		}
-		var result crmcontracts.Worklist
+		var result briefapi.Worklist
 		if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 			t.Fatal(err)
 		}

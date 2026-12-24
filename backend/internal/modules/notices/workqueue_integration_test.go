@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -31,7 +31,7 @@ func TestStageHistoryStaysInTheBellWithoutBecomingOutstandingWork(t *testing.T) 
 		notice := NewNotice{Recipient: e.recipient, Kind: "automation", Subject: "Qualified to Won", Target: Target{Type: "deal", ID: ids.NewV7()}, DedupeKey: "stage_change_notify:" + ids.NewV7().String()}
 		if i == 0 {
 			notice.DedupeKey = ""
-			notice.Origin = &crmcontracts.NoticeOrigin{ActorType: "system", ActorId: "system:stage", EventId: openapi_types.UUID(ids.NewV7()), OccurredAt: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}
+			notice.Origin = &commonapi.NoticeOrigin{ActorType: "system", ActorId: "system:stage", EventId: openapi_types.UUID(ids.NewV7()), OccurredAt: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}
 			notice.Origin.StageChange = &struct {
 				FromName *string `json:"from_name,omitempty"`
 				ToName   *string `json:"to_name,omitempty"`

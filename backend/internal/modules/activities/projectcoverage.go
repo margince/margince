@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -42,7 +42,7 @@ type ProjectActivityFacts struct {
 	// activity by asOf; nil when nothing that counts is filed under the project.
 	LastActivityAt *time.Time
 	// LastActivityPrecision says how to read LastActivityAt, nil with it.
-	LastActivityPrecision *crmcontracts.OccurredPrecision
+	LastActivityPrecision *commonapi.OccurredPrecision
 	// OpenCommitments is every open task filed under the project — the
 	// whole set, where the commitments section carries a page of it.
 	OpenCommitments int
@@ -132,7 +132,7 @@ func (s *Store) ProjectActivityFactsTx(ctx context.Context, tx pgx.Tx, id ids.Pr
 		return ProjectActivityFacts{}, err
 	}
 	if precision != nil {
-		facts.LastActivityPrecision = new(crmcontracts.OccurredPrecision(*precision))
+		facts.LastActivityPrecision = new(commonapi.OccurredPrecision(*precision))
 	}
 	return facts, nil
 }

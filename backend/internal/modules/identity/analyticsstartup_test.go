@@ -10,13 +10,13 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestGetCurrentPrincipalPreparesAnalyticsOnlyWhenRequested(t *testing.T) {
-	prepare := crmcontracts.GetCurrentPrincipalParamsPrepareAnalytics
+	prepare := identityapi.GetCurrentPrincipalParamsPrepareAnalytics
 	for _, tt := range []struct {
 		name                     string
 		authenticated, requested bool
@@ -28,7 +28,7 @@ func TestGetCurrentPrincipalPreparesAnalyticsOnlyWhenRequested(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			calls := 0
-			h := (Handlers{}).WithAnalyticsStartup(func(ctx context.Context) (*crmcontracts.AnalyticsStartup, error) {
+			h := (Handlers{}).WithAnalyticsStartup(func(ctx context.Context) (*identityapi.AnalyticsStartup, error) {
 				calls++
 				actor, ok := principal.Actor(ctx)
 				if !ok || !actor.Permissions.Objects["deal"].Read {
@@ -40,7 +40,7 @@ func TestGetCurrentPrincipalPreparesAnalyticsOnlyWhenRequested(t *testing.T) {
 			if tt.authenticated {
 				req = req.WithContext(withIdentity(t.Context(), Identity{Email: "rep@example.com", SeatType: "full", Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"deal": {Read: true}}}}))
 			}
-			params := crmcontracts.GetCurrentPrincipalParams{}
+			params := identityapi.GetCurrentPrincipalParams{}
 			if tt.requested {
 				params.Prepare = &prepare
 			}
@@ -50,7 +50,7 @@ func TestGetCurrentPrincipalPreparesAnalyticsOnlyWhenRequested(t *testing.T) {
 				t.Fatalf("status %d, reads %d; want %d, %d", rec.Code, calls, tt.status, tt.calls)
 			}
 			if tt.authenticated {
-				var body crmcontracts.MeResponse
+				var body identityapi.MeResponse
 				if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 					t.Fatal(err)
 				}

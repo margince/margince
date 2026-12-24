@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -91,7 +91,7 @@ func TestATaskMarginceWroteIsNamedInTheReadersLanguageEverywhere(t *testing.T) {
 	}
 	named("the company's open tasks", &page.NextSteps.Data[0].Subject)
 	if page.Deals == nil || len(page.Deals.Data) != 1 || page.Deals.Data[0].Attention == nil ||
-		page.Deals.Data[0].Attention.Kind != crmcontracts.Company360WorkAttentionKindWorkAttentionOverdueTask {
+		page.Deals.Data[0].Attention.Kind != commonapi.Company360WorkAttentionKindWorkAttentionOverdueTask {
 		t.Fatalf("the deal row carries no overdue task: %+v", page.Deals)
 	}
 	named("the deal's overdue-task card", &page.Deals.Data[0].Attention.Title)

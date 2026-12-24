@@ -17,7 +17,8 @@ package contactdraft
 import (
 	"github.com/margince/margince/backend/internal/compose/contactcontext"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
 )
@@ -131,7 +132,7 @@ var openingClaimKinds = []string{"open_question", "objection", "priority"}
 // signed order" is a real fact and a different message from "we owe you the
 // scope document" - chasing them is not what this rule is for, and the prompt
 // beside it says the overdue item is ours.
-var ourCommitment = string(crmcontracts.ConversationClaimKindCommitmentOurs)
+var ourCommitment = string(contactsapi.ConversationClaimKindCommitmentOurs)
 
 // leadClaim picks the claim the opener refers to: the first one of the
 // highest-ranked kind present. The 360 hands claims over newest-first, so
@@ -187,7 +188,7 @@ func dealLine(deal *DealIn) string {
 // A claim is cited by its SOURCE activity, not by its own id: the claim row has
 // no page, and a chip has to open something.
 func deterministicReasons(in Input) []Reason {
-	recipient := Reason{Kind: crmcontracts.AccountDraftReasonKindRecipient, Label: in.Recipient.Name}
+	recipient := Reason{Kind: commonapi.AccountDraftReasonKindRecipient, Label: in.Recipient.Name}
 	if cited := in.Recipient.citedAs(); cited != "" {
 		recipient.EntityType, recipient.EntityID = cited, in.Recipient.ID
 	}
@@ -195,7 +196,7 @@ func deterministicReasons(in Input) []Reason {
 	claim, hasClaim := leadClaim(in)
 	if hasClaim {
 		reasons = append(reasons, Reason{
-			Kind:       crmcontracts.AccountDraftReasonKindCommitment,
+			Kind:       commonapi.AccountDraftReasonKindCommitment,
 			Label:      claim.Body,
 			EntityType: citeActivity,
 			EntityID:   claim.SourceID,
@@ -203,7 +204,7 @@ func deterministicReasons(in Input) []Reason {
 	}
 	if in.Deal != nil {
 		reasons = append(reasons, Reason{
-			Kind:       crmcontracts.AccountDraftReasonKindDeal,
+			Kind:       commonapi.AccountDraftReasonKindDeal,
 			Label:      in.Deal.Name,
 			EntityType: citeDeal,
 			EntityID:   in.Deal.ID,
@@ -211,7 +212,7 @@ func deterministicReasons(in Input) []Reason {
 	}
 	if mail, ok := in.recentMail(); ok && !hasClaim && in.Deal == nil {
 		reasons = append(reasons, Reason{
-			Kind:       crmcontracts.AccountDraftReasonKindConversation,
+			Kind:       commonapi.AccountDraftReasonKindConversation,
 			Label:      mail.Subject,
 			EntityType: citeActivity,
 			EntityID:   mail.ID,

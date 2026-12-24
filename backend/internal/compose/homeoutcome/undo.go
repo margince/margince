@@ -15,7 +15,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -37,8 +38,8 @@ type undoRun struct {
 // Undo removes the logged call and puts back what the outcome changed. Only the
 // seller who recorded the outcome can do it, and a call that is no outcome's, or
 // that another seller recorded, answers not found.
-func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (crmcontracts.CallOutcomeResult, error) {
-	var out crmcontracts.CallOutcomeResult
+func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (briefapi.CallOutcomeResult, error) {
+	var out briefapi.CallOutcomeResult
 	if err := httperr.RequireBodyID("call_id", ids.UUID(callID)); err != nil {
 		return out, err
 	}
@@ -72,8 +73,8 @@ func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (crmcontra
 
 // opensDealAnswer is the answer to the undo of an outcome that opened a deal.
 // The contact and the deal stay, so nothing is taken back and nothing is written.
-func (o Service) opensDealAnswer(ctx context.Context, user ids.UUID, receipt storedReceipt) (crmcontracts.CallOutcomeResult, error) {
-	res := crmcontracts.CallOutcomeResult{Item: receipt.Item, Status: crmcontracts.CallOutcomeResultStatusNothingToUndo}
+func (o Service) opensDealAnswer(ctx context.Context, user ids.UUID, receipt storedReceipt) (briefapi.CallOutcomeResult, error) {
+	res := briefapi.CallOutcomeResult{Item: receipt.Item, Status: briefapi.CallOutcomeResultStatusNothingToUndo}
 	return res, o.readItem(ctx, user, &res, false)
 }
 
@@ -81,8 +82,8 @@ func (o Service) opensDealAnswer(ctx context.Context, user ids.UUID, receipt sto
 // was recorded by the receipt's seller, is filed on the receipt's item and has
 // the receipt's task as its source. A call that fails any of these answers not
 // found. So a receipt cannot point at records the call has no part in.
-func (o Service) callMatchesReceipt(ctx context.Context, call crmcontracts.Activity, receipt storedReceipt) error {
-	if call.Kind != crmcontracts.ActivityKindCall || call.CapturedBy == nil || *call.CapturedBy != "human:"+receipt.Actor ||
+func (o Service) callMatchesReceipt(ctx context.Context, call commonapi.Activity, receipt storedReceipt) error {
+	if call.Kind != commonapi.ActivityKindCall || call.CapturedBy == nil || *call.CapturedBy != "human:"+receipt.Actor ||
 		!linksTo(call, string(receipt.Item.Kind), ids.UUID(receipt.Item.Id)) {
 		return apperrors.ErrNotFound
 	}
@@ -96,7 +97,7 @@ func (o Service) callMatchesReceipt(ctx context.Context, call crmcontracts.Activ
 	return nil
 }
 
-func linksTo(a crmcontracts.Activity, entityType string, id ids.UUID) bool {
+func linksTo(a commonapi.Activity, entityType string, id ids.UUID) bool {
 	if a.Links == nil {
 		return false
 	}
@@ -108,12 +109,12 @@ func linksTo(a crmcontracts.Activity, entityType string, id ids.UUID) bool {
 	return false
 }
 
-func (u *undoRun) undo(ctx context.Context, call crmcontracts.Activity) (crmcontracts.CallOutcomeResult, error) {
-	res := crmcontracts.CallOutcomeResult{Item: u.receipt.Item, Status: crmcontracts.CallOutcomeResultStatusNothingToUndo}
+func (u *undoRun) undo(ctx context.Context, call commonapi.Activity) (briefapi.CallOutcomeResult, error) {
+	res := briefapi.CallOutcomeResult{Item: u.receipt.Item, Status: briefapi.CallOutcomeResultStatusNothingToUndo}
 	if call.ArchivedAt != nil {
 		return res, u.readBack(ctx, &res, false)
 	}
-	res.Status = crmcontracts.CallOutcomeResultStatusUndone
+	res.Status = briefapi.CallOutcomeResultStatusUndone
 	if _, err := u.o.activities.ArchiveActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(call.Id)), nil); err != nil {
 		return res, err
 	}
@@ -135,7 +136,7 @@ func (u *undoRun) undo(ctx context.Context, call crmcontracts.Activity) (crmcont
 // releaseFirstResponse takes back the first reply the outcome stamped, unless a
 // remaining touch answers the lead. A lead that stayed closed is not touched.
 func (u *undoRun) releaseFirstResponse(ctx context.Context) error {
-	if !u.receipt.StampedFirstResponse || u.receipt.Item.Kind != crmcontracts.CallOutcomeItemKindLead {
+	if !u.receipt.StampedFirstResponse || u.receipt.Item.Kind != briefapi.CallOutcomeItemKindLead {
 		return nil
 	}
 	id := ids.From[ids.LeadKind](ids.UUID(u.receipt.Item.Id))
@@ -147,7 +148,7 @@ func (u *undoRun) releaseFirstResponse(ctx context.Context) error {
 }
 
 // readBack counts the attempts as they stand and reads the item's row.
-func (u *undoRun) readBack(ctx context.Context, res *crmcontracts.CallOutcomeResult, changed bool) error {
+func (u *undoRun) readBack(ctx context.Context, res *briefapi.CallOutcomeResult, changed bool) error {
 	if u.receipt.TaskID != nil && !u.receipt.TaskCreated {
 		task := ids.UUID(mustParse(*u.receipt.TaskID))
 		count, err := u.o.countUnreached(ctx, &task)
@@ -164,7 +165,7 @@ func (u *undoRun) reopenItem(ctx context.Context) error {
 	id := ids.UUID(u.receipt.Item.Id)
 	if u.receipt.LeadVersionAfter != 0 {
 		lead, err := u.o.contacts.GetLead(ctx, ids.From[ids.LeadKind](id), storekit.IncludeArchived)
-		if err != nil || leadVersion(lead) != u.receipt.LeadVersionAfter || lead.Status != crmcontracts.LeadStatusDisqualified {
+		if err != nil || leadVersion(lead) != u.receipt.LeadVersionAfter || lead.Status != commonapi.LeadStatusDisqualified {
 			return err
 		}
 		_, err = u.o.contacts.ReopenLead(ctx, ids.From[ids.LeadKind](id))
@@ -185,8 +186,8 @@ func (u *undoRun) reopenItem(ctx context.Context) error {
 
 // liveTask reads the task the outcome acted on, and reports false when it is
 // gone or no longer at the version the outcome left.
-func (u *undoRun) liveTask(ctx context.Context) (crmcontracts.Activity, bool, error) {
-	var none crmcontracts.Activity
+func (u *undoRun) liveTask(ctx context.Context) (commonapi.Activity, bool, error) {
+	var none commonapi.Activity
 	if u.receipt.TaskID == nil {
 		return none, false, nil
 	}
@@ -210,7 +211,7 @@ func (u *undoRun) restoreContact(ctx context.Context) error {
 		return err
 	}
 	_, err = u.o.activities.RelinkActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(task.Id)), activities.RelinkActivityInput{
-		EntityType: string(crmcontracts.ActivityLinkEntityTypeContact), EntityID: mustParse(*u.receipt.ContactBefore),
+		EntityType: string(commonapi.ActivityLinkEntityTypeContact), EntityID: mustParse(*u.receipt.ContactBefore),
 		ReplaceExistingOfType: true, IfVersion: new(versionOf(task)),
 	})
 	return err

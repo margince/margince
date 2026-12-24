@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -72,7 +72,7 @@ func TestACaseMergeKeepsASharedNumberOnceAndThePreferredAddress(t *testing.T) {
 	if err != nil {
 		t.Fatalf("merging the case: %v", err)
 	}
-	for name, survivor := range map[string]*crmcontracts.Contact{"preview": preview.Survivor, "merge": out.Survivor} {
+	for name, survivor := range map[string]*commonapi.Contact{"preview": preview.Survivor, "merge": out.Survivor} {
 		if survivor == nil || survivor.Phones == nil || survivor.Emails == nil {
 			t.Fatalf("the %s returned no survivor numbers and addresses", name)
 		}
@@ -88,7 +88,7 @@ func TestACaseMergeKeepsASharedNumberOnceAndThePreferredAddress(t *testing.T) {
 	}
 }
 
-func liveNumbers(phones []crmcontracts.ContactPhone) []string {
+func liveNumbers(phones []commonapi.ContactPhone) []string {
 	var out []string
 	for _, phone := range phones {
 		if phone.ArchivedAt == nil {

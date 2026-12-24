@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 )
 
@@ -18,8 +18,8 @@ func TestReportingEvidenceAndExportSurviveALanguageChange(t *testing.T) {
 	f := reportingBusiness(t)
 	selection := f.selection()
 	selection.PipelineId = nil
-	selection.Metrics = []crmcontracts.ReportingMetricID{"meetings_held", "open_pipeline"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"stage_distribution"}
+	selection.Metrics = []commonapi.ReportingMetricID{"meetings_held", "open_pipeline"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"stage_distribution"}
 	integration.SetBaseLanguage(f.human, t, f.env.Pool, "de")
 	original, err := f.service.Evaluate(f.human, selection)
 	if err != nil {

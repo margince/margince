@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -109,7 +110,7 @@ func TestAColleaguesOwnLinkChangesOnlyByRealBookings(t *testing.T) {
 		t.Fatalf("being named on a team link changed the colleague's own times: %v, was %v", named, before)
 	}
 	profile, err = f.store.SchedulingProfile(f.as(member))
-	if err != nil || profile.TeamMembers != nil || *profile.Blocker != crmcontracts.SchedulingProfileBlockerNone {
+	if err != nil || profile.TeamMembers != nil || *profile.Blocker != activitiesapi.SchedulingProfileBlockerNone {
 		t.Fatalf("the colleague's own page reads %+v %v", profile, err)
 	}
 	if code, _ := f.book(t, monday(11)); code != http.StatusCreated {
@@ -189,7 +190,7 @@ func TestTwoTeamLinksAskTheColleagueOnEach(t *testing.T) {
 
 // legacyTeam puts members with their own answers on the host's personal page.
 // That is how a team was stored before team links had pages of their own.
-func (f *teamFixture) legacyTeam(t *testing.T, members []crmcontracts.SchedulingTeamMember) {
+func (f *teamFixture) legacyTeam(t *testing.T, members []activitiesapi.SchedulingTeamMember) {
 	t.Helper()
 	tag, err := f.env.owner.Exec(f.ctx, `UPDATE booking_page SET scheduling_policy = jsonb_set(scheduling_policy, '{team_members}', to_jsonb($1::json))
  WHERE host_user_id=$2 AND revoked_at IS NULL AND NOT team_link`, members, f.host.UUID)
@@ -218,8 +219,8 @@ func TestTheDataTaskMovesAPersonalTeamOntoATeamLink(t *testing.T) {
 	f := newTeamFixture(t)
 	confirmed, pending := f.colleague(t, "Confirmed"), f.colleague(t, "Pending")
 	f.calendar.busyOf[confirmed] = []connector.CalendarInterval{{Start: monday(10), End: monday(11)}}
-	yes, waiting := crmcontracts.SchedulingTeamMemberStateConfirmed, crmcontracts.SchedulingTeamMemberStatePending
-	f.legacyTeam(t, []crmcontracts.SchedulingTeamMember{
+	yes, waiting := activitiesapi.SchedulingTeamMemberStateConfirmed, activitiesapi.SchedulingTeamMemberStatePending
+	f.legacyTeam(t, []activitiesapi.SchedulingTeamMember{
 		{UserId: openapi_types.UUID(confirmed.UUID), State: &yes}, {UserId: openapi_types.UUID(pending.UUID), State: &waiting},
 	})
 	slug := f.personalSlug(t, f.host)
@@ -306,7 +307,7 @@ func TestAMoveReadsOnlyTheLinkThatBookedTheMeeting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.store.AnswerSchedulingTeamRequest(f.as(alice), ids.UUID(support.Id), crmcontracts.SchedulingTeamAnswerStateConfirmed); err != nil {
+	if err := f.store.AnswerSchedulingTeamRequest(f.as(alice), ids.UUID(support.Id), activitiesapi.SchedulingTeamAnswerStateConfirmed); err != nil {
 		t.Fatal(err)
 	}
 	meeting := f.bookAndDeliver(t, monday(11))
@@ -314,7 +315,7 @@ func TestAMoveReadsOnlyTheLinkThatBookedTheMeeting(t *testing.T) {
 		t.Fatalf("the meeting names page %v, want the link that booked it", row.Page)
 	}
 	f.calendar.busyOf[alice] = []connector.CalendarInterval{{Start: monday(13), End: monday(14)}}
-	if err := f.store.AnswerSchedulingTeamRequest(f.as(alice), sales, crmcontracts.SchedulingTeamAnswerStateLeft); err != nil {
+	if err := f.store.AnswerSchedulingTeamRequest(f.as(alice), sales, activitiesapi.SchedulingTeamAnswerStateLeft); err != nil {
 		t.Fatal(err)
 	}
 	free, _, err := f.store.invitationAvailability(f.ctx, f.host, ids.UUID(meeting.Id), monday(12), monday(15))
@@ -351,7 +352,7 @@ func TestARenamedLinkRewordsOnlyThePendingRequests(t *testing.T) {
 	f := newTeamFixture(t)
 	confirmed, pending := f.colleague(t, "Confirmed"), f.colleague(t, "Pending")
 	f.name(t, false, confirmed, pending)
-	if err := f.store.AnswerSchedulingTeamRequest(f.as(confirmed), f.link, crmcontracts.SchedulingTeamAnswerStateConfirmed); err != nil {
+	if err := f.store.AnswerSchedulingTeamRequest(f.as(confirmed), f.link, activitiesapi.SchedulingTeamAnswerStateConfirmed); err != nil {
 		t.Fatal(err)
 	}
 	renamed := teamLinkRequest(confirmed, pending)
@@ -388,7 +389,7 @@ func TestATeamLinkOffersThePersonalPagesLengths(t *testing.T) {
 	available := func(length int) *httptest.ResponseRecorder {
 		out := httptest.NewRecorder()
 		Handlers{store: f.store}.GetPublicAvailability(out, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.door()), slug,
-			crmcontracts.GetPublicAvailabilityParams{From: monday(9), To: monday(17), L: &length})
+			publicapi.GetPublicAvailabilityParams{From: monday(9), To: monday(17), L: &length})
 		return out
 	}
 	offered := available(45)
@@ -410,8 +411,8 @@ func TestAMeetingBookedOnTheOldPersonalTeamKeepsItsColleaguesAfterTheMove(t *tes
 	t.Parallel()
 	f := newTeamFixture(t)
 	alice := f.colleague(t, "Alice")
-	yes := crmcontracts.SchedulingTeamMemberStateConfirmed
-	f.legacyTeam(t, []crmcontracts.SchedulingTeamMember{{UserId: openapi_types.UUID(alice.UUID), State: &yes}})
+	yes := activitiesapi.SchedulingTeamMemberStateConfirmed
+	f.legacyTeam(t, []activitiesapi.SchedulingTeamMember{{UserId: openapi_types.UUID(alice.UUID), State: &yes}})
 	personal := f.resolve(t, f.personalSlug(t, f.host))
 	code, booked := f.bookOn(t, personal, monday(11))
 	if code != http.StatusCreated {
@@ -489,7 +490,7 @@ func answerByHostWhileLeaving(t *testing.T, f *teamFixture, member ids.UserID) e
 		t.Fatal(err)
 	}
 	answered, returned := startRacer(t, release, func() error {
-		return f.store.AnswerHostTeamRequests(f.as(member), f.host, crmcontracts.SchedulingTeamAnswerStateConfirmed)
+		return f.store.AnswerHostTeamRequests(f.as(member), f.host, activitiesapi.SchedulingTeamAnswerStateConfirmed)
 	})
 	testdb.AwaitQueuedBehind(t, f.env.owner, pid, 1, returned, "the answer by host")
 	if _, err := holder.Exec(f.ctx, `UPDATE booking_page SET scheduling_policy =

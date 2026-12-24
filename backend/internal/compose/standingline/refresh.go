@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -25,8 +25,8 @@ import (
 
 // ActivityReader is the activities store's gated reads, run as the system.
 type ActivityReader interface {
-	GetActivity(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error)
-	ListActivities(ctx context.Context, in activities.ListActivitiesInput) ([]crmcontracts.Activity, storekit.Page, error)
+	GetActivity(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error)
+	ListActivities(ctx context.Context, in activities.ListActivitiesInput) ([]commonapi.Activity, storekit.Page, error)
 }
 
 // Refresher checks each record an activity landed on.

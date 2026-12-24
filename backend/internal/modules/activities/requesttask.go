@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -26,17 +26,17 @@ import (
 // takeEmailRequest is the explicit review path for historical or unassigned
 // requests. Lock the source before testing replay, just as the background pass
 // does, so a review racing capture cannot create two reminders.
-func (s *Store) takeEmailRequest(ctx context.Context, tx pgx.Tx, in LogActivityInput) (crmcontracts.Activity, bool, error) {
+func (s *Store) takeEmailRequest(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commonapi.Activity, bool, error) {
 	userID, err := requestAcceptingUser(ctx, in)
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	id := *in.RequestActivityID
 	if _, err := storekit.LockRow(ctx, tx, "activity", id, storekit.LiveOnly); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, id); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	args := []any{id}
 	idPos := len(args)
@@ -44,37 +44,37 @@ func (s *Store) takeEmailRequest(ctx context.Context, tx pgx.Tx, in LogActivityI
 	instant := fmt.Sprintf("$%d", len(args))
 	var pending bool
 	if err := tx.QueryRow(ctx, fmt.Sprintf(`SELECT coalesce((%s) AND %s, false) FROM activity a WHERE a.id = $%d`, requestForAcceptanceSQL(instant), occurredday.BegunSQL("a", instant), idPos), args...).Scan(&pending); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	source, err := readActivityContent(ctx, tx, ids.From[ids.ActivityKind](id), storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	seat, err := auth.SeatPrincipal(ctx, tx, userID)
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	request, err := emailRequestTask(ctx, tx, source, seat, s.now())
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if err := prepareRequestAcceptance(ctx, tx, &request, userID, pending); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	// Replay carries the source's content gate AND the task's: a caller cannot
 	// use a visible source to obtain somebody else's private reminder.
 	replay, err := replayedActivity(ctx, tx, request)
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if replay != nil {
 		return s.replayRequestTask(ctx, tx, *replay, pending, userID, in)
 	}
 	if !pending {
-		return crmcontracts.Activity{}, false, apperrors.ErrConflict
+		return commonapi.Activity{}, false, apperrors.ErrConflict
 	}
 	if err := s.checkTaskRecommendation(ctx, tx, &in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if in.Subject != nil && strings.TrimSpace(*in.Subject) != "" {
 		request.Subject = in.Subject
@@ -87,7 +87,7 @@ func (s *Store) takeEmailRequest(ctx context.Context, tx pgx.Tx, in LogActivityI
 }
 
 func requestAcceptingUser(ctx context.Context, in LogActivityInput) (ids.UUID, error) {
-	if in.Kind != string(crmcontracts.ActivityKindTask) {
+	if in.Kind != string(commonapi.ActivityKindTask) {
 		return ids.UUID{}, &RequestAcceptanceFieldError{Field: "request_activity_id", Message: "Only a task can accept a request."}
 	}
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
@@ -103,19 +103,19 @@ func requestAcceptingUser(ctx context.Context, in LogActivityInput) (ids.UUID, e
 	return actor.UserID, nil
 }
 
-func (s *Store) replayRequestTask(ctx context.Context, tx pgx.Tx, replay crmcontracts.Activity, pending bool, userID ids.UUID, in LogActivityInput) (crmcontracts.Activity, bool, error) {
+func (s *Store) replayRequestTask(ctx context.Context, tx pgx.Tx, replay commonapi.Activity, pending bool, userID ids.UUID, in LogActivityInput) (commonapi.Activity, bool, error) {
 	task, err := readActivityContent(ctx, tx, ids.From[ids.ActivityKind](ids.UUID(replay.Id)), storekit.IncludeArchived)
 	if err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
-			return crmcontracts.Activity{}, false, apperrors.ErrConflict
+			return commonapi.Activity{}, false, apperrors.ErrConflict
 		}
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != userID {
-		return crmcontracts.Activity{}, false, &requestHeldError{}
+		return commonapi.Activity{}, false, &requestHeldError{}
 	}
 	if task.ArchivedAt != nil && (task.IsDone == nil || !*task.IsDone) && !pending {
-		return crmcontracts.Activity{}, false, apperrors.ErrConflict
+		return commonapi.Activity{}, false, apperrors.ErrConflict
 	}
 	return s.restoreRequestTask(ctx, tx, task, pending, userID, in)
 }
@@ -132,7 +132,7 @@ var errSeatMayNotHoldPrivateMail = fmt.Errorf("the assignee may not read this pr
 // decide from the source's whole link set as `seat` — the assignee, from
 // auth.SeatPrincipal — sees it, so the two doors file one request on the same
 // pages.
-func emailRequestTask(ctx context.Context, tx pgx.Tx, source crmcontracts.Activity, seat principal.Principal, asOf time.Time) (LogActivityInput, error) {
+func emailRequestTask(ctx context.Context, tx pgx.Tx, source commonapi.Activity, seat principal.Principal, asOf time.Time) (LogActivityInput, error) {
 	filed, err := readRequestFiling(ctx, tx, ids.UUID(source.Id), seat)
 	if err != nil {
 		return LogActivityInput{}, err
@@ -253,7 +253,7 @@ func requesterLinks(filed requestFiling) []ActivityLinkInput {
 	}
 }
 
-func emailRequestTaskInput(source crmcontracts.Activity, links []ActivityLinkInput, userID ids.UUID, asOf time.Time, shared bool) LogActivityInput {
+func emailRequestTaskInput(source commonapi.Activity, links []ActivityLinkInput, userID ids.UUID, asOf time.Time, shared bool) LogActivityInput {
 	subject := systemtext.Literal("task.reply_to_email")
 	metadata := &systemtext.Message{Subject: systemtext.Sentence("task.reply_to_email")}
 	if source.Subject != nil && strings.TrimSpace(*source.Subject) != "" {
@@ -264,7 +264,7 @@ func emailRequestTaskInput(source crmcontracts.Activity, links []ActivityLinkInp
 	messageID, assignee := ids.UUID(source.Id), ids.From[ids.UserKind](userID)
 	in := LogActivityInput{
 		SystemText: metadata,
-		Kind:       string(crmcontracts.ActivityKindTask), Subject: &subject, OccurredAt: &asOf, AssigneeID: &assignee,
+		Kind:       string(commonapi.ActivityKindTask), Subject: &subject, OccurredAt: &asOf, AssigneeID: &assignee,
 		SourceSystem: &sourceSystem, SourceID: &sourceID, SourceActivityID: &messageID,
 		Source: EmailRequestTaskSource, Origin: OriginSystemRemediation, Links: links, continues: &messageID,
 	}

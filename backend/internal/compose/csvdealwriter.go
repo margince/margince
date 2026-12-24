@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -88,7 +88,7 @@ func (w *csvWriters) predictDealCreate(ctx context.Context, row migration.Row, t
 // cell check read.
 func (w *csvWriters) terminalOf(fields map[string]string, made dealCreate) *deals.ImportTerminal {
 	choice, problem := w.dealStages.resolve(fields[dealTargetPipeline], fields[dealTargetStage])
-	if problem != nil || choice.semantic == crmcontracts.StageSemanticOpen {
+	if problem != nil || choice.semantic == commonapi.StageSemanticOpen {
 		return nil
 	}
 	return &deals.ImportTerminal{StageID: choice.stage, ClosedAt: made.Deal.ExpectedClose, LostReason: made.LostReason}

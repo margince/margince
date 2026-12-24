@@ -18,7 +18,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -53,12 +53,12 @@ func TestCompanySiteReadMessageUsesTheStoredDossierAndReturnsRuntime(t *testing.
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("message → %d %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.CompanySiteReadMessageReply
+	var reply companiesapi.CompanySiteReadMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatal(err)
 	}
 	if reply.Message == "" || len(reply.ProposedChanges) != 1 || len(reply.Citations) != 1 ||
-		reply.Citations[0].Url != seedURL || reply.AiRuntime.Currency != crmcontracts.AiRunSummaryCurrencyUSD ||
+		reply.Citations[0].Url != seedURL || reply.AiRuntime.Currency != companiesapi.AiRunSummaryCurrencyUSD ||
 		reply.AiRuntime.CallAttempts != 1 || reply.AiRuntime.TokensIn != 1_000 ||
 		reply.AiRuntime.TokensOut != 100 || reply.AiRuntime.EstimatedCostMicrousd != 1_450 ||
 		len(reply.AiRuntime.Models) != 1 || reply.AiRuntime.Models[0].ServedModel != "claude-workbench-test-202607" {
@@ -84,7 +84,7 @@ func TestCompanySiteReadMessageUsesTheStoredDossierAndReturnsRuntime(t *testing.
 
 func companyReadMessageRequest(ctx context.Context, t *testing.T, readID, message string) *http.Request {
 	t.Helper()
-	body, err := json.Marshal(crmcontracts.CompanySiteReadMessageRequest{Message: message})
+	body, err := json.Marshal(companiesapi.CompanySiteReadMessageRequest{Message: message})
 	if err != nil {
 		t.Fatal(err)
 	}

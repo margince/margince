@@ -19,7 +19,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -121,7 +122,7 @@ func ReopenCalendarCancellationTx(ctx context.Context, tx pgx.Tx, c CalendarCanc
 	if err := auth.RequireSystem(ctx); err != nil {
 		return false, err
 	}
-	cancelled := string(crmcontracts.ActivityMeetingStatusCanceled)
+	cancelled := string(commonapi.ActivityMeetingStatusCanceled)
 	var start time.Time
 	var precision string
 	err := tx.QueryRow(ctx, `
@@ -144,19 +145,19 @@ func ReopenCalendarCancellationTx(ctx context.Context, tx pgx.Tx, c CalendarCanc
 	if err != nil {
 		return false, err
 	}
-	changed := crmcontracts.PublicEventActivityChangedFields{MeetingStatusCleared: new(true)}
+	changed := eventsapi.PublicEventActivityChangedFields{MeetingStatusCleared: new(true)}
 	if c.Restore != nil {
-		changed = crmcontracts.PublicEventActivityChangedFields{
-			MeetingStatus: new(crmcontracts.PublicEventActivityChangedFieldsMeetingStatus(*c.Restore)),
+		changed = eventsapi.PublicEventActivityChangedFields{
+			MeetingStatus: new(eventsapi.PublicEventActivityChangedFieldsMeetingStatus(*c.Restore)),
 		}
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, c.ID, crmcontracts.PublicEventActivityUpdated{ChangedFields: changed}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, auditID, c.ID, eventsapi.PublicEventActivityUpdated{ChangedFields: changed}); err != nil {
 		return false, err
 	}
 	reversed := c.Key.SourceSystem + ":" + c.Key.SourceID
 	return true, recordMeetingTransition(ctx, tx, meetingTransition{
 		ActivityID:   ids.From[ids.ActivityKind](c.ID),
-		Status:       string(crmcontracts.ActivityMeetingStatusBooked),
+		Status:       string(commonapi.ActivityMeetingStatusBooked),
 		Scheduled:    scheduledAs(start, precision),
 		SourceSystem: new(reopenSource),
 		SourceID:     &reversed,

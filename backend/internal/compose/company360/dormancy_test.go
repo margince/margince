@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/dormancy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -111,7 +111,7 @@ func TestTheCardCarriesTheFollowUp(t *testing.T) {
 	t.Parallel()
 	company := ids.From[ids.CompanyKind](ids.NewV7())
 	found := candidateSuggestions(company, dormancyNow, coldAccount(ids.NewV7()))
-	if !slices.ContainsFunc(found, func(s crmcontracts.Company360Suggestion) bool { return s.Kind == suggestGoneDormant }) {
+	if !slices.ContainsFunc(found, func(s companiesapi.Company360Suggestion) bool { return s.Kind == suggestGoneDormant }) {
 		t.Errorf("the card's rules raised %+v, want a gone_dormant row", found)
 	}
 }
@@ -133,7 +133,7 @@ func TestTheStripReadsAYoungAccountWithNoActivityAsNew(t *testing.T) {
 		ladder:  dormancy.Default,
 	}
 	got := in.wire()
-	if got.Rung != crmcontracts.DormancyRungNew || !got.NoActivity || got.LastActivityAt != nil {
+	if got.Rung != companiesapi.DormancyRungNew || !got.NoActivity || got.LastActivityAt != nil {
 		t.Errorf("the strip reads %+v, want new with no activity", got)
 	}
 }

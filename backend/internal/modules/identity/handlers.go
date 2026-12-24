@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/agentgrant"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -308,7 +308,7 @@ func (h Handlers) Login(w http.ResponseWriter, r *http.Request) {
 		httperr.NotImplementedBecause(w, r, passwordMethodOff)
 		return
 	}
-	var req crmcontracts.LoginRequest
+	var req identityapi.LoginRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -375,7 +375,7 @@ func (h Handlers) Logout(w http.ResponseWriter, r *http.Request) {
 // never binds the session identity read here (serveAsAgent below), so an agent
 // arrives without one and is answered 401 rather than a partial profile — which
 // is why the contract's passport claim is deprecated as permanently null.
-func (h Handlers) GetCurrentPrincipal(w http.ResponseWriter, r *http.Request, params crmcontracts.GetCurrentPrincipalParams) {
+func (h Handlers) GetCurrentPrincipal(w http.ResponseWriter, r *http.Request, params identityapi.GetCurrentPrincipalParams) {
 	id, ok := identityFrom(r.Context())
 	if !ok {
 		httperr.Unauthorized(w, r, "no session")
@@ -390,7 +390,7 @@ func (h Handlers) GetCurrentPrincipal(w http.ResponseWriter, r *http.Request, pa
 		httperr.Write(w, r, err)
 		return
 	}
-	if params.Prepare != nil && *params.Prepare == crmcontracts.GetCurrentPrincipalParamsPrepareAnalytics && h.analyticsStartup != nil {
+	if params.Prepare != nil && *params.Prepare == identityapi.GetCurrentPrincipalParamsPrepareAnalytics && h.analyticsStartup != nil {
 		me.AnalyticsStartup = h.readAnalyticsStartup(actorCtx(r.Context(), id))
 	}
 	w.Header().Set("Cache-Control", "private, no-store")

@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
@@ -52,21 +52,21 @@ func DoneFollowUpsTx(ctx context.Context, tx pgx.Tx, promises []DonePromise, now
 // AskPromiseDone turns a claim card into the question whether our later mail
 // kept it. A claim with no such mail keeps its plain card.
 func AskPromiseDone(
-	said langcopy.Spoken, zone *time.Location, plain crmcontracts.ContactMoment, promise DonePromise,
+	said langcopy.Spoken, zone *time.Location, plain commonapi.ContactMoment, promise DonePromise,
 	followUps map[ids.UUID]activities.PromiseFollowUp,
-) (crmcontracts.ContactMoment, bool) {
+) (commonapi.ContactMoment, bool) {
 	sent, ok := followUps[promise.ID]
 	if !ok {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	id := openapi_types.UUID(promise.ID)
-	q := doneQuestion{Plain: plain, Kind: crmcontracts.ContactMomentMayBeDonePromiseTypeClaim, PromiseID: id, Sent: sent, Key: DoneKey(id)}
+	q := doneQuestion{Plain: plain, Kind: commonapi.ContactMomentMayBeDonePromiseTypeClaim, PromiseID: id, Sent: sent, Key: DoneKey(id)}
 	// A claim has no task, so its fingerprint carries no holder.
 	return askDone(said, zone, q, doneEvidence(said, q), DoneFingerprint(id, sent, "")), true
 }
 
 // AskTaskDone turns a task card into the question TasksDoneTx asked of the task.
-func AskTaskDone(said langcopy.Spoken, zone *time.Location, plain crmcontracts.ContactMoment, task ids.UUID, asked TaskAsked) crmcontracts.ContactMoment {
-	q := doneQuestion{Plain: plain, Kind: crmcontracts.ContactMomentMayBeDonePromiseTypeTask, PromiseID: openapi_types.UUID(task), Sent: asked.Sent, Key: asked.Key}
+func AskTaskDone(said langcopy.Spoken, zone *time.Location, plain commonapi.ContactMoment, task ids.UUID, asked TaskAsked) commonapi.ContactMoment {
+	q := doneQuestion{Plain: plain, Kind: commonapi.ContactMomentMayBeDonePromiseTypeTask, PromiseID: openapi_types.UUID(task), Sent: asked.Sent, Key: asked.Key}
 	return askDone(said, zone, q, doneEvidence(said, q), asked.Fingerprint)
 }

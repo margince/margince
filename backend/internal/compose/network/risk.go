@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -181,9 +181,9 @@ type DealCoverage struct {
 // be a compile error here — spelled by hand it would be a schema rejection on a
 // restricted caller's request, which is the one request nobody makes by hand.
 const (
-	SectionStakeholders = string(crmcontracts.DealCoverageSectionsOmittedStakeholders)
-	SectionOurSide      = string(crmcontracts.DealCoverageSectionsOmittedOurSide)
-	SectionRisks        = string(crmcontracts.DealCoverageSectionsOmittedRisks)
+	SectionStakeholders = string(dealsapi.DealCoverageSectionsOmittedStakeholders)
+	SectionOurSide      = string(dealsapi.DealCoverageSectionsOmittedOurSide)
+	SectionRisks        = string(dealsapi.DealCoverageSectionsOmittedRisks)
 )
 
 // edgeWithheldSections is the whole withheld set, in the contract's own order.

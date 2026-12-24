@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -56,39 +57,39 @@ type BookMeetingInput struct {
 // BookMeeting commits one slot through the invitation engine. The meeting lands
 // on the linked records' timelines and the host's calendar gets the event. The
 // provider sends the invite to every attendee. A taken slot answers slot_taken.
-func (s *Store) BookMeeting(ctx context.Context, in BookMeetingInput) (crmcontracts.Activity, error) {
+func (s *Store) BookMeeting(ctx context.Context, in BookMeetingInput) (commonapi.Activity, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// Booking writes onto the host's calendar, so only an admin may book on
 	// behalf of another host: the admin ROLE, not an unbounded row scope.
 	actor, ok := principal.Actor(ctx)
 	if !ok {
-		return crmcontracts.Activity{}, apperrors.ErrPermissionDenied
+		return commonapi.Activity{}, apperrors.ErrPermissionDenied
 	}
 	if in.Host.UUID != actor.UserID {
 		if err := auth.RequireAdmin(ctx); err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	if !in.End.After(in.Start) {
-		return crmcontracts.Activity{}, errBookingEndNotAfterStart
+		return commonapi.Activity{}, errBookingEndNotAfterStart
 	}
 	if in.End.Sub(in.Start) > 7*24*time.Hour {
-		return crmcontracts.Activity{}, errAvailabilityDurationOutOfRange
+		return commonapi.Activity{}, errAvailabilityDurationOutOfRange
 	}
 	if len(in.Links) == 0 {
-		return crmcontracts.Activity{}, errBookingLinksEmpty
+		return commonapi.Activity{}, errBookingLinksEmpty
 	}
 	req, intent, err := s.bookingInvitation(ctx, in)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	queued, err := s.reserveAndQueueInvitation(ctx, in.Host, req, intent)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var activity crmcontracts.Activity
+	var activity commonapi.Activity
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		activity, err = readActivity(ctx, tx, ids.From[ids.ActivityKind](ids.UUID(queued.Id)), storekit.LiveOnly)
@@ -107,8 +108,8 @@ func (e *SlotTakenError) Error() string {
 // BookMeeting is the REST door onto the store's booking, answering 409 when the
 // host was taken between the availability read and this write — which is the
 // whole reason the read promises nothing.
-func (h Handlers) BookMeeting(w http.ResponseWriter, r *http.Request, _ crmcontracts.BookMeetingParams) {
-	var req crmcontracts.BookMeetingJSONRequestBody
+func (h Handlers) BookMeeting(w http.ResponseWriter, r *http.Request, _ activitiesapi.BookMeetingParams) {
+	var req activitiesapi.BookMeetingJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailidentity"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -197,12 +197,12 @@ func channelReplyContact(ctx context.Context, tx pgx.Tx, ci connector.ChannelIde
 // engagementReplyPayload builds the engagement.reply event from the origin the
 // switch above resolved — the reply's channel and, when the counterparty is
 // already a known contact, their id (absent, not null, otherwise).
-func engagementReplyPayload(matched ids.UUID, origin replyOrigin, occurred occurredday.Moment, idempotencyKey string) crmcontracts.PublicEventEngagementReply {
-	precision := crmcontracts.ReplyTimeIsAnInstant
+func engagementReplyPayload(matched ids.UUID, origin replyOrigin, occurred occurredday.Moment, idempotencyKey string) eventsapi.PublicEventEngagementReply {
+	precision := eventsapi.ReplyTimeIsAnInstant
 	if occurred.DateOnly {
-		precision = crmcontracts.ReplyTimeIsADay
+		precision = eventsapi.ReplyTimeIsADay
 	}
-	payload := crmcontracts.PublicEventEngagementReply{
+	payload := eventsapi.PublicEventEngagementReply{
 		MatchedOutboundActivityId: openapi_types.UUID(matched),
 		Channel:                   origin.channel,
 		OccurredAt:                occurred.At,

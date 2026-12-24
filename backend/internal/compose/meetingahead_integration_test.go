@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -68,7 +68,7 @@ func (f clockFixture) stalled(t *testing.T, deal ids.UUID) (single, listed bool)
 	if err != nil {
 		t.Fatal(err)
 	}
-	listed = slices.ContainsFunc(page, func(row crmcontracts.Deal) bool { return ids.UUID(row.Id) == deal })
+	listed = slices.ContainsFunc(page, func(row commonapi.Deal) bool { return ids.UUID(row.Id) == deal })
 	return d.Stalled != nil && *d.Stalled, listed
 }
 

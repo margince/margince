@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/importcells"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -173,7 +173,7 @@ func (r productRecord) Create(ctx context.Context, land Landing, row migration.R
 // updateFrom builds the update for the cells that differ from the stored
 // product. The billing model and its interval are one fact in two columns.
 // A change to either restates both, with the unchanged half from the stored product.
-func (r productRecord) updateFrom(stored crmcontracts.Product, changed map[string]string, typed map[string]any) deals.UpdateProductInput {
+func (r productRecord) updateFrom(stored offersapi.Product, changed map[string]string, typed map[string]any) deals.UpdateProductInput {
 	in := deals.UpdateProductInput{
 		Name:        Text(changed, ProductName),
 		SKU:         Text(changed, ProductSKU),
@@ -209,7 +209,7 @@ func (r productRecord) updateFrom(stored crmcontracts.Product, changed map[strin
 // billingAfter is the classification a product holds once the file's cells are
 // applied to it. A product moved to one-off with no interval in the file loses
 // its stored interval, since a one-off price has none.
-func billingAfter(stored crmcontracts.Product, changed map[string]string, typed map[string]any) (*string, *int) {
+func billingAfter(stored offersapi.Product, changed map[string]string, typed map[string]any) (*string, *int) {
 	_, modelMoved := changed[ProductBillingModel]
 	_, intervalMoved := changed[ProductBillingInterval]
 	var model *string
@@ -238,7 +238,7 @@ func billingAfter(stored crmcontracts.Product, changed map[string]string, typed 
 // RefuseChange refuses a row whose cells, laid over the stored product, the
 // deals store would refuse: a rate or a billing shape outside its range.
 func (r productRecord) RefuseChange(current []byte, changed map[string]string, typed map[string]any) migration.Reason {
-	var stored crmcontracts.Product
+	var stored offersapi.Product
 	if err := json.Unmarshal(current, &stored); err != nil {
 		return migration.Why(migration.ReasonValueUnreadable, "value", "product")
 	}
@@ -247,7 +247,7 @@ func (r productRecord) RefuseChange(current []byte, changed map[string]string, t
 }
 
 func (r productRecord) Update(ctx context.Context, id ids.UUID, changed map[string]string, typed map[string]any, current []byte, ifVersion *int64) error {
-	var stored crmcontracts.Product
+	var stored offersapi.Product
 	if err := json.Unmarshal(current, &stored); err != nil {
 		return fmt.Errorf("import: reading the stored product: %w", err)
 	}

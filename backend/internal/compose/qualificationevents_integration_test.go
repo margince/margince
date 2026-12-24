@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -60,12 +60,12 @@ func TestQualificationCreditCountsFirstEventForItsOwnerRatherThanArrivalMonth(t 
 		t.Fatal(err)
 	}
 	service := newReportingService(e.Pool, func() time.Time { return at.Add(time.Hour) })
-	span := crmcontracts.ReportingWindow{StartAt: at.Add(-2 * time.Hour), EndAt: at.Add(time.Hour)}
+	span := commonapi.ReportingWindow{StartAt: at.Add(-2 * time.Hour), EndAt: at.Add(time.Hour)}
 	for _, test := range []struct {
 		owner ids.UUID
 		want  float64
 	}{{e.Rep1, 1}, {e.Rep3, 0}} {
-		selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(test.owner)}, Period: "custom", Interval: &span, TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingLeadsQualified}, Blocks: []crmcontracts.ReportingBlockKind{}}
+		selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(test.owner)}, Period: "custom", Interval: &span, TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingLeadsQualified}, Blocks: []commonapi.ReportingBlockKind{}}
 		result, err := service.Evaluate(ctx, selection)
 		if err != nil {
 			t.Fatal(err)
@@ -93,8 +93,8 @@ func TestQualificationCreditCountsFirstEventForItsOwnerRatherThanArrivalMonth(t 
 	}); err != nil {
 		t.Fatal(err)
 	}
-	for _, scope := range []crmcontracts.ReportingScope{{Kind: "workspace"}, {Kind: "owner", Id: ptrUUID(e.Rep1)}} {
-		selection := crmcontracts.ReportingSelection{Scope: scope, Period: "custom", Interval: &span, TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingLeadsQualified, reportingLeadsPromoted}, Blocks: []crmcontracts.ReportingBlockKind{}}
+	for _, scope := range []commonapi.ReportingScope{{Kind: "workspace"}, {Kind: "owner", Id: ptrUUID(e.Rep1)}} {
+		selection := commonapi.ReportingSelection{Scope: scope, Period: "custom", Interval: &span, TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingLeadsQualified, reportingLeadsPromoted}, Blocks: []commonapi.ReportingBlockKind{}}
 		result, err := service.Evaluate(ctx, selection)
 		if err != nil {
 			t.Fatal(err)
@@ -121,7 +121,7 @@ func TestQualificationCreditCountsFirstEventForItsOwnerRatherThanArrivalMonth(t 
 	if _, err := cs.QualifyLead(ctx, ids.From[ids.LeadKind](ids.UUID(unowned.Id)), contacts.PromoteLeadInput{Trigger: "human_qualify", Deal: &contacts.QualifyDealInput{PipelineID: &e.pipeline, StageID: new(e.stages[20])}}); err != nil {
 		t.Fatal(err)
 	}
-	result, err := service.Evaluate(ctx, crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &span, TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingLeadsQualified}, Blocks: []crmcontracts.ReportingBlockKind{}})
+	result, err := service.Evaluate(ctx, commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &span, TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingLeadsQualified}, Blocks: []commonapi.ReportingBlockKind{}})
 	if err != nil {
 		t.Fatal(err)
 	}

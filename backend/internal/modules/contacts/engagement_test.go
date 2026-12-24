@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -86,22 +86,22 @@ func TestEngagementOfReadsTheStatesOffWhoWroteLast(t *testing.T) {
 		},
 		{
 			"their latest mail is owed a reply by its badge",
-			RelationshipStrength{Inbound90d: 1, Outbound90d: 1, LastInbound: at(0), LastOutbound: at(1), LastInboundMove: new(crmcontracts.EmailSummaryMoveNeedsReply)},
+			RelationshipStrength{Inbound90d: 1, Outbound90d: 1, LastInbound: at(0), LastOutbound: at(1), LastInboundMove: new(commonapi.EmailSummaryMoveNeedsReply)},
 			EngagementWaiting,
 		},
 		{
 			"their only mail is a calendar copy its badge owes nothing",
-			RelationshipStrength{Inbound90d: 1, LastInbound: at(0), LastInboundMove: new(crmcontracts.EmailSummaryMoveNone)},
+			RelationshipStrength{Inbound90d: 1, LastInbound: at(0), LastInboundMove: new(commonapi.EmailSummaryMoveNone)},
 			EngagementUntried,
 		},
 		{
 			"their latest mail owes nothing and we chased them since",
-			RelationshipStrength{Inbound90d: 1, Outbound90d: 1, LastInbound: at(-1), LastOutbound: at(-3), LastInboundMove: new(crmcontracts.EmailSummaryMoveNone)},
+			RelationshipStrength{Inbound90d: 1, Outbound90d: 1, LastInbound: at(-1), LastOutbound: at(-3), LastInboundMove: new(commonapi.EmailSummaryMoveNone)},
 			EngagementNoReply,
 		},
 		{
 			"their latest mail was answered, so its badge owes nothing",
-			RelationshipStrength{Inbound90d: 1, Outbound90d: 1, LastInbound: at(0), LastOutbound: at(1), LastInboundMove: new(crmcontracts.EmailSummaryMoveNone)},
+			RelationshipStrength{Inbound90d: 1, Outbound90d: 1, LastInbound: at(0), LastOutbound: at(1), LastInboundMove: new(commonapi.EmailSummaryMoveNone)},
 			EngagementAnswered,
 		},
 	} {

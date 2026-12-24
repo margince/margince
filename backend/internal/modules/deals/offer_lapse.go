@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 )
 
 // OfferLapsedError maps to 422: an offer past its valid-until date is no longer
@@ -30,7 +30,7 @@ func (e *OfferLapsedError) FieldFault() (field, code, message string) {
 
 // refuseLapsedOffer refuses an offer whose valid_until day is before the
 // installation's today, the same day INV-CLOSE-PAST reads.
-func (s *Store) refuseLapsedOffer(ctx context.Context, tx pgx.Tx, current crmcontracts.Offer) error {
+func (s *Store) refuseLapsedOffer(ctx context.Context, tx pgx.Tx, current offersapi.Offer) error {
 	if current.ValidUntil == nil {
 		return nil
 	}

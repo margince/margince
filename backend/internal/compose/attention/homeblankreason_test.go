@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
 
@@ -35,7 +35,7 @@ func TestADisputedTaskWithAnUnsafeTitlePublishesNoBlankPriority(t *testing.T) {
 				t.Fatalf("%q/%s: the review was not publishable: %v", title, action, err)
 			}
 			for _, d := range PersonalPriorities(result, true).Review.Decisions {
-				priority := d.Action == crmcontracts.HomeDecisionActionAct || d.Action == crmcontracts.HomeDecisionActionCheck
+				priority := d.Action == briefapi.HomeDecisionActionAct || d.Action == briefapi.HomeDecisionActionCheck
 				if priority && d.Why == "" {
 					t.Errorf("%q: a %s card is published with an empty reason", title, d.Action)
 				}

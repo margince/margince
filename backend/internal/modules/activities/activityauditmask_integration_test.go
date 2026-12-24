@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/credentialmask"
@@ -56,12 +57,12 @@ func storedSubjectAndBody(t *testing.T, e *sendEnv, activityID ids.UUID) (subjec
 func loggedActivity(ctx context.Context, t *testing.T, e *sendEnv, kind, body string) ids.UUID {
 	t.Helper()
 	subject := noteSubject
-	request := crmcontracts.CreateActivityRequest{Kind: crmcontracts.CreateActivityRequestKind(kind), Subject: &subject, Body: &body, Source: "manual"}
-	if kind == string(crmcontracts.ActivityKindEmail) || kind == string(crmcontracts.ActivityKindMessage) {
-		direction := crmcontracts.CreateActivityRequestDirectionInbound
+	request := activitiesapi.CreateActivityRequest{Kind: activitiesapi.CreateActivityRequestKind(kind), Subject: &subject, Body: &body, Source: "manual"}
+	if kind == string(commonapi.ActivityKindEmail) || kind == string(commonapi.ActivityKindMessage) {
+		direction := activitiesapi.CreateActivityRequestDirectionInbound
 		request.Direction = &direction
 	}
-	if kind == string(crmcontracts.ActivityKindMessage) {
+	if kind == string(commonapi.ActivityKindMessage) {
 		provider := "telegram"
 		request.ChannelProvider = &provider
 	}

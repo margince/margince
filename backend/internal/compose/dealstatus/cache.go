@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
@@ -22,12 +23,12 @@ import (
 
 // Corrupt or obsolete payloads are cache misses; their row metadata stays separately readable.
 type stored struct {
-	ProjectionVersion string                      `json:"projection_version"`
-	Access            *cardAccess                 `json:"access,omitempty"`
-	Fingerprint       string                      `json:"-"`
-	GeneratedAt       time.Time                   `json:"-"`
-	GeneratedBy       crmcontracts.WrittenBy      `json:"-"`
-	Card              crmcontracts.DealStatusCard `json:"card"`
+	ProjectionVersion string                  `json:"projection_version"`
+	Access            *cardAccess             `json:"access,omitempty"`
+	Fingerprint       string                  `json:"-"`
+	GeneratedAt       time.Time               `json:"-"`
+	GeneratedBy       commonapi.WrittenBy     `json:"-"`
+	Card              dealsapi.DealStatusCard `json:"card"`
 	// FactsOnly marks a card a facts-only read wrote where a model was owed. A
 	// facts-only read may serve it; an ordinary read treats it as a miss.
 	FactsOnly bool `json:"facts_only,omitempty"`
@@ -47,7 +48,7 @@ func (s *Service) cached(ctx context.Context, userID ids.UserID, dealID ids.Deal
 	}
 	out := stored{
 		Fingerprint: row.Fingerprint, GeneratedAt: row.GeneratedAt,
-		GeneratedBy: crmcontracts.WrittenBy(row.GeneratedBy),
+		GeneratedBy: commonapi.WrittenBy(row.GeneratedBy),
 	}
 	if !decodeCard(row.Payload, &out) {
 		return stored{}, false, nil

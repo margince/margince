@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -175,7 +175,7 @@ func (s *Store) LandMeetingNotesTx(ctx context.Context, tx pgx.Tx, in MeetingNot
 
 // filedUnder is the records an activity is filed under, so the tasks its
 // transcript proposes are filed there too.
-func filedUnder(activity crmcontracts.Activity) []ActivityLinkInput {
+func filedUnder(activity commonapi.Activity) []ActivityLinkInput {
 	if activity.Links == nil {
 		return nil
 	}

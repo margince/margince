@@ -13,7 +13,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
@@ -26,7 +26,7 @@ func (h analyticsQueryHandlers) ListExtensionReports(w http.ResponseWriter, r *h
 		func(ctx context.Context, report registeredReport) (extensionReportAnswer, bool, error) {
 			return engine.runRegistered(ctx, report, h.floor)
 		})
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ExtensionReportDirectory{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, extensionsapi.ExtensionReportDirectory{Data: data})
 }
 
 // extensionReportDirectory runs each report on its own. A report the caller may
@@ -36,8 +36,8 @@ func (h analyticsQueryHandlers) ListExtensionReports(w http.ResponseWriter, r *h
 func extensionReportDirectory(
 	ctx context.Context, reports []registeredReport,
 	run func(context.Context, registeredReport) (extensionReportAnswer, bool, error),
-) []crmcontracts.ExtensionReport {
-	data := []crmcontracts.ExtensionReport{}
+) []extensionsapi.ExtensionReport {
+	data := []extensionsapi.ExtensionReport{}
 	for _, report := range reports {
 		answer, ok, err := run(ctx, report)
 		switch {
@@ -46,7 +46,7 @@ func extensionReportDirectory(
 		case err != nil:
 			slog.ErrorContext(ctx, "extension report could not run",
 				"unit", string(report.unit), "report", report.name, "err", err)
-			data = append(data, reportHeadWire(report, crmcontracts.ExtensionReportStatusUnavailable))
+			data = append(data, reportHeadWire(report, extensionsapi.ExtensionReportStatusUnavailable))
 		default:
 			data = append(data, extensionReportWire(answer))
 		}
@@ -56,12 +56,12 @@ func extensionReportDirectory(
 
 // reportHeadWire is what every state of a report says about it. Alone it is an
 // unavailable report: no groups, no total, nothing withheld.
-func reportHeadWire(report registeredReport, status crmcontracts.ExtensionReportStatus) crmcontracts.ExtensionReport {
-	out := crmcontracts.ExtensionReport{
+func reportHeadWire(report registeredReport, status extensionsapi.ExtensionReportStatus) extensionsapi.ExtensionReport {
+	out := extensionsapi.ExtensionReport{
 		Name: report.name, Unit: string(report.unit), Label: report.label,
-		Kind:       crmcontracts.ExtensionReportKind(report.kind),
+		Kind:       extensionsapi.ExtensionReportKind(report.kind),
 		Population: report.population, Status: status,
-		Groups: []crmcontracts.ExtensionReportGroup{},
+		Groups: []extensionsapi.ExtensionReportGroup{},
 	}
 	if report.by != "" {
 		out.By = &report.by
@@ -69,12 +69,12 @@ func reportHeadWire(report registeredReport, status crmcontracts.ExtensionReport
 	return out
 }
 
-func extensionReportWire(a extensionReportAnswer) crmcontracts.ExtensionReport {
-	out := reportHeadWire(a.Report, crmcontracts.ExtensionReportStatusOk)
+func extensionReportWire(a extensionReportAnswer) extensionsapi.ExtensionReport {
+	out := reportHeadWire(a.Report, extensionsapi.ExtensionReportStatusOk)
 	out.Withheld = a.Withheld
 	out.Total, out.ExcludedByPermission = a.Total, a.ExcludedByPermission
 	for _, g := range a.Groups {
-		group := crmcontracts.ExtensionReportGroup{Withheld: g.Withheld}
+		group := extensionsapi.ExtensionReportGroup{Withheld: g.Withheld}
 		if !g.Withheld {
 			count := g.Count
 			group.Count = &count

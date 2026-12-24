@@ -32,7 +32,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -221,7 +221,7 @@ func TestAFormNoteAnswersTheSubmissionFieldByField(t *testing.T) {
 		`SELECT id FROM activity WHERE source_system = 'web_form' AND kind = 'note'`).Scan(&noteID); err != nil {
 		t.Fatal(err)
 	}
-	var note crmcontracts.Activity
+	var note commonapi.Activity
 	if status := e.Call(t, "GET", "/v1/activities/"+noteID, nil, nil, &note); status != http.StatusOK {
 		t.Fatalf("GET the note → %d", status)
 	}
@@ -233,8 +233,8 @@ func TestAFormNoteAnswersTheSubmissionFieldByField(t *testing.T) {
 		deref(sent.PageUrl) != siteOrigin+"/pricing" {
 		t.Errorf("fields = email %q, name %q, message %q, page %q", sent.Email, deref(sent.FullName), deref(sent.Message), deref(sent.PageUrl))
 	}
-	wantExtra := []crmcontracts.WebFormValue{{Name: "budget", Value: "10k"}}
-	wantCampaign := []crmcontracts.WebFormValue{{Name: "utm_source", Value: "newsletter"}}
+	wantExtra := []commonapi.WebFormValue{{Name: "budget", Value: "10k"}}
+	wantCampaign := []commonapi.WebFormValue{{Name: "utm_source", Value: "newsletter"}}
 	if !slices.Equal(sent.Extra, wantExtra) || !slices.Equal(sent.Campaign, wantCampaign) {
 		t.Errorf("extra = %v, campaign = %v, want %v and %v", sent.Extra, sent.Campaign, wantExtra, wantCampaign)
 	}

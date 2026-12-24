@@ -30,7 +30,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,7 +41,7 @@ import (
 // only enough to identify the subject to a provider, and it takes that from
 // the caller's own gated read rather than a second query.
 type Assembler interface {
-	Assemble(ctx context.Context, contactID ids.ContactID) (crmcontracts.Contact360, error)
+	Assemble(ctx context.Context, contactID ids.ContactID) (contactsapi.Contact360, error)
 }
 
 // Service runs research and saves what a human accepted.
@@ -61,25 +61,25 @@ func NewService(store *contacts.Store, view Assembler, provider *contactdata.Reg
 // Run asks the provider what is publicly known about this contact.
 //
 // It writes nothing. The result is the staged set a human reviews.
-func (s *Service) Run(ctx context.Context, contactID ids.ContactID) (crmcontracts.ContactResearchRun, error) {
+func (s *Service) Run(ctx context.Context, contactID ids.ContactID) (contactsapi.ContactResearchRun, error) {
 	// Asking a third party about a named contact is the user's act, or their
 	// agent's for them; automatic work with no passport never does it.
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.ContactResearchRun{}, err
+		return contactsapi.ContactResearchRun{}, err
 	}
 	// The gate that matters runs HERE, in the caller's own composite read: a
 	// contact they cannot open cannot be researched, and the refusal comes
 	// before any provider learns the name.
 	view, err := s.view.Assemble(ctx, contactID)
 	if err != nil {
-		return crmcontracts.ContactResearchRun{}, err
+		return contactsapi.ContactResearchRun{}, err
 	}
 
-	out := crmcontracts.ContactResearchRun{
+	out := contactsapi.ContactResearchRun{
 		ContactId:   openapi_types.UUID(contactID.UUID),
-		State:       crmcontracts.ContactResearchRunStateNotConnected,
+		State:       contactsapi.ContactResearchRunStateNotConnected,
 		GeneratedAt: s.now().UTC(),
-		Claims:      []crmcontracts.ContactResearchClaim{},
+		Claims:      []contactsapi.ContactResearchClaim{},
 	}
 	if !s.provider.Connected() {
 		// The honest empty state. Nothing was asked, nothing was read, and the
@@ -93,9 +93,9 @@ func (s *Service) Run(ctx context.Context, contactID ids.ContactID) (crmcontract
 		if errors.Is(err, contactdata.ErrNoProvider) {
 			return out, nil
 		}
-		return crmcontracts.ContactResearchRun{}, fmt.Errorf("run contact research: %w", err)
+		return contactsapi.ContactResearchRun{}, fmt.Errorf("run contact research: %w", err)
 	}
-	out.State = crmcontracts.ContactResearchRunStateReady
+	out.State = contactsapi.ContactResearchRunStateReady
 	out.SourcesRead = new(result.SourcesRead)
 	out.Claims = wireClaims(result.Claims)
 	out.ProviderName = new(s.provider.ProviderName())
@@ -107,7 +107,7 @@ func (s *Service) Run(ctx context.Context, contactID ids.ContactID) (crmcontract
 // Not our correspondence, not the deal, not what they said to us. The narrow
 // shape is the point — sending relationship context to a third party to get
 // public facts back would be the egress this whole port exists to bound.
-func subjectFrom(view crmcontracts.Contact360) contactdata.Subject {
+func subjectFrom(view contactsapi.Contact360) contactdata.Subject {
 	subject := contactdata.Subject{FullName: view.Contact.FullName}
 	if view.Contact.Title != nil {
 		subject.Title = *view.Contact.Title
@@ -124,10 +124,10 @@ func subjectFrom(view crmcontracts.Contact360) contactdata.Subject {
 // wireClaims renders the staged claims, dropping any the reader could not
 // check. A claim with no openable source is not evidence, and showing it
 // beside ones that are would teach a reader to trust the wrong things.
-func wireClaims(claims []contactdata.Claim) []crmcontracts.ContactResearchClaim {
-	out := make([]crmcontracts.ContactResearchClaim, 0, len(claims))
+func wireClaims(claims []contactdata.Claim) []contactsapi.ContactResearchClaim {
+	out := make([]contactsapi.ContactResearchClaim, 0, len(claims))
 	for _, claim := range claims {
-		sources := make([]crmcontracts.ContactResearchSource, 0, len(claim.Sources))
+		sources := make([]contactsapi.ContactResearchSource, 0, len(claim.Sources))
 		for _, source := range claim.Sources {
 			if !webURL(source.URL) {
 				// A provider's URL is untrusted. Only http(s) leaves this
@@ -136,7 +136,7 @@ func wireClaims(claims []contactdata.Claim) []crmcontracts.ContactResearchClaim 
 				// every consumer is safe rather than each one remembering.
 				continue
 			}
-			sources = append(sources, crmcontracts.ContactResearchSource{
+			sources = append(sources, contactsapi.ContactResearchSource{
 				Label: source.Label,
 				Url:   source.URL,
 				Quote: new(source.Quote),
@@ -145,13 +145,13 @@ func wireClaims(claims []contactdata.Claim) []crmcontracts.ContactResearchClaim 
 		if len(sources) == 0 {
 			continue
 		}
-		out = append(out, crmcontracts.ContactResearchClaim{
+		out = append(out, contactsapi.ContactResearchClaim{
 			// Numbered by what the reader SEES. Numbering by the provider's
 			// index leaves gaps where a claim was dropped, and a conversation
 			// angle citing "Claim 3" would point at nothing.
 			Ordinal:    len(out) + 1,
 			Body:       claim.Body,
-			Confidence: crmcontracts.ContactResearchClaimConfidence(claim.Confidence),
+			Confidence: contactsapi.ContactResearchClaimConfidence(claim.Confidence),
 			Sources:    sources,
 		})
 	}
@@ -166,7 +166,7 @@ func wireClaims(claims []contactdata.Claim) []crmcontracts.ContactResearchClaim 
 // manners. A saved research claim is a FACT about who the contact is, not a
 // conversation claim: it has no status, no needs-review and no dismissal,
 // because nobody said it in a conversation we captured.
-func (s *Service) Save(ctx context.Context, contactID ids.ContactID, in crmcontracts.SaveContactResearchRequest) (int, error) {
+func (s *Service) Save(ctx context.Context, contactID ids.ContactID, in contactsapi.SaveContactResearchRequest) (int, error) {
 	// The user or their agent saves; the check holds whatever the payload, an
 	// empty list included.
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
@@ -179,7 +179,7 @@ func (s *Service) Save(ctx context.Context, contactID ids.ContactID, in crmcontr
 // checkable. The quote and the URL both ride along: a saved claim a reader
 // cannot trace back to a document is exactly what the review step existed to
 // stop, so the write refuses one that lost them.
-func toClaimInputs(claims []crmcontracts.SaveContactResearchClaim) []contacts.ResearchClaimInput {
+func toClaimInputs(claims []contactsapi.SaveContactResearchClaim) []contacts.ResearchClaimInput {
 	out := make([]contacts.ResearchClaimInput, 0, len(claims))
 	for _, claim := range claims {
 		out = append(out, contacts.ResearchClaimInput{

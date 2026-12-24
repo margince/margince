@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,8 +22,8 @@ func TestLogActivityInputCarriesTheColleaguesWhoAttendedACall(t *testing.T) {
 	attendees := []openapi_types.UUID{colleague}
 	subject := "Renewal call"
 
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:            crmcontracts.CreateActivityRequestKindCreateActivityRequestKindCall,
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:            activitiesapi.CreateActivityRequestKindCreateActivityRequestKindCall,
 		AttendeeUserIds: &attendees,
 		Subject:         &subject,
 		Source:          "manual",
@@ -39,8 +39,8 @@ func TestLogActivityInputCarriesTheColleaguesWhoAttendedACall(t *testing.T) {
 func TestLogActivityInputRefusesColleaguesOnANote(t *testing.T) {
 	attendees := []openapi_types.UUID{openapi_types.UUID(ids.NewV7())}
 
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:            crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote,
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:            activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote,
 		AttendeeUserIds: &attendees,
 		Source:          "manual",
 	})
@@ -59,8 +59,8 @@ func TestLogActivityInputRefusesColleaguesOnANote(t *testing.T) {
 func TestLogActivityInputRefusesAnEmptyColleagueListOnANote(t *testing.T) {
 	attendees := []openapi_types.UUID{}
 
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:            crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote,
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:            activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote,
 		AttendeeUserIds: &attendees,
 		Source:          "manual",
 	})

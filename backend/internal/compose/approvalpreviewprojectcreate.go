@@ -7,13 +7,14 @@ import (
 	"context"
 	"maps"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/projects"
 )
 
-func projectCreationRequest(approval crmcontracts.Approval) (projects.CreateProjectInput, error) {
-	req, tool, err := creationRequest[crmcontracts.CreateProjectRequest](approval, string(recordTypeProject))
+func projectCreationRequest(approval commonapi.Approval) (projects.CreateProjectInput, error) {
+	req, tool, err := creationRequest[projectsapi.CreateProjectRequest](approval, string(recordTypeProject))
 	if err != nil {
 		return projects.CreateProjectInput{}, err
 	}
@@ -23,7 +24,7 @@ func projectCreationRequest(approval crmcontracts.Approval) (projects.CreateProj
 	return projects.ProjectCreationInput(req)
 }
 
-func (r approvalPreviewReader) projectCreationPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) projectCreationPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	in, err := projectCreationRequest(approval)
 	if previewUnavailable(err) {
 		return out, nil
@@ -56,7 +57,7 @@ func (r approvalPreviewReader) projectCreationPreview(ctx context.Context, appro
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) projectCreationDetails(ctx context.Context, in projects.CreateProjectInput) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) projectCreationDetails(ctx context.Context, in projects.CreateProjectInput) ([]commonapi.ApprovalPreviewDetail, error) {
 	fields := map[string]any{
 		previewFieldName: in.Name, refColCompany: in.CompanyID, bulkParamOwner: in.OwnerID,
 		descriptionField: in.Description, previewFieldStartedAt: in.StartedAt, previewFieldTargetEndDate: in.TargetEndDate,

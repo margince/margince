@@ -15,7 +15,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 )
@@ -42,7 +43,7 @@ func setupSlackInstall(t *testing.T) *apptest.AppEnv {
 		compose.WithMessengerOAuth(compose.GraphConfig{StateKey: strings.Repeat("k", 64), PublicBaseURL: "https://crm.example.test"}, true))
 	e.BootstrapWorkspace(t)
 	secret, signing := "synthetic-slack-client-secret", "0123456789abcdef0123456789abcdef"
-	input := crmcontracts.ConnectorAppInput{ClientId: "123.456", ClientSecret: &secret, SigningSecret: &signing}
+	input := identityapi.ConnectorAppInput{ClientId: "123.456", ClientSecret: &secret, SigningSecret: &signing}
 	if status := e.Call(t, http.MethodPut, "/v1/installation/oauth-apps/slack", input, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("saving the Slack app → %d", status)
 	}
@@ -58,7 +59,7 @@ func selectTeamChat(t *testing.T, e *apptest.AppEnv, body map[string]any) {
 
 func workspaceDistribution(t *testing.T, e *apptest.AppEnv) string {
 	t.Helper()
-	var service crmcontracts.MessengerService
+	var service connectorsapi.MessengerService
 	if status := e.Call(t, http.MethodGet, "/v1/messenger/service", nil, nil, &service); status != http.StatusOK {
 		t.Fatalf("reading the team messaging service → %d", status)
 	}

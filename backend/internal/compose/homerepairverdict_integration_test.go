@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -72,7 +72,7 @@ func runReviewedClassification(t *testing.T, change string) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("preview: %d %s", response.Code, response.Body.String())
 	}
-	var wire crmcontracts.HomeRepairReview
+	var wire identityapi.HomeRepairReview
 	if err := json.Unmarshal(response.Body.Bytes(), &wire); err != nil {
 		t.Fatal(err)
 	}

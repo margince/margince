@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -78,7 +78,7 @@ func threadOnReplyTx(ctx context.Context, tx pgx.Tx, in *LogActivityInput) error
 		  FROM activity WHERE id = $1`, *in.InReplyTo).Scan(&kind, &threadKey, &counterparty); err != nil {
 		return fmt.Errorf("activities: reading the mail a reply answers: %w", err)
 	}
-	if kind != string(crmcontracts.ActivityKindEmail) {
+	if kind != string(commonapi.ActivityKindEmail) {
 		return refuse("Choose an email to reply to.")
 	}
 	same, err := sameCorrespondentTx(ctx, tx, in, *in.InReplyTo, counterparty)

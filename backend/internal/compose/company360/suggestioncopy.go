@@ -4,7 +4,7 @@
 package company360
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -72,16 +72,16 @@ func suggestionCopyFor(lang textlang.Lang) suggestionCopy {
 }
 
 func (said suggestionCopy) lifecycle(value string) string {
-	switch crmcontracts.CompanyStatus(value) {
-	case crmcontracts.CompanyStatusProspect:
+	switch companiesapi.CompanyStatus(value) {
+	case companiesapi.CompanyStatusProspect:
 		return said.Say(suggestionWords.Prospect)
-	case crmcontracts.CompanyStatusOpportunity:
+	case companiesapi.CompanyStatusOpportunity:
 		return said.Say(suggestionWords.Opportunity)
-	case crmcontracts.CompanyStatusOnboarding:
+	case companiesapi.CompanyStatusOnboarding:
 		return said.Say(suggestionWords.Onboarding)
-	case crmcontracts.CompanyStatusLive:
+	case companiesapi.CompanyStatusLive:
 		return said.Say(suggestionWords.Live)
-	case crmcontracts.CompanyStatusCustomer:
+	case companiesapi.CompanyStatusCustomer:
 		return said.Say(suggestionWords.Customer)
 	default:
 		return value

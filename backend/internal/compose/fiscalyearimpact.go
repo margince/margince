@@ -20,7 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -73,7 +74,7 @@ func (h installationSettingsHandlers) GetFiscalYearImpact(w http.ResponseWriter,
 		httperr.Write(w, r, err)
 		return
 	}
-	var out crmcontracts.InstallationFiscalYearImpact
+	var out identityapi.InstallationFiscalYearImpact
 	if err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		var err error
 		out, err = fiscalYearImpact(ctx, tx)
@@ -86,9 +87,9 @@ func (h installationSettingsHandlers) GetFiscalYearImpact(w http.ResponseWriter,
 }
 
 // fiscalYearImpact counts the saved work a fiscal-start move concerns.
-func fiscalYearImpact(ctx context.Context, tx pgx.Tx) (crmcontracts.InstallationFiscalYearImpact, error) {
+func fiscalYearImpact(ctx context.Context, tx pgx.Tx) (identityapi.InstallationFiscalYearImpact, error) {
 	entities, fields := periodVocabulary()
-	var out crmcontracts.InstallationFiscalYearImpact
+	var out identityapi.InstallationFiscalYearImpact
 	live := " FROM report_definition d JOIN report_definition_revision r ON r.report_id = d.id AND r.revision = d.revision WHERE d.archived_at IS NULL"
 	err := tx.QueryRow(ctx, `SELECT
 		(SELECT count(*) FROM report_run WHERE `+periodFilterOn("query", false)+`),
@@ -147,7 +148,7 @@ func keepSavedPeriodsOnCalendarChange(ctx context.Context, tx pgx.Tx, before ide
 			return err
 		}
 		if err := storekit.Emit(ctx, tx, audit, "reporting.changed", tableReportRun, question.id,
-			crmcontracts.InternalEventReportingChanged{Object: tableReportRun, Action: auditActionUpdate}); err != nil {
+			eventsapi.InternalEventReportingChanged{Object: tableReportRun, Action: auditActionUpdate}); err != nil {
 			return err
 		}
 	}

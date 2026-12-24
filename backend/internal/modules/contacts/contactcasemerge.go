@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,13 +22,13 @@ import (
 // executeCaseMerge writes a checked decision. The owner changes first. Each
 // member's merge then compares its former owner with the chosen one, so the
 // new owner gets no grant.
-func (s *Store) executeCaseMerge(ctx context.Context, tx pgx.Tx, plan caseMergePlan, active []fieldcatalog.Column) (crmcontracts.ContactCaseOutcome, error) {
+func (s *Store) executeCaseMerge(ctx context.Context, tx pgx.Tx, plan caseMergePlan, active []fieldcatalog.Column) (contactsapi.ContactCaseOutcome, error) {
 	if err := settleCasePairs(ctx, tx, plan); err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
 	carried := carriedOwners{}
 	if err := s.handOverSurvivor(ctx, tx, plan, active, carried); err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
 	var merged []openapi_types.UUID
 	for _, id := range plan.selected {
@@ -37,7 +37,7 @@ func (s *Store) executeCaseMerge(ctx context.Context, tx pgx.Tx, plan caseMergeP
 		}
 		_, carry, err := s.mergeContactCarryingTx(ctx, tx, ids.From[ids.ContactKind](id), plan.survivorID(), nil, active, plan.prefer)
 		if err != nil {
-			return crmcontracts.ContactCaseOutcome{}, err
+			return contactsapi.ContactCaseOutcome{}, err
 		}
 		carried.add(carry)
 		merged = append(merged, openapi_types.UUID(id))
@@ -50,11 +50,11 @@ func (s *Store) executeCaseMerge(ctx context.Context, tx pgx.Tx, plan caseMergeP
 			"members": plan.selected, "survivor": plan.survivor.ID, "chosen_owner": plan.owner,
 			"shares": out.Shares, "mode": plan.mode, "policy": plan.policy, "prefer": plan.prefer,
 		}}); err != nil {
-		return crmcontracts.ContactCaseOutcome{}, fmt.Errorf("contacts: recording the case merge: %w", err)
+		return contactsapi.ContactCaseOutcome{}, fmt.Errorf("contacts: recording the case merge: %w", err)
 	}
 	survivor, err := readContact(ctx, tx, plan.survivorID(), storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.ContactCaseOutcome{}, fmt.Errorf("contacts: reading the surviving contact: %w", err)
+		return contactsapi.ContactCaseOutcome{}, fmt.Errorf("contacts: reading the surviving contact: %w", err)
 	}
 	out.Survivor = &survivor
 	return out, nil
@@ -104,11 +104,11 @@ func (s *Store) handOverSurvivor(ctx context.Context, tx pgx.Tx, plan caseMergeP
 
 // outcome reports, per former owner other than the chosen one, the access they
 // kept or why they got none.
-func (p caseMergePlan) outcome(carried carriedOwners, merged []openapi_types.UUID) crmcontracts.ContactCaseOutcome {
-	out := crmcontracts.ContactCaseOutcome{
+func (p caseMergePlan) outcome(carried carriedOwners, merged []openapi_types.UUID) contactsapi.ContactCaseOutcome {
+	out := contactsapi.ContactCaseOutcome{
 		SurvivorId: openapi_types.UUID(p.survivor.ID), OwnerId: openapi_types.UUID(p.owner),
 		MergedIds: merged, Mode: p.mode,
-		Shares: []crmcontracts.ContactCaseShare{}, Skipped: []crmcontracts.ContactCaseSkippedOwner{},
+		Shares: []contactsapi.ContactCaseShare{}, Skipped: []contactsapi.ContactCaseSkippedOwner{},
 	}
 	owners := make([]ids.UUID, 0, len(carried))
 	for owner := range carried {
@@ -120,13 +120,13 @@ func (p caseMergePlan) outcome(carried carriedOwners, merged []openapi_types.UUI
 	for _, owner := range owners {
 		carry, name := carried[owner], p.ownerName(owner)
 		if carry.Access != "" {
-			out.Shares = append(out.Shares, crmcontracts.ContactCaseShare{
-				UserId: openapi_types.UUID(owner), Name: name, Access: crmcontracts.ContactCaseShareAccess(carry.Access),
+			out.Shares = append(out.Shares, contactsapi.ContactCaseShare{
+				UserId: openapi_types.UUID(owner), Name: name, Access: contactsapi.ContactCaseShareAccess(carry.Access),
 			})
 			continue
 		}
-		out.Skipped = append(out.Skipped, crmcontracts.ContactCaseSkippedOwner{
-			UserId: openapi_types.UUID(owner), Name: name, Reason: crmcontracts.ContactCaseSkippedOwnerReason(carry.Skipped),
+		out.Skipped = append(out.Skipped, contactsapi.ContactCaseSkippedOwner{
+			UserId: openapi_types.UUID(owner), Name: name, Reason: contactsapi.ContactCaseSkippedOwnerReason(carry.Skipped),
 		})
 	}
 	return out

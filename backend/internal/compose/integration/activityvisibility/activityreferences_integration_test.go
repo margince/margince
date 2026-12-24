@@ -21,7 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -30,9 +30,9 @@ import (
 // namedFor runs the projection in a transaction, the way compose does.
 func namedFor(
 	ctx context.Context, t *testing.T, e *integration.Env, wanted []ids.UUID,
-) map[ids.UUID]crmcontracts.ActivityReference {
+) map[ids.UUID]commonapi.ActivityReference {
 	t.Helper()
-	var out map[ids.UUID]crmcontracts.ActivityReference
+	var out map[ids.UUID]commonapi.ActivityReference
 	err := e.DB().Tx(ctx, func(tx pgx.Tx) error {
 		var readErr error
 		out, readErr = activities.ReferencesByID(ctx, tx, wanted)
@@ -67,13 +67,13 @@ func TestAReceiptCarriesItsSubjectForAReaderWhoMayReadIt(t *testing.T) {
 	if !ok {
 		t.Fatal("the author's own activity was not named; the score's receipts are unreadable")
 	}
-	if ref.ContentState != crmcontracts.ActivityReferenceContentStateAvailable {
+	if ref.ContentState != commonapi.ActivityReferenceContentStateAvailable {
 		t.Errorf("content_state = %q, want available for the author's own mail", ref.ContentState)
 	}
 	if ref.Subject == nil || *ref.Subject != subject {
 		t.Errorf("subject = %v, want the activity's own %q", ref.Subject, subject)
 	}
-	if ref.Kind != crmcontracts.ActivityReferenceKindEmail {
+	if ref.Kind != commonapi.ActivityReferenceKindEmail {
 		t.Errorf("kind = %q, want email", ref.Kind)
 	}
 	// The canonical email row, which the contract promises whenever the
@@ -112,7 +112,7 @@ func TestANonEmailReceiptCarriesNoEmailRow(t *testing.T) {
 	if !ok {
 		t.Fatal("the author's own call was not named")
 	}
-	if ref.Kind != crmcontracts.ActivityReferenceKindCall {
+	if ref.Kind != commonapi.ActivityReferenceKindCall {
 		t.Errorf("kind = %q, want call", ref.Kind)
 	}
 	if ref.EmailSummary != nil {
@@ -163,7 +163,7 @@ func TestAReceiptKeepsItsRowAndLosesItsWordsOutsideTheAudience(t *testing.T) {
 	if !ok {
 		t.Fatal("a limited mail vanished from the colleague's receipts; the row is discoverable, only its words are not")
 	}
-	if ref.ContentState != crmcontracts.ActivityReferenceContentStateWithheld {
+	if ref.ContentState != commonapi.ActivityReferenceContentStateWithheld {
 		t.Errorf("content_state = %q, want withheld", ref.ContentState)
 	}
 	if ref.Subject != nil {

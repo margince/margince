@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
@@ -55,7 +55,7 @@ func TestProductCreationApprovalMatchesTheWriter(t *testing.T) {
 			if preview == nil || preview.State != "ready" || preview.Details == nil {
 				t.Fatalf("preview: %+v", preview)
 			}
-			details := map[string]crmcontracts.ApprovalPreviewValue{}
+			details := map[string]commonapi.ApprovalPreviewValue{}
 			for _, detail := range *preview.Details {
 				details[detail.Field] = detail.Value
 			}

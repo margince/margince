@@ -23,7 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -52,15 +52,15 @@ const relatedDealCap = 5
 // present with a null deal. "No open deal" and "you may not see deals" would
 // otherwise render identically, which is the disclosure the omit-and-name
 // discipline exists to prevent.
-func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, pinned *ids.DealID, out *crmcontracts.Contact360) error {
+func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, pinned *ids.DealID, out *contactsapi.Contact360) error {
 	if err := requireRead(ctx, "relationship"); err != nil {
 		return err
 	}
 	if err := requireRead(ctx, "deal"); err != nil {
 		return err
 	}
-	commercial := crmcontracts.Contact360Commercial{
-		Committee: []crmcontracts.Contact360CommitteeMember{}, RelatedDeals: []crmcontracts.Contact360RelatedDeal{},
+	commercial := contactsapi.Contact360Commercial{
+		Committee: []contactsapi.Contact360CommitteeMember{}, RelatedDeals: []contactsapi.Contact360RelatedDeal{},
 	}
 	related, err := s.relatedDeals(ctx, tx, contactID, pinned)
 	if err != nil {
@@ -70,7 +70,7 @@ func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID id
 	// Seats sort first, so a seated deal leads when there is one. The moments,
 	// briefs and drafts read `deal` as a deal the contact sits on. A deal tied
 	// only by a shared meeting or task is not named there.
-	if len(related) == 0 || related[0].Basis != crmcontracts.Contact360RelatedDealBasisStakeholder {
+	if len(related) == 0 || related[0].Basis != contactsapi.Contact360RelatedDealBasisStakeholder {
 		out.Commercial = &commercial
 		return nil
 	}
@@ -86,10 +86,10 @@ func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID id
 }
 
 // Each basis's rank: a seat wins over a meeting, a meeting over a task.
-var relatedDealBases = []crmcontracts.Contact360RelatedDealBasis{
-	crmcontracts.Contact360RelatedDealBasisStakeholder,
-	crmcontracts.Contact360RelatedDealBasisMeeting,
-	crmcontracts.Contact360RelatedDealBasisTask,
+var relatedDealBases = []contactsapi.Contact360RelatedDealBasis{
+	contactsapi.Contact360RelatedDealBasisStakeholder,
+	contactsapi.Contact360RelatedDealBasisMeeting,
+	contactsapi.Contact360RelatedDealBasisTask,
 }
 
 // relatedDeals reads the open deals tied to this contact by a current seat, or
@@ -99,7 +99,7 @@ var relatedDealBases = []crmcontracts.Contact360RelatedDealBasis{
 // "Open" means status open and not archived, as on every other surface. Seats
 // come first, then the deal closing soonest: a date is the only order the data
 // supports without a relevance score. A pinned deal narrows the read to it.
-func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, pinned *ids.DealID) ([]crmcontracts.Contact360RelatedDeal, error) {
+func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, pinned *ids.DealID) ([]contactsapi.Contact360RelatedDeal, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	contactPos := arg(contactID)
@@ -162,7 +162,7 @@ func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.Con
 		return nil, fmt.Errorf("read the related deals: %w", err)
 	}
 	defer rows.Close()
-	related := make([]crmcontracts.Contact360RelatedDeal, 0, relatedDealCap)
+	related := make([]contactsapi.Contact360RelatedDeal, 0, relatedDealCap)
 	for rows.Next() {
 		entry, err := scanRelatedDeal(rows)
 		if err != nil {
@@ -202,8 +202,8 @@ func sharedActivityDeals(ctx context.Context, contactPos int, arg func(any) int)
 }
 
 // scanRelatedDeal reads one row of relatedDeals.
-func scanRelatedDeal(rows pgx.Rows) (crmcontracts.Contact360RelatedDeal, error) {
-	var entry crmcontracts.Contact360RelatedDeal
+func scanRelatedDeal(rows pgx.Rows) (contactsapi.Contact360RelatedDeal, error) {
+	var entry contactsapi.Contact360RelatedDeal
 	var dealID ids.UUID
 	var basis int
 	// The close date is scanned as a time, not as the wire's Date: pgx has no
@@ -229,7 +229,7 @@ func scanRelatedDeal(rows pgx.Rows) (crmcontracts.Contact360RelatedDeal, error) 
 // Each row carries the contact row-scope predicate: a colleague the caller may
 // not see is not disclosed by being listed here, and an empty committee is
 // then honestly "nobody else I can show you" rather than "single-threaded".
-func (s *Service) committeeFor(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, dealID ids.UUID) ([]crmcontracts.Contact360CommitteeMember, error) {
+func (s *Service) committeeFor(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, dealID ids.UUID) ([]contactsapi.Contact360CommitteeMember, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	dealPos := arg(dealID)
@@ -258,9 +258,9 @@ func (s *Service) committeeFor(ctx context.Context, tx pgx.Tx, contactID ids.Con
 	}
 	defer rows.Close()
 
-	committee := make([]crmcontracts.Contact360CommitteeMember, 0, committeeCap)
+	committee := make([]contactsapi.Contact360CommitteeMember, 0, committeeCap)
 	for rows.Next() {
-		var member crmcontracts.Contact360CommitteeMember
+		var member contactsapi.Contact360CommitteeMember
 		var id ids.UUID
 		var role, photoKey *string
 		if err := rows.Scan(&id, &member.FullName, &role, &photoKey); err != nil {

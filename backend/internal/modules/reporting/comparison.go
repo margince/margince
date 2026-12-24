@@ -8,11 +8,12 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/reportperiod"
 )
 
-func comparisonReason(left, right crmcontracts.ReportingEdition) string {
+func comparisonReason(left, right reportsapi.ReportingEdition) string {
 	said := ExplanationCopy(right.Evaluation.Context)
 	if left.Withheld || right.Withheld || left.Redacted || right.Redacted {
 		return said.Say(comparisonWords.Restricted)
@@ -34,17 +35,17 @@ func comparisonReason(left, right crmcontracts.ReportingEdition) string {
 	return comparisonPeriodsAndMetrics(left, right)
 }
 
-func comparisonMetric(metrics []crmcontracts.ReportingMetric, id crmcontracts.ReportingMetricID) (crmcontracts.ReportingMetric, bool) {
+func comparisonMetric(metrics []commonapi.ReportingMetric, id commonapi.ReportingMetricID) (commonapi.ReportingMetric, bool) {
 	for _, metric := range metrics {
 		if metric.Id == id {
 			return metric, true
 		}
 	}
-	return crmcontracts.ReportingMetric{}, false
+	return commonapi.ReportingMetric{}, false
 }
 
-func comparisonDeltas(left, right crmcontracts.ReportingEdition) []crmcontracts.ReportingDelta {
-	deltas := []crmcontracts.ReportingDelta{}
+func comparisonDeltas(left, right reportsapi.ReportingEdition) []reportsapi.ReportingDelta {
+	deltas := []reportsapi.ReportingDelta{}
 	for _, before := range left.Evaluation.Metrics {
 		switch before.Id {
 		case "open_pipeline", reportingStageAge, "forecast_landing":
@@ -58,7 +59,7 @@ func comparisonDeltas(left, right crmcontracts.ReportingEdition) []crmcontracts.
 		if math.Abs(absolute) > 9007199254740991 {
 			continue
 		}
-		delta := crmcontracts.ReportingDelta{Metric: before.Id, Absolute: absolute}
+		delta := reportsapi.ReportingDelta{Metric: before.Id, Absolute: absolute}
 		if *before.Value > 0 && before.Unit != "percent" {
 			percentage := absolute / *before.Value * 100
 			delta.Percentage = &percentage
@@ -68,7 +69,7 @@ func comparisonDeltas(left, right crmcontracts.ReportingEdition) []crmcontracts.
 	return deltas
 }
 
-func comparisonPeriodsAndMetrics(left, right crmcontracts.ReportingEdition) string {
+func comparisonPeriodsAndMetrics(left, right reportsapi.ReportingEdition) string {
 	said := ExplanationCopy(right.Evaluation.Context)
 	a, b := left.Evaluation.Context, right.Evaluation.Context
 	zone, err := time.LoadLocation(a.Timezone)
@@ -89,6 +90,6 @@ func comparisonPeriodsAndMetrics(left, right crmcontracts.ReportingEdition) stri
 	return ""
 }
 
-func differentComparisonContext(a, b crmcontracts.ReportingContext) bool {
+func differentComparisonContext(a, b commonapi.ReportingContext) bool {
 	return a.Timezone != b.Timezone || a.Currency != b.Currency || a.DefinitionVersion != b.DefinitionVersion || a.FrameworkRevision != b.FrameworkRevision || !sameID(a.PipelineId, b.PipelineId)
 }

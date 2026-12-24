@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
@@ -73,7 +73,7 @@ type managerReason struct {
 // offersManager is true for a deal whose own move is a generic next step.
 // Answering a waiting buyer, preparing a meeting or finishing a task stays
 // first, because somebody is waiting on the rep.
-func offersManager(move crmcontracts.DealStatusCardMove) bool {
+func offersManager(move dealsapi.DealStatusCardMove) bool {
 	if move.Recommendation == nil {
 		return false
 	}
@@ -116,7 +116,7 @@ func managerReasons(f facts, standing ManagerStanding, maxSeats int) []managerRe
 // The fingerprint holds each reason and its fact, so a set-aside lifts when the
 // amount, the engaged contacts or the stuck stage changes.
 func (s *Service) withManagerMoves(
-	ctx context.Context, tx pgx.Tx, current map[ids.UUID]facts, moves map[ids.UUID]crmcontracts.DealStatusCardMove,
+	ctx context.Context, tx pgx.Tx, current map[ids.UUID]facts, moves map[ids.UUID]dealsapi.DealStatusCardMove,
 ) error {
 	if s.managerStandings == nil {
 		return nil
@@ -153,7 +153,7 @@ func (s *Service) withManagerMoves(
 	return nil
 }
 
-func managerMove(f facts, reasons []managerReason) (crmcontracts.DealStatusCardMove, error) {
+func managerMove(f facts, reasons []managerReason) (dealsapi.DealStatusCardMove, error) {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
 	words := make([]string, len(reasons))
 	codes := make([]string, len(reasons))
@@ -166,7 +166,7 @@ func managerMove(f facts, reasons []managerReason) (crmcontracts.DealStatusCardM
 		map[string]any{argDealID: f.deal.Id, argReasons: codes})
 	offer, err := assessMove(f, offer)
 	if err != nil {
-		return crmcontracts.DealStatusCardMove{}, err
+		return dealsapi.DealStatusCardMove{}, err
 	}
 	return stamped(offer, marks...), nil
 }

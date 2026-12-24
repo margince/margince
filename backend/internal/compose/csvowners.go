@@ -19,7 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/importrecords"
 	"github.com/margince/margince/backend/internal/compose/importwire"
 	"github.com/margince/margince/backend/internal/compose/recordexport"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -157,11 +157,11 @@ var ownerFrom = importrecords.OwnerFrom
 // one address into a single issue. It sits on the first row that names the
 // address and carries how many rows do. Every row still lands with the
 // importer as owner.
-func collapseUnknownOwners(issues []crmcontracts.ImportRowIssue) []crmcontracts.ImportRowIssue {
+func collapseUnknownOwners(issues []importapi.ImportRowIssue) []importapi.ImportRowIssue {
 	first := map[string]int{}
 	counts := map[string]int{}
 	// Non-nil: an empty list is `[]` on the wire, never null.
-	out := make([]crmcontracts.ImportRowIssue, 0, len(issues))
+	out := make([]importapi.ImportRowIssue, 0, len(issues))
 	for _, issue := range issues {
 		if issue.Kind == nil || string(*issue.Kind) != migration.ProblemUnknownOwner {
 			out = append(out, issue)
@@ -177,7 +177,7 @@ func collapseUnknownOwners(issues []crmcontracts.ImportRowIssue) []crmcontracts.
 	for key, at := range first {
 		why := migration.WhyCount(migration.ReasonOwnerUnknown, "rows", counts[key])
 		was := out[at]
-		out[at] = crmcontracts.ImportRowIssue{
+		out[at] = importapi.ImportRowIssue{
 			Line: was.Line, File: was.File, Column: was.Column, Kind: was.Kind, Value: was.Value,
 			Reason: why.English(), ReasonCode: importwire.ReasonCodeOrAbsent(why.Code), Params: importwire.ParamsOrAbsent(why.Params),
 		}

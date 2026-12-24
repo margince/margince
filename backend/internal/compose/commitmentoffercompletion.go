@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -88,7 +88,7 @@ func (t *CommitmentSettleTrigger) withdrawMatchingOffers(ctx context.Context, tx
 	return nil
 }
 
-func (t *CommitmentSettleTrigger) withdrawCompletedTaskOffers(ctx context.Context, task crmcontracts.Activity) error {
+func (t *CommitmentSettleTrigger) withdrawCompletedTaskOffers(ctx context.Context, task commonapi.Activity) error {
 	if task.Kind != bulkParamTask || task.IsDone == nil || !*task.IsDone || task.SourceActivityId == nil ||
 		task.SourceSystem == nil || *task.SourceSystem != activities.CommitmentTaskSource || task.SourceId == nil {
 		return nil

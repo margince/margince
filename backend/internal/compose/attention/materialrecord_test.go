@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -73,7 +73,7 @@ func TestTheRecordAgreesWithTheQueuesMaterialReason(t *testing.T) {
 		t.Fatal(err)
 	}
 	items := renderEach(risky, riskItem)
-	day := crmcontracts.Attention{AsOf: fixedClock(), AtRisk: &items}
+	day := briefapi.Attention{AsOf: fixedClock(), AtRisk: &items}
 	money, err := svc.priceTheDay(context.Background(), day)
 	if err != nil {
 		t.Fatal(err)

@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -133,7 +133,7 @@ func TestTheComparisonReportsTheAgeTheRowClaims(t *testing.T) {
 
 	got := compare(older, newer)
 
-	if got.Comparator != crmcontracts.WorklistComparisonComparatorWaitingDays {
+	if got.Comparator != briefapi.WorklistComparisonComparatorWaitingDays {
 		t.Fatalf("the ages decided this pair, and the comparison named %q", got.Comparator)
 	}
 	if got.Mine == nil || got.Mine.Days == nil || *got.Mine.Days != 183 {
@@ -153,7 +153,7 @@ func TestTheRowStillReportsTheRealWait(t *testing.T) {
 		HasOpenDeal: true,
 	}, rankInstant)
 
-	var reported *crmcontracts.WorklistValue
+	var reported *briefapi.WorklistValue
 	for _, because := range row.item.Because {
 		if because.Kind == "waiting_days" {
 			reported = because.Value
@@ -171,7 +171,7 @@ func TestTheRowStillReportsTheRealWait(t *testing.T) {
 // The defect this whole change exists to end: an ancient thread outranking a
 // deal that closes today, purely because nobody had answered it for longer.
 func TestAnAncientWaitNoLongerOutranksTodaysDeal(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("closing", "deal_at_risk", withDeal(80_000_00))),
 	}
@@ -195,7 +195,7 @@ func TestAnAncientWaitNoLongerOutranksTodaysDeal(t *testing.T) {
 // called big and has no way to ask compared to what. The contract has promised
 // this figure since the queue shipped.
 func TestTheSummaryStatesTheMaterialBar(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("small", "deal_at_risk", withDeal(10_000_00)),
@@ -220,7 +220,7 @@ func TestTheSummaryStatesTheMaterialBar(t *testing.T) {
 // say every deal is material, which is the opposite of what an absent median
 // means.
 func TestADayWithNoPricedDealsStatesNoBar(t *testing.T) {
-	day := crmcontracts.Attention{AsOf: rankInstant, AtRisk: lane(item("unpriced", "deal_at_risk"))}
+	day := briefapi.Attention{AsOf: rankInstant, AtRisk: lane(item("unpriced", "deal_at_risk"))}
 
 	out := (&Service{}).worklistFrom(context.Background(), day, scopeAll, "", 25, waitingRead{}, worklistCursor{}, nil)
 

@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -50,7 +50,7 @@ func TestHandoverResolvesReceiverGrantsAfterTheMembershipLock(t *testing.T) {
 	}
 	done := make(chan struct{})
 	type outcome struct {
-		result crmcontracts.UserHandoverResult
+		result identityapi.UserHandoverResult
 		err    error
 	}
 	completed := make(chan outcome, 1)

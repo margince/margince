@@ -13,9 +13,10 @@ import (
 	"strconv"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -50,9 +51,9 @@ type slackNotice struct {
 }
 
 // Receive validates provider notifications before queueing source synchronization.
-func (s *SlackReceiver) Receive(ctx context.Context, d chatlinks.Delivery) (crmcontracts.DispactChannelEventReceipt, error) {
+func (s *SlackReceiver) Receive(ctx context.Context, d chatlinks.Delivery) (connectorsapi.DispactChannelEventReceipt, error) {
 	ctx = principal.WithActor(ctx, chatLinksPrincipal)
-	var none crmcontracts.DispactChannelEventReceipt
+	var none connectorsapi.DispactChannelEventReceipt
 	var notice slackNotice
 	if json.Unmarshal(d.Body, &notice) != nil {
 		return none, chatlinks.ErrEventMalformed
@@ -65,7 +66,7 @@ func (s *SlackReceiver) Receive(ctx context.Context, d chatlinks.Delivery) (crmc
 		if err := verifySlackNotice(secret, d, s.Now()); err != nil {
 			return none, err
 		}
-		return crmcontracts.DispactChannelEventReceipt{Challenge: &notice.Challenge}, nil
+		return connectorsapi.DispactChannelEventReceipt{Challenge: &notice.Challenge}, nil
 	}
 	bot, secret, err := s.Bots.LiveBotEvents(ctx, chatlinks.ProviderSlack)
 	if err != nil {
@@ -78,36 +79,41 @@ func (s *SlackReceiver) Receive(ctx context.Context, d chatlinks.Delivery) (crmc
 		return none, chatlinks.ErrEventMalformed
 	}
 	if slackChallenge(notice) {
-		return crmcontracts.DispactChannelEventReceipt{Challenge: &notice.Challenge}, nil
+		return connectorsapi.DispactChannelEventReceipt{Challenge: &notice.Challenge}, nil
 	}
 	if !validSlackEvent(notice, bot.TeamID) {
 		return none, chatlinks.ErrEventRejected
 	}
 	key := "slack-notice|" + bot.ConnectionID.String() + "|" + notice.ID
 	if err := s.spend(ctx, key); errors.Is(err, chatlinks.ErrEventReplayed) {
-		return crmcontracts.DispactChannelEventReceipt{Status: new(crmcontracts.DispactChannelEventReceiptStatusAlreadyTaken)}, nil
+		return connectorsapi.DispactChannelEventReceipt{Status: new(connectorsapi.DispactChannelEventReceiptStatusAlreadyTaken)}, nil
 	} else if err != nil {
 		return none, err
 	}
 	if notice.Event.Channel == "" {
-		return crmcontracts.DispactChannelEventReceipt{Status: new(crmcontracts.DispactChannelEventReceiptStatusIgnored)}, nil
+		return connectorsapi.DispactChannelEventReceipt{Status: new(connectorsapi.DispactChannelEventReceiptStatusIgnored)}, nil
 	}
+	if err := s.queuePull(ctx, bot.ConnectionID, notice); err != nil {
+		s.release(ctx, key)
+		return none, err
+	}
+	return connectorsapi.DispactChannelEventReceipt{Status: new(connectorsapi.DispactChannelEventReceiptStatusPullQueued)}, nil
+}
+
+// queuePull invalidates the thread root the notice names, queues the pull and
+// marks the notice. A failure leaves the caller to release the notice's id.
+func (s *SlackReceiver) queuePull(ctx context.Context, connection ids.UUID, notice slackNotice) error {
 	root := slackNoticeRoot(notice)
-	if err := s.Roots.InvalidateNativeRoot(ctx, bot.ConnectionID, notice.Event.Channel, chatwire.RootRef{ID: root, Revision: notice.ID, Deleted: notice.Event.Subtype == "message_deleted" && notice.Event.Deleted == root}); err != nil {
-		s.release(ctx, key)
-		return none, err
+	if err := s.Roots.InvalidateNativeRoot(ctx, connection, notice.Event.Channel, chatwire.RootRef{ID: root, Revision: notice.ID, Deleted: notice.Event.Subtype == "message_deleted" && notice.Event.Deleted == root}); err != nil {
+		return err
 	}
-	if err := s.Pull(ctx, bot.ConnectionID); err != nil {
-		s.release(ctx, key)
-		return none, err
+	if err := s.Pull(ctx, connection); err != nil {
+		return err
 	}
-	if s.Marks != nil {
-		if err := s.Marks.Mark(ctx, noticeKey(bot.ConnectionID), s.Now(), PushFresh); err != nil {
-			s.release(ctx, key)
-			return none, err
-		}
+	if s.Marks == nil {
+		return nil
 	}
-	return crmcontracts.DispactChannelEventReceipt{Status: new(crmcontracts.DispactChannelEventReceiptStatusPullQueued)}, nil
+	return s.Marks.Mark(ctx, noticeKey(connection), s.Now(), PushFresh)
 }
 
 func slackNoticeRoot(notice slackNotice) string {

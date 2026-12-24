@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -38,7 +39,7 @@ type companyRollupHandlers struct {
 // /companies/{id}/hierarchy-rollup). An absent scope defaults to the
 // contract's "tree"; a value outside the enum was refused before this ran. An
 // absent period is the fiscal quarter under way.
-func (h companyRollupHandlers) GetCompanyHierarchyRollup(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.GetCompanyHierarchyRollupParams) {
+func (h companyRollupHandlers) GetCompanyHierarchyRollup(w http.ResponseWriter, r *http.Request, id commonapi.Id, params companiesapi.GetCompanyHierarchyRollupParams) {
 	scope := companyRollupScopeTree
 	if params.Scope != nil {
 		scope = string(*params.Scope)
@@ -79,7 +80,7 @@ func (h companyRollupHandlers) GetCompanyHierarchyRollup(w http.ResponseWriter, 
 // CompanyHierarchyRollup: both money figures carry the read's
 // resolved base currency, and restricted_excluded is always a real
 // (possibly empty) array — CompanyRollupResult never leaves it nil.
-func companyRollupToWire(result CompanyRollupResult) crmcontracts.CompanyHierarchyRollup {
+func companyRollupToWire(result CompanyRollupResult) companiesapi.CompanyHierarchyRollup {
 	// The generated schema left restricted_excluded's item shape unnamed
 	// (see api_gen.go), so its field spelling — Id, not ID — is dictated
 	// by the wire contract this literal must match, not by house style.
@@ -95,24 +96,24 @@ func companyRollupToWire(result CompanyRollupResult) crmcontracts.CompanyHierarc
 	}
 
 	won := result.ClosedWonPeriod
-	return crmcontracts.CompanyHierarchyRollup{
+	return companiesapi.CompanyHierarchyRollup{
 		RootId:            openapi_types.UUID(result.RootID),
-		Scope:             crmcontracts.CompanyHierarchyRollupScope(result.Scope),
+		Scope:             companiesapi.CompanyHierarchyRollupScope(result.Scope),
 		WeightedPipeline:  companyRollupMoney(result.WeightedPipelineMinor, result.BaseCurrency),
 		PipelineStateAt:   result.PipelineStateAt,
-		ClosedWon:         crmcontracts.Money{AmountMinor: result.ClosedWonMinor, Currency: &result.BaseCurrency},
+		ClosedWon:         commonapi.Money{AmountMinor: result.ClosedWonMinor, Currency: &result.BaseCurrency},
 		ClosedWonCoverage: wonCoverageWire(result.ClosedWonCoverage),
-		ClosedWonPeriod: crmcontracts.CompanyRollupWonPeriod{
-			Grain: crmcontracts.CompanyRollupWonPeriodGrain(won.Grain), Label: won.Label,
-			StartAt: won.Start, EndAt: won.End, Anchor: crmcontracts.CompanyRollupWonPeriodAnchorClosedAt,
+		ClosedWonPeriod: companiesapi.CompanyRollupWonPeriod{
+			Grain: companiesapi.CompanyRollupWonPeriodGrain(won.Grain), Label: won.Label,
+			StartAt: won.Start, EndAt: won.End, Anchor: companiesapi.CompanyRollupWonPeriodAnchorClosedAt,
 			Chosen: won.Chosen, Previous: won.Previous, Next: won.Next,
 		},
 		ActivityCount30d:       result.ActivityCount30d,
-		ActivityWindow:         crmcontracts.ReportingWindow{StartAt: result.ActivityWindowStart, EndAt: result.ComputedAt},
+		ActivityWindow:         commonapi.ReportingWindow{StartAt: result.ActivityWindowStart, EndAt: result.ComputedAt},
 		AggregatedAccountCount: result.AggregatedAccountCount,
 		RestrictedExcluded:     restricted,
 		ComputedAt:             result.ComputedAt,
-		CurrentPeriods: crmcontracts.CompanyRollupPeriodLabels{
+		CurrentPeriods: companiesapi.CompanyRollupPeriodLabels{
 			PeriodYear:    result.CurrentPeriods[fieldPeriodYear],
 			PeriodQuarter: result.CurrentPeriods[fieldPeriodQuarter],
 			PeriodMonth:   result.CurrentPeriods[fieldPeriodMonth],
@@ -123,14 +124,14 @@ func companyRollupToWire(result CompanyRollupResult) crmcontracts.CompanyHierarc
 // companyRollupMoney renders one rollup figure as the wire Money shape — both
 // fields always present, since every rollup measure is a real computed
 // total in the workspace base currency, never a client-nullable input.
-func companyRollupMoney(minor int64, currency string) crmcontracts.Money {
+func companyRollupMoney(minor int64, currency string) commonapi.Money {
 	amount := minor
 	cur := currency
-	return crmcontracts.Money{AmountMinor: &amount, Currency: &cur}
+	return commonapi.Money{AmountMinor: &amount, Currency: &cur}
 }
 
 // wonCoverageWire is a coverage the read took, absent when the read took none.
-func wonCoverageWire(coverage crmcontracts.ReportRowCoverage) *crmcontracts.ReportRowCoverage {
+func wonCoverageWire(coverage commonapi.ReportRowCoverage) *commonapi.ReportRowCoverage {
 	if coverage.Aggregates == nil {
 		return nil
 	}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // The contract caps the asked address at 320 characters, and the transport refuses
@@ -17,7 +17,7 @@ import (
 func TestAnOverlongAddressIsRefusedNamingEmail(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/companies/for-address", nil)
-	Handlers{}.GetCompanyForAddress(rec, req, crmcontracts.GetCompanyForAddressParams{
+	Handlers{}.GetCompanyForAddress(rec, req, companiesapi.GetCompanyForAddressParams{
 		Email: "dana@" + strings.Repeat("ä", maxAddressQuery),
 	})
 	if rec.Code != http.StatusUnprocessableEntity {

@@ -173,7 +173,7 @@ func TestAReadingWhoseStepsWereAllAnsweredSaysSo(t *testing.T) {
 		"the colleague who logged it":  {e.ctx, "1 next step was already put to Priya Raman"},
 		"an administrator":             {e.Admin(), "1 next step was already put to Priya Raman"},
 	} {
-		if got := detailOf(e.reportFor(t, want.ctx, second)); got != want.said {
+		if got := detailOf(e.reportFor(want.ctx, t, second)); got != want.said {
 			t.Errorf("%s reads %q, want %q", reader, got, want.said)
 		}
 	}

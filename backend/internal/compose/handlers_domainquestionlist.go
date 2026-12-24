@@ -7,14 +7,15 @@ import (
 	"net/http"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-func (h domainQuestionHandlers) ListDomainQuestions(w http.ResponseWriter, r *http.Request, params crmcontracts.ListDomainQuestionsParams) {
+func (h domainQuestionHandlers) ListDomainQuestions(w http.ResponseWriter, r *http.Request, params captureapi.ListDomainQuestionsParams) {
 	if err := auth.RequireHumanOrItsAgent(r.Context()); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -36,9 +37,9 @@ func (h domainQuestionHandlers) ListDomainQuestions(w http.ResponseWriter, r *ht
 		httperr.Write(w, r, apperrors.ErrNotFound)
 		return
 	}
-	data := make([]crmcontracts.DomainQuestion, 0, len(rows))
+	data := make([]captureapi.DomainQuestion, 0, len(rows))
 	for _, q := range rows {
-		item := crmcontracts.DomainQuestion{
+		item := captureapi.DomainQuestion{
 			Domain: q.Domain, ReasonCode: q.ReasonCode, AskedAt: q.AskedAt, EvidenceAt: q.EvidenceAt, Deferred: q.Deferred,
 			DomainContext: attention.DomainQuestionContextWire(q.Context),
 		}
@@ -51,9 +52,9 @@ func (h domainQuestionHandlers) ListDomainQuestions(w http.ResponseWriter, r *ht
 		}
 		data = append(data, item)
 	}
-	info := crmcontracts.PageInfo{HasMore: page.HasMore}
+	info := commonapi.PageInfo{HasMore: page.HasMore}
 	if page.NextCursor != "" {
 		info.NextCursor = &page.NextCursor
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DomainQuestionPage{Data: data, Page: info})
+	httperr.WriteJSON(w, http.StatusOK, captureapi.DomainQuestionPage{Data: data, Page: info})
 }

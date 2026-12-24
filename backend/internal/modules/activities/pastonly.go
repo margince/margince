@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
@@ -19,8 +19,8 @@ import (
 // can be booked ahead and a task is owed work. Mail and chat carry their
 // transport's own time, which the activity clocks already bound.
 var pastOnlyKinds = []string{
-	string(crmcontracts.ActivityKindNote),
-	string(crmcontracts.ActivityKindCall),
+	string(commonapi.ActivityKindNote),
+	string(commonapi.ActivityKindCall),
 }
 
 // clockDriftAllowance is how far ahead of the server a writer's "now" may run
@@ -50,7 +50,7 @@ func refuseLoggedAhead(ctx context.Context, tx pgx.Tx, in LogActivityInput) erro
 
 // refusePatchedAhead is refuseLoggedAhead for a patch that moves the time,
 // whatever the source: the new time is the caller's, not the source's.
-func refusePatchedAhead(ctx context.Context, tx pgx.Tx, current crmcontracts.Activity, in UpdateActivityInput) error {
+func refusePatchedAhead(ctx context.Context, tx pgx.Tx, current commonapi.Activity, in UpdateActivityInput) error {
 	if in.OccurredAt == nil && in.OccurredPrecision == nil {
 		return nil
 	}

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 )
 
 // A reply task is due no later than the network still takes a reply. A
@@ -15,7 +15,7 @@ import (
 func TestAChatReplyIsDueBeforeTheNetworkStopsTakingReplies(t *testing.T) {
 	t.Parallel()
 	received := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
-	policy := crmcontracts.ChatConversationPolicy{DueInDays: 1, Timezone: "UTC"}
+	policy := connectorsapi.ChatConversationPolicy{DueInDays: 1, Timezone: "UTC"}
 	type due struct {
 		at    time.Time
 		timed bool

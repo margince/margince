@@ -18,7 +18,7 @@ package attention
 // being able to describe itself cannot be written.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // rankStep is one tie-break: how it orders a pair, and how it explains itself.
@@ -31,7 +31,7 @@ type rankStep struct {
 	decides func(a, b ranked) (decided, aFirst bool)
 	// explain describes the decision this step just made. Called ONLY when
 	// decides answered true for the same pair, so it never has to say "nothing".
-	explain func(a, b ranked) crmcontracts.WorklistComparison
+	explain func(a, b ranked) briefapi.WorklistComparison
 }
 
 // rankSteps is the ordering, most decisive first.
@@ -53,11 +53,11 @@ var rankSteps = []rankStep{
 			}
 			return true, a.item.Level == levelPinned
 		},
-		explain: func(a, _ ranked) crmcontracts.WorklistComparison {
+		explain: func(a, _ ranked) briefapi.WorklistComparison {
 			if a.reminded && !a.pinned {
-				return crmcontracts.WorklistComparison{Comparator: crmcontracts.WorklistComparisonComparatorReminder}
+				return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorReminder}
 			}
-			return crmcontracts.WorklistComparison{Comparator: crmcontracts.WorklistComparisonComparatorPin}
+			return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorPin}
 		},
 	},
 	{
@@ -78,29 +78,29 @@ var rankSteps = []rankStep{
 		// not, so that case falls back on the band's own name — `level` with no
 		// values, which the client draws as "a different kind of work" rather
 		// than as a number nobody can verify.
-		explain: func(a, b ranked) crmcontracts.WorklistComparison {
+		explain: func(a, b ranked) briefapi.WorklistComparison {
 			if a.item.Level != b.item.Level {
-				return crmcontracts.WorklistComparison{
-					Comparator: crmcontracts.WorklistComparisonComparatorLevel,
+				return briefapi.WorklistComparison{
+					Comparator: briefapi.WorklistComparisonComparatorLevel,
 					Mine:       levelValue(a.item.Level),
 					Theirs:     levelValue(b.item.Level),
 				}
 			}
 			if a.crowded != b.crowded {
-				return crmcontracts.WorklistComparison{
-					Comparator: crmcontracts.WorklistComparisonComparatorCrowded,
+				return briefapi.WorklistComparison{
+					Comparator: briefapi.WorklistComparisonComparatorCrowded,
 				}
 			}
-			return crmcontracts.WorklistComparison{
-				Comparator: crmcontracts.WorklistComparisonComparatorLevel,
+			return briefapi.WorklistComparison{
+				Comparator: briefapi.WorklistComparisonComparatorLevel,
 			}
 		},
 	},
 	{
 		name:    "order",
 		decides: func(a, b ranked) (bool, bool) { return a.reviewRank != b.reviewRank, a.reviewRank > b.reviewRank },
-		explain: func(ranked, ranked) crmcontracts.WorklistComparison {
-			return crmcontracts.WorklistComparison{Comparator: crmcontracts.WorklistComparisonComparatorOrder}
+		explain: func(ranked, ranked) briefapi.WorklistComparison {
+			return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorOrder}
 		},
 	},
 	{
@@ -109,8 +109,8 @@ var rankSteps = []rankStep{
 		// No values. "Mine 8th, theirs 9th" would be a number about the lane
 		// rather than about either row, and the fact the reader needs is the
 		// whole of it: the row below is one of many of its kind.
-		explain: func(ranked, ranked) crmcontracts.WorklistComparison {
-			return crmcontracts.WorklistComparison{Comparator: crmcontracts.WorklistComparisonComparatorCrowded}
+		explain: func(ranked, ranked) briefapi.WorklistComparison {
+			return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorCrowded}
 		},
 	},
 	{
@@ -118,9 +118,9 @@ var rankSteps = []rankStep{
 		decides: func(a, b ranked) (bool, bool) {
 			return a.item.Level != b.item.Level, a.item.Level < b.item.Level
 		},
-		explain: func(a, b ranked) crmcontracts.WorklistComparison {
-			return crmcontracts.WorklistComparison{
-				Comparator: crmcontracts.WorklistComparisonComparatorLevel,
+		explain: func(a, b ranked) briefapi.WorklistComparison {
+			return briefapi.WorklistComparison{
+				Comparator: briefapi.WorklistComparisonComparatorLevel,
 				Mine:       levelValue(a.item.Level),
 				Theirs:     levelValue(b.item.Level),
 			}
@@ -135,14 +135,14 @@ var rankSteps = []rankStep{
 		// live page printed exactly that. When the date DID decide but reads
 		// alike, the row says so plainly rather than falling through to a
 		// comparator that decided nothing.
-		explain: func(a, b ranked) crmcontracts.WorklistComparison {
+		explain: func(a, b ranked) briefapi.WorklistComparison {
 			if sameMinute(a.deadlineAt, b.deadlineAt) {
-				return crmcontracts.WorklistComparison{
-					Comparator: crmcontracts.WorklistComparisonComparatorDeadline,
+				return briefapi.WorklistComparison{
+					Comparator: briefapi.WorklistComparisonComparatorDeadline,
 				}
 			}
-			return crmcontracts.WorklistComparison{
-				Comparator: crmcontracts.WorklistComparisonComparatorDeadline,
+			return briefapi.WorklistComparison{
+				Comparator: briefapi.WorklistComparisonComparatorDeadline,
 				Mine:       dateValue(a),
 				Theirs:     dateValue(b),
 			}
@@ -151,9 +151,9 @@ var rankSteps = []rankStep{
 	{
 		name:    "expected_revenue",
 		decides: byExpected,
-		explain: func(a, b ranked) crmcontracts.WorklistComparison {
-			return crmcontracts.WorklistComparison{
-				Comparator: crmcontracts.WorklistComparisonComparatorExpectedRevenue,
+		explain: func(a, b ranked) briefapi.WorklistComparison {
+			return briefapi.WorklistComparison{
+				Comparator: briefapi.WorklistComparisonComparatorExpectedRevenue,
 				Mine:       moneyValue(a),
 				Theirs:     moneyValue(b),
 			}
@@ -175,9 +175,9 @@ var rankSteps = []rankStep{
 		decides: func(a, b ranked) (bool, bool) {
 			return a.opportunity != b.opportunity, a.opportunity > b.opportunity
 		},
-		explain: func(a, b ranked) crmcontracts.WorklistComparison {
-			return crmcontracts.WorklistComparison{
-				Comparator: crmcontracts.WorklistComparisonComparatorOpportunity,
+		explain: func(a, b ranked) briefapi.WorklistComparison {
+			return briefapi.WorklistComparison{
+				Comparator: briefapi.WorklistComparisonComparatorOpportunity,
 				Mine:       scoreValue(a.opportunity),
 				Theirs:     scoreValue(b.opportunity),
 			}
@@ -193,9 +193,9 @@ var rankSteps = []rankStep{
 		decides: func(a, b ranked) (bool, bool) {
 			return a.waitingRank != b.waitingRank, a.waitingRank > b.waitingRank
 		},
-		explain: func(a, b ranked) crmcontracts.WorklistComparison {
-			return crmcontracts.WorklistComparison{
-				Comparator: crmcontracts.WorklistComparisonComparatorWaitingDays,
+		explain: func(a, b ranked) briefapi.WorklistComparison {
+			return briefapi.WorklistComparison{
+				Comparator: briefapi.WorklistComparisonComparatorWaitingDays,
 				Mine:       daysValue(a.waitingDays),
 				Theirs:     daysValue(b.waitingDays),
 			}
@@ -204,9 +204,9 @@ var rankSteps = []rankStep{
 	{
 		name:    "relationship",
 		decides: func(a, b ranked) (bool, bool) { return a.strength != b.strength, a.strength > b.strength },
-		explain: func(ranked, ranked) crmcontracts.WorklistComparison {
-			return crmcontracts.WorklistComparison{
-				Comparator: crmcontracts.WorklistComparisonComparatorRelationship,
+		explain: func(ranked, ranked) briefapi.WorklistComparison {
+			return briefapi.WorklistComparison{
+				Comparator: briefapi.WorklistComparisonComparatorRelationship,
 			}
 		},
 	},
@@ -226,15 +226,15 @@ var rankSteps = []rankStep{
 		// when they would read as different day counts: two rows nine seconds
 		// apart both waited "12 days", and offering "12 against 12" as the
 		// reason decided nothing a reader could check.
-		explain: func(a, b ranked) crmcontracts.WorklistComparison {
+		explain: func(a, b ranked) briefapi.WorklistComparison {
 			aDays, bDays := daysSince(a.occurredAt, a.asOf), daysSince(b.occurredAt, b.asOf)
 			if aDays == bDays {
-				return crmcontracts.WorklistComparison{
-					Comparator: crmcontracts.WorklistComparisonComparatorWaitingDays,
+				return briefapi.WorklistComparison{
+					Comparator: briefapi.WorklistComparisonComparatorWaitingDays,
 				}
 			}
-			return crmcontracts.WorklistComparison{
-				Comparator: crmcontracts.WorklistComparisonComparatorWaitingDays,
+			return briefapi.WorklistComparison{
+				Comparator: briefapi.WorklistComparisonComparatorWaitingDays,
 				Mine:       daysValue(aDays),
 				Theirs:     daysValue(bDays),
 			}

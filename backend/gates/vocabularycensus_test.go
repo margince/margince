@@ -277,11 +277,11 @@ func namedBindings(vocabularies, typed map[string][]string) map[string][]string 
 func columnBindings(col string, named map[string][]string) []string {
 	out := slices.Clone(named[col])
 	if bound, ok := enumBindings[col]; ok {
-		out = append(out, bound.pkgDir+"."+bound.typeName)
+		out = append(out, goTypeKey(bound.pkgDir, bound.typeName))
 	}
 	for _, request := range requestEnumBindings {
 		if request.col == col {
-			out = append(out, "internal/contracts."+request.typeName)
+			out = append(out, goTypeKey(contractDir, request.typeName))
 		}
 	}
 	return asSet(out)

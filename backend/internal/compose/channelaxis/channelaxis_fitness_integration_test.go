@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
@@ -165,7 +165,7 @@ func TestActivityKindTableMatchesTheContractKindEnum(t *testing.T) {
 
 	// Every kind the table carries must be one the contract admits.
 	for _, k := range inTable {
-		if !crmcontracts.ActivityKind(k).Valid() {
+		if !commonapi.ActivityKind(k).Valid() {
 			t.Errorf("activity_kind carries %q and the contract does not admit it: a kind nothing can be written with is a vocabulary nobody maintains", k)
 		}
 	}
@@ -183,13 +183,13 @@ func TestActivityKindTableMatchesTheContractKindEnum(t *testing.T) {
 	for _, k := range inTable {
 		seeded[k] = true
 	}
-	for _, k := range []crmcontracts.ActivityKind{
-		crmcontracts.ActivityKindCall,
-		crmcontracts.ActivityKindEmail,
-		crmcontracts.ActivityKindMeeting,
-		crmcontracts.ActivityKindMessage,
-		crmcontracts.ActivityKindNote,
-		crmcontracts.ActivityKindTask,
+	for _, k := range []commonapi.ActivityKind{
+		commonapi.ActivityKindCall,
+		commonapi.ActivityKindEmail,
+		commonapi.ActivityKindMeeting,
+		commonapi.ActivityKindMessage,
+		commonapi.ActivityKindNote,
+		commonapi.ActivityKindTask,
 	} {
 		if !seeded[string(k)] {
 			t.Errorf("the contract admits kind %q and activity_kind does not carry it: a contract-valid request would fail a foreign key the caller cannot see", k)

@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
@@ -91,7 +91,7 @@ func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 	case eventActivityCaptured, eventDealCreated, eventDealStageChanged:
 		return true
 	case eventDealUpdated:
-		var payload crmcontracts.PublicEventDealUpdated
+		var payload eventsapi.PublicEventDealUpdated
 		if !t.read(ctx, env, &payload) {
 			return false
 		}
@@ -99,7 +99,7 @@ func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 		_, moved := payload.ChangedFields["company_id"]
 		return described || moved
 	case eventActivityUpdated:
-		var payload crmcontracts.PublicEventActivityUpdated
+		var payload eventsapi.PublicEventActivityUpdated
 		if !t.read(ctx, env, &payload) {
 			return false
 		}

@@ -6,7 +6,7 @@ package capture
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 )
 
 // A consumer can act on the change without re-reading the account: a status
@@ -16,15 +16,15 @@ func TestAMessagingAccountChangeFollowsItsStatus(t *testing.T) {
 	for name, c := range map[string]struct {
 		verb          string
 		before, after map[string]any
-		want          crmcontracts.InternalEventChannelConnectionChangedChange
+		want          eventsapi.InternalEventChannelConnectionChangedChange
 	}{
-		"a new account":                      {auditVerbCreate, nil, status(channelStatusPendingApproval), crmcontracts.InternalEventChannelConnectionChangedChangeConnected},
-		"an archived account":                {"archive", status(channelStatusConnected), status(channelStatusConnected), crmcontracts.InternalEventChannelConnectionChangedChangeDisconnected},
-		"a link the owner switched off":      {auditVerbUpdate, status(channelStatusConnected), status(channelStatusDisconnected), crmcontracts.InternalEventChannelConnectionChangedChangeDisconnected},
-		"an approved link":                   {auditVerbUpdate, status(channelStatusPendingApproval), status(channelStatusConnected), crmcontracts.InternalEventChannelConnectionChangedChangeConnected},
-		"a refused credential":               {auditVerbUpdate, status(channelStatusConnected), status(channelStatusReauthRequired), crmcontracts.InternalEventChannelConnectionChangedChangeUpdated},
-		"a change that keeps the status":     {auditVerbUpdate, status(channelStatusConnected), status(channelStatusConnected), crmcontracts.InternalEventChannelConnectionChangedChangeUpdated},
-		"an image that does not name status": {auditVerbUpdate, map[string]any{}, map[string]any{}, crmcontracts.InternalEventChannelConnectionChangedChangeUpdated},
+		"a new account":                      {auditVerbCreate, nil, status(channelStatusPendingApproval), eventsapi.InternalEventChannelConnectionChangedChangeConnected},
+		"an archived account":                {"archive", status(channelStatusConnected), status(channelStatusConnected), eventsapi.InternalEventChannelConnectionChangedChangeDisconnected},
+		"a link the owner switched off":      {auditVerbUpdate, status(channelStatusConnected), status(channelStatusDisconnected), eventsapi.InternalEventChannelConnectionChangedChangeDisconnected},
+		"an approved link":                   {auditVerbUpdate, status(channelStatusPendingApproval), status(channelStatusConnected), eventsapi.InternalEventChannelConnectionChangedChangeConnected},
+		"a refused credential":               {auditVerbUpdate, status(channelStatusConnected), status(channelStatusReauthRequired), eventsapi.InternalEventChannelConnectionChangedChangeUpdated},
+		"a change that keeps the status":     {auditVerbUpdate, status(channelStatusConnected), status(channelStatusConnected), eventsapi.InternalEventChannelConnectionChangedChangeUpdated},
+		"an image that does not name status": {auditVerbUpdate, map[string]any{}, map[string]any{}, eventsapi.InternalEventChannelConnectionChangedChangeUpdated},
 	} {
 		if got := channelConnectionChange(c.verb, c.before, c.after); got != c.want {
 			t.Errorf("%s: change = %q, want %q", name, got, c.want)

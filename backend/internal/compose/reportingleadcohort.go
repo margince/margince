@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
@@ -51,7 +51,7 @@ func leadReachedSQL(cutoff string) (outcome, reachedAt string) {
 	return outcome, reachedAt
 }
 
-func readReportingLeadCohort(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingLeadCohort(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, noPipelineGap(frame), nil
 	}
@@ -59,11 +59,11 @@ func readReportingLeadCohort(ctx context.Context, tx pgx.Tx, frame crmcontracts.
 	said := reporting.ExplanationCopy(frame)
 	ctes, cutoff, withheld, err := leadEntryCohortSQL(ctx, tx, frame, reportingLeadCohortOutcomes, &b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	outcome, reachedAt := leadReachedSQL(cutoff)
 	query := ctes + `
@@ -87,7 +87,7 @@ func readReportingLeadCohort(ctx context.Context, tx pgx.Tx, frame crmcontracts.
 // the leads that arrived in the interval, narrowed by the reader's scope, as the
 // arrived CTE, with the moves CTE over them. Outcomes are followed to the
 // evaluation instant, bound as cutoff.
-func leadEntryCohortSQL(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, b *reportingBindings) (ctes, cutoff string, withheld bool, err error) {
+func leadEntryCohortSQL(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, metric commonapi.ReportingMetricID, b *reportingBindings) (ctes, cutoff string, withheld bool, err error) {
 	scope, withheld, err := leadMetricScope(ctx, tx, frame, metric, b)
 	if err != nil {
 		return "", "", false, err
@@ -102,7 +102,7 @@ func leadEntryCohortSQL(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repor
 // finishCohortFacts moves each fact's outcome out of its group column and into
 // its own evidence group. A lead that arrived before the arrival owner was kept
 // makes the coverage partial.
-func finishCohortFacts(facts []reporting.Fact, coverage crmcontracts.ReportingCoverage, said langcopy.Spoken, withheld bool) ([]reporting.Fact, crmcontracts.ReportingCoverage) {
+func finishCohortFacts(facts []reporting.Fact, coverage commonapi.ReportingCoverage, said langcopy.Spoken, withheld bool) ([]reporting.Fact, commonapi.ReportingCoverage) {
 	unrecorded := false
 	for i := range facts {
 		facts[i].Outcome = facts[i].GroupKey

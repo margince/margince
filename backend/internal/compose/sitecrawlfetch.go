@@ -12,7 +12,7 @@ package compose
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/webread"
 )
 
@@ -31,7 +31,7 @@ func (c *siteCrawler) ReadSeed(ctx context.Context, seedURL string) (crawlPage, 
 	if err != nil {
 		return crawlPage{}, err
 	}
-	page := pageFrom(seed.URL, crmcontracts.SiteReadPageKindHome, seed.Page)
+	page := pageFrom(seed.URL, companiesapi.SiteReadPageKindHome, seed.Page)
 	page.UnresolvedForward = seed.UnresolvedForward
 	return page, nil
 }
@@ -58,7 +58,7 @@ type crawlRun struct {
 	visited       map[string]bool
 	seenText      map[string]bool
 	canonicalDone map[string]bool
-	probeKindDone map[crmcontracts.SiteReadPageKind]bool
+	probeKindDone map[companiesapi.SiteReadPageKind]bool
 	// impressumRead counts committed legal pages: the locale bypass that
 	// keeps the entity census honest is bounded by it (legalCensusOpen).
 	impressumRead int

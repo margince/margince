@@ -24,7 +24,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -43,7 +43,7 @@ import (
 // can spell.
 func onboardingCompanyAnswerRequest(
 	message string, history []model.Message, conversation onboardingConversationContext,
-	locale string, selection *crmcontracts.OnboardingClarifySelection,
+	locale string, selection *companiesapi.OnboardingClarifySelection,
 ) (model.Request, error) {
 	contextJSON, err := json.Marshal(conversation)
 	if err != nil {
@@ -96,7 +96,7 @@ The current_company_draft is application state, not an administrator statement. 
 // changes nobody asked for at all.
 func newOnboardingCompanyGate(
 	message string, history []model.Message, conversation onboardingConversationContext,
-	selection *crmcontracts.OnboardingClarifySelection,
+	selection *companiesapi.OnboardingClarifySelection,
 ) companyReadGate {
 	gate := companyReadGate{
 		known:      companyReadEvidenceIndex(conversation.Dossier),

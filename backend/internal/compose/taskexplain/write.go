@@ -15,7 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -29,9 +29,9 @@ type Completer interface {
 
 // The natures are the sections the panel draws, spelled from the contract.
 const (
-	natureFact           = string(crmcontracts.CompanyBriefSentenceNatureFact)
-	natureAssessment     = string(crmcontracts.CompanyBriefSentenceNatureAssessment)
-	natureRecommendation = string(crmcontracts.CompanyBriefSentenceNatureRecommendation)
+	natureFact           = string(commonapi.CompanyBriefSentenceNatureFact)
+	natureAssessment     = string(commonapi.CompanyBriefSentenceNatureAssessment)
+	natureRecommendation = string(commonapi.CompanyBriefSentenceNatureRecommendation)
 )
 
 var knownNature = map[string]bool{
@@ -39,9 +39,9 @@ var knownNature = map[string]bool{
 }
 
 const (
-	citeContact  = string(crmcontracts.CompanyBriefEvidenceEntityTypeContact)
-	citeActivity = string(crmcontracts.CompanyBriefEvidenceEntityTypeActivity)
-	citeDeal     = string(crmcontracts.CompanyBriefEvidenceEntityTypeDeal)
+	citeContact  = string(commonapi.CompanyBriefEvidenceEntityTypeContact)
+	citeActivity = string(commonapi.CompanyBriefEvidenceEntityTypeActivity)
+	citeDeal     = string(commonapi.CompanyBriefEvidenceEntityTypeDeal)
 )
 
 // maxSentences keeps the panel a reason, not a second timeline.
@@ -126,17 +126,17 @@ func shownRefs(in Input) claims.Refs {
 
 // Write produces the explanation. The third return says the lane failed, so
 // the caller does not cache a floor that an outage wrote.
-func Write(ctx context.Context, lane Completer, in Input, lang string) ([]claims.Sentence, crmcontracts.WrittenBy, bool) {
+func Write(ctx context.Context, lane Completer, in Input, lang string) ([]claims.Sentence, commonapi.WrittenBy, bool) {
 	floor := Floor(in, lang)
 	if lane == nil {
-		return floor, crmcontracts.WrittenByDeterministic, false
+		return floor, commonapi.WrittenByDeterministic, false
 	}
 	written, err := writeWithModel(ctx, lane, in, lang)
 	if err != nil {
 		// The declared degrade: the reader gets the facts, and generated_by says so.
-		return floor, crmcontracts.WrittenByDeterministic, true
+		return floor, commonapi.WrittenByDeterministic, true
 	}
-	return written, crmcontracts.WrittenByModel, false
+	return written, commonapi.WrittenByModel, false
 }
 
 func writeWithModel(ctx context.Context, lane Completer, in Input, lang string) ([]claims.Sentence, error) {

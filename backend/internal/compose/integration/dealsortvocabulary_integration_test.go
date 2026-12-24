@@ -27,7 +27,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -171,7 +171,7 @@ func TestTheDealsListSortsStagesByPipelineOrderAndNotByName(t *testing.T) {
 	}
 	// Open stages only: a deal cannot be created on Won or Lost, which are
 	// reached by advancing rather than by filing.
-	var open []crmcontracts.Stage
+	var open []commonapi.Stage
 	for _, st := range *stages.Stages {
 		if st.Semantic == "open" {
 			open = append(open, st)

@@ -9,7 +9,7 @@ package consent
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/commsauthzwire"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -33,7 +33,7 @@ type SendRefusedError struct {
 	Refusals []RefusedRecipient
 	// Review is the review as this caller would GET it, nil when they may not
 	// read it. A client then needs no second request to show the refusal.
-	Review *crmcontracts.CommunicationReview
+	Review *commonapi.CommunicationReview
 	// Unrecorded marks a refusal of a message nothing was accepted for. It has
 	// no review by design, and still names the recipients that stopped it.
 	Unrecorded bool

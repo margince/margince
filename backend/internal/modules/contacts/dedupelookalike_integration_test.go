@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -89,8 +89,8 @@ func TestTheLadderAndItsBatchHalfAgree(t *testing.T) {
 // companyAgreements cross every company name pair with one street, two
 // streets, and the held company's registered name.
 func companyAgreements() []companyAgreement {
-	street := func(line string) *crmcontracts.Address {
-		return &crmcontracts.Address{Line1: &line, PostalCode: new("80331"), City: new("München")}
+	street := func(line string) *commonapi.Address {
+		return &commonapi.Address{Line1: &line, PostalCode: new("80331"), City: new("München")}
 	}
 	var cases []companyAgreement
 	for _, pair := range append(append([][2]string{}, duplicateCompanyNames...), unrelatedCompanyNames...) {

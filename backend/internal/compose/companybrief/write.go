@@ -23,7 +23,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -50,10 +51,10 @@ type Evidence = claims.Evidence
 // literal copy would let a contract rename leave the filter matching a type
 // the wire no longer carries — a citation that silently stops grounding.
 var (
-	citeCompany  = string(crmcontracts.CompanyBriefEvidenceEntityTypeCompany)
-	citeDeal     = string(crmcontracts.CompanyBriefEvidenceEntityTypeDeal)
-	citeActivity = string(crmcontracts.CompanyBriefEvidenceEntityTypeActivity)
-	citeContact  = string(crmcontracts.CompanyBriefEvidenceEntityTypeContact)
+	citeCompany  = string(commonapi.CompanyBriefEvidenceEntityTypeCompany)
+	citeDeal     = string(commonapi.CompanyBriefEvidenceEntityTypeDeal)
+	citeActivity = string(commonapi.CompanyBriefEvidenceEntityTypeActivity)
+	citeContact  = string(commonapi.CompanyBriefEvidenceEntityTypeContact)
 )
 
 // One sentence, one record — the shape rule both writers follow.
@@ -135,10 +136,10 @@ func briefSystemFor(fence promptfence.Fence, lang string) string {
 //
 // The third return says the lane failed rather than being absent, so the
 // caller does not cache a floor that only a transient outage wrote.
-func Write(ctx context.Context, lane Completer, companyID string, in Input, lang string) ([]Section, crmcontracts.WrittenBy, bool) {
+func Write(ctx context.Context, lane Completer, companyID string, in Input, lang string) ([]Section, commonapi.WrittenBy, bool) {
 	deterministic := DeterministicSections(companyID, in, lang)
 	if lane == nil {
-		return deterministic, crmcontracts.WrittenByDeterministic, false
+		return deterministic, commonapi.WrittenByDeterministic, false
 	}
 	written, err := writeWithModel(ai.WithFloor(ctx), lane, companyID, in, lang)
 	if err != nil {
@@ -146,9 +147,9 @@ func Write(ctx context.Context, lane Completer, companyID string, in Input, lang
 		// is unavailable, over budget, or answering unparseable JSON must
 		// not take the card down with it: the reader gets the floor, and
 		// generated_by tells them which of the two they are reading.
-		return deterministic, crmcontracts.WrittenByDeterministic, true
+		return deterministic, commonapi.WrittenByDeterministic, true
 	}
-	return written, crmcontracts.WrittenByModel, false
+	return written, commonapi.WrittenByModel, false
 }
 
 // accountEvidence cites the account itself: the company description is about
@@ -399,18 +400,18 @@ func keepGroundedSentences(sentences []Sentence, companyID string, in Input) []S
 // so a rename upstream fails to compile here instead of laundering a
 // hand-typed string past the type.
 const (
-	sectionSnapshot = string(crmcontracts.CompanyBriefSectionKindSnapshot)
-	sectionFit      = string(crmcontracts.CompanyBriefSectionKindFit)
-	sectionHealth   = string(crmcontracts.CompanyBriefSectionKindHealth)
-	sectionActivity = string(crmcontracts.CompanyBriefSectionKindActivity)
-	sectionNextStep = string(crmcontracts.CompanyBriefSectionKindNextStep)
+	sectionSnapshot = string(companiesapi.CompanyBriefSectionKindSnapshot)
+	sectionFit      = string(companiesapi.CompanyBriefSectionKindFit)
+	sectionHealth   = string(companiesapi.CompanyBriefSectionKindHealth)
+	sectionActivity = string(companiesapi.CompanyBriefSectionKindActivity)
+	sectionNextStep = string(companiesapi.CompanyBriefSectionKindNextStep)
 )
 
 // The natures a sentence can carry, same derivation, same reason.
 const (
-	natureFact           = string(crmcontracts.CompanyBriefSentenceNatureFact)
-	natureAssessment     = string(crmcontracts.CompanyBriefSentenceNatureAssessment)
-	natureRecommendation = string(crmcontracts.CompanyBriefSentenceNatureRecommendation)
+	natureFact           = string(commonapi.CompanyBriefSentenceNatureFact)
+	natureAssessment     = string(commonapi.CompanyBriefSentenceNatureAssessment)
+	natureRecommendation = string(commonapi.CompanyBriefSentenceNatureRecommendation)
 )
 
 // knownNature is every nature ANY section may carry, derived from natureAllowed

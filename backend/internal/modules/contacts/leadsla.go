@@ -15,7 +15,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -61,7 +63,7 @@ func slaNow(ctx context.Context) time.Time {
 // lead's arrival, first response and closure under the
 // installation's policy. A closed or answered lead owes nothing and reads
 // null; with the target switched off every lead does.
-func leadSLAFields(now time.Time, policy leadSLAPolicy, clock leadClock, firstResponseAt, archivedAt *time.Time) (*time.Time, *crmcontracts.LeadSlaState) {
+func leadSLAFields(now time.Time, policy leadSLAPolicy, clock leadClock, firstResponseAt, archivedAt *time.Time) (*time.Time, *commonapi.LeadSlaState) {
 	if !policy.enabled || archivedAt != nil {
 		return nil, nil
 	}
@@ -69,12 +71,12 @@ func leadSLAFields(now time.Time, policy leadSLAPolicy, clock leadClock, firstRe
 	if firstResponseAt != nil {
 		return &deadline, nil
 	}
-	state := crmcontracts.LeadSlaStateLeadSlaStateWithinTarget
+	state := commonapi.LeadSlaStateLeadSlaStateWithinTarget
 	switch {
 	case deadline.Before(now):
-		state = crmcontracts.LeadSlaStateLeadSlaStateBreached
+		state = commonapi.LeadSlaStateLeadSlaStateBreached
 	case policy.spentAt(clock, policy.atRiskAfter()).Before(now):
-		state = crmcontracts.LeadSlaStateLeadSlaStateAtRisk
+		state = commonapi.LeadSlaStateLeadSlaStateAtRisk
 	}
 	return &deadline, &state
 }
@@ -117,7 +119,7 @@ func leadTakesFirstResponseSQL(alias, at string) string {
 //
 // With the target switched off no lead is in any SLA state, so the filter
 // matches nothing rather than pretending a default target.
-func slaStateClause(ctx context.Context, policy leadSLAPolicy, state crmcontracts.ListLeadsParamsSlaState, arg func(any) int) string {
+func slaStateClause(ctx context.Context, policy leadSLAPolicy, state leadsapi.ListLeadsParamsSlaState, arg func(any) int) string {
 	if !policy.enabled {
 		return scopeNoRows
 	}
@@ -128,10 +130,10 @@ func slaStateClause(ctx context.Context, policy leadSLAPolicy, state crmcontract
 	now := slaNow(ctx)
 	overdue := func() string { return policy.waitedSQL(policy.target, now, arg) }
 	atRisk := func() string { return policy.waitedSQL(policy.atRiskAfter(), now, arg) }
-	switch crmcontracts.LeadSlaState(state) {
-	case crmcontracts.LeadSlaStateLeadSlaStateBreached:
+	switch commonapi.LeadSlaState(state) {
+	case commonapi.LeadSlaStateLeadSlaStateBreached:
 		return leadOwesAReplySQL + " AND " + overdue()
-	case crmcontracts.LeadSlaStateLeadSlaStateAtRisk:
+	case commonapi.LeadSlaStateLeadSlaStateAtRisk:
 		return leadOwesAReplySQL + " AND " + atRisk() + " AND NOT " + overdue()
 	default:
 		return leadOwesAReplySQL + " AND NOT " + atRisk()
@@ -214,7 +216,7 @@ func recordFirstResponseTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, at
 			return err
 		}
 		set = true
-		return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, crmcontracts.PublicEventLeadUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 			ChangedFields: map[string]any{eventKeyDelta: map[string]any{firstResponseColumn: at}},
 		})
 	}()

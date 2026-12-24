@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relationshipmark"
@@ -45,7 +45,7 @@ func TestAHumanSetsAndClearsTheMarkAndTheSetterFollowsIt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("mark: %v", err)
 	}
-	if marked.RelationshipMark == nil || *marked.RelationshipMark != crmcontracts.ContactRelationshipMarkVendorMarketing {
+	if marked.RelationshipMark == nil || *marked.RelationshipMark != commonapi.ContactRelationshipMarkVendorMarketing {
 		t.Fatalf("the update returned mark %v, want vendor_marketing", marked.RelationshipMark)
 	}
 	got, by := e.markColumns(ctx, t, id)

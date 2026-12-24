@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -54,7 +54,7 @@ func TestSuggestedTaskReceiptsReachTheHTTPAndToolWriters(t *testing.T) {
 					handler := activities.NewHandlers(e.DB()).WithTaskRecommendation(guard)
 					request := httptest.NewRequest(http.MethodPost, "/v1/tasks", bytes.NewReader(encoded)).WithContext(reader)
 					response := httptest.NewRecorder()
-					handler.CreateTask(response, request, crmcontracts.CreateTaskParams{})
+					handler.CreateTask(response, request, activitiesapi.CreateTaskParams{})
 					want := http.StatusCreated
 					if stale {
 						want = http.StatusOK
@@ -144,7 +144,7 @@ func TestExhaustedSuggestedTaskSerializationReturnsAConflictWithoutWrites(t *tes
 	handler := activities.NewHandlers(e.DB()).WithTaskRecommendation(taskRecommendationFrom(service))
 	request := httptest.NewRequest(http.MethodPost, "/v1/tasks", bytes.NewReader(encoded)).WithContext(reader)
 	response := httptest.NewRecorder()
-	handler.CreateTask(response, request, crmcontracts.CreateTaskParams{})
+	handler.CreateTask(response, request, activitiesapi.CreateTaskParams{})
 	if response.Code != http.StatusConflict {
 		t.Fatalf("exhausted serialization status=%d: %s", response.Code, response.Body.String())
 	}

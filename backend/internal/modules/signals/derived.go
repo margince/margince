@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -193,7 +193,7 @@ func RecordDerived(ctx context.Context, tx pgx.Tx, in DerivedSignal, detectedAt 
 		return false, fmt.Errorf("audit derived signal: %w", err)
 	}
 	eventSubjectID := openapi_types.UUID(subjectID)
-	if err := storekit.EmitEvent(ctx, tx, auditID, signalID, crmcontracts.PublicEventSignalDetected{
+	if err := storekit.EmitEvent(ctx, tx, auditID, signalID, eventsapi.PublicEventSignalDetected{
 		SignalId:        openapi_types.UUID(signalID),
 		Kind:            in.Kind,
 		SourceChannel:   channel,

@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
 )
@@ -31,9 +31,9 @@ func TestAnOpenDealCarriesItsOneWinChanceAndAClosedDealKeepsItsStageFigure(t *te
 			SelfCorrecting: true, Effect: new(0.5), EffectSignal: "quiet", EffectLearned: true, EffectSample: 20,
 		}}, nil
 	}}
-	page := []crmcontracts.Deal{
-		{Id: openapi_types.UUID(open), Status: crmcontracts.DealStatusOpen, WinProbability: new(60)},
-		{Id: openapi_types.UUID(won), Status: crmcontracts.DealStatusWon, WinProbability: new(100)},
+	page := []commonapi.Deal{
+		{Id: openapi_types.UUID(open), Status: commonapi.DealStatusOpen, WinProbability: new(60)},
+		{Id: openapi_types.UUID(won), Status: commonapi.DealStatusWon, WinProbability: new(100)},
 	}
 	if err := store.stampWinChances(context.Background(), nil, page); err != nil {
 		t.Fatal(err)
@@ -42,7 +42,7 @@ func TestAnOpenDealCarriesItsOneWinChanceAndAClosedDealKeepsItsStageFigure(t *te
 		t.Fatalf("reads %d, open deal at %v; want one read and 33", reads, page[0].WinProbability)
 	}
 	chance := page[0].WinChance
-	if chance == nil || chance.InUse != 50 || chance.Typed != 60 || *chance.EffectSignal != crmcontracts.DealWinChanceEffectSignalQuiet || !*chance.EffectLearned {
+	if chance == nil || chance.InUse != 50 || chance.Typed != 60 || *chance.EffectSignal != commonapi.DealWinChanceEffectSignalQuiet || !*chance.EffectLearned {
 		t.Fatalf("win chance %+v does not carry the parts the resolver gave", chance)
 	}
 	if want := "Stage typed 60% · 40 deals from here closed, 45% won · quiet lowers it (learned from 20 closed deals) · 33%"; chance.Explanation != want {
@@ -55,7 +55,7 @@ func TestAnOpenDealCarriesItsOneWinChanceAndAClosedDealKeepsItsStageFigure(t *te
 
 func TestAStoreWithNoWinChanceReadKeepsTheStoredProbability(t *testing.T) {
 	t.Parallel()
-	page := []crmcontracts.Deal{{Id: openapi_types.UUID(ids.NewV7()), Status: crmcontracts.DealStatusOpen, WinProbability: new(60)}}
+	page := []commonapi.Deal{{Id: openapi_types.UUID(ids.NewV7()), Status: commonapi.DealStatusOpen, WinProbability: new(60)}}
 	if err := (&Store{}).stampWinChances(context.Background(), nil, page); err != nil {
 		t.Fatal(err)
 	}

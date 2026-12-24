@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -87,7 +87,7 @@ func TestCompanySiteReadSaysWhyTheCrawlStopped(t *testing.T) {
 	if got.StoppedReason == nil {
 		t.Fatal("a bounded read must be able to say what bounded it")
 	}
-	if *got.StoppedReason != crmcontracts.CompanySiteReadStoppedReasonCompanySiteReadStoppedReasonPageCap {
+	if *got.StoppedReason != companiesapi.CompanySiteReadStoppedReasonCompanySiteReadStoppedReasonPageCap {
 		t.Errorf("stopped_reason = %q, want the page cap the store recorded", *got.StoppedReason)
 	}
 
@@ -169,11 +169,11 @@ func TestOnboardingSiteReadHandlersStayExplicitWithoutAConfiguredEngine(t *testi
 	readID := openapi_types.UUID(ids.NewV7())
 	tests := []func(http.ResponseWriter, *http.Request){
 		func(w http.ResponseWriter, r *http.Request) {
-			handlers.StartAnchorCompanySiteRead(w, r, crmcontracts.StartAnchorCompanySiteReadParams{})
+			handlers.StartAnchorCompanySiteRead(w, r, companiesapi.StartAnchorCompanySiteReadParams{})
 		},
 		func(w http.ResponseWriter, r *http.Request) { handlers.GetAnchorCompanySiteRead(w, r, readID) },
 		func(w http.ResponseWriter, r *http.Request) {
-			handlers.ConfirmAnchorCompanySiteRead(w, r, readID, crmcontracts.ConfirmAnchorCompanySiteReadParams{})
+			handlers.ConfirmAnchorCompanySiteRead(w, r, readID, companiesapi.ConfirmAnchorCompanySiteReadParams{})
 		},
 	}
 	for i, invoke := range tests {

@@ -9,12 +9,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 )
 
-func reportingHistoryCoverage(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, coverage crmcontracts.ReportingCoverage) (crmcontracts.ReportingCoverage, error) {
+func reportingHistoryCoverage(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, metric commonapi.ReportingMetricID, coverage commonapi.ReportingCoverage) (commonapi.ReportingCoverage, error) {
 	if coverage.Status != "ok" && coverage.Status != "no_data" {
 		return coverage, nil
 	}
@@ -64,7 +64,7 @@ func reportingHistoryCoverage(ctx context.Context, tx pgx.Tx, frame crmcontracts
 	return coverage, nil
 }
 
-func reportingHasQualification(frame crmcontracts.ReportingContext, framework crmcontracts.ReportingFramework) bool {
+func reportingHasQualification(frame commonapi.ReportingContext, framework commonapi.ReportingFramework) bool {
 	for _, mapping := range framework.Definition.Qualification {
 		if frame.PipelineId == nil || mapping.PipelineId == *frame.PipelineId {
 			return len(mapping.StageIds) > 0
@@ -73,7 +73,7 @@ func reportingHasQualification(frame crmcontracts.ReportingContext, framework cr
 	return false
 }
 
-func qualificationHistoryStart(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext) (*time.Time, error) {
+func qualificationHistoryStart(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext) (*time.Time, error) {
 	var b reportingBindings
 	query := "SELECT max(start_at) FROM (SELECT q->>'pipeline_id',min(f.effective_at) AS start_at FROM reporting_framework_revision f CROSS JOIN LATERAL jsonb_array_elements(f.definition->'qualification') q WHERE f.revision<=" + b.add(frame.FrameworkRevision) + " AND jsonb_array_length(q->'stage_ids')>0"
 	if frame.PipelineId != nil {
@@ -109,7 +109,7 @@ func reportingHistoryScope(ctx context.Context, object, alias string, b *reporti
 	return clauses, nil
 }
 
-func qualificationCoverage(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, coverage crmcontracts.ReportingCoverage) (crmcontracts.ReportingCoverage, bool, error) {
+func qualificationCoverage(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, metric commonapi.ReportingMetricID, coverage commonapi.ReportingCoverage) (commonapi.ReportingCoverage, bool, error) {
 	if metric == reportingQualifiedPipelineCreated {
 		known, err := qualificationHistoryStart(ctx, tx, frame)
 		if err != nil {

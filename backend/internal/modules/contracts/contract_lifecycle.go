@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -98,12 +99,12 @@ func contractCheckError(constraint string) error {
 }
 
 // ChangeStatus asserts a new status.
-func (s *Store) ChangeStatus(ctx context.Context, id ids.ContractID, to string, ifVersion *int64) (crmcontracts.Contract, error) {
+func (s *Store) ChangeStatus(ctx context.Context, id ids.ContractID, to string, ifVersion *int64) (commonapi.Contract, error) {
 	if err := auth.Require(ctx, contractObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 
-	var out crmcontracts.Contract
+	var out commonapi.Contract
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -149,7 +150,7 @@ func refuseInvalidTransition(from, to string) error {
 
 // statusOf reads the asserted status as a plain string. The generated type
 // carries it as an optional pointer; a contract row always has one.
-func statusOf(c crmcontracts.Contract) string {
+func statusOf(c commonapi.Contract) string {
 	if c.Status == nil {
 		return ""
 	}
@@ -157,9 +158,9 @@ func statusOf(c crmcontracts.Contract) string {
 }
 
 // applyStatusTx writes one status transition with its audit and event.
-func applyStatusTx(ctx context.Context, tx pgx.Tx, id ids.ContractID, existing crmcontracts.Contract, active []fieldcatalog.Column,
+func applyStatusTx(ctx context.Context, tx pgx.Tx, id ids.ContractID, existing commonapi.Contract, active []fieldcatalog.Column,
 	to string, supersededBy *ids.ContractID, ifVersion *int64, asOf time.Time, frozen *frozenRate,
-) (crmcontracts.Contract, error) {
+) (commonapi.Contract, error) {
 	patch := storekit.NewPatch()
 	patch.Set("status", statusOf(existing), to)
 	if supersededBy != nil {
@@ -192,16 +193,16 @@ func applyStatusTx(ctx context.Context, tx pgx.Tx, id ids.ContractID, existing c
 	}
 	if err := patch.ApplyGuarded(ctx, tx, contractTable, id.UUID, ifVersion); err != nil {
 		if constraint, ok := storekit.CheckViolation(err); ok {
-			return crmcontracts.Contract{}, contractCheckError(constraint)
+			return commonapi.Contract{}, contractCheckError(constraint)
 		}
-		return crmcontracts.Contract{}, fmt.Errorf("apply contract status: %w", err)
+		return commonapi.Contract{}, fmt.Errorf("apply contract status: %w", err)
 	}
 
 	auditID, err := storekit.Audit(ctx, tx, "update", contractObject, id.UUID, patch.Before(), patch.After())
 	if err != nil {
-		return crmcontracts.Contract{}, fmt.Errorf("audit contract status change: %w", err)
+		return commonapi.Contract{}, fmt.Errorf("audit contract status change: %w", err)
 	}
-	changed := crmcontracts.PublicEventContractStatusChanged{
+	changed := eventsapi.PublicEventContractStatusChanged{
 		FromStatus: statusOf(existing),
 		ToStatus:   to,
 		CompanyId:  existing.CompanyId,
@@ -211,7 +212,7 @@ func applyStatusTx(ctx context.Context, tx pgx.Tx, id ids.ContractID, existing c
 		changed.SupersededById = &successor
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, changed); err != nil {
-		return crmcontracts.Contract{}, fmt.Errorf("emit contract.status_changed: %w", err)
+		return commonapi.Contract{}, fmt.Errorf("emit contract.status_changed: %w", err)
 	}
 	return readContractForCaller(ctx, tx, id, asOf, active)
 }
@@ -244,7 +245,7 @@ type frozenRate struct {
 // which is not the same as a contract whose rate is unavailable, and that one
 // refuses.
 func (s *Store) freezeRateForActivation(ctx context.Context, tx pgx.Tx,
-	existing crmcontracts.Contract, to string,
+	existing commonapi.Contract, to string,
 ) (*frozenRate, error) {
 	//nolint:nilnil // "this transition freezes nothing" is an answer, not a missing one: most status changes carry no conversion, and a sentinel error would make the ordinary case an error path.
 	if to != StatusActive || existing.Currency == nil || *existing.Currency == "" {
@@ -267,12 +268,12 @@ func (s *Store) freezeRateForActivation(ctx context.Context, tx pgx.Tx,
 // NOTHING else. The customer stays under contract until the effective date,
 // because that is what a notice period is — the status moves later, when the
 // date arrives and a human or a proposal says so.
-func (s *Store) Cancel(ctx context.Context, id ids.ContractID, noticeOn, effectiveOn time.Time, ifVersion *int64) (crmcontracts.Contract, error) {
+func (s *Store) Cancel(ctx context.Context, id ids.ContractID, noticeOn, effectiveOn time.Time, ifVersion *int64) (commonapi.Contract, error) {
 	if err := auth.Require(ctx, contractObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 
-	var out crmcontracts.Contract
+	var out commonapi.Contract
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -306,19 +307,19 @@ func (s *Store) Cancel(ctx context.Context, id ids.ContractID, noticeOn, effecti
 // transaction. A renewal never mutates the agreement it replaces: an agreement
 // that has run for six years reads as a chain rather than a row somebody
 // overwrote five times.
-func (s *Store) Renew(ctx context.Context, id ids.ContractID, successor CreateContractInput, ifVersion *int64) (crmcontracts.Contract, error) {
+func (s *Store) Renew(ctx context.Context, id ids.ContractID, successor CreateContractInput, ifVersion *int64) (commonapi.Contract, error) {
 	if err := auth.Require(ctx, contractObject, principal.ActionCreate); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 	if err := auth.Require(ctx, contractObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 
-	var out crmcontracts.Contract
+	var out commonapi.Contract
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {

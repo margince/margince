@@ -14,7 +14,7 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -43,7 +43,7 @@ func (s *Service) thisMorning(ctx context.Context, now time.Time) (theNight, err
 		}
 	}
 	queue = active
-	items := make([]crmcontracts.AttentionItem, 0, len(queue))
+	items := make([]briefapi.AttentionItem, 0, len(queue))
 	for _, entry := range queue {
 		items = append(items, briefItem(entry))
 	}
@@ -51,12 +51,12 @@ func (s *Service) thisMorning(ctx context.Context, now time.Time) (theNight, err
 	// nothing reads all_answered too: "nothing worth your first hour" and
 	// "you answered everything" are the same message to a reader — nothing
 	// to do here — while no_run_today is the one that must not wear a tick.
-	state := crmcontracts.AttentionThisMorningStateItemsWaiting
+	state := briefapi.AttentionThisMorningStateItemsWaiting
 	switch {
 	case !ran:
-		state = crmcontracts.AttentionThisMorningStateNoRunToday
+		state = briefapi.AttentionThisMorningStateNoRunToday
 	case len(items) == 0:
-		state = crmcontracts.AttentionThisMorningStateAllAnswered
+		state = briefapi.AttentionThisMorningStateAllAnswered
 	}
 	return theNight{
 		items:    items,
@@ -78,8 +78,8 @@ func (s *Service) thisMorning(ctx context.Context, now time.Time) (theNight, err
 // here is what keeps the brief read once for all of them.
 type theNight struct {
 	snoozed  map[ids.UUID]bool
-	items    []crmcontracts.AttentionItem
-	state    crmcontracts.AttentionThisMorningState
+	items    []briefapi.AttentionItem
+	state    briefapi.AttentionThisMorningState
 	findings map[ids.UUID]string
 	scores   map[ids.UUID]float64
 	// cutoff is the instant the night read the records — the run's as_of, not

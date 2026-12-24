@@ -24,7 +24,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -38,11 +38,11 @@ import (
 // asked at its source (attentionBriefing.Queue, over the SAME DealFacts
 // reader) — this pass runs after that filter has already applied, so it is
 // never the one deciding whether a row survives.
-func (s *Service) nameTheMoney(ctx context.Context, day *crmcontracts.Attention) error {
+func (s *Service) nameTheMoney(ctx context.Context, day *briefapi.Attention) error {
 	if s.dealFacts == nil {
 		return nil
 	}
-	lanes := []*[]crmcontracts.AttentionItem{&day.ThisMorning}
+	lanes := []*[]briefapi.AttentionItem{&day.ThisMorning}
 	wanted := make([]ids.UUID, 0, len(day.ThisMorning))
 	seen := map[ids.UUID]bool{}
 	for _, lane := range lanes {
@@ -87,7 +87,7 @@ func (s *Service) nameTheMoney(ctx context.Context, day *crmcontracts.Attention)
 
 // needsDealFigures answers which deal a lane item names when it carries no
 // figures of its own.
-func needsDealFigures(item crmcontracts.AttentionItem) (ids.UUID, bool) {
+func needsDealFigures(item briefapi.AttentionItem) (ids.UUID, bool) {
 	if item.Deal != nil || item.Subject == nil || item.Subject.Type != subjectDeal {
 		return ids.UUID{}, false
 	}
@@ -105,8 +105,8 @@ func needsDealFigures(item crmcontracts.AttentionItem) (ids.UUID, bool) {
 // (deals.Store.Figures computes it calendar-date, workspace-zone aware) —
 // never classifyBriefItem's own instant comparison, which is what let the two
 // lanes disagree about a deal due today.
-func applyDealFigures(item *crmcontracts.AttentionItem, figures DealFigures) {
-	facts := &crmcontracts.AttentionDealFacts{AmountMinor: figures.AmountMinor, CloseDateProvisional: figures.CloseDateProvisional, WinProbability: figures.WinProbability}
+func applyDealFigures(item *briefapi.AttentionItem, figures DealFigures) {
+	facts := &briefapi.AttentionDealFacts{AmountMinor: figures.AmountMinor, CloseDateProvisional: figures.CloseDateProvisional, WinProbability: figures.WinProbability}
 	if !figures.StageID.IsZero() {
 		stage := openapi_types.UUID(figures.StageID)
 		facts.StageId = &stage

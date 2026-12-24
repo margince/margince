@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -27,7 +28,7 @@ func leadReader() context.Context {
 	})
 }
 
-func kindsOf(row crmcontracts.WorklistItem) []string {
+func kindsOf(row briefapi.WorklistItem) []string {
 	out := make([]string, 0, len(row.Because))
 	for _, because := range row.Because {
 		out = append(out, string(because.Kind))
@@ -37,10 +38,10 @@ func kindsOf(row crmcontracts.WorklistItem) []string {
 
 type inquiryPage struct {
 	owner ids.UUID
-	leads []crmcontracts.Lead
+	leads []commonapi.Lead
 }
 
-func (p inquiryPage) ListLeads(_ context.Context, in contacts.ListLeadsInput) ([]crmcontracts.Lead, storekit.Page, error) {
+func (p inquiryPage) ListLeads(_ context.Context, in contacts.ListLeadsInput) ([]commonapi.Lead, storekit.Page, error) {
 	if !in.UnplannedWebsiteReply || in.OwnerID == nil || in.OwnerID.UUID != p.owner {
 		return nil, storekit.Page{}, nil
 	}
@@ -50,16 +51,16 @@ func (p inquiryPage) ListLeads(_ context.Context, in contacts.ListLeadsInput) ([
 func TestAnOwnedInquiryPageSkipsReviewedPitchesAndReportsItsBound(t *testing.T) {
 	owner := ids.NewV7()
 	ctx := principal.WithActor(leadReader(), principal.Principal{Type: principal.PrincipalHuman, UserID: ids.NewV7(), Permissions: principal.Permissions{RowScope: principal.RowScopeAll, Objects: map[string]principal.ObjectGrant{"activity": {Read: true}, "lead": {Read: true}}}})
-	buyer := crmcontracts.Lead{Id: openapi_types.UUID(ids.NewV7()), OwnerId: new(openapi_types.UUID(owner)), ReplyDue: new(true)}
+	buyer := commonapi.Lead{Id: openapi_types.UUID(ids.NewV7()), OwnerId: new(openapi_types.UUID(owner)), ReplyDue: new(true)}
 	vendor := buyer
 	vendor.Id = openapi_types.UUID(ids.NewV7())
 	ApplyLeadAdvice(&vendor, homereview.Decision{ID: "lead:" + vendor.Id.String(), LeadIntent: "vendor"})
-	service := Service{taskScope: TasksOwnedBy, taskOwner: owner, websiteLeads: inquiryPage{owner, []crmcontracts.Lead{vendor, buyer}}}
+	service := Service{taskScope: TasksOwnedBy, taskOwner: owner, websiteLeads: inquiryPage{owner, []commonapi.Lead{vendor, buyer}}}
 	rows, more, note := service.websiteReplies(ctx, rankInstant)
 	if note != nil || len(rows) != 1 || rows[0].item.Id != buyer.Id.String() || vendor.ReplyDue == nil || *vendor.ReplyDue {
 		t.Fatalf("inquiry page: %+v, %+v", rows, note)
 	}
-	if !service.sourceBounds(crmcontracts.Attention{}, waitingRead{}, more)[sourceLeadResponse] {
+	if !service.sourceBounds(briefapi.Attention{}, waitingRead{}, more)[sourceLeadResponse] {
 		t.Fatal("an incomplete inquiry page looked complete")
 	}
 }

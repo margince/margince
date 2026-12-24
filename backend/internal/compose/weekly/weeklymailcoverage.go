@@ -16,7 +16,8 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 )
 
@@ -24,9 +25,9 @@ import (
 // never nil: a review without coverage holds an empty one.
 type mailFigures struct {
 	leadsWithheld bool
-	set           *crmcontracts.WeeklyFigureCoverageSet
+	set           *briefapi.WeeklyFigureCoverageSet
 	// bookings is the coverage Won was measured under; nil on a legacy review.
-	bookings *crmcontracts.ReportingCoverage
+	bookings *commonapi.ReportingCoverage
 	zone     *time.Location
 	words    mailcopy.Copy
 }
@@ -34,7 +35,7 @@ type mailFigures struct {
 // figuresOf reads a review frozen before figures carried coverage as fully
 // measured, which is how that review rendered before coverage existed.
 func figuresOf(review Review, words mailcopy.Copy) mailFigures {
-	out := mailFigures{leadsWithheld: review.LeadsWithheld, set: &crmcontracts.WeeklyFigureCoverageSet{}, words: words}
+	out := mailFigures{leadsWithheld: review.LeadsWithheld, set: &briefapi.WeeklyFigureCoverageSet{}, words: words}
 	if review.NumericSummary == nil {
 		return out
 	}
@@ -53,7 +54,7 @@ func figuresOf(review Review, words mailcopy.Copy) mailFigures {
 // value prints one figure as the panel does. A measured figure keeps its count
 // and a partial one qualifies it. A figure whose source had not begun prints no
 // count, because that zero is not a measurement.
-func (f mailFigures) value(coverage *crmcontracts.WeeklyFigureCoverage, count string) string {
+func (f mailFigures) value(coverage *briefapi.WeeklyFigureCoverage, count string) string {
 	if coverage == nil {
 		return count
 	}
@@ -61,12 +62,12 @@ func (f mailFigures) value(coverage *crmcontracts.WeeklyFigureCoverage, count st
 	// The panel keeps Reason in its write language. Mail uses its current
 	// language catalog so the numeric caption agrees with the rest of the message.
 	switch coverage.Status {
-	case crmcontracts.WeeklyFigureCoverageStatusNotRecorded:
+	case briefapi.WeeklyFigureCoverageStatusNotRecorded:
 		if since == nil {
 			return f.words.WeeklyNotRecorded + " · " + f.words.WeeklyNoRecords
 		}
 		return f.words.WeeklyNotRecorded + " · " + strings.ReplaceAll(f.words.WeeklyRecordedFrom, "{date}", f.date(*since))
-	case crmcontracts.WeeklyFigureCoverageStatusPartial:
+	case briefapi.WeeklyFigureCoverageStatusPartial:
 		if since == nil {
 			return strings.ReplaceAll(f.words.WeeklyPartialValue, "{value}", count)
 		}
@@ -86,16 +87,16 @@ func (f mailFigures) won(count string) string {
 	switch {
 	case f.bookings.Withheld || !slices.Contains(readableBookings, f.bookings.Status):
 		return f.words.WeeklyUnavailable
-	case f.bookings.Status == crmcontracts.ReportingStatusPartial &&
-		(f.set.Deals == nil || f.set.Deals.Status != crmcontracts.WeeklyFigureCoverageStatusPartial):
+	case f.bookings.Status == commonapi.ReportingStatusPartial &&
+		(f.set.Deals == nil || f.set.Deals.Status != briefapi.WeeklyFigureCoverageStatusPartial):
 		return strings.ReplaceAll(f.words.WeeklyPartialValue, "{value}", count)
 	}
 	return count
 }
 
 // readableBookings are the statuses the panel counts as a reading of Won.
-var readableBookings = []crmcontracts.ReportingStatus{
-	crmcontracts.ReportingStatusOk, crmcontracts.ReportingStatusNoData, crmcontracts.ReportingStatusPartial,
+var readableBookings = []commonapi.ReportingStatus{
+	commonapi.ReportingStatusOk, commonapi.ReportingStatusNoData, commonapi.ReportingStatusPartial,
 }
 
 // beforeHistory is the panel's beforeRecordedHistory: every family the review
@@ -105,10 +106,10 @@ func (f mailFigures) beforeHistory() bool {
 	if f.leadsWithheld {
 		return false
 	}
-	for _, family := range []*crmcontracts.WeeklyFigureCoverage{
+	for _, family := range []*briefapi.WeeklyFigureCoverage{
 		f.set.Deals, f.set.Tasks, f.set.Meetings, f.set.Leads, f.set.Commitments,
 	} {
-		if family == nil || family.Status != crmcontracts.WeeklyFigureCoverageStatusNotRecorded {
+		if family == nil || family.Status != briefapi.WeeklyFigureCoverageStatusNotRecorded {
 			return false
 		}
 	}
@@ -122,12 +123,12 @@ func (f mailFigures) date(at time.Time) string {
 	return f.words.Date(at.In(f.zone))
 }
 
-func measuredFigure(coverage *crmcontracts.WeeklyFigureCoverage) bool {
-	return coverage == nil || coverage.Status == crmcontracts.WeeklyFigureCoverageStatusRecorded
+func measuredFigure(coverage *briefapi.WeeklyFigureCoverage) bool {
+	return coverage == nil || coverage.Status == briefapi.WeeklyFigureCoverageStatusRecorded
 }
 
 func (f mailFigures) completeBookings() bool {
-	return f.bookings == nil || (!f.bookings.Withheld && (f.bookings.Status == crmcontracts.ReportingStatusOk || f.bookings.Status == crmcontracts.ReportingStatusNoData))
+	return f.bookings == nil || (!f.bookings.Withheld && (f.bookings.Status == commonapi.ReportingStatusOk || f.bookings.Status == commonapi.ReportingStatusNoData))
 }
 
 func (f mailFigures) readableBookings() bool {

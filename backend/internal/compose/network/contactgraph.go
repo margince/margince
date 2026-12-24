@@ -31,7 +31,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -60,14 +61,14 @@ const (
 )
 
 // GetContactGraph implements GET /contacts/{id}/graph.
-func (h Reads) GetContactGraph(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Reads) GetContactGraph(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	contactID := ids.From[ids.ContactKind](ids.UUID(id))
 	now := h.now()
-	out := crmcontracts.ContactGraph{
+	out := contactsapi.ContactGraph{
 		ContactId:     id,
-		Nodes:         []crmcontracts.ContactGraphNode{},
-		Edges:         []crmcontracts.ContactGraphEdge{},
-		GroupsOmitted: []crmcontracts.ContactGraphGroupsOmitted{},
+		Nodes:         []contactsapi.ContactGraphNode{},
+		Edges:         []contactsapi.ContactGraphEdge{},
+		GroupsOmitted: []contactsapi.ContactGraphGroupsOmitted{},
 	}
 
 	ctx := r.Context()
@@ -106,7 +107,7 @@ func (h Reads) GetContactGraph(w http.ResponseWriter, r *http.Request, id crmcon
 // that quietly claims every door is open is worse than an error, because the
 // rep acts on it.
 func (h Reads) markAskedRoutes(
-	ctx context.Context, contactID ids.ContactID, out *crmcontracts.ContactGraph,
+	ctx context.Context, contactID ids.ContactID, out *contactsapi.ContactGraph,
 ) error {
 	if h.askedRoutes == nil || out.Routes == nil {
 		return nil
@@ -130,7 +131,7 @@ func (h Reads) buildContactGraph(
 	tx pgx.Tx,
 	contactID ids.ContactID,
 	now time.Time,
-	out *crmcontracts.ContactGraph,
+	out *contactsapi.ContactGraph,
 ) error {
 	// The anchor read is mandatory and its refusal is the whole read's
 	// refusal: a graph around a contact the caller cannot see must 404 rather
@@ -152,7 +153,7 @@ func (h Reads) buildContactGraph(
 	case err == nil:
 		dropped.Direct = &directDropped
 	case isDenied(err):
-		out.GroupsOmitted = append(out.GroupsOmitted, crmcontracts.ContactGraphGroupsOmittedDirect)
+		out.GroupsOmitted = append(out.GroupsOmitted, contactsapi.ContactGraphGroupsOmittedDirect)
 	default:
 		return err
 	}
@@ -162,7 +163,7 @@ func (h Reads) buildContactGraph(
 	case err == nil:
 		dropped.Account = &accountDropped
 	case isDenied(err):
-		out.GroupsOmitted = append(out.GroupsOmitted, crmcontracts.ContactGraphGroupsOmittedAccount)
+		out.GroupsOmitted = append(out.GroupsOmitted, contactsapi.ContactGraphGroupsOmittedAccount)
 	default:
 		return err
 	}
@@ -197,24 +198,24 @@ func isDenied(err error) bool {
 }
 
 // anchorNode reads the contact this graph is about.
-func anchorNode(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) (crmcontracts.ContactGraphNode, error) {
+func anchorNode(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) (contactsapi.ContactGraphNode, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
-		return crmcontracts.ContactGraphNode{}, err
+		return contactsapi.ContactGraphNode{}, err
 	}
 	if err := auth.EnsureVisibleLive(ctx, tx, "contact", contactID.UUID); err != nil {
-		return crmcontracts.ContactGraphNode{}, err
+		return contactsapi.ContactGraphNode{}, err
 	}
 	var name string
 	var title *string
 	if err := tx.QueryRow(ctx,
 		`SELECT full_name, title FROM contact WHERE id = $1`, contactID).Scan(&name, &title); err != nil {
-		return crmcontracts.ContactGraphNode{}, fmt.Errorf("network: reading the contact a graph is about: %w", err)
+		return contactsapi.ContactGraphNode{}, fmt.Errorf("network: reading the contact a graph is about: %w", err)
 	}
 	pid := openapi_types.UUID(contactID.UUID)
-	return crmcontracts.ContactGraphNode{
+	return contactsapi.ContactGraphNode{
 		Id:        contactNodeID(contactID.UUID),
-		Type:      crmcontracts.ContactGraphNodeTypeContact,
-		Group:     crmcontracts.ContactGraphNodeGroupAnchor,
+		Type:      contactsapi.ContactGraphNodeTypeContact,
+		Group:     contactsapi.ContactGraphNodeGroupAnchor,
 		Label:     name,
 		Sublabel:  title,
 		ContactId: &pid,
@@ -228,7 +229,7 @@ func (h Reads) addDirectGroup(
 	tx pgx.Tx,
 	contactID ids.ContactID,
 	now time.Time,
-	out *crmcontracts.ContactGraph,
+	out *contactsapi.ContactGraph,
 ) (int, error) {
 	edges, err := search.EdgesForContact(ctx, tx, contactID.UUID, graphDirectFetch)
 	if err != nil {
@@ -252,7 +253,7 @@ func (h Reads) addDirectGroup(
 		return 0, err
 	}
 	for _, e := range edges {
-		out.Nodes = append(out.Nodes, colleagueNode(e.UserID, names[e.UserID], crmcontracts.ContactGraphNodeGroupDirect))
+		out.Nodes = append(out.Nodes, colleagueNode(e.UserID, names[e.UserID], contactsapi.ContactGraphNodeGroupDirect))
 		receipts, err := edgeReceipts(ctx, tx, e.UserID, e.ContactID)
 		if err != nil {
 			return 0, err
@@ -271,13 +272,13 @@ func (h Reads) addDirectGroup(
 // correspondence and are not, so an activity outside the caller's scope is
 // absent from the receipts while still counted in the total. That difference
 // is the whole reason receipts are a separate read rather than a join.
-func edgeReceipts(ctx context.Context, tx pgx.Tx, userID, contactID ids.UUID) ([]crmcontracts.ContactGraphReceipt, error) {
+func edgeReceipts(ctx context.Context, tx pgx.Tx, userID, contactID ids.UUID) ([]contactsapi.ContactGraphReceipt, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		// No activity grant is not a reason to fail the graph: the edge's
 		// counts stand on the contact grant alone, and the receipts are the
 		// part this caller may not have.
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			return []crmcontracts.ContactGraphReceipt{}, nil
+			return []contactsapi.ContactGraphReceipt{}, nil
 		}
 		return nil, err
 	}
@@ -308,9 +309,9 @@ func edgeReceipts(ctx context.Context, tx pgx.Tx, userID, contactID ids.UUID) ([
 	}
 	defer rows.Close()
 
-	out := []crmcontracts.ContactGraphReceipt{}
+	out := []contactsapi.ContactGraphReceipt{}
 	for rows.Next() {
-		var r crmcontracts.ContactGraphReceipt
+		var r contactsapi.ContactGraphReceipt
 		var activityID ids.UUID
 		var kind string
 		var controller bool
@@ -319,7 +320,7 @@ func edgeReceipts(ctx context.Context, tx pgx.Tx, userID, contactID ids.UUID) ([
 			return nil, fmt.Errorf("network: reading a message behind a relationship: %w", err)
 		}
 		r.ActivityId = openapi_types.UUID(activityID)
-		r.Kind = crmcontracts.ContactGraphReceiptKind(kind)
+		r.Kind = contactsapi.ContactGraphReceiptKind(kind)
 		r.ControllerSend = activities.ControllerSendOf(controller, from)
 		out = append(out, r)
 	}
@@ -340,17 +341,17 @@ func edgeReceipts(ctx context.Context, tx pgx.Tx, userID, contactID ids.UUID) ([
 // second time. Two rankings over one set of facts are two answers to one
 // question, and the day they disagree the card recommends one colleague and
 // lists a different one first.
-func chooseRoute(candidates []crmcontracts.ContactGraphRouteCandidate) *crmcontracts.ContactGraphRoute {
+func chooseRoute(candidates []contactsapi.ContactGraphRouteCandidate) *contactsapi.ContactGraphRoute {
 	if len(candidates) == 0 {
 		return nil
 	}
 	best := candidates[0]
-	route := crmcontracts.ContactGraphRoute{
+	route := contactsapi.ContactGraphRoute{
 		ViaUserId:      best.ViaUserId,
 		ViaDisplayName: best.ViaDisplayName,
 		Why:            proofLineFor(best.Evidence),
 	}
-	if best.RouteType == crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeThroughContact {
+	if best.RouteType == contactsapi.ContactGraphRouteTypeContactGraphRouteTypeThroughContact {
 		route.ThroughContactId = best.ThroughContactId
 		route.ThroughDisplayName = best.ThroughDisplayName
 	}
@@ -362,7 +363,7 @@ func chooseRoute(candidates []crmcontracts.ContactGraphRouteCandidate) *crmcontr
 // English, and the contract says so: `why` is the fallback for a caller that
 // has not adopted the structured `evidence`, which is what the product renders
 // in the reader's own language. A new surface reads the facts, not this.
-func proofLineFor(ev crmcontracts.ContactGraphRouteEvidence) string {
+func proofLineFor(ev contactsapi.ContactGraphRouteEvidence) string {
 	when := "no recent contact"
 	if ev.DaysSinceLast != nil {
 		switch days := *ev.DaysSinceLast; days {
@@ -392,28 +393,28 @@ func plural(n int, noun string) string {
 
 // wireEdge renders one interaction edge, scoring it through the same §4 curve
 // every other surface uses.
-func wireEdge(e search.InteractionEdge, from, to string, now time.Time) crmcontracts.ContactGraphEdge {
+func wireEdge(e search.InteractionEdge, from, to string, now time.Time) contactsapi.ContactGraphEdge {
 	score := e.StrengthOf(now)
 	in, outCount := e.InCount90d, e.OutCount90d
 	last := e.LastAt
-	return crmcontracts.ContactGraphEdge{
+	return contactsapi.ContactGraphEdge{
 		From:            from,
 		To:              to,
-		StrengthBucket:  crmcontracts.ContactGraphEdgeStrengthBucket(score.Bucket),
+		StrengthBucket:  contactsapi.ContactGraphEdgeStrengthBucket(score.Bucket),
 		Interactions90d: e.Count90d,
 		Inbound90d:      &in,
 		Outbound90d:     &outCount,
 		Sent90d:         e.SentCount90d,
 		LastAt:          &last,
-		LastPrecision:   occurredday.ClockPrecision[crmcontracts.OccurredPrecision](&last, e.LastAtDateOnly),
+		LastPrecision:   occurredday.ClockPrecision[commonapi.OccurredPrecision](&last, e.LastAtDateOnly),
 	}
 }
 
-func colleagueNode(userID ids.UUID, name string, group crmcontracts.ContactGraphNodeGroup) crmcontracts.ContactGraphNode {
+func colleagueNode(userID ids.UUID, name string, group contactsapi.ContactGraphNodeGroup) contactsapi.ContactGraphNode {
 	uid := openapi_types.UUID(userID)
-	return crmcontracts.ContactGraphNode{
+	return contactsapi.ContactGraphNode{
 		Id:     userNodeID(userID),
-		Type:   crmcontracts.ContactGraphNodeTypeColleague,
+		Type:   contactsapi.ContactGraphNodeTypeColleague,
 		Group:  group,
 		Label:  name,
 		UserId: &uid,

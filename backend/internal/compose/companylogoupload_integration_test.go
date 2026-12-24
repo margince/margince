@@ -29,7 +29,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/imagenorm"
@@ -74,7 +74,7 @@ func markUpload(t *testing.T, image []byte, filename string) (*bytes.Buffer, str
 // uploadMark drives the real transport, because the parse, the re-encode and
 // the object write are all this side of the store — a case that called the
 // store directly would prove nothing about what an upload actually stores.
-func uploadMark(t *testing.T, e *integration.Env, handlers companyHandlers, image []byte, filename string) crmcontracts.CompanyProfile {
+func uploadMark(t *testing.T, e *integration.Env, handlers companyHandlers, image []byte, filename string) companiesapi.CompanyProfile {
 	t.Helper()
 	body, contentType := markUpload(t, image, filename)
 	request := httptest.NewRequest(http.MethodPost, "/v1/company/logo", body).
@@ -88,9 +88,9 @@ func uploadMark(t *testing.T, e *integration.Env, handlers companyHandlers, imag
 	return decodeCompany(t, recorder)
 }
 
-func decodeCompany(t *testing.T, recorder *httptest.ResponseRecorder) crmcontracts.CompanyProfile {
+func decodeCompany(t *testing.T, recorder *httptest.ResponseRecorder) companiesapi.CompanyProfile {
 	t.Helper()
-	var company crmcontracts.CompanyProfile
+	var company companiesapi.CompanyProfile
 	if err := json.Unmarshal(recorder.Body.Bytes(), &company); err != nil {
 		t.Fatalf("decoding the company: %v", err)
 	}

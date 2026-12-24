@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -46,7 +46,7 @@ func TestAContactTheHeadersDoNotNameIsNeverRecordedAsTheSender(t *testing.T) {
 }
 
 func TestOnlyAnEmailThatStatesItsHeadersHasAnEnvelope(t *testing.T) {
-	email := string(crmcontracts.ActivityKindEmail)
+	email := string(commonapi.ActivityKindEmail)
 	if got := suppliedEnvelope(LogActivityInput{Kind: KindMeeting, EmailFrom: "a@customer.test"}); got != nil {
 		t.Errorf("a meeting has envelope %+v, want none", got)
 	}
@@ -63,7 +63,7 @@ func TestOnlyAnEmailThatStatesItsHeadersHasAnEnvelope(t *testing.T) {
 func TestAReminderWhoseFilingCannotBeReadIsNotWritten(t *testing.T) {
 	down := errors.New("connection reset")
 	seat := principal.Principal{Type: principal.PrincipalHuman, ID: principal.HumanIDPrefix + "rep", UserID: ids.NewV7()}
-	source := crmcontracts.Activity{Id: openapi_types.UUID(ids.NewV7())}
+	source := commonapi.Activity{Id: openapi_types.UUID(ids.NewV7())}
 	if _, err := emailRequestTask(context.Background(), unreachableTx{err: down}, source, seat, time.Now()); !errors.Is(err, down) {
 		t.Fatalf("emailRequestTask = %v, want the failed filing read", err)
 	}
@@ -75,7 +75,7 @@ func TestAHeaderMatchThatFailsFailsTheLog(t *testing.T) {
 	down := errors.New("connection reset")
 	author := "Imported author"
 	in := LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindEmail), EmailFrom: "ann@customer.test",
+		Kind: string(commonapi.ActivityKindEmail), EmailFrom: "ann@customer.test",
 		Links:  []ActivityLinkInput{{EntityType: linkEntityContact, EntityID: ids.NewV7()}},
 		Author: storekit.SourceAuthorInput{AuthorName: &author},
 	}

@@ -37,7 +37,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/vectorkit"
@@ -136,9 +136,9 @@ func (p Passage) positionOf(offset int) (line, column int) {
 // Readiness is what the deterministic pass concluded, and the counts a screen
 // shows beside it.
 type Readiness struct {
-	Outcome  crmcontracts.KnowledgeAnswerOutcome
-	Coverage crmcontracts.KnowledgeCoverage
-	Corpus   crmcontracts.KnowledgeAnswerCorpus
+	Outcome  knowledgeapi.KnowledgeAnswerOutcome
+	Coverage knowledgeapi.KnowledgeCoverage
+	Corpus   knowledgeapi.KnowledgeAnswerCorpus
 }
 
 // Retrieve settles the ask as far as it can be settled without a model.
@@ -170,10 +170,10 @@ func (s *Store) RetrieveFor(ctx context.Context, corpusID ids.UUID, question str
 	// corpus: a workspace told its corpus is not ready would go and look at
 	// documents that are perfectly fine.
 	if identity == "" {
-		state.Outcome = crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeRetrievalUnavailable
+		state.Outcome = knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeRetrievalUnavailable
 		return state, nil, nil
 	}
-	if state.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
+	if state.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
 		return state, nil, nil
 	}
 
@@ -195,7 +195,7 @@ func (s *Store) RetrieveFor(ctx context.Context, corpusID ids.UUID, question str
 		// question the lane could only answer with a zero vector — is a lane
 		// malfunction, and it is already the outcome that spends nothing and
 		// claims nothing.
-		state.Outcome = crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered
+		state.Outcome = knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered
 		return state, nil, nil
 	}
 
@@ -222,11 +222,11 @@ func (s *Store) RetrieveFor(ctx context.Context, corpusID ids.UUID, question str
 	if err != nil {
 		return state, nil, err
 	}
-	if state.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
+	if state.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
 		return state, nil, nil
 	}
 	if len(grounded) == 0 {
-		state.Outcome = crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered
+		state.Outcome = knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered
 		return state, nil, nil
 	}
 	return state, grounded, nil
@@ -241,7 +241,7 @@ func groundedIn(
 	if err != nil {
 		return state, nil, err
 	}
-	if state.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
+	if state.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
 		return state, nil, nil
 	}
 	var only []string // nil: every document
@@ -306,7 +306,7 @@ func readinessIn(ctx context.Context, tx pgx.Tx, corpusID ids.UUID, identity str
 	}
 	corpus := row.wire(identity)
 	state.Coverage = corpus.Coverage
-	state.Corpus = crmcontracts.KnowledgeAnswerCorpus{
+	state.Corpus = knowledgeapi.KnowledgeAnswerCorpus{
 		Id:             corpus.Id,
 		Name:           corpus.Name,
 		TopicStatement: corpus.TopicStatement,
@@ -318,12 +318,12 @@ func readinessIn(ctx context.Context, tx pgx.Tx, corpusID ids.UUID, identity str
 		  WHERE corpus_id = $1 AND archived_at IS NULL AND ingest_status = 'done'`, corpusID).Scan(&done); err != nil {
 		return state, fmt.Errorf("count the corpus's documents: %w", err)
 	}
-	state.Outcome = crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered
+	state.Outcome = knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered
 	// The embed state is the screen's answer and the ask's, read once: anything
 	// short of complete, counted at the LIVE identity, retrieves nothing whole.
-	if corpus.Coverage.EmbedState != crmcontracts.KnowledgeEmbedStateComplete ||
+	if corpus.Coverage.EmbedState != knowledgeapi.KnowledgeEmbedStateComplete ||
 		done == 0 || corpus.Coverage.ChunksTotal == 0 {
-		state.Outcome = crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady
+		state.Outcome = knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady
 	}
 	return state, nil
 }

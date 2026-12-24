@@ -23,7 +23,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/imap"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
@@ -187,13 +187,13 @@ func connectBody(team ids.UUID, secret string) map[string]any {
 }
 
 // connect connects sales@ over HTTP as the admin, read by team.
-func (s *sharedMailboxSuite) connect(t *testing.T, team ids.UUID) crmcontracts.SharedMailbox {
+func (s *sharedMailboxSuite) connect(t *testing.T, team ids.UUID) connectorsapi.SharedMailbox {
 	t.Helper()
 	rec := s.call(s.admin(), t, http.MethodPost, "/shared-mailboxes", connectBody(team, "app-secret"))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("the admin's connect answered %d: %s", rec.Code, rec.Body)
 	}
-	var box crmcontracts.SharedMailbox
+	var box connectorsapi.SharedMailbox
 	if err := json.Unmarshal(rec.Body.Bytes(), &box); err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +259,7 @@ func TestOnlyASignedInAdminConnectsASharedMailbox(t *testing.T) {
 		WHERE a.entity_id = $1 AND o.envelope->>'type' = 'shared_mailbox.changed'`, box.Id); got != 1 {
 		t.Fatalf("the connect wrote %d audit rows with their event, want 1", got)
 	}
-	var list crmcontracts.SharedMailboxList
+	var list connectorsapi.SharedMailboxList
 	if rec := s.call(s.admin(), t, http.MethodGet, "/shared-mailboxes", nil); rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &list) != nil || len(list.Items) != 1 {
 		t.Fatalf("the admin's list answered %d: %s", rec.Code, rec.Body)
 	}

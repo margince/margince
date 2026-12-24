@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -100,7 +100,7 @@ func TestASiteReadLeavesAnAddressSomebodyStartedAlone(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.as()
 	protected := map[string]bool{}
-	for _, held := range []crmcontracts.Address{
+	for _, held := range []commonapi.Address{
 		{Line1: new("Human Street 9")},
 		{Line2: new("Back office")},
 		{Region: new("Bavaria")},
@@ -147,7 +147,7 @@ func TestASiteReadWritesNoAddressItCannotSplit(t *testing.T) {
 	if err := e.store.ApplyEnrichment(ctx, id, ApplyColdStartProfileInput{SourceURL: siteAddressURL, Fields: []ColdStartFieldInput{addressField(unsplitAddress)}}); err != nil {
 		t.Fatal(err)
 	}
-	if got := storedAddressParts(ctx, t, e.store, id); got != addressPartsOf(crmcontracts.Address{}) {
+	if got := storedAddressParts(ctx, t, e.store, id); got != addressPartsOf(commonapi.Address{}) {
 		t.Fatalf("an address the split refused landed as %q", got)
 	}
 	if *queued != 0 {
@@ -200,7 +200,7 @@ func TestTheReadPreviewShowsTheAddressPartsTheWriterWouldFill(t *testing.T) {
 	}
 	held, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 		DisplayName: "Preview Held", Source: "manual",
-		Address: &crmcontracts.Address{Line1: new("Human Street 9"), PostalCode: new("80331"), City: new("Munich")},
+		Address: &commonapi.Address{Line1: new("Human Street 9"), PostalCode: new("80331"), City: new("Munich")},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -267,7 +267,7 @@ func TestTheCompanyFormSplitsTheAddressItIsGiven(t *testing.T) {
 
 	// The form sends the same line back on every save, so a street edited on
 	// the record since then stays.
-	if _, err := a.store.UpdateCompany(a.ctx, a.anchorID, UpdateCompanyInput{Address: &crmcontracts.Address{
+	if _, err := a.store.UpdateCompany(a.ctx, a.anchorID, UpdateCompanyInput{Address: &commonapi.Address{
 		Line1: new("Example Street 3"), PostalCode: new("12345"), City: new("Example City"), Country: new("DE"),
 	}}); err != nil {
 		t.Fatalf("editing the address on the record: %v", err)
@@ -278,7 +278,7 @@ func TestTheCompanyFormSplitsTheAddressItIsGiven(t *testing.T) {
 	}
 
 	save(unsplitAddress)
-	if got := storedAddressParts(a.ctx, t, a.store, a.anchorID); got != addressPartsOf(crmcontracts.Address{}) {
+	if got := storedAddressParts(a.ctx, t, a.store, a.anchorID); got != addressPartsOf(commonapi.Address{}) {
 		t.Fatalf("a line the split refuses left %q beside it", got)
 	}
 	if got := storedProfileValue(a.ctx, t, a.store, a.anchorID, fieldRegisteredAddress); got != unsplitAddress {
@@ -287,7 +287,7 @@ func TestTheCompanyFormSplitsTheAddressItIsGiven(t *testing.T) {
 
 	save(siteAddress)
 	save("")
-	if got := storedAddressParts(a.ctx, t, a.store, a.anchorID); got != addressPartsOf(crmcontracts.Address{}) {
+	if got := storedAddressParts(a.ctx, t, a.store, a.anchorID); got != addressPartsOf(commonapi.Address{}) {
 		t.Fatalf("an emptied address left %q", got)
 	}
 }
@@ -306,7 +306,7 @@ func TestOnlyAnAdministratorSavesTheCompanyAddress(t *testing.T) {
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a rep saving the company address = %v, want a permission refusal", err)
 	}
-	if got := storedAddressParts(a.ctx, t, a.store, a.anchorID); got != addressPartsOf(crmcontracts.Address{}) {
+	if got := storedAddressParts(a.ctx, t, a.store, a.anchorID); got != addressPartsOf(commonapi.Address{}) {
 		t.Fatalf("a refused save wrote %q", got)
 	}
 }

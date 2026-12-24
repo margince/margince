@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -30,7 +30,7 @@ func TestCompanySuggestionUsesBaseLanguageWithoutChangingEvidence(t *testing.T) 
 	}); err != nil {
 		t.Fatal(err)
 	}
-	var baseline crmcontracts.Company360Suggestion
+	var baseline companiesapi.Company360Suggestion
 	for _, language := range []string{"en", "de", "vi"} {
 		integration.SetBaseLanguage(e.Admin(), t, e.Pool, language)
 		page := pageOf(t, e, ids.From[ids.CompanyKind](company), now)
@@ -39,7 +39,7 @@ func TestCompanySuggestionUsesBaseLanguageWithoutChangingEvidence(t *testing.T) 
 		}
 		found := false
 		for _, suggestion := range *page.Suggestions {
-			if suggestion.Kind != crmcontracts.Company360SuggestionKindNoReply {
+			if suggestion.Kind != companiesapi.Company360SuggestionKindNoReply {
 				continue
 			}
 			found = true

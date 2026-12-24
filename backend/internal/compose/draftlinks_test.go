@@ -13,7 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -104,13 +104,13 @@ var inventedLinkRefusals = map[string]refusesInventedLink{
 		in := contactdraft.Input{Recipient: contactdraft.RecipientIn{ID: "c1", Name: "Sarah Cole", FirstName: "Sarah"}}
 		draft, by, err := contactdraft.Write(context.Background(),
 			&sequencedBrainStub{responses: []model.Response{inventedAnswer()}}, in, draftvoice.Context{})
-		return err == nil && by != crmcontracts.WrittenByModel && !strings.Contains(draft.Body, madeUpBookingLink)
+		return err == nil && by != commonapi.WrittenByModel && !strings.Contains(draft.Body, madeUpBookingLink)
 	},
 	"accountdraft/write.go": func(t *testing.T) bool {
 		in := accountdraft.Input{Recipient: accountdraft.RecipientIn{ID: "c1", Name: "Sarah Cole", FirstName: "Sarah"}}
 		draft, by, err := accountdraft.Write(context.Background(),
 			&sequencedBrainStub{responses: []model.Response{inventedAnswer()}}, in, draftvoice.Context{})
-		return err == nil && by != crmcontracts.WrittenByModel && !strings.Contains(draft.Body, madeUpBookingLink)
+		return err == nil && by != commonapi.WrittenByModel && !strings.Contains(draft.Body, madeUpBookingLink)
 	},
 }
 

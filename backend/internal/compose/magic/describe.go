@@ -19,7 +19,7 @@ import (
 	"strconv"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
@@ -40,9 +40,9 @@ const (
 
 // description is what one audit row says to a reader.
 type description struct {
-	summary crmcontracts.MagicSentence
+	summary commonapi.MagicSentence
 	// reason is why the machinery did it, where the row records a why.
-	reason *crmcontracts.MagicSentence
+	reason *commonapi.MagicSentence
 }
 
 // cohortKeys are the counters the contacts module audits when it files
@@ -88,13 +88,13 @@ func describe(e entry) (description, bool) {
 				key = byKind
 			}
 		}
-		return description{summary: crmcontracts.MagicSentence{Key: key}}, true
+		return description{summary: commonapi.MagicSentence{Key: key}}, true
 	}
 	after := objectOf(e.After)
 	if hasAny(after, cohortKeys) {
 		return description{
-			summary: crmcontracts.MagicSentence{Key: "magic.action.mail_filed"},
-			reason:  &crmcontracts.MagicSentence{Key: "magic.why.mail_filed"},
+			summary: commonapi.MagicSentence{Key: "magic.action.mail_filed"},
+			reason:  &commonapi.MagicSentence{Key: "magic.why.mail_filed"},
 		}, true
 	}
 	evidence := objectOf(e.Evidence)
@@ -107,15 +107,15 @@ func describe(e entry) (description, bool) {
 				return description{}, false
 			}
 			return description{
-				summary: crmcontracts.MagicSentence{Key: "magic.action.company_profile_read"},
-				reason:  &crmcontracts.MagicSentence{Key: "magic.why.public_records"},
+				summary: commonapi.MagicSentence{Key: "magic.action.company_profile_read"},
+				reason:  &commonapi.MagicSentence{Key: "magic.why.public_records"},
 			}, true
 		}
 	}
 	if facts, ok := evidence["facts"].([]any); ok && len(facts) > 0 && len(changedFields(e.EntityType, objectOf(e.Before), after)) == 0 {
 		return description{
-			summary: crmcontracts.MagicSentence{Key: "magic.action.company_profile_read"},
-			reason:  &crmcontracts.MagicSentence{Key: "magic.why.public_records"},
+			summary: commonapi.MagicSentence{Key: "magic.action.company_profile_read"},
+			reason:  &commonapi.MagicSentence{Key: "magic.why.public_records"},
 		}, true
 	}
 	fields := changedFields(e.EntityType, objectOf(e.Before), after)
@@ -124,26 +124,26 @@ func describe(e entry) (description, bool) {
 	}
 	if reason := forecastCorrectionReason(evidence); reason != nil {
 		return description{
-			summary: crmcontracts.MagicSentence{Key: "magic.action.forecast_changed"},
+			summary: commonapi.MagicSentence{Key: "magic.action.forecast_changed"},
 			reason:  reason,
 		}, true
 	}
 	if key, plain := plainChangeKey(fields, after); plain {
 		return description{
-			summary: crmcontracts.MagicSentence{Key: key},
+			summary: commonapi.MagicSentence{Key: key},
 			reason:  reasonFromEvidence(evidence, after),
 		}, true
 	}
 	if key, rest, completion := completionChangeKey(fields, after); completion {
 		values := map[string]string{fieldsValueKey: strings.Join(rest, ", ")}
 		return description{
-			summary: crmcontracts.MagicSentence{Key: key, Values: &values},
+			summary: commonapi.MagicSentence{Key: key, Values: &values},
 			reason:  reasonFromEvidence(evidence, after),
 		}, true
 	}
 	values := map[string]string{fieldsValueKey: strings.Join(fields, ", ")}
 	return description{
-		summary: crmcontracts.MagicSentence{Key: "magic.action.fields_changed", Values: &values},
+		summary: commonapi.MagicSentence{Key: "magic.action.fields_changed", Values: &values},
 		reason:  reasonFromEvidence(evidence, after),
 	}, true
 }
@@ -210,14 +210,14 @@ func changedFields(entityType string, before, after map[string]any) []string {
 	return out
 }
 
-func forecastCorrectionReason(evidence map[string]any) *crmcontracts.MagicSentence {
+func forecastCorrectionReason(evidence map[string]any) *commonapi.MagicSentence {
 	correction, ok := evidence[deals.CloseDateCorrectionKind].(string)
 	if !ok {
 		return nil
 	}
 	switch deals.CloseDateAction(correction) {
 	case deals.CloseDateActionDowngradeAndReview:
-		return &crmcontracts.MagicSentence{Key: "magic.why.forecast_review"}
+		return &commonapi.MagicSentence{Key: "magic.why.forecast_review"}
 	case deals.CloseDateActionAutoApply, deals.CloseDateActionProvisionalConfirm:
 		return forecastDateReason(evidence)
 	default:
@@ -225,38 +225,38 @@ func forecastCorrectionReason(evidence map[string]any) *crmcontracts.MagicSenten
 	}
 }
 
-func forecastDateReason(evidence map[string]any) *crmcontracts.MagicSentence {
+func forecastDateReason(evidence map[string]any) *commonapi.MagicSentence {
 	sample, sampleOK := evidence[deals.CloseDateSampleCountKey].(float64)
 	median, medianOK := evidence[deals.CloseDateMedianDaysKey].(float64)
 	stages, stagesOK := evidence[deals.CloseDateRemainingStagesKey].(float64)
 	if !sampleOK || !medianOK || !stagesOK || sample < deals.CloseDateMinHistory || median <= 0 || stages < 1 ||
 		math.Trunc(sample) != sample || math.Trunc(stages) != stages ||
 		math.IsNaN(median) || math.IsInf(median, 0) || math.IsInf(sample, 0) || math.IsInf(stages, 0) {
-		return &crmcontracts.MagicSentence{Key: "magic.why.forecast_date"}
+		return &commonapi.MagicSentence{Key: "magic.why.forecast_date"}
 	}
 	values := map[string]string{
 		"sample_count":     strconv.FormatFloat(sample, 'f', -1, 64),
 		"median_days":      strconv.FormatFloat(median, 'f', -1, 64),
 		"remaining_stages": strconv.FormatFloat(stages, 'f', -1, 64),
 	}
-	return &crmcontracts.MagicSentence{Key: "magic.why.forecast_date_basis", Values: &values}
+	return &commonapi.MagicSentence{Key: "magic.why.forecast_date_basis", Values: &values}
 }
 
 // reasonFromEvidence turns the source an enrichment recorded into a why.
-func reasonFromEvidence(evidence, after map[string]any) *crmcontracts.MagicSentence {
+func reasonFromEvidence(evidence, after map[string]any) *commonapi.MagicSentence {
 	switch evidence["source"] {
 	case "site_read":
 		if site := siteOf(evidence, after); site != "" {
 			values := map[string]string{"site": site}
-			return &crmcontracts.MagicSentence{Key: "magic.why.site_read", Values: &values}
+			return &commonapi.MagicSentence{Key: "magic.why.site_read", Values: &values}
 		}
-		return &crmcontracts.MagicSentence{Key: whySiteUnnamed}
+		return &commonapi.MagicSentence{Key: whySiteUnnamed}
 	case "capture_enrich":
-		return &crmcontracts.MagicSentence{Key: "magic.why.signature"}
+		return &commonapi.MagicSentence{Key: "magic.why.signature"}
 	}
 	if why, ok := evidence[storekit.EvidenceKeyStatedReason].(string); ok && strings.TrimSpace(why) != "" {
 		values := map[string]string{"why": strings.TrimSpace(why)}
-		return &crmcontracts.MagicSentence{Key: "magic.why.stated", Values: &values}
+		return &commonapi.MagicSentence{Key: "magic.why.stated", Values: &values}
 	}
 	return nil
 }
@@ -306,24 +306,24 @@ func isDataCorrection(e entry) bool {
 // `system:technical-lookup`); the page shows what the job IS. An id this map
 // does not know falls back to its kind — an agent, the system, a mailbox —
 // which is less than a name and still more than nothing.
-func actorLabel(e entry) crmcontracts.MagicSentence {
+func actorLabel(e entry) commonapi.MagicSentence {
 	if isRetention(e) {
-		return crmcontracts.MagicSentence{Key: "magic.by.retention"}
+		return commonapi.MagicSentence{Key: "magic.by.retention"}
 	}
 	if key, ok := actorKeys[e.ActorID]; ok {
-		return crmcontracts.MagicSentence{Key: key}
+		return commonapi.MagicSentence{Key: key}
 	}
 	switch {
 	case isDataCorrection(e):
-		return crmcontracts.MagicSentence{Key: byDataCorrection}
+		return commonapi.MagicSentence{Key: byDataCorrection}
 	case strings.HasPrefix(e.ActorID, "connector:"):
-		return crmcontracts.MagicSentence{Key: "magic.by.mailbox"}
+		return commonapi.MagicSentence{Key: "magic.by.mailbox"}
 	case strings.HasPrefix(e.ActorID, "automation:"):
-		return crmcontracts.MagicSentence{Key: byAutomation}
-	case e.ActorType == string(crmcontracts.MagicActorTypeMagicActorAgent):
-		return crmcontracts.MagicSentence{Key: "magic.by.agent"}
+		return commonapi.MagicSentence{Key: byAutomation}
+	case e.ActorType == string(commonapi.MagicActorTypeMagicActorAgent):
+		return commonapi.MagicSentence{Key: "magic.by.agent"}
 	}
-	return crmcontracts.MagicSentence{Key: bySystem}
+	return commonapi.MagicSentence{Key: bySystem}
 }
 
 // actorKeys are the background jobs a reader meets on this page, by the actor

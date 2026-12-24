@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -101,8 +101,8 @@ func checkProposalSend(t *testing.T, change string) {
 	}
 	assertReviewTarget(t, task)
 	move := task.FollowUpMove
-	guard := &crmcontracts.FollowUpGuard{TaskId: task.Id, TaskVersion: task.Version, SourceVersion: move.Basis.SourceVersion}
-	other, _, err := e.Activities.LogActivity(reader, activities.LogActivityInput{Kind: "task", TaskType: new(crmcontracts.TaskTypeReachOut), Subject: new("Ask about billing"), Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.Rep1)), Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: buyer}}})
+	guard := &commonapi.FollowUpGuard{TaskId: task.Id, TaskVersion: task.Version, SourceVersion: move.Basis.SourceVersion}
+	other, _, err := e.Activities.LogActivity(reader, activities.LogActivityInput{Kind: "task", TaskType: new(commonapi.TaskTypeReachOut), Subject: new("Ask about billing"), Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.Rep1)), Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: buyer}}})
 	if err != nil {
 		t.Fatal(err)
 	}

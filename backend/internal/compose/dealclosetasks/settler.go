@@ -19,7 +19,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -38,19 +39,19 @@ func New(tasks *activities.Store, db *database.DB) Settler {
 
 // openTasksOf lists the deal's open tasks through the activities reader. The
 // caller's row scope and field masks are then the reader's own.
-func (d Settler) openTasksOf(ctx context.Context, dealID ids.UUID) ([]crmcontracts.Activity, error) {
+func (d Settler) openTasksOf(ctx context.Context, dealID ids.UUID) ([]commonapi.Activity, error) {
 	// The contract's own vocabulary for both: the kind an activity carries, and
 	// the entity type an activity_link names. A constant from elsewhere that
 	// happens to spell "deal" belongs to a different vocabulary.
-	kind := string(crmcontracts.ActivityKindTask)
-	entity := string(crmcontracts.ActivityLinkEntityTypeDeal)
+	kind := string(commonapi.ActivityKindTask)
+	entity := string(commonapi.ActivityLinkEntityTypeDeal)
 	rows, _, err := d.tasks.ListActivities(ctx, activities.ListActivitiesInput{
 		Kind: &kind, EntityType: &entity, EntityID: &dealID, ReadableOnly: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("compose: reading a closing deal's open tasks: %w", err)
 	}
-	open := make([]crmcontracts.Activity, 0, len(rows))
+	open := make([]commonapi.Activity, 0, len(rows))
 	for _, row := range rows {
 		// A task with no is_done is not an open task. The column is the
 		// record's own answer. Its absence means the row is not one to settle.
@@ -62,14 +63,14 @@ func (d Settler) openTasksOf(ctx context.Context, dealID ids.UUID) ([]crmcontrac
 }
 
 // OpenTasksOnDeal reports the deal's open tasks for a close result.
-func (d Settler) OpenTasksOnDeal(ctx context.Context, dealID ids.UUID) ([]crmcontracts.DealOpenTask, error) {
+func (d Settler) OpenTasksOnDeal(ctx context.Context, dealID ids.UUID) ([]dealsapi.DealOpenTask, error) {
 	rows, err := d.openTasksOf(ctx, dealID)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.DealOpenTask, 0, len(rows))
+	out := make([]dealsapi.DealOpenTask, 0, len(rows))
 	for _, row := range rows {
-		task := crmcontracts.DealOpenTask{Id: row.Id, DueAt: row.DueAt}
+		task := dealsapi.DealOpenTask{Id: row.Id, DueAt: row.DueAt}
 		if row.Subject != nil {
 			task.Subject = *row.Subject
 		}

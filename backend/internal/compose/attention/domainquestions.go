@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -49,15 +49,15 @@ type DomainQuestion struct {
 
 // DomainQuestionContextWire maps a question's context to the contract. The
 // worklist row and the review list both call it.
-func DomainQuestionContextWire(in contacts.DomainQuestionContext) *crmcontracts.DomainQuestionContext {
-	out := &crmcontracts.DomainQuestionContext{
-		Contacts:           make([]crmcontracts.DomainQuestionContact, 0, len(in.Contacts)),
+func DomainQuestionContextWire(in contacts.DomainQuestionContext) *commonapi.DomainQuestionContext {
+	out := &commonapi.DomainQuestionContext{
+		Contacts:           make([]commonapi.DomainQuestionContact, 0, len(in.Contacts)),
 		ContactCount:       in.ContactCount,
 		HiddenSenders:      in.HiddenSenders,
 		LinkedContactCount: in.LinkedContactCount,
 	}
 	for _, contact := range in.Contacts {
-		out.Contacts = append(out.Contacts, crmcontracts.DomainQuestionContact{Id: openapi_types.UUID(contact.ID.UUID), Name: contact.Name})
+		out.Contacts = append(out.Contacts, commonapi.DomainQuestionContact{Id: openapi_types.UUID(contact.ID.UUID), Name: contact.Name})
 	}
 	if in.OriginID != nil {
 		origin := openapi_types.UUID(*in.OriginID)
@@ -67,14 +67,14 @@ func DomainQuestionContextWire(in contacts.DomainQuestionContext) *crmcontracts.
 		out.SenderAddress = &in.SenderAddress
 	}
 	if in.SiteRead != "" {
-		read := crmcontracts.DomainQuestionContextSiteRead(in.SiteRead)
+		read := commonapi.DomainQuestionContextSiteRead(in.SiteRead)
 		out.SiteRead = &read
 	}
 	if in.Suggestion != nil {
-		out.SuggestedCompany = &crmcontracts.DomainQuestionSuggestion{
+		out.SuggestedCompany = &commonapi.DomainQuestionSuggestion{
 			Id:    openapi_types.UUID(in.Suggestion.CompanyID.UUID),
 			Name:  in.Suggestion.Name,
-			Basis: crmcontracts.DomainQuestionSuggestionBasis(in.Suggestion.Basis),
+			Basis: commonapi.DomainQuestionSuggestionBasis(in.Suggestion.Basis),
 		}
 	}
 	return out

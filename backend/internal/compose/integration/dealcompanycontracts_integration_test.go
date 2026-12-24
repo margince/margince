@@ -18,7 +18,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -178,7 +178,7 @@ func TestADetachedOrRefiledContractNoLongerBlocksTheMove(t *testing.T) {
 		deal := f.dealFor(t, &f.acme, nil)
 		contract := f.acmeContractOn(t, deal, "MSA-1")
 		if _, err := f.e.Contracts.UpdateContract(admin, contract,
-			crmcontracts.UpdateContractRequest{}, []string{"deal_id"}, nil); err != nil {
+			contractsapi.UpdateContractRequest{}, []string{"deal_id"}, nil); err != nil {
 			t.Fatalf("detaching the contract: %v", err)
 		}
 		if err := f.moveTo(admin, deal, f.contoso); err != nil {
@@ -190,7 +190,7 @@ func TestADetachedOrRefiledContractNoLongerBlocksTheMove(t *testing.T) {
 		contract := f.acmeContractOn(t, deal, "MSA-2")
 		other := openapi_types.UUID(f.dealFor(t, &f.acme, nil).UUID)
 		if _, err := f.e.Contracts.UpdateContract(admin, contract,
-			crmcontracts.UpdateContractRequest{DealId: &other}, nil, nil); err != nil {
+			contractsapi.UpdateContractRequest{DealId: &other}, nil, nil); err != nil {
 			t.Fatalf("re-filing the contract: %v", err)
 		}
 		if err := f.moveTo(admin, deal, f.contoso); err != nil {
@@ -309,7 +309,7 @@ func TestAContractCannotBeRepointedAtADealOfAnotherCompany(t *testing.T) {
 	contosoDeal := openapi_types.UUID(f.dealFor(t, &f.contoso, nil).UUID)
 
 	_, err := f.e.Contracts.UpdateContract(f.e.Admin(), contract,
-		crmcontracts.UpdateContractRequest{DealId: &contosoDeal}, nil, nil)
+		contractsapi.UpdateContractRequest{DealId: &contosoDeal}, nil, nil)
 
 	var crossed *contracts.CrossCompanyLinkError
 	if !errors.As(err, &crossed) || crossed.Field != "deal_id" {

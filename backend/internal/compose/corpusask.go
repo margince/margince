@@ -50,7 +50,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/knowledge"
@@ -231,7 +232,7 @@ func renderCorpusAsk(question string, passages []knowledge.Passage) string {
 func AnswerCorpus(
 	ctx context.Context, lane corpusAskLane, state knowledge.Readiness,
 	question string, passages []knowledge.Passage, lang string, log *slog.Logger,
-) crmcontracts.KnowledgeAnswer {
+) knowledgeapi.KnowledgeAnswer {
 	answer := writeCorpusAnswer(ctx, lane, state, question, passages, lang, log)
 	if answer.Corpus.Shipped && answer.Claims != nil {
 		stampHandbookSections(*answer.Claims)
@@ -256,20 +257,20 @@ func AnswerCorpus(
 func writeCorpusAnswer(
 	ctx context.Context, lane corpusAskLane, state knowledge.Readiness,
 	question string, passages []knowledge.Passage, lang string, log *slog.Logger,
-) crmcontracts.KnowledgeAnswer {
-	answer := crmcontracts.KnowledgeAnswer{
+) knowledgeapi.KnowledgeAnswer {
+	answer := knowledgeapi.KnowledgeAnswer{
 		Outcome:     state.Outcome,
 		Corpus:      state.Corpus,
 		Coverage:    state.Coverage,
-		GeneratedBy: crmcontracts.WrittenByDeterministic,
+		GeneratedBy: commonapi.WrittenByDeterministic,
 	}
-	if state.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
+	if state.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
 		return answer
 	}
 	claims := passageClaims(passages)
 	answer.Claims = &claims
 	if lane == nil {
-		answer.Outcome = crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed
+		answer.Outcome = knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed
 		return answer
 	}
 
@@ -282,16 +283,16 @@ func writeCorpusAnswer(
 		// party's document.
 		log.WarnContext(ctx, "corpus ask fell back to the retrieved passages",
 			"corpus_id", state.Corpus.Id.String(), "reason", err)
-		answer.Outcome = crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed
+		answer.Outcome = knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed
 		return answer
 	}
-	answer.GeneratedBy = crmcontracts.WrittenByModel
+	answer.GeneratedBy = commonapi.WrittenByModel
 	if !written.Covered {
 		// The model READ the passages and said they do not answer the question.
 		// Its sentence is the refusal, and it is the only thing on screen that
 		// tells the reader what these documents do cover instead — without it
 		// they meet an empty page and read it as a malfunction.
-		answer.Outcome = crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered
+		answer.Outcome = knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered
 		answer.Claims = nil
 		if summary := written.Summary; summary != "" {
 			answer.Summary = &summary
@@ -309,7 +310,7 @@ func writeCorpusAnswer(
 		// were meant to hold it up are gone, and nothing else on the page ever
 		// checked it. Printing it as the refusal would put the fabrication on
 		// screen wearing the one outcome a reader is entitled to trust.
-		answer.Outcome = crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered
+		answer.Outcome = knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered
 		answer.Claims = nil
 		return answer
 	}
@@ -365,8 +366,8 @@ type corpusAskEngine struct {
 }
 
 // ask serves one question against one corpus.
-func (e *corpusAskEngine) ask(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AskCorpusJSONRequestBody
+func (e *corpusAskEngine) ask(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req knowledgeapi.AskCorpusJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

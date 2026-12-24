@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -36,14 +36,14 @@ func TestCalendarCommitmentsRepairPreservesHumanRepliesAndRenewals(t *testing.T)
 	want := map[ids.UUID]bool{invite: false, rsvp: false, reminder: false, reply: true, renewed: true}
 	err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		for id := range want {
-			decision := crmcontracts.CommitmentAdmission{
+			decision := commonapi.CommitmentAdmission{
 				Locator: "call", Summary: "Call the buyer", SourceQuote: "Offer review", CurrentWork: true,
 				RuleVersion: CommitmentAdmissionVersion, Outcome: "task", EvaluatedAt: requestInstant,
-				EvidenceIds: []crmcontracts.Id{crmcontracts.Id(id)},
-				Meaning:     &crmcontracts.CommitmentMeaning{State: "open", DeadlinePrecision: "none"},
+				EvidenceIds: []commonapi.Id{commonapi.Id(id)},
+				Meaning:     &commonapi.CommitmentMeaning{State: "open", DeadlinePrecision: "none"},
 			}
 			if id == renewed {
-				decision.RenewedBy = new(crmcontracts.Id(reply))
+				decision.RenewedBy = new(commonapi.Id(reply))
 				decision.RenewedAt = &requestInstant
 			}
 			if err := RecordCommitmentAdmissionTx(ctx, tx, ids.From[ids.ActivityKind](id), decision); err != nil {

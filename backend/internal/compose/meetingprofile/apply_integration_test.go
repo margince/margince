@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/meetingprofile"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -121,7 +121,7 @@ func (m *meeting) readAs(reader context.Context, t *testing.T, entries []saidBy,
 	}
 }
 
-func (m *meeting) field(t *testing.T, company ids.UUID, field string) (crmcontracts.CompanyProfileField, bool) {
+func (m *meeting) field(t *testing.T, company ids.UUID, field string) (companiesapi.CompanyProfileField, bool) {
 	t.Helper()
 	fields, err := m.e.Contacts.ListCompanyProfileFields(m.e.Admin(), ids.From[ids.CompanyKind](company))
 	if err != nil {
@@ -132,7 +132,7 @@ func (m *meeting) field(t *testing.T, company ids.UUID, field string) (crmcontra
 			return got, true
 		}
 	}
-	return crmcontracts.CompanyProfileField{}, false
+	return companiesapi.CompanyProfileField{}, false
 }
 
 func TestAMeetingFillsHowItsCompanySellsAndCitesTheTranscript(t *testing.T) {
@@ -142,7 +142,7 @@ func TestAMeetingFillsHowItsCompanySellsAndCitesTheTranscript(t *testing.T) {
 	m.read(t, saidBy{m.employee(t, company, "Dana Brandt"), "sales_motion", distributors})
 
 	got, ok := m.field(t, company, "sales_motion")
-	if !ok || got.Value != distributors || got.Source != crmcontracts.CompanyProfileFieldSourceMeeting {
+	if !ok || got.Value != distributors || got.Source != companiesapi.CompanyProfileFieldSourceMeeting {
 		t.Fatalf("sales_motion reads %+v (present %v), want the meeting's value", got, ok)
 	}
 	if got.SourceActivityId == nil || ids.UUID(*got.SourceActivityId) != m.transcript.UUID || got.SourceOccurredAt == nil || got.SourceOccurredPrecision == nil {
@@ -228,7 +228,7 @@ func TestAUsersCorrectionStopsCitingTheMeeting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Source != crmcontracts.CompanyProfileFieldSourceHuman || got.SourceActivityId != nil || got.SourceOccurredAt != nil {
+	if got.Source != companiesapi.CompanyProfileFieldSourceHuman || got.SourceActivityId != nil || got.SourceOccurredAt != nil {
 		t.Errorf("the corrected field reads source %q citing %v on %v, want a user's value citing no meeting",
 			got.Source, got.SourceActivityId, got.SourceOccurredAt)
 	}
