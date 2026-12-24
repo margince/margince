@@ -110,6 +110,14 @@ const httpTimeout = 30 * time.Second
 // misconfigured host cannot exhaust memory by answering with an endless body.
 const maxResponseBytes = 1 << 20
 
+// errResponseTooLong marks an answer longer than maxResponseBytes.
+var errResponseTooLong = fmt.Errorf("the response is over the read bound: %w", ErrUnreachable)
+
+// updateLimits are the batch sizes a poll asks for, each smaller than the last.
+// Anyone may message a bot, and a batch too long to read would be asked for
+// again at the same offset forever. One update alone is far under the bound.
+var updateLimits = []int{100, 25, 5, 1}
+
 // httpAPI is the real Bot API client.
 type httpAPI struct {
 	client *http.Client
@@ -208,7 +216,15 @@ func (a *httpAPI) GetUpdates(ctx context.Context, token string, offset int64, ti
 	defer cancel()
 
 	var batch []json.RawMessage
-	if err := a.callWith(pollCtx, a.clientWithBudget(budget), token, "getUpdates", body, &batch); err != nil {
+	var err error
+	for _, limit := range updateLimits {
+		body["limit"] = limit
+		err = a.callWith(pollCtx, a.clientWithBudget(budget), token, "getUpdates", body, &batch)
+		if !errors.Is(err, errResponseTooLong) {
+			break
+		}
+	}
+	if err != nil {
 		return nil, 0, err
 	}
 	return batch, HighestUpdateID(batch), nil
@@ -341,7 +357,7 @@ func (a *httpAPI) verdict(client *http.Client, req *http.Request, method string,
 	}
 	//craft:ignore swallowed-errors best-effort close of the response body — the decoded envelope is what matters
 	defer func() { _ = resp.Body.Close() }()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil {
 		// LimitReader signals the cap with EOF, not an error, so a genuine
 		// read fault here is a reachability failure and is reported as one
@@ -355,6 +371,9 @@ func (a *httpAPI) verdict(client *http.Client, req *http.Request, method string,
 	decodeErr := json.Unmarshal(raw, &env)
 	if err := classify(resp.StatusCode, method, env.Description, retryAfterOf(resp, env)); err != nil {
 		return err
+	}
+	if len(raw) > maxResponseBytes {
+		return fmt.Errorf("telegram: %s: %w", method, errResponseTooLong)
 	}
 	if decodeErr != nil {
 		return fmt.Errorf("telegram: decoding the %s response: %w", method, ErrUnreachable)
