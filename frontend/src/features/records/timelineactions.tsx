@@ -1,6 +1,5 @@
 // The per-row action cluster the 360 timelines mount in each entry's action
-// slot, and the audience control behind it. The writes go through the shared
-// audience service.
+// slot, and the audience control behind it.
 //
 // An EMAIL's audience is not changed from here. It is changed in the drawer,
 // which loads the access block and is told by the server which write it may
@@ -127,9 +126,6 @@ export function RowAnswerActions({
   );
 }
 
-// A hidden email offers Restore alone: every other verb reads the message, and
-// the server answers no such read of hidden mail.
-//
 // The per-row verbs of a 360 timeline: the answer verbs, then one menu for
 // filing and audience. One line in one place on every row. The menu mounts its
 // verbs and their dialogs on first open, so a page of rows does not pay for them.
@@ -143,6 +139,7 @@ export function TimelineActions(props: RowVerbProps) {
   const phone = usePhoneViewport();
   const touch = useCoarsePointer();
   const compact = phone || touch;
+  // Every other verb reads the message, which the server refuses while hidden.
   if (activity.mail_hidden) {
     return <RestoreMailAction activity={activity} />;
   }

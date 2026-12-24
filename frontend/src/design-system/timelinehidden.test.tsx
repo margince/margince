@@ -43,16 +43,16 @@ function rowsOf(activities: readonly Activity[], onOpen = vi.fn()) {
   );
 }
 
-function draw(activities: readonly Activity[]) {
-  return rtlRender(
-    <LocaleProvider initial="en">
-      <GroupedTimelineList
-        zone="Europe/Berlin"
-        groups={groupChronology(rowsOf(activities))}
-      />
-    </LocaleProvider>,
-  );
-}
+const listOf = (activities: readonly Activity[]) => (
+  <LocaleProvider initial="en">
+    <GroupedTimelineList
+      zone="Europe/Berlin"
+      groups={groupChronology(rowsOf(activities))}
+    />
+  </LocaleProvider>
+);
+
+const draw = (activities: readonly Activity[]) => rtlRender(listOf(activities));
 
 const verbs = () =>
   screen.queryAllByRole("button", { name: /^Verb/ }).map((b) => b.textContent);
@@ -184,4 +184,30 @@ it("leaves visible mail as it was: its status, its opener, its verbs on hover", 
   if (!opener) throw new Error("a visible message has no opener");
   await userEvent.setup().click(opener);
   expect(onOpen).toHaveBeenCalledWith("m2");
+});
+
+it("holds an opened run open for the older mail a later page adds to it", async () => {
+  const [top, middle, last] = hiddenNewsletters;
+  const user = userEvent.setup();
+  const { rerender } = draw([top]);
+  await user.click(
+    screen.getByRole("button", { name: en["timeline.group.expand"] }),
+  );
+  rerender(listOf([top, middle, last]));
+  expect(verbs()).toEqual(["Verb n3", "Verb n2", "Verb n1"]);
+  rerender(listOf([restored(top), middle, last]));
+
+  const rest = document.querySelector<HTMLElement>('[data-holds="n2 n1"]');
+  if (!rest) throw new Error("the rest of the run has no row");
+  const inRest = within(rest);
+  await user.click(
+    inRest.getByRole("button", { name: en["timeline.group.collapse"] }),
+  );
+  // Closed by hand, it stays closed when its newest mail leaves it.
+  rerender(listOf([restored(top), restored(middle), last]));
+  const oldest = document.querySelector<HTMLElement>('[data-holds="n1"]');
+  expect(
+    oldest &&
+      within(oldest).getByRole("button", { name: en["timeline.group.expand"] }),
+  ).toBeInTheDocument();
 });

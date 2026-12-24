@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// How a timeline draws mail hidden as not relevant: its badge, and the verbs
-// that stay in view because Restore is all such a row offers.
+// How a timeline draws mail hidden as not relevant: its badge, its verbs, and
+// the runs of it the reader opened.
 
+import { useState } from "react";
 import { HiddenMailBadge } from "./hiddenmailbadge";
-import { MoveFlag, type TimelineEntry } from "./timelineentry";
+import {
+  MoveFlag,
+  type TimelineEntry,
+  type TimelineGroup,
+} from "./timelineentry";
 
 /** Whether every loaded message of a group is hidden, so the group says it once. */
 export function allHidden(entries: readonly TimelineEntry[]): boolean {
@@ -46,8 +51,8 @@ export function ThreadVerbs({
 }
 
 /**
- * A folded run's verbs: the newest copy's. Hidden members are different
- * threads, so a run of them offers none and each opened member has its own.
+ * A folded run's verbs: the newest copy's. A hidden run may hold several
+ * threads, and Restore brings back one, so each opened member has its own.
  */
 export function RunVerbs({
   entries,
@@ -58,6 +63,30 @@ export function RunVerbs({
     return null;
   }
   return <RowVerbs entry={newest} />;
+}
+
+/**
+ * Which runs of hidden mail the reader opened, by the messages in them. A run
+ * is keyed by its newest message, so restoring that one remounts the rest.
+ */
+export function useOpenedRuns(groups: readonly TimelineGroup[]) {
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const wasOpened = (group: TimelineGroup) =>
+    group.entries.some((entry) => entry.mailHidden && opened.has(entry.id));
+  // A page loaded later adds messages to an opened run.
+  const joined = groups
+    .filter(wasOpened)
+    .flatMap((group) => group.entries.map((entry) => entry.id))
+    .filter((id) => !opened.has(id));
+  if (joined.length > 0) {
+    setOpened(new Set([...opened, ...joined]));
+  }
+  const mark = (group: TimelineGroup, open: boolean) => {
+    const ids = new Set(group.entries.map((entry) => entry.id));
+    const others = [...opened].filter((id) => !ids.has(id));
+    setOpened(new Set(open ? [...others, ...ids] : others));
+  };
+  return { wasOpened, mark };
 }
 
 function verbsClass(inView = false): string {

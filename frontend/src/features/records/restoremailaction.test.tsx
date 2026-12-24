@@ -5,7 +5,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { useQuery } from "@tanstack/react-query";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { api } from "../../api/client";
@@ -65,7 +65,13 @@ function serve(
   {
     refusals = 0,
     grant = ["read", "update"],
-  }: { refusals?: number; grant?: ("read" | "update")[] } = {},
+    reread = () => Promise.resolve(),
+  }: {
+    refusals?: number;
+    grant?: ("read" | "update")[];
+    /** What a read after a restore waits for. */
+    reread?: () => Promise<void>;
+  } = {},
 ): Call[] {
   const back = new Set<string>();
   let refusalsLeft = refusals;
@@ -87,13 +93,15 @@ function serve(
   );
   return stubApi({
     "GET /me": () => jsonResponse(meFixture({ allow: { activity: grant } })),
-    "GET /activities": () =>
-      jsonResponse({
+    "GET /activities": async () => {
+      if (back.size > 0) await reread();
+      return jsonResponse({
         data: rows.map((row) =>
           back.has(row.thread_key ?? "") ? restored(row) : row,
         ),
         page: { next_cursor: null, has_more: false },
-      }),
+      });
+    },
     ...restores,
   });
 }
@@ -191,4 +199,62 @@ it("says why a restore failed, and Retry restores the same thread", async () => 
     expect(screen.queryByText(en["hiddenMail.badge"])).toBeNull(),
   );
   expect(writes(calls)).toHaveLength(2);
+});
+
+it("takes the refusal down when Restore is pressed again on the row", async () => {
+  serve(hiddenThread, { refusals: 1 });
+  draw();
+  const user = userEvent.setup();
+  const button = await screen.findByRole("button", {
+    name: restoreNamed("Re: Renewal terms"),
+  });
+  await user.click(button);
+  await screen.findByText("The thread is busy.");
+
+  await user.click(button);
+  expect(await screen.findByText(en["hiddenMail.restored"])).toBeVisible();
+  expect(screen.queryByText("The thread is busy.")).toBeNull();
+  expect(screen.queryByRole("button", { name: en["common.retry"] })).toBeNull();
+});
+
+it("sends no second restore while the row is being read again", async () => {
+  let answer = () => {};
+  const reread = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  const calls = serve(hiddenThread, { reread: () => reread });
+  draw();
+  const user = userEvent.setup();
+  const button = await screen.findByRole("button", {
+    name: restoreNamed("Re: Renewal terms"),
+  });
+  await user.click(button);
+  await screen.findByText(en["hiddenMail.restored"]);
+
+  await user.click(button);
+  expect(button).toHaveAttribute("aria-busy", "true");
+  expect(writes(calls)).toHaveLength(1);
+
+  answer();
+  await waitFor(() => expect(button).not.toBeInTheDocument());
+  expect(writes(calls)).toHaveLength(1);
+});
+
+it("keeps an opened run open while its mails are restored from the top", async () => {
+  serve(hiddenNewsletters);
+  draw();
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: en["timeline.group.expand"] }),
+  );
+  for (const subject of ["October issue", "Webinar next week"]) {
+    const button = screen.getByRole("button", { name: restoreNamed(subject) });
+    await user.click(button);
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+  }
+  const rest = document.querySelector<HTMLElement>('[data-holds="n1"]');
+  expect(
+    rest &&
+      within(rest).getByRole("button", { name: en["timeline.group.collapse"] }),
+  ).toBeInTheDocument();
 });

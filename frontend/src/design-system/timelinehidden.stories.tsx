@@ -91,7 +91,7 @@ export const LoneEmail: Story = {
   },
 };
 
-/** Its members are different threads, so the folded run offers no Restore. */
+/** A run may hold several threads, so folded it offers no Restore. */
 export const NewsletterRun: Story = {
   args: { activities: hiddenNewsletters },
 };

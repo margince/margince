@@ -158,9 +158,7 @@ function firstToReview(
 }
 
 function threadMessageOpener(entry: TimelineEntry): (() => void) | undefined {
-  return entry.emailSummary && !entry.mailHidden
-    ? entry.onOpenEmail
-    : undefined;
+  return entry.emailSummary ? entry.onOpenEmail : undefined;
 }
 
 // The mark beside a message: the sender's face on their word, a send mark on

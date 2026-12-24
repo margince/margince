@@ -29,7 +29,7 @@ import {
   type TimelineEntry,
   type TimelineGroup,
 } from "./timelineentry";
-import { RowVerbs, RunVerbs } from "./timelinehidden";
+import { RowVerbs, RunVerbs, useOpenedRuns } from "./timelinehidden";
 import { RowLineSlot } from "./timelinerowline";
 import { TimelineBody } from "./timelinetext";
 import { ThreadRow } from "./timelinethread";
@@ -88,6 +88,7 @@ export function GroupedTimelineList({
   onOpenThread?: (threadKey: string) => void;
 }>) {
   const anchorPrefix = useId();
+  const runs = useOpenedRuns(groups);
   const dayHead = useDayHeads(
     groups.map((group) => group.entries[0]),
     zone,
@@ -116,7 +117,7 @@ export function GroupedTimelineList({
         ) : group.kind === "withheld" ? (
           <WithheldRunRow key={group.id} group={group} zone={zone} />
         ) : (
-          <BulkGroupRow key={group.id} group={group} zone={zone} />
+          <BulkGroupRow key={group.id} group={group} zone={zone} runs={runs} />
         ),
       ])}
     </ul>
@@ -130,18 +131,29 @@ export function GroupedTimelineList({
 function BulkGroupRow({
   group,
   zone,
-}: Readonly<{ group: TimelineGroup; zone: string }>) {
+  runs,
+}: Readonly<{
+  group: TimelineGroup;
+  zone: string;
+  runs: ReturnType<typeof useOpenedRuns>;
+}>) {
   const { locale } = useLocale();
   const t = useT();
   const linked = useHistoryEntry();
   // A group opens when the address names one of its copies.
-  const [open, setOpen] = useState(() =>
-    group.entries.some((entry) => entry.id === linked),
+  const [open, setOpen] = useState(
+    () =>
+      runs.wasOpened(group) ||
+      group.entries.some((entry) => entry.id === linked),
   );
   const [newest] = group.entries;
   if (newest === undefined) {
     return null;
   }
+  const toggle = () => {
+    setOpen(!open);
+    runs.mark(group, !open);
+  };
   const Icon = TIMELINE_ICON[newest.kind];
   return (
     // The copies folded in it have no row of their own for focus to land on.
@@ -188,7 +200,7 @@ function BulkGroupRow({
           variant="link"
           className="tl-expander"
           aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          onClick={toggle}
         >
           {open ? t("timeline.group.collapse") : t("timeline.group.expand")}
         </Button>

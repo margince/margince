@@ -235,25 +235,17 @@ function rowFields(summary: EmailSummary, t: ReturnType<typeof useT>) {
 }
 
 /**
- * Why a row does not open, for the two cases where that is the honest answer.
+ * Why a row does not open.
  *
- * `noDetail` — the row has no message to open: a thread projection standing
- * for several messages, or an entry the server gave no activity id.
- * `noReader` — the surface itself mounts no drawer, so there is nowhere to
- * open INTO. The Brief is the one such surface.
- * `withheld` — the message exists and its content is not this reader's. The
- * row keeps its shape and loses its words, which is what `rowFields` already
- * does to every field the status governs; this makes the OPENER honest about
- * the same fact. Borrowing `noDetail` here would say there is no message,
- * and `noReader` would blame the surface for a limit that belongs to the
- * message — both are the wrong sentence about a row a reader will ask about.
- * `hidden` — the thread is hidden as not relevant, so the drawer cannot read
- * it, and no `onOpen` handed along with this reason opens the row.
+ * `noDetail`: the row has no message to open. It stands for several messages,
+ * or the server gave the entry no activity id.
+ * `noReader`: the surface mounts no drawer to open into.
+ * `withheld`: the message exists and its content is not this reader's.
+ * `hidden`: the thread is hidden as not relevant, so its timeline gives the row
+ * no opener. The row draws the Hidden badge in place of its status.
  *
- * Naming the reason is the point. An optional opener could not tell these
- * apart from a surface that simply forgot to pass one, and a forgotten opener
- * renders a full-fidelity preview that does nothing — the defect this union
- * exists to make unwritable.
+ * Naming the reason is the point. A surface that forgot to pass an opener would
+ * otherwise draw a full preview that does nothing.
  */
 type NoOpenReason = "noDetail" | "noReader" | "withheld" | "hidden";
 
@@ -482,7 +474,7 @@ export function EmailEntry({
       </button>,
     );
   }
-  const onOpen = "onOpen" in opener && !hidden ? opener.onOpen : undefined;
+  const onOpen = "onOpen" in opener ? opener.onOpen : undefined;
   if (!onOpen) {
     return wrap(<div className="emailentry">{content}</div>);
   }

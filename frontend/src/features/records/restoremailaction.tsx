@@ -6,12 +6,10 @@ import { useRef } from "react";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { useFocusHandoff } from "../../design-system/focushandoff";
-import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { showsAMessage } from "../../lib/activitykeys";
 import { useCanWrite } from "../../lib/capability";
-import { useHideThread } from "../../lib/hiddenmail";
-import { problemMessageOf } from "../../lib/problem";
+import { useRestoreThread } from "../../lib/hiddenmail";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -25,9 +23,10 @@ export function RestoreMailAction({
   activity: Pick<Activity, "id" | "subject" | "thread_key">;
 }>) {
   const t = useT();
-  const toast = useToast();
   const allowed = useCanWrite("activity", "update");
-  const mutation = useHideThread();
+  const { restore, isPending, isSuccess } = useRestoreThread({
+    confirmed: t("hiddenMail.restored"),
+  });
   const rereading = useIsFetching({ predicate: showsAMessage }) > 0;
   const button = useRef<HTMLButtonElement>(null);
   useFocusHandoff(button, () => rowAfterRestore(activity.id));
@@ -35,32 +34,17 @@ export function RestoreMailAction({
   if (!allowed || !threadKey) {
     return null;
   }
-  const restore = async (variables: { threadKey: string; restore: true }) => {
-    try {
-      await mutation.mutateAsync(variables);
-      toast.show(t("hiddenMail.restored"));
-    } catch (error) {
-      toast.show(problemMessageOf(error, t), {
-        tone: "danger",
-        action: {
-          kind: "undo",
-          label: t("common.retry"),
-          onAct: () => void restore(variables),
-        },
-      });
-    }
-  };
   return (
     <Button
       ref={button}
       action="restore"
       // Pending until the row is read again, so a second press cannot ask to
       // restore a thread that is already back.
-      pending={mutation.isPending || (mutation.isSuccess && rereading)}
+      pending={isPending || (isSuccess && rereading)}
       aria-label={t("hiddenMail.restoreNamed", {
         subject: activity.subject?.trim() || t("email.noSubject"),
       })}
-      onClick={() => void restore({ threadKey, restore: true })}
+      onClick={() => restore(threadKey)}
     >
       {t("hiddenMail.restore")}
     </Button>
