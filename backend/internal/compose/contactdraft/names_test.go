@@ -10,18 +10,18 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 const (
-	formal   = crmcontracts.ContactGreetingRegisterFormal
-	familiar = crmcontracts.ContactGreetingRegisterFamiliar
+	formal   = commonapi.ContactGreetingRegisterFormal
+	familiar = commonapi.ContactGreetingRegisterFamiliar
 )
 
 // draftBody is the German draft to one contact, whose stored register decides how it opens.
-func draftBody(t *testing.T, lane contactdraft.Completer, contact crmcontracts.Contact, register crmcontracts.ContactGreetingRegister) string {
+func draftBody(t *testing.T, lane contactdraft.Completer, contact commonapi.Contact, register commonapi.ContactGreetingRegister) string {
 	t.Helper()
 	id, addressed := contactAt("weiss@customer.test")
 	addressed.FullName, addressed.FirstName, addressed.LastName = contact.FullName, contact.FirstName, contact.LastName
@@ -47,6 +47,8 @@ func TestAContactDraftNeverGreetsATitleAsAFirstName(t *testing.T) {
 		{"Dr. Anne Weiss", "Hallo Anne,", "Guten Tag Dr. Anne Weiss,"},
 		{"Prof. Dr. Weiss", "Guten Tag,", "Guten Tag Prof. Dr. Weiss,"},
 		{"Dr. van Dijk", "Guten Tag,", "Guten Tag Dr. van Dijk,"},
+		{"van Dijk", "Guten Tag,", "Guten Tag van Dijk,"},
+		{"Dr med Weiss", "Guten Tag,", "Guten Tag Dr med Weiss,"},
 		{"Dr. van der Meer", "Guten Tag,", "Guten Tag Dr. van der Meer,"},
 		{"Dr. von und zu Weiss", "Guten Tag,", "Guten Tag Dr. von und zu Weiss,"},
 		{"Dr. Anne van Dijk", "Hallo Anne,", "Guten Tag Dr. Anne van Dijk,"},
@@ -91,7 +93,7 @@ func TestAStoredNameWinsOverTheSplitOfATitledName(t *testing.T) {
 func TestAChosenSalutationTakesTheSurnameAfterATitle(t *testing.T) {
 	t.Parallel()
 	contact := contactNamed("Dr. Weiss", nil, nil)
-	contact.Salutation = new(crmcontracts.SalutationMs)
+	contact.Salutation = new(commonapi.SalutationMs)
 	if got := opening(draftBody(t, nil, contact, formal)); got != "Sehr geehrte Frau Weiss," {
 		t.Errorf("opens %q, want the salutation and the surname", got)
 	}
@@ -112,7 +114,7 @@ func TestAModelGreetingToATitledContactIsHeldToTheirNames(t *testing.T) {
 	t.Parallel()
 	const message = "wie besprochen melde ich mich zu den offenen Punkten."
 	for _, tc := range []struct {
-		register       crmcontracts.ContactGreetingRegister
+		register       commonapi.ContactGreetingRegister
 		greeting, want string
 	}{
 		{formal, "Guten Tag Dr. Weiss,", "Guten Tag Dr. Weiss,"},

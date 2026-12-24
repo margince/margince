@@ -14,7 +14,8 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	accessapi "github.com/margince/margince/backend/internal/contracts/access"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -32,13 +33,13 @@ type accessFacts struct {
 }
 
 // readReasons says why the record opens for p.
-func readReasons(f accessFacts, p principal.Principal) []crmcontracts.RecordAccessReason {
-	out := []crmcontracts.RecordAccessReason{}
-	if f.subject.visibility == crmcontracts.RecordAccessVisibilityWorkspace {
-		out = append(out, crmcontracts.RecordAccessReason{Code: crmcontracts.RecordAccessReasonCodeWorkspaceVisible})
+func readReasons(f accessFacts, p principal.Principal) []commonapi.RecordAccessReason {
+	out := []commonapi.RecordAccessReason{}
+	if f.subject.visibility == commonapi.RecordAccessVisibilityWorkspace {
+		out = append(out, commonapi.RecordAccessReason{Code: commonapi.RecordAccessReasonCodeWorkspaceVisible})
 	}
 	if owns(f, p) {
-		out = append(out, crmcontracts.RecordAccessReason{Code: crmcontracts.RecordAccessReasonCodeOwner})
+		out = append(out, commonapi.RecordAccessReason{Code: commonapi.RecordAccessReasonCodeOwner})
 	}
 	for _, s := range f.shares {
 		if reason, ok := shareReason(f, p, s, false); ok {
@@ -50,17 +51,17 @@ func readReasons(f accessFacts, p principal.Principal) []crmcontracts.RecordAcce
 
 // changeReasons says why p can change the record. The caller asks only for a
 // member the edit admission let in.
-func changeReasons(f accessFacts, p principal.Principal) []crmcontracts.RecordAccessReason {
-	out := []crmcontracts.RecordAccessReason{}
+func changeReasons(f accessFacts, p principal.Principal) []commonapi.RecordAccessReason {
+	out := []commonapi.RecordAccessReason{}
 	if owns(f, p) {
-		out = append(out, crmcontracts.RecordAccessReason{Code: crmcontracts.RecordAccessReasonCodeOwner})
+		out = append(out, commonapi.RecordAccessReason{Code: commonapi.RecordAccessReasonCodeOwner})
 	}
 	switch p.Permissions.RowScope {
 	case principal.RowScopeAll:
-		out = append(out, crmcontracts.RecordAccessReason{Code: crmcontracts.RecordAccessReasonCodeAllRecords})
+		out = append(out, commonapi.RecordAccessReason{Code: commonapi.RecordAccessReasonCodeAllRecords})
 	case principal.RowScopeTeam:
 		if f.subject.ownerID != nil && !owns(f, p) && sharesATeam(p.TeamIDs, f.ownerTeams) {
-			out = append(out, crmcontracts.RecordAccessReason{Code: crmcontracts.RecordAccessReasonCodeSameTeamAsOwner})
+			out = append(out, commonapi.RecordAccessReason{Code: commonapi.RecordAccessReasonCodeSameTeamAsOwner})
 		}
 	case principal.RowScopeOwn:
 	}
@@ -88,58 +89,58 @@ func sharesATeam(mine, theirs []ids.UUID) bool {
 // shareReason names one share that reaches p. For a change reason only a write
 // share counts. The team behind a team share is named only in the management
 // view, because it says which team the member belongs to.
-func shareReason(f accessFacts, p principal.Principal, s identity.AccessShare, forChange bool) (crmcontracts.RecordAccessReason, bool) {
-	write := s.Access == string(crmcontracts.RecordGrantAccessRecordGrantAccessWrite)
+func shareReason(f accessFacts, p principal.Principal, s identity.AccessShare, forChange bool) (commonapi.RecordAccessReason, bool) {
+	write := s.Access == string(accessapi.RecordGrantAccessRecordGrantAccessWrite)
 	if forChange && !write {
-		return crmcontracts.RecordAccessReason{}, false
+		return commonapi.RecordAccessReason{}, false
 	}
-	access := crmcontracts.RecordAccessReasonAccessRead
+	access := commonapi.RecordAccessReasonAccessRead
 	if write {
-		access = crmcontracts.RecordAccessReasonAccessWrite
+		access = commonapi.RecordAccessReasonAccessWrite
 	}
-	reason := crmcontracts.RecordAccessReason{Access: &access, ExpiresAt: s.ExpiresAt}
+	reason := commonapi.RecordAccessReason{Access: &access, ExpiresAt: s.ExpiresAt}
 	switch {
-	case s.SubjectType == string(crmcontracts.RecordGrantSubjectTypeUser) && s.SubjectID == p.UserID:
-		reason.Code = crmcontracts.RecordAccessReasonCodeUserShare
-	case s.SubjectType == string(crmcontracts.RecordGrantSubjectTypeTeam) && slices.Contains(p.TeamIDs, s.SubjectID):
-		reason.Code = crmcontracts.RecordAccessReasonCodeTeamShare
+	case s.SubjectType == string(accessapi.RecordGrantSubjectTypeUser) && s.SubjectID == p.UserID:
+		reason.Code = commonapi.RecordAccessReasonCodeUserShare
+	case s.SubjectType == string(accessapi.RecordGrantSubjectTypeTeam) && slices.Contains(p.TeamIDs, s.SubjectID):
+		reason.Code = commonapi.RecordAccessReasonCodeTeamShare
 		if f.detail {
-			team := crmcontracts.Id(s.SubjectID)
+			team := commonapi.Id(s.SubjectID)
 			name := f.teamNames[s.SubjectID]
 			reason.TeamId, reason.TeamName = &team, &name
 		}
 	default:
-		return crmcontracts.RecordAccessReason{}, false
+		return commonapi.RecordAccessReason{}, false
 	}
 	if forChange {
-		reason.Code = crmcontracts.RecordAccessReasonCodeWriteShare
+		reason.Code = commonapi.RecordAccessReasonCodeWriteShare
 	}
 	return reason, true
 }
 
 // groupOf is the group a member is listed under: their first reason in the
 // order owner, direct share, team share, everyone.
-func groupOf(reasons []crmcontracts.RecordAccessReason) crmcontracts.RecordAccessMemberGroup {
-	has := func(code crmcontracts.RecordAccessReasonCode) bool {
-		return slices.ContainsFunc(reasons, func(r crmcontracts.RecordAccessReason) bool { return r.Code == code })
+func groupOf(reasons []commonapi.RecordAccessReason) commonapi.RecordAccessMemberGroup {
+	has := func(code commonapi.RecordAccessReasonCode) bool {
+		return slices.ContainsFunc(reasons, func(r commonapi.RecordAccessReason) bool { return r.Code == code })
 	}
 	switch {
-	case has(crmcontracts.RecordAccessReasonCodeOwner):
-		return crmcontracts.RecordAccessMemberGroupOwner
-	case has(crmcontracts.RecordAccessReasonCodeUserShare):
-		return crmcontracts.RecordAccessMemberGroupShared
-	case has(crmcontracts.RecordAccessReasonCodeTeamShare):
-		return crmcontracts.RecordAccessMemberGroupTeamShared
+	case has(commonapi.RecordAccessReasonCodeOwner):
+		return commonapi.RecordAccessMemberGroupOwner
+	case has(commonapi.RecordAccessReasonCodeUserShare):
+		return commonapi.RecordAccessMemberGroupShared
+	case has(commonapi.RecordAccessReasonCodeTeamShare):
+		return commonapi.RecordAccessMemberGroupTeamShared
 	default:
-		return crmcontracts.RecordAccessMemberGroupEveryone
+		return commonapi.RecordAccessMemberGroupEveryone
 	}
 }
 
-func verdictWire(f accessFacts, p principal.Principal, v accessVerdict) crmcontracts.RecordAccessVerdict {
-	out := crmcontracts.RecordAccessVerdict{
+func verdictWire(f accessFacts, p principal.Principal, v accessVerdict) commonapi.RecordAccessVerdict {
+	out := commonapi.RecordAccessVerdict{
 		CanChange:     v.canChange,
 		ReadReasons:   readReasons(f, p),
-		ChangeReasons: []crmcontracts.RecordAccessReason{},
+		ChangeReasons: []commonapi.RecordAccessReason{},
 	}
 	if v.canChange {
 		out.ChangeReasons = changeReasons(f, p)
@@ -147,10 +148,10 @@ func verdictWire(f accessFacts, p principal.Principal, v accessVerdict) crmcontr
 	return out
 }
 
-func memberWire(f accessFacts, j judgedMember) crmcontracts.RecordAccessMember {
+func memberWire(f accessFacts, j judgedMember) commonapi.RecordAccessMember {
 	v := verdictWire(f, j.principal, j.verdict)
-	out := crmcontracts.RecordAccessMember{
-		UserId:        crmcontracts.Id(j.member.ID),
+	out := commonapi.RecordAccessMember{
+		UserId:        commonapi.Id(j.member.ID),
 		DisplayName:   j.member.DisplayName,
 		Group:         groupOf(v.ReadReasons),
 		CanChange:     v.CanChange,
@@ -169,18 +170,18 @@ func memberWire(f accessFacts, j judgedMember) crmcontracts.RecordAccessMember {
 // assembleRecordAccess counts every judged member and serves one page of them
 // in roster order, keyed by (created_at, id) the way GET /users pages.
 func assembleRecordAccess(
-	f accessFacts, judged []judgedMember, you crmcontracts.RecordAccessVerdict, cursor *string, limit *int,
-) (crmcontracts.RecordAccess, error) {
-	out := crmcontracts.RecordAccess{
+	f accessFacts, judged []judgedMember, you commonapi.RecordAccessVerdict, cursor *string, limit *int,
+) (commonapi.RecordAccess, error) {
+	out := commonapi.RecordAccess{
 		Visibility: f.subject.visibility,
 		OwnerId:    ownerWire(f.subject.ownerID),
 		Archived:   f.subject.archived,
 		Detail:     f.detail,
 		You:        you,
-		Data:       []crmcontracts.RecordAccessMember{},
+		Data:       []commonapi.RecordAccessMember{},
 		RefreshAt:  earliestExpiry(f.shares),
 	}
-	members := make([]crmcontracts.RecordAccessMember, len(judged))
+	members := make([]commonapi.RecordAccessMember, len(judged))
 	for i, j := range judged {
 		members[i] = memberWire(f, j)
 		countGroup(&out.GroupCounts, members[i].Group)
@@ -190,17 +191,17 @@ func assembleRecordAccess(
 	}
 	start, err := pageStart(judged, cursor)
 	if err != nil {
-		return crmcontracts.RecordAccess{}, err
+		return commonapi.RecordAccess{}, err
 	}
 	end := min(start+storekit.ClampLimit(limit), len(judged))
 	out.Data = append(out.Data, members[start:end]...)
 	total := len(judged)
-	out.Page = crmcontracts.PageInfo{HasMore: end < len(judged), Total: &total}
+	out.Page = commonapi.PageInfo{HasMore: end < len(judged), Total: &total}
 	if out.Page.HasMore {
 		last := judged[end-1].member
 		next, err := storekit.EncodeCursor("record_access_reasons", last.CreatedAt, last.ID)
 		if err != nil {
-			return crmcontracts.RecordAccess{}, err
+			return commonapi.RecordAccess{}, err
 		}
 		out.Page.NextCursor = &next
 	}
@@ -225,24 +226,24 @@ func pageStart(judged []judgedMember, cursor *string) (int, error) {
 	return len(judged), nil
 }
 
-func countGroup(counts *crmcontracts.RecordAccessGroupCounts, group crmcontracts.RecordAccessMemberGroup) {
+func countGroup(counts *commonapi.RecordAccessGroupCounts, group commonapi.RecordAccessMemberGroup) {
 	switch group {
-	case crmcontracts.RecordAccessMemberGroupOwner:
+	case commonapi.RecordAccessMemberGroupOwner:
 		counts.Owner++
-	case crmcontracts.RecordAccessMemberGroupShared:
+	case commonapi.RecordAccessMemberGroupShared:
 		counts.Shared++
-	case crmcontracts.RecordAccessMemberGroupTeamShared:
+	case commonapi.RecordAccessMemberGroupTeamShared:
 		counts.TeamShared++
-	case crmcontracts.RecordAccessMemberGroupEveryone:
+	case commonapi.RecordAccessMemberGroupEveryone:
 		counts.Everyone++
 	}
 }
 
-func ownerWire(owner *ids.UUID) *crmcontracts.Id {
+func ownerWire(owner *ids.UUID) *commonapi.Id {
 	if owner == nil {
 		return nil
 	}
-	id := crmcontracts.Id(*owner)
+	id := commonapi.Id(*owner)
 	return &id
 }
 

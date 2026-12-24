@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -134,7 +134,7 @@ func TestNarrowingOnlyTheRenewalWithholdsDerivedContentButKeepsTheOriginalReadab
 			t.Fatalf("task content visible = %v, want %v", row.Subject != nil, visible)
 		}
 		source, err := e.Activities.GetActivity(reader, ids.From[ids.ActivityKind](messages[0]), storekit.LiveOnly)
-		if err != nil || source.ContentState == nil || *source.ContentState != crmcontracts.ActivityContentStateAvailable {
+		if err != nil || source.ContentState == nil || *source.ContentState != commonapi.ActivityContentStateAvailable {
 			t.Fatalf("the original message became unreadable: %v", err)
 		}
 		if (source.CommitmentAdmissions != nil) != visible {

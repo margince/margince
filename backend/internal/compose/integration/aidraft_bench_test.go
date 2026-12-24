@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/search"
 )
@@ -39,13 +39,13 @@ func TestAIDraftBudget(t *testing.T) {
 	contact := createBenchContact(t, e)
 
 	stats, err := benchRuns("ai_draft_contact", perf5FirstTokenBudget, spec, func() error {
-		var draft crmcontracts.CompanyEmailDraft
+		var draft commonapi.CompanyEmailDraft
 		if status := e.Call(t, http.MethodPost, "/v1/contacts/"+contact+"/draft-email", nil, nil, &draft); status != http.StatusOK {
 			return fmt.Errorf("draft-email answered %d", status)
 		}
 		// The floor answers when the model's reply is refused, and timing it
 		// would measure a path with no model in it.
-		if draft.GeneratedBy != crmcontracts.WrittenByModel {
+		if draft.GeneratedBy != commonapi.WrittenByModel {
 			return fmt.Errorf("the draft was written by %q, not the model", draft.GeneratedBy)
 		}
 		return nil

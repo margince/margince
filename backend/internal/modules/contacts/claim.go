@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -69,21 +69,11 @@ func (s *Store) ClaimRecord(ctx context.Context, recordType string, id ids.UUID,
 		if !claim.Changed {
 			return nil
 		}
-		// Claiming a LEAD starts its response clock, the same as assigning one
-		// through an update.
-		//
-		// This is the path the "Take ownership" button actually takes, and it
-		// writes owner_id alone. Stamped only in the update path, a claimed lead
-		// kept a NULL routed_at and its deadline went on being measured from
-		// created_at — so picking up a week-old lead handed somebody a week-old
-		// breach they had no part in.
-		//
-		// Only on a lead that had no owner, and only when the clock has not
-		// already started: a claim that takes a record off a colleague is a
-		// reassignment, and the customer has been waiting since the first
-		// contact took it on.
+		// Claiming a lead nobody had stamps when it was routed, the same as
+		// assigning one through an update. The response clock keeps running from
+		// the lead's arrival.
 		if recordType == entityLead && claim.Before == nil {
-			if err := startLeadResponseClockTx(ctx, tx, id); err != nil {
+			if err := stampLeadRoutedTx(ctx, tx, id); err != nil {
 				return err
 			}
 		}
@@ -103,11 +93,11 @@ func emitOwnerChanged(ctx context.Context, tx pgx.Tx, auditID ids.UUID, recordTy
 	changed := map[string]any{"owner_id": me}
 	switch recordType {
 	case entityContact:
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventContactUpdated{ChangedFields: changed})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventContactUpdated{ChangedFields: changed})
 	case entityCompany:
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventCompanyUpdated{ChangedFields: changed})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventCompanyUpdated{ChangedFields: changed})
 	case entityLead:
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventLeadUpdated{ChangedFields: changed})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventLeadUpdated{ChangedFields: changed})
 	}
 	return fmt.Errorf("contacts: no updated event for record type %q", recordType)
 }

@@ -13,7 +13,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -39,7 +40,7 @@ func TestContactPrivacyWorkUsesTheSameVisibleAgendaAsHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if page.PrivacyNoticeDuties == nil || len(*page.PrivacyNoticeDuties) != 1 || page.Moment == nil || page.Moment.Rule != crmcontracts.ContactMomentRulePrivacyNoticeDue {
+	if page.PrivacyNoticeDuties == nil || len(*page.PrivacyNoticeDuties) != 1 || page.Moment == nil || page.Moment.Rule != commonapi.ContactMomentRulePrivacyNoticeDue {
 		t.Fatalf("open privacy work is absent from contact: %+v", page)
 	}
 	// Contact authority alone must not expose the compliance case.
@@ -48,7 +49,7 @@ func TestContactPrivacyWorkUsesTheSameVisibleAgendaAsHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if hidden.PrivacyNoticeDuties != nil || !slices.Contains(hidden.SectionsOmitted, crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedPrivacyNoticeDuties) {
+	if hidden.PrivacyNoticeDuties != nil || !slices.Contains(hidden.SectionsOmitted, contactsapi.Contact360SectionsOmittedContact360SectionsOmittedPrivacyNoticeDuties) {
 		t.Fatal("privacy work leaked without privacy-request authority")
 	}
 	caseID := ids.UUID((*page.PrivacyNoticeDuties)[0].Id)
@@ -60,7 +61,7 @@ func TestContactPrivacyWorkUsesTheSameVisibleAgendaAsHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resolved.PrivacyNoticeDuties == nil || len(*resolved.PrivacyNoticeDuties) != 0 || resolved.Moment.Rule == crmcontracts.ContactMomentRulePrivacyNoticeDue {
+	if resolved.PrivacyNoticeDuties == nil || len(*resolved.PrivacyNoticeDuties) != 0 || resolved.Moment.Rule == commonapi.ContactMomentRulePrivacyNoticeDue {
 		t.Fatal("closed privacy work remains on the contact")
 	}
 }
@@ -83,7 +84,7 @@ func TestContactSourceReviewRequiresPrivacyAndContactVisibility(t *testing.T) {
 	if err != nil || page.PrivacySourceReviews == nil || len(*page.PrivacySourceReviews) != 1 {
 		t.Fatalf("source review missing: %+v err=%v", page, err)
 	}
-	if page.Moment.Rule == crmcontracts.ContactMomentRulePrivacyNoticeDue || len(*page.PrivacyNoticeDuties) != 0 {
+	if page.Moment.Rule == commonapi.ContactMomentRulePrivacyNoticeDue || len(*page.PrivacyNoticeDuties) != 0 {
 		t.Fatal("unconfirmed source claimed a legal duty")
 	}
 	if page.PrivacyConfirmedSource != nil {

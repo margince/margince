@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -36,7 +36,7 @@ func TestFailedAttemptsDoNotAdvanceSuccessfulMailCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if coverage.State != crmcontracts.MailCaptureCoverageStateUnavailable || coverage.LastSuccessAt == nil || !coverage.LastSuccessAt.Equal(good) {
+	if coverage.State != commonapi.MailCaptureCoverageStateUnavailable || coverage.LastSuccessAt == nil || !coverage.LastSuccessAt.Equal(good) {
 		t.Fatalf("coverage = %+v", coverage)
 	}
 	concerns, err := reg.HealthConcerns(ctx)

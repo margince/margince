@@ -8,7 +8,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
@@ -45,7 +46,7 @@ func (h Handlers) WithEmailDelivery() Handlers {
 
 // RaiseNotice records one colleague's coaching nudge to a teammate.
 func (h Handlers) RaiseNotice(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.RaiseNoticeRequest
+	var req noticesapi.RaiseNoticeRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -67,10 +68,10 @@ func (h Handlers) RaiseNotice(w http.ResponseWriter, r *http.Request) {
 // noticeWire is the raised notice as the contract returns it. An empty body is
 // ABSENT rather than an empty string: the coach added no note, which is a
 // different fact from adding a blank one.
-func noticeWire(n Notice) crmcontracts.Notice {
-	out := crmcontracts.Notice{
+func noticeWire(n Notice) noticesapi.Notice {
+	out := noticesapi.Notice{
 		Id:            openapi_types.UUID(n.ID),
-		Kind:          crmcontracts.NoticeKind(n.Kind),
+		Kind:          noticesapi.NoticeKind(n.Kind),
 		Subject:       n.Subject,
 		SystemDisplay: n.SystemDisplay,
 		CreatedAt:     n.CreatedAt,
@@ -97,7 +98,7 @@ func (h Handlers) MarkNoticeRead(w http.ResponseWriter, r *http.Request, id open
 // a second time here: the store treats a limit it was not given as the full
 // page, and copying the number into the transport is where the two spellings
 // start to disagree.
-func (h Handlers) ListNotices(w http.ResponseWriter, r *http.Request, params crmcontracts.ListNoticesParams) {
+func (h Handlers) ListNotices(w http.ResponseWriter, r *http.Request, params noticesapi.ListNoticesParams) {
 	var limit int
 	if params.Limit != nil {
 		limit = *params.Limit
@@ -125,7 +126,7 @@ func (h Handlers) MarkAllNoticesRead(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.NoticesMarkedRead{
+	httperr.WriteJSON(w, http.StatusOK, noticesapi.NoticesMarkedRead{
 		Id: openapi_types.UUID(press.ID), MarkedReadCount: press.Shown,
 	})
 }
@@ -154,7 +155,7 @@ func (h Handlers) ListNotificationPreferences(w http.ResponseWriter, r *http.Req
 // delivered and answers their whole set, so a screen rendering one row per class
 // cannot take a stale copy of the others from its own memory.
 func (h Handlers) SaveNotificationPreference(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.SaveNotificationPreferenceJSONRequestBody
+	var req identityapi.SaveNotificationPreferenceJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -171,12 +172,12 @@ func (h Handlers) SaveNotificationPreference(w http.ResponseWriter, r *http.Requ
 // The token is ABSENT on a final page rather than empty, because the contract
 // makes that absence a claim — nothing was left behind — and an empty string
 // beside it is a page a client can ask for and never receive.
-func centrePageWire(page CentrePage) crmcontracts.NotificationPage {
-	items := make([]crmcontracts.NotificationItem, 0, len(page.Items))
+func centrePageWire(page CentrePage) noticesapi.NotificationPage {
+	items := make([]noticesapi.NotificationItem, 0, len(page.Items))
 	for _, item := range page.Items {
 		items = append(items, centreItemWire(item))
 	}
-	out := crmcontracts.NotificationPage{Items: items, UnreadCount: page.UnreadCount}
+	out := noticesapi.NotificationPage{Items: items, UnreadCount: page.UnreadCount}
 	if page.NextCursor != "" {
 		next := page.NextCursor
 		out.NextCursor = &next
@@ -189,8 +190,8 @@ func centrePageWire(page CentrePage) crmcontracts.NotificationPage {
 // Kind travels as the plain string the row holds and never as NoticeKind: that
 // vocabulary is the coaching one and a system flow's kind is deliberately absent
 // from it, so a cast would publish a value the enum does not admit.
-func centreItemWire(item CentreItem) crmcontracts.NotificationItem {
-	out := crmcontracts.NotificationItem{
+func centreItemWire(item CentreItem) noticesapi.NotificationItem {
+	out := noticesapi.NotificationItem{
 		Id:            openapi_types.UUID(item.ID),
 		Kind:          item.Kind,
 		Subject:       item.Subject,
@@ -200,6 +201,9 @@ func centreItemWire(item CentreItem) crmcontracts.NotificationItem {
 		Counted:       item.Counted,
 		Origin:        item.Origin,
 		SummaryParts:  item.SubjectParts,
+	}
+	if item.Assignable() {
+		out.Assignable = new(true)
 	}
 	if item.Body != "" {
 		body := item.Body
@@ -219,16 +223,16 @@ func centreItemWire(item CentreItem) crmcontracts.NotificationItem {
 // preferenceListWire is the seat's whole set as both the read and the save
 // answer it — one shape, because a client that renders the list must not have to
 // tell which call produced it.
-func preferenceListWire(chosen []Preference, emailDelivery bool) crmcontracts.NotificationPreferenceList {
-	items := make([]crmcontracts.NotificationPreference, 0, len(chosen))
+func preferenceListWire(chosen []Preference, emailDelivery bool) identityapi.NotificationPreferenceList {
+	items := make([]identityapi.NotificationPreference, 0, len(chosen))
 	for _, p := range chosen {
-		items = append(items, crmcontracts.NotificationPreference{
-			Class:    crmcontracts.NotificationClass(p.Class),
-			Delivery: crmcontracts.NotificationDelivery(p.Delivery),
+		items = append(items, identityapi.NotificationPreference{
+			Class:    identityapi.NotificationClass(p.Class),
+			Delivery: identityapi.NotificationDelivery(p.Delivery),
 			Chosen:   p.Chosen,
 		})
 	}
-	return crmcontracts.NotificationPreferenceList{Items: items, EmailDeliveryAvailable: emailDelivery}
+	return identityapi.NotificationPreferenceList{Items: items, EmailDeliveryAvailable: emailDelivery}
 }
 
 // wireTargetType is the type a client sees. The table keeps an extension kind

@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,7 +19,7 @@ import (
 // leadLeftWithOutcome says the recorded answer closed or promoted its lead.
 func leadLeftWithOutcome(body string) bool {
 	status, err := stringAt(body, "lead.status")
-	return err == nil && (status == string(crmcontracts.LeadStatusDisqualified) || status == string(crmcontracts.LeadStatusPromoted))
+	return err == nil && (status == string(commonapi.LeadStatusDisqualified) || status == string(commonapi.LeadStatusPromoted))
 }
 
 // anonymizedLeadName is the name an erasure or a retention sweep leaves on a lead row.

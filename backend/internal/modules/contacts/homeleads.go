@@ -3,10 +3,10 @@
 
 package contacts
 
-// The open leads Home lists for one reader: the leads they own, and the
-// unassigned leads whose first reply is overdue. Every seat that may
-// take a lead sees those. One statement over the lead table, plus the one that
-// snapshots the mail seats the open-task rule reads.
+// The open leads Home lists for one reader. They are the leads the reader owns
+// and the unassigned leads whose first reply is overdue. New leads that a website
+// form leaves to a team they are on come with them. One statement over the lead table, plus the
+// one that snapshots the mail seats the open-task rule reads.
 
 import (
 	"context"
@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,13 +61,13 @@ type HomeLead struct {
 	// SLAState are the reply clock, set only then.
 	OwesReply bool
 	Deadline  *time.Time
-	SLAState  *crmcontracts.LeadSlaState
+	SLAState  *commonapi.LeadSlaState
 	// LastInboundAt and LastOutboundAt are the newest message each way.
 	SharedEmailAt        *time.Time
-	SharedEmailPrecision *crmcontracts.OccurredPrecision
+	SharedEmailPrecision *commonapi.OccurredPrecision
 	FirstResponseAt      *time.Time
 	LastInboundAt        *time.Time
-	LastInboundPrecision *crmcontracts.OccurredPrecision
+	LastInboundPrecision *commonapi.OccurredPrecision
 	InboundIDs           []ids.UUID
 	LastOutboundAt       *time.Time
 	// LastMeetingAt is the newest meeting, held or booked, that proves engagement.
@@ -78,7 +78,7 @@ type HomeLead struct {
 	NextTaskID        *ids.UUID
 	NextTaskSubject   *string
 	NextTaskDueAt     *time.Time
-	NextTaskDueIntent *crmcontracts.IntentTime
+	NextTaskDueIntent *commonapi.IntentTime
 	NextTaskHasTime   bool
 	// ContactIDs are the contacts that hold this lead's address.
 	ContactIDs []ids.UUID
@@ -114,7 +114,7 @@ func withinDormantAge(at *time.Time, now time.Time) bool {
 // HomeLeadsTx lists the leads Home shows the reader, under the reader's own
 // row scope and field masks. now is the instant the reply clock is judged at.
 // onTeam is a SQL predicate on the reader, bound as $1, that holds for a seat on
-// the SDR team. Only such a seat is offered the unassigned leads.
+// the SDR team. Only such a seat is offered the unassigned overdue leads.
 func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
 	return readHomeLeads(ctx, tx, reader, now, onTeam, true, nil)
 }
@@ -155,7 +155,7 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 	if scope != "" {
 		where = "(" + scope + ")"
 	}
-	pool := homeLeadPool{policy: policy, mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), onTeam: onTeam, scope: where}
+	pool := homeLeadPool{policy: policy, isBackup: policy.backup == reader.String(), mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), onTeam: onTeam, scope: where}
 	if !includeDormant {
 		where += " AND NOT (" + dormantLeadSQL(ctx, arg) + ")"
 	}
@@ -170,7 +170,7 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
         ) evidence`
 	counts := "0, 0"
 	prefix := ""
-	from := source + evidence + " WHERE " + where + " AND " + pool.where(arg)
+	from := source + evidence + " WHERE " + where + " AND " + pool.where(ctx, arg)
 	if page != nil {
 		masked, err := auth.MasksAnyFieldOf(ctx, leadEntity, []string{maskScore, "score_reason", leadScoreOverrideReasonField})
 		if err != nil {
@@ -186,7 +186,7 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
 			NULLIF(btrim(title), ''), status, score, evidence.reason, evidence.engaged, score_override_reason, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
-			` + leadOwesAReplySQL + `, routed_at, first_response_at,
+			` + leadOwesAReplySQL + `, ` + policy.clockSQL() + `, first_response_at,
 			` + leadAssessmentSQL(ctx, true, arg) + `,
 			` + leadTaskSummarySQL(work) + `,
 			ARRAY(SELECT ce.contact_id FROM contact_email ce
@@ -262,8 +262,9 @@ func withholdHomeLeadFields(ctx context.Context, tx pgx.Tx, leads []HomeLead) er
 
 // homeLeadPool decides which open leads a reader is offered. $1 is the reader.
 type homeLeadPool struct {
-	policy  leadSLAPolicy
-	mayTake bool
+	policy leadSLAPolicy
+	// isBackup holds for the colleague who also hears of leads nobody has.
+	isBackup, mayTake bool
 	// onTeam holds for a reader on the SDR team, scope is the reader's row scope.
 	onTeam, scope string
 }
@@ -271,30 +272,40 @@ type homeLeadPool struct {
 // OpenHomeLeadSQL keeps the queue and dated priorities on the same set of live prospects.
 const OpenHomeLeadSQL = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged') AND colleague_test_at IS NULL`
 
-// where is the open lead the reader owns. It is also the unassigned lead whose
-// reply is overdue, when the reader is on the SDR team and may take it. That arm
-// keeps the oldest homeLeadRows deadlines among the leads the reader may see.
-func (p homeLeadPool) where(arg func(any) int) string {
+// where is the open lead the reader owns. For a reader who may take one, it is
+// also the unassigned lead that owes a reply. A member of a website form's team
+// gets the ones it hands out, also when one we answered writes in again. The
+// backup gets those left past their deadline, and a reader on the SDR team any
+// overdue one. That arm keeps the oldest homeLeadRows among the leads the reader
+// may see.
+func (p homeLeadPool) where(ctx context.Context, arg func(any) int) string {
 	const open = OpenHomeLeadSQL
-	pool := "FALSE"
-	if p.policy.enabled && p.mayTake {
-		start := "COALESCE(routed_at, created_at)"
-		pool = fmt.Sprintf(`(owner_id IS NULL AND id IN (SELECT id FROM lead WHERE `+open+` AND owner_id IS NULL AND %s
-			AND `+start+` + $%d * interval '1 minute' < $%d AND `+p.scope+` AND `+p.onTeam+` ORDER BY `+start+`, id LIMIT %d))`,
-			leadOwesAReplySQL, arg(p.policy.targetMinutes()), arg(p.policy.asOf), homeLeadRows)
+	if !p.mayTake {
+		return `(` + open + ` AND owner_id = $1)`
 	}
-	return `(` + open + ` AND (owner_id = $1 OR ` + pool + `))`
+	offered := auth.OfferedWebsiteLeadSQL(leadEntity, "$1")
+	if p.isBackup {
+		offered += " OR " + auth.WaitingForBackupSQL(leadEntity)
+	}
+	offered = `(` + leadOwesAReplySQL + ` OR ` + leadWroteAgainSQL(ctx, arg) + `) AND (` + offered + `)`
+	if p.policy.enabled {
+		offered += ` OR (` + leadOwesAReplySQL + ` AND ` + p.policy.waitedSQL(p.policy.target, p.policy.asOf, arg) + ` AND ` + p.onTeam + `)`
+	}
+	return `(` + open + ` AND (owner_id = $1 OR (owner_id IS NULL AND id IN (SELECT id FROM lead WHERE ` + open +
+		` AND owner_id IS NULL AND ` + p.scope + ` AND (` + offered + `) ORDER BY ` + leadArrivedAtSQL +
+		fmt.Sprintf(`, id LIMIT %d))))`, homeLeadRows)
 }
 
 func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader textlang.Lang, page *LeadCardWindow) (HomeLead, error) {
 	var l HomeLead
 	var assessment leadAssessment
-	var routedAt, firstResponseAt *time.Time
+	var clock leadClock
+	var firstResponseAt *time.Time
 	var openTasks, folded, dormant int
 	var nextTask []byte
 	var dueAt *time.Time
 	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.ScoreReason, &l.HasEngagement, &l.ScoreOverrideReason, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
-		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, assessment.scan(),
+		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &clock.arrived, &clock.handlers, &firstResponseAt, assessment.scan(),
 		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs, &folded, &dormant); err != nil {
 		return l, err
 	}
@@ -315,7 +326,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	l.FirstResponseAt = firstResponseAt
 	l.LastInboundPrecision = assessment.inboundPrecision
 	if l.OwesReply {
-		l.Deadline, l.SLAState = leadSLAFields(now, policy, routedAt, l.CreatedAt, firstResponseAt, nil)
+		l.Deadline, l.SLAState = leadSLAFields(now, policy, clock, firstResponseAt, nil)
 	}
 	task, subject, err := decodeNextTask(nextTask, reader)
 	if err != nil {

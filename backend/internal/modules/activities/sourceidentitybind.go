@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -50,20 +50,20 @@ func identityOf(in LogActivityInput) (kind, key string) {
 //     the capture door alike, so neither can drift from the other.
 //   - The kinds disagree → a Message-ID on a note and the same one on an email
 //     are not one message.
-func boundToKnownMessage(ctx context.Context, tx pgx.Tx, in LogActivityInput) (crmcontracts.Activity, bool, error) {
+func boundToKnownMessage(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commonapi.Activity, bool, error) {
 	kind, key := identityOf(in)
 	if key == "" {
-		return crmcontracts.Activity{}, false, nil
+		return commonapi.Activity{}, false, nil
 	}
 	stated := append([]string{in.EmailFrom}, in.EmailTo...)
 	stated = append(stated, in.EmailCc...)
 	incumbent, found, err := bindableIdentityUnder(ctx, tx, kind, key, in.identityProver, stated, in.Author.AuthorID)
 	if err != nil || !found {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	same, err := sameKindAs(ctx, tx, incumbent, in.Kind)
 	if err != nil || !same {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	// LIVE rows only. An archived one is a message that was erased, redacted as
 	// noise, or folded into another row, and handing it back would serve a
@@ -74,20 +74,20 @@ func boundToKnownMessage(ctx context.Context, tx pgx.Tx, in LogActivityInput) (c
 		// Out of scope, or no longer live. The message stays hidden and this
 		// caller files their own copy, which is the answer capture reaches for
 		// an incumbent it may not see.
-		return crmcontracts.Activity{}, false, nil
+		return commonapi.Activity{}, false, nil
 	}
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	return out, true, nil
 }
 
 // replayLanding is the row a log lands on when its source key is already
 // here, with the meeting status the replay moved.
-func replayLanding(ctx context.Context, tx pgx.Tx, in LogActivityInput) (crmcontracts.Activity, bool, error) {
+func replayLanding(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commonapi.Activity, bool, error) {
 	replay, err := replayedActivity(ctx, tx, in)
 	if err != nil || replay == nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	moved, err := replayMovedTheMeeting(ctx, tx, *replay, in)
 	return moved, true, err
@@ -102,17 +102,17 @@ func replayLanding(ctx context.Context, tx pgx.Tx, in LogActivityInput) (crmcont
 // the way a replayed one does — a cancellation arriving through the second door
 // is still a cancellation, and dropping it would leave a meeting reading booked
 // after it was called off.
-func recognizedMessage(ctx context.Context, tx pgx.Tx, in LogActivityInput) (crmcontracts.Activity, bool, error) {
+func recognizedMessage(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commonapi.Activity, bool, error) {
 	bound, found, err := boundToKnownMessage(ctx, tx, in)
 	if err != nil || !found {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if err := attachImportedIdentityLinks(ctx, tx, bound, in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	bound, err = readActivityAt(ctx, tx, ids.From[ids.ActivityKind](ids.UUID(bound.Id)), storekit.LiveOnly, orWallClock(in.recordedAt))
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	moved, err := replayMovedTheMeeting(ctx, tx, bound, in)
 	return moved, true, err
@@ -154,10 +154,10 @@ func sameKindAs(ctx context.Context, tx pgx.Tx, incumbent ids.ActivityID, kind s
 	return have == kind, nil
 }
 
-func attachImportedIdentityLinks(ctx context.Context, tx pgx.Tx, bound crmcontracts.Activity, in LogActivityInput) error {
+func attachImportedIdentityLinks(ctx context.Context, tx pgx.Tx, bound commonapi.Activity, in LogActivityInput) error {
 	var missing []ActivityLinkInput
 	for _, link := range in.Links {
-		if bound.Links != nil && slices.ContainsFunc(*bound.Links, func(existing crmcontracts.ActivityLink) bool {
+		if bound.Links != nil && slices.ContainsFunc(*bound.Links, func(existing commonapi.ActivityLink) bool {
 			return string(existing.EntityType) == link.EntityType && ids.UUID(existing.EntityId) == link.EntityID
 		}) {
 			continue

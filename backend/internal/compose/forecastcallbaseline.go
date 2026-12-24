@@ -21,7 +21,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/assurancepair"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -42,8 +42,8 @@ func ForecastCallBaseline(
 		return forecasting.Baseline{}, err
 	}
 	reader := principal.SystemActing(ctx, forecastCallBaselineActor)
-	population := crmcontracts.ReportingScope{
-		Kind: crmcontracts.ReportingScopeKind(scope.Kind), Id: (*openapi_types.UUID)(scope.ID),
+	population := commonapi.ReportingScope{
+		Kind: commonapi.ReportingScopeKind(scope.Kind), Id: (*openapi_types.UUID)(scope.ID),
 	}
 	return captureReadings(reader, tx, population, nil, period, at, currency)
 }

@@ -17,7 +17,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/dealcoverage"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
@@ -79,7 +79,7 @@ func (scope *coverageScope) baseValue(ctx context.Context, tx pgx.Tx, pop *cover
 
 // openDealsOf lists the population's open deals, largest first, with the
 // account each belongs to and the deals somebody has touched.
-func openDealsOf(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crmcontracts.AccountCoverageRow, map[ids.UUID]bool, error) {
+func openDealsOf(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]reportsapi.AccountCoverageRow, map[ids.UUID]bool, error) {
 	scope, err := scopedPopulation(ctx, tx, pop)
 	if err != nil {
 		return nil, nil, err
@@ -111,11 +111,11 @@ func openDealsOf(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crm
 		return nil, nil, fmt.Errorf("read the population's open deals: %w", err)
 	}
 	defer rows.Close()
-	var out []crmcontracts.AccountCoverageRow
+	var out []reportsapi.AccountCoverageRow
 	touched := map[ids.UUID]bool{}
 	for rows.Next() {
-		var row crmcontracts.AccountCoverageRow
-		var deal crmcontracts.AccountCoverageDeal
+		var row reportsapi.AccountCoverageRow
+		var deal reportsapi.AccountCoverageDeal
 		var stage string
 		var closeDate *time.Time
 		var wasTouched bool
@@ -137,7 +137,7 @@ func openDealsOf(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crm
 // accountsInPipeline lists the accounts with an open deal in the population,
 // with how many and how much, largest first. The sum is in the installation
 // currency and adds the deals that convert. Its coverage counts the rest.
-func accountsInPipeline(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crmcontracts.AccountCoverageRow, error) {
+func accountsInPipeline(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]reportsapi.AccountCoverageRow, error) {
 	scope, err := scopedPopulation(ctx, tx, pop)
 	if err != nil {
 		return nil, err
@@ -169,9 +169,9 @@ func accountsInPipeline(ctx context.Context, tx pgx.Tx, pop *coveragePopulation)
 		return nil, fmt.Errorf("read the accounts in pipeline: %w", err)
 	}
 	defer rows.Close()
-	var out []crmcontracts.AccountCoverageRow
+	var out []reportsapi.AccountCoverageRow
 	for rows.Next() {
-		var row crmcontracts.AccountCoverageRow
+		var row reportsapi.AccountCoverageRow
 		var open int
 		var gaps dealcoverage.Counts
 		if err := rows.Scan(append([]any{&row.Company.Id, &row.Company.Name, &row.Company.OwnerId, &open, &row.OpenAmountMinor}, gaps.Dest()...)...); err != nil {
@@ -189,7 +189,7 @@ func accountsInPipeline(ctx context.Context, tx pgx.Tx, pop *coveragePopulation)
 // closed within the window and which hold no open deal. The open-deal test
 // is not row-scoped. An open deal a colleague holds still means the account
 // is in pipeline, and nothing about that deal is shown.
-func wonAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crmcontracts.AccountCoverageRow, error) {
+func wonAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]reportsapi.AccountCoverageRow, error) {
 	scope, err := scopedPopulation(ctx, tx, pop)
 	if err != nil {
 		return nil, err
@@ -221,10 +221,10 @@ func wonAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crm
 		return nil, fmt.Errorf("read the won accounts: %w", err)
 	}
 	defer rows.Close()
-	var out []crmcontracts.AccountCoverageRow
+	var out []reportsapi.AccountCoverageRow
 	for rows.Next() {
-		var row crmcontracts.AccountCoverageRow
-		var won crmcontracts.AccountCoverageDeal
+		var row reportsapi.AccountCoverageRow
+		var won reportsapi.AccountCoverageDeal
 		if err := rows.Scan(&row.Company.Id, &row.Company.Name, &row.Company.OwnerId, &won.Id, &won.Name, &won.AmountMinor, &won.Currency, &won.OwnerId, &won.ClosedAt); err != nil {
 			return nil, fmt.Errorf("read a won account: %w", err)
 		}

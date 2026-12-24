@@ -51,6 +51,9 @@ const SPOKEN_BY_THE_READER = new Set<string>([
   "book.consentWording",
   "worklist.ready.confirm",
   "prefs.wordingGeneric",
+  // Beside "Assign to a colleague", the reader answers who takes the record.
+  "lead.claim.action",
+  "contact.claim.action",
   // The sentence an admin types to confirm a risky change.
   "confirmPhrase.risk",
 ]);

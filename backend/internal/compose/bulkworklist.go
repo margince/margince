@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -80,16 +80,16 @@ func (t worklistBulkTarget) setDone(ctx context.Context, tx pgx.Tx, id ids.UUID,
 // already in the state asked for is left alone as no_change; one whose version
 // moved since the caller saw it, or since the change being undone, is skipped.
 func applyCompletion(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem,
+) (bulkApplied, bulkapi.BulkSkip, error) {
 	worklist, ok := target.(worklistBulkTarget)
 	if !ok {
-		return bulkApplied{}, crmcontracts.BulkSkip{}, fmt.Errorf("compose: a %T has nothing to complete", target)
+		return bulkApplied{}, bulkapi.BulkSkip{}, fmt.Errorf("compose: a %T has nothing to complete", target)
 	}
 	forward := change.undo == nil
-	classify, moved := bulkSkipFor, crmcontracts.BulkSkipReasonChangedSincePreview
+	classify, moved := bulkSkipFor, bulkapi.BulkSkipReasonChangedSincePreview
 	if !forward {
-		classify, moved = undoSkipFor, crmcontracts.BulkSkipReasonChangedSinceBatch
+		classify, moved = undoSkipFor, bulkapi.BulkSkipReasonChangedSinceBatch
 	}
 	id := ids.UUID(item.Id)
 	found, err := worklist.lockItem(ctx, tx, id)
@@ -100,13 +100,13 @@ func applyCompletion(
 	// A taskless team claim has no personal assignee. Old batch undo still
 	// restores its prior state through the original record writer.
 	if forward && found.promise {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonNotFound), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonNotFound), nil
 	}
 	if found.row.version != item.Version {
 		return bulkApplied{}, skipped(moved), nil
 	}
 	if found.done == forward {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonNoChange), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonNoChange), nil
 	}
 	version, err := worklist.setDone(ctx, tx, id, found, forward)
 	if err != nil {
@@ -114,20 +114,20 @@ func applyCompletion(
 		return bulkApplied{}, skip, classifyErr
 	}
 	before, after := !forward, forward
-	sample := crmcontracts.BulkSampleRow{
+	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: found.row.label,
-		Before: crmcontracts.BulkRecordState{Done: &before},
-		After:  crmcontracts.BulkRecordState{Done: &after},
+		Before: bulkapi.BulkRecordState{Done: &before},
+		After:  bulkapi.BulkRecordState{Done: &after},
 	}
-	return bulkApplied{sample: sample, outcome: bulkOutcome{ID: item.Id, Version: version}}, crmcontracts.BulkSkip{}, nil
+	return bulkApplied{sample: sample, outcome: bulkOutcome{ID: item.Id, Version: version}}, bulkapi.BulkSkip{}, nil
 }
 
 // visibleRecords answers which of the named records of recordType the reader
 // may see now.
 func visibleRecords(
-	ctx context.Context, tx pgx.Tx, recordType crmcontracts.BulkRecordType, named []ids.UUID,
+	ctx context.Context, tx pgx.Tx, recordType bulkapi.BulkRecordType, named []ids.UUID,
 ) (map[ids.UUID]bool, error) {
-	if recordType != crmcontracts.BulkRecordTypeWorklistItem {
+	if recordType != bulkapi.BulkRecordTypeWorklistItem {
 		return auth.VisibleSubset(ctx, tx, string(recordType), named)
 	}
 	seen, err := contacts.VisibleClaims(ctx, tx, named)

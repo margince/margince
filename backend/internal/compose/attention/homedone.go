@@ -18,7 +18,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -60,28 +62,28 @@ func (h Handlers) GetHomeDone(w http.ResponseWriter, r *http.Request) {
 }
 
 // HomeDone reads "Done for you" for the calling reader.
-func (s *Service) HomeDone(ctx context.Context) (crmcontracts.HomeDone, error) {
+func (s *Service) HomeDone(ctx context.Context) (briefapi.HomeDone, error) {
 	if err := auth.RequireMember(ctx); err != nil {
-		return crmcontracts.HomeDone{}, err
+		return briefapi.HomeDone{}, err
 	}
 	if s.homeChanges == nil || (s.handledReceipts == nil && s.receipts == nil) {
-		return crmcontracts.HomeDone{}, errHomeDoneUnbound
+		return briefapi.HomeDone{}, errHomeDoneUnbound
 	}
 	asOf := s.now().UTC()
 	since, err := s.handledSince(ctx, asOf)
 	if err != nil {
-		return crmcontracts.HomeDone{}, err
+		return briefapi.HomeDone{}, err
 	}
-	out := crmcontracts.HomeDone{
-		AsOf: asOf, Since: since, Deals: []crmcontracts.HomeDoneDeal{},
-		SourcesUnavailable: []crmcontracts.WorklistSourceUnavailable{},
+	out := briefapi.HomeDone{
+		AsOf: asOf, Since: since, Deals: []briefapi.HomeDoneDeal{},
+		SourcesUnavailable: []briefapi.WorklistSourceUnavailable{},
 	}
 	var pending deals.ChangeSummary
 	if err := s.readHomeDone(ctx, &out, sourceDealChanges, func(ctx context.Context) (err error) {
 		pending, err = s.homeChanges.PendingChangesOnOpenDeals(ctx, nil)
 		return err
 	}); err != nil {
-		return crmcontracts.HomeDone{}, err
+		return briefapi.HomeDone{}, err
 	}
 	var read ReceiptRead
 	var readErr error
@@ -89,7 +91,7 @@ func (s *Service) HomeDone(ctx context.Context) (crmcontracts.HomeDone, error) {
 		read, readErr = s.completedForHome(ctx, since)
 		return readErr
 	}); err != nil {
-		return crmcontracts.HomeDone{}, err
+		return briefapi.HomeDone{}, err
 	}
 	out.SourcesUnavailable = append(out.SourcesUnavailable, read.Unavailable...)
 	out.BaseCurrency, out.DealsTotal, out.Truncated = pending.BaseCurrency, pending.Deals, pending.Truncated
@@ -97,7 +99,7 @@ func (s *Service) HomeDone(ctx context.Context) (crmcontracts.HomeDone, error) {
 	// Without the deal changes every change counts as maintenance, so that count is a floor too.
 	out.Maintenance.IsFloor = read.Floor || readErr != nil || len(out.SourcesUnavailable) > 0
 	if err := s.fillHomeDone(ctx, &out, pending.Bundles, read.Receipts); err != nil {
-		return crmcontracts.HomeDone{}, err
+		return briefapi.HomeDone{}, err
 	}
 	return out, ctx.Err()
 }
@@ -106,7 +108,7 @@ func (s *Service) HomeDone(ctx context.Context) (crmcontracts.HomeDone, error) {
 // withheld source, any other error a failed one. Only a cancelled request fails
 // the read.
 func (s *Service) readHomeDone(
-	ctx context.Context, out *crmcontracts.HomeDone, source string, read func(context.Context) error,
+	ctx context.Context, out *briefapi.HomeDone, source string, read func(context.Context) error,
 ) error {
 	err := s.degradable(ctx, "home_done_"+source, laneBudget, read)
 	if err == nil {
@@ -115,13 +117,13 @@ func (s *Service) readHomeDone(
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	reason := crmcontracts.WorklistSourceUnavailableReasonFailed
+	reason := briefapi.WorklistSourceUnavailableReasonFailed
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		reason = crmcontracts.WorklistSourceUnavailableReasonWithheld
+		reason = briefapi.WorklistSourceUnavailableReasonWithheld
 	} else {
 		slog.WarnContext(ctx, "a source of Home's done read failed", "source", source, "error", err)
 	}
-	out.SourcesUnavailable = append(out.SourcesUnavailable, crmcontracts.WorklistSourceUnavailable{Source: source, Reason: reason})
+	out.SourcesUnavailable = append(out.SourcesUnavailable, briefapi.WorklistSourceUnavailable{Source: source, Reason: reason})
 	return nil
 }
 
@@ -141,7 +143,7 @@ func (s *Service) completedForHome(ctx context.Context, since time.Time) (Receip
 
 // Older clients count every receipt outside an open bundle as maintenance.
 func (s *Service) fillHomeDone(
-	ctx context.Context, out *crmcontracts.HomeDone, bundles []deals.ChangeBundle, completed []Receipt,
+	ctx context.Context, out *briefapi.HomeDone, bundles []deals.ChangeBundle, completed []Receipt,
 ) error {
 	at := map[ids.UUID]int{}
 	for i, bundle := range bundles {
@@ -170,7 +172,7 @@ func (s *Service) fillHomeDone(
 	if err != nil {
 		return err
 	}
-	perDeal := make([][]crmcontracts.Receipt, len(bundles)+1)
+	perDeal := make([][]commonapi.Receipt, len(bundles)+1)
 	for n, receipt := range drawn {
 		perDeal[owner[n]] = append(perDeal[owner[n]], receipt)
 	}
@@ -179,14 +181,14 @@ func (s *Service) fillHomeDone(
 	}
 	for i, bundle := range bundles {
 		wire := WireChangeBundle(bundle)
-		entry := crmcontracts.HomeDoneDeal{
+		entry := briefapi.HomeDoneDeal{
 			DealId: wire.DealId, DealName: wire.DealName, Version: wire.Version, LatestAt: wire.LatestAt,
 			AuditLogIds: wire.AuditLogIds, UndoableAuditLogIds: wire.UndoableAuditLogIds, ValueBaseMinor: wire.ValueBaseMinor,
 			Receipts: nonNil(perDeal[i]),
 			Unloaded: max(0, len(bundle.AuditLogIDs)-len(perDeal[i])),
 		}
 		for _, kind := range wire.Kinds {
-			entry.Kinds = append(entry.Kinds, crmcontracts.HomeDoneDealKinds(kind))
+			entry.Kinds = append(entry.Kinds, briefapi.HomeDoneDealKinds(kind))
 		}
 		out.Deals = append(out.Deals, entry)
 	}
@@ -194,12 +196,12 @@ func (s *Service) fillHomeDone(
 }
 
 // WireChangeBundle is one deal's open changes on the wire.
-func WireChangeBundle(b deals.ChangeBundle) crmcontracts.MarginceChangeBundle {
-	kinds := make([]crmcontracts.MarginceChangeBundleKinds, 0, len(b.Kinds))
+func WireChangeBundle(b deals.ChangeBundle) dealsapi.MarginceChangeBundle {
+	kinds := make([]dealsapi.MarginceChangeBundleKinds, 0, len(b.Kinds))
 	for _, kind := range b.Kinds {
-		kinds = append(kinds, crmcontracts.MarginceChangeBundleKinds(kind))
+		kinds = append(kinds, dealsapi.MarginceChangeBundleKinds(kind))
 	}
-	return crmcontracts.MarginceChangeBundle{
+	return dealsapi.MarginceChangeBundle{
 		DealId: openapi_types.UUID(b.DealID.UUID), DealName: b.DealName, Version: b.Version,
 		AuditLogIds: wireIDs(b.AuditLogIDs), UndoableAuditLogIds: new(wireIDs(b.UndoableAuditLogIDs)),
 		Kinds: kinds, ValueBaseMinor: b.ValueBaseMinor, LatestAt: b.LatestAt,

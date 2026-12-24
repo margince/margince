@@ -450,6 +450,13 @@
   font: var(--fontDailyMeta);
 }
 
+.heading[data-size].daily-review-summary {
+  margin: var(--space-1) 0 var(--space-2);
+}
+.daily-next-reason {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
 .daily-next {
   min-inline-size: 0;
   container: daily-next / inline-size;
@@ -936,17 +943,31 @@
   text-align: start;
   cursor: pointer;
 }
+/* A card with its own buttons is no button itself. */
+.daily-lead-card[data-choices] {
+  cursor: default;
+}
+.daily-lead-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
 .daily-lead-card {
   transition:
     background-color var(--dur-state) var(--ease-out),
     border-color var(--dur-state) var(--ease-out);
 }
 @media (hover: hover) {
-  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
+  .daily-lead-card:hover:not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-choices]
+  ) {
     border-color: var(--accent);
     background: var(--daily-wash);
   }
-  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"])
+  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"], [data-choices])
     .daily-lead-name {
     color: var(--accent);
   }

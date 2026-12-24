@@ -45,6 +45,10 @@ it("names nobody when the contact's name is a title alone or beside an address",
   expect(dueText(mailTo("Dr."), words)).toMatch(/^The buyer asked: /);
 });
 
-it("keeps the first word of a name with no title", () => {
+it("keeps the first word of a first and last name with no title", () => {
   expect(actionText(mailTo("Daniel Roth"), t)).toBe("Write to Daniel");
+});
+
+it("writes to a surname with no first name by the whole surname", () => {
+  expect(actionText(mailTo("Dr. van Dijk"), t)).toBe("Write to van Dijk");
 });

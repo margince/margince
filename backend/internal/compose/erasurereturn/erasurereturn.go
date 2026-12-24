@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/returnlink"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -109,7 +109,7 @@ const returnNameLimit = 200
 
 // RequestBookingReturn implements (POST /public/booking/{host_slug}/return).
 func (h Handlers) RequestBookingReturn(w http.ResponseWriter, r *http.Request, hostSlug string) {
-	var body crmcontracts.RequestBookingReturnJSONRequestBody
+	var body publicapi.RequestBookingReturnJSONRequestBody
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -186,7 +186,7 @@ func (h Handlers) mailReturnLink(ctx context.Context, request returnlink.Request
 // what the link will store, shown before the subject confirms it. It stores
 // nothing.
 func (h Handlers) PreviewBookingReturn(w http.ResponseWriter, r *http.Request, hostSlug string) {
-	var body crmcontracts.PreviewBookingReturnJSONRequestBody
+	var body publicapi.PreviewBookingReturnJSONRequestBody
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -195,7 +195,7 @@ func (h Handlers) PreviewBookingReturn(w http.ResponseWriter, r *http.Request, h
 		writeReturnLinkSpent(w, r)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.BookingReturnPreview{
+	httperr.WriteJSON(w, http.StatusOK, publicapi.BookingReturnPreview{
 		Name: request.Name, Wording: request.Wording, PolicyVersion: request.PolicyVersion,
 	})
 }
@@ -221,7 +221,7 @@ func (h Handlers) currentLink(ctx context.Context, token, hostSlug string) (retu
 
 // ConfirmBookingReturn implements (POST /public/booking/{host_slug}/return/confirm).
 func (h Handlers) ConfirmBookingReturn(w http.ResponseWriter, r *http.Request, hostSlug string) {
-	var body crmcontracts.ConfirmBookingReturnJSONRequestBody
+	var body publicapi.ConfirmBookingReturnJSONRequestBody
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

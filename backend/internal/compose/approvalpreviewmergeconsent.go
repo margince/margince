@@ -6,12 +6,12 @@ package compose
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
-func (r approvalPreviewReader) mergeConsentDetails(ctx context.Context, scope contacts.MergeSurvivorship) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) mergeConsentDetails(ctx context.Context, scope contacts.MergeSurvivorship) ([]commonapi.ApprovalPreviewDetail, error) {
 	details, err := r.promotionCarryDetails(ctx, contacts.LeadPromotionCarry{Consent: scope.Consent.States, Stops: scope.Stops, ConsentLinks: scope.ConsentLinks}, false)
 	if err != nil {
 		return nil, err
@@ -28,8 +28,8 @@ func (r approvalPreviewReader) mergeConsentDetails(ctx context.Context, scope co
 	return details, nil
 }
 
-func (r approvalPreviewReader) consentConfirmationDetails(ctx context.Context, links commsauthz.CarriedConsentLinks) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{}
+func (r approvalPreviewReader) consentConfirmationDetails(ctx context.Context, links commsauthz.CarriedConsentLinks) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, confirmation := range links.Confirmations {
 		details = append(details, mergeIdentityDetail("merge_confirmation", confirmation.Address, confirmation.ID), previewMoment("promotion_link_issued", &confirmation.IssuedAt), previewMoment("promotion_link_expires", &confirmation.ExpiresAt), previewMoment("merge_link_opened", confirmation.OpenedAt), previewMoment("merge_link_consumed", confirmation.ConsumedAt))
 	}
@@ -46,7 +46,7 @@ func (r approvalPreviewReader) consentConfirmationDetails(ctx context.Context, l
 			if err != nil {
 				return nil, err
 			}
-			details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "merge_consent_event_source", Value: source})
+			details = append(details, commonapi.ApprovalPreviewDetail{Field: "merge_consent_event_source", Value: source})
 		}
 	}
 	return details, nil

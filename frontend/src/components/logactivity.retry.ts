@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useRef } from "react";
+import { keySpentBy } from "../api/idempotencykey";
 import type { components } from "../api/schema";
-import { ProblemError } from "../lib/problem";
 
 type CreateBody = components["schemas"]["CreateActivityRequest"];
 
@@ -46,8 +46,8 @@ export function useCreateOncePerKey() {
     try {
       answer = await create(body);
     } catch (error) {
-      // An answered refusal stored nothing and releases the key.
-      if (error instanceof ProblemError) sent.current = null;
+      // A refusal stored nothing. A 5xx may have, and its key takes only this body.
+      if (keySpentBy(error)) sent.current = null;
       throw error;
     }
     created.current = {

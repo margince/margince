@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 )
@@ -140,11 +140,11 @@ func TestEntityClarifiesFilterImplausibleCensusDebris(t *testing.T) {
 			{Name: "Gradion GmbH", RegisteredAddress: "Musterstraße 1, 10115 Berlin", SourceURL: "https://gradion.example/de/legal"},
 			{Name: chromeName, RegisteredAddress: chromeAddress, SourceURL: "https://gradion.example/legal"},
 		}}
-		surviving := crmcontracts.OnboardingClarifySelection{ClarifyId: "clarify:legal_name:1", Field: "legal_name", Value: "Gradion GmbH"}
+		surviving := companiesapi.OnboardingClarifySelection{ClarifyId: "clarify:legal_name:1", Field: "legal_name", Value: "Gradion GmbH"}
 		if err := verifySelectedOption(surviving, read, nil, "en"); err != nil {
 			t.Fatalf("surviving option refused: %v", err)
 		}
-		filtered := crmcontracts.OnboardingClarifySelection{ClarifyId: "clarify:legal_name:1", Field: "legal_name", Value: chromeName}
+		filtered := companiesapi.OnboardingClarifySelection{ClarifyId: "clarify:legal_name:1", Field: "legal_name", Value: chromeName}
 		if err := verifySelectedOption(filtered, read, nil, "en"); err == nil {
 			t.Fatal("a filtered-out debris value was accepted as a selection")
 		}
@@ -170,7 +170,7 @@ func TestEveryEntityOptionIsOfferedInTheSpellingTheConfirmationMatches(t *testin
 			if got := contacts.PrintedSiteReadValue(option.Value); got != option.Value {
 				t.Fatalf("%s offers %q, which the confirmation reads as %q", clarify.Field, option.Value, got)
 			}
-			selection := crmcontracts.OnboardingClarifySelection{
+			selection := companiesapi.OnboardingClarifySelection{
 				ClarifyId: clarify.Id, Field: clarify.Field, Value: option.Value,
 			}
 			if err := verifySelectedOption(selection, &read, nil, "en"); err != nil {

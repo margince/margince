@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -217,7 +217,7 @@ func meetingRecordLinks(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID) 
 }
 
 func meetingTaskSQL(task string) string {
-	return taskAcceptsAnswerSQL(task, crmcontracts.TaskTypeMeet, crmcontracts.TaskTypeReachOut)
+	return taskAcceptsAnswerSQL(task, commonapi.TaskTypeMeet, commonapi.TaskTypeReachOut)
 }
 
 // meetingAnswersTaskSQL is true when the live meeting at alias booked answers

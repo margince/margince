@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/reportjoin"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -239,30 +239,30 @@ func companyVisibleClause(ctx context.Context, fields map[string]customDimension
 
 // analyticsCustomFieldsOf lists the population's custom dimensions for the
 // schema endpoint, in name order. Nil when it has none, so the key is left out.
-func analyticsCustomFieldsOf(entity analyticsquery.Entity) *[]crmcontracts.AnalyticsCustomField {
-	var out []crmcontracts.AnalyticsCustomField
+func analyticsCustomFieldsOf(entity analyticsquery.Entity) *[]reportsapi.AnalyticsCustomField {
+	var out []reportsapi.AnalyticsCustomField
 	for _, name := range entity.FieldNames(analyticsquery.KindDimension) {
 		field := entity.Fields[name]
 		if field.Label == "" {
 			continue
 		}
-		typ := crmcontracts.AnalyticsCustomFieldTypePicklist
+		typ := reportsapi.AnalyticsCustomFieldTypePicklist
 		if field.Shape == analyticsquery.ShapeBoolean {
-			typ = crmcontracts.AnalyticsCustomFieldTypeBoolean
+			typ = reportsapi.AnalyticsCustomFieldTypeBoolean
 		}
 		options := field.Options
 		if options == nil {
 			options = []string{}
 		}
-		object := crmcontracts.AnalyticsCustomFieldObjectDeal
+		object := reportsapi.AnalyticsCustomFieldObjectDeal
 		if strings.HasPrefix(name, analyticsquery.CompanyCustomFieldPrefix) {
-			object = crmcontracts.AnalyticsCustomFieldObjectCompany
+			object = reportsapi.AnalyticsCustomFieldObjectCompany
 		}
 		var coverage analyticsquery.Coverage
 		if field.Coverage != nil {
 			coverage = *field.Coverage
 		}
-		out = append(out, crmcontracts.AnalyticsCustomField{
+		out = append(out, reportsapi.AnalyticsCustomField{
 			Name: name, Label: field.Label, Type: typ, Options: options, Object: object,
 			Records: coverage.Records, WithValue: coverage.WithValue, OptionLabels: &field.OptionLabels,
 		})

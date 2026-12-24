@@ -20,15 +20,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 const (
-	attentionDeliveryFailed       = string(crmcontracts.MeetingInvitationAttentionReasonDeliveryFailed)
-	attentionCalendarDisconnected = string(crmcontracts.MeetingInvitationAttentionReasonCalendarDisconnected)
+	attentionDeliveryFailed       = string(commonapi.MeetingInvitationAttentionReasonDeliveryFailed)
+	attentionCalendarDisconnected = string(commonapi.MeetingInvitationAttentionReasonCalendarDisconnected)
 	// AttentionReminderRefused is the notice a host gets when the send rules
 	// stop their meeting reminder. It is a notice only, never a parked state.
 	AttentionReminderRefused = "reminder_refused"
@@ -240,7 +241,7 @@ func (s *Store) resumableEpisode(ctx context.Context, tx pgx.Tx, host ids.UserID
 		return ids.Nil, false, err
 	}
 	blocker, err := s.calendar.Blocker(ctx, host, provider)
-	return episode, blocker == crmcontracts.SchedulingProfileBlockerNone, err
+	return episode, blocker == activitiesapi.SchedulingProfileBlockerNone, err
 }
 
 func (s *Store) resumeParked(ctx context.Context, tx pgx.Tx, id ids.UUID) error {

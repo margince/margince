@@ -11,7 +11,8 @@ import (
 
 // renderBlocks draws the body and the footnotes. Consecutive items share one
 // panel, and an ItemAction right after an item is its link. The last Action
-// is the message's one primary button.
+// is the message's one primary button, and a SecondaryAction after it stands
+// beside it.
 func renderBlocks(blocks []Block, placeholder string) (string, string) {
 	primary := lastAction(blocks, placeholder)
 	var main, footer strings.Builder
@@ -38,17 +39,22 @@ func renderBlocks(blocks []Block, placeholder string) (string, string) {
 			continue
 		}
 		flush()
+		if i+1 < len(blocks) && blocks[i+1].Secondary && actionURL(block.ActionURL, placeholder) && actionURL(blocks[i+1].ActionURL, placeholder) {
+			main.WriteString(buttonRow(button(block.ActionLabel, block.ActionURL, i == primary), button(blocks[i+1].ActionLabel, blocks[i+1].ActionURL, false)))
+			i++
+			continue
+		}
 		main.WriteString(renderBlock(block, placeholder, i == primary))
 	}
 	flush()
 	return main.String(), footer.String()
 }
 
-// lastAction is the index of the last action that stands on its own and
-// renders as a link.
+// lastAction is the index of the last action that stands on its own, is no
+// second choice, and renders as a link.
 func lastAction(blocks []Block, placeholder string) int {
 	for i, block := range slices.Backward(blocks) {
-		if block.ActionURL != "" && !block.Footnote && !block.ItemLink && actionURL(block.ActionURL, placeholder) {
+		if block.ActionURL != "" && !block.Footnote && !block.ItemLink && !block.Secondary && actionURL(block.ActionURL, placeholder) {
 			return i
 		}
 	}

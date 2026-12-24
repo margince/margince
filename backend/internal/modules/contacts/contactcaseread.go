@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -25,11 +25,11 @@ import (
 
 // GetContactCase reads the case holding a contact. A contact merged away
 // answers the case resolved, naming where it went.
-func (s *Store) GetContactCase(ctx context.Context, contactID ids.UUID) (crmcontracts.ContactCase, error) {
+func (s *Store) GetContactCase(ctx context.Context, contactID ids.UUID) (contactsapi.ContactCase, error) {
 	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
-		return crmcontracts.ContactCase{}, err
+		return contactsapi.ContactCase{}, err
 	}
-	var out crmcontracts.ContactCase
+	var out contactsapi.ContactCase
 	err := s.txSnapshot(ctx, func(tx pgx.Tx) error {
 		c, err := readContactCase(ctx, tx, contactID)
 		if err != nil {
@@ -47,53 +47,53 @@ func (s *Store) GetContactCase(ctx context.Context, contactID ids.UUID) (crmcont
 
 // contactCaseView renders a case for its reader: the policy and what this
 // reader may do with the case under it.
-func (s *Store) contactCaseView(ctx context.Context, tx pgx.Tx, c contactCase) (crmcontracts.ContactCase, error) {
+func (s *Store) contactCaseView(ctx context.Context, tx pgx.Tx, c contactCase) (contactsapi.ContactCase, error) {
 	policy, err := config.StoredApplyTx(ctx, tx, s.bootConfig(ctx), SharedMergeReviews)
 	if err != nil {
-		return crmcontracts.ContactCase{}, err
+		return contactsapi.ContactCase{}, err
 	}
 	authority, err := readCaseAuthority(ctx, tx, c, policy)
 	if err != nil {
-		return crmcontracts.ContactCase{}, err
+		return contactsapi.ContactCase{}, err
 	}
 	return renderContactCase(c, policy, authority)
 }
 
-func renderContactCase(c contactCase, policy bool, authority caseAuthority) (crmcontracts.ContactCase, error) {
+func renderContactCase(c contactCase, policy bool, authority caseAuthority) (contactsapi.ContactCase, error) {
 	mode := authority.mergeMode()
-	out := crmcontracts.ContactCase{
+	out := contactsapi.ContactCase{
 		AnchorId: openapi_types.UUID(c.Anchor), Revision: c.revision(policy),
-		Status: crmcontracts.ContactCaseStatusOpen, Confidence: float32(c.Confidence),
+		Status: contactsapi.ContactCaseStatusOpen, Confidence: float32(c.Confidence),
 		TooLarge: c.TooLarge, PolicyEnabled: policy, MergeMode: mode,
-		Members: make([]crmcontracts.ContactCaseMember, 0, len(c.Members)),
-		Edges:   make([]crmcontracts.ContactCaseEdge, 0, len(c.Edges)),
+		Members: make([]contactsapi.ContactCaseMember, 0, len(c.Members)),
+		Edges:   make([]contactsapi.ContactCaseEdge, 0, len(c.Edges)),
 		Owners:  caseOwners(c),
 	}
 	for _, m := range c.Members {
-		out.Members = append(out.Members, crmcontracts.ContactCaseMember{
+		out.Members = append(out.Members, contactsapi.ContactCaseMember{
 			Id: openapi_types.UUID(m.ID), Name: m.Name, Email: m.Email, Title: m.Title, CompanyName: m.Company,
 			OwnerId: (*openapi_types.UUID)(m.OwnerID), OwnerName: m.OwnerName, Version: m.Version, CreatedAt: m.CreatedAt,
 		})
 	}
 	for _, e := range c.Edges {
-		edge := crmcontracts.ContactCaseEdge{
+		edge := contactsapi.ContactCaseEdge{
 			PairId: openapi_types.UUID(e.ID), LeftId: openapi_types.UUID(e.Left), RightId: openapi_types.UUID(e.Right),
-			Confidence: float32(e.Confidence), Status: crmcontracts.ContactCaseEdgeStatus(e.Disposition),
-			Evidence: []crmcontracts.DedupeEvidence{}, CanDismiss: authority.mayDismiss(e), CanMerge: authority.mergeOffer(e).May, KeepId: (*openapi_types.UUID)(authority.mergeOffer(e).Keep),
+			Confidence: float32(e.Confidence), Status: contactsapi.ContactCaseEdgeStatus(e.Disposition),
+			Evidence: []contactsapi.DedupeEvidence{}, CanDismiss: authority.mayDismiss(e), CanMerge: authority.mergeOffer(e).May, KeepId: (*openapi_types.UUID)(authority.mergeOffer(e).Keep),
 		}
 		if len(e.Evidence) > 0 {
 			if err := json.Unmarshal(e.Evidence, &edge.Evidence); err != nil {
-				return crmcontracts.ContactCase{}, fmt.Errorf("contacts: reading a pair's evidence: %w", err)
+				return contactsapi.ContactCase{}, fmt.Errorf("contacts: reading a pair's evidence: %w", err)
 			}
 		}
 		out.Edges = append(out.Edges, edge)
 	}
-	var reason crmcontracts.ContactCaseReason
+	var reason contactsapi.ContactCaseReason
 	switch {
 	case c.TooLarge:
-		reason = crmcontracts.ContactCaseReasonTooLarge
-	case mode == crmcontracts.ContactCaseMergeModeNone:
-		reason = crmcontracts.ContactCaseReasonNoWriteAuthority
+		reason = contactsapi.ContactCaseReasonTooLarge
+	case mode == contactsapi.ContactCaseMergeModeNone:
+		reason = contactsapi.ContactCaseReasonNoWriteAuthority
 	}
 	out.CanMerge = reason == ""
 	if reason != "" {
@@ -137,19 +137,19 @@ func (a caseAuthority) delegate(memberIDs []ids.UUID) bool {
 // mergeMode answers how this reader could merge in this case. Ordinary and
 // delegated merge the whole case. Pair merges one open pair whose either end
 // the reader may change.
-func (a caseAuthority) mergeMode() crmcontracts.ContactCaseMergeMode {
+func (a caseAuthority) mergeMode() contactsapi.ContactCaseMergeMode {
 	members := memberIDsOf(a.c)
 	switch {
 	case !a.mayAct:
-		return crmcontracts.ContactCaseMergeModeNone
+		return contactsapi.ContactCaseMergeModeNone
 	case !slices.ContainsFunc(members, func(id ids.UUID) bool { return !a.writable[id] }):
-		return crmcontracts.ContactCaseMergeModeOrdinary
+		return contactsapi.ContactCaseMergeModeOrdinary
 	case a.delegate(members):
-		return crmcontracts.ContactCaseMergeModeDelegated
+		return contactsapi.ContactCaseMergeModeDelegated
 	case slices.ContainsFunc(a.c.Edges, a.caseMergeable):
-		return crmcontracts.ContactCaseMergeModePair
+		return contactsapi.ContactCaseMergeModePair
 	}
-	return crmcontracts.ContactCaseMergeModeNone
+	return contactsapi.ContactCaseMergeModeNone
 }
 
 // mayDismiss mirrors admitPairDecision for one pair of the case.
@@ -188,15 +188,15 @@ func memberIDsOf(c contactCase) []ids.UUID {
 
 // caseOwners groups the members by their live owners. Each of them sees the
 // case in their own Worklist.
-func caseOwners(c contactCase) []crmcontracts.ContactCaseOwner {
-	out := []crmcontracts.ContactCaseOwner{}
+func caseOwners(c contactCase) []contactsapi.ContactCaseOwner {
+	out := []contactsapi.ContactCaseOwner{}
 	for _, owner := range c.liveOwners(memberIDsOf(c)) {
-		entry := crmcontracts.ContactCaseOwner{UserId: openapi_types.UUID(owner), MemberIds: []openapi_types.UUID{}}
+		entry := contactsapi.ContactCaseOwner{UserId: openapi_types.UUID(owner), MemberIds: []openapi_types.UUID{}}
 		for _, m := range c.Members {
 			if m.OwnerLive && *m.OwnerID == owner {
 				entry.MemberIds = append(entry.MemberIds, openapi_types.UUID(m.ID))
-				entry.Seat = crmcontracts.ContactCaseOwnerSeat(m.OwnerSeat)
-				entry.Status = crmcontracts.ContactCaseOwnerStatus(m.OwnerStatus)
+				entry.Seat = contactsapi.ContactCaseOwnerSeat(m.OwnerSeat)
+				entry.Status = contactsapi.ContactCaseOwnerStatus(m.OwnerStatus)
 				if m.OwnerName != nil {
 					entry.Name = *m.OwnerName
 				}
@@ -209,31 +209,31 @@ func caseOwners(c contactCase) []crmcontracts.ContactCaseOwner {
 
 // resolvedContactCase answers for a contact in no open case. It is resolved
 // when a merge took it into another contact, and nothing yet otherwise.
-func resolvedContactCase(ctx context.Context, tx pgx.Tx, contactID ids.UUID) (crmcontracts.ContactCase, error) {
+func resolvedContactCase(ctx context.Context, tx pgx.Tx, contactID ids.UUID) (contactsapi.ContactCase, error) {
 	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
-		return crmcontracts.ContactCase{}, err
+		return contactsapi.ContactCase{}, err
 	}
 	if err := auth.EnsureVisible(ctx, tx, contactEntity, contactID); err != nil {
-		return crmcontracts.ContactCase{}, err
+		return contactsapi.ContactCase{}, err
 	}
 	var survivor *ids.UUID
 	var archivedAt *time.Time
 	err := tx.QueryRow(ctx, `SELECT merged_into_id, archived_at FROM contact WHERE id = @id`,
 		pgx.NamedArgs{"id": contactID}).Scan(&survivor, &archivedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.ContactCase{}, apperrors.ErrNotFound
+		return contactsapi.ContactCase{}, apperrors.ErrNotFound
 	}
 	if err == nil && (survivor == nil || archivedAt == nil) {
-		return crmcontracts.ContactCase{}, apperrors.ErrNothingYet
+		return contactsapi.ContactCase{}, apperrors.ErrNothingYet
 	}
 	if err != nil {
-		return crmcontracts.ContactCase{}, fmt.Errorf("contacts: reading where the contact went: %w", err)
+		return contactsapi.ContactCase{}, fmt.Errorf("contacts: reading where the contact went: %w", err)
 	}
-	reason := crmcontracts.ContactCaseReasonResolved
-	out := crmcontracts.ContactCase{
-		AnchorId: openapi_types.UUID(contactID), Status: crmcontracts.ContactCaseStatusResolved,
-		Members: []crmcontracts.ContactCaseMember{}, Edges: []crmcontracts.ContactCaseEdge{},
-		Owners: []crmcontracts.ContactCaseOwner{}, MergeMode: crmcontracts.ContactCaseMergeModeNone,
+	reason := contactsapi.ContactCaseReasonResolved
+	out := contactsapi.ContactCase{
+		AnchorId: openapi_types.UUID(contactID), Status: contactsapi.ContactCaseStatusResolved,
+		Members: []contactsapi.ContactCaseMember{}, Edges: []contactsapi.ContactCaseEdge{},
+		Owners: []contactsapi.ContactCaseOwner{}, MergeMode: contactsapi.ContactCaseMergeModeNone,
 		Reason: &reason,
 	}
 	// Where it went is the survivor's to tell: a reader who cannot see it
@@ -241,9 +241,9 @@ func resolvedContactCase(ctx context.Context, tx pgx.Tx, contactID ids.UUID) (cr
 	if err := auth.EnsureVisible(ctx, tx, contactEntity, *survivor); errors.Is(err, apperrors.ErrNotFound) {
 		return out, nil
 	} else if err != nil {
-		return crmcontracts.ContactCase{}, err
+		return contactsapi.ContactCase{}, err
 	}
-	resolution := crmcontracts.ContactCaseResolution{SurvivorId: openapi_types.UUID(*survivor), ResolvedAt: *archivedAt}
+	resolution := contactsapi.ContactCaseResolution{SurvivorId: openapi_types.UUID(*survivor), ResolvedAt: *archivedAt}
 	var by *ids.UUID
 	var byName *string
 	var at *time.Time
@@ -256,7 +256,7 @@ func resolvedContactCase(ctx context.Context, tx pgx.Tx, contactID ids.UUID) (cr
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 	case err != nil:
-		return crmcontracts.ContactCase{}, fmt.Errorf("contacts: reading who settled the case: %w", err)
+		return contactsapi.ContactCase{}, fmt.Errorf("contacts: reading who settled the case: %w", err)
 	default:
 		resolution.ResolvedBy, resolution.ResolvedByName = (*openapi_types.UUID)(by), byName
 		if at != nil {
@@ -297,21 +297,21 @@ type caseSummary struct {
 
 // ListContactCases pages the cases the reader can see in one scope,
 // strongest first. The page is rendered from the components it ranked.
-func (s *Store) ListContactCases(ctx context.Context, in ContactCaseListInput) ([]crmcontracts.ContactCase, string, error) {
+func (s *Store) ListContactCases(ctx context.Context, in ContactCaseListInput) ([]contactsapi.ContactCase, string, error) {
 	page, next, _, err := s.readContactCases(ctx, in, contactCaseListMax)
 	return page, next, err
 }
 
 // RankedContactCases reads a bounded ranking census without re-ranking pages,
 // and how many cases the scope holds, which CountContactCases would answer.
-func (s *Store) RankedContactCases(ctx context.Context, in ContactCaseListInput) ([]crmcontracts.ContactCase, int, error) {
+func (s *Store) RankedContactCases(ctx context.Context, in ContactCaseListInput) ([]contactsapi.ContactCase, int, error) {
 	page, _, total, err := s.readContactCases(ctx, in, max(in.Limit, contactCaseListDefault))
 	return page, total, err
 }
 
 // readContactCases answers one page, its next cursor, and how many cases the
 // scope holds before the cursor and the limit.
-func (s *Store) readContactCases(ctx context.Context, in ContactCaseListInput, limit int) ([]crmcontracts.ContactCase, string, int, error) {
+func (s *Store) readContactCases(ctx context.Context, in ContactCaseListInput, limit int) ([]contactsapi.ContactCase, string, int, error) {
 	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
 		return nil, "", 0, err
 	}
@@ -330,7 +330,7 @@ func (s *Store) readContactCases(ctx context.Context, in ContactCaseListInput, l
 		}
 		after = &cur
 	}
-	var page []crmcontracts.ContactCase
+	var page []contactsapi.ContactCase
 	var next string
 	var total int
 	err := s.txSnapshot(ctx, func(tx pgx.Tx) error {

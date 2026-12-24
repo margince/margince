@@ -7,7 +7,8 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -21,7 +22,7 @@ const (
 	workNextPlanned = 48 * time.Hour
 )
 
-func needsReaderNow(row crmcontracts.HomeDealRow) bool {
+func needsReaderNow(row commonapi.HomeDealRow) bool {
 	if row.PauseEndsAt != nil || !row.CountsForToday {
 		return false
 	}
@@ -29,7 +30,7 @@ func needsReaderNow(row crmcontracts.HomeDealRow) bool {
 		return true
 	}
 	switch row.State {
-	case crmcontracts.HomeDealRowStateActNow, crmcontracts.HomeDealRowStateSuggested, crmcontracts.HomeDealRowStateReview:
+	case commonapi.HomeDealRowStateActNow, commonapi.HomeDealRowStateSuggested, commonapi.HomeDealRowStateReview:
 		return true
 	}
 	return false
@@ -37,14 +38,14 @@ func needsReaderNow(row crmcontracts.HomeDealRow) bool {
 
 // workNextEligible says a row may be proposed. It is the reader's own deal,
 // held by no state of its own, with no exchange for a week and not planned.
-func workNextEligible(row crmcontracts.HomeDealRow, lastExchange time.Time, now time.Time) bool {
-	if row.State != crmcontracts.HomeDealRowStateScheduled && row.State != crmcontracts.HomeDealRowStateWaiting {
+func workNextEligible(row commonapi.HomeDealRow, lastExchange time.Time, now time.Time) bool {
+	if row.State != commonapi.HomeDealRowStateScheduled && row.State != commonapi.HomeDealRowStateWaiting {
 		return false
 	}
 	if row.Source.DeliveryIssue != nil || row.PauseEndsAt != nil || row.AssessmentPending != nil && *row.AssessmentPending || row.NotRight != nil || row.Colleague != nil && row.Colleague.Answering != nil {
 		return false
 	}
-	if row.ReaderRole != crmcontracts.HomeDealRowReaderRoleDealOwner && row.ReaderRole != crmcontracts.HomeDealRowReaderRoleBoth {
+	if row.ReaderRole != commonapi.HomeDealRowReaderRoleDealOwner && row.ReaderRole != commonapi.HomeDealRowReaderRoleBoth {
 		return false
 	}
 	if !lastExchange.IsZero() && now.Sub(lastExchange) < workNextQuiet {
@@ -54,21 +55,21 @@ func workNextEligible(row crmcontracts.HomeDealRow, lastExchange time.Time, now 
 }
 
 // WorkNext offers routine work only when no buyer needs an answer today.
-func (p HomePriorities) WorkNext(rows []crmcontracts.HomeDealRow, lastExchange map[ids.UUID]time.Time, now time.Time) []crmcontracts.HomeWorkNext {
+func (p HomePriorities) WorkNext(rows []commonapi.HomeDealRow, lastExchange map[ids.UUID]time.Time, now time.Time) []briefapi.HomeWorkNext {
 	if len(p.position) == 0 || lastExchange == nil || slices.ContainsFunc(rows, needsReaderNow) {
 		return nil
 	}
-	var out []crmcontracts.HomeWorkNext
+	var out []briefapi.HomeWorkNext
 	for _, row := range rows {
 		at := p.position[reviewKey(row)]
 		if at == 0 || !workNextEligible(row, lastExchange[ids.UUID(row.Id)], now) {
 			continue
 		}
 		d := p.Review.Decisions[at-1]
-		if d.Action != crmcontracts.HomeDecisionActionRoutine || d.Why == "" {
+		if d.Action != briefapi.HomeDecisionActionRoutine || d.Why == "" {
 			continue
 		}
-		next := crmcontracts.HomeWorkNext{Id: row.Id, Name: row.Name, Reason: d.Why}
+		next := briefapi.HomeWorkNext{Id: row.Id, Name: row.Name, Reason: d.Why}
 		if row.Company != nil {
 			next.Company = &row.Company.Name
 		}

@@ -11,7 +11,7 @@ import (
 	"context"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -20,10 +20,10 @@ import (
 
 // reviewDocumentCategories are the files legal reads: the contract, the legal
 // paperwork and the offer. Everything else on the deal is left out.
-var reviewDocumentCategories = map[crmcontracts.AttachmentCategory]bool{
-	crmcontracts.AttachmentCategoryContract: true,
-	crmcontracts.AttachmentCategoryLegal:    true,
-	crmcontracts.AttachmentCategoryOffer:    true,
+var reviewDocumentCategories = map[commonapi.AttachmentCategory]bool{
+	commonapi.AttachmentCategoryContract: true,
+	commonapi.AttachmentCategoryLegal:    true,
+	commonapi.AttachmentCategoryOffer:    true,
 }
 
 type legalReviewDocuments struct{ store *activities.Store }
@@ -51,15 +51,15 @@ func (d legalReviewDocuments) ReviewDocuments(ctx context.Context, dealID ids.UU
 	}
 }
 
-func packetDocument(a crmcontracts.Attachment) (deals.PacketDocument, bool) {
+func packetDocument(a commonapi.Attachment) (deals.PacketDocument, bool) {
 	if a.Category == nil || !reviewDocumentCategories[*a.Category] {
 		return deals.PacketDocument{}, false
 	}
-	state := crmcontracts.AttachmentDocStateCurrent
+	state := commonapi.AttachmentDocStateCurrent
 	if a.DocState != nil {
 		state = *a.DocState
 	}
-	if state == crmcontracts.AttachmentDocStateSuperseded {
+	if state == commonapi.AttachmentDocStateSuperseded {
 		return deals.PacketDocument{}, false
 	}
 	return deals.PacketDocument{

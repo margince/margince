@@ -20,9 +20,8 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
-// compositionModule is the constant import path the role binaries wire
-// (backend/go.mod resolves it to the committed vanilla stub; the
-// generated go.work overrides it with build/composition/backend).
+// compositionModule is the import path the role binaries wire. backend/go.mod
+// resolves it to the committed vanilla stub; the generated go.work overrides it.
 const compositionModule = unitset.CompositionModule
 
 // extensionsGenHeader is shared by the vanilla stub and every composed
@@ -176,7 +175,7 @@ export type ExtensionAppDescriptor = {
   readonly export: string;
 };
 
-/** One enabled extension unit, as the composed installation publishes it. */
+` + frontendHomeTypes + `/** One enabled extension unit, as the composed installation publishes it. */
 export type ExtensionDescriptor = {
   readonly name: string;
   /**
@@ -194,6 +193,7 @@ export type ExtensionDescriptor = {
   readonly panels: readonly ExtensionPanelDescriptor[];
   /** The unit's drawer destination, absent when it declares none. */
   readonly app?: ExtensionAppDescriptor;
+  readonly home?: ExtensionHomeDescriptor;
   /**
    * The scope the unit's declared secrets ask for, or "" when it declares
    * none. A unit spanning both scopes is refused at generation time, so this
@@ -323,7 +323,7 @@ func composedFiles(root string) (composition, error) {
 		"backend/go.mod":                 composedGoMod(goVersion),
 		"backend/extensions_gen.go":      wiring,
 		"frontend/extensions.gen.ts":     frontendGen(manifests, verbs, mergedCopy),
-		"frontend/extscreens.gen.ts":     extScreensGen(units, manifestPanels(manifests), manifestApps(manifests)),
+		"frontend/extscreens.gen.ts":     extScreensGen(units, manifestPanels(manifests), manifestApps(manifests), manifestHomes(manifests)),
 		"frontend/extlocales.gen.ts":     extLocalesGen(mergedCopy, mergedOverrides),
 		"frontend/extinstruments.gen.ts": extInstrumentsGen(units, manifestBrowserInstruments(manifests)),
 	}

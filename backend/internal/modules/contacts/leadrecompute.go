@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -118,7 +118,7 @@ func writeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now tim
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, crmcontracts.PublicEventLeadUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 		ChangedFields: map[string]any{"delta": map[string]any{"score": machine}},
 	})
 }
@@ -189,7 +189,7 @@ func recomputeUnderOverrideTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID,
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, crmcontracts.PublicEventLeadUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 		ChangedFields: map[string]any{eventKeyDelta: map[string]any{fieldKeyScoreComputed: machine}},
 	})
 }

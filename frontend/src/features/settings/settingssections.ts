@@ -230,6 +230,8 @@ export const SETTINGS_SECTIONS = {
     "leadHandling.title",
     "leadHandling.firstResponse",
     "leadHandling.targetMinutes",
+    "leadHandling.businessHours",
+    "leadHandling.backup",
   ],
   partners: ["partnerStages.title"],
   records: {

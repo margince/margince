@@ -16,7 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	linksapi "github.com/margince/margince/backend/internal/contracts/links"
 )
 
 func TestRecordReferencesKeepFeatureIsolationThroughHTTPAndReadView(t *testing.T) {
@@ -118,10 +118,10 @@ func assertFeatureReferenceDoors(t *testing.T, e *apptest.AppEnv, agent *apptest
 		}
 		return
 	}
-	var rest, tool crmcontracts.RecordReferenceListResponse
+	var rest, tool linksapi.RecordReferenceListResponse
 	mustCall(t, e, http.MethodGet, path, nil, http.StatusOK, &rest)
 	agent.CallOK(t, "read_view", args).JSON(t, &tool)
-	for door, response := range map[string]crmcontracts.RecordReferenceListResponse{"HTTP": rest, "read_view": tool} {
+	for door, response := range map[string]linksapi.RecordReferenceListResponse{"HTTP": rest, "read_view": tool} {
 		if len(response.Data) != 1 {
 			t.Fatalf("%s %s returned %d references, want one", door, record.kind, len(response.Data))
 		}

@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,8 +20,8 @@ import (
 
 // CompanyAfterUpdate is the stored company current as an update leaves it. An
 // empty name or a nil address keeps the stored one, and domain joins the rest.
-func CompanyAfterUpdate(id ids.UUID, current []byte, displayName, legalName, domain string, address *crmcontracts.Address) (NewCompany, error) {
-	var stored crmcontracts.Company
+func CompanyAfterUpdate(id ids.UUID, current []byte, displayName, legalName, domain string, address *commonapi.Address) (NewCompany, error) {
+	var stored companiesapi.Company
 	if err := json.Unmarshal(current, &stored); err != nil {
 		return NewCompany{}, fmt.Errorf("contacts: reading the stored company: %w", err)
 	}
@@ -39,7 +40,7 @@ func CompanyAfterUpdate(id ids.UUID, current []byte, displayName, legalName, dom
 // ContactAfterUpdate is the stored contact current as UpdateContact leaves it
 // with in, employed where it is now. The import merges addresses, never drops one.
 func ContactAfterUpdate(ctx context.Context, tx pgx.Tx, id ids.ContactID, current []byte, in UpdateContactInput) (NewContact, error) {
-	var stored crmcontracts.Contact
+	var stored commonapi.Contact
 	if err := json.Unmarshal(current, &stored); err != nil {
 		return NewContact{}, fmt.Errorf("contacts: reading the stored contact: %w", err)
 	}

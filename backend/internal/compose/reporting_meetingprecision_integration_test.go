@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -46,11 +46,11 @@ func (m meetingWeeks) heldPrecision(t *testing.T, meeting ids.ActivityID) string
 	return *precision
 }
 
-func (m meetingWeeks) heldCoverage(t *testing.T) crmcontracts.ReportingCoverage {
+func (m meetingWeeks) heldCoverage(t *testing.T) commonapi.ReportingCoverage {
 	t.Helper()
-	result, err := newReportingService(m.e.Pool, m.clock).Evaluate(m.human, crmcontracts.ReportingSelection{
-		Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open",
-		Metrics: []crmcontracts.ReportingMetricID{"meetings_held"}, Blocks: []crmcontracts.ReportingBlockKind{},
+	result, err := newReportingService(m.e.Pool, m.clock).Evaluate(m.human, commonapi.ReportingSelection{
+		Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open",
+		Metrics: []commonapi.ReportingMetricID{"meetings_held"}, Blocks: []commonapi.ReportingBlockKind{},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -132,9 +132,9 @@ func TestThisWeekCountsMeetingsFromLocalMondayAndTheMonthTargetCountsTheMonth(t 
 	m.held(t, time.Date(2026, 10, 11, 11, 0, 0, 0, time.UTC), activities.PrecisionInstant)
 	m.held(t, occurredday.Anchor(time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC)), activities.PrecisionDay)
 
-	result, err := newReportingService(m.e.Pool, m.clock).Evaluate(m.human, crmcontracts.ReportingSelection{
-		Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_week", TargetBasis: "month", CloseWindow: "all_open",
-		Metrics: []crmcontracts.ReportingMetricID{"meetings_held"}, Blocks: []crmcontracts.ReportingBlockKind{},
+	result, err := newReportingService(m.e.Pool, m.clock).Evaluate(m.human, commonapi.ReportingSelection{
+		Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_week", TargetBasis: "month", CloseWindow: "all_open",
+		Metrics: []commonapi.ReportingMetricID{"meetings_held"}, Blocks: []commonapi.ReportingBlockKind{},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -178,9 +178,9 @@ func TestAnOldNoonStartTaintsThePeriodItsGuessLeftOut(t *testing.T) {
 	sunday := m.held(t, occurredday.Anchor(time.Date(2027, 1, 31, 0, 0, 0, 0, time.UTC)), activities.PrecisionDay)
 	forgetMeetingPrecision(t, m.e.owner, sunday)
 
-	result, err := newReportingService(m.e.Pool, m.clock).Evaluate(m.human, crmcontracts.ReportingSelection{
-		Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_week", TargetBasis: "month", CloseWindow: "all_open",
-		Metrics: []crmcontracts.ReportingMetricID{"meetings_held"}, Blocks: []crmcontracts.ReportingBlockKind{},
+	result, err := newReportingService(m.e.Pool, m.clock).Evaluate(m.human, commonapi.ReportingSelection{
+		Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_week", TargetBasis: "month", CloseWindow: "all_open",
+		Metrics: []commonapi.ReportingMetricID{"meetings_held"}, Blocks: []commonapi.ReportingBlockKind{},
 	})
 	if err != nil {
 		t.Fatal(err)

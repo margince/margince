@@ -14,14 +14,15 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestOnlyAWaitTheComposerCanAnswerOffersReply(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 9, 6, 9, 0, 0, 0, time.UTC)
-	summary := &crmcontracts.EmailSummary{}
+	summary := &commonapi.EmailSummary{}
 	contact := ids.NewV7()
 
 	for _, tc := range []struct {
@@ -64,7 +65,7 @@ func TestOnlyAWaitTheComposerCanAnswerOffersReply(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			row := classifyWaiting(tc.waiting, at).item
-			offered := slices.Contains(row.Actions, crmcontracts.WorklistItemActionsReply)
+			offered := slices.Contains(row.Actions, briefapi.WorklistItemActionsReply)
 			if offered != tc.offers {
 				t.Fatalf("offers reply = %v, want %v: %s", offered, tc.offers, tc.because)
 			}

@@ -184,6 +184,19 @@ export function ChoiceList<Value extends string>(
       />
     );
   };
+  const answers = runsOf(choices).map((run) =>
+    run.group === undefined ? (
+      <Fragment key={run.choices[0]?.value}>{run.choices.map(answer)}</Fragment>
+    ) : (
+      <ChoiceGroup
+        key={run.choices[0]?.value}
+        label={run.group}
+        size={run.choices.length}
+      >
+        {run.choices.map(answer)}
+      </ChoiceGroup>
+    ),
+  );
   return (
     // A `fieldset` and a `legend`, with NO `role` on top. `role="radiogroup"`
     // reads like the sharper claim and is the wrong one here: it is the role for
@@ -205,20 +218,10 @@ export function ChoiceList<Value extends string>(
           {detail}
         </div>
       )}
-      {runsOf(choices).map((run) =>
-        run.group === undefined ? (
-          <Fragment key={run.choices[0]?.value}>
-            {run.choices.map(answer)}
-          </Fragment>
-        ) : (
-          <ChoiceGroup
-            key={run.choices[0]?.value}
-            label={run.group}
-            size={run.choices.length}
-          >
-            {run.choices.map(answer)}
-          </ChoiceGroup>
-        ),
+      {layout === "cards" && detail != null ? (
+        <div className="choicelist-plates">{answers}</div>
+      ) : (
+        answers
       )}
     </fieldset>
   );

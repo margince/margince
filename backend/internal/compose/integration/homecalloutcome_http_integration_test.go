@@ -18,7 +18,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -93,7 +95,7 @@ func newOutcomeApp(t *testing.T) *outcomeApp {
 // ownedLead makes a lead the signed-in seller owns.
 func (a *outcomeApp) ownedLead(body AnyMap) string {
 	a.t.Helper()
-	var me crmcontracts.MeResponse
+	var me identityapi.MeResponse
 	if status := a.e.Call(a.t, "GET", "/v1/me", nil, nil, &me); status != http.StatusOK {
 		a.t.Fatalf("GET /v1/me = %d, want 200", status)
 	}
@@ -125,17 +127,17 @@ func (a *outcomeApp) newTask(deal, subject string) string {
 }
 
 // outcome posts one outcome with a fresh key and answers the status and the body.
-func (a *outcomeApp) outcome(body AnyMap) (int, crmcontracts.CallOutcomeResult) {
+func (a *outcomeApp) outcome(body AnyMap) (int, briefapi.CallOutcomeResult) {
 	a.t.Helper()
 	a.keys++
 	return a.outcomeKeyed(body, fmt.Sprintf("press-%d", a.keys))
 }
 
-func (a *outcomeApp) outcomeKeyed(body AnyMap, key string) (int, crmcontracts.CallOutcomeResult) {
+func (a *outcomeApp) outcomeKeyed(body AnyMap, key string) (int, briefapi.CallOutcomeResult) {
 	a.t.Helper()
 	var raw json.RawMessage
 	status := a.e.Call(a.t, "POST", "/v1/home/call-outcomes", body, map[string]string{"Idempotency-Key": key}, &raw)
-	var out crmcontracts.CallOutcomeResult
+	var out briefapi.CallOutcomeResult
 	if status == http.StatusOK {
 		if err := json.Unmarshal(raw, &out); err != nil {
 			a.t.Fatalf("decoding the outcome: %v", err)
@@ -144,7 +146,7 @@ func (a *outcomeApp) outcomeKeyed(body AnyMap, key string) (int, crmcontracts.Ca
 	return status, out
 }
 
-func (a *outcomeApp) mustOutcome(body AnyMap) crmcontracts.CallOutcomeResult {
+func (a *outcomeApp) mustOutcome(body AnyMap) briefapi.CallOutcomeResult {
 	a.t.Helper()
 	status, out := a.outcome(body)
 	if status != http.StatusOK {
@@ -160,10 +162,10 @@ func (a *outcomeApp) onDeal(outcome string, more AnyMap) AnyMap {
 }
 
 // activitiesOf lists the live activities of a kind on the deal.
-func (a *outcomeApp) activitiesOf(kind string) []crmcontracts.Activity {
+func (a *outcomeApp) activitiesOf(kind string) []commonapi.Activity {
 	a.t.Helper()
 	var page struct {
-		Data []crmcontracts.Activity `json:"data"`
+		Data []commonapi.Activity `json:"data"`
 	}
 	path := "/v1/activities?kind=" + kind + "&entity_type=deal&entity_id=" + a.deal
 	if status := a.e.Call(a.t, "GET", path, nil, nil, &page); status != http.StatusOK {
@@ -172,16 +174,16 @@ func (a *outcomeApp) activitiesOf(kind string) []crmcontracts.Activity {
 	return page.Data
 }
 
-func (a *outcomeApp) taskNow() crmcontracts.Activity {
+func (a *outcomeApp) taskNow() commonapi.Activity {
 	a.t.Helper()
-	var task crmcontracts.Activity
+	var task commonapi.Activity
 	if status := a.e.Call(a.t, "GET", "/v1/activities/"+a.task, nil, nil, &task); status != http.StatusOK {
 		a.t.Fatalf("GET task = %d, want 200", status)
 	}
 	return task
 }
 
-func (a *outcomeApp) undo(receipt *crmcontracts.CallOutcomeReceipt) crmcontracts.CallOutcomeResult {
+func (a *outcomeApp) undo(receipt *briefapi.CallOutcomeReceipt) briefapi.CallOutcomeResult {
 	a.t.Helper()
 	if receipt == nil {
 		a.t.Fatal("the outcome answered no receipt")
@@ -194,17 +196,17 @@ func (a *outcomeApp) undo(receipt *crmcontracts.CallOutcomeReceipt) crmcontracts
 }
 
 // undoAs posts an undo of the call as the signed-in seller of env, with a fresh key.
-func (a *outcomeApp) undoAs(env *apptest.AppEnv, callID string) (int, crmcontracts.CallOutcomeResult) {
+func (a *outcomeApp) undoAs(env *apptest.AppEnv, callID string) (int, briefapi.CallOutcomeResult) {
 	a.t.Helper()
 	a.keys++
 	return a.undoKeyed(env, callID, fmt.Sprintf("undo-%d", a.keys))
 }
 
-func (a *outcomeApp) undoKeyed(env *apptest.AppEnv, callID, key string) (int, crmcontracts.CallOutcomeResult) {
+func (a *outcomeApp) undoKeyed(env *apptest.AppEnv, callID, key string) (int, briefapi.CallOutcomeResult) {
 	a.t.Helper()
 	var raw json.RawMessage
 	status := env.Call(a.t, "POST", "/v1/home/call-outcomes/undo", AnyMap{"call_id": callID}, map[string]string{"Idempotency-Key": key}, &raw)
-	var out crmcontracts.CallOutcomeResult
+	var out briefapi.CallOutcomeResult
 	if status == http.StatusOK {
 		if err := json.Unmarshal(raw, &out); err != nil {
 			a.t.Fatalf("decoding the undo: %v", err)
@@ -284,11 +286,11 @@ func TestAMeetingBookedForTodayKeepsTheDealInActNowAndOneForALaterDayMakesItSche
 	t.Parallel()
 	a := newOutcomeApp(t)
 	today := a.mustOutcome(a.onDeal("meeting_booked", AnyMap{"at": clocktest.Now(a.t).Format(time.RFC3339), "at_has_time": false}))
-	if today.Deal == nil || today.Deal.State != crmcontracts.HomeDealRowStateActNow {
+	if today.Deal == nil || today.Deal.State != commonapi.HomeDealRowStateActNow {
 		t.Fatalf("a meeting today leaves the deal %+v, want act_now", today.Deal)
 	}
 	later := a.mustOutcome(a.onDeal("meeting_booked", AnyMap{"at": clocktest.Now(a.t).AddDate(0, 0, 3).Format(time.RFC3339), "at_has_time": false}))
-	if later.Deal == nil || later.Deal.State != crmcontracts.HomeDealRowStateScheduled {
+	if later.Deal == nil || later.Deal.State != commonapi.HomeDealRowStateScheduled {
 		t.Fatalf("a meeting in three days leaves the deal %+v, want scheduled", later.Deal)
 	}
 }
@@ -297,11 +299,11 @@ func TestACallbackTodayStaysInActNowAndACallbackInThreeDaysIsScheduled(t *testin
 	t.Parallel()
 	a := newOutcomeApp(t)
 	today := a.mustOutcome(a.onDeal("call_back_later", AnyMap{"at": clocktest.Now(a.t).Format(time.RFC3339), "at_has_time": false}))
-	if today.Deal == nil || today.Deal.State != crmcontracts.HomeDealRowStateActNow {
+	if today.Deal == nil || today.Deal.State != commonapi.HomeDealRowStateActNow {
 		t.Fatalf("a callback today leaves the deal %+v, want act_now", today.Deal)
 	}
 	later := a.mustOutcome(a.onDeal("call_back_later", AnyMap{"at": clocktest.Now(a.t).AddDate(0, 0, 3).Format(time.RFC3339), "at_has_time": false}))
-	if later.Deal == nil || later.Deal.State != crmcontracts.HomeDealRowStateScheduled {
+	if later.Deal == nil || later.Deal.State != commonapi.HomeDealRowStateScheduled {
 		t.Fatalf("a callback in three days leaves the deal %+v, want scheduled", later.Deal)
 	}
 }
@@ -365,12 +367,12 @@ func TestNotInterestedOnADealProposesTheCloseAndClosesNothingUntilConfirmed(t *t
 	t.Parallel()
 	a := newOutcomeApp(t)
 	proposed := a.mustOutcome(a.onDeal("not_interested", AnyMap{"text": "Bought elsewhere"}))
-	if proposed.Status != crmcontracts.CallOutcomeResultStatusConfirmationNeeded || proposed.CloseProposal == nil || proposed.CloseProposal.Reason != "Bought elsewhere" {
+	if proposed.Status != briefapi.CallOutcomeResultStatusConfirmationNeeded || proposed.CloseProposal == nil || proposed.CloseProposal.Reason != "Bought elsewhere" {
 		t.Fatalf("answer %+v, want a close proposal with the reason", proposed)
 	}
-	var deal crmcontracts.Deal
+	var deal commonapi.Deal
 	a.e.Call(t, "GET", "/v1/deals/"+a.deal, nil, nil, &deal)
-	if deal.Status != crmcontracts.DealStatusOpen {
+	if deal.Status != commonapi.DealStatusOpen {
 		t.Fatalf("the deal is %s after an unconfirmed proposal", deal.Status)
 	}
 	if calls := a.activitiesOf("call"); len(calls) != 0 {
@@ -378,11 +380,11 @@ func TestNotInterestedOnADealProposesTheCloseAndClosesNothingUntilConfirmed(t *t
 	}
 
 	closed := a.mustOutcome(a.onDeal("not_interested", AnyMap{"text": "Bought elsewhere", "confirmed": true}))
-	if closed.Status != crmcontracts.CallOutcomeResultStatusRecorded || closed.Deal != nil {
+	if closed.Status != briefapi.CallOutcomeResultStatusRecorded || closed.Deal != nil {
 		t.Fatalf("answer %+v, want a recorded close with no open row", closed)
 	}
 	a.e.Call(t, "GET", "/v1/deals/"+a.deal, nil, nil, &deal)
-	if deal.Status != crmcontracts.DealStatusLost || deal.LostReason == nil || *deal.LostReason != "Bought elsewhere" {
+	if deal.Status != commonapi.DealStatusLost || deal.LostReason == nil || *deal.LostReason != "Bought elsewhere" {
 		t.Fatalf("the deal is %s with reason %v, want lost with the reason", deal.Status, deal.LostReason)
 	}
 	if task := a.taskNow(); task.IsDone == nil || !*task.IsDone {
@@ -395,7 +397,7 @@ func TestNotInterestedOnALeadClosesItAtOnce(t *testing.T) {
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
 	out := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget", "reason_id": a.noInterestReasonID()})
-	if out.Lead == nil || out.Lead.Status != crmcontracts.LeadStatusDisqualified {
+	if out.Lead == nil || out.Lead.Status != commonapi.LeadStatusDisqualified {
 		t.Fatalf("the lead is %+v, want disqualified", out.Lead)
 	}
 }
@@ -441,12 +443,12 @@ func TestAWrongContactMovesTheTaskToTheRightContactAndUndoPutsTheOldOneBack(t *t
 	}
 }
 
-func contactLinkOf(task crmcontracts.Activity) string {
+func contactLinkOf(task commonapi.Activity) string {
 	if task.Links == nil {
 		return ""
 	}
 	for _, link := range *task.Links {
-		if link.EntityType == crmcontracts.ActivityLinkEntityTypeContact {
+		if link.EntityType == commonapi.ActivityLinkEntityTypeContact {
 			return link.EntityId.String()
 		}
 	}
@@ -463,7 +465,7 @@ func TestUndoRemovesTheCallAndRestoresTheTaskTime(t *testing.T) {
 		t.Fatal("the outcome did not move the task")
 	}
 	undone := a.undo(out.Receipt)
-	if undone.Status != crmcontracts.CallOutcomeResultStatusUndone || undone.Attempts != 0 {
+	if undone.Status != briefapi.CallOutcomeResultStatusUndone || undone.Attempts != 0 {
 		t.Fatalf("undo answered %s with %d attempts, want undone with 0", undone.Status, undone.Attempts)
 	}
 	if due := a.taskNow().DueAt; !SameInstant(due, before) {
@@ -500,9 +502,9 @@ func TestUndoOfAConfirmedCloseReopensTheDealAndTheTask(t *testing.T) {
 	if undone.Deal == nil {
 		t.Fatal("the reopened deal has no row")
 	}
-	var deal crmcontracts.Deal
+	var deal commonapi.Deal
 	a.e.Call(t, "GET", "/v1/deals/"+a.deal, nil, nil, &deal)
-	if deal.Status != crmcontracts.DealStatusOpen {
+	if deal.Status != commonapi.DealStatusOpen {
 		t.Errorf("the deal is %s after undo, want open", deal.Status)
 	}
 	if task := a.taskNow(); task.IsDone != nil && *task.IsDone {
@@ -520,7 +522,7 @@ func TestUndoOfALeadCloseReopensTheLead(t *testing.T) {
 		t.Fatal("closing the lead did not stamp its first reply")
 	}
 	undone := a.undo(closed.Receipt)
-	if undone.Lead == nil || undone.Lead.Status == crmcontracts.LeadStatusDisqualified {
+	if undone.Lead == nil || undone.Lead.Status == commonapi.LeadStatusDisqualified {
 		t.Fatalf("the lead is %+v after undo, want open again", undone.Lead)
 	}
 	after := a.leadNow(lead)

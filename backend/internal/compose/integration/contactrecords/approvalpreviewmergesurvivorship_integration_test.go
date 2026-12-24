@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,7 +25,7 @@ func TestContactMergePreviewMatchesTheSurvivorFields(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.As(e.AdminUser, nil, integration.AdminPerms)
-	source, err := e.Contacts.CreateContact(ctx, contacts.CreateContactInput{FullName: "Source Contact", Title: new("Director"), Address: &crmcontracts.Address{City: new("Berlin")}, Source: "manual"})
+	source, err := e.Contacts.CreateContact(ctx, contacts.CreateContactInput{FullName: "Source Contact", Title: new("Director"), Address: &commonapi.Address{City: new("Berlin")}, Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,11 +57,11 @@ func TestCompanyMergePreviewKeepsExistingFieldsAndWholeAddresses(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.As(e.AdminUser, nil, integration.AdminPerms)
-	source, err := e.Contacts.CreateCompany(ctx, contacts.CreateCompanyInput{DisplayName: "Source account", LegalName: new("Source legal name"), Description: new("Discard this description"), Industry: new("manufacturing"), Address: &crmcontracts.Address{City: new("Berlin"), PostalCode: new("10115")}, Source: "manual"})
+	source, err := e.Contacts.CreateCompany(ctx, contacts.CreateCompanyInput{DisplayName: "Source account", LegalName: new("Source legal name"), Description: new("Discard this description"), Industry: new("manufacturing"), Address: &commonapi.Address{City: new("Berlin"), PostalCode: new("10115")}, Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	target, err := e.Contacts.CreateCompany(ctx, contacts.CreateCompanyInput{DisplayName: "Surviving account", Description: new("Keep this description"), Address: &crmcontracts.Address{City: new("Hamburg")}, Source: "manual"})
+	target, err := e.Contacts.CreateCompany(ctx, contacts.CreateCompanyInput{DisplayName: "Surviving account", Description: new("Keep this description"), Address: &commonapi.Address{City: new("Hamburg")}, Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -315,7 +315,7 @@ func TestAScheduleReadThatFailsStillListsTheHeldThreads(t *testing.T) {
 // place the clock is attached.
 func listHeldThreads(t *testing.T, e *integration.Env, user ids.UUID,
 	pass capture.VerdictPass,
-) crmcontracts.HeldThreadListResponse {
+) captureapi.HeldThreadListResponse {
 	t.Helper()
 	handlers := captureSenderHandlers{
 		db:         InstallationDB(e.Pool),
@@ -325,11 +325,11 @@ func listHeldThreads(t *testing.T, e *integration.Env, user ids.UUID,
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/v1/capture/held-threads", nil).
 		WithContext(purgeCtx(e, user))
-	handlers.ListHeldThreads(w, r, crmcontracts.ListHeldThreadsParams{})
+	handlers.ListHeldThreads(w, r, captureapi.ListHeldThreadsParams{})
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200: %s", w.Code, w.Body.String())
 	}
-	var body crmcontracts.HeldThreadListResponse
+	var body captureapi.HeldThreadListResponse
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decoding the page: %v", err)
 	}

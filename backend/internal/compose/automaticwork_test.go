@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -17,9 +17,9 @@ func TestAutomaticWorkCountsAnItemWithNoSeatAsUnattributed(t *testing.T) {
 	seat, gone := ids.NewV7(), ids.NewV7()
 	day := time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC)
 	rows := []automaticWorkRow{
-		{colleague: &seat, kind: crmcontracts.AutomaticWorkKindNamePromiseTask, day: day, outcome: "open", count: 2},
-		{colleague: &gone, kind: crmcontracts.AutomaticWorkKindNamePromiseTask, day: day, outcome: "open", count: 1},
-		{colleague: nil, kind: crmcontracts.AutomaticWorkKindNameApprovalRequest, day: day, outcome: "rejected", count: 3},
+		{colleague: &seat, kind: identityapi.AutomaticWorkKindNamePromiseTask, day: day, outcome: "open", count: 2},
+		{colleague: &gone, kind: identityapi.AutomaticWorkKindNamePromiseTask, day: day, outcome: "open", count: 1},
+		{colleague: nil, kind: identityapi.AutomaticWorkKindNameApprovalRequest, day: day, outcome: "rejected", count: 3},
 	}
 	byColleague, unattributed, err := groupAutomaticWork(rows, []automaticWorkSeat{{id: seat}})
 	if err != nil {
@@ -28,14 +28,14 @@ func TestAutomaticWorkCountsAnItemWithNoSeatAsUnattributed(t *testing.T) {
 	if unattributed != 4 {
 		t.Errorf("unattributed = %d, want the removed seat's item and the three naming nobody", unattributed)
 	}
-	if got := byColleague[seat][crmcontracts.AutomaticWorkKindNamePromiseTask][day].Open; got != 2 {
+	if got := byColleague[seat][identityapi.AutomaticWorkKindNamePromiseTask][day].Open; got != 2 {
 		t.Errorf("the seat's open items = %d, want 2", got)
 	}
 }
 
 func TestAutomaticWorkRefusesAnOutcomeItDoesNotKnow(t *testing.T) {
 	seat := ids.NewV7()
-	rows := []automaticWorkRow{{colleague: &seat, kind: crmcontracts.AutomaticWorkKindNamePromiseTask, outcome: "lost", count: 1}}
+	rows := []automaticWorkRow{{colleague: &seat, kind: identityapi.AutomaticWorkKindNamePromiseTask, outcome: "lost", count: 1}}
 	if _, _, err := groupAutomaticWork(rows, []automaticWorkSeat{{id: seat}}); err == nil {
 		t.Fatal("an outcome the report has no column for was dropped instead of refused")
 	}
@@ -46,9 +46,9 @@ func TestAutomaticWorkRefusesAnOutcomeItDoesNotKnow(t *testing.T) {
 func TestAutomaticWorkFlagsAShareOnlyOnASampleLargeEnough(t *testing.T) {
 	day := time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC)
 	colleague := colleagueDays{
-		crmcontracts.AutomaticWorkKindNamePromiseTask:     {day: {Created: 10, NotMine: 2, Open: 8}},
-		crmcontracts.AutomaticWorkKindNameReplyReminder:   {day: {Created: 2, NotMine: 2}},
-		crmcontracts.AutomaticWorkKindNameApprovalRequest: {day: {Created: 20, Rejected: 20}},
+		identityapi.AutomaticWorkKindNamePromiseTask:     {day: {Created: 10, NotMine: 2, Open: 8}},
+		identityapi.AutomaticWorkKindNameReplyReminder:   {day: {Created: 2, NotMine: 2}},
+		identityapi.AutomaticWorkKindNameApprovalRequest: {day: {Created: 20, Rejected: 20}},
 	}
 	got := tallies(colleague)
 	if !got[0].AboveThreshold || got[0].NotMineShare == nil || *got[0].NotMineShare != 0.2 {

@@ -11,20 +11,21 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func actionable(d crmcontracts.HomeDecision) bool {
-	return d.Action == crmcontracts.HomeDecisionActionAct || d.Action == crmcontracts.HomeDecisionActionCheck
+func actionable(d briefapi.HomeDecision) bool {
+	return d.Action == briefapi.HomeDecisionActionAct || d.Action == briefapi.HomeDecisionActionCheck
 }
 
 type personalReviewSource interface {
-	PersonalReview(context.Context) (crmcontracts.HomeReview, error)
+	PersonalReview(context.Context) (briefapi.HomeReview, error)
 }
 
 // ReviewedRanks promotes only active work. Everything else keeps its factual order.
-func ReviewedRanks(review *crmcontracts.HomeReview) reviewRanks {
+func ReviewedRanks(review *briefapi.HomeReview) reviewRanks {
 	if review == nil {
 		return nil
 	}
@@ -41,12 +42,12 @@ func ReviewedRanks(review *crmcontracts.HomeReview) reviewRanks {
 	return ranks
 }
 
-func orderReviewedLeads(rows []crmcontracts.HomeLeadRow, review *crmcontracts.HomeReview) {
+func orderReviewedLeads(rows []briefapi.HomeLeadRow, review *briefapi.HomeReview) {
 	ranks := ReviewedRanks(review)
 	if len(ranks) == 0 {
 		return
 	}
-	slices.SortStableFunc(rows, func(a, b crmcontracts.HomeLeadRow) int {
+	slices.SortStableFunc(rows, func(a, b briefapi.HomeLeadRow) int {
 		return cmp.Compare(ranks["lead:"+b.Id.String()], ranks["lead:"+a.Id.String()])
 	})
 	for i := range rows {
@@ -72,7 +73,7 @@ func (s *Service) rankReviewedWork(ctx context.Context, scope string, rows []ran
 
 type reviewRanks map[string]int
 
-func (ranks reviewRanks) work(item crmcontracts.WorklistItem) int {
+func (ranks reviewRanks) work(item briefapi.WorklistItem) int {
 	switch {
 	case item.Source == sourceAwaitingReply:
 		return ranks["sent:"+item.Id]
@@ -92,18 +93,18 @@ func (ranks reviewRanks) work(item crmcontracts.WorklistItem) int {
 
 // A task can carry an unrelated source message. Only the merged reminder
 // has both its mail summary and the waiting reason.
-func foldedOffer(item crmcontracts.WorklistItem) string {
+func foldedOffer(item briefapi.WorklistItem) string {
 	if item.Source == sourceTask && item.EmailSummary != nil && hasReason(item, "you_wrote_last") {
 		return item.EmailSummary.ActivityId.String()
 	}
 	return ""
 }
 
-func (ranks reviewRanks) orderWork(rows []crmcontracts.WorklistItem) {
+func (ranks reviewRanks) orderWork(rows []briefapi.WorklistItem) {
 	if len(ranks) == 0 {
 		return
 	}
-	slices.SortStableFunc(rows, func(a, b crmcontracts.WorklistItem) int {
+	slices.SortStableFunc(rows, func(a, b briefapi.WorklistItem) int {
 		return cmp.Compare(ranks.work(b), ranks.work(a))
 	})
 }
@@ -113,46 +114,21 @@ const ReviewFollowUpLimit = 12
 
 // A reviewed offer can live on a contact alone. Check it is still unanswered
 // before adding it to the same queue as deal work.
-func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Worklist, review *crmcontracts.HomeReview, at time.Time, loc *time.Location) {
+func (s *Service) addReviewedOffers(ctx context.Context, day *briefapi.Worklist, review *briefapi.HomeReview, at time.Time, loc *time.Location) bool {
 	if s.awaiting == nil || review == nil {
-		return
+		return false
 	}
-	wanted := map[string]bool{}
-	for key := range ReviewedRanks(review) {
-		if id, sent := strings.CutPrefix(key, "sent:"); sent {
-			wanted[id] = true
-		}
-	}
-	pending := review.Coverage == crmcontracts.HomeReviewCoveragePending && len(review.Decisions) == 0
-	seen := make(map[string]bool, len(day.Queue))
-	for _, row := range day.Queue {
-		seen[row.Id] = true
-		delete(wanted, row.Id)
-		if id := foldedOffer(row); id != "" {
-			seen[id] = true
-			delete(wanted, id)
-			carryOffer(review, id, row.Id)
-		}
-	}
+	pending := review.Coverage == briefapi.HomeReviewCoveragePending && len(review.Decisions) == 0
+	wanted, seen := missingOffers(day, review)
 	if !pending && len(wanted) == 0 {
-		return
+		return false
 	}
-	rows, _, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
+	rows, cut, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
 	if missing != nil {
 		day.SourcesUnavailable = append(day.SourcesUnavailable, *missing)
 	}
 	start := len(day.Queue)
-	for _, row := range rows {
-		id := row.ActivityID.String()
-		// A scrub can remove the whole review. Use only live, readable commitments
-		// until the next assessment, without manufacturing a rank or model advice.
-		eligible := wanted[id] || (pending && row.DirectCommitment && len(day.Queue)-start < ReviewFollowUpLimit)
-		if eligible && !seen[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
-			seen[id] = true
-			day.Queue = append(day.Queue, classifyAwaiting(row, at, loc).item)
-			delete(wanted, id)
-		}
-	}
+	appendOffers(day, rows, wanted, seen, pending, at, loc)
 	// Offers added after the normal worklist pass still need the same scoped account labels.
 	if start < len(day.Queue) {
 		added := day.Queue[start:]
@@ -160,28 +136,34 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error { return s.labelContacts(ctx, added) })
 		if err != nil {
 			slog.WarnContext(ctx, "reading reviewed offer contacts", "error", err)
-			day.SourcesUnavailable = append(day.SourcesUnavailable, crmcontracts.WorklistSourceUnavailable{Source: contactNames, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed, ContributesRows: new(false)})
+			day.SourcesUnavailable = append(day.SourcesUnavailable, briefapi.WorklistSourceUnavailable{Source: contactNames, Reason: briefapi.WorklistSourceUnavailableReasonFailed, ContributesRows: new(false)})
 		}
 		if issue := s.nameTheEmployers(ctx, added); issue != nil {
 			day.SourcesUnavailable = append(day.SourcesUnavailable, *issue)
 		}
 	}
+	// A short scan cannot prove the buyer replied. Leave the decision
+	// for the independent plan check and retry on the next Home read.
+	if len(wanted) > 0 && (cut || missing != nil && missing.Reason == briefapi.WorklistSourceUnavailableReasonFailed) {
+		return true
+	}
 	if len(wanted) > 0 {
 		dropDecisions(review, "sent:", wanted)
 	}
+	return false
 }
 
 // Point the review at the row with both Reply and Done. A task already
 // ranked in its own right keeps its advice.
-func carryOffer(review *crmcontracts.HomeReview, sent, task string) {
+func carryOffer(review *briefapi.HomeReview, sent, task string) {
 	from, to := "sent:"+sent, "activity:"+task
 	rows := review.Decisions
-	offer := slices.IndexFunc(rows, func(d crmcontracts.HomeDecision) bool { return d.Obligation == from && actionable(d) })
+	offer := slices.IndexFunc(rows, func(d briefapi.HomeDecision) bool { return d.Obligation == from && actionable(d) })
 	if offer < 0 {
 		return
 	}
-	existing := slices.IndexFunc(rows, func(d crmcontracts.HomeDecision) bool { return d.Obligation == to })
-	if existing >= 0 && !actionable(rows[existing]) && rows[existing].Action != crmcontracts.HomeDecisionActionRoutine {
+	existing := slices.IndexFunc(rows, func(d briefapi.HomeDecision) bool { return d.Obligation == to })
+	if existing >= 0 && !actionable(rows[existing]) && rows[existing].Action != briefapi.HomeDecisionActionRoutine {
 		dropDecisions(review, "sent:", map[string]bool{sent: true})
 		return
 	}
@@ -199,12 +181,12 @@ func carryOffer(review *crmcontracts.HomeReview, sent, task string) {
 }
 
 // A saved first action must still have a supporting row.
-func dropDecisions(review *crmcontracts.HomeReview, prefix string, unseen map[string]bool) {
+func dropDecisions(review *briefapi.HomeReview, prefix string, unseen map[string]bool) {
 	stale := func(key string) bool {
 		id, matches := strings.CutPrefix(key, prefix)
 		return matches && unseen[id]
 	}
-	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool {
+	review.Decisions = slices.DeleteFunc(review.Decisions, func(d briefapi.HomeDecision) bool {
 		if !stale(d.Obligation) {
 			return false
 		}
@@ -223,20 +205,55 @@ func dropDecisions(review *crmcontracts.HomeReview, prefix string, unseen map[st
 			}
 		}
 	}
-	if review.Coverage != crmcontracts.HomeReviewCoveragePending {
-		review.Coverage = crmcontracts.HomeReviewCoveragePartial
+	if review.Coverage != briefapi.HomeReviewCoveragePending {
+		review.Coverage = briefapi.HomeReviewCoveragePartial
 	}
 }
 
-func leadDecisions(review *crmcontracts.HomeReview) map[string]crmcontracts.HomeDecision {
+func leadDecisions(review *briefapi.HomeReview) map[string]briefapi.HomeDecision {
 	if review == nil {
 		return nil
 	}
-	out := make(map[string]crmcontracts.HomeDecision)
+	out := make(map[string]briefapi.HomeDecision)
 	for _, d := range review.Decisions {
 		if key, ok := strings.CutPrefix(d.Obligation, "lead:"); ok {
 			out[key] = d
 		}
 	}
 	return out
+}
+
+func missingOffers(day *briefapi.Worklist, review *briefapi.HomeReview) (map[string]bool, map[string]bool) {
+	wanted := map[string]bool{}
+	for key := range ReviewedRanks(review) {
+		if id, sent := strings.CutPrefix(key, "sent:"); sent {
+			wanted[id] = true
+		}
+	}
+	seen := make(map[string]bool, len(day.Queue))
+	for _, row := range day.Queue {
+		seen[row.Id] = true
+		delete(wanted, row.Id)
+		if id := foldedOffer(row); id != "" {
+			seen[id] = true
+			delete(wanted, id)
+			carryOffer(review, id, row.Id)
+		}
+	}
+	return wanted, seen
+}
+
+func appendOffers(day *briefapi.Worklist, rows []AwaitedReply, wanted, seen map[string]bool, pending bool, at time.Time, loc *time.Location) {
+	start := len(day.Queue)
+	for _, row := range rows {
+		id := row.ActivityID.String()
+		// A scrub can remove the whole review. Use only live, readable commitments
+		// until the next assessment, without manufacturing a rank or model advice.
+		eligible := wanted[id] || (pending && row.DirectCommitment && len(day.Queue)-start < ReviewFollowUpLimit)
+		if eligible && !seen[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != commonapi.EmailAccessStatusWithheld {
+			seen[id] = true
+			day.Queue = append(day.Queue, classifyAwaiting(row, at, loc).item)
+			delete(wanted, id)
+		}
+	}
 }

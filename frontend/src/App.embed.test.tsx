@@ -42,6 +42,7 @@ vi.mock("@composition/screens", () => ({
   },
   extensionPanels: {},
   extensionApps: {},
+  extensionHomes: {},
 }));
 
 const refused = async (input: Request | string | URL) => {

@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -37,7 +37,7 @@ func TestCompanyRollupToWireMapsRestrictedNodes(t *testing.T) {
 
 	wire := companyRollupToWire(result)
 
-	if wire.RootId != openapi_types.UUID(result.RootID) || wire.Scope != crmcontracts.CompanyHierarchyRollupScopeTree {
+	if wire.RootId != openapi_types.UUID(result.RootID) || wire.Scope != companiesapi.CompanyHierarchyRollupScopeTree {
 		t.Errorf("envelope = {root %v scope %v}, want {%v tree}", wire.RootId, wire.Scope, result.RootID)
 	}
 	if *wire.WeightedPipeline.AmountMinor != 12_345 || *wire.WeightedPipeline.Currency != "EUR" {
@@ -95,8 +95,8 @@ func TestCompanyRollupToWireStatesEachMeasuresDate(t *testing.T) {
 		t.Errorf("pipeline at %s, activity over [%s, %s), want both read at %s", wire.PipelineStateAt, wire.ActivityWindow.StartAt, wire.ActivityWindow.EndAt, read)
 	}
 	won := wire.ClosedWonPeriod
-	if won.Grain != crmcontracts.CompanyRollupWonPeriodGrainQuarter || won.Label != "2026-Q2" || !won.Chosen ||
-		won.Anchor != crmcontracts.CompanyRollupWonPeriodAnchorClosedAt || won.Previous != "2026-Q1" || won.Next == nil || *won.Next != next ||
+	if won.Grain != companiesapi.CompanyRollupWonPeriodGrainQuarter || won.Label != "2026-Q2" || !won.Chosen ||
+		won.Anchor != companiesapi.CompanyRollupWonPeriodAnchorClosedAt || won.Previous != "2026-Q1" || won.Next == nil || *won.Next != next ||
 		!won.StartAt.Equal(result.ClosedWonPeriod.Start) || !won.EndAt.Equal(result.ClosedWonPeriod.End) {
 		t.Errorf("closed_won_period = %+v, want the chosen quarter 2026-Q2 with its neighbours", won)
 	}

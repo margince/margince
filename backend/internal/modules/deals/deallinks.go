@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -28,7 +28,7 @@ import (
 // is what stands in for it. A visibility-only gate here would let any seat
 // attach any project in the workspace and then force it into `delivering`.
 func applyDealLinkPatches(ctx context.Context, tx pgx.Tx,
-	current crmcontracts.Deal, in UpdateDealInput, p *storekit.Patch, clearPartner bool,
+	current commonapi.Deal, in UpdateDealInput, p *storekit.Patch, clearPartner bool,
 	ensurePartner EnsurePartner, ensureProjectAttachable EnsureProjectAttachable,
 	ensureContractsShareCompany EnsureContractsShareCompany,
 ) error {
@@ -61,7 +61,7 @@ func applyDealLinkPatches(ctx context.Context, tx pgx.Tx,
 //
 // Clearing the company stays allowed. The filing check admits a contract on a
 // deal with no company, and a deal's row scope does not read its company.
-func applyCompanyLinkPatch(ctx context.Context, tx pgx.Tx, current crmcontracts.Deal,
+func applyCompanyLinkPatch(ctx context.Context, tx pgx.Tx, current commonapi.Deal,
 	companyID ids.CompanyID, p *storekit.Patch, ensureContractsShareCompany EnsureContractsShareCompany,
 ) error {
 	if err := auth.EnsureReferenceTarget(ctx, tx, "company_id", "company", companyID.UUID); err != nil {

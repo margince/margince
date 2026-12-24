@@ -3,56 +3,23 @@
 
 package imap
 
-// What bounds a whole session with a server the member typed. The client's
-// per-response timeout bounds neither its length nor its volume. go-imap also
-// accepts a literal of any size.
+// What bounds how long a session with a server the member typed may run. The
+// client's per-response timeout does not. wirebudget.go bounds what it may send.
 
 import (
 	"context"
 	"errors"
 	"fmt"
 	"net"
-	"sync/atomic"
 	"time"
 
 	imapv2 "github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 )
 
-const (
-	// sessionReadBudget is what a server may send in a session that reads no
-	// message body: room for tens of thousands of mailbox names.
-	sessionReadBudget = 4 << 20 // 4 MiB
-
-	// fileDeadline bounds filing a Sent copy, which uploads the attachments and
-	// so may outlast a pull on a slow link.
-	fileDeadline = 5 * time.Minute
-)
-
-var errReadBudget = errors.New("imap: the server sent more than the session allows")
-
-// budgetConn fails the read once the server has sent the session's budget.
-type budgetConn struct {
-	net.Conn
-	read     atomic.Int64
-	unbudget atomic.Bool
-}
-
-func (b *budgetConn) Read(p []byte) (int, error) {
-	n, err := b.Conn.Read(p)
-	if b.read.Add(int64(n)) > sessionReadBudget && !b.unbudget.Load() {
-		return 0, errReadBudget
-	}
-	return n, err
-}
-
-// liftReadBudget is for the pull's fetch, whose bodies readCapped and the
-// window bound instead.
-func liftReadBudget(conn net.Conn) {
-	if budgeted, ok := conn.(*budgetConn); ok {
-		budgeted.unbudget.Store(true)
-	}
-}
+// fileDeadline bounds filing a Sent copy, which uploads the attachments and so
+// may outlast a pull on a slow link.
+const fileDeadline = 5 * time.Minute
 
 // openSession logs in over conn, within the read budget and ctx. The returned
 // connection is the one the client reads.

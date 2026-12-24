@@ -6,11 +6,11 @@ package compose
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 )
 
-func reportingPrevious(frame crmcontracts.ReportingContext) crmcontracts.ReportingWindow {
+func reportingPrevious(frame commonapi.ReportingContext) commonapi.ReportingWindow {
 	start, end := frame.Interval.StartAt, frame.Interval.EndAt
 	kind := frame.PeriodKind
 	if kind == "custom" || kind == "" {
@@ -20,26 +20,26 @@ func reportingPrevious(frame crmcontracts.ReportingContext) crmcontracts.Reporti
 		case start.Weekday() == time.Monday && end.Equal(start.AddDate(0, 0, 7)):
 			kind = "last_week"
 		default:
-			return crmcontracts.ReportingWindow{}
+			return commonapi.ReportingWindow{}
 		}
 	}
 	if kind == "last_week" {
-		return crmcontracts.ReportingWindow{StartAt: start.AddDate(0, 0, -7), EndAt: start}
+		return commonapi.ReportingWindow{StartAt: start.AddDate(0, 0, -7), EndAt: start}
 	}
-	if kind == string(crmcontracts.ReportingSelectionPeriodThisWeek) {
+	if kind == string(commonapi.ReportingSelectionPeriodThisWeek) {
 		// The same stretch of last week, to the same local clock time.
-		return crmcontracts.ReportingWindow{StartAt: start.AddDate(0, 0, -7), EndAt: end.In(start.Location()).AddDate(0, 0, -7)}
+		return commonapi.ReportingWindow{StartAt: start.AddDate(0, 0, -7), EndAt: end.In(start.Location()).AddDate(0, 0, -7)}
 	}
 	months := 1
-	switch crmcontracts.ReportingSelectionPeriod(kind) {
-	case crmcontracts.ReportingSelectionPeriodThisQuarter, crmcontracts.ReportingSelectionPeriodLastQuarter:
+	switch commonapi.ReportingSelectionPeriod(kind) {
+	case commonapi.ReportingSelectionPeriodThisQuarter, commonapi.ReportingSelectionPeriodLastQuarter:
 		months = 3
-	case crmcontracts.ReportingSelectionPeriodLastYear:
+	case commonapi.ReportingSelectionPeriodLastYear:
 		months = 12
 	}
 	previousStart := start.AddDate(0, -months, 0)
 	if end.Equal(start.AddDate(0, months, 0)) {
-		return crmcontracts.ReportingWindow{StartAt: previousStart, EndAt: start}
+		return commonapi.ReportingWindow{StartAt: previousStart, EndAt: start}
 	}
 	monthStart := time.Date(end.Year(), end.Month(), 1, 0, 0, 0, 0, end.Location()).AddDate(0, -months, 0)
 	days := monthStart.AddDate(0, 1, -1).Day()
@@ -47,10 +47,10 @@ func reportingPrevious(frame crmcontracts.ReportingContext) crmcontracts.Reporti
 	if end.Day() <= days {
 		previousEnd = time.Date(monthStart.Year(), monthStart.Month(), end.Day(), end.Hour(), end.Minute(), end.Second(), end.Nanosecond(), end.Location())
 	}
-	return crmcontracts.ReportingWindow{StartAt: previousStart, EndAt: previousEnd}
+	return commonapi.ReportingWindow{StartAt: previousStart, EndAt: previousEnd}
 }
 
-func reportingEarliest(frame crmcontracts.ReportingContext) time.Time {
+func reportingEarliest(frame commonapi.ReportingContext) time.Time {
 	earliest := frame.Interval.StartAt
 	previous := reportingPrevious(frame)
 	if !previous.StartAt.IsZero() && previous.StartAt.Before(earliest) {
@@ -62,7 +62,7 @@ func reportingEarliest(frame crmcontracts.ReportingContext) time.Time {
 	return earliest
 }
 
-func reportingCohorts(frame crmcontracts.ReportingContext, facts []reporting.Fact) []reporting.Fact {
+func reportingCohorts(frame commonapi.ReportingContext, facts []reporting.Fact) []reporting.Fact {
 	previous := reportingPrevious(frame)
 	out := make([]reporting.Fact, 0, len(facts)*2)
 	for _, fact := range facts {
@@ -88,6 +88,6 @@ func reportingCohorts(frame crmcontracts.ReportingContext, facts []reporting.Fac
 	return out
 }
 
-func reportingInWindow(at time.Time, window crmcontracts.ReportingWindow) bool {
+func reportingInWindow(at time.Time, window commonapi.ReportingWindow) bool {
 	return !at.Before(window.StartAt) && at.Before(window.EndAt)
 }

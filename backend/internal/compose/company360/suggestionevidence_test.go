@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -19,8 +19,8 @@ import (
 // what the rule fired ON.
 
 func TestTheNoReplyCitationCarriesTheMessagesOwnWords(t *testing.T) {
-	newest := sentAgo(10, crmcontracts.ActivityDirectionOutbound)
-	newest.Kind = string(crmcontracts.ActivityKindEmail)
+	newest := sentAgo(10, commonapi.ActivityDirectionOutbound)
+	newest.Kind = string(commonapi.ActivityKindEmail)
 	newest.Subject = "Slots for the pilot review"
 	newest.Excerpt = "Hi Anna, two slots next week would work on our side."
 
@@ -46,14 +46,14 @@ func TestTheNoReplyCitationCarriesTheMessagesOwnWords(t *testing.T) {
 // The rule reads a mail's History badge. A colleague's mail nobody answered
 // does not tell the reader to chase a reply they never asked for.
 func TestTheNoReplyRuleSkipsAMailTheReaderDidNotSend(t *testing.T) {
-	newest := sentAgo(10, crmcontracts.ActivityDirectionOutbound)
-	newest.Kind = string(crmcontracts.ActivityKindEmail)
-	newest.Move = new(crmcontracts.EmailSummaryMoveNone)
+	newest := sentAgo(10, commonapi.ActivityDirectionOutbound)
+	newest.Kind = string(commonapi.ActivityKindEmail)
+	newest.Move = new(commonapi.EmailSummaryMoveNone)
 
 	if got := englishSuggestions.staleThread(testCompanyID(t), suggestNow, time.UTC, newest); got != nil {
 		t.Fatalf("the rule fired on a colleague's mail: %+v", got)
 	}
-	newest.Move = new(crmcontracts.EmailSummaryMoveWaitingForThem)
+	newest.Move = new(commonapi.EmailSummaryMoveWaitingForThem)
 	if englishSuggestions.staleThread(testCompanyID(t), suggestNow, time.UTC, newest) == nil {
 		t.Fatal("the rule went silent on the reader's own unanswered mail")
 	}
@@ -63,8 +63,8 @@ func TestTheNoReplyRuleSkipsAMailTheReaderDidNotSend(t *testing.T) {
 // still told they are waiting on a reply, and the chip carries no quote it
 // would have to invent.
 func TestTheNoReplyCitationWithholdsWordsTheReaderMayNotRead(t *testing.T) {
-	newest := sentAgo(10, crmcontracts.ActivityDirectionOutbound)
-	newest.Kind = string(crmcontracts.ActivityKindCall)
+	newest := sentAgo(10, commonapi.ActivityDirectionOutbound)
+	newest.Kind = string(commonapi.ActivityKindCall)
 
 	got := englishSuggestions.staleThread(testCompanyID(t), suggestNow, time.UTC, newest)
 	if got == nil {
@@ -128,7 +128,7 @@ func TestTheConflictQuotesTheMailThatEndedTheContract(t *testing.T) {
 // and can today, must not resurrect a dismissal.
 func TestTheCitationsWordsNeverReachTheFingerprint(t *testing.T) {
 	companyID := testCompanyID(t)
-	bare := sentAgo(10, crmcontracts.ActivityDirectionOutbound)
+	bare := sentAgo(10, commonapi.ActivityDirectionOutbound)
 	worded := bare
 	worded.Kind, worded.Subject, worded.Excerpt = "email", "Re: pilot", "Two slots next week."
 

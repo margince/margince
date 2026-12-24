@@ -6,7 +6,8 @@ package recordlinks
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	linksapi "github.com/margince/margince/backend/internal/contracts/links"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
@@ -27,9 +28,9 @@ func NewHandlers(store *Store) Handlers {
 // ListLinkTypes answers every type a link may have, core's first.
 func (Handlers) ListLinkTypes(w http.ResponseWriter, _ *http.Request) {
 	declared := recordkinds.LinkTypes()
-	out := crmcontracts.LinkTypeList{Data: make([]crmcontracts.LinkType, 0, len(declared))}
+	out := linksapi.LinkTypeList{Data: make([]linksapi.LinkType, 0, len(declared))}
 	for _, t := range declared {
-		wire := crmcontracts.LinkType{Name: t.Name, Label: t.Label, From: endsToWire(t.From), To: endsToWire(t.To)}
+		wire := linksapi.LinkType{Name: t.Name, Label: t.Label, From: endsToWire(t.From), To: endsToWire(t.To)}
 		if t.Unit != "" {
 			unit := string(t.Unit)
 			wire.Unit = &unit
@@ -39,27 +40,27 @@ func (Handlers) ListLinkTypes(w http.ResponseWriter, _ *http.Request) {
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func endsToWire(ends []string) []crmcontracts.LinkedRecordType {
-	out := make([]crmcontracts.LinkedRecordType, len(ends))
+func endsToWire(ends []string) []linksapi.LinkedRecordType {
+	out := make([]linksapi.LinkedRecordType, len(ends))
 	for i, e := range ends {
-		out[i] = crmcontracts.LinkedRecordType(e)
+		out[i] = linksapi.LinkedRecordType(e)
 	}
 	return out
 }
 
 // ListRecordLinks answers the links of one record.
-func (h Handlers) ListRecordLinks(w http.ResponseWriter, r *http.Request, params crmcontracts.ListRecordLinksParams) {
+func (h Handlers) ListRecordLinks(w http.ResponseWriter, r *http.Request, params linksapi.ListRecordLinksParams) {
 	links, err := h.store.List(r.Context(), string(params.RecordType), ids.UUID(params.RecordId))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RecordLinkList{Data: links})
+	httperr.WriteJSON(w, http.StatusOK, linksapi.RecordLinkList{Data: links})
 }
 
 // CreateRecordLink links two records.
 func (h Handlers) CreateRecordLink(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.NewRecordLink
+	var body linksapi.NewRecordLink
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -75,7 +76,7 @@ func (h Handlers) CreateRecordLink(w http.ResponseWriter, r *http.Request) {
 }
 
 // DeleteRecordLink removes a link.
-func (h Handlers) DeleteRecordLink(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DeleteRecordLink(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.Delete(r.Context(), ids.UUID(id)); err != nil {
 		httperr.Write(w, r, err)
 		return

@@ -40,7 +40,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/database/storekit/outboxtest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -76,7 +76,7 @@ func TestConsentChangedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventConsentChanged
+	var decoded eventsapi.PublicEventConsentChanged
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}

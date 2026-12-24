@@ -6,7 +6,7 @@ package identity
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -28,10 +28,10 @@ func (h Handlers) ListMyChatIdentities(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.ChatIdentityList{Data: make([]crmcontracts.ChatIdentity, 0, len(rows))}
+	out := identityapi.ChatIdentityList{Data: make([]identityapi.ChatIdentity, 0, len(rows))}
 	for _, row := range rows {
-		item := crmcontracts.ChatIdentity{
-			Network: crmcontracts.ChatNetwork(row.Network), VerifiedAt: row.VerifiedAt, ExpiresAt: row.CodeExpiresAt,
+		item := identityapi.ChatIdentity{
+			Network: identityapi.ChatNetwork(row.Network), VerifiedAt: row.VerifiedAt, ExpiresAt: row.CodeExpiresAt,
 		}
 		if row.Account != "" {
 			hint := chatHint(row.Account)
@@ -49,7 +49,7 @@ func (h Handlers) StartMyChatVerification(w http.ResponseWriter, r *http.Request
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ChatVerificationStarted{Network: crmcontracts.ChatNetwork(network), Code: code, ExpiresAt: expires})
+	httperr.WriteJSON(w, http.StatusOK, identityapi.ChatVerificationStarted{Network: identityapi.ChatNetwork(network), Code: code, ExpiresAt: expires})
 }
 
 // RemoveMyChatIdentity implements DELETE /me/chat-identities/{network}.

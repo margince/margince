@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -17,7 +17,7 @@ import (
 const noticeKindArg = "kind"
 
 // PreviewNoticeCarryTx refuses to expose another recipient's notifications during merge review.
-func PreviewNoticeCarryTx(ctx context.Context, tx pgx.Tx, kind string, source ids.UUID) ([]crmcontracts.NotificationItem, error) {
+func PreviewNoticeCarryTx(ctx context.Context, tx pgx.Tx, kind string, source ids.UUID) ([]noticesapi.NotificationItem, error) {
 	rows, err := tx.Query(ctx, `SELECT DISTINCT recipient_user_id FROM notice WHERE target_type=@kind AND target_id=@source LIMIT 2`, pgx.StrictNamedArgs{noticeKindArg: kind, "source": source})
 	if err != nil {
 		return nil, err
@@ -27,7 +27,7 @@ func PreviewNoticeCarryTx(ctx context.Context, tx pgx.Tx, kind string, source id
 		return nil, err
 	}
 	if len(recipients) == 0 {
-		return []crmcontracts.NotificationItem{}, nil
+		return []noticesapi.NotificationItem{}, nil
 	}
 	seat, err := actingSeat(ctx, "reviewing notifications moved by a merge")
 	if err != nil {
@@ -59,7 +59,10 @@ func PreviewNoticeCarryTx(ctx context.Context, tx pgx.Tx, kind string, source id
 	if len(items) > 500 {
 		return nil, apperrors.ErrInvalidArgument
 	}
-	out := make([]crmcontracts.NotificationItem, 0, len(items))
+	if err := bindForReader(ctx, tx, seat, items); err != nil {
+		return nil, err
+	}
+	out := make([]noticesapi.NotificationItem, 0, len(items))
 	for _, item := range items {
 		out = append(out, centreItemWire(item))
 	}

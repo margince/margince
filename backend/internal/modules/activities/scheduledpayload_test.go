@@ -26,14 +26,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
 func populatedSend() SendEmailInput {
 	return SendEmailInput{
-		FollowUpGuard:    &crmcontracts.FollowUpGuard{TaskId: openapi_types.UUID(ids.NewV7()), TaskVersion: new(int64(2)), SourceVersion: new(int64(3))},
+		FollowUpGuard:    &commonapi.FollowUpGuard{TaskId: openapi_types.UUID(ids.NewV7()), TaskVersion: new(int64(2)), SourceVersion: new(int64(3))},
 		ResentFrom:       ids.NewV7(),
 		Recipients:       []string{"buyer@example.test", "cc@example.test"},
 		Cc:               []string{"cc@example.test"},

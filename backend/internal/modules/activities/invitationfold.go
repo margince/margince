@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -30,8 +30,8 @@ func (in ListActivitiesInput) foldsInvitations() bool {
 // the same cut. A kind-only cut still reads invitation counts on its meetings.
 func (in ListActivitiesInput) canFoldCalendarMail() bool {
 	return in.foldsInvitations() && in.Kind == nil && (len(in.Kinds) == 0 ||
-		slices.Contains(in.Kinds, string(crmcontracts.ActivityKindEmail)) &&
-			slices.Contains(in.Kinds, string(crmcontracts.ActivityKindMeeting)))
+		slices.Contains(in.Kinds, string(commonapi.ActivityKindEmail)) &&
+			slices.Contains(in.Kinds, string(commonapi.ActivityKindMeeting)))
 }
 
 // InvitationMeetingsSQL finds possible fold targets for one mail window.
@@ -63,11 +63,11 @@ func InvitationFoldSQL(candidates, content string) string {
 // WithInvitationSummaries stamps each readable calendar meeting on a folded
 // page with who was invited and how they answered. It reads only the meeting's
 // own participants, so it says nothing about mail the reader may not open.
-func WithInvitationSummaries(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func WithInvitationSummaries(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	at := map[ids.UUID]int{}
 	meetings := []ids.UUID{}
 	for i, row := range page {
-		if row.Kind == crmcontracts.ActivityKindMeeting && contentReadable(row) {
+		if row.Kind == commonapi.ActivityKindMeeting && contentReadable(row) {
 			at[ids.UUID(row.Id)] = i
 			meetings = append(meetings, ids.UUID(row.Id))
 		}
@@ -92,7 +92,7 @@ func WithInvitationSummaries(ctx context.Context, tx pgx.Tx, page []crmcontracts
 	defer rows.Close()
 	for rows.Next() {
 		var id ids.UUID
-		var summary crmcontracts.MeetingInvitationSummary
+		var summary commonapi.MeetingInvitationSummary
 		if err := rows.Scan(&id, &summary.Invited, &summary.Accepted, &summary.Declined, &summary.Tentative); err != nil {
 			return fmt.Errorf("activities: reading the invitations folded onto meetings: %w", err)
 		}

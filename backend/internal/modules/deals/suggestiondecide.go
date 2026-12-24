@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -399,7 +400,7 @@ func recordDecision(ctx context.Context, tx pgx.Tx, id ids.UUID, state string, d
 		if len(reasons) > 0 {
 			reason = reasons[0]
 		}
-		if !crmcontracts.DismissDealSuggestionRequestReason(reason).Valid() {
+		if !dealsapi.DismissDealSuggestionRequestReason(reason).Valid() {
 			return apperrors.ErrInvalidArgument
 		}
 		after["dismiss_reason"] = reason
@@ -413,9 +414,9 @@ func recordDecision(ctx context.Context, tx pgx.Tx, id ids.UUID, state string, d
 		return fmt.Errorf("deals: auditing the decision: %w", err)
 	}
 	if state == SuggestionAccepted {
-		err = storekit.EmitPipelinePayload(ctx, tx, auditID, crmcontracts.InternalEventDealSuggestionAccepted{})
+		err = storekit.EmitPipelinePayload(ctx, tx, auditID, eventsapi.InternalEventDealSuggestionAccepted{})
 	} else {
-		err = storekit.EmitPipelinePayload(ctx, tx, auditID, crmcontracts.InternalEventDealSuggestionDismissed{})
+		err = storekit.EmitPipelinePayload(ctx, tx, auditID, eventsapi.InternalEventDealSuggestionDismissed{})
 	}
 	if err != nil {
 		return fmt.Errorf("deals: emitting the decision: %w", err)

@@ -3,16 +3,18 @@
 
 package attention
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+)
 
 // taskActions offers the changes permitted for this task. Claiming its unowned
 // lead can make an inquiry task writable in the same transaction. Anyone who
 // sees a task nobody holds may take it, so take waits on the take rule and not on write access.
-func taskActions(task Task) []crmcontracts.AttentionItemActions {
-	actions := []crmcontracts.AttentionItemActions{}
+func taskActions(task Task) []briefapi.AttentionItemActions {
+	actions := []briefapi.AttentionItemActions{}
 	if !task.ReadOnly {
 		if task.FollowUpMove != nil && task.FollowUpMove.ActivityId != nil {
-			actions = append(actions, crmcontracts.AttentionItemActionsReply)
+			actions = append(actions, briefapi.AttentionItemActionsReply)
 		}
 		if !task.HolderReview {
 			actions = append(actions, "complete")
@@ -22,7 +24,7 @@ func taskActions(task Task) []crmcontracts.AttentionItemActions {
 		}
 	}
 	for _, answer := range task.HeldAnswers {
-		actions = append(actions, crmcontracts.AttentionItemActions(answer))
+		actions = append(actions, briefapi.AttentionItemActions(answer))
 	}
 	if task.WebsiteInquiry {
 		if task.Inquiry != nil && task.Inquiry.CanTake != nil && *task.Inquiry.CanTake {

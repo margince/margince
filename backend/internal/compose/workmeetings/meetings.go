@@ -13,7 +13,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -52,8 +52,8 @@ func (m Meetings) Today(
 func (m Meetings) openIn(
 	ctx context.Context, window attention.MeetingWindow, limit int,
 	scope attention.TaskScope, owner ids.UUID,
-) ([]crmcontracts.Activity, error) {
-	kind := string(crmcontracts.ActivityKindMeeting)
+) ([]commonapi.Activity, error) {
+	kind := string(commonapi.ActivityKindMeeting)
 	in := activities.ListActivitiesInput{
 		Kind: &kind, OccurredAfter: &window.From, OccurredBefore: &window.Until, DayDates: dayDatesOf(window), Limit: &limit,
 		OpenStatusOnly: true, Sort: &soonestFirst, ReadableOnly: true, WithOutsideParty: true,
@@ -66,8 +66,8 @@ func (m Meetings) openIn(
 
 // listMeetings reads one lane's meetings with each statement's generic plan
 // reused.
-func listMeetings(ctx context.Context, store *activities.Store, in activities.ListActivitiesInput) ([]crmcontracts.Activity, error) {
-	var rows []crmcontracts.Activity
+func listMeetings(ctx context.Context, store *activities.Store, in activities.ListActivitiesInput) ([]commonapi.Activity, error) {
+	var rows []commonapi.Activity
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
 		var err error
 		rows, _, err = store.ListActivities(ctx, in)
@@ -78,7 +78,7 @@ func listMeetings(ctx context.Context, store *activities.Store, in activities.Li
 
 // named turns the lane's rows into meetings, each with who it is with and the
 // reader's own preparation for it.
-func (m Meetings) named(ctx context.Context, rows []crmcontracts.Activity) ([]attention.Meeting, error) {
+func (m Meetings) named(ctx context.Context, rows []commonapi.Activity) ([]attention.Meeting, error) {
 	ahead := make([]attention.Meeting, 0, len(rows))
 	for _, row := range rows {
 		if !meetingStillWorthPreparing(row) || !meetingReadable(row) {
@@ -116,8 +116,8 @@ func dayDatesOf(window attention.MeetingWindow) *activities.DayDates {
 // meetingReadable re-checks a row the store was asked to return readable only.
 // A withheld one here would be a gate that did not hold, and the cost is a
 // subject on a screen it does not belong on, so it is checked, not assumed.
-func meetingReadable(row crmcontracts.Activity) bool {
-	return row.ContentState == nil || *row.ContentState == crmcontracts.ActivityContentStateAvailable
+func meetingReadable(row commonapi.Activity) bool {
+	return row.ContentState == nil || *row.ContentState == commonapi.ActivityContentStateAvailable
 }
 
 // applyMeetingScope turns the lane's scope into the store's meeting dials.
@@ -162,7 +162,7 @@ func applyMeetingScope(
 // hostOfMeeting is the seat whose calendar the meeting came off, zero when no
 // calendar claims it — a meeting booked in the app, or captured before the host
 // was recorded.
-func hostOfMeeting(row crmcontracts.Activity) ids.UUID {
+func hostOfMeeting(row commonapi.Activity) ids.UUID {
 	if row.HostUserId == nil {
 		return ids.UUID{}
 	}
@@ -176,8 +176,8 @@ func hostOfMeeting(row crmcontracts.Activity) ids.UUID {
 // A meeting with no status is treated as booked. Capture writes calendar events
 // without one, and dropping them would empty this lane on exactly the
 // installations whose calendars are connected.
-func meetingStillWorthPreparing(row crmcontracts.Activity) bool {
-	return row.MeetingStatus == nil || *row.MeetingStatus == crmcontracts.ActivityMeetingStatusBooked
+func meetingStillWorthPreparing(row commonapi.Activity) bool {
+	return row.MeetingStatus == nil || *row.MeetingStatus == commonapi.ActivityMeetingStatusBooked
 }
 
 // subjectOfMeeting is the line a meeting shows, or NOTHING.
@@ -187,7 +187,7 @@ func meetingStillWorthPreparing(row crmcontracts.Activity) bool {
 // a placeholder composed here reaches a German reader in English — and
 // "(untitled meeting)" is a parenthetical stand-in rather than a sentence
 // anybody wrote. The client writes "A meeting" in the reader's own words.
-func subjectOfMeeting(row crmcontracts.Activity) string {
+func subjectOfMeeting(row commonapi.Activity) string {
 	if row.Subject != nil {
 		return *row.Subject
 	}
@@ -211,8 +211,8 @@ func meetingIDs[M any](meetings []M, id func(M) ids.UUID) []ids.UUID {
 // still ahead is booked or unset. Soonest first, one row.
 func (m Meetings) NextCustomerMeeting(
 	ctx context.Context, window attention.MeetingWindow,
-) (crmcontracts.Contact360NextMeeting, bool, error) {
-	kind := string(crmcontracts.ActivityKindMeeting)
+) (commonapi.Contact360NextMeeting, bool, error) {
+	kind := string(commonapi.ActivityKindMeeting)
 	one := 1
 	in := activities.ListActivitiesInput{
 		Kind: &kind, OccurredAfter: &window.From, OccurredBefore: &window.Until, DayDates: dayDatesOf(window),
@@ -220,39 +220,39 @@ func (m Meetings) NextCustomerMeeting(
 		OpenStatusOnly: true, CustomerMeetingsOnly: true, WithOutsideParty: true, ReadableOnly: true, FactsOnly: true,
 	}
 	if !applyMeetingScope(ctx, &in, attention.TasksMine, ids.UUID{}) {
-		return crmcontracts.Contact360NextMeeting{}, false, nil
+		return commonapi.Contact360NextMeeting{}, false, nil
 	}
 	rows, err := listMeetings(ctx, m.Store, in)
 	if err != nil || len(rows) == 0 {
-		return crmcontracts.Contact360NextMeeting{}, false, err
+		return commonapi.Contact360NextMeeting{}, false, err
 	}
 	row := rows[0]
 	if !meetingReadable(row) {
-		return crmcontracts.Contact360NextMeeting{}, false, nil
+		return commonapi.Contact360NextMeeting{}, false, nil
 	}
 	// Not found means the meeting was archived between the two reads, which leaves no next meeting to name.
 	room, found, err := m.Store.MeetingRoom(ctx, ids.UUID(row.Id))
 	if err != nil || !found {
-		return crmcontracts.Contact360NextMeeting{}, false, err
+		return commonapi.Contact360NextMeeting{}, false, err
 	}
-	meeting := crmcontracts.Contact360NextMeeting{ActivityId: row.Id, StartsAt: row.OccurredAt, OccurredPrecision: row.OccurredPrecision, Subject: row.Subject}
+	meeting := commonapi.Contact360NextMeeting{ActivityId: row.Id, StartsAt: row.OccurredAt, OccurredPrecision: row.OccurredPrecision, Subject: row.Subject}
 	room.Onto(&meeting)
 	return meeting, true, nil
 }
 
 // WirePreparation is the contract's MeetingPreparation for one meeting.
-func WirePreparation(p activities.MeetingPreparation) crmcontracts.MeetingPreparation {
-	out := crmcontracts.MeetingPreparation{
+func WirePreparation(p activities.MeetingPreparation) commonapi.MeetingPreparation {
+	out := commonapi.MeetingPreparation{
 		ActivityId: openapi_types.UUID(p.ActivityID),
-		State:      crmcontracts.MeetingPreparationStateNeedsReview,
+		State:      commonapi.MeetingPreparationStateNeedsReview,
 		Revision:   p.Revision,
-		Changed:    make([]crmcontracts.MeetingPreparationChanged, 0, len(p.Changed)),
+		Changed:    make([]commonapi.MeetingPreparationChanged, 0, len(p.Changed)),
 	}
 	if p.Ready {
-		out.State = crmcontracts.MeetingPreparationStateReady
+		out.State = commonapi.MeetingPreparationStateReady
 	}
 	for _, fact := range p.Changed {
-		out.Changed = append(out.Changed, crmcontracts.MeetingPreparationChanged(fact))
+		out.Changed = append(out.Changed, commonapi.MeetingPreparationChanged(fact))
 	}
 	return out
 }

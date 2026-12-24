@@ -16,7 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -81,11 +82,11 @@ type UpdateCriterionInput struct {
 // configuration every rep sees on the board, not a record with an owner.
 func (s *Store) ListStageExitCriteria(
 	ctx context.Context, stageID ids.StageID, archived storekit.ArchivedFilter,
-) ([]crmcontracts.StageExitCriterion, error) {
+) ([]pipelinesapi.StageExitCriterion, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.StageExitCriterion
+	var out []pipelinesapi.StageExitCriterion
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		// The stage must EXIST, but it need not be live. Archiving a stage
 		// keeps its criteria on disk so evidence recorded against them stays
@@ -104,23 +105,23 @@ func (s *Store) ListStageExitCriteria(
 // CreateStageExitCriterion adds a criterion to a live, non-terminal stage.
 func (s *Store) CreateStageExitCriterion(
 	ctx context.Context, in CreateCriterionInput,
-) (crmcontracts.StageExitCriterion, error) {
+) (pipelinesapi.StageExitCriterion, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
-		return crmcontracts.StageExitCriterion{}, err
+		return pipelinesapi.StageExitCriterion{}, err
 	}
 	kind, err := ParseCriterionKind(in.Kind)
 	if err != nil {
-		return crmcontracts.StageExitCriterion{}, err
+		return pipelinesapi.StageExitCriterion{}, err
 	}
 	if err := validCriterionLabel(in.Label); err != nil {
-		return crmcontracts.StageExitCriterion{}, err
+		return pipelinesapi.StageExitCriterion{}, err
 	}
 	if !in.MintKey {
 		if err := validCriterionKey(in.Key); err != nil {
-			return crmcontracts.StageExitCriterion{}, err
+			return pipelinesapi.StageExitCriterion{}, err
 		}
 	}
-	var out crmcontracts.StageExitCriterion
+	var out pipelinesapi.StageExitCriterion
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		// The stage row serializes every reshaping of its criteria list, so
 		// two concurrent adds cannot both compute the same tail position.
@@ -183,21 +184,21 @@ func insertCriterion(
 // silently orphan every claim already recorded under the old one.
 func (s *Store) UpdateStageExitCriterion(
 	ctx context.Context, stageID ids.StageID, id ids.ExitCriterionID, in UpdateCriterionInput,
-) (crmcontracts.StageExitCriterion, error) {
+) (pipelinesapi.StageExitCriterion, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
-		return crmcontracts.StageExitCriterion{}, err
+		return pipelinesapi.StageExitCriterion{}, err
 	}
 	if in.Kind != nil {
 		if _, err := ParseCriterionKind(*in.Kind); err != nil {
-			return crmcontracts.StageExitCriterion{}, err
+			return pipelinesapi.StageExitCriterion{}, err
 		}
 	}
 	if in.Label != nil {
 		if err := validCriterionLabel(*in.Label); err != nil {
-			return crmcontracts.StageExitCriterion{}, err
+			return pipelinesapi.StageExitCriterion{}, err
 		}
 	}
-	var out crmcontracts.StageExitCriterion
+	var out pipelinesapi.StageExitCriterion
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := lockCriteriaList(ctx, tx, stageID); err != nil {
 			return err
@@ -371,7 +372,7 @@ func emitStageCriteriaChanged(
 		return err
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, stageID.UUID,
-		crmcontracts.PublicEventStageUpdated{
+		eventsapi.PublicEventStageUpdated{
 			PipelineId: openapiUUID(pipelineID.UUID),
 		}); err != nil {
 		return fmt.Errorf("emit stage.updated for its criteria: %w", err)
@@ -396,7 +397,7 @@ func pipelineOfStage(ctx context.Context, tx pgx.Tx, stageID ids.StageID) (ids.P
 // refuseKindChangeAcrossLegalReview keeps a criterion from turning into, or
 // out of, legal_reviewed. Evidence recorded under the old kind would then
 // settle the new one: an activity would stand in for legal's approval.
-func refuseKindChangeAcrossLegalReview(current crmcontracts.StageExitCriterion, next *string) error {
+func refuseKindChangeAcrossLegalReview(current pipelinesapi.StageExitCriterion, next *string) error {
 	if next == nil {
 		return nil
 	}

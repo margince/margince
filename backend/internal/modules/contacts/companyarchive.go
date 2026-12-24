@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -58,12 +59,12 @@ func (s *Store) RefuseArchiveCompany(ctx context.Context, id ids.CompanyID) erro
 // version.
 func (s *Store) ArchiveCompany(
 	ctx context.Context, id ids.CompanyID, ifVersion *int64, opts ...WriteOption,
-) (crmcontracts.Company, error) {
+) (companiesapi.Company, error) {
 	options := collectWriteOptions(opts)
 	if err := auth.RequireArchiveGrant(ctx, auth.CompanyArchive); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
-	var out crmcontracts.Company
+	var out companiesapi.Company
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, companyEntity)
 		if err != nil {
@@ -125,12 +126,12 @@ func (s *Store) ArchiveCompanyTx(ctx context.Context, tx pgx.Tx, id ids.CompanyI
 //gate:parent-version-door
 func archiveCompanyTx(
 	ctx context.Context, tx pgx.Tx, id ids.CompanyID, ifVersion *int64, active []fieldcatalog.Column,
-) (crmcontracts.Company, error) {
+) (companiesapi.Company, error) {
 	if err := companyArchiveAllowed(ctx, tx, id); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if _, err := readCompanyRow(ctx, tx, id, storekit.LiveOnly, active); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 
 	now := time.Now().UTC()
@@ -139,18 +140,18 @@ func archiveCompanyTx(
 	p := storekit.NewPatch()
 	p.Set("archived_at", nil, now)
 	if err := p.ApplyGuarded(ctx, tx, companyEntity, id.UUID, ifVersion); err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("archive the account: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("archive the account: %w", err)
 	}
 	cascade, err := retireCompanyCascade(ctx, tx, id, now)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "archive", companyEntity, id.UUID, nil, nil, cascade.Evidence())
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventCompanyArchived{}); err != nil {
-		return crmcontracts.Company{}, err
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventCompanyArchived{}); err != nil {
+		return companiesapi.Company{}, err
 	}
 	return readCompany(ctx, tx, id, storekit.IncludeArchived, active)
 }

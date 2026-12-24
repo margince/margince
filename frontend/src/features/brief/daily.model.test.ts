@@ -13,7 +13,12 @@ import {
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
-import { dealRow, homeDeals, leadRow } from "../../testing/home.fixtures";
+import {
+  dealRow,
+  homeDeals,
+  leadRow,
+  withLeads,
+} from "../../testing/home.fixtures";
 import {
   dailyFront,
   dealSaid,
@@ -313,6 +318,20 @@ describe("the front page's recommendations", () => {
     expect(advice.first?.more).toBe("The buyer asked for dates.");
   });
 
+  it("keeps the evidence when a lead repeats its headline as the last step", () => {
+    const title = "Send the quote.";
+    const evidence = "The buyer confirmed the quantity.";
+    const data = withLeads(
+      morning([
+        { ...act(`lead:${id(2)}`, `${evidence} ${title}`), headline: title },
+      ]),
+      [leadRow(id(2))],
+    );
+    const { advice } = frontOf(data);
+    if (advice.state !== "reviewed") throw new Error("expected a review");
+    expect(advice.first?.more).toBe(evidence);
+  });
+
   it("ignores an obligation that is not a record kind and id", () => {
     expect(
       picks(
@@ -442,6 +461,7 @@ it("asks for a lead by the name after a title, or the whole name of a title alon
       "en",
     ).text;
   expect(headlineOf("Dr. Anne Weiss")).toBe("Reply to Anne");
+  expect(headlineOf("Dr. van Dijk")).toBe("Reply to van Dijk");
   expect(headlineOf("Prof. Dr.")).toBe("Reply to Prof. Dr.");
   expect(headlineOf(" Dr. ")).toBe("Reply to Dr.");
   expect(headlineOf("anne@example.test")).toBe("Reply to anne@example.test");
@@ -503,7 +523,7 @@ describe("isClearDay", () => {
     expect(reviewed({ coverage: "unavailable", decisions: [] })).toBe(false);
   });
 
-  it("is not clear while a recommendation after the first still holds", () => {
+  it("promotes a live recommendation when the review omitted first", () => {
     const task = taskRow(id(9), "Send the contract");
     const day = homeDeals([], [task], {
       review: {
@@ -515,8 +535,8 @@ describe("isClearDay", () => {
     });
     const front = frontOf(day);
     expect(
-      front.advice.state === "reviewed" && front.advice.upNext,
-    ).toHaveLength(1);
+      front.advice.state === "reviewed" && front.advice.first?.obligation,
+    ).toBe(`activity:${id(9)}`);
     // Even with the Worklist count left out, the open recommendation keeps the day busy.
     expect(isClearDay(day, front, 0, false)).toBe(false);
   });

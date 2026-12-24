@@ -375,6 +375,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 |---|---|---|---|---|---|---|
 | `contacts.dormancy_days` | `MARGINCE_CONTACTS_DORMANCY_DAYS` | — | `list<int>`, stored | `30,60,90` | api, worker | Three day counts, each above the one before: after how many days with no activity a company moves to each later step of the ladder. |
 | `contacts.dormancy_follow_up_enabled` | `MARGINCE_CONTACTS_DORMANCY_FOLLOW_UP_ENABLED` | — | `bool`, stored | `true` | api, worker | Offer the owner of a quiet or stale company a task to get back in touch. |
+| `contacts.first_response_business_hours` | `MARGINCE_CONTACTS_FIRST_RESPONSE_BUSINESS_HOURS` | — | `bool`, stored | `false` | api, worker | Count only business hours for the first-response target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has. |
 | `contacts.first_response_enabled` | `MARGINCE_CONTACTS_FIRST_RESPONSE_ENABLED` | — | `bool`, stored | `false` | api, worker | Track a first-response target on every lead. |
 | `contacts.first_response_target_minutes` | `MARGINCE_CONTACTS_FIRST_RESPONSE_TARGET_MINUTES` | — | `int`, `15` to `10080`, stored | `240` | api, worker | Minutes a lead may wait for its first real response once its clock starts. |
 | `contacts.shared_merge_reviews` | `MARGINCE_CONTACTS_SHARED_MERGE_REVIEWS` | — | `bool`, stored | `false` | api, worker | Let any owner of a possible duplicate merge the whole case, keeping the other owners' access to the remaining contact through a record grant. |

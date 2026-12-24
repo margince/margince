@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -433,9 +433,9 @@ func TestAStagedCallKeepsItsSummaryPartsCleaned(t *testing.T) {
 	passport := e.seedPassport(t)
 	in := e.agentCall(e.seedCompany(t))
 	in.Summary = "Read stainzer.at: depth=2"
-	in.SummaryParts = &crmcontracts.ApprovalSummaryParts{
+	in.SummaryParts = &commonapi.ApprovalSummaryParts{
 		Sentence: "Read stainzer.at",
-		Fields:   []crmcontracts.ApprovalSummaryField{{Field: "depth", Value: "2\u202e, note=x"}},
+		Fields:   []commonapi.ApprovalSummaryField{{Field: "depth", Value: "2\u202e, note=x"}},
 	}
 
 	staged, _, err := e.svc.StageAgentCall(e.asPassport(passport), in)
@@ -447,7 +447,7 @@ func TestAStagedCallKeepsItsSummaryPartsCleaned(t *testing.T) {
 		t.Fatalf("reading the staged row: %v", err)
 	}
 	got := wire(context.Background(), stored, e.svc.now()).SummaryParts
-	want := []crmcontracts.ApprovalSummaryField{{Field: "depth", Value: "2, note=x"}}
+	want := []commonapi.ApprovalSummaryField{{Field: "depth", Value: "2, note=x"}}
 	if got == nil || got.Sentence != "Read stainzer.at" || !slices.Equal(got.Fields, want) {
 		t.Errorf("read back parts %+v, want the sentence and %+v", got, want)
 	}

@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/pkg/extension/crm"
 )
 
@@ -19,7 +19,7 @@ func TestTheContractTypesKeepAResponseWithAnUnknownEnumValue(t *testing.T) {
 		"lanes_omitted": ["a_lane_from_a_later_release"],
 		"needs_you": [{"source": "a_source_from_a_later_release", "actions": ["an_action_from_a_later_release"]}]
 	}`
-	var got crmcontracts.Attention
+	var got briefapi.Attention
 	if err := json.Unmarshal([]byte(body), &got); err != nil {
 		t.Fatalf("an unknown enum value failed the whole response: %v", err)
 	}

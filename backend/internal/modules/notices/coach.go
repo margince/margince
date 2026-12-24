@@ -16,7 +16,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -51,11 +51,11 @@ type Teammates interface {
 // the contract admits and this map does not would reach a recipient with a
 // blank headline, and the write refuses a blank subject, so the failure would
 // be a 500 on a request the contract said was valid.
-var coachSubjects = map[crmcontracts.NoticeKind]string{
-	crmcontracts.NoticeKindCoachReplyAging:        systemtext.Literal("coach_reply_aging"),
-	crmcontracts.NoticeKindCoachDealNeedsNextStep: systemtext.Literal("coach_deal_needs_next_step"),
-	crmcontracts.NoticeKindCoachReviewBacklog:     systemtext.Literal("coach_review_backlog"),
-	crmcontracts.NoticeKindCoachGeneral:           systemtext.Literal("coach_general"),
+var coachSubjects = map[noticesapi.NoticeKind]string{
+	noticesapi.NoticeKindCoachReplyAging:        systemtext.Literal("coach_reply_aging"),
+	noticesapi.NoticeKindCoachDealNeedsNextStep: systemtext.Literal("coach_deal_needs_next_step"),
+	noticesapi.NoticeKindCoachReviewBacklog:     systemtext.Literal("coach_review_backlog"),
+	noticesapi.NoticeKindCoachGeneral:           systemtext.Literal("coach_general"),
 }
 
 // RaiseCoachNotice records one colleague's nudge to a teammate.

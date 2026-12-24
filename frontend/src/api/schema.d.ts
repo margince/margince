@@ -15736,6 +15736,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/capture/hide-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your standing rules that hide later mail from a sender or a domain.
+         * @description The rules you made, oldest first. A seat keeps at most 200, and all of them are listed. Lift a
+         *     rule with `deleteHideRule`.
+         */
+        get: operations["listHideRules"];
+        put?: never;
+        /**
+         * Hide later mail from one sender or one domain as not relevant.
+         * @description A message that arrives later in your own mailbox from the sender, or from any address of the
+         *     domain, is hidden as `hideMailThread` hides a thread. A thread a colleague filed to a record, or
+         *     whose sender was marked as business, is left alone. Mail stored before the rule is not changed;
+         *     `previewMailHide` covers it. Asking for a rule you already have answers that rule. The change is
+         *     recorded in the audit trail.
+         */
+        post: operations["createHideRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/capture/hide-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Lift one of your standing hide rules.
+         * @description Later mail from the sender or domain is no longer hidden. Mail the rule already hid stays hidden
+         *     until it is restored. The change is recorded in the audit trail.
+         */
+        delete: operations["deleteHideRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capture/held-threads": {
         parameters: {
             query?: never;
@@ -19408,6 +19460,43 @@ export interface paths {
          */
         get: operations["getAiStatus"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/task-instructions/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's own decision instructions for a task (ai_routing read).
+         * @description The layer between the core rules and each member's own instructions. A workspace that
+         *     has saved none gets empty text and no kinds, which is not an error. `configuration`
+         *     names what the task runs under with this layer alone: `core` when nothing is added,
+         *     otherwise a fingerprint that changes with every change of text or kinds.
+         */
+        get: operations["getAiTaskInstruction"];
+        /**
+         * Write or clear the workspace's decision instructions for a task (ai_routing update).
+         * @description Applies to every member's own mailbox, before that member's own instructions, so the
+         *     member's words win on the same point. The core rules, the answer format and the
+         *     safety rules stay fixed: the text is read as data about the readers' preferences.
+         *     A member's configuration changes with it, so a reviewed re-run made before the change
+         *     cannot be activated after it.
+         *
+         *     Empty text and no kinds clear the instructions. Each change is recorded with who
+         *     and when. A save that changes nothing writes nothing.
+         */
+        put: operations["saveAiTaskInstruction"];
         post?: never;
         delete?: never;
         options?: never;
@@ -28538,8 +28627,9 @@ export interface paths {
          *     which ("Maria Sofia Meier"). This is the word a colleague's greeting uses
          *     instead. Empty or null clears it, and the greeting falls back to the
          *     given name of the display name, titles skipped: the last word after a
-         *     Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), else the
-         *     first word.
+         *     Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), a surname
+         *     alone whole ("Dr. van Dijk" is greeted as "van Dijk"), else the first
+         *     word.
          *
          *     The first sign-in through a login provider fills it from the provider's
          *     given name, but only while it is empty, so a value saved here is never
@@ -31147,9 +31237,9 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Each one arrives unassigned. Every active member who
-             *     may claim it is told through their notification preference, and the first to claim it owns it.
-             *     Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+             * @description The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
+             *     may take it is told through their notification preference, and keeps it or assigns it to a colleague.
+             *     Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
              *     is named. A handling plan decides instead of it.
              */
             claim_team_id?: string | null;
@@ -31239,7 +31329,7 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Refused beside an owner_id.
+             * @description The team that hands out this form's new leads. Refused beside an owner_id.
              */
             claim_team_id?: string | null;
             /**
@@ -31276,7 +31366,7 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
+             * @description The team that hands out this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
              */
             claim_team_id?: string | null;
             /**
@@ -34751,6 +34841,20 @@ export interface components {
             /** @description Protected threads left alone. */
             skipped: string[];
         };
+        /** @description One standing rule that hides later mail from a sender or a domain. */
+        HideRule: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            scope: "sender" | "domain";
+            /** @description The folded sender address or mail domain. */
+            value: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        HideRuleList: {
+            data: components["schemas"]["HideRule"][];
+        };
         /** @description What a batch decision reached, thread by thread. */
         ThreadAudienceBatchOutcome: {
             decided: components["schemas"]["ThreadAudienceDecided"][];
@@ -36804,6 +36908,15 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description The unit override of a site that was in force when the call was made. It lets a bad answer trace to the text that was sent. */
+        AiCallSiteOverride: {
+            /** @description The unit that declared the override. */
+            unit: string;
+            /** @description The content hash of the mode, system text and answer schema patch that were in force. */
+            hash: string;
+            /** @description Why the unit changes the site, as it declared. */
+            reason: string;
+        };
         /** @description One attempt (terminal or not) within a logical call. */
         AiCallAttempt: {
             attempt: number;
@@ -36864,6 +36977,8 @@ export interface components {
              *     question a diagnostics reader is actually asking.
              */
             config?: components["schemas"]["AiCallConfig"];
+            /** @description Present only when a unit override changed the site this call went to. */
+            site_override?: components["schemas"]["AiCallSiteOverride"];
             /** @description Company-context scopes injected into the request. */
             context_scopes: string[];
             context_fingerprint: string;
@@ -38841,6 +38956,13 @@ export interface components {
              *     `counted: false`.
              */
             counted: boolean;
+            /**
+             * @description True on a website lead the reader may still give to a colleague: nobody owns it, or
+             *     it was given to them and this notice is still unread. Absent on every other notice.
+             *     Reading the notice takes it off a lead the reader owns. It stays on a lead nobody
+             *     owns, whatever `read_at` says.
+             */
+            assignable?: boolean;
             /**
              * @description What the notice is about, when it is about one thing a reader can open. Both halves or
              *     neither: a type with no id names a KIND of thing and cannot be opened. Absent where
@@ -44931,7 +45053,7 @@ export interface components {
         };
         /** @description One reason the deal is on the list, and the field or read it comes from. */
         SlippingEvidence: {
-            /** @description The field or read the claim rests on: `deal.last_activity_at`, `deal.created_at`, `deal.expected_close_date` or `activity.task`. */
+            /** @description The field or read the claim rests on: `deal.last_activity_at`, `deal.created_at`, `activity.stakeholder` (the newest exchange with one of the deal's stakeholders), `deal.expected_close_date` or `activity.task`. */
             source: string;
             snippet: string;
         };
@@ -49490,8 +49612,10 @@ export interface components {
             links?: components["schemas"]["ActivityLink"][];
             /** @description How many colleagues' mailboxes hold a copy of this email that the caller may read, this one included. Set only on a timeline that shows one row per email (the 360 pages, or `collapse_copies=true`); absent when there is one copy. `links` is the union over those copies. */
             readonly copies?: number;
-            /** @description The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred. */
+            /** @description The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred. A hidden copy and a visible one never join. On a row with `mail_hidden`, that read answers 404 for every copy until the thread is restored. */
             readonly copy_ids?: string[];
+            /** @description True on an email hidden as not relevant. Set only on a list asked with `include_hidden`; absent otherwise. */
+            readonly mail_hidden?: boolean;
             /** @description Whether Write email on this row opens with a recipient filled in: true exactly when `GET /activities/{id}/reply-recipient` answers a non-empty `address` for a call, meeting, note or task. Both are computed by one rule, the one `email_target` states. Always false for an email or a message, which are answered with Reply instead, for an archived row, for a task the product filed itself (`automatic_kind` product), and for a row whose content is withheld from the caller. False for a company target too, which has no single address: the composer asks which of the company's contacts the mail is for. */
             offers_email: boolean;
             /** @description The current reader's next step for an overnight review. */
@@ -52377,9 +52501,14 @@ export interface components {
             readonly colleague_test_at?: string | null;
             /**
              * Format: date-time
-             * @description When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
+             * @description When the lead got its first owner. The first-response clock does not read it: that clock starts when the lead arrives.
              */
             readonly routed_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Derived, not stored: when the lead first wrote in, and never before created_at. A lead that has not written in, or that a colleague wrote to first, reads as its creation. The first-response clock and the time to the first response count from it.
+             */
+            readonly arrived_at?: string;
             /**
              * Format: date-time
              * @description First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.
@@ -52392,7 +52521,7 @@ export interface components {
             readonly first_response_marked_by?: string | null;
             /**
              * Format: date-time
-             * @description Derived, not stored: COALESCE(routed_at, created_at) + first_response_target_minutes (formulas §18.1). Null on a terminal lead, which owes no first response.
+             * @description Derived, not stored: when the lead first wrote in (never before created_at) plus first_response_target_minutes, in business hours only when the lead settings say so. Null on a terminal lead, which owes no first response.
              */
             readonly sla_deadline_at?: string | null;
             /**
@@ -53265,12 +53394,14 @@ export interface components {
             locks?: components["schemas"]["SettingLocks"];
             /** @description Whether the first-response target is tracked at all. Off by default. */
             first_response_enabled: boolean;
-            /** @description How long a lead may wait for its first genuine response once the clock starts (routing, else creation). 15..10080. */
+            /** @description How long a lead may wait for its first genuine response from when the lead arrives. 15..10080. */
             first_response_target_minutes: number;
+            /** @description Whether only business hours count towards the target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has. Off by default. */
+            first_response_business_hours: boolean;
             /**
              * Format: uuid
-             * @description Who answers when a lead nobody can answer for misses its target: one nobody owns,
-             *     or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
+             * @description The backup who also hears when a lead nobody can answer for misses its target: one
+             *     nobody owns, or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
              *     recorded without being addressed. Also reads null once the named seat can no longer
              *     work the queue (suspended, archived, an agent, a read seat), because a desk nobody
              *     reads is the same silence as none.
@@ -53280,6 +53411,7 @@ export interface components {
         UpdateLeadSettingsRequest: {
             first_response_enabled?: boolean;
             first_response_target_minutes?: number;
+            first_response_business_hours?: boolean;
             /**
              * Format: uuid
              * @description Who answers when a lead nobody can answer for misses its first-response target:
@@ -56400,7 +56532,7 @@ export interface components {
             display_name: string;
             /** @description Where the client fetches this seat's profile picture, absent when the seat has none and the client draws initials. The URL changes whenever the picture does. */
             avatar_url?: string;
-            /** @description The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster. */
+            /** @description The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, a surname alone whole, else the first word). Present on the caller's own seat; absent on the roster. */
             greeting_name?: string | null;
             /** @description The IANA zone this user's own times are shown in. Absent when no zone is stored; UTC is a zone somebody can pick, so absent is not UTC. */
             timezone?: string;
@@ -68321,12 +68453,24 @@ export interface components {
             /** @enum {string} */
             kind: "advanced" | "won" | "qualified";
         };
+        /** @description Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI. */
+        HomePlan: {
+            /** @enum {string} */
+            mode: "personal" | "dated" | "quiet" | "working";
+            /**
+             * Format: date-time
+             * @description Original preparation time of the assessment.
+             */
+            as_of?: string;
+            items: components["schemas"]["HomeDecision"][];
+        };
         /**
          * @description The first paint of Home: the reader's deals as finished rows, the other work, today's
          *     meetings, the header values, the counts and the state of each section.
          */
         HomeDeals: {
             review?: components["schemas"]["HomeReview"];
+            plan?: components["schemas"]["HomePlan"];
             /** @description Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list. */
             progress?: components["schemas"]["HomeMilestone"][];
             /**
@@ -82952,8 +83096,10 @@ export interface operations {
                 waiting_reply?: boolean;
                 /** @description Restrict the list to the caller's own due reminders: open, live tasks assigned to the caller whose `remind_at` has passed, at most 30 days ago. The latest reminder comes first. It reads content, so a task whose content the caller may not read is left out. */
                 reminder_due?: boolean;
-                /** @description Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. */
+                /** @description Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. Hidden mail is never folded onto a meeting. */
                 collapse_copies?: boolean;
+                /** @description Also list mail threads hidden as not relevant, when the caller may restore them: the one who hid the thread, the owner of the mailbox it came through, or an operator who may change data tasks. Other hidden mail stays out. Only a signed-in human is served this. */
+                include_hidden?: boolean;
             };
             header?: never;
             path?: never;
@@ -99018,6 +99164,84 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    listHideRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Your rules. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HideRuleList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createHideRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    scope: "sender" | "domain";
+                    /** @description One sender address, or one mail domain. */
+                    value: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The rule, new or already there. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HideRule"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    deleteHideRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rule is lifted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     listHeldThreads: {
         parameters: {
             query?: {
@@ -103130,6 +103354,62 @@ export interface operations {
                 };
                 content?: never;
             };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace instructions and the configuration they make. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    saveAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMyAiTaskInstructionRequest"];
+            };
+        };
+        responses: {
+            /** @description The workspace instructions as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
         };
     };

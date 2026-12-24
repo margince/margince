@@ -11,7 +11,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -33,8 +35,8 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // RenderActivityForReader implements POST /activities/{id}/reader-rendering.
-func (h Handlers) RenderActivityForReader(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.ActivityReaderRenderingRequest
+func (h Handlers) RenderActivityForReader(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req activitiesapi.ActivityReaderRenderingRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -81,7 +83,7 @@ func (h Handlers) RenderActivityForReader(w http.ResponseWriter, r *http.Request
 
 // SuggestLabelTranslation implements POST /label-translations.
 func (h Handlers) SuggestLabelTranslation(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.LabelTranslationRequest
+	var req aiapi.LabelTranslationRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

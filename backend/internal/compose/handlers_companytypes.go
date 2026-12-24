@@ -9,7 +9,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -19,9 +19,9 @@ import (
 // by an administrator, so no workspace data is disclosed.
 func (h channelProvidersHandlers) ListCompanyTypes(w http.ResponseWriter, r *http.Request) {
 	declared := h.extensions.CompanyTypes().All()
-	data := make([]crmcontracts.CompanyTypeOption, 0, len(declared))
+	data := make([]companiesapi.CompanyTypeOption, 0, len(declared))
 	for _, d := range declared {
-		data = append(data, crmcontracts.CompanyTypeOption{Value: d.Value, Label: d.Label, Unit: string(d.Unit)})
+		data = append(data, companiesapi.CompanyTypeOption{Value: d.Value, Label: d.Label, Unit: string(d.Unit)})
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.CompanyTypeDirectory{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, companiesapi.CompanyTypeDirectory{Data: data})
 }

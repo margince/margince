@@ -8,7 +8,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // A follow-up card cites the row the last-touch query picked, by id. A row at
@@ -16,13 +17,13 @@ import (
 func TestTheFollowUpCardCitesThePickedRowNotATimeMatch(t *testing.T) {
 	sent := now.AddDate(0, 0, -20)
 	picked := openapi_types.UUID{1}
-	sameInstant := crmcontracts.Activity{Id: openapi_types.UUID{2}, OccurredAt: sent, Subject: new("Another mail at the same second")}
-	page := &crmcontracts.Contact360{
+	sameInstant := commonapi.Activity{Id: openapi_types.UUID{2}, OccurredAt: sent, Subject: new("Another mail at the same second")}
+	page := &contactsapi.Contact360{
 		LastOutboundAt: &sent, LastOutboundActivityId: &picked,
 		Activities: &struct {
-			Data []crmcontracts.Activity `json:"data"`
-			Page crmcontracts.PageInfo   `json:"page"`
-		}{Data: []crmcontracts.Activity{sameInstant}},
+			Data []commonapi.Activity `json:"data"`
+			Page commonapi.PageInfo   `json:"page"`
+		}{Data: []commonapi.Activity{sameInstant}},
 	}
 	quiet, ok := momentCopyFor("en").goneQuietMoment(readerCtx(), now, page)
 	if !ok {
@@ -38,7 +39,7 @@ func TestTheFollowUpCardCitesThePickedRowNotATimeMatch(t *testing.T) {
 
 	// The picked row on the page lends its subject; the fingerprint stays the
 	// same whether or not the row is on the page.
-	onPage := crmcontracts.Activity{Id: picked, OccurredAt: sent, Subject: new("Renewal")}
+	onPage := commonapi.Activity{Id: picked, OccurredAt: sent, Subject: new("Renewal")}
 	page.Activities.Data = append(page.Activities.Data, onPage)
 	shown, _ := momentCopyFor("en").goneQuietMoment(readerCtx(), now, page)
 	if shown.Evidence[0].Label != "Renewal" {

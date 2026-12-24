@@ -28,7 +28,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -186,7 +186,7 @@ func anyLive(tail []worklistsnap.Row, live map[worklistsnap.Row]ranked) bool {
 // Carried so the headline states what the walk BEGAN with while the response
 // separately reports what has left it. Recomputing it from the surviving rows
 // would give the falling number twice and the starting one never.
-func frozenBuckets(summary crmcontracts.WorklistBuckets) worklistsnap.Buckets {
+func frozenBuckets(summary briefapi.WorklistBuckets) worklistsnap.Buckets {
 	return worklistsnap.Buckets{
 		Urgent:   summary.Urgent,
 		DueToday: summary.DueToday,
@@ -266,11 +266,11 @@ type walkState struct {
 // Nil where no walk was frozen: the fields would otherwise claim a walk exists
 // and report zero changes to it, which a reader would take as "nothing has
 // moved" rather than as "nothing is being tracked".
-func (w walkState) state() *crmcontracts.WorklistWalk {
+func (w walkState) state() *briefapi.WorklistWalk {
 	if !w.carried {
 		return nil
 	}
-	out := &crmcontracts.WorklistWalk{
+	out := &briefapi.WorklistWalk{
 		AsOf:                 w.frozen,
 		ChangedSinceSnapshot: w.gone,
 	}
@@ -379,7 +379,7 @@ func (s *Service) freezeWalk(
 // withheld or failed has not been dealt with — the queue simply has no news
 // about it — and the difference decides whether a reader is told their morning
 // shrank or that part of it could not be read.
-func unreadSources(missing []crmcontracts.WorklistSourceUnavailable) map[string]bool {
+func unreadSources(missing []briefapi.WorklistSourceUnavailable) map[string]bool {
 	if len(missing) == 0 {
 		return nil
 	}
@@ -405,11 +405,11 @@ func unreadSources(missing []crmcontracts.WorklistSourceUnavailable) map[string]
 // Only on a RESUMED page. A first page's live count IS the walk's, having just
 // been frozen from it, and reading back a snapshot to restate what was just
 // computed would be a second answer to one question.
-func (w walkState) statedOver(summary crmcontracts.WorklistSummary) crmcontracts.WorklistSummary {
+func (w walkState) statedOver(summary briefapi.WorklistSummary) briefapi.WorklistSummary {
 	if !w.resumed {
 		return summary
 	}
-	frozen := crmcontracts.WorklistBuckets{
+	frozen := briefapi.WorklistBuckets{
 		Urgent:   w.buckets.Urgent,
 		DueToday: w.buckets.DueToday,
 		Planned:  w.buckets.Planned,

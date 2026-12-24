@@ -13,7 +13,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 func TestAnArchivedReportIsListedApartAndTakesNoNewWork(t *testing.T) {
@@ -25,7 +26,7 @@ func TestAnArchivedReportIsListedApartAndTakesNoNewWork(t *testing.T) {
 	path := "/v1/analytics/reports/" + id
 	mustCall(t, e, "DELETE", path, nil, http.StatusOK, nil)
 
-	var live, archived crmcontracts.ReportingReportList
+	var live, archived reportsapi.ReportingReportList
 	mustCall(t, e, "GET", "/v1/analytics/reports", nil, http.StatusOK, &live)
 	mustCall(t, e, "GET", "/v1/analytics/reports?archived=true", nil, http.StatusOK, &archived)
 	if len(live.Data) != 0 {
@@ -35,7 +36,7 @@ func TestAnArchivedReportIsListedApartAndTakesNoNewWork(t *testing.T) {
 		t.Fatalf("the archived library = %+v, want the one archived report", archived.Data)
 	}
 
-	var refused crmcontracts.Problem
+	var refused commonapi.Problem
 	if status := e.Call(t, "POST", path+"/editions", nil, map[string]string{"Idempotency-Key": "after-archive"}, &refused); status != http.StatusConflict || refused.Code != "record_archived" {
 		t.Errorf("a snapshot of an archived report → %d %q, want 409 record_archived", status, refused.Code)
 	}
@@ -54,13 +55,13 @@ func TestARestoredReportReturnsToTheLiveLibrary(t *testing.T) {
 	path := "/v1/analytics/reports/" + id
 	mustCall(t, e, "DELETE", path, nil, http.StatusOK, nil)
 
-	var restored crmcontracts.ReportingReport
+	var restored reportsapi.ReportingReport
 	mustCall(t, e, "POST", path+"/restore", nil, http.StatusOK, &restored)
 	if restored.ArchivedAt != nil {
 		t.Fatalf("the restored report is still archived: %+v", restored)
 	}
 
-	var live, archived crmcontracts.ReportingReportList
+	var live, archived reportsapi.ReportingReportList
 	mustCall(t, e, "GET", "/v1/analytics/reports", nil, http.StatusOK, &live)
 	mustCall(t, e, "GET", "/v1/analytics/reports?archived=true", nil, http.StatusOK, &archived)
 	if len(live.Data) != 1 || live.Data[0].Id.String() != id || len(archived.Data) != 0 {
@@ -76,7 +77,7 @@ func TestAFailedSnapshotOfAnArchivedReportCannotBeRetried(t *testing.T) {
 	id := createdRecord(t, e, "/v1/analytics/reports", AnyMap{"name": "Retry review", "audience": "private", "selection": selection})
 	path := "/v1/analytics/reports/" + id
 
-	var queued crmcontracts.ReportingExecution
+	var queued reportsapi.ReportingExecution
 	if status := e.Call(t, "POST", path+"/editions", nil, map[string]string{"Idempotency-Key": "before-archive"}, &queued); status != http.StatusAccepted {
 		t.Fatalf("a snapshot of a live report → %d, want 202", status)
 	}
@@ -85,7 +86,7 @@ func TestAFailedSnapshotOfAnArchivedReportCannotBeRetried(t *testing.T) {
 	}
 	mustCall(t, e, "DELETE", path, nil, http.StatusOK, nil)
 
-	var refused crmcontracts.Problem
+	var refused commonapi.Problem
 	if status := e.Call(t, "POST", "/v1/analytics/executions/"+queued.Id.String()+"/retry", nil, nil, &refused); status != http.StatusConflict || refused.Code != "record_archived" {
 		t.Errorf("a retry for an archived report → %d %q, want 409 record_archived", status, refused.Code)
 	}

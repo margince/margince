@@ -12,6 +12,7 @@ import (
 	"context"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -56,11 +57,12 @@ func (s *Sink) WithChatHooks(h ChatHooks) *Sink {
 // adjustChatCounterparty runs the hook over the request core is about to make.
 // Changes accepted before a later hook failed stay, and none clears LinkOnly.
 // hold is true when a hook asked to hold the message; it also forces LinkOnly,
-// so a held message never creates a contact.
-func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.NormalizedRecord, ref ids.UUID, req EnsureChannelRequest) (_ EnsureChannelRequest, hold bool) {
+// so a held message never creates a contact. The changes are for the caller to
+// record once it knows what took effect.
+func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.NormalizedRecord, ref ids.UUID, req EnsureChannelRequest) (_ EnsureChannelRequest, hold bool, _ []HookChange) {
 	h := s.chatHooks
 	if h.Counterparty == nil || h.Active == nil || !h.Active() {
-		return req, false
+		return req, false, nil
 	}
 	view := ChatView{
 		Provider: req.Identity.Provider, Channel: rec.ThreadKey, Sender: req.DisplayName,
@@ -71,15 +73,14 @@ func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.Normali
 		slog.Info("capture: an extension hook answered for a chat message",
 			"unit", c.Unit, "hook", c.Hook, "reason", c.Reason, "declared", c.Declared, "result", c.Result)
 	}
-	s.recordChatFiling(ctx, ref, changes)
 	if len(hookChanges(changes)) == 0 {
-		return req, false
+		return req, false, changes
 	}
 	req.LinkOnly = req.LinkOnly || out.LinkOnly || out.Hold
 	if name := strings.TrimSpace(out.DisplayName); name != "" {
 		req.DisplayName = name
 	}
-	return req, out.Hold
+	return req, out.Hold, changes
 }
 
 // chatTextSQL reads the stored, already redacted body of a message that is open
@@ -130,6 +131,9 @@ func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord,
 	return text
 }
 
+// chatFilingWrite bounds the trace write that settles a chat hook answer.
+const chatFilingWrite = 5 * time.Second
+
 // hookCounterparty names the chat counterparty hook in a recorded change.
 const hookCounterparty = "counterparty"
 
@@ -140,11 +144,16 @@ const (
 	EffectHeld     = "held"
 )
 
+// chatApplied is what core did with a hook's answer. A rename is stored only on
+// a contact the message created, and a hold needs a seat that imported it.
+type chatApplied struct{ named, held bool }
+
 // chatFilingOf is the answer Settings > Capture shows for a chat message. A
 // failed hook outranks a refused answer, and a refused answer outranks a change.
 // Only a declared reason is kept: an undeclared one is the hook's own text and
-// may quote the message.
-func chatFilingOf(changes []HookChange) *Filing {
+// may quote the message. A rename or hold that did not take effect shows as
+// ignored.
+func chatFilingOf(changes []HookChange, applied chatApplied) *Filing {
 	var pick *HookChange
 	rank := func(c HookChange) int {
 		return map[HookResult]int{HookFailed: 3, HookIgnored: 2, HookChanged: 1}[c.Result]
@@ -165,6 +174,9 @@ func chatFilingOf(changes []HookChange) *Filing {
 		return f
 	}
 	f.Result = orElse(pick.Effect, EffectRenamed)
+	if (f.Result == EffectRenamed && !applied.named) || (f.Result == EffectHeld && !applied.held) {
+		f.Result = string(HookIgnored)
+	}
 	return f
 }
 
@@ -172,11 +184,14 @@ func chatFilingOf(changes []HookChange) *Filing {
 // Capture can show it. A message with no trace row, because the day's window
 // passed or capture traces are off, has nothing to update. A fault is logged
 // and never fails the capture.
-func (s *Sink) recordChatFiling(ctx context.Context, activity ids.UUID, changes []HookChange) {
-	filing := chatFilingOf(changes)
+func (s *Sink) recordChatFiling(ctx context.Context, activity ids.UUID, changes []HookChange, applied chatApplied) {
+	filing := chatFilingOf(changes, applied)
 	if filing == nil || s.db == nil {
 		return
 	}
+	// The write comes after the ensure, so it must outlive a caller context the ensure spent.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), chatFilingWrite)
+	defer cancel()
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE capture_trace SET filing = $2 WHERE activity_id = $1`, activity, filing)
 		return err

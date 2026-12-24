@@ -12,7 +12,7 @@ package agents
 // gets the task, which word to tag with.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -120,7 +120,7 @@ type ImportPreviewResult struct {
 	Unmapped []string            `json:"unmapped,omitempty"`
 	Files    []ImportPreviewFile `json:"files,omitempty"`
 	// Report is the test's report, present once the run reached awaiting_approval.
-	Report *crmcontracts.ImportRunReport `json:"report,omitempty"`
+	Report *importapi.ImportRunReport `json:"report,omitempty"`
 	// Next says what to do when the answer carries no report.
 	Next string `json:"next,omitempty"`
 }
@@ -140,16 +140,16 @@ type ImportPreviewFile struct {
 // the report once validation has produced one. The report keeps one shape
 // before and after the commit, so what will happen compares with what did.
 type ImportReportResult struct {
-	RunID      string                        `json:"run_id"`
-	State      string                        `json:"state"`
-	Error      string                        `json:"error,omitempty"`
-	Checkpoint int                           `json:"checkpoint"`
-	Parts      []crmcontracts.ImportRunPart  `json:"parts,omitempty"`
-	Report     *crmcontracts.ImportRunReport `json:"report,omitempty"`
+	RunID      string                     `json:"run_id"`
+	State      string                     `json:"state"`
+	Error      string                     `json:"error,omitempty"`
+	Checkpoint int                        `json:"checkpoint"`
+	Parts      []importapi.ImportRunPart  `json:"parts,omitempty"`
+	Report     *importapi.ImportRunReport `json:"report,omitempty"`
 }
 
 // ImportFormatResult is the import format: the files, their order and every
 // column with its guide.
 type ImportFormatResult struct {
-	Format crmcontracts.ImportFormat `json:"format"`
+	Format importapi.ImportFormat `json:"format"`
 }

@@ -12,31 +12,32 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 )
 
-func coverageOf(status crmcontracts.WeeklyFigureCoverageStatus, since *time.Time) *crmcontracts.WeeklyFigureCoverage {
-	return &crmcontracts.WeeklyFigureCoverage{Status: status, RecordedSince: since}
+func coverageOf(status briefapi.WeeklyFigureCoverageStatus, since *time.Time) *briefapi.WeeklyFigureCoverage {
+	return &briefapi.WeeklyFigureCoverage{Status: status, RecordedSince: since}
 }
 
 // coveredFixture is mailFixture frozen with coverage, in a zone east of UTC so
 // a date read without the zone lands on the wrong day.
-func coveredFixture(set crmcontracts.WeeklyFigureCoverageSet) Review {
+func coveredFixture(set briefapi.WeeklyFigureCoverageSet) Review {
 	review := mailFixture()
-	review.NumericSummary = &crmcontracts.WeeklyNumericSummary{
+	review.NumericSummary = &briefapi.WeeklyNumericSummary{
 		Timezone: "Europe/Berlin", BookingsCoverage: readBookings, FigureCoverage: &set,
 	}
 	return review
 }
 
 // readBookings is a bookings read that saw everything, so Won is a measurement.
-var readBookings = crmcontracts.ReportingCoverage{Status: crmcontracts.ReportingStatusOk}
+var readBookings = commonapi.ReportingCoverage{Status: commonapi.ReportingStatusOk}
 
-func everyFamilyNotRecorded(since time.Time) crmcontracts.WeeklyFigureCoverageSet {
-	notRecorded := coverageOf(crmcontracts.WeeklyFigureCoverageStatusNotRecorded, &since)
-	return crmcontracts.WeeklyFigureCoverageSet{
+func everyFamilyNotRecorded(since time.Time) briefapi.WeeklyFigureCoverageSet {
+	notRecorded := coverageOf(briefapi.WeeklyFigureCoverageStatusNotRecorded, &since)
+	return briefapi.WeeklyFigureCoverageSet{
 		Deals: notRecorded, Tasks: notRecorded, Meetings: notRecorded, Leads: notRecorded, Commitments: notRecorded,
 	}
 }
@@ -97,10 +98,10 @@ func TestAWeekWithAnUnstatedFamilyIsNotCalledBeforeHistory(t *testing.T) {
 }
 
 func TestAPartialWeekKeepsItsCountAndSaysWhenCountingBegan(t *testing.T) {
-	recorded := coverageOf(crmcontracts.WeeklyFigureCoverageStatusRecorded, &firstRecord)
-	partial := coverageOf(crmcontracts.WeeklyFigureCoverageStatusPartial, &firstRecord)
+	recorded := coverageOf(briefapi.WeeklyFigureCoverageStatusRecorded, &firstRecord)
+	partial := coverageOf(briefapi.WeeklyFigureCoverageStatusPartial, &firstRecord)
 
-	body := MailBody(coveredFixture(crmcontracts.WeeklyFigureCoverageSet{Deals: partial, Tasks: recorded}), "", english)
+	body := MailBody(coveredFixture(briefapi.WeeklyFigureCoverageSet{Deals: partial, Tasks: recorded}), "", english)
 
 	if row := rowOf(t, body, "Deals won:"); !strings.HasSuffix(row, "1 · Figures cover the period from 15 Jun 2026 only") {
 		t.Errorf("the partial deals figure is not qualified with its start: %q", row)
@@ -112,7 +113,7 @@ func TestAPartialWeekKeepsItsCountAndSaysWhenCountingBegan(t *testing.T) {
 
 func TestAReviewFrozenBeforeCoverageReadsAsItAlwaysDid(t *testing.T) {
 	review := mailFixture()
-	review.NumericSummary = &crmcontracts.WeeklyNumericSummary{Timezone: "Europe/Berlin", BookingsCoverage: readBookings}
+	review.NumericSummary = &briefapi.WeeklyNumericSummary{Timezone: "Europe/Berlin", BookingsCoverage: readBookings}
 
 	if got, want := MailBody(review, "", english), MailBody(mailFixture(), "", english); got != want {
 		t.Errorf("a review with no coverage renders differently:\n%s\nwant:\n%s", got, want)
@@ -133,12 +134,12 @@ func TestTheCoverageWordsAreTheInstallationsLanguage(t *testing.T) {
 }
 
 func TestWonReadsUnavailableWhenItsBookingsWereNotRead(t *testing.T) {
-	for name, bookings := range map[string]crmcontracts.ReportingCoverage{
-		"withheld":    {Status: crmcontracts.ReportingStatusOk, Withheld: true},
-		"unsupported": {Status: crmcontracts.ReportingStatusUnsupported},
+	for name, bookings := range map[string]commonapi.ReportingCoverage{
+		"withheld":    {Status: commonapi.ReportingStatusOk, Withheld: true},
+		"unsupported": {Status: commonapi.ReportingStatusUnsupported},
 	} {
 		t.Run(name, func(t *testing.T) {
-			review := coveredFixture(crmcontracts.WeeklyFigureCoverageSet{})
+			review := coveredFixture(briefapi.WeeklyFigureCoverageSet{})
 			review.NumericSummary.BookingsCoverage = bookings
 
 			body := MailBody(review, "", english)
@@ -153,8 +154,8 @@ func TestWonReadsUnavailableWhenItsBookingsWereNotRead(t *testing.T) {
 // A partial bookings read marks Won itself; lost and moved, counted from the
 // deals alone, stay as they are.
 func TestAPartialBookingsReadMarksWonAlone(t *testing.T) {
-	review := coveredFixture(crmcontracts.WeeklyFigureCoverageSet{})
-	review.NumericSummary.BookingsCoverage = crmcontracts.ReportingCoverage{Status: crmcontracts.ReportingStatusPartial}
+	review := coveredFixture(briefapi.WeeklyFigureCoverageSet{})
+	review.NumericSummary.BookingsCoverage = commonapi.ReportingCoverage{Status: commonapi.ReportingStatusPartial}
 
 	body := MailBody(review, "", english)
 
@@ -167,7 +168,7 @@ func TestAPartialBookingsReadMarksWonAlone(t *testing.T) {
 // panel. The week predating the source is why nothing could be read.
 func TestNotRecordedOutranksUnavailable(t *testing.T) {
 	review := coveredFixture(everyFamilyNotRecorded(firstRecord))
-	review.NumericSummary.BookingsCoverage = crmcontracts.ReportingCoverage{Status: crmcontracts.ReportingStatusUnavailable}
+	review.NumericSummary.BookingsCoverage = commonapi.ReportingCoverage{Status: commonapi.ReportingStatusUnavailable}
 
 	row := rowOf(t, MailBody(review, "", english), "Deals won:")
 	if !strings.HasSuffix(row, "Not recorded · Recorded from 15 Jun 2026") {
@@ -177,9 +178,9 @@ func TestNotRecordedOutranksUnavailable(t *testing.T) {
 
 // A source with no record at all has no date to give, which is every new seat.
 func TestASourceWithNoRecordSaysSoWithoutADate(t *testing.T) {
-	never := coverageOf(crmcontracts.WeeklyFigureCoverageStatusNotRecorded, nil)
+	never := coverageOf(briefapi.WeeklyFigureCoverageStatusNotRecorded, nil)
 
-	body := MailBody(coveredFixture(crmcontracts.WeeklyFigureCoverageSet{Deals: never}), "", english)
+	body := MailBody(coveredFixture(briefapi.WeeklyFigureCoverageSet{Deals: never}), "", english)
 
 	if row := rowOf(t, body, "Deals won:"); !strings.HasSuffix(row, "Not recorded · No information recorded for this part of the report") {
 		t.Errorf("a source with no record is not stated as such: %q", row)

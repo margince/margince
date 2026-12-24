@@ -13,7 +13,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -24,7 +25,7 @@ type askedLogged struct {
 	err error
 }
 
-func (a *askedLogged) NewestLoggedTouch(_ context.Context, on draftcore.LoggedOn, _ time.Time) ([]crmcontracts.Activity, error) {
+func (a *askedLogged) NewestLoggedTouch(_ context.Context, on draftcore.LoggedOn, _ time.Time) ([]commonapi.Activity, error) {
 	a.on = on
 	return nil, a.err
 }
@@ -37,9 +38,9 @@ func TestAnAccountDraftReadsTheNewestLoggedTouchOfItsRecipient(t *testing.T) {
 	contact := ids.NewV7()
 	view := viewWithActivities(t, activityWith(t, "Angebot", "Wir melden uns wegen der offenen Punkte."))
 	view.Contacts = &struct {
-		Data []crmcontracts.Company360Contact `json:"data"`
-		Page crmcontracts.PageInfo            `json:"page"`
-	}{Data: []crmcontracts.Company360Contact{{ContactId: openapi_types.UUID(contact), FullName: "Priya Raman"}}}
+		Data []companiesapi.Company360Contact `json:"data"`
+		Page commonapi.PageInfo               `json:"page"`
+	}{Data: []companiesapi.Company360Contact{{ContactId: openapi_types.UUID(contact), FullName: "Priya Raman"}}}
 	reader := &askedLogged{}
 	svc := NewService(fixedAccount{view: view}, nil).WithLoggedTouches(reader)
 
@@ -63,9 +64,9 @@ func TestAnAccountDraftIsRefusedWhenTheTeamRulesCannotBeRead(t *testing.T) {
 	contact := ids.NewV7()
 	view := viewWithActivities(t, activityWith(t, "Angebot", "Wir melden uns wegen der offenen Punkte."))
 	view.Contacts = &struct {
-		Data []crmcontracts.Company360Contact `json:"data"`
-		Page crmcontracts.PageInfo            `json:"page"`
-	}{Data: []crmcontracts.Company360Contact{{ContactId: openapi_types.UUID(contact), FullName: "Priya Raman"}}}
+		Data []companiesapi.Company360Contact `json:"data"`
+		Page commonapi.PageInfo               `json:"page"`
+	}{Data: []companiesapi.Company360Contact{{ContactId: openapi_types.UUID(contact), FullName: "Priya Raman"}}}
 	svc := NewService(fixedAccount{view: view}, nil).WithVoice(ai.NewVoiceStore(nil), nil)
 
 	if _, _, err := svc.Draft(human, company, Request{ContactID: contact.String()}); !errors.Is(err, draftvoice.ErrRulesUnavailable) {

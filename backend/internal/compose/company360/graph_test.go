@@ -17,7 +17,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,12 +30,12 @@ var graphNow = time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
 func newGraph(t *testing.T) (*graphAssembly, ids.CompanyID) {
 	t.Helper()
 	companyID := ids.From[ids.CompanyKind](ids.NewV7())
-	out := &crmcontracts.CompanyGraph{
+	out := &companiesapi.CompanyGraph{
 		AsOf:          graphNow,
 		RootId:        openapi_types.UUID(companyID.UUID),
-		Nodes:         []crmcontracts.CompanyGraphNode{},
-		Edges:         []crmcontracts.CompanyGraphEdge{},
-		GroupsOmitted: []crmcontracts.CompanyGraphGroupsOmitted{},
+		Nodes:         []companiesapi.CompanyGraphNode{},
+		Edges:         []companiesapi.CompanyGraphEdge{},
+		GroupsOmitted: []companiesapi.CompanyGraphGroupsOmitted{},
 	}
 	g := &graphAssembly{
 		companyID: companyID,
@@ -44,9 +44,9 @@ func newGraph(t *testing.T) (*graphAssembly, ids.CompanyID) {
 		nodeIndex: map[ids.UUID]int{},
 		strengths: map[ids.ContactID]contacts.RelationshipStrength{},
 	}
-	g.addNode(crmcontracts.CompanyGraphNode{
+	g.addNode(companiesapi.CompanyGraphNode{
 		Id:    openapi_types.UUID(companyID.UUID),
-		Kind:  crmcontracts.CompanyGraphNodeKindCompany,
+		Kind:  companiesapi.CompanyGraphNodeKindCompany,
 		Label: "Acme",
 		Root:  true,
 	})
@@ -263,7 +263,7 @@ func TestAStakeholderWhoAlsoWorksHereIsOneNode(t *testing.T) {
 
 	contacts := 0
 	for _, node := range g.out.Nodes {
-		if node.Kind == crmcontracts.CompanyGraphNodeKindContact {
+		if node.Kind == companiesapi.CompanyGraphNodeKindContact {
 			contacts++
 			if node.Detail == nil || *node.Detail != title {
 				t.Errorf("contact node detail is %v, want the employment title %q", node.Detail, title)
@@ -273,12 +273,12 @@ func TestAStakeholderWhoAlsoWorksHereIsOneNode(t *testing.T) {
 	if contacts != 1 {
 		t.Errorf("placed %d contact nodes, want 1 for a contact holding two edges", contacts)
 	}
-	edges := map[crmcontracts.CompanyGraphEdgeKind]int{}
+	edges := map[companiesapi.CompanyGraphEdgeKind]int{}
 	for _, edge := range g.out.Edges {
 		edges[edge.Kind]++
 	}
-	if edges[crmcontracts.CompanyGraphEdgeKindEmployment] != 1 ||
-		edges[crmcontracts.CompanyGraphEdgeKindDealStakeholder] != 1 {
+	if edges[companiesapi.CompanyGraphEdgeKindEmployment] != 1 ||
+		edges[companiesapi.CompanyGraphEdgeKindDealStakeholder] != 1 {
 		t.Errorf("edges are %v, want one employment and one stakeholder edge", edges)
 	}
 }
@@ -299,7 +299,7 @@ func TestTheHierarchyEdgeAlwaysPointsParentToChild(t *testing.T) {
 		t.Fatalf("drew %d edges, want %d", len(g.out.Edges), len(want))
 	}
 	for _, edge := range g.out.Edges {
-		if edge.Kind != crmcontracts.CompanyGraphEdgeKindParentOf {
+		if edge.Kind != companiesapi.CompanyGraphEdgeKindParentOf {
 			t.Errorf("hierarchy edge kind is %q, want parent_of", edge.Kind)
 		}
 		if to, ok := want[ids.UUID(edge.From)]; !ok || to != ids.UUID(edge.To) {
@@ -332,7 +332,7 @@ func TestAPartnerEdgePointsFromTheCompanyThatRecordsIt(t *testing.T) {
 
 	oriented := map[ids.UUID]ids.UUID{}
 	for _, edge := range g.out.Edges {
-		if edge.Kind != crmcontracts.CompanyGraphEdgeKind(kind) {
+		if edge.Kind != companiesapi.CompanyGraphEdgeKind(kind) {
 			t.Errorf("partner edge kind is %q, want %q", edge.Kind, kind)
 		}
 		oriented[ids.UUID(edge.From)] = ids.UUID(edge.To)
@@ -501,7 +501,7 @@ func TestTheAccountOwnerWhoAlsoWroteIsOneNode(t *testing.T) {
 
 	users := 0
 	for _, node := range g.out.Nodes {
-		if node.Kind == crmcontracts.CompanyGraphNodeKindUser {
+		if node.Kind == companiesapi.CompanyGraphNodeKindUser {
 			users++
 			if node.Label != owner.displayName {
 				t.Errorf("user node label is %q, want the member's display name %q", node.Label, owner.displayName)
@@ -515,14 +515,14 @@ func TestTheAccountOwnerWhoAlsoWroteIsOneNode(t *testing.T) {
 	if users != 1 {
 		t.Errorf("placed %d user nodes, want 1 for a colleague holding two connections", users)
 	}
-	edges := map[crmcontracts.CompanyGraphEdgeKind][2]ids.UUID{}
+	edges := map[companiesapi.CompanyGraphEdgeKind][2]ids.UUID{}
 	for _, edge := range g.out.Edges {
 		edges[edge.Kind] = [2]ids.UUID{ids.UUID(edge.From), ids.UUID(edge.To)}
 	}
-	if got := edges[crmcontracts.CompanyGraphEdgeKindOwns]; got != [2]ids.UUID{owner.userID, companyID.UUID} {
+	if got := edges[companiesapi.CompanyGraphEdgeKindOwns]; got != [2]ids.UUID{owner.userID, companyID.UUID} {
 		t.Errorf("owns edge is %v, want %v -> %v", got, owner.userID, companyID)
 	}
-	if got := edges[crmcontracts.CompanyGraphEdgeKindInContactWith]; got != [2]ids.UUID{owner.userID, contact.UUID} {
+	if got := edges[companiesapi.CompanyGraphEdgeKindInContactWith]; got != [2]ids.UUID{owner.userID, contact.UUID} {
 		t.Errorf("in_contact_with edge is %v, want %v -> %v", got, owner.userID, contact)
 	}
 	if g.out.DroppedCount != 0 {
@@ -614,12 +614,12 @@ func TestTheUserDropCountRunsOverColleaguesWithContact(t *testing.T) {
 // generated enum does not know is one a strict client rejects, and this card
 // would emit it anyway.
 func TestOurSideVocabularyIsInTheContract(t *testing.T) {
-	if !crmcontracts.CompanyGraphNodeKindUser.Valid() {
+	if !companiesapi.CompanyGraphNodeKindUser.Valid() {
 		t.Error("the user node kind is not a value the contract declares")
 	}
-	for _, kind := range []crmcontracts.CompanyGraphEdgeKind{
-		crmcontracts.CompanyGraphEdgeKindOwns,
-		crmcontracts.CompanyGraphEdgeKindInContactWith,
+	for _, kind := range []companiesapi.CompanyGraphEdgeKind{
+		companiesapi.CompanyGraphEdgeKindOwns,
+		companiesapi.CompanyGraphEdgeKindInContactWith,
 	} {
 		if !kind.Valid() {
 			t.Errorf("edge kind %q is not a value the contract declares", kind)

@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -75,7 +75,7 @@ func (s *Sink) landActivityTx(ctx context.Context, tx pgx.Tx, rec connector.Norm
 // occurredPrecision is the activity column's word for DateOnly.
 func (f ActivityFields) occurredPrecision() string {
 	if f.DateOnly {
-		return string(crmcontracts.OccurredPrecisionOccurredPrecisionDay)
+		return string(commonapi.OccurredPrecisionOccurredPrecisionDay)
 	}
-	return string(crmcontracts.OccurredPrecisionOccurredPrecisionInstant)
+	return string(commonapi.OccurredPrecisionOccurredPrecisionInstant)
 }

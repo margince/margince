@@ -11,7 +11,7 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -36,8 +36,8 @@ func dueReminderClause(alias, reader string, asOf time.Time, arg func(any) int) 
 }
 
 // ReminderDueFor reports whether row is a reminder due for reader at asOf.
-func ReminderDueFor(row crmcontracts.Activity, reader ids.UUID, asOf time.Time) bool {
-	if reader.IsZero() || row.Kind != crmcontracts.ActivityKindTask || row.RemindAt == nil {
+func ReminderDueFor(row commonapi.Activity, reader ids.UUID, asOf time.Time) bool {
+	if reader.IsZero() || row.Kind != commonapi.ActivityKindTask || row.RemindAt == nil {
 		return false
 	}
 	if (row.IsDone != nil && *row.IsDone) || row.ArchivedAt != nil {
@@ -93,11 +93,11 @@ func reminderClockOf(in ListActivitiesInput) time.Time {
 // moves or clears the task's due date. Changing the date is the reader dealing
 // with the reminder, so it stops leading their Worklist. A patch that names
 // remind_at itself, or a reminder still to come, is left alone.
-func endPassedReminder(current crmcontracts.Activity, in *UpdateActivityInput) {
+func endPassedReminder(current commonapi.Activity, in *UpdateActivityInput) {
 	if in.recordedAt == nil || in.RemindAt != nil || in.clears("remind_at") {
 		return
 	}
-	if current.Kind != crmcontracts.ActivityKindTask || current.RemindAt == nil || current.RemindAt.After(*in.recordedAt) {
+	if current.Kind != commonapi.ActivityKindTask || current.RemindAt == nil || current.RemindAt.After(*in.recordedAt) {
 		return
 	}
 	if movesDueDate(current.DueAt, in) {

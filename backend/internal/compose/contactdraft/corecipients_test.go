@@ -16,36 +16,37 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-type pathContact struct{ contact crmcontracts.Contact }
+type pathContact struct{ contact commonapi.Contact }
 
-func (v pathContact) AssembleScoped(context.Context, ids.ContactID, contact360.AssembleOptions) (crmcontracts.Contact360, error) {
-	return crmcontracts.Contact360{Contact: v.contact}, nil
+func (v pathContact) AssembleScoped(context.Context, ids.ContactID, contact360.AssembleOptions) (contactsapi.Contact360, error) {
+	return contactsapi.Contact360{Contact: v.contact}, nil
 }
 
 // readableContacts answers the contacts it holds and not-found for any other,
 // the answer a row-scope miss gives.
-type readableContacts map[ids.ContactID]crmcontracts.Contact
+type readableContacts map[ids.ContactID]commonapi.Contact
 
-func (r readableContacts) GetContact(_ context.Context, id ids.ContactID, _ storekit.ArchivedFilter) (crmcontracts.Contact, error) {
+func (r readableContacts) GetContact(_ context.Context, id ids.ContactID, _ storekit.ArchivedFilter) (commonapi.Contact, error) {
 	contact, ok := r[id]
 	if !ok {
-		return crmcontracts.Contact{}, apperrors.ErrNotFound
+		return commonapi.Contact{}, apperrors.ErrNotFound
 	}
 	return contact, nil
 }
 
-func contactAt(address string) (ids.ContactID, crmcontracts.Contact) {
+func contactAt(address string) (ids.ContactID, commonapi.Contact) {
 	id := ids.From[ids.ContactKind](ids.NewV7())
 	email := openapi_types.Email(address)
 	first := "Ada"
-	return id, crmcontracts.Contact{
+	return id, commonapi.Contact{
 		Id: openapi_types.UUID(id.UUID), FullName: "Ada " + address, FirstName: &first, PrimaryEmail: &email,
 	}
 }
@@ -78,7 +79,7 @@ func TestADraftToSeveralContactsAddressesEachOfThem(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("drafting to three contacts answered %d: %s", rec.Code, rec.Body.String())
 	}
-	var draft crmcontracts.CompanyEmailDraft
+	var draft commonapi.CompanyEmailDraft
 	if err := json.Unmarshal(rec.Body.Bytes(), &draft); err != nil {
 		t.Fatalf("decoding the draft: %v", err)
 	}

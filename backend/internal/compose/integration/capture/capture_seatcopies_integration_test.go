@@ -24,7 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/project360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
@@ -277,7 +277,7 @@ func TestAReaderOfOneCopySeesItWithoutACount(t *testing.T) {
 	s.first(t)
 	s.second(t)
 	first := s.firstRow(t)
-	var own *crmcontracts.Activity
+	var own *commonapi.Activity
 	for _, row := range emailTimeline(t, s.e, s.e.Rep1, true) {
 		if row.Copies != nil {
 			t.Errorf("row %s carries copies=%d for a reader who can open one copy", row.Id, *row.Copies)
@@ -286,7 +286,7 @@ func TestAReaderOfOneCopySeesItWithoutACount(t *testing.T) {
 			own = &row
 		}
 	}
-	if own == nil || *own.ContentState != crmcontracts.ActivityContentStateAvailable {
+	if own == nil || *own.ContentState != commonapi.ActivityContentStateAvailable {
 		t.Fatalf("the reader's own copy is missing or withheld: %+v", own)
 	}
 	shown := emailTimeline(t, s.e, s.e.Rep3, true)
@@ -337,14 +337,14 @@ func exchanges(t *testing.T, e *testworkspace.TwoTeams, contact ids.ContactID) i
 }
 
 // entries counts a page's rows, zero for an absent section.
-func entries(page *crmcontracts.ActivityListResponse) int {
+func entries(page *commonapi.ActivityListResponse) int {
 	if page == nil {
 		return 0
 	}
 	return len(page.Data)
 }
 
-func linksTo(a crmcontracts.Activity, entity ids.UUID) int {
+func linksTo(a commonapi.Activity, entity ids.UUID) int {
 	n := 0
 	if a.Links != nil {
 		for _, l := range *a.Links {
@@ -357,7 +357,7 @@ func linksTo(a crmcontracts.Activity, entity ids.UUID) int {
 }
 
 // emailTimeline is one reader's captured mail, read through the timeline list.
-func emailTimeline(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, collapse bool) []crmcontracts.Activity {
+func emailTimeline(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, collapse bool) []commonapi.Activity {
 	t.Helper()
 	kind := "email"
 	rows, _, err := activities.NewStore(e.DB()).ListActivities(readerCtx(user), activities.ListActivitiesInput{

@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -36,14 +36,14 @@ const ListedPerBlocker = 25
 // policy, never request input.
 type Reference struct {
 	Table, Column, Live string
-	Blocker             crmcontracts.MemberRetirementBlocker
+	Blocker             identityapi.MemberRetirementBlocker
 }
 
 // Found holds the blockers the references raise, sorted, and the records
 // behind each one, in the same order.
 type Found struct {
-	Blockers []crmcontracts.MemberRetirementBlocker
-	Records  []crmcontracts.MemberRetirementBlockingRecords
+	Blockers []identityapi.MemberRetirementBlocker
+	Records  []identityapi.MemberRetirementBlockingRecords
 }
 
 type blockingRow struct {
@@ -64,7 +64,7 @@ type held struct {
 // Find reads the member's live references. origin is the app origin record
 // links are built on; empty means the records carry no link.
 func Find(ctx context.Context, tx pgx.Tx, member ids.UUID, refs []Reference, origin string) (Found, error) {
-	holds := map[crmcontracts.MemberRetirementBlocker]*held{}
+	holds := map[identityapi.MemberRetirementBlocker]*held{}
 	for _, ref := range refs {
 		total, named, err := readReference(ctx, tx, member, ref)
 		if err != nil {
@@ -79,7 +79,7 @@ func Find(ctx context.Context, tx pgx.Tx, member ids.UUID, refs []Reference, ori
 		holds[ref.Blocker].total += total
 		holds[ref.Blocker].named = append(holds[ref.Blocker].named, named...)
 	}
-	out := Found{Blockers: []crmcontracts.MemberRetirementBlocker{}, Records: []crmcontracts.MemberRetirementBlockingRecords{}}
+	out := Found{Blockers: []identityapi.MemberRetirementBlocker{}, Records: []identityapi.MemberRetirementBlockingRecords{}}
 	for _, blocker := range slices.Sorted(maps.Keys(holds)) {
 		out.Blockers = append(out.Blockers, blocker)
 		out.Records = append(out.Records, describe(blocker, *holds[blocker], origin))
@@ -87,8 +87,8 @@ func Find(ctx context.Context, tx pgx.Tx, member ids.UUID, refs []Reference, ori
 	return out, nil
 }
 
-func describe(blocker crmcontracts.MemberRetirementBlocker, h held, origin string) crmcontracts.MemberRetirementBlockingRecords {
-	entry := crmcontracts.MemberRetirementBlockingRecords{Blocker: blocker, Total: h.total, Records: []crmcontracts.MemberRetirementBlockingRecord{}}
+func describe(blocker identityapi.MemberRetirementBlocker, h held, origin string) identityapi.MemberRetirementBlockingRecords {
+	entry := identityapi.MemberRetirementBlockingRecords{Blocker: blocker, Total: h.total, Records: []identityapi.MemberRetirementBlockingRecord{}}
 	slices.SortFunc(h.named, func(a, b blockingRow) int {
 		return cmp.Or(cmp.Compare(a.name, b.name), cmp.Compare(a.id.String(), b.id.String()))
 	})
@@ -104,8 +104,8 @@ func describe(blocker crmcontracts.MemberRetirementBlocker, h held, origin strin
 	return entry
 }
 
-func listed(row blockingRow, origin string) crmcontracts.MemberRetirementBlockingRecord {
-	record := crmcontracts.MemberRetirementBlockingRecord{Id: openapi_types.UUID(row.id), Name: row.name}
+func listed(row blockingRow, origin string) identityapi.MemberRetirementBlockingRecord {
+	record := identityapi.MemberRetirementBlockingRecord{Id: openapi_types.UUID(row.id), Name: row.name}
 	if row.page == nil || origin == "" {
 		return record
 	}

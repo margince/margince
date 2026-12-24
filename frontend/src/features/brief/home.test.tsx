@@ -532,6 +532,33 @@ it("asks a company question on Other work instead of repeating why the machine s
   expect(screen.queryByText("Stored fallback prose")).toBeNull();
 });
 
+it("shows the saved task request when a pick only names the email thread", async () => {
+  const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
+  const subject = "Re: Agreement";
+  const body = "Please include all subsidiaries in the agreement.";
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([], [taskRow(id, subject)], {
+          review: {
+            coverage: "complete",
+            first: `activity:${id}`,
+            decisions: [
+              { obligation: `activity:${id}`, action: "act", why: subject },
+            ],
+          },
+        }),
+      ),
+    [`GET /activities/${id}`]: () =>
+      jsonResponse({ id, kind: "task", subject, body }),
+  });
+  renderHome();
+  const story = await lead();
+  expect((await story.findByText(body)).textContent).toContain(
+    en["home.source.task"],
+  );
+});
+
 it("links the first action to its record without turning a progress event into a new section", async () => {
   const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
   const why = "Check delivery dates before the buyer's noon call.";
@@ -563,7 +590,7 @@ it("links the first action to its record without turning a progress event into a
   expect(
     story.getByRole("link", { name: "Ines Brandt" }).getAttribute("href"),
   ).toContain(id);
-  expect(story.getByRole("heading", { level: 2 }).textContent).toContain(why);
+  expect(story.getByRole("heading", { level: 3 }).textContent).toContain(why);
   expect(
     story.getByRole("button", { name: en["daily.priority.enquiry"] }),
   ).toBeTruthy();
@@ -680,7 +707,8 @@ it("opens the sent message from Home by keyboard, and closes back to its trigger
               {
                 obligation: `activity:${id}`,
                 action: "check",
-                why: "Check with Sam.",
+                headline: "Check with Sam.",
+                why: "Sam requested a shipping date yesterday.",
               },
             ],
           },
@@ -701,7 +729,12 @@ it("opens the sent message from Home by keyboard, and closes back to its trigger
     1,
   );
   expect(story.queryByText(en["trust.agentUnnamed"])).toBeNull();
-  // The second recommendation waits under Up next.
+  expect(screen.getByText("AI review · 1 action · 1 check")).toBeTruthy();
+  expect(
+    within(screen.getByRole("region", { name: en["daily.upNext"] })).getByText(
+      "Sam requested a shipping date yesterday.",
+    ),
+  ).toBeTruthy();
   expect(
     within(screen.getByRole("region", { name: en["daily.upNext"] })).getByText(
       "Check with Sam.",
@@ -725,7 +758,11 @@ it("keeps the dated exchange without filling a quiet deal with prose", async () 
   });
   answer(homeDeals([row]));
   renderHome();
-  const card = await dealWithDetails("Deal q");
+  const deal = (await screen.findByText("Deal q")).closest<HTMLElement>(
+    ".daily-deal",
+  );
+  if (!deal) throw new Error("Missing deal");
+  const card = within(deal);
   expect(card.getByText(/Exchange with Sam Example/)).toBeTruthy();
   expect(card.queryByText(/The sentence for/)).toBeNull();
 });

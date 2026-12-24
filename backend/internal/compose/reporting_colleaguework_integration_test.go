@@ -19,7 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/introductions"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -85,16 +86,16 @@ func TestColleagueWorkReadsAgainstItsTargetInMyOutcomes(t *testing.T) {
 	m.bookFor(rep, t, m.e.Rep1, time.Date(2026, 10, 2, 9, 0, 0, 0, time.UTC))
 	m.bookFor(as(m.e.Rep3), t, m.e.Rep1, time.Date(2026, 10, 3, 9, 0, 0, 0, time.UTC))
 	service := newReportingService(m.e.Pool, m.clock)
-	metrics := []crmcontracts.ReportingMetricID{reportingIntroductionsMade, reportingMeetingsBookedForColleagues}
+	metrics := []commonapi.ReportingMetricID{reportingIntroductionsMade, reportingMeetingsBookedForColleagues}
 	for _, metric := range metrics {
 		october := openapi_types.Date{Time: time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)}
-		target := crmcontracts.ReportingTargetInput{Metric: metric, Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(m.e.Rep1)}, PeriodKind: "month", PeriodStart: october, Value: 4, Reason: "Partner plan"}
+		target := reportsapi.ReportingTargetInput{Metric: metric, Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(m.e.Rep1)}, PeriodKind: "month", PeriodStart: october, Value: 4, Reason: "Partner plan"}
 		if _, err := service.CreateTarget(rep, target); err != nil {
 			t.Fatalf("setting the %s target: %v", metric, err)
 		}
 	}
-	for _, scope := range []crmcontracts.ReportingScope{{Kind: "owner", Id: ptrUUID(m.e.Rep1)}, {Kind: "team", Id: ptrUUID(m.e.Team1)}} {
-		result, err := service.Evaluate(rep, crmcontracts.ReportingSelection{Scope: scope, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []crmcontracts.ReportingBlockKind{}})
+	for _, scope := range []commonapi.ReportingScope{{Kind: "owner", Id: ptrUUID(m.e.Rep1)}, {Kind: "team", Id: ptrUUID(m.e.Team1)}} {
+		result, err := service.Evaluate(rep, commonapi.ReportingSelection{Scope: scope, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []commonapi.ReportingBlockKind{}})
 		if err != nil || len(result.Metrics) != 2 {
 			t.Fatalf("%s evaluation: %v, %d metrics", scope.Kind, err, len(result.Metrics))
 		}

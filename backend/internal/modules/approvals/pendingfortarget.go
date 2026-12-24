@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -22,7 +22,7 @@ import (
 // PendingOnTarget is one record's decidable proposals: the first PendingScanCap
 // of them, and how many there are in all.
 type PendingOnTarget struct {
-	Approvals []crmcontracts.Approval
+	Approvals []commonapi.Approval
 	Total     int
 }
 
@@ -38,7 +38,7 @@ func (s *Service) PendingForTarget(ctx context.Context, tx pgx.Tx, targetType st
 	now := s.now()
 	in := targetPending(targetType, targetID)
 	eligible := pendingEligible(ctx, tx, p, in, now)
-	out := PendingOnTarget{Approvals: []crmcontracts.Approval{}}
+	out := PendingOnTarget{Approvals: []commonapi.Approval{}}
 	var subjects []row
 	err := walkInbox(ctx, tx, in, nil, func(batch []row) (bool, error) {
 		visible, err := eligible(batch)

@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/salutation"
@@ -297,8 +297,8 @@ func (s *Sink) finishInternalMail(
 
 // activityCaptureEventPayload builds the activity.captured event for the
 // capture ingestion path. Website-note metadata belongs to the direct-log writer.
-func activityCaptureEventPayload(ctx context.Context, kind, channelProvider, sourceSystem string) crmcontracts.PublicEventActivityCaptured {
-	p := crmcontracts.PublicEventActivityCaptured{Kind: kind, SourceSystem: &sourceSystem}
+func activityCaptureEventPayload(ctx context.Context, kind, channelProvider, sourceSystem string) eventsapi.PublicEventActivityCaptured {
+	p := eventsapi.PublicEventActivityCaptured{Kind: kind, SourceSystem: &sourceSystem}
 	p.Imported, p.ImportRunId = storekit.ImportMark(ctx)
 	// Present only for a message, matching the envelope's own rule. This is the
 	// path that carries every inbound channel message, so a consumer that could

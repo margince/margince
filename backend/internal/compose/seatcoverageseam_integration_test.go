@@ -20,7 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -62,16 +63,16 @@ func seedUnmailedSeats(t *testing.T, e *integration.Env, contact ids.UUID, n int
 	}
 }
 
-func readContactNetwork(t *testing.T, e *integration.Env, contact ids.UUID) crmcontracts.ContactNetwork {
+func readContactNetwork(t *testing.T, e *integration.Env, contact ids.UUID) contactsapi.ContactNetwork {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/contacts/"+contact.String()+"/network", nil).
 		WithContext(e.Admin())
-	NewContactGraphReads(e.Pool, e.DB()).GetContactNetwork(rec, req, crmcontracts.Id(contact))
+	NewContactGraphReads(e.Pool, e.DB()).GetContactNetwork(rec, req, commonapi.Id(contact))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("network status = %d: %s", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.ContactNetwork
+	var out contactsapi.ContactNetwork
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decoding the network: %v", err)
 	}

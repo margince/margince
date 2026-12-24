@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 )
 
@@ -30,7 +30,7 @@ func TestEveryDealPicklistIsAPicklistCheckOnTheDeal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sent := wireKeys(reflect.TypeFor[crmcontracts.CreateDealRequest](), reflect.TypeFor[crmcontracts.UpdateDealRequest]())
+	sent := wireKeys(reflect.TypeFor[dealsapi.CreateDealRequest](), reflect.TypeFor[dealsapi.UpdateDealRequest]())
 	checks := map[string]string{}
 	for line := range strings.SplitSeq(string(raw), "\n") {
 		if m := dealPicklistCheck.FindStringSubmatch(line); m != nil {

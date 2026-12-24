@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -93,8 +93,8 @@ func (s *Service) changeUserRoleTx(ctx context.Context, tx pgx.Tx, actor Identit
 // roleChangedPayload builds role.changed's typed payload. fromRole rides
 // the payload only when the previous state was a single role — a
 // multi-role history has no one "from".
-func roleChangedPayload(userID ids.UserID, toRole string, by ids.UserID, fromRole *string) crmcontracts.PublicEventRoleChanged {
-	return crmcontracts.PublicEventRoleChanged{
+func roleChangedPayload(userID ids.UserID, toRole string, by ids.UserID, fromRole *string) eventsapi.PublicEventRoleChanged {
+	return eventsapi.PublicEventRoleChanged{
 		UserId:   openapi_types.UUID(userID.UUID),
 		ToRole:   toRole,
 		By:       openapi_types.UUID(by.UUID),

@@ -6,7 +6,7 @@ package activities
 import (
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 )
 
@@ -25,11 +25,11 @@ func (in UpdateActivityInput) meetingNotesAssignment(arg func(any) int) string {
 	return fmt.Sprintf(", meeting_notes = $%d", arg(in.MeetingNotes))
 }
 
-func (in *UpdateActivityInput) alignMeetingNotes(current crmcontracts.Activity) error {
-	if in.MeetingNotes != nil && current.Kind != crmcontracts.ActivityKindMeeting {
+func (in *UpdateActivityInput) alignMeetingNotes(current commonapi.Activity) error {
+	if in.MeetingNotes != nil && current.Kind != commonapi.ActivityKindMeeting {
 		return &KindFieldError{Field: fieldMeetingNotes, Only: "a meeting"}
 	}
-	if current.Kind != crmcontracts.ActivityKindMeeting || !meetingoutcome.LegacyManualNotes(current.SourceSystem, current.InvitationStatus != nil, current.CapturedBy) {
+	if current.Kind != commonapi.ActivityKindMeeting || !meetingoutcome.LegacyManualNotes(current.SourceSystem, current.InvitationStatus != nil, current.CapturedBy) {
 		return nil
 	}
 	// A manual meeting's body is its legacy notes field. Old clients must see the same notes.
@@ -46,8 +46,8 @@ func (in *UpdateActivityInput) alignMeetingNotes(current crmcontracts.Activity) 
 
 // MeetingRecordBody selects the rep's notes when they exist, including an explicit clear.
 // The read projection resolves proved legacy calendar edits; manual entries retain their body.
-func MeetingRecordBody(activity crmcontracts.Activity) *string {
-	if activity.Kind == crmcontracts.ActivityKindMeeting {
+func MeetingRecordBody(activity commonapi.Activity) *string {
+	if activity.Kind == commonapi.ActivityKindMeeting {
 		if activity.MeetingNotes != nil {
 			return activity.MeetingNotes
 		}
@@ -58,6 +58,6 @@ func MeetingRecordBody(activity crmcontracts.Activity) *string {
 	return activity.Body
 }
 
-func meetingNotesText(meeting crmcontracts.Activity) string {
+func meetingNotesText(meeting commonapi.Activity) string {
 	return deref(MeetingRecordBody(meeting))
 }

@@ -6,8 +6,10 @@ import type { MessageKey } from "../i18n/en";
 import { en as englishCopy } from "../i18n/en";
 import { ConnectivityError, RequestTimeoutError } from "./connectivity";
 import {
+  accessRefused,
   EmptySuccessError,
   isConsentNotGranted,
+  isGone,
   logUnexpectedError,
   ProblemError,
   problemExistingId,
@@ -16,7 +18,9 @@ import {
   problemFieldSentencesOf,
   problemMessage,
   problemMessageOf,
+  problemStatus,
   refusalSentences,
+  refusedForGood,
   throwProblem,
   unwrap,
   writeMayHaveLanded,
@@ -544,6 +548,15 @@ describe("logUnexpectedError", () => {
   });
 });
 
+function thrownBy(error: unknown, status: number): unknown {
+  try {
+    unwrap({ error, response: { status } });
+  } catch (thrown) {
+    return thrown;
+  }
+  return null;
+}
+
 describe("a success that carried no body", () => {
   it("throws rather than answering undefined, so the reader fails at the call", () => {
     expect(() => unwrap({ response: { status: 200 } })).toThrow(
@@ -578,6 +591,24 @@ describe("a success that carried no body", () => {
       expect(() => unwrap({ response: { status } })).toThrow(ProblemError);
     }
   });
+
+  it.each([
+    // A proxy's 403 or 404 says nothing about the record or the reader's rights.
+    { status: 403, read: 0, mayHaveLanded: false },
+    { status: 404, read: 0, mayHaveLanded: false },
+    { status: 503, read: 503, mayHaveLanded: true },
+  ])(
+    "carries the status of an empty $status, and acts on it as $read",
+    ({ status, read, mayHaveLanded }) => {
+      const thrown = thrownBy(undefined, status);
+      expect(thrown).toBeInstanceOf(ProblemError);
+      expect(thrown).toHaveProperty("httpStatus", status);
+      expect(problemStatus(thrown)).toBe(read);
+      expect(isGone(thrown) || accessRefused(thrown)).toBe(false);
+      expect(refusedForGood(thrown)).toBe(false);
+      expect(writeMayHaveLanded(thrown)).toBe(mayHaveLanded);
+    },
+  );
 });
 
 for (const locale of ["de", "vi"] as const) {
@@ -921,15 +952,6 @@ describe("writeMayHaveLanded", () => {
     // An answer cut short, or a page of a proxy's in its place.
     expect(writeMayHaveLanded(new SyntaxError("Unexpected end"))).toBe(true);
   });
-
-  const thrownBy = (error: unknown, status: number): unknown => {
-    try {
-      unwrap({ error, response: { status } });
-    } catch (thrown) {
-      return thrown;
-    }
-    return null;
-  };
 
   it.each([
     ["a page", "<html></html>"],

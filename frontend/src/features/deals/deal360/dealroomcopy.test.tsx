@@ -81,7 +81,7 @@ async function openDialogAndPick(
     englishCopy["room.create.copyLabel"],
   );
   await user.type(picker, "Kit");
-  await user.click(await within(dialog).findByRole("button", { name }));
+  await user.click(await within(dialog).findByRole("option", { name }));
   return { dialog, picker };
 }
 
@@ -137,12 +137,12 @@ describe("copying a Deal Room", () => {
       "Partner",
     );
     // The room on this same deal is not offered.
-    const offered = await within(dialog).findAllByRole("button", {
+    const offered = await within(dialog).findAllByRole("option", {
       name: "Partner kit",
     });
     expect(offered).toHaveLength(1);
     await user.click(
-      within(dialog).getByRole("button", { name: "Partner kit" }),
+      within(dialog).getByRole("option", { name: "Partner kit" }),
     );
     expect(within(dialog).getByLabelText(/Room title/)).toHaveValue("");
     // The copied welcome is shown before the room exists, and the rep's change
@@ -227,7 +227,7 @@ describe("copying a Deal Room", () => {
     );
 
     expect(
-      await within(dialog).findByRole("button", { name: "Partner kit 2" }),
+      await within(dialog).findByRole("option", { name: "Partner kit 2" }),
     ).toBeVisible();
     expect(cursors.slice(-7)).toEqual([
       null,
@@ -279,7 +279,7 @@ describe("copying a Deal Room", () => {
       "Kit",
     );
     await user.click(
-      await within(dialog).findByRole("button", { name: "Kit B" }),
+      await within(dialog).findByRole("option", { name: "Kit B" }),
     );
     expect(
       await within(dialog).findByRole("button", {
@@ -335,7 +335,7 @@ describe("copying a Deal Room", () => {
       "Kit",
     );
     await user.click(
-      await within(dialog).findByRole("button", { name: "Kit B" }),
+      await within(dialog).findByRole("option", { name: "Kit B" }),
     );
     const welcome = await within(dialog).findByLabelText(
       englishCopy["roompage.text.welcomeLabel"],
@@ -399,7 +399,7 @@ describe("copying a Deal Room", () => {
     );
     await user.type(picker, "Kit");
     await user.click(
-      await within(dialog).findByRole("button", { name: "Kit A" }),
+      await within(dialog).findByRole("option", { name: "Kit A" }),
     );
     const welcome = await within(dialog).findByLabelText(
       englishCopy["roompage.text.welcomeLabel"],

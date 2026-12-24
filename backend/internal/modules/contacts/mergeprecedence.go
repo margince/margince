@@ -24,7 +24,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,7 +50,7 @@ var mergeFields = []MergeField{MergeFieldName, MergeFieldTitle, MergeFieldEmail,
 type MergePreference map[MergeField]ids.UUID
 
 // MergePreferenceOf reads the contract's `prefer` object.
-func MergePreferenceOf(in *crmcontracts.ContactCasePreference) MergePreference {
+func MergePreferenceOf(in *contactsapi.ContactCasePreference) MergePreference {
 	if in == nil {
 		return nil
 	}
@@ -94,7 +95,7 @@ const mergeHeldPhonePrimary = `EXISTS (SELECT 1 FROM contact_phone b
 
 // buildSurvivorshipPatch folds the merged-away contact's name and title onto
 // the survivor by rule 2, and fills the survivor's empty address and lead link.
-func buildSurvivorshipPatch(target, source crmcontracts.Contact, sourceID ids.ContactID, prefer MergePreference) *storekit.Patch {
+func buildSurvivorshipPatch(target, source commonapi.Contact, sourceID ids.ContactID, prefer MergePreference) *storekit.Patch {
 	p := storekit.NewPatch()
 	// A chosen name is never mixed with the parts of another member's.
 	_, nameChosen := prefer[MergeFieldName]
@@ -121,7 +122,7 @@ func buildSurvivorshipPatch(target, source crmcontracts.Contact, sourceID ids.Co
 
 // takeName copies the source's whole name. The display name and its parts are
 // one name, so mixing parts of two names would invent a third.
-func takeName(p *storekit.Patch, target, source crmcontracts.Contact) {
+func takeName(p *storekit.Patch, target, source commonapi.Contact) {
 	p.Set(contactNameColumn, target.FullName, source.FullName)
 	for _, part := range []struct {
 		column         string

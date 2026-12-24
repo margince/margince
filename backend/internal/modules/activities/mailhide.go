@@ -121,21 +121,45 @@ func mailState(ctx context.Context, restore bool, arg func(any) int) (string, er
 	return `(` + content + `) AND ` + mailOwnerSQL("a", "$"+itoa(arg(actor.UserID))), nil
 }
 
+// hiddenMailAsked honours include_hidden for a signed-in human alone. An agent
+// or connector that sends it is served the ordinary list.
+func hiddenMailAsked(ctx context.Context, asked *bool) bool {
+	actor, ok := principal.Actor(ctx)
+	return asked != nil && *asked && ok && actor.Type == principal.PrincipalHuman
+}
+
+// orHiddenMail widens a list's row gate by the hidden threads the seat may
+// restore and read. Nothing else hidden joins, so the switch shows no colleague's
+// hidden mail the seat could not bring back itself.
+func orHiddenMail(ctx context.Context, in ListActivitiesInput, scope string, arg func(any) int) (string, error) {
+	if !in.IncludeHidden {
+		return scope, nil
+	}
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID == ids.Nil {
+		return "", apperrors.ErrPermissionDenied
+	}
+	readable, err := auth.ActivityHiddenContentClause(ctx, "a", arg)
+	if err != nil {
+		return "", err
+	}
+	arm := `a.hidden_at IS NOT NULL AND a.kind = 'email' AND ` + readable
+	if !auth.Allows(ctx, "data_task", principal.ActionUpdate) {
+		seat := "$" + itoa(arg(actor.UserID))
+		arm += ` AND (a.hidden_by = ` + seat + ` OR ` + mailOwnerSQL("a", seat) + `)`
+	}
+	return "(" + scope + " OR (" + arm + "))", nil
+}
+
 // mailProtectedColumns say whether a colleague filed the mail, or marked its
 // sender as business. Either keeps it out of a sender or domain scope.
 func mailProtectedColumns() string {
 	return `coalesce(bool_or(` + mailFiledSQL("a") + `), false), coalesce(bool_or(` + mailBusinessSQL("a") + `), false)`
 }
 
-func mailFiledSQL(alias string) string {
-	return provenance.HumanFiledSQL(alias+".id") + `
-	    OR EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = ` + alias + `.id AND l.relevance_source = 'human')`
-}
+func mailFiledSQL(alias string) string { return provenance.MailFiledSQL(alias) }
 
-func mailBusinessSQL(alias string) string {
-	return `EXISTS (SELECT 1 FROM capture_sender_override o
-	    WHERE o.address = ` + alias + `.counterparty_email AND o.decision = 'business')`
-}
+func mailBusinessSQL(alias string) string { return provenance.MailBusinessSenderSQL(alias) }
 
 // hideCandidateThreads reads one page of threads in thread-key order. Subjects show
 // only for mail the caller can read, or hid.

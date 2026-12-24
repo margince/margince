@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
@@ -15,7 +15,7 @@ import (
 func TestANoteKeyNamesThePendingRecordsNotTheirSpelling(t *testing.T) {
 	at := time.Date(2025, 3, 2, 0, 0, 0, 0, time.UTC)
 	subject := "Fair recap"
-	in := activities.LogActivityInput{Kind: string(crmcontracts.ActivityKindNote), OccurredAt: &at, Subject: &subject}
+	in := activities.LogActivityInput{Kind: string(commonapi.ActivityKindNote), OccurredAt: &at, Subject: &subject}
 	run := migration.RunID{}
 	one := noteTwinKey(run, in, []string{"contact:P-1"})
 	if again := noteTwinKey(run, in, []string{"contact:P-1", "contact:P-1"}); again != one {

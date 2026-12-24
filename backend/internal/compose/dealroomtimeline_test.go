@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,8 +25,8 @@ import (
 // empty object the housekeeping cases carry: the helper takes the union rather
 // than `any` so a test cannot hand it something no room ever emits.
 type roomPayload interface {
-	crmcontracts.PublicEventDealRoomCommentPosted |
-		crmcontracts.PublicEventDealRoomDecisionRecorded |
+	eventsapi.PublicEventDealRoomCommentPosted |
+		eventsapi.PublicEventDealRoomDecisionRecorded |
 		struct{}
 }
 
@@ -56,7 +56,7 @@ func TestABuyerCommentBecomesANoteThatNamesTheBuyerAndTheDocument(t *testing.T) 
 	name := "Thorsten Sifferlien"
 	title := "Rahmenvertrag v3"
 	note, carried, err := roomNote(roomEnvelope(t, dealrooms.EventCommentPosted,
-		crmcontracts.PublicEventDealRoomCommentPosted{
+		eventsapi.PublicEventDealRoomCommentPosted{
 			DealId:        openapi_types.UUID(deal),
 			ThreadId:      openapi_types.UUID(ids.NewV7()),
 			CommentId:     openapi_types.UUID(ids.NewV7()),
@@ -92,7 +92,7 @@ func TestABuyerCommentBecomesANoteThatNamesTheBuyerAndTheDocument(t *testing.T) 
 func TestACommentWithoutANameFallsBackToTheSide(t *testing.T) {
 	doc := openapi_types.UUID(ids.NewV7())
 	note, carried, err := roomNote(roomEnvelope(t, dealrooms.EventCommentPosted,
-		crmcontracts.PublicEventDealRoomCommentPosted{
+		eventsapi.PublicEventDealRoomCommentPosted{
 			DealId:      openapi_types.UUID(ids.NewV7()),
 			ThreadId:    openapi_types.UUID(ids.NewV7()),
 			CommentId:   openapi_types.UUID(ids.NewV7()),
@@ -115,7 +115,7 @@ func TestACommentWithoutANameFallsBackToTheSide(t *testing.T) {
 
 func TestASellerReplyOnTheRoomIsNotReportedAsTheBuyerOpeningAThread(t *testing.T) {
 	note, carried, err := roomNote(roomEnvelope(t, dealrooms.EventCommentPosted,
-		crmcontracts.PublicEventDealRoomCommentPosted{
+		eventsapi.PublicEventDealRoomCommentPosted{
 			DealId:      openapi_types.UUID(ids.NewV7()),
 			ThreadId:    openapi_types.UUID(ids.NewV7()),
 			CommentId:   openapi_types.UUID(ids.NewV7()),
@@ -142,7 +142,7 @@ func TestTheTwoBuyerDecisionsReadDifferently(t *testing.T) {
 		{"request_changes", "asked for changes", "confirmed"},
 	} {
 		note, carried, err := roomNote(roomEnvelope(t, dealrooms.EventDecisionRecorded,
-			crmcontracts.PublicEventDealRoomDecisionRecorded{
+			eventsapi.PublicEventDealRoomDecisionRecorded{
 				DealId:       openapi_types.UUID(ids.NewV7()),
 				DecisionId:   openapi_types.UUID(ids.NewV7()),
 				DocumentId:   openapi_types.UUID(ids.NewV7()),
@@ -187,7 +187,7 @@ func TestAPayloadNamingNoDealIsRefusedRatherThanFiledAgainstNothing(t *testing.T
 	// decode to the zero UUID and write a note attached to nothing, which reads
 	// exactly like a room nobody used.
 	_, _, err := roomNote(roomEnvelope(t, dealrooms.EventDecisionRecorded,
-		crmcontracts.PublicEventDealRoomDecisionRecorded{Kind: "confirm_version"}))
+		eventsapi.PublicEventDealRoomDecisionRecorded{Kind: "confirm_version"}))
 	if !errors.Is(err, dealrooms.ErrEventNamesNoDeal) {
 		t.Fatalf("a decision naming no deal answered %v, want ErrEventNamesNoDeal", err)
 	}

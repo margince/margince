@@ -55,11 +55,11 @@ Account owners can reuse routine briefs that day if the same cited evidence is o
 
 When the app archives or hides mail, Home checks the saved sources of each review at commit. The same check covers notes, changes to links and the loss of a participant. It follows records made from the message, such as a task. If the review used none of those records, the advice stays visible without a model call. The page still checks for new work.
 
-A change to access can hide a shared answer because it can quote several records. Home checks the sources of each action and keeps the order and time of those the reader can still see. The worker can restore the words beside new work if the earlier facts still match and the reader can open every source. Partial reviews, tool reads and words from an earlier review still need the full check. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. A reader or the worker can use the next available [review slot](../../backend/internal/compose/sellerday/slots.go).
+A change to access can hide a shared answer because it can quote several records. The [plan](../../backend/internal/compose/attention/homeplan.go) checks each source before the page limits the cards. The [saved order](../../backend/internal/compose/sellerday/order.go) keeps the time and references without the words. A withdrawal clears the order.
 
-An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that
-work and leaves the work on the row. A grant that ends also calls for an access check. Your own
-deals keep the full row even while waiting. A deal with no action has a link to open it.
+The worker can restore the words beside new work if the earlier facts still match and the reader can open every source. Partial reviews, tool reads and words from an earlier review still need the full check. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. A reader or the worker can use the next available [review slot](../../backend/internal/compose/sellerday/slots.go).
+
+An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that work and leaves the work on the row. A grant that ends also calls for an access check. Your own deals keep the full row even while waiting. A deal with no action has a link to open it.
 
 The reviewer reads every time on the reader's clock. A "Not right" on a deal reaches it only while the row still gives
 the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same day
@@ -77,7 +77,7 @@ leads that do not wait for us, then sent mail. A deal behind a task or an owed m
 The [review loop](../../backend/internal/modules/agents/runner/home.go) saves half the output for the answer, with thinking included. The model can open one record on its first turn. With three turns and enough output left, it can then give an answer and correct it.
 A failed refresh leaves the last readable review and its time in place. The run keeps a reason without private model text.
 
-The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
+The validator checks the whole lead explanation before it cuts the text to fit around the next step. The [review draft](../../backend/internal/shared/homereview/correction.go) asks the model to fix only the items that failed a check. Home keeps the other items in place and checks the whole answer again. If the fix fails, Home can keep the work it could check and mark the review partial. A `wait` on the reader's own task becomes
 `routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.
 
 ## How a row is ranked
@@ -547,7 +547,7 @@ The Daily has one page and three tabs for more detail.
 - The head shows the day, the time of the review, **Today**, **Weekly** and **Add task**. The tabs **Front page**, **Deals**, **Leads** and **Meetings** stay at the top. The address dial is `daily`. The first page needs no dial.
 - The page opens with today's meetings on one line. Margince gives the first step and its reason, with the next steps beside it. When there is no first step, Home says why and offers **Open Worklist** if the queue holds work.
 - The **Deals** section lists up to five deals, the reader's own first. **See all {count} deals** opens the full list. A row opens the drawer for work the reader can do or the deal record for the rest. The next column shows what moved, [**Customer payments**](../handbook/customer-payments.md) and **Done for you**.
-- The Leads section (`daily.leads.tsx`) shows up to three lead cards, the open leads the reader holds and leads nobody holds whose first reply is late. Messages from the past 24 hours with no reply come first, newest first, even when the same lead writes again. This includes vendor offers and leaves out messages marked `spam`. Dormant imports have their own count. The review reads old notes once and keeps its reason and next step until the facts change. Home counts all quiet leads but shows only the first 50 links after it ranks them.
+- The Leads section (`daily.leads.tsx`) shows up to three lead cards: the reader's own, late ones without owner, and new ones their team hands out. Messages from the past 24 hours with no reply come first, newest first, even when the same lead writes again. This includes vendor offers and leaves out messages marked `spam`. Dormant imports have their own count. The review reads old notes once and keeps its reason and next step until the facts change. Home counts all quiet leads but shows only the first 50 links after it ranks them.
 - **Other work** holds tasks and meetings with no open deal and all decisions that wait on the reader. It groups them under **Other tasks**, **Decisions** and **Waiting**. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
   A decision about the reader's own deal is here too, because a deal row has no place for it. A decision counts as due today: its date is when it expires.

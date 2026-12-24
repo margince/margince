@@ -13,13 +13,13 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 func TestActivityLogInputNormalizesATranscriptBody(t *testing.T) {
 	transcript := "transcript"
 	raw := "Anna: hello   \r\nBen: hi\r\n"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "meeting", SourceSystem: &transcript, Body: &raw,
 	})
@@ -34,7 +34,7 @@ func TestActivityLogInputNormalizesATranscriptBody(t *testing.T) {
 func TestActivityLogInputRefusesATranscriptOnAKindThatIsNotCallOrMeeting(t *testing.T) {
 	transcript := "transcript"
 	body := "Anna: hello"
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "note", SourceSystem: &transcript, Body: &body,
 	})
@@ -57,7 +57,7 @@ func TestActivityLogInputRefusesATranscriptOnAKindThatIsNotCallOrMeeting(t *test
 func TestActivityLogInputRefusesABlankTranscript(t *testing.T) {
 	transcript := "transcript"
 	blank := "   \n\n"
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "call", SourceSystem: &transcript, Body: &blank,
 	})

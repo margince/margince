@@ -17,7 +17,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/freemail"
@@ -369,7 +369,7 @@ func statedCompanyName(fields []evidencedField, entities []corpusLegalEntity) st
 		}
 	}
 	for _, f := range fields {
-		if f.Field == string(crmcontracts.ColdStartFieldFieldDisplayName) {
+		if f.Field == string(commonapi.ColdStartFieldFieldDisplayName) {
 			if name := strings.TrimSpace(f.Value); name != "" {
 				return name
 			}

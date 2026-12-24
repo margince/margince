@@ -16,7 +16,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
@@ -127,7 +127,10 @@ func listActivitiesFilter(ctx context.Context, in ListActivitiesInput) (
 		}
 		scope = activityMember("a", set, arg)
 	} else if !impliedByWaiting && !in.gatedApart {
-		if scope, err = gate(ctx, "a", arg); err != nil {
+		if scope, err = gate(ctx, "a", arg); err == nil {
+			scope, err = orHiddenMail(ctx, in, scope, arg)
+		}
+		if err != nil {
 			return nil, "", nil, nil, err
 		}
 	}
@@ -397,7 +400,7 @@ func filtersOnContent(in ListActivitiesInput) bool {
 // directionPredicate spells a known direction as a literal, as kindPredicate
 // does a kind, so a generic plan keeps the partial indexes on it.
 func directionPredicate(direction string, arg func(any) int) string {
-	if known := crmcontracts.ActivityDirection(direction); known.Valid() {
+	if known := commonapi.ActivityDirection(direction); known.Valid() {
 		return "a.direction = '" + string(known) + "'"
 	}
 	return sprintf("a.direction = $%d", arg(direction))
@@ -408,7 +411,7 @@ func directionPredicate(direction string, arg func(any) int) string {
 func kindPredicate(kinds []string, arg func(any) int) string {
 	literals := make([]string, 0, len(kinds))
 	for _, kind := range kinds {
-		known := crmcontracts.ActivityKind(kind)
+		known := commonapi.ActivityKind(kind)
 		if !known.Valid() {
 			return sprintf("a.kind = ANY($%d)", arg(kinds))
 		}

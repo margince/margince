@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	accessapi "github.com/margince/margince/backend/internal/contracts/access"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -126,10 +126,10 @@ func refuseUnknownGrantVocabulary(in CreateGrantInput) error {
 		return httperr.Validation("record_type", "invalid",
 			"record_type must be one of "+strings.Join(slices.Sorted(maps.Keys(shareableRecordTypes)), ", "))
 	}
-	if !crmcontracts.CreateRecordGrantRequestSubjectType(in.SubjectType).Valid() {
+	if !accessapi.CreateRecordGrantRequestSubjectType(in.SubjectType).Valid() {
 		return httperr.Validation("subject_type", "invalid", "subject_type must be user or team")
 	}
-	if !crmcontracts.CreateRecordGrantRequestAccess(in.Access).Valid() {
+	if !accessapi.CreateRecordGrantRequestAccess(in.Access).Valid() {
 		return httperr.Validation("access", "invalid", "access must be read or write")
 	}
 	return nil
@@ -401,14 +401,14 @@ func (s *Service) RevokeRecordGrant(ctx context.Context, id ids.UUID, ifVersion 
 	})
 }
 
-func wireGrant(g grantRow) crmcontracts.RecordGrant {
-	out := crmcontracts.RecordGrant{
+func wireGrant(g grantRow) accessapi.RecordGrant {
+	out := accessapi.RecordGrant{
 		Id:          openapi_types.UUID(g.ID),
-		RecordType:  crmcontracts.RecordGrantRecordType(g.RecordType),
+		RecordType:  accessapi.RecordGrantRecordType(g.RecordType),
 		RecordId:    openapi_types.UUID(g.RecordID),
-		SubjectType: crmcontracts.RecordGrantSubjectType(g.SubjectType),
+		SubjectType: accessapi.RecordGrantSubjectType(g.SubjectType),
 		SubjectId:   openapi_types.UUID(g.SubjectID),
-		Access:      crmcontracts.RecordGrantAccess(g.Access),
+		Access:      accessapi.RecordGrantAccess(g.Access),
 		GrantedBy:   openapi_types.UUID(g.GrantedBy),
 		Reason:      g.Reason,
 		ExpiresAt:   g.ExpiresAt,

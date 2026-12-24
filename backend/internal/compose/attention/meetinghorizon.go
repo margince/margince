@@ -14,7 +14,8 @@ import (
 	"log/slog"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
@@ -34,10 +35,10 @@ const (
 // single calendar, and its next meeting would be somebody else's.
 type MeetingHorizon interface {
 	// Calendar is whether the reader's own calendar connections feed the lane.
-	Calendar(ctx context.Context) (crmcontracts.ReaderCalendar, error)
+	Calendar(ctx context.Context) (commonapi.ReaderCalendar, error)
 	// NextCustomerMeeting is the reader's soonest booked customer meeting in
 	// window; found is false when none is.
-	NextCustomerMeeting(ctx context.Context, window MeetingWindow) (meeting crmcontracts.Contact360NextMeeting, found bool, err error)
+	NextCustomerMeeting(ctx context.Context, window MeetingWindow) (meeting commonapi.Contact360NextMeeting, found bool, err error)
 }
 
 // WithMeetingHorizon binds the horizon. Unbound, the page carries neither field,
@@ -49,15 +50,15 @@ func (s *Service) WithMeetingHorizon(h MeetingHorizon) *Service {
 
 // horizonRead is what the horizon answered, and the side reads that failed.
 type horizonRead struct {
-	calendar *crmcontracts.ReaderCalendar
-	next     *crmcontracts.Contact360NextMeeting
-	failed   []*crmcontracts.WorklistSourceUnavailable
+	calendar *commonapi.ReaderCalendar
+	next     *commonapi.Contact360NextMeeting
+	failed   []*briefapi.WorklistSourceUnavailable
 }
 
 // meetingHorizon reads both for a reader's own day. The next meeting is asked
 // only when the lane answered and holds nothing left today: a withheld lane's
 // emptiness is not a free day, and a day with a meeting left needs no pointer past it.
-func (s *Service) meetingHorizon(ctx context.Context, day crmcontracts.Attention, until time.Time) horizonRead {
+func (s *Service) meetingHorizon(ctx context.Context, day briefapi.Attention, until time.Time) horizonRead {
 	defer timeStage(ctx, "meeting_horizon")()
 	var out horizonRead
 	if s.horizon == nil || s.taskScope != TasksMine {
@@ -97,15 +98,15 @@ func (s *Service) meetingHorizon(ctx context.Context, day crmcontracts.Attention
 // connected calendar or an empty month that nobody read.
 func (s *Service) horizonSide(
 	ctx context.Context, source string, read func(context.Context) error,
-) *crmcontracts.WorklistSourceUnavailable {
+) *briefapi.WorklistSourceUnavailable {
 	err := s.degradable(ctx, source, laneBudget, read)
 	if err == nil || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil
 	}
 	slog.Log(ctx, laneFailureLevel(ctx), "a meeting-horizon read failed", "source", source, "error", err)
 	rowless := false
-	return &crmcontracts.WorklistSourceUnavailable{
-		Source: source, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed,
+	return &briefapi.WorklistSourceUnavailable{
+		Source: source, Reason: briefapi.WorklistSourceUnavailableReasonFailed,
 		ContributesRows: &rowless,
 	}
 }

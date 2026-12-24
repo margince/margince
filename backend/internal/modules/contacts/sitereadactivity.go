@@ -23,7 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -237,8 +237,8 @@ func emitSiteReadActivity(ctx context.Context, tx pgx.Tx, ledgerID ids.UUID, sr 
 // published. It carries no position: only logSiteReadProgress adds one, because
 // pages_read of a row that has just been claimed again still holds the
 // previous attempt's count.
-func siteReadActivityPayload(ctx context.Context, tx pgx.Tx, sr SiteRead, lease time.Duration) (crmcontracts.InternalEventAiTaskStateChanged, error) {
-	payload := crmcontracts.InternalEventAiTaskStateChanged{
+func siteReadActivityPayload(ctx context.Context, tx pgx.Tx, sr SiteRead, lease time.Duration) (eventsapi.InternalEventAiTaskStateChanged, error) {
+	payload := eventsapi.InternalEventAiTaskStateChanged{
 		Source: SiteReadActivitySource,
 		// The dossier's own id. One company is read many times over its life
 		// and each read is its own occurrence, so the key is the read.

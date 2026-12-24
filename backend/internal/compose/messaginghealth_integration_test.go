@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -53,8 +53,8 @@ func TestSystemHealthNamesEachMessagingAccountThatNeedsAnAdmin(t *testing.T) {
 			t.Errorf("%s: %+v, want one account", code, f)
 			continue
 		}
-		if f.Responsible != crmcontracts.HealthFindingResponsibleAdministrator ||
-			f.Action.Destination != crmcontracts.HealthActionDestinationMessagingAccounts || f.Recovery != "messaging" {
+		if f.Responsible != identityapi.HealthFindingResponsibleAdministrator ||
+			f.Action.Destination != identityapi.HealthActionDestinationMessagingAccounts || f.Recovery != "messaging" {
 			t.Errorf("%s is %s's, sent to %s with %q; want an admin's, at the messaging accounts", code, f.Responsible, f.Action.Destination, f.Recovery)
 		}
 	}
@@ -69,13 +69,13 @@ func TestSystemHealthNamesEachMessagingAccountThatNeedsAnAdmin(t *testing.T) {
 }
 
 // messagingFindings reads the admin's System health findings by code.
-func messagingFindings(t *testing.T, e *integration.Env) map[string]crmcontracts.HealthFinding {
+func messagingFindings(t *testing.T, e *integration.Env) map[string]identityapi.HealthFinding {
 	t.Helper()
 	_, findings, err := (Server{captureHealthHandlers: captureHealthHandlers{pool: e.Pool}}).captureSummary(e.Admin())
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := map[string]crmcontracts.HealthFinding{}
+	got := map[string]identityapi.HealthFinding{}
 	for _, f := range findings {
 		got[f.Code] = f
 	}

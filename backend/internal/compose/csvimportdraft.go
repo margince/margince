@@ -14,7 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/importwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -35,22 +35,22 @@ func refuseTooManyRows(rows int) error {
 // openDraft opens the upload's run in `pending`, keeping the profile so a
 // reload shows the same evidence, and answers the profile naming the run.
 func (h importHandlers) openDraft(
-	ctx context.Context, profile crmcontracts.ImportSourceProfile, mapping migration.RunMapping,
-) (crmcontracts.ImportSourceProfile, error) {
-	mapping.OnDuplicate = string(crmcontracts.ImportOnDuplicateCreate)
-	mapping.OnBrokenLink = string(crmcontracts.ImportOnBrokenLinkSkipRow)
+	ctx context.Context, profile importapi.ImportSourceProfile, mapping migration.RunMapping,
+) (importapi.ImportSourceProfile, error) {
+	mapping.OnDuplicate = string(importapi.ImportOnDuplicateCreate)
+	mapping.OnBrokenLink = string(importapi.ImportOnBrokenLinkSkipRow)
 	if profile.ObjectChosenBy != nil {
 		mapping.ObjectChosenBy = string(*profile.ObjectChosenBy)
 	}
 	stored, err := json.Marshal(profile)
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, fmt.Errorf("encoding the upload's profile: %w", err)
+		return importapi.ImportSourceProfile{}, fmt.Errorf("encoding the upload's profile: %w", err)
 	}
 	run, err := migration.NewRunStore(h.db).CreateDraftRun(ctx, migration.CreateDraftRunInput{
 		SourceRef: profile.SourceRef, Profile: stored, Mapping: mapping,
 	})
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	profile.RunId = openapi_types.UUID(run.ID)
 	return profile, nil
@@ -58,7 +58,7 @@ func (h importHandlers) openDraft(
 
 // draftOfSource answers the run createImportRun tests: the one the upload
 // opened, or a new draft for a source uploaded before uploads opened one.
-func (h importHandlers) draftOfSource(ctx context.Context, req crmcontracts.CreateImportRunRequest) (migration.Run, error) {
+func (h importHandlers) draftOfSource(ctx context.Context, req importapi.CreateImportRunRequest) (migration.Run, error) {
 	runs := migration.NewRunStore(h.db)
 	run, err := runs.RunOfSource(ctx, req.SourceRef)
 	if errors.Is(err, apperrors.ErrNotFound) {
@@ -92,7 +92,7 @@ func (h importHandlers) UpdateImportRun(w http.ResponseWriter, r *http.Request, 
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.UpdateImportRunRequest
+	var req importapi.UpdateImportRunRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -146,7 +146,7 @@ func mergedWithPatch(stored *migration.RunMapping, patch migration.DraftPatch) m
 
 // draftPatchFrom reads a save into the store's patch. tagSent with a nil tag
 // is an explicit null, which files created records under no tag.
-func draftPatchFrom(req crmcontracts.UpdateImportRunRequest, tagSent bool) (migration.DraftPatch, error) {
+func draftPatchFrom(req importapi.UpdateImportRunRequest, tagSent bool) (migration.DraftPatch, error) {
 	var patch migration.DraftPatch
 	if err := patchEnums(req, &patch); err != nil {
 		return migration.DraftPatch{}, err
@@ -193,7 +193,7 @@ func draftPatchFrom(req crmcontracts.UpdateImportRunRequest, tagSent bool) (migr
 }
 
 // patchEnums copies the save's closed choices, refusing a value outside them.
-func patchEnums(req crmcontracts.UpdateImportRunRequest, patch *migration.DraftPatch) error {
+func patchEnums(req importapi.UpdateImportRunRequest, patch *migration.DraftPatch) error {
 	if req.Object != nil {
 		if !req.Object.Valid() {
 			return importwire.UnsupportedObject()
@@ -230,13 +230,13 @@ func optionalText(s *string) string {
 
 // applySession copies what a saved session adds to a run onto the contract
 // run. The profile is shown only while a choice can still be made from it.
-func applySession(out *crmcontracts.ImportRun, run migration.Run) {
+func applySession(out *importapi.ImportRun, run migration.Run) {
 	out.Version = run.Version
 	out.SourceReleased = run.SourceReleased
 	out.ApprovedAt = run.ApprovedAt
 	out.RowCount = run.UploadRows
 	if run.DraftStep != "" {
-		out.DraftStep = new(crmcontracts.ImportDraftStep(run.DraftStep))
+		out.DraftStep = new(importapi.ImportDraftStep(run.DraftStep))
 	}
 	if run.SupersededBy != nil {
 		out.SupersededBy = new(openapi_types.UUID(*run.SupersededBy))
@@ -245,7 +245,7 @@ func applySession(out *crmcontracts.ImportRun, run migration.Run) {
 	if len(run.Profile) == 0 || !choosing || run.SourceReleased {
 		return
 	}
-	var profile crmcontracts.ImportSourceProfile
+	var profile importapi.ImportSourceProfile
 	if err := json.Unmarshal(run.Profile, &profile); err != nil {
 		// The run is still served; only the evidence it was mapped on is missing.
 		slog.Error("an import run's stored profile is unreadable", "run", run.ID, "err", err)
@@ -255,7 +255,7 @@ func applySession(out *crmcontracts.ImportRun, run migration.Run) {
 	// The mapping holds how the type was chosen, since a save can clear it.
 	profile.ObjectChosenBy = nil
 	if run.Mapping != nil && run.Mapping.ObjectChosenBy != "" {
-		profile.ObjectChosenBy = new(crmcontracts.ImportSourceProfileObjectChosenBy(run.Mapping.ObjectChosenBy))
+		profile.ObjectChosenBy = new(importapi.ImportSourceProfileObjectChosenBy(run.Mapping.ObjectChosenBy))
 	}
 	out.Profile = &profile
 }

@@ -19,7 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -36,14 +37,14 @@ func (p fixturePage) Fetch(context.Context, string) (webread.Doc, error) {
 
 // The three input kinds, named so a test reads as the thing it exercises
 // rather than as pointer plumbing.
-func fromURL(u string) crmcontracts.ColdStartRequest { return crmcontracts.ColdStartRequest{Url: &u} }
+func fromURL(u string) aiapi.ColdStartRequest { return aiapi.ColdStartRequest{Url: &u} }
 
-func fromPastedText(s string) crmcontracts.ColdStartRequest {
-	return crmcontracts.ColdStartRequest{Text: &s}
+func fromPastedText(s string) aiapi.ColdStartRequest {
+	return aiapi.ColdStartRequest{Text: &s}
 }
 
-func fromSelfDescription(s string) crmcontracts.ColdStartRequest {
-	return crmcontracts.ColdStartRequest{SelfDescription: &s}
+func fromSelfDescription(s string) aiapi.ColdStartRequest {
+	return aiapi.ColdStartRequest{SelfDescription: &s}
 }
 
 const acmePage = fixturePage(`Acme GmbH — Onboard your team in minutes, not weeks. ` +
@@ -132,7 +133,7 @@ func TestColdStartTextInputGroundsFieldsInThePaste(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if proposal.SourceKind != crmcontracts.ColdStartProposalSourceKindText || proposal.SourceUrl != nil {
+	if proposal.SourceKind != aiapi.ColdStartProposalSourceKindText || proposal.SourceUrl != nil {
 		t.Fatalf("proposal source = %s/%v, want text with no source_url", proposal.SourceKind, proposal.SourceUrl)
 	}
 	if proposal.Status != "staged" || proposal.ProposalId.String() == ids.Nil.String() {
@@ -142,7 +143,7 @@ func TestColdStartTextInputGroundsFieldsInThePaste(t *testing.T) {
 		t.Fatalf("gate kept %d fields, want 2 (evidence not in the paste must drop): %+v", len(proposal.Fields), proposal.Fields)
 	}
 	for _, f := range proposal.Fields {
-		if f.SourceKind != crmcontracts.ColdStartFieldSourceKindText || f.SourceUrl != nil {
+		if f.SourceKind != commonapi.ColdStartFieldSourceKindText || f.SourceUrl != nil {
 			t.Fatalf("field %s source = %s/%v, want text with no source_url", f.Field, f.SourceKind, f.SourceUrl)
 		}
 		if f.EvidenceOffset == nil {
@@ -173,7 +174,7 @@ func TestColdStartSelfDescriptionGroundsOnlyWhatTheStatementSupports(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if proposal.SourceKind != crmcontracts.ColdStartProposalSourceKindSelfDescription || proposal.SourceUrl != nil {
+	if proposal.SourceKind != aiapi.ColdStartProposalSourceKindSelfDescription || proposal.SourceUrl != nil {
 		t.Fatalf("proposal source = %s/%v, want self_description with no source_url", proposal.SourceKind, proposal.SourceUrl)
 	}
 	if proposal.Status != "staged" || proposal.ProposalId.String() == ids.Nil.String() {
@@ -185,7 +186,7 @@ func TestColdStartSelfDescriptionGroundsOnlyWhatTheStatementSupports(t *testing.
 		t.Fatalf("gate kept %d fields, want 2 (the unsupported industry must be absent): %+v", len(proposal.Fields), proposal.Fields)
 	}
 	for _, f := range proposal.Fields {
-		if f.SourceKind != crmcontracts.ColdStartFieldSourceKindSelfDescription || f.SourceUrl != nil {
+		if f.SourceKind != commonapi.ColdStartFieldSourceKindSelfDescription || f.SourceUrl != nil {
 			t.Fatalf("field %s source = %s/%v, want self_description with no source_url", f.Field, f.SourceKind, f.SourceUrl)
 		}
 		if !strings.Contains(statement, f.EvidenceSnippet) {
@@ -230,7 +231,7 @@ func TestColdStartPreviewReturnsEvidencedFieldsAndStagesNothing(t *testing.T) {
 		if !strings.Contains(page, f.EvidenceSnippet) {
 			t.Fatalf("field %s cites %q, which is not verbatim on the page", f.Field, f.EvidenceSnippet)
 		}
-		if f.SourceKind != crmcontracts.ColdStartFieldSourceKindUrl || f.SourceUrl == nil {
+		if f.SourceKind != commonapi.ColdStartFieldSourceKindUrl || f.SourceUrl == nil {
 			t.Fatalf("field %s source = %s/%v, want url with its source_url", f.Field, f.SourceKind, f.SourceUrl)
 		}
 	}

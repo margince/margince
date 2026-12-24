@@ -13,7 +13,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/lifecyclereview"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -24,11 +25,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-func (r approvalPreviewReader) lifecycleEvidence(ctx context.Context, approval crmcontracts.Approval, preview *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) lifecycleEvidence(ctx context.Context, approval commonapi.Approval, preview *commonapi.ApprovalPreview) error {
 	if approval.Kind != lifecycleProposalKind {
 		return nil
 	}
-	evidence := []crmcontracts.ApprovalEvidence{}
+	evidence := []commonapi.ApprovalEvidence{}
 	preview.Evidence = &evidence
 	raw, err := json.Marshal(approval.ProposedChange)
 	if err != nil {
@@ -64,42 +65,51 @@ func (r approvalPreviewReader) lifecycleEvidence(ctx context.Context, approval c
 	setLifecyclePreviewContext(preview, current, proposal.Evidence)
 	if !lifecyclereview.Matches(current, proposal.Evidence) {
 		if !current.SourceID.IsZero() {
-			evidence = append(evidence, crmcontracts.ApprovalEvidence{
+			evidence = append(evidence, commonapi.ApprovalEvidence{
 				EvidenceSnippet: approvals.SanitizeSummary(current.Quote),
-				SourceType:      new(crmcontracts.ApprovalEvidenceSourceTypeActivity), SourceId: new(openapi_types.UUID(current.SourceID)),
+				SourceType:      new(commonapi.ApprovalEvidenceSourceTypeActivity), SourceId: new(openapi_types.UUID(current.SourceID)),
 			})
 		}
 		preview.State = previewStaleState
 		return nil
 	}
-	signal, err := r.signals.GetSignal(ctx, ids.From[ids.SignalKind](proposal.SignalID), storekit.LiveOnly)
-	if previewUnavailable(err) {
-		preview.State = previewUnavailableState
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if signal.Version == nil || *signal.Version != current.SignalVersion {
-		preview.State = previewStaleState
-		return nil
-	}
-	sources, err := r.signalActivityEvidence(ctx, signal)
-	if state := evidenceFailureState(err); state != "" {
-		preview.State = state
-		return nil
-	}
+	sources, err := r.lifecycleSignalEvidence(ctx, proposal.SignalID, current, preview)
 	if err != nil {
 		return err
 	}
 	evidence = append(evidence, sources...)
-	sourceType := crmcontracts.ApprovalEvidenceSourceType(tableSignal)
-	evidence = append(evidence, crmcontracts.ApprovalEvidence{EvidenceSnippet: approvals.SanitizeSummary(signal.Summary), SourceType: &sourceType, SourceId: &signal.Id})
 	return nil
 }
 
-func (r approvalPreviewReader) signalActivityEvidence(ctx context.Context, signal crmcontracts.Signal) ([]crmcontracts.ApprovalEvidence, error) {
-	out := []crmcontracts.ApprovalEvidence{}
+// lifecycleSignalEvidence cites the signal behind a lifecycle proposal and the
+// activities it quotes. A signal gone or changed since the finding marks the preview instead.
+func (r approvalPreviewReader) lifecycleSignalEvidence(ctx context.Context, signalID ids.UUID, current lifecyclereview.Finding, preview *commonapi.ApprovalPreview) ([]commonapi.ApprovalEvidence, error) {
+	signal, err := r.signals.GetSignal(ctx, ids.From[ids.SignalKind](signalID), storekit.LiveOnly)
+	if previewUnavailable(err) {
+		preview.State = previewUnavailableState
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if signal.Version == nil || *signal.Version != current.SignalVersion {
+		preview.State = previewStaleState
+		return nil, nil
+	}
+	sources, err := r.signalActivityEvidence(ctx, signal)
+	if state := evidenceFailureState(err); state != "" {
+		preview.State = state
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	sourceType := commonapi.ApprovalEvidenceSourceType(tableSignal)
+	return append(sources, commonapi.ApprovalEvidence{EvidenceSnippet: approvals.SanitizeSummary(signal.Summary), SourceType: &sourceType, SourceId: &signal.Id}), nil
+}
+
+func (r approvalPreviewReader) signalActivityEvidence(ctx context.Context, signal signalsapi.Signal) ([]commonapi.ApprovalEvidence, error) {
+	out := []commonapi.ApprovalEvidence{}
 	for _, citation := range signal.Evidence {
 		if citation.SourceType == nil || string(*citation.SourceType) != string(recordTypeActivity) || citation.SourceId == nil {
 			return nil, apperrors.ErrInvalidArgument
@@ -120,18 +130,18 @@ func (r approvalPreviewReader) signalActivityEvidence(ctx context.Context, signa
 		if !valid {
 			return nil, apperrors.ErrVersionSkew
 		}
-		sourceType := crmcontracts.ApprovalEvidenceSourceType(recordTypeActivity)
-		current := crmcontracts.ApprovalEvidence{EvidenceSnippet: approvals.SanitizeSummary(quote), SourceType: &sourceType, SourceId: new(openapi_types.UUID(id))}
+		sourceType := commonapi.ApprovalEvidenceSourceType(recordTypeActivity)
+		current := commonapi.ApprovalEvidence{EvidenceSnippet: approvals.SanitizeSummary(quote), SourceType: &sourceType, SourceId: new(openapi_types.UUID(id))}
 		out = append(out, current)
 	}
 	return out, nil
 }
 
-func (r approvalPreviewReader) currentEvidence(ctx context.Context, approval crmcontracts.Approval, preview *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) currentEvidence(ctx context.Context, approval commonapi.Approval, preview *commonapi.ApprovalPreview) error {
 	if approval.Kind == lifecycleProposalKind {
 		return r.lifecycleEvidence(ctx, approval, preview)
 	}
-	evidence := []crmcontracts.ApprovalEvidence{}
+	evidence := []commonapi.ApprovalEvidence{}
 	if approval.Evidence != nil {
 		for _, item := range *approval.Evidence {
 			current, err := r.currentCitation(ctx, item)
@@ -150,7 +160,7 @@ func (r approvalPreviewReader) currentEvidence(ctx context.Context, approval crm
 	return nil
 }
 
-func (r approvalPreviewReader) currentCitation(ctx context.Context, item crmcontracts.ApprovalEvidence) (crmcontracts.ApprovalEvidence, error) {
+func (r approvalPreviewReader) currentCitation(ctx context.Context, item commonapi.ApprovalEvidence) (commonapi.ApprovalEvidence, error) {
 	if item.SourceType == nil || item.SourceId == nil {
 		return item, apperrors.ErrInvalidArgument
 	}
@@ -201,23 +211,23 @@ func evidenceFailureState(err error) string {
 	}
 }
 
-func setLifecyclePreviewContext(preview *crmcontracts.ApprovalPreview, current lifecyclereview.Finding, shown *lifecyclereview.Finding) {
+func setLifecyclePreviewContext(preview *commonapi.ApprovalPreview, current lifecyclereview.Finding, shown *lifecyclereview.Finding) {
 	if !current.SourceID.IsZero() {
-		preview.LifecycleEvidence = &crmcontracts.LifecyclePreviewEvidence{
-			Scope: crmcontracts.LifecyclePreviewEvidenceScope(current.Scope), OccurredAt: current.OccurredAt,
+		preview.LifecycleEvidence = &commonapi.LifecyclePreviewEvidence{
+			Scope: commonapi.LifecyclePreviewEvidenceScope(current.Scope), OccurredAt: current.OccurredAt,
 			OccurredPrecision: *activitywhen.PrecisionOf(occurredday.Moment{At: current.OccurredAt, DateOnly: current.DateOnly}),
 		}
 		if current.Workstream != "" {
 			preview.LifecycleEvidence.Workstream = &current.Workstream
 		}
 	}
-	conflicts := []crmcontracts.ApprovalPreviewConflict{}
+	conflicts := []commonapi.ApprovalPreviewConflict{}
 	reason := lifecyclereview.BlockingReason(current)
 	if reason == "" && !lifecyclereview.Matches(current, shown) {
 		reason = "newer_evidence"
 	}
 	if reason != "" {
-		conflicts = append(conflicts, crmcontracts.ApprovalPreviewConflict{Kind: reason, BlocksApproval: true})
+		conflicts = append(conflicts, commonapi.ApprovalPreviewConflict{Kind: reason, BlocksApproval: true})
 	}
 	preview.Conflicts = &conflicts
 }

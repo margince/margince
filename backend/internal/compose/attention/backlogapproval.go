@@ -10,7 +10,8 @@ package attention
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 )
 
@@ -21,7 +22,7 @@ type ApprovalBacklog interface {
 	// the position after it. It uses the query and decidability of the lane's
 	// own read. more says approvals lie past the batch.
 	ApprovalsAfter(ctx context.Context, in ApprovalQuery, after string) (
-		staged []Positioned[crmcontracts.Approval], more bool, err error)
+		staged []Positioned[commonapi.Approval], more bool, err error)
 }
 
 // WithApprovalBacklog binds the approval continuation, an option for the
@@ -34,8 +35,8 @@ func (s *Service) WithApprovalBacklog(b ApprovalBacklog) *Service {
 // approvalTailStart is the inbox position after the last approval the lane
 // kept. interleave keeps a prefix of each producer, so that is staged[kept-1].
 // Empty when the lane kept none, which starts the tail at the newest approval.
-func approvalTailStart(lane []crmcontracts.AttentionItem, staged []crmcontracts.Approval) (string, error) {
-	kept := shownFrom(lane, string(crmcontracts.WorklistItemSourceApproval))
+func approvalTailStart(lane []briefapi.AttentionItem, staged []commonapi.Approval) (string, error) {
+	kept := shownFrom(lane, string(briefapi.WorklistItemSourceApproval))
 	if kept == 0 {
 		return "", nil
 	}
@@ -51,8 +52,8 @@ func (s *Service) moreApprovals(ctx context.Context, _ tailPage, walk tailWindow
 	if err != nil {
 		return tailBatch{}, err
 	}
-	items := make([]crmcontracts.AttentionItem, len(read))
-	proposals := make([]crmcontracts.Approval, len(read))
+	items := make([]briefapi.AttentionItem, len(read))
+	proposals := make([]commonapi.Approval, len(read))
 	for i, staged := range read {
 		items[i] = approvalItem(staged.Row, s.machine)
 		proposals[i] = staged.Row
@@ -61,7 +62,7 @@ func (s *Service) moreApprovals(ctx context.Context, _ tailPage, walk tailWindow
 		return tailBatch{}, err
 	}
 	// appendLane draws one row per approval, in order.
-	rows := appendLane(nil, crmcontracts.WorklistItemSourceApproval, &items, walk.AsOf, classifyDecision)
+	rows := appendLane(nil, briefapi.WorklistItemSourceApproval, &items, walk.AsOf, classifyDecision)
 	batch := tailBatch{more: more, rows: make([]tailRow, len(read))}
 	for i, staged := range read {
 		batch.rows[i] = tailRow{row: rows[i], after: staged.After}

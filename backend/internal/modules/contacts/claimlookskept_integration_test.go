@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -64,7 +64,7 @@ func looksKeptPromise(t *testing.T) looksKeptFixture {
 
 func (f looksKeptFixture) hint(t *testing.T) *string {
 	t.Helper()
-	var claims []crmcontracts.ConversationClaim
+	var claims []contactsapi.ConversationClaim
 	if err := f.e.store.tx(f.ctx, func(tx pgx.Tx) error {
 		var err error
 		claims, err = f.e.store.ClaimsForContact(f.ctx, tx, ids.From[ids.ContactKind](f.holder), nil, 10)

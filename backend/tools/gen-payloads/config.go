@@ -32,8 +32,8 @@ type group struct {
 var groups = []group{
 	{
 		Source:      "api/public-events.yaml",
-		Out:         "internal/contracts/publicevents_gen.go",
-		Package:     "crmcontracts",
+		Out:         "internal/contracts/events/publicevents_gen.go",
+		Package:     "eventsapi",
 		VersionsVar: "PublicEventVersions",
 		SamplesVar:  "PublicEventSamples",
 	},
@@ -42,7 +42,7 @@ var groups = []group{
 		// webhook contract, so no version map — the coverage and version gates
 		// that read one are gates on what a subscription may name.
 		Source:  "api/internal-events.yaml",
-		Out:     "internal/contracts/internalevents_gen.go",
-		Package: "crmcontracts",
+		Out:     "internal/contracts/events/internalevents_gen.go",
+		Package: "eventsapi",
 	},
 }

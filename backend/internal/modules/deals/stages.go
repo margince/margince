@@ -15,7 +15,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -48,27 +49,22 @@ type UpdatePipelineInput struct {
 	IfVersion               *int64
 }
 
-func (s *Store) UpdatePipeline(ctx context.Context, id ids.PipelineID, in UpdatePipelineInput) (crmcontracts.Pipeline, error) {
+// UpdatePipeline patches a live pipeline's settings, honouring the optional If-Match version.
+func (s *Store) UpdatePipeline(ctx context.Context, id ids.PipelineID, in UpdatePipelineInput) (commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
-	if in.Name != nil {
-		name, err := cleanLadderName("name", *in.Name)
-		if err != nil {
-			return crmcontracts.Pipeline{}, err
-		}
-		in.Name = &name
-	}
-	in, err := in.withCleanTemplate()
+	in, err := cleanPipelineUpdate(in)
 	if err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
-	var out crmcontracts.Pipeline
+	promoting := in.IsDefault != nil && *in.IsDefault
+	var out commonapi.Pipeline
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.RefuseArchived(ctx, tx, "pipeline", id.UUID); err != nil {
 			return err
 		}
-		if in.IsDefault != nil && *in.IsDefault {
+		if promoting {
 			if err := lockPromotion(ctx, tx, id); err != nil {
 				return err
 			}
@@ -91,7 +87,6 @@ func (s *Store) UpdatePipeline(ctx context.Context, id ids.PipelineID, in Update
 		// An update naming no field changes nothing, and an audit row for it
 		// would record a transition that never happened.
 		if patch := pipelineUpdatePatch(current, in); !patch.Empty() {
-			promoting := in.IsDefault != nil && *in.IsDefault
 			if err := writePipelineUpdate(ctx, tx, lock, id, patch, promoting); err != nil {
 				return err
 			}
@@ -129,7 +124,7 @@ func writePipelineUpdate(ctx context.Context, tx pgx.Tx, lock storekit.RowLock,
 	if err != nil {
 		return fmt.Errorf("audit pipeline update: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventPipelineUpdated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventPipelineUpdated{
 		ChangedFields: patch.After(),
 	}); err != nil {
 		return fmt.Errorf("emit pipeline.updated: %w", err)
@@ -147,33 +142,34 @@ type CreateStageInput struct {
 	NameTranslations map[string]string
 }
 
-func (s *Store) CreateStage(ctx context.Context, in CreateStageInput) (crmcontracts.Stage, error) {
+// CreateStage adds a stage to a pipeline's ladder; an empty semantic means an open stage.
+func (s *Store) CreateStage(ctx context.Context, in CreateStageInput) (commonapi.Stage, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
-		return crmcontracts.Stage{}, err
+		return commonapi.Stage{}, err
 	}
 	if in.Semantic == "" {
 		in.Semantic = string(SemanticOpen)
 	}
 	if _, err := ParseStageSemantic(in.Semantic); err != nil {
-		return crmcontracts.Stage{}, err
+		return commonapi.Stage{}, err
 	}
 	if err := refuseAgentSemanticChange(ctx, string(SemanticOpen), &in.Semantic); err != nil {
-		return crmcontracts.Stage{}, err
+		return commonapi.Stage{}, err
 	}
 	if err := checkStagePosition(in.Position); err != nil {
-		return crmcontracts.Stage{}, err
+		return commonapi.Stage{}, err
 	}
 	name, err := cleanLadderName("name", in.Name)
 	if err != nil {
-		return crmcontracts.Stage{}, err
+		return commonapi.Stage{}, err
 	}
 	in.Name = name
 	translations, err := labeltranslation.Normalize(stageNameTranslationsField, closingNames(in.Name, in.NameTranslations))
 	if err != nil {
-		return crmcontracts.Stage{}, err
+		return commonapi.Stage{}, err
 	}
 	probability := stageProbability(in.Semantic, in.WinProbability)
-	var out crmcontracts.Stage
+	var out commonapi.Stage
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		// The pipeline row before the insert, as every ladder write takes it: a
 		// reorder holding it would otherwise wait on this insert's position
@@ -181,17 +177,9 @@ func (s *Store) CreateStage(ctx context.Context, in CreateStageInput) (crmcontra
 		if err := lockLadder(ctx, tx, in.PipelineID); err != nil {
 			return err
 		}
-		var stageID ids.StageID
-		err := tx.QueryRow(ctx, `
-			INSERT INTO stage (pipeline_id, name, position, semantic, win_probability, name_translations)
-			VALUES ($1, $2, $3, $4, $5, $6)
-			RETURNING id`,
-			in.PipelineID, in.Name, in.Position, in.Semantic, probability, translations).Scan(&stageID)
+		stageID, err := insertStage(ctx, tx, in, probability, translations)
 		if err != nil {
-			if refused := stageUniqueRefusal(err, &in.Name, &in.Position); refused != nil {
-				return refused
-			}
-			return fmt.Errorf("insert stage: %w", err)
+			return err
 		}
 		if err := markLadderChanged(ctx, tx, in.PipelineID); err != nil {
 			return err
@@ -230,8 +218,8 @@ func stageCreateImage(pipelineID ids.PipelineID, name, semantic string, translat
 // CreateStage's resolved inputs — the ONE place that maps the local
 // values onto the published schema, so a future field rename shows up
 // here rather than at an independently-drifting map literal.
-func stageCreatedPayload(pipelineID ids.PipelineID, name string, position int, semantic string, winProbability int) crmcontracts.PublicEventStageCreated {
-	return crmcontracts.PublicEventStageCreated{
+func stageCreatedPayload(pipelineID ids.PipelineID, name string, position int, semantic string, winProbability int) eventsapi.PublicEventStageCreated {
+	return eventsapi.PublicEventStageCreated{
 		PipelineId:     openapi_types.UUID(pipelineID.UUID),
 		Name:           name,
 		Position:       position,
@@ -240,11 +228,12 @@ func stageCreatedPayload(pipelineID ids.PipelineID, name string, position int, s
 	}
 }
 
-func (s *Store) GetStage(ctx context.Context, id ids.StageID) (crmcontracts.Stage, error) {
+// GetStage reads one stage, archived or not.
+func (s *Store) GetStage(ctx context.Context, id ids.StageID) (commonapi.Stage, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); err != nil {
-		return crmcontracts.Stage{}, err
+		return commonapi.Stage{}, err
 	}
-	var out crmcontracts.Stage
+	var out commonapi.Stage
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = readStage(ctx, tx, id, storekit.IncludeArchived)
 		return err
@@ -252,11 +241,12 @@ func (s *Store) GetStage(ctx context.Context, id ids.StageID) (crmcontracts.Stag
 	return out, err
 }
 
-func (s *Store) ListStages(ctx context.Context, pipelineID *ids.PipelineID, archived storekit.ArchivedFilter) ([]crmcontracts.Stage, error) {
+// ListStages answers the stages of one pipeline, or of all pipelines when pipelineID is nil.
+func (s *Store) ListStages(ctx context.Context, pipelineID *ids.PipelineID, archived storekit.ArchivedFilter) ([]commonapi.Stage, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.Stage
+	var out []commonapi.Stage
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		var args []any
 		where := predicateAlways
@@ -290,31 +280,18 @@ type UpdateStageInput struct {
 	IfVersion        *int64
 }
 
-func (s *Store) UpdateStage(ctx context.Context, id ids.StageID, in UpdateStageInput) (crmcontracts.Stage, error) {
+// UpdateStage patches a stage under its pipeline lock. It refuses a semantic
+// change or a move the ladder cannot absorb.
+func (s *Store) UpdateStage(ctx context.Context, id ids.StageID, in UpdateStageInput) (commonapi.Stage, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
-		return crmcontracts.Stage{}, err
+		return commonapi.Stage{}, err
 	}
-	if in.Position != nil {
-		if err := checkStagePosition(*in.Position); err != nil {
-			return crmcontracts.Stage{}, err
-		}
+	in, err := cleanStageUpdate(in)
+	if err != nil {
+		return commonapi.Stage{}, err
 	}
-	if in.Name != nil {
-		name, err := cleanLadderName("name", *in.Name)
-		if err != nil {
-			return crmcontracts.Stage{}, err
-		}
-		in.Name = &name
-	}
-	if in.NameTranslations != nil {
-		translations, err := labeltranslation.Normalize(stageNameTranslationsField, in.NameTranslations)
-		if err != nil {
-			return crmcontracts.Stage{}, err
-		}
-		in.NameTranslations = translations
-	}
-	var out crmcontracts.Stage
-	err := s.Tx(ctx, func(tx pgx.Tx) error {
+	var out commonapi.Stage
+	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.RefuseArchived(ctx, tx, "stage", id.UUID); err != nil {
 			return err
 		}
@@ -338,28 +315,8 @@ func (s *Store) UpdateStage(ctx context.Context, id ids.StageID, in UpdateStageI
 		if in.IfVersion != nil && *in.IfVersion != current.version {
 			return apperrors.ErrVersionSkew
 		}
-		if err := refuseBillingStageRetype(ctx, tx, id, in.Semantic); err != nil {
+		if err := refuseStageUpdate(ctx, tx, id, pipelineID, current, in); err != nil {
 			return err
-		}
-		if err := refuseAgentSemanticChange(ctx, current.semantic, in.Semantic); err != nil {
-			return err
-		}
-		if err := refuseLastClosingStageRetype(ctx, tx, id, pipelineID, current.semantic, in.Semantic); err != nil {
-			return err
-		}
-		if err := refuseTerminalWithCriteria(ctx, tx, id, current.semantic, in.Semantic); err != nil {
-			return err
-		}
-		if err := refuseTerminalWithOpenDeals(ctx, tx, id, current.semantic, in.Semantic); err != nil {
-			return err
-		}
-		if err := refuseFlipUnderDecidedDeals(ctx, tx, id, current.semantic, in.Semantic); err != nil {
-			return err
-		}
-		if in.Position != nil && *in.Position != current.position {
-			if err := refuseMovingAGatedLadder(ctx, tx, pipelineID); err != nil {
-				return err
-			}
 		}
 		// An update naming no field changes nothing, and an audit row for it
 		// would record a transition that never happened.
@@ -396,16 +353,13 @@ func writeStageUpdate(ctx context.Context, tx pgx.Tx, lock storekit.RowLock,
 	if err != nil {
 		return ids.UUID{}, fmt.Errorf("audit stage update: %w", err)
 	}
-	// A reorder is a pipeline-level fact (pipeline.updated with the
-	// position delta); a name/semantic/probability edit is a stage-level
-	// fact (stage.updated). A single settings save can carry BOTH (the
-	// UI sends position alongside the edited fields), so emit each fact
-	// the update actually touched — they are NOT mutually exclusive.
-	// Treating them as exclusive dropped stage.updated whenever a position
-	// rode along, so a name/semantic change silently never reached
-	// subscribers.
+	// A reorder is a pipeline-level fact (pipeline.updated with the position
+	// delta). A name, semantic or probability edit is a stage-level fact
+	// (stage.updated). One settings save can carry both, because the UI sends the
+	// position with the edited fields. So each fact the update touched is emitted,
+	// and a position riding along never hides a stage edit from subscribers.
 	if in.Position != nil {
-		if err := storekit.EmitEvent(ctx, tx, auditID, pipelineID.UUID, crmcontracts.PublicEventPipelineUpdated{
+		if err := storekit.EmitEvent(ctx, tx, auditID, pipelineID.UUID, eventsapi.PublicEventPipelineUpdated{
 			ChangedFields: map[string]any{stagePositionsField: map[string]any{id.String(): *in.Position}},
 		}); err != nil {
 			return ids.UUID{}, fmt.Errorf("emit pipeline reorder: %w", err)
@@ -432,8 +386,8 @@ func writeStageUpdate(ctx context.Context, tx pgx.Tx, lock storekit.RowLock,
 // caller's input — otherwise a subscriber would see a win_probability that
 // never hit the row. It reads that value from committedWinProbability, the
 // same call the patch binds, rather than deriving it a second time.
-func stageUpdatedPayload(pipelineID ids.PipelineID, in UpdateStageInput) crmcontracts.PublicEventStageUpdated {
-	return crmcontracts.PublicEventStageUpdated{
+func stageUpdatedPayload(pipelineID ids.PipelineID, in UpdateStageInput) eventsapi.PublicEventStageUpdated {
+	return eventsapi.PublicEventStageUpdated{
 		PipelineId:     openapi_types.UUID(pipelineID.UUID),
 		Name:           in.Name,
 		Semantic:       in.Semantic,

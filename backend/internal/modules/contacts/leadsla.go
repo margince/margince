@@ -3,9 +3,8 @@
 
 package contacts
 
-// The lead first-response SLA (formulas §18): the deterministic clock, what
-// counts as a first response, and the at-most-once breach scan. The target
-// is the §18 default; the RC-5 per-workspace override is not wired here yet.
+// The lead first-response SLA: where a lead stands against its
+// target and what counts as a first response. The clock is leadclock.go.
 
 import (
 	"context"
@@ -16,7 +15,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -59,27 +60,23 @@ func slaNow(ctx context.Context) time.Time {
 }
 
 // leadSLAFields derives the wire's sla_deadline_at and sla_state from the
-// stored clock start, first response and closure (formulas §18.1) under the
+// lead's arrival, first response and closure under the
 // installation's policy. A closed or answered lead owes nothing and reads
 // null; with the target switched off every lead does.
-func leadSLAFields(now time.Time, policy leadSLAPolicy, routedAt *time.Time, createdAt time.Time, firstResponseAt, archivedAt *time.Time) (*time.Time, *crmcontracts.LeadSlaState) {
+func leadSLAFields(now time.Time, policy leadSLAPolicy, clock leadClock, firstResponseAt, archivedAt *time.Time) (*time.Time, *commonapi.LeadSlaState) {
 	if !policy.enabled || archivedAt != nil {
 		return nil, nil
 	}
-	start := createdAt
-	if routedAt != nil {
-		start = *routedAt
-	}
-	deadline := start.Add(policy.target)
+	deadline := policy.spentAt(clock, policy.target)
 	if firstResponseAt != nil {
 		return &deadline, nil
 	}
-	state := crmcontracts.LeadSlaStateLeadSlaStateWithinTarget
+	state := commonapi.LeadSlaStateLeadSlaStateWithinTarget
 	switch {
-	case now.After(deadline):
-		state = crmcontracts.LeadSlaStateLeadSlaStateBreached
-	case deadline.Sub(now) <= policy.atRisk():
-		state = crmcontracts.LeadSlaStateLeadSlaStateAtRisk
+	case deadline.Before(now):
+		state = commonapi.LeadSlaStateLeadSlaStateBreached
+	case policy.spentAt(clock, policy.atRiskAfter()).Before(now):
+		state = commonapi.LeadSlaStateLeadSlaStateAtRisk
 	}
 	return &deadline, &state
 }
@@ -122,27 +119,24 @@ func leadTakesFirstResponseSQL(alias, at string) string {
 //
 // With the target switched off no lead is in any SLA state, so the filter
 // matches nothing rather than pretending a default target.
-func slaStateClause(ctx context.Context, policy leadSLAPolicy, state crmcontracts.ListLeadsParamsSlaState, arg func(any) int) string {
+func slaStateClause(ctx context.Context, policy leadSLAPolicy, state leadsapi.ListLeadsParamsSlaState, arg func(any) int) string {
 	if !policy.enabled {
 		return scopeNoRows
 	}
-	deadline := "COALESCE(routed_at, created_at) + $%d * interval '1 minute'"
-	open := leadOwesAReplySQL + " AND "
-	minutes := policy.targetMinutes()
 	// The instant pinned on ctx, not a fresh reading: a list page and the total
 	// beside it build this clause twice, and a lead crossing its deadline
 	// between the two readings would be counted in one and not the other — a
 	// total that disagrees with the page it labels, with no write to explain it.
 	now := slaNow(ctx)
-	switch crmcontracts.LeadSlaState(state) {
-	case crmcontracts.LeadSlaStateLeadSlaStateBreached:
-		return storekit.SQLf(open+deadline+" < $%d", arg(minutes), arg(now))
-	case crmcontracts.LeadSlaStateLeadSlaStateAtRisk:
-		return storekit.SQLf(open+deadline+" >= $%d AND "+deadline+" - $%d * interval '1 minute' <= $%d",
-			arg(minutes), arg(now), arg(minutes), arg(int(policy.atRisk()/time.Minute)), arg(now))
+	overdue := func() string { return policy.waitedSQL(policy.target, now, arg) }
+	atRisk := func() string { return policy.waitedSQL(policy.atRiskAfter(), now, arg) }
+	switch commonapi.LeadSlaState(state) {
+	case commonapi.LeadSlaStateLeadSlaStateBreached:
+		return leadOwesAReplySQL + " AND " + overdue()
+	case commonapi.LeadSlaStateLeadSlaStateAtRisk:
+		return leadOwesAReplySQL + " AND " + atRisk() + " AND NOT " + overdue()
 	default:
-		return storekit.SQLf(open+deadline+" - $%d * interval '1 minute' > $%d",
-			arg(minutes), arg(int(policy.atRisk()/time.Minute)), arg(now))
+		return leadOwesAReplySQL + " AND NOT " + atRisk()
 	}
 }
 
@@ -222,7 +216,7 @@ func recordFirstResponseTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, at
 			return err
 		}
 		set = true
-		return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, crmcontracts.PublicEventLeadUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 			ChangedFields: map[string]any{eventKeyDelta: map[string]any{firstResponseColumn: at}},
 		})
 	}()

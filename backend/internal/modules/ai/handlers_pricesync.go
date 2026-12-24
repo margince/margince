@@ -7,7 +7,8 @@ import (
 	"context"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	ratesapi "github.com/margince/margince/backend/internal/contracts/rates"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -86,21 +87,21 @@ func (h Handlers) ReplaceAiPriceSync(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func toContractPriceSync(s PriceSyncState) crmcontracts.AiPriceSync {
-	out := crmcontracts.AiPriceSync{AutoSync: s.AutoSync}
+func toContractPriceSync(s PriceSyncState) ratesapi.AiPriceSync {
+	out := ratesapi.AiPriceSync{AutoSync: s.AutoSync}
 	if s.LastRun != nil {
-		out.LastRun = &crmcontracts.AiPriceSyncRun{
-			RanAt: s.LastRun.RanAt, Trigger: crmcontracts.AiPriceSyncRunTrigger(s.LastRun.Trigger),
+		out.LastRun = &ratesapi.AiPriceSyncRun{
+			RanAt: s.LastRun.RanAt, Trigger: ratesapi.AiPriceSyncRunTrigger(s.LastRun.Trigger),
 			Report: toContractRefreshReport(s.LastRun.Report),
 		}
 	}
 	return out
 }
 
-func toContractRefreshReport(report RateRefreshReport) crmcontracts.AiModelRateRefreshReport {
-	out := crmcontracts.AiModelRateRefreshReport{Providers: make([]crmcontracts.AiModelRateProviderRefresh, 0, len(report.Providers))}
+func toContractRefreshReport(report RateRefreshReport) ratesapi.AiModelRateRefreshReport {
+	out := ratesapi.AiModelRateRefreshReport{Providers: make([]ratesapi.AiModelRateProviderRefresh, 0, len(report.Providers))}
 	for _, p := range report.Providers {
-		out.Providers = append(out.Providers, crmcontracts.AiModelRateProviderRefresh{
+		out.Providers = append(out.Providers, ratesapi.AiModelRateProviderRefresh{
 			Provider: p.Provider, Outcome: string(p.Outcome),
 			Updated: p.Updated, Unchanged: p.Unchanged, Added: p.Added, Kept: p.Kept,
 			Models: p.Models, Unlisted: p.Unlisted, Review: &p.Review,
@@ -110,13 +111,13 @@ func toContractRefreshReport(report RateRefreshReport) crmcontracts.AiModelRateR
 }
 
 // WithLocks binds what reports the settings a boot source sets.
-func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock) Handlers {
+func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock) Handlers {
 	h.locks = locks
 	return h
 }
 
 // settingLocks are the locks among surface, the settings one response carries.
-func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]crmcontracts.SettingLock {
+func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]commonapi.SettingLock {
 	if h.locks == nil {
 		return nil
 	}

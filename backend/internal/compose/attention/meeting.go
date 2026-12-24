@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
@@ -41,16 +42,16 @@ import (
 // The brief itself is still its own surface with its own cited sections. This
 // names the way in; a queue that tried to summarise it here would be a second
 // answer to "prepare me for this".
-func meetingItem(meeting Meeting) crmcontracts.AttentionItem {
+func meetingItem(meeting Meeting) briefapi.AttentionItem {
 	subject := meeting.Subject
 	starts := meeting.StartsAt
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      meeting.ID.String(),
-		Source:  crmcontracts.AttentionItemSource("meeting"),
+		Source:  briefapi.AttentionItemSource("meeting"),
 		Title:   &subject,
 		Subject: subjectOf("activity", meeting.ID),
 		DueAt:   &starts,
-		Actions: []crmcontracts.AttentionItemActions{},
+		Actions: []briefapi.AttentionItemActions{},
 		// The start is the row's time, so its precision travels with it.
 		OccurredPrecision: dayOnly(meeting.Precision),
 	}
@@ -71,7 +72,7 @@ func meetingItem(meeting Meeting) crmcontracts.AttentionItem {
 	// not read.
 	if meeting.Preparation != nil {
 		kind := "prepared"
-		if meeting.Preparation.State != crmcontracts.MeetingPreparationStateReady {
+		if meeting.Preparation.State != commonapi.MeetingPreparationStateReady {
 			kind = meetingKindUnprepared
 		}
 		item.Kind = &kind
@@ -118,11 +119,11 @@ const meetingKindUnprepared = "unprepared"
 // thing on the page, because it happens whether or not the reader acts. A day
 // meeting has no start to be near, so it is never one. A reader who said they
 // are ready keeps the reminder, and the meeting leaves the urgent work.
-func classifyMeeting(item crmcontracts.AttentionItem, asOf time.Time) ranked {
+func classifyMeeting(item briefapi.AttentionItem, asOf time.Time) ranked {
 	level := levelAgreed
-	reasons := []crmcontracts.WorklistReason{}
+	reasons := []briefapi.WorklistReason{}
 	day := occurredday.IsStatedDay(item.OccurredPrecision)
-	ready := item.Preparation != nil && item.Preparation.State == crmcontracts.MeetingPreparationStateReady
+	ready := item.Preparation != nil && item.Preparation.State == commonapi.MeetingPreparationStateReady
 	if !day && item.DueAt != nil && item.DueAt.Sub(asOf) <= meetingHorizon {
 		if !ready {
 			level = levelWaiting
@@ -139,7 +140,7 @@ func classifyMeeting(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 	if unprepared {
 		consequence = "meeting_unprepared"
 	}
-	row := base(item, level, "meetings", crmcontracts.WorklistItemConsequence(consequence))
+	row := base(item, level, "meetings", briefapi.WorklistItemConsequence(consequence))
 	row.Preparation = item.Preparation
 	// The way into the brief, where the row named a contact to read it on. Both
 	// ids travel because neither names it alone: the activity says WHICH
@@ -149,8 +150,8 @@ func classifyMeeting(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 	// string form would introduce a failure case where there is none.
 	if item.WithContact != nil && item.Subject != nil {
 		meetingID := item.Subject.Id
-		row.Move = &crmcontracts.WorklistMove{
-			Action:     crmcontracts.WorklistMoveActionOpenMeetingBrief,
+		row.Move = &commonapi.WorklistMove{
+			Action:     commonapi.WorklistMoveActionOpenMeetingBrief,
 			ActivityId: &meetingID,
 			Arguments:  &map[string]any{"contact_id": item.WithContact.String()},
 		}
@@ -183,7 +184,7 @@ func classifyMeeting(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 
 // hostOf reads the host id back off the wire item, which is where the lane put
 // it. Zero when the row names no host.
-func hostOf(item crmcontracts.AttentionItem) ids.UUID {
+func hostOf(item briefapi.AttentionItem) ids.UUID {
 	if item.HostUserId == nil {
 		return ids.UUID{}
 	}

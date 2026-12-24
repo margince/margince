@@ -15,7 +15,7 @@ import (
 	"context"
 	"maps"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -83,13 +83,13 @@ func (m imageMask) withheldFrom(entityType string, image *map[string]any) *map[s
 }
 
 // visibleChanges drops the fields the caller's role masks on this record type.
-func visibleChanges(ctx context.Context, entityType string, changes []crmcontracts.MagicFieldChange) ([]crmcontracts.MagicFieldChange, error) {
+func visibleChanges(ctx context.Context, entityType string, changes []commonapi.MagicFieldChange) ([]commonapi.MagicFieldChange, error) {
 	mask, err := newImageMask(ctx)
 	if err != nil {
 		return nil, err
 	}
 	hidden := mask.hidden(entityType)
-	out := make([]crmcontracts.MagicFieldChange, 0, len(changes))
+	out := make([]commonapi.MagicFieldChange, 0, len(changes))
 	for _, c := range changes {
 		if hidden[c.Field] {
 			continue

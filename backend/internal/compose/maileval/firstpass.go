@@ -3,6 +3,9 @@
 
 package maileval
 
+// WorkConfidence is the floor for accepting a work classification without review.
+const WorkConfidence = .9
+
 // Confidence concerns the individual answers. It cannot establish readership,
 // an assignment or permission to disclose a message.
 func (e OwnerEvidence) resolveFirst(first Ranking) (Ranking, bool) {
@@ -38,7 +41,7 @@ func (e OwnerEvidence) confidentSkip(first Ranking) bool {
 	c := d.Confidence
 	return first.Work == "no" && d.Work == "no" && d.Protection == "no" && f["authenticated"] &&
 		!f.has("sent", "signature", "document") && c.Protection >= .9 && c.Action >= .8 &&
-		(c.Work >= .9 || e.Role == labelUnknown && c.Work >= .7)
+		(c.Work >= WorkConfidence || e.Role == labelUnknown && c.Work >= .7)
 }
 
 // Older replay archives can carry a conflicting shareNotice flag.

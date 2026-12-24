@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/retirementblockers"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -29,7 +29,7 @@ const (
 
 type memberReference struct {
 	disposition, live string
-	remedy            crmcontracts.MemberRetirementBlocker
+	remedy            identityapi.MemberRetirementBlocker
 	guardColumn       string
 }
 
@@ -52,6 +52,7 @@ var memberReferences = map[string]memberReference{
 	"activity_retention_evidence.decided_by":   {disposition: referenceRetain},
 	"agent_standing_grant.user_id":             {disposition: referenceRetain},
 	"ai_task_instruction.user_id":              {disposition: referenceRetain},
+	"capture_hide_rule.user_id":                {disposition: referenceRetain},
 	"ai_task_run.actor_user_id":                {disposition: referenceRetain},
 	"analytics_share.created_by":               {disposition: referenceRetain},
 	"analytics_share.scope_user_id":            {disposition: referenceResolve, live: `scope_kind = 'owner' AND revoked_at IS NULL AND expires_at > now()`, remedy: "analytics_shares", guardColumn: memberScopeColumn},
@@ -107,6 +108,7 @@ var memberReferences = map[string]memberReference{
 	"deal_move_dismissal.user_id":              {disposition: referenceRetain},
 	"deal_advice.owner_id":                     {disposition: referenceRetain},
 	"home_day_version.seller_id":               {disposition: referenceRetain},
+	"home_priority_order.user_id":              {disposition: referenceRetain},
 	"home_review.user_id":                      {disposition: referenceRetain},
 	"deal_room.steward_user_id":                {disposition: referenceResolve, live: `archived_at IS NULL AND state NOT IN ('closed','expired') AND (expires_at IS NULL OR expires_at > now())`, remedy: "deal_rooms"},
 	"deal_room_comment.author_user_id":         {disposition: referenceRetain},

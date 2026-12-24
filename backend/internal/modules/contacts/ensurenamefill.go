@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -154,7 +154,7 @@ func completeContactName(ctx context.Context, tx pgx.Tx, contactID ids.ContactID
 		return false, err
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID,
-		crmcontracts.PublicEventContactUpdated{ChangedFields: changed}); err != nil {
+		eventsapi.PublicEventContactUpdated{ChangedFields: changed}); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -184,7 +184,7 @@ func rewriteFullNameTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, 
 		return false, err
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID,
-		crmcontracts.PublicEventContactUpdated{
+		eventsapi.PublicEventContactUpdated{
 			ChangedFields: map[string]any{fieldFullName: learned},
 		}); err != nil {
 		return false, err

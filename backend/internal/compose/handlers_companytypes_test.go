@@ -9,7 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
@@ -26,11 +26,11 @@ func TestTheCompanyTypeDirectoryListsEveryDeclaredType(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d", rec.Code)
 	}
-	var got crmcontracts.CompanyTypeDirectory
+	var got companiesapi.CompanyTypeDirectory
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	want := []crmcontracts.CompanyTypeOption{
+	want := []companiesapi.CompanyTypeOption{
 		{Value: "ext:alpha:holding", Label: "Holding", Unit: "alpha"},
 		{Value: "ext:beta:reseller", Label: "Beta reseller", Unit: "beta"},
 	}

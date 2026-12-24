@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -223,7 +223,7 @@ func TestOnlyAModelWrittenNoteCarriesTheProvenanceNotice(t *testing.T) {
 	t.Parallel()
 	note := introNote{subject: "s", body: "b"}
 
-	written := wireIntroNote(note, crmcontracts.WrittenByModel, warmNote())
+	written := wireIntroNote(note, commonapi.WrittenByModel, warmNote())
 	if written.AiGenerated == nil || !*written.AiGenerated {
 		t.Error("a model-written note does not say so")
 	}
@@ -231,7 +231,7 @@ func TestOnlyAModelWrittenNoteCarriesTheProvenanceNotice(t *testing.T) {
 		t.Error("a model-written note carries no provenance notice")
 	}
 
-	floor := wireIntroNote(note, crmcontracts.WrittenByDeterministic, warmNote())
+	floor := wireIntroNote(note, commonapi.WrittenByDeterministic, warmNote())
 	if floor.AiGenerated == nil || *floor.AiGenerated {
 		t.Error("a template-written note claims a model wrote it")
 	}
@@ -247,7 +247,7 @@ func TestTheDisclosureSpeaksTheNotesLanguage(t *testing.T) {
 	note := introNote{subject: "s", body: "b"}
 	facts := warmNote()
 	facts.lang = textlang.German
-	german := wireIntroNote(note, crmcontracts.WrittenByModel, facts)
+	german := wireIntroNote(note, commonapi.WrittenByModel, facts)
 	if german.AiDisclosure == nil || !strings.Contains(*german.AiDisclosure, "KI") {
 		t.Errorf("a German note's disclosure is %v; want German", german.AiDisclosure)
 	}
@@ -262,11 +262,11 @@ func TestTheDisclosureSpeaksTheNotesLanguage(t *testing.T) {
 func TestReasoningIsAlwaysAnArrayOnTheWire(t *testing.T) {
 	t.Parallel()
 	bare := noteFacts{lang: textlang.English}
-	for name, out := range map[string]crmcontracts.CompanyEmailDraft{
+	for name, out := range map[string]commonapi.CompanyEmailDraft{
 		"with facts": wireIntroNote(
-			introNote{subject: "s", body: "b"}, crmcontracts.WrittenByModel, warmNote()),
+			introNote{subject: "s", body: "b"}, commonapi.WrittenByModel, warmNote()),
 		"with none": wireIntroNote(
-			introNote{subject: "s", body: "b"}, crmcontracts.WrittenByDeterministic, bare),
+			introNote{subject: "s", body: "b"}, commonapi.WrittenByDeterministic, bare),
 	} {
 		raw, err := json.Marshal(out)
 		if err != nil {
@@ -374,6 +374,9 @@ func TestTheNoteTemplateSurvivesItsOwnParse(t *testing.T) {
 		"a titled contact":      {contact: "Dr. Anne Weiss", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
 		"a title and a surname": {contact: "Dr. Weiss", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
 		"a title and no name":   {contact: "Dr.", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
+		"German, surname alone": {contact: "Dr. van Dijk", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.German},
+		"Vietnamese, surname":   {contact: "Dr. van Dijk", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.Vietnamese},
+		"no language, surname":  {contact: "Dr. van Dijk", colleague: "Sofia Meier", requester: "Lena Fischer"},
 		"through a middleman":   {contact: "Philipp Königs", colleague: "Sofia Meier", requester: "Lena Fischer", through: "Marek Janetzke", lang: textlang.English},
 	} {
 		floor := noteFloor(facts)
@@ -403,6 +406,63 @@ func TestTheNoteGreetsATitledContactByNameNotByTitle(t *testing.T) {
 	}
 }
 
+func TestANoteToASurnameAloneGreetsThatSurnameOrNobody(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		contact, greeting string
+		lang              textlang.Lang
+		accepted          bool
+	}{
+		{"Dr. van Dijk", "Dear Dr. van Dijk,", textlang.English, true},
+		{"Dr. van Dijk", "Dear Dr. Van Dijk,", textlang.English, true},
+		{"Dr. van Dijk", "Hello,", textlang.English, true},
+		{"Dr. van Dijk", "Sehr geehrter Herr Dr. van Dijk,", textlang.German, true},
+		{"Dr. van Dijk", "Guten Tag,", textlang.German, true},
+		{"Dr. van Dijk", "Xin chào,", textlang.Vietnamese, true},
+		{"Mag. Huber", "Guten Tag Mag. Huber,", textlang.German, true},
+		{"van Dijk", "Hi van Dijk,", textlang.English, true},
+		{"Dr. van Dijk", "Hi van,", textlang.English, false},
+		{"Dr. van Dijk", "Hi Dijk,", textlang.English, false},
+		{"Dr. van Dijk", "Hi Peter,", textlang.English, false},
+		{"Dr. van Dijk", "Hi Peter van Dijk,", textlang.English, false},
+		{"Dr. van Dijk", "Hi Peter, greetings from Dr. van Dijk,", textlang.English, false},
+		{"Dr. van Dijk", "Hello, Peter,", textlang.English, false},
+		{"Dr. van Dijk", "Hello,", textlang.German, false},
+		{"Dr. van Dijk", "I hope you are well.", textlang.English, false},
+		{"Dr. Weiss", "Dear Dr. Weiss,", textlang.English, true},
+		{"Dr. Weiss", "Dear Dr. Weissmann,", textlang.English, false},
+		{"Dr. Weiss", "Dear Dr. Weiss-Konrad,", textlang.English, false},
+		{"Dr. Au", "Sehr geehrte Frau Dr. Au,", textlang.German, true},
+		{"Dr. Li", "Liebe Frau Li,", textlang.German, true},
+		{"Dr. Ta", "Guten Tag Dr. Ta,", textlang.German, true},
+		{"Dr. van Dijk", "Good morning,", textlang.English, true},
+		{"Dr. van Dijk", "Hi,", textlang.English, true},
+		{"Dr. van Dijk", "Hallo,", textlang.German, true},
+		{"Dr. van Dijk", "Guten Morgen,", textlang.German, true},
+		{"Dr. van Dijk", "Good morning,", textlang.German, false},
+		{"Dr. van Dijk", "Hi peter,", textlang.English, false},
+		{"Dr. van Dijk", "Dear Dr.,", textlang.English, false},
+		{"Dr. van Dijk", "Dear,", textlang.English, false},
+		{"Dr. Day", "Good day Dr. Day,", textlang.English, true},
+		{"Dr. Day", "Good day Peter,", textlang.English, false},
+		{"Dr. Weiss", "Hi Peter,", textlang.English, false},
+		{"Dr.", "Hi Peter,", textlang.English, true},
+		{"", "Hi Peter,", textlang.English, true},
+	} {
+		facts := warmNote()
+		facts.contact, facts.lang = tc.contact, tc.lang
+		raw, err := json.Marshal(map[string]string{
+			"subject": "Introducing Lena Fischer", "body": tc.greeting + "\n\nmeet Lena Fischer.",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := parseIntroNote(string(raw), facts); (err == nil) != tc.accepted {
+			t.Errorf("%q opening %q: accepted %t, want %t (%v)", tc.contact, tc.greeting, err == nil, tc.accepted, err)
+		}
+	}
+}
+
 func TestTheNoteGreetsWithoutANameWhenNoneIsLeft(t *testing.T) {
 	t.Parallel()
 	for lang, want := range map[textlang.Lang]string{
@@ -411,7 +471,7 @@ func TestTheNoteGreetsWithoutANameWhenNoneIsLeft(t *testing.T) {
 		textlang.Vietnamese: "Xin chào,",
 		textlang.Unknown:    "Hello,",
 	} {
-		for _, contact := range []string{"Dr.", "Prof. Dr.", "Dr. Weiss", ""} {
+		for _, contact := range []string{"Dr.", "Prof. Dr.", "Dr. Weiss", "Dr. van Dijk", ""} {
 			facts := warmNote()
 			facts.contact, facts.lang = contact, lang
 			if greeting, _, _ := strings.Cut(noteFloor(facts).body, "\n"); greeting != want {
@@ -513,7 +573,7 @@ func TestADraftWhoseLanguageIsUnknownSaysSoOnTheWire(t *testing.T) {
 	unknown := warmNote()
 	unknown.lang = textlang.Unknown
 
-	out := wireIntroNote(noteFloor(unknown), crmcontracts.WrittenByDeterministic, unknown)
+	out := wireIntroNote(noteFloor(unknown), commonapi.WrittenByDeterministic, unknown)
 	if out.LanguageUndetermined == nil || !*out.LanguageUndetermined {
 		t.Errorf("a draft that fell back to the default language reports %v", out.LanguageUndetermined)
 	}
@@ -524,7 +584,7 @@ func TestADraftWhoseLanguageIsUnknownSaysSoOnTheWire(t *testing.T) {
 	}
 
 	// A detected language says nothing, so a client can tell the two apart.
-	determined := wireIntroNote(noteFloor(warmNote()), crmcontracts.WrittenByDeterministic, warmNote())
+	determined := wireIntroNote(noteFloor(warmNote()), commonapi.WrittenByDeterministic, warmNote())
 	if determined.LanguageUndetermined != nil && *determined.LanguageUndetermined {
 		t.Error("a draft written in the contact's own language reported it as undetermined")
 	}

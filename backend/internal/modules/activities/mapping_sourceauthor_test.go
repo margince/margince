@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -16,9 +16,9 @@ import (
 // make it an author's door too.
 func TestOnlyTheImporterAdmissionAdmitsAnAuthor(t *testing.T) {
 	name := "Anna Müller"
-	body := func(sourceSystem string) crmcontracts.CreateActivityRequest {
+	body := func(sourceSystem string) activitiesapi.CreateActivityRequest {
 		subject := "Imported note"
-		return crmcontracts.CreateActivityRequest{Source: "manual", Kind: "note", Subject: &subject, SourceSystem: &sourceSystem, SourceAuthorName: &name}
+		return activitiesapi.CreateActivityRequest{Source: "manual", Kind: "note", Subject: &subject, SourceSystem: &sourceSystem, SourceAuthorName: &name}
 	}
 
 	in, err := LogActivityInputFromImporter(body("mirror:hubspot"))

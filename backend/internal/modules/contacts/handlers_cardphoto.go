@@ -10,7 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/imagenorm"
@@ -85,7 +85,7 @@ func (h Handlers) ImportCardPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	staged := h.stageVCardReviews(r.Context(), entries, results)
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.VCardImportReport{
+	httperr.WriteJSON(w, http.StatusOK, contactsapi.VCardImportReport{
 		Results:         toContractVCardResults(results),
 		StagedForReview: staged,
 	})

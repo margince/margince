@@ -6,7 +6,7 @@
 package metriccopy
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
@@ -14,7 +14,7 @@ import (
 // The id stays the machine identifier.
 //
 //nolint:dupl,goconst // every metric table is a map of phrases keyed by the metric id
-var Names = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
+var Names = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"leads_awaiting_response_now":     {En: "Leads awaiting a first reply now", De: "Leads, die jetzt auf die erste Antwort warten", Vi: "Lead hiện chờ phản hồi đầu tiên"},
 	"bookings_won":                    {En: "Sales won", De: "Gewonnener Umsatz", Vi: "Doanh số đã chốt"},
 	"closed_win_rate":                 {En: "Closed win rate", De: "Gewinnquote abgeschlossener Deals", Vi: "Tỷ lệ thắng trên deal đã đóng"},
@@ -49,7 +49,7 @@ var Names = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 // Each sentence states only what that metric's reader computes.
 //
 //nolint:dupl // every metric table is a map of phrases keyed by the metric id
-var Definitions = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
+var Definitions = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"leads_awaiting_response_now": {En: "Open incoming-email leads still awaiting their first reply now, regardless of when they arrived.", De: "Offene eingehende E-Mail-Leads ohne erste Antwort, unabhängig vom Eingangsdatum.", Vi: "Lead email đến đang mở và chưa có phản hồi đầu tiên, bất kể ngày đến."},
 	"leads_qualified":             {En: "Leads first qualified into a deal during the period, credited to their owner at first qualification. Each lead counts once, regardless of arrival date or later reassignment.", De: "Leads, die im Zeitraum erstmals zu einem Deal qualifiziert wurden, gutgeschrieben ihrer verantwortlichen Person zu diesem Zeitpunkt. Jeder Lead zählt einmal, unabhängig vom Eingang oder einer späteren Neuzuweisung.", Vi: "Lead lần đầu đủ điều kiện thành deal trong kỳ, tính cho người phụ trách tại thời điểm đó. Mỗi lead chỉ được tính một lần, không phụ thuộc ngày đến hay việc đổi người phụ trách sau đó."},
 	"bookings_won": {
@@ -108,9 +108,9 @@ var Definitions = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 		Vi: "Trong các lead đến trong khoảng thời gian bạn chọn, số lead sau đó đủ điều kiện thành deal, tính cho người đang phụ trách lead; kèm theo là tổng số lead đã đến. Ví dụ: tháng 5 có 20 lead đến và 5 lead trong số đó thành deal, nên tháng 5 hiển thị 5 trên 20.",
 	},
 	"lead_first_response": {
-		En: "How many hours leads waited for a first response, from when each was routed, or created if never routed; the figure is the middle value, so about half the leads waited longer. Example: answers after 1, 2, 4, 8 and 30 hours give 4 hours.",
-		De: "Wie viele Stunden Leads auf eine erste Antwort gewartet haben, ab der Zuweisung oder, ohne Zuweisung, ab der Erstellung; angezeigt wird der mittlere Wert, etwa die Hälfte der Leads hat also länger gewartet. Beispiel: Antworten nach 1, 2, 4, 8 und 30 Stunden ergeben 4 Stunden.",
-		Vi: "Số giờ lead chờ phản hồi đầu tiên, tính từ lúc được phân công, hoặc lúc tạo nếu chưa phân công; con số là giá trị ở giữa, nên khoảng một nửa số lead đã chờ lâu hơn. Ví dụ: phản hồi sau 1, 2, 4, 8 và 30 giờ cho kết quả 4 giờ.",
+		En: "How many hours leads waited for a first response, from when each arrived, whoever had it first; nights and weekends count. The figure is the middle value, so about half the leads waited longer. Example: answers after 1, 2, 4, 8 and 30 hours give 4 hours.",
+		De: "Wie viele Stunden Leads auf eine erste Antwort gewartet haben, ab dem Eingang des Leads, egal wer ihn zuerst hatte; Nächte und Wochenenden zählen mit. Angezeigt wird der mittlere Wert, etwa die Hälfte der Leads hat also länger gewartet. Beispiel: Antworten nach 1, 2, 4, 8 und 30 Stunden ergeben 4 Stunden.",
+		Vi: "Số giờ lead chờ phản hồi đầu tiên, tính từ lúc lead đến, bất kể ai phụ trách trước; ban đêm và cuối tuần cũng được tính. Con số là giá trị ở giữa, nên khoảng một nửa số lead đã chờ lâu hơn. Ví dụ: phản hồi sau 1, 2, 4, 8 và 30 giờ cho kết quả 4 giờ.",
 	},
 	"leads_awaiting_response": {
 		En: "Of the leads that wrote in by email during the period you picked, the number still waiting for a first reply now, credited to the lead's current owner. These are the leads the first response time cannot count yet. Example: 12 leads wrote in during May and 3 have had no reply, so May shows 3.",
@@ -187,7 +187,7 @@ var Definitions = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 // Attribution says who gets credit for each metric.
 //
 //nolint:dupl // every metric table is a map of phrases keyed by the metric id
-var Attribution = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
+var Attribution = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"leads_awaiting_response_now": {En: "Credited to the lead’s current owner.", De: "Für die Person, die den Lead jetzt verantwortet.", Vi: "Tính cho người hiện phụ trách lead."},
 	"leads_qualified":             {En: "Owner at first qualification; team membership follows the reporting population.", De: "Verantwortliche Person bei der ersten Qualifizierung; die Teamzugehörigkeit folgt der Berichtspopulation.", Vi: "Người phụ trách tại lần đầu đủ điều kiện; thành viên nhóm theo phạm vi báo cáo."},
 	"bookings_won": {
@@ -325,7 +325,7 @@ var Attribution = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 // Incomplete says what missing data does to each metric.
 //
 //nolint:dupl // every metric table is a map of phrases keyed by the metric id
-var Incomplete = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
+var Incomplete = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"leads_awaiting_response_now": {En: "Only leads you may read are counted; hidden leads make the reading incomplete.", De: "Nur sichtbare Leads werden gezählt; ausgeblendete Leads machen den Wert unvollständig.", Vi: "Chỉ tính lead bạn được đọc; lead bị ẩn làm số liệu chưa đầy đủ."},
 	"leads_qualified":             {En: "Qualification events without recorded ownership are partial history; no current owner is substituted.", De: "Qualifizierungen ohne gespeicherte Verantwortung gelten als unvollständige Historie.", Vi: "Sự kiện đủ điều kiện không ghi nhận người phụ trách là lịch sử chưa đầy đủ."},
 	"bookings_won": {

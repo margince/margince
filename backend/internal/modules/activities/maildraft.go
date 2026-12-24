@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -33,14 +33,14 @@ import (
 
 // MailDraftAnchor is what the composer opened against.
 type MailDraftAnchor struct {
-	Type crmcontracts.MailDraftAnchorType
+	Type activitiesapi.MailDraftAnchorType
 	ID   ids.UUID
 }
 
 // onMessage says the anchor is a message, answered or forwarded, rather than a record.
 // Both quote its content, so both pass its content gate.
 func (a MailDraftAnchor) onMessage() bool {
-	return a.Type == crmcontracts.MailDraftAnchorTypeActivity || a.Type == crmcontracts.MailDraftAnchorTypeForward
+	return a.Type == activitiesapi.MailDraftAnchorTypeActivity || a.Type == activitiesapi.MailDraftAnchorTypeForward
 }
 
 // MailDraftContent is the composer's fields as they stand. Addresses are
@@ -58,7 +58,7 @@ type MailDraftContent struct {
 	AttachmentIDs []ids.UUID
 	Context       commsauthz.Category
 	Schedule      *SendSchedule
-	EditorState   crmcontracts.MailDraftEditorState
+	EditorState   activitiesapi.MailDraftEditorState
 	// OverrideExplanation is the reason the author typed for sending past a
 	// refusal. Kept with the words; it grants nothing until they send.
 	OverrideExplanation string
@@ -443,12 +443,12 @@ func scanMailDraft(row pgx.Row) (MailDraft, error) {
 	if err != nil {
 		return MailDraft{}, fmt.Errorf("mail draft: reading: %w", err)
 	}
-	out.Anchor.Type = crmcontracts.MailDraftAnchorType(anchorType)
+	out.Anchor.Type = activitiesapi.MailDraftAnchorType(anchorType)
 	if html != nil {
 		out.Content.HTMLBody = *html
 	}
 	if out.Content.EditorState.ContentFingerprint == nil || *out.Content.EditorState.ContentFingerprint != draftContentFingerprint(out.Content) {
-		out.Content.EditorState = crmcontracts.MailDraftEditorState{}
+		out.Content.EditorState = activitiesapi.MailDraftEditorState{}
 	}
 	for _, ground := range grounding {
 		out.Grounding = append(out.Grounding, MailDraftAnchor(ground))

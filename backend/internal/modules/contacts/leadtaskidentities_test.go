@@ -11,7 +11,7 @@ import (
 func TestLeadTaskReadsRefuseAnUnpreparedIdentitySnapshot(t *testing.T) {
 	t.Parallel()
 	arg := func(any) int { t.Fatal("unprepared identities must not bind a guessed map"); return 0 }
-	if _, err := leadColumns(context.Background(), arg); err == nil {
+	if _, err := leadColumns(context.Background(), leadSLAPolicy{}, arg); err == nil {
 		t.Fatal("columns accepted missing identities")
 	}
 	if _, err := orderByLeadNextTaskDue(context.Background(), arg); err == nil {

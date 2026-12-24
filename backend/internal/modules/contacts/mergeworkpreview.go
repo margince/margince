@@ -9,20 +9,20 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (s *Store) previewMergeClaims(ctx context.Context, tx pgx.Tx, source ids.UUID) ([]crmcontracts.ConversationClaim, error) {
+func (s *Store) previewMergeClaims(ctx context.Context, tx pgx.Tx, source ids.UUID) ([]contactsapi.ConversationClaim, error) {
 	var total int
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM (SELECT id FROM conversation_claim WHERE contact_id=@source LIMIT 501) affected`, pgx.StrictNamedArgs{mergeSourceKey: source}).Scan(&total); err != nil {
 		return nil, err
 	}
 	if total == 0 {
-		return []crmcontracts.ConversationClaim{}, nil
+		return []contactsapi.ConversationClaim{}, nil
 	}
 	if total > 500 {
 		return nil, apperrors.ErrInvalidArgument

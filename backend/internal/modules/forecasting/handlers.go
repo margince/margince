@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -88,7 +89,7 @@ type Handlers struct {
 
 // GoalReadableFunc answers whether the reader may read the goal of scope.
 // Injected, because goals belong to reporting.
-type GoalReadableFunc func(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope) (bool, error)
+type GoalReadableFunc func(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope) (bool, error)
 
 // WithGoalReadable binds the goal check a focus list's standing passes.
 // Unbound, the focus read refuses rather than show a goal unchecked.
@@ -122,7 +123,7 @@ func NewHandlers(
 // transaction. Split across several, a settings change mid-request would label
 // one period's total with another period's frame.
 func (h Handlers) GetForecast(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetForecastParams,
+	w http.ResponseWriter, r *http.Request, params reportsapi.GetForecastParams,
 ) {
 	scope, err := scopeFromParams(params.ScopeKind, params.ScopeId)
 	if err != nil {
@@ -143,7 +144,7 @@ func (h Handlers) GetForecast(
 		return
 	}
 
-	var out crmcontracts.ForecastReadings
+	var out reportsapi.ForecastReadings
 	err = h.store.InTx(r.Context(), func(ctx context.Context, tx pgx.Tx) error {
 		period, baseCurrency, err := h.period(ctx, tx, kind, at)
 		if err != nil {
@@ -226,7 +227,7 @@ func MayAssertAbout(ctx context.Context, tx pgx.Tx, resolve ResolveScopeFunc, sc
 // installation cannot build, or a history too thin to divide by, is an answer —
 // the reading itself is still true and still worth returning.
 func (h Handlers) project(
-	ctx context.Context, tx pgx.Tx, out *crmcontracts.ForecastReadings,
+	ctx context.Context, tx pgx.Tx, out *reportsapi.ForecastReadings,
 	period Period, scope Scope, readings Readings, call SeenCall,
 	asOf time.Time, baseCurrency string,
 ) error {
@@ -260,14 +261,14 @@ func (h Handlers) project(
 // both call it.
 func LandingFor(
 	ctx context.Context, tx pgx.Tx, measure MeasureFunc, readings Readings, call SeenCall,
-) (crmcontracts.ForecastLanding, error) {
+) (commonapi.ForecastLanding, error) {
 	set, err := measure(ctx, tx)
 	if err != nil {
-		return crmcontracts.ForecastLanding{}, err
+		return commonapi.ForecastLanding{}, err
 	}
 	landing, err := ProjectLanding(readings, set, call)
 	if err != nil {
-		return crmcontracts.ForecastLanding{}, err
+		return commonapi.ForecastLanding{}, err
 	}
 	return LandingToWire(landing), nil
 }
@@ -277,16 +278,16 @@ func LandingFor(
 //
 // The caveat is omitted rather than sent empty when there is none: an empty
 // string would render as a warning that says nothing.
-func LandingToWire(in Landing) crmcontracts.ForecastLanding {
-	out := crmcontracts.ForecastLanding{
+func LandingToWire(in Landing) commonapi.ForecastLanding {
+	out := commonapi.ForecastLanding{
 		AmountMinor:    in.AmountMinor,
-		Measure:        crmcontracts.ForecastLandingMeasure(in.Measure),
+		Measure:        commonapi.ForecastLandingMeasure(in.Measure),
 		WonMinor:       in.WonMinor,
 		RemainingMinor: in.RemainingMinor,
 		SystemMinor:    in.SystemMinor,
 	}
 	if in.Caveat != "" {
-		caveat := crmcontracts.ForecastLandingCaveat(in.Caveat)
+		caveat := commonapi.ForecastLandingCaveat(in.Caveat)
 		out.Caveat = &caveat
 	}
 	return out
@@ -297,13 +298,13 @@ func LandingToWire(in Landing) crmcontracts.ForecastLanding {
 // An absence carries ONLY its reason. Sending the zeroed figures beside it
 // would let a client draw "0 needed, 0 covered" — which reads as a fully
 // covered pipeline and is the opposite of what an absence means.
-func sufficiencyToWire(in Sufficiency) crmcontracts.ForecastSufficiency {
+func sufficiencyToWire(in Sufficiency) reportsapi.ForecastSufficiency {
 	if in.Absent != "" {
-		absent := crmcontracts.ForecastSufficiencyAbsent(in.Absent)
-		return crmcontracts.ForecastSufficiency{Absent: &absent}
+		absent := reportsapi.ForecastSufficiencyAbsent(in.Absent)
+		return reportsapi.ForecastSufficiency{Absent: &absent}
 	}
-	basis := crmcontracts.ForecastSufficiencyBasis(in.Basis)
-	return crmcontracts.ForecastSufficiency{
+	basis := reportsapi.ForecastSufficiencyBasis(in.Basis)
+	return reportsapi.ForecastSufficiency{
 		Basis:                   &basis,
 		ReferenceLandingMinor:   &in.ReferenceLandingMinor,
 		RemainingToSupportMinor: &in.RemainingToSupportMinor,
@@ -333,8 +334,8 @@ func requireCalledAmount(r *http.Request) error {
 }
 
 // RecordForecastCall records what somebody believes will close.
-func (h Handlers) RecordForecastCall(w http.ResponseWriter, r *http.Request, _ crmcontracts.RecordForecastCallParams) {
-	var body crmcontracts.NewForecastCall
+func (h Handlers) RecordForecastCall(w http.ResponseWriter, r *http.Request, _ reportsapi.RecordForecastCallParams) {
+	var body reportsapi.NewForecastCall
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -435,7 +436,7 @@ func (h Handlers) recordWithBaseline(ctx context.Context, tx pgx.Tx, in NewCall)
 // the table's own CHECK would refuse — so a caller reads a named field back
 // rather than a constraint violation.
 func scopeFromParams(
-	kind *crmcontracts.GetForecastParamsScopeKind, id *openapi_types.UUID,
+	kind *reportsapi.GetForecastParamsScopeKind, id *openapi_types.UUID,
 ) (Scope, error) {
 	var spelled string
 	if kind != nil {
@@ -482,7 +483,7 @@ func readScope(kind string, id *openapi_types.UUID) (Scope, error) {
 
 // callScopeFromBody is the same rule for the request body, whose scope_kind is
 // its own generated type.
-func callScopeFromBody(body crmcontracts.NewForecastCall) (Scope, error) {
+func callScopeFromBody(body reportsapi.NewForecastCall) (Scope, error) {
 	scope := Scope{Kind: ScopeWorkspace}
 	if body.ScopeKind != nil {
 		scope.Kind = string(*body.ScopeKind)

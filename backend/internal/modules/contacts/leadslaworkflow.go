@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -341,7 +342,7 @@ func (s *Store) AdvanceLeadStatus(ctx context.Context, leadID ids.LeadID, target
 		}
 		p := storekit.NewPatch()
 		p.Set(leadStatusColumn, current, string(target))
-		p.Set(leadStatusSetByColumn, setBy, string(crmcontracts.LeadStatusSetByLeadStatusSetBySystem))
+		p.Set(leadStatusSetByColumn, setBy, string(commonapi.LeadStatusSetByLeadStatusSetBySystem))
 		if err := p.ApplyLocked(ctx, tx, lock); err != nil {
 			return err
 		}
@@ -350,7 +351,7 @@ func (s *Store) AdvanceLeadStatus(ctx context.Context, leadID ids.LeadID, target
 			return err
 		}
 		moved = true
-		return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, crmcontracts.PublicEventLeadUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 			ChangedFields: map[string]any{eventKeyDelta: map[string]any{leadStatusColumn: string(target), "at": at}},
 		})
 	})

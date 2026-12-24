@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -17,7 +18,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
-func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params crmcontracts.ListLeadsParams) {
+// ListLeads implements GET /leads.
+func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params leadsapi.ListLeadsParams) {
 	in := ListLeadsInput{
 		Cursor:          params.Cursor,
 		Offset:          params.Offset,
@@ -80,11 +82,12 @@ func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params crmco
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.LeadListResponse{Data: leads, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, commonapi.LeadListResponse{Data: leads, Page: pageInfo(page)})
 }
 
-func (h Handlers) CreateLead(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateLeadParams) {
-	var req crmcontracts.CreateLeadRequest
+// CreateLead implements POST /leads.
+func (h Handlers) CreateLead(w http.ResponseWriter, r *http.Request, _ leadsapi.CreateLeadParams) {
+	var req leadsapi.CreateLeadRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -117,7 +120,8 @@ func (h Handlers) CreateLead(w http.ResponseWriter, r *http.Request, _ crmcontra
 	httperr.WriteJSON(w, status, lead)
 }
 
-func (h Handlers) GetLead(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// GetLead implements GET /leads/{id}.
+func (h Handlers) GetLead(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	lead, err := h.store.GetLead(r.Context(), pathID[ids.LeadKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -126,7 +130,8 @@ func (h Handlers) GetLead(w http.ResponseWriter, r *http.Request, id crmcontract
 	httperr.WriteJSON(w, http.StatusOK, lead)
 }
 
-func (h Handlers) UpdateLead(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateLeadParams) {
+// UpdateLead implements PATCH /leads/{id}.
+func (h Handlers) UpdateLead(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ leadsapi.UpdateLeadParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -153,7 +158,7 @@ func (h Handlers) UpdateLead(w http.ResponseWriter, r *http.Request, id crmcontr
 // the refusals ARE the result here, and a 4xx carrying no body would leave the
 // screen unable to say which of forty leads did not move.
 func (h Handlers) AssignLeads(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.AssignLeadsRequest
+	var req leadsapi.AssignLeadsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -178,15 +183,15 @@ func (h Handlers) AssignLeads(w http.ResponseWriter, r *http.Request) {
 		writeStoreErr(w, r, err)
 		return
 	}
-	results := make([]crmcontracts.AssignLeadOutcome, 0, len(outcomes))
+	results := make([]leadsapi.AssignLeadOutcome, 0, len(outcomes))
 	for _, o := range outcomes {
-		results = append(results, crmcontracts.AssignLeadOutcome{
+		results = append(results, leadsapi.AssignLeadOutcome{
 			LeadId:  openapi_types.UUID(o.LeadID.UUID),
 			Outcome: o.Outcome,
 			Version: o.Version,
 		})
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AssignLeadsResult{Results: results})
+	httperr.WriteJSON(w, http.StatusOK, leadsapi.AssignLeadsResult{Results: results})
 }
 
 // bulkOwner reads the run's destination. An explicit null is the unassigned
@@ -210,8 +215,8 @@ func bulkOwner(r *http.Request, sent *openapi_types.UUID) (*ids.UserID, error) {
 // clean core on genuine engagement (features/01 §6.4). The 🟡
 // agent-triggered path waits on the approvals machinery; today's callers
 // are human sessions.
-func (h Handlers) PromoteLead(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.PromoteLeadParams) {
-	var req crmcontracts.PromoteLeadRequest
+func (h Handlers) PromoteLead(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ leadsapi.PromoteLeadParams) {
+	var req leadsapi.PromoteLeadRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -231,14 +236,14 @@ func (h Handlers) PromoteLead(w http.ResponseWriter, r *http.Request, id crmcont
 		return
 	}
 	leadID := id
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.PromoteLeadResponse{
+	httperr.WriteJSON(w, http.StatusOK, leadsapi.PromoteLeadResponse{
 		LeadId: &leadID, Merged: out.Merged, Contact: out.Contact, DealId: uuidPtr(out.DealID),
 	})
 }
 
 // LinkLeadCompany serves POST /leads/{id}/link-company.
-func (h Handlers) LinkLeadCompany(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.LinkLeadCompanyRequest
+func (h Handlers) LinkLeadCompany(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req leadsapi.LinkLeadCompanyRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -263,12 +268,13 @@ func (h Handlers) GetLeadSettings(w http.ResponseWriter, r *http.Request) {
 
 // UpdateLeadSettings serves PATCH /leads/settings (admin/ops, human only).
 func (h Handlers) UpdateLeadSettings(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.UpdateLeadSettingsRequest
+	var req leadsapi.UpdateLeadSettingsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
 	in := UpdateLeadSettingsInput{
 		FirstResponseEnabled: req.FirstResponseEnabled, FirstResponseTargetMinutes: req.FirstResponseTargetMinutes,
+		FirstResponseBusinessHours: req.FirstResponseBusinessHours,
 	}
 	// A JSON null decodes to a nil pointer and reads as "not supplied", so the
 	// explicit "nobody answers for the queue" is carried by the cleared-fields
@@ -293,7 +299,7 @@ func (h Handlers) UpdateLeadSettings(w http.ResponseWriter, r *http.Request) {
 
 // PreviewLeadPromotion serves GET /leads/{id}/promote-preview — what
 // promotion would do, without doing it (ADR-0119/A170).
-func (h Handlers) PreviewLeadPromotion(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.PreviewLeadPromotionParams) {
+func (h Handlers) PreviewLeadPromotion(w http.ResponseWriter, r *http.Request, id commonapi.Id, params leadsapi.PreviewLeadPromotionParams) {
 	options := PromotionPreviewOptions{DealsCursor: params.DealsCursor, CreateCompany: params.CreateCompany != nil && *params.CreateCompany}
 	preview, err := h.store.PreviewLeadPromotionWithOptions(r.Context(), pathID[ids.LeadKind](id), options)
 	if err != nil {
@@ -305,8 +311,8 @@ func (h Handlers) PreviewLeadPromotion(w http.ResponseWriter, r *http.Request, i
 
 // DemoteLead serves POST /leads/{id}/demote — the audited reverse of
 // promotion (formulas §26).
-func (h Handlers) DemoteLead(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.DemoteLeadParams) {
-	var req crmcontracts.DemoteLeadRequest
+func (h Handlers) DemoteLead(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ leadsapi.DemoteLeadParams) {
+	var req leadsapi.DemoteLeadRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -328,7 +334,7 @@ func (h Handlers) DemoteLead(w http.ResponseWriter, r *http.Request, id crmcontr
 //
 // No body. What a reopen restores is read from the trail rather than supplied,
 // so there is nothing for a caller to say beyond which lead.
-func (h Handlers) ReopenLead(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ReopenLeadParams) {
+func (h Handlers) ReopenLead(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ leadsapi.ReopenLeadParams) {
 	lead, err := h.store.ReopenLead(r.Context(), pathID[ids.LeadKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -342,10 +348,10 @@ func (h Handlers) ReopenLead(w http.ResponseWriter, r *http.Request, id crmcontr
 // DisqualifyLead: DELETE /leads/{id}. The body is optional on the wire — an
 // agent's governed call sends none — so an empty body is "no reason", not a
 // malformed request.
-func (h Handlers) DisqualifyLead(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DisqualifyLead(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	var in DisqualifyLeadInput
 	if r.ContentLength != 0 {
-		var req crmcontracts.DisqualifyLeadRequest
+		var req leadsapi.DisqualifyLeadRequest
 		if !httperr.Decode(w, r, &req) {
 			return
 		}

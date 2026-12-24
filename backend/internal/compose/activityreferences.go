@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -35,7 +35,7 @@ import (
 // one reader may open would tell two readers different things about one score.
 func nameActivities(
 	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID,
-) ([]crmcontracts.ActivityReference, error) {
+) ([]commonapi.ActivityReference, error) {
 	named, err := nameActivityGroups(ctx, tx, [][]ids.UUID{activityIDs})
 	if err != nil {
 		return nil, err
@@ -54,10 +54,10 @@ func nameActivities(
 // reason a single call is.
 func nameActivityGroups(
 	ctx context.Context, tx pgx.Tx, groups [][]ids.UUID,
-) ([][]crmcontracts.ActivityReference, error) {
-	out := make([][]crmcontracts.ActivityReference, len(groups))
+) ([][]commonapi.ActivityReference, error) {
+	out := make([][]commonapi.ActivityReference, len(groups))
 	for i := range out {
-		out[i] = []crmcontracts.ActivityReference{}
+		out[i] = []commonapi.ActivityReference{}
 	}
 	// Deduped across every group as well as within one: an activity behind two
 	// factors is one row to fetch and a receipt under each.
@@ -90,11 +90,11 @@ func nameActivityGroups(
 // It takes the read's result rather than doing the read, so both rules can be
 // asserted without a database.
 func distributeNamed(
-	groups [][]ids.UUID, named map[ids.UUID]crmcontracts.ActivityReference,
-) [][]crmcontracts.ActivityReference {
-	out := make([][]crmcontracts.ActivityReference, len(groups))
+	groups [][]ids.UUID, named map[ids.UUID]commonapi.ActivityReference,
+) [][]commonapi.ActivityReference {
+	out := make([][]commonapi.ActivityReference, len(groups))
 	for i, group := range groups {
-		refs := make([]crmcontracts.ActivityReference, 0, len(group))
+		refs := make([]commonapi.ActivityReference, 0, len(group))
 		for _, id := range group {
 			if ref, ok := named[id]; ok {
 				refs = append(refs, ref)
@@ -109,8 +109,8 @@ func distributeNamed(
 // own to lend — the strength handlers, whose read has already committed.
 func namedActivitiesFor(
 	ctx context.Context, pool *pgxpool.Pool, activityIDs []ids.UUID,
-) ([]crmcontracts.ActivityReference, error) {
-	var out []crmcontracts.ActivityReference
+) ([]commonapi.ActivityReference, error) {
+	var out []commonapi.ActivityReference
 	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		var readErr error
 		out, readErr = nameActivities(ctx, tx, activityIDs)
@@ -123,14 +123,14 @@ func namedActivitiesFor(
 // transaction of its own to lend, as namedActivitiesFor is for one group.
 func namedActivityGroupsFor(
 	ctx context.Context, pool *pgxpool.Pool, groups [][]ids.UUID,
-) ([][]crmcontracts.ActivityReference, error) {
+) ([][]commonapi.ActivityReference, error) {
 	// No transaction for a read with nothing to read. A score made only of fit
 	// factors names no activities, and that is the common case rather than an
 	// edge.
 	if !anyActivityIn(groups) {
 		return nameActivityGroups(ctx, nil, groups)
 	}
-	var out [][]crmcontracts.ActivityReference
+	var out [][]commonapi.ActivityReference
 	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		var readErr error
 		out, readErr = nameActivityGroups(ctx, tx, groups)

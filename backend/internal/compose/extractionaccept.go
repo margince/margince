@@ -27,7 +27,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -95,8 +96,8 @@ func NewExtractionAccept(pool *pgxpool.Pool) *ExtractionAccept {
 }
 
 // Accept runs the full gate stack, then the write phase.
-func (a *ExtractionAccept) Accept(ctx context.Context, attachmentID ids.UUID, req crmcontracts.AcceptExtractionRequest) (crmcontracts.AttachmentExtractionAcceptResponse, error) {
-	var zero crmcontracts.AttachmentExtractionAcceptResponse
+func (a *ExtractionAccept) Accept(ctx context.Context, attachmentID ids.UUID, req attachmentsapi.AcceptExtractionRequest) (attachmentsapi.AttachmentExtractionAcceptResponse, error) {
+	var zero attachmentsapi.AttachmentExtractionAcceptResponse
 
 	// The same parent-visibility gate as every other attachment op: an
 	// invisible or missing parent answers 404, existence-hiding.
@@ -104,7 +105,7 @@ func (a *ExtractionAccept) Accept(ctx context.Context, attachmentID ids.UUID, re
 	if err != nil {
 		return zero, err
 	}
-	if att.EntityType != crmcontracts.AttachmentEntityTypeDeal {
+	if att.EntityType != commonapi.AttachmentEntityTypeDeal {
 		return zero, &UnsupportedEntityTypeError{EntityType: string(att.EntityType)}
 	}
 	// Deal-update authority gates the whole flow, before the extractor
@@ -180,12 +181,12 @@ func (a *ExtractionAccept) Accept(ctx context.Context, attachmentID ids.UUID, re
 		return zero, err
 	}
 
-	out := crmcontracts.AttachmentExtractionAcceptResponse{
+	out := attachmentsapi.AttachmentExtractionAcceptResponse{
 		DealId:   att.EntityId,
-		Accepted: make([]crmcontracts.AcceptedExtractionField, 0, len(accepted)),
+		Accepted: make([]attachmentsapi.AcceptedExtractionField, 0, len(accepted)),
 	}
 	for _, f := range accepted {
-		out.Accepted = append(out.Accepted, crmcontracts.AcceptedExtractionField{
+		out.Accepted = append(out.Accepted, attachmentsapi.AcceptedExtractionField{
 			Field:      f.Field,
 			Value:      f.Value,
 			Provenance: f.Provenance,
@@ -214,7 +215,7 @@ func (a *ExtractionAccept) auditAcceptedFieldsTx(ctx context.Context, tx pgx.Tx,
 		body := f.SourceQuote
 		_, _, err = a.attachments.LogActivityTx(noteCtx, tx, activities.LogActivityInput{
 			SystemText: &systemtext.Message{Subject: systemtext.Sentence("extraction.accepted", systemtext.Text(f.Field)), Body: systemtext.Prose(systemtext.Quote, "")},
-			Kind:       string(crmcontracts.ActivityKindNote),
+			Kind:       string(commonapi.ActivityKindNote),
 			Subject:    &subject,
 			Body:       &body,
 			Links:      []activities.ActivityLinkInput{{EntityType: acceptDealEntity, EntityID: dealID}},
@@ -229,7 +230,7 @@ func (a *ExtractionAccept) auditAcceptedFieldsTx(ctx context.Context, tx pgx.Tx,
 
 // acceptedReadingID names an omitted extraction_id instead of letting it
 // through as the zero UUID.
-func acceptedReadingID(req crmcontracts.AcceptExtractionRequest) (ids.UUID, error) {
+func acceptedReadingID(req attachmentsapi.AcceptExtractionRequest) (ids.UUID, error) {
 	id := ids.UUID(req.ExtractionId)
 	if id == (ids.UUID{}) {
 		return ids.UUID{}, &ExtractionAcceptError{
@@ -246,7 +247,7 @@ type acceptedExtractionField struct {
 	Field       string
 	Value       string
 	SourceQuote string
-	Provenance  crmcontracts.AcceptedExtractionFieldProvenance
+	Provenance  attachmentsapi.AcceptedExtractionFieldProvenance
 	Edited      bool
 }
 
@@ -264,7 +265,7 @@ func groundedExtractionFields(fields []extraction.ExtractedField) map[string]ext
 }
 
 // A refused key must leave every other field unchanged.
-func buildExtractionAcceptPatch(req crmcontracts.AcceptExtractionRequest, grounded map[string]extraction.ExtractedField) ([]acceptedExtractionField, deals.UpdateDealInput, error) {
+func buildExtractionAcceptPatch(req attachmentsapi.AcceptExtractionRequest, grounded map[string]extraction.ExtractedField) ([]acceptedExtractionField, deals.UpdateDealInput, error) {
 	if len(req.FieldKeys) == 0 {
 		return nil, deals.UpdateDealInput{}, &ExtractionAcceptError{
 			Field: "field_keys", Code: refusalRequired,
@@ -290,7 +291,7 @@ func buildExtractionAcceptPatch(req crmcontracts.AcceptExtractionRequest, ground
 			Field:       key,
 			Value:       g.Value,
 			SourceQuote: g.SourceQuote,
-			Provenance:  crmcontracts.AcceptedExtractionFieldProvenanceAiExtracted,
+			Provenance:  attachmentsapi.AcceptedExtractionFieldProvenanceAiExtracted,
 		}
 		if req.Edits != nil {
 			if raw, edited := (*req.Edits)[key]; edited {
@@ -299,7 +300,7 @@ func buildExtractionAcceptPatch(req crmcontracts.AcceptExtractionRequest, ground
 					return nil, deals.UpdateDealInput{}, err
 				}
 				field.Value = value
-				field.Provenance = crmcontracts.AcceptedExtractionFieldProvenanceHuman
+				field.Provenance = attachmentsapi.AcceptedExtractionFieldProvenanceHuman
 				field.Edited = true
 			}
 		}
@@ -431,7 +432,7 @@ const maxExactJSONInteger = 1 << 53
 // anyAcceptedFieldEdited reports whether any requested key carries an
 // edit — those notes are the human's own authored activities, so their
 // activity grant joins the gate stack.
-func anyAcceptedFieldEdited(req crmcontracts.AcceptExtractionRequest) bool {
+func anyAcceptedFieldEdited(req attachmentsapi.AcceptExtractionRequest) bool {
 	if req.Edits == nil {
 		return false
 	}

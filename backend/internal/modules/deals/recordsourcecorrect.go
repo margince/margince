@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +31,7 @@ func CorrectDealSourcesTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit 
 		return nil, err
 	}
 	for _, row := range corrected {
-		if err := storekit.EmitEvent(ctx, tx, row.AuditID, row.ID, crmcontracts.PublicEventDealUpdated{
+		if err := storekit.EmitEvent(ctx, tx, row.AuditID, row.ID, eventsapi.PublicEventDealUpdated{
 			ChangedFields: map[string]any{storekit.RecordSourceField: row.Source},
 		}); err != nil {
 			return nil, fmt.Errorf("emit deal.updated: %w", err)

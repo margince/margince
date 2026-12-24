@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/gmailsignature"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/gdocs"
@@ -213,12 +213,12 @@ func CaptureSyncRegistry(pool *pgxpool.Pool, vault keyvault.Vault, c GmailConfig
 // the order an operator registers them. Each is a SEPARATE route under its own
 // provider key, so registering one does not cover the other.
 var googleBackedConnectors = []struct {
-	purpose  crmcontracts.ConnectorAppRedirectUriPurpose
+	purpose  identityapi.ConnectorAppRedirectUriPurpose
 	provider string
 }{
-	{crmcontracts.ConnectorAppRedirectUriPurposeMailboxConnect, providerGmail},
-	{crmcontracts.ConnectorAppRedirectUriPurposeCalendarConnect, providerGcal},
-	{crmcontracts.ConnectorAppRedirectUriPurposeDocumentsConnect, providerGdocs},
+	{identityapi.ConnectorAppRedirectUriPurposeMailboxConnect, providerGmail},
+	{identityapi.ConnectorAppRedirectUriPurposeCalendarConnect, providerGcal},
+	{identityapi.ConnectorAppRedirectUriPurposeDocumentsConnect, providerGdocs},
 }
 
 // WithGmailCapture mounts the Gmail and Google Calendar connect flow on the

@@ -17,7 +17,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 	"github.com/riverqueue/river"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -79,14 +79,14 @@ func (h technicalHandlers) TechnicalEnrichCompany(w http.ResponseWriter, r *http
 // re-reads it when it runs, which is the read that counts.
 func (h technicalHandlers) startTechnicalEnrich(
 	ctx context.Context, id ids.UUID,
-) (crmcontracts.TechnicalEnrichStarted, error) {
+) (companiesapi.TechnicalEnrichStarted, error) {
 	companyID := ids.From[ids.CompanyKind](id)
 	_, ok, err := h.contacts.TechnicalDomain(ctx, companyID)
 	if err != nil {
-		return crmcontracts.TechnicalEnrichStarted{}, err
+		return companiesapi.TechnicalEnrichStarted{}, err
 	}
 	if !ok {
-		return crmcontracts.TechnicalEnrichStarted{}, &httperr.DetailedError{
+		return companiesapi.TechnicalEnrichStarted{}, &httperr.DetailedError{
 			Status: http.StatusUnprocessableEntity,
 			Code:   companyUnreadable,
 			Detail: "This company has no domain on file. Add one to look up what they run.",
@@ -100,19 +100,19 @@ func (h technicalHandlers) startTechnicalEnrich(
 		}, technicalInsertOpts())
 	})
 	if err != nil {
-		return crmcontracts.TechnicalEnrichStarted{}, err
+		return companiesapi.TechnicalEnrichStarted{}, err
 	}
-	return crmcontracts.TechnicalEnrichStarted{
+	return companiesapi.TechnicalEnrichStarted{
 		CompanyId: openapi_types.UUID(id),
 		// Queued is what this call did. River's uniqueness makes a second press
 		// join the first rather than queue again, so the honest word for both
 		// is the same: the lookup this rep asked for is on its way.
-		Status: crmcontracts.TechnicalEnrichStartedStatusTechnicalEnrichStartedStatusQueued,
+		Status: companiesapi.TechnicalEnrichStartedStatusTechnicalEnrichStartedStatusQueued,
 	}, nil
 }
 
 // GetLatestTechnicalEnrich answers what each lane last did for this account.
-func (h technicalHandlers) GetLatestTechnicalEnrich(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, _ crmcontracts.GetLatestTechnicalEnrichParams) {
+func (h technicalHandlers) GetLatestTechnicalEnrich(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, _ companiesapi.GetLatestTechnicalEnrichParams) {
 	if h.pool == nil {
 		httperr.NotImplemented(w, r, "getLatestTechnicalEnrich (no job runner configured)")
 		return
@@ -128,24 +128,24 @@ func (h technicalHandlers) GetLatestTechnicalEnrich(w http.ResponseWriter, r *ht
 		httperr.Write(w, r, apperrors.ErrNothingYet)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.TechnicalEnrichStatus{
+	httperr.WriteJSON(w, http.StatusOK, companiesapi.TechnicalEnrichStatus{
 		CompanyId: openapi_types.UUID(id),
 		Lanes:     technicalLanesWire(lanes),
 	})
 }
 
 // technicalLanesWire carries the ledger onto the wire.
-func technicalLanesWire(lanes []contacts.TechnicalLaneState) []crmcontracts.TechnicalEnrichLane {
-	wire := make([]crmcontracts.TechnicalEnrichLane, 0, len(lanes))
+func technicalLanesWire(lanes []contacts.TechnicalLaneState) []companiesapi.TechnicalEnrichLane {
+	wire := make([]companiesapi.TechnicalEnrichLane, 0, len(lanes))
 	for _, lane := range lanes {
-		row := crmcontracts.TechnicalEnrichLane{
-			Lane:          crmcontracts.TechnicalEnrichLaneLane(lane.Lane),
+		row := companiesapi.TechnicalEnrichLane{
+			Lane:          companiesapi.TechnicalEnrichLaneLane(lane.Lane),
 			Attempts:      lane.Attempts,
 			LastSuccessAt: lane.LastSuccessAt,
 			NextAttemptAt: lane.NextAttemptAt,
 		}
 		if lane.Outcome != "" {
-			outcome := crmcontracts.TechnicalEnrichLaneOutcome(lane.Outcome)
+			outcome := companiesapi.TechnicalEnrichLaneOutcome(lane.Outcome)
 			row.Outcome = &outcome
 		}
 		wire = append(wire, row)

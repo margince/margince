@@ -15,7 +15,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -39,7 +39,7 @@ func deferredLine(t *testing.T, e *integration.Env, carrier string) (budget, pro
 	return 0, 0
 }
 
-func budgetCount(t *testing.T, line crmcontracts.AiDeferredWork) int64 {
+func budgetCount(t *testing.T, line aiapi.AiDeferredWork) int64 {
 	t.Helper()
 	if !line.Available || line.Count == nil {
 		t.Fatalf("%s is unavailable: %+v", line.Carrier, line)
@@ -47,7 +47,7 @@ func budgetCount(t *testing.T, line crmcontracts.AiDeferredWork) int64 {
 	return *line.Count
 }
 
-func providerCount(t *testing.T, line crmcontracts.AiDeferredWork) int64 {
+func providerCount(t *testing.T, line aiapi.AiDeferredWork) int64 {
 	t.Helper()
 	if line.WaitingOnProvider == nil {
 		t.Fatalf("%s carries no provider-wait count: %+v", line.Carrier, line)

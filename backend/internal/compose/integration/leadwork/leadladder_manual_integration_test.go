@@ -20,7 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -51,15 +51,15 @@ func TestManualMeetingClimbsTheLeadLadder(t *testing.T) {
 	})
 
 	subject := "Kickoff on site"
-	held := crmcontracts.CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld
-	in, err := activities.LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:          crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting,
+	held := activitiesapi.CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld
+	in, err := activities.LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:          activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting,
 		Subject:       &subject,
 		MeetingStatus: &held,
 		Links: &[]struct {
-			EntityId   openapi_types.UUID                                `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
-			EntityType crmcontracts.CreateActivityRequestLinksEntityType `json:"entity_type"`
-		}{{EntityId: openapi_types.UUID(lead), EntityType: crmcontracts.CreateActivityRequestLinksEntityTypeLead}},
+			EntityId   openapi_types.UUID                                 `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
+			EntityType activitiesapi.CreateActivityRequestLinksEntityType `json:"entity_type"`
+		}{{EntityId: openapi_types.UUID(lead), EntityType: activitiesapi.CreateActivityRequestLinksEntityTypeLead}},
 		Source: "manual",
 	})
 	if err != nil {
@@ -136,13 +136,13 @@ func TestManualNoteMarksTheLeadContacted(t *testing.T) {
 		RowScope: principal.RowScopeTeam,
 	})
 	subject := "Sent the intro mail"
-	in, err := activities.LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:    crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote,
+	in, err := activities.LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:    activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote,
 		Subject: &subject,
 		Links: &[]struct {
-			EntityId   openapi_types.UUID                                `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
-			EntityType crmcontracts.CreateActivityRequestLinksEntityType `json:"entity_type"`
-		}{{EntityId: openapi_types.UUID(lead), EntityType: crmcontracts.CreateActivityRequestLinksEntityTypeLead}},
+			EntityId   openapi_types.UUID                                 `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
+			EntityType activitiesapi.CreateActivityRequestLinksEntityType `json:"entity_type"`
+		}{{EntityId: openapi_types.UUID(lead), EntityType: activitiesapi.CreateActivityRequestLinksEntityTypeLead}},
 		Source: "manual",
 	})
 	if err != nil {

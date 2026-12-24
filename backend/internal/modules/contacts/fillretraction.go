@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -333,7 +333,7 @@ func (s *Store) RetractFill(ctx context.Context, contactID ids.ContactID, fill F
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, crmcontracts.PublicEventContactUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, eventsapi.PublicEventContactUpdated{
 			ChangedFields: map[string]any{auditKeyFields: fill.Fields, auditKeySource: fillRetractSource},
 		})
 	})

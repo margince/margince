@@ -5,7 +5,8 @@ package metriccopy
 
 import (
 	"github.com/margince/margince/backend/internal/compose/salesprogress"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
@@ -36,11 +37,11 @@ var BreakdownLabels = struct{ NoOrigin, Lead, PartnerHidden, Sourced, Influenced
 }
 
 // LeadStatusLabels name the status a lead moved to, as the lead page shows it.
-var LeadStatusLabels = map[crmcontracts.LeadStatus]langcopy.Phrase{
-	crmcontracts.LeadStatusContacted:    {En: "Contacted", De: "Kontaktiert", Vi: "Đã liên hệ"},
-	crmcontracts.LeadStatusEngaged:      {En: "Engaged", De: "Im Gespräch", Vi: "Đang trao đổi"},
-	crmcontracts.LeadStatusPromoted:     {En: "Qualified", De: "Qualifiziert", Vi: "Đủ điều kiện"},
-	crmcontracts.LeadStatusDisqualified: {En: "Disqualified", De: "Disqualifiziert", Vi: "Đã loại"},
+var LeadStatusLabels = map[commonapi.LeadStatus]langcopy.Phrase{
+	commonapi.LeadStatusContacted:    {En: "Contacted", De: "Kontaktiert", Vi: "Đã liên hệ"},
+	commonapi.LeadStatusEngaged:      {En: "Engaged", De: "Im Gespräch", Vi: "Đang trao đổi"},
+	commonapi.LeadStatusPromoted:     {En: "Qualified", De: "Qualifiziert", Vi: "Đủ điều kiện"},
+	commonapi.LeadStatusDisqualified: {En: "Disqualified", De: "Disqualifiziert", Vi: "Đã loại"},
 }
 
 // Coverage explains why a figure is partial, refused or missing.
@@ -73,9 +74,9 @@ var Coverage = struct{ Qualification, AcceptancePipeline, MeetingPipeline, Legac
 // product.component_kind, a product nobody classified, and the part of a won
 // deal no product carries.
 var ComponentKindLabels = map[string]langcopy.Phrase{
-	string(crmcontracts.DealLineComponentKindSoftware):       {En: "Software", De: "Software", Vi: "Phần mềm"},
-	string(crmcontracts.DealLineComponentKindImplementation): {En: "Implementation", De: "Umsetzung", Vi: "Triển khai"},
-	string(crmcontracts.DealLineComponentKindOther):          {En: "Other", De: "Sonstiges", Vi: "Khác"},
+	string(dealsapi.DealLineComponentKindSoftware):       {En: "Software", De: "Software", Vi: "Phần mềm"},
+	string(dealsapi.DealLineComponentKindImplementation): {En: "Implementation", De: "Umsetzung", Vi: "Triển khai"},
+	string(dealsapi.DealLineComponentKindOther):          {En: "Other", De: "Sonstiges", Vi: "Khác"},
 	"unclassified":            {En: "Unclassified product", De: "Nicht eingeordnetes Produkt", Vi: "Sản phẩm chưa phân loại"},
 	"unallocated":             {En: "Unallocated", De: "Nicht zugeordnet", Vi: "Chưa phân bổ"},
 	salesprogress.InvalidKind: {En: "Lines exceed the deal value", De: "Positionen übersteigen den Dealwert", Vi: "Các dòng vượt quá giá trị deal"},

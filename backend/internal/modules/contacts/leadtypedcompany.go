@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -20,7 +20,7 @@ const leadPromotionSource = "lead_promotion"
 // creates a company: the name rides along only beside a linked company, a
 // business email domain, or the caller's createsCompany. The facts it decided
 // on come back too, so an approval can pin them.
-func (s *Store) promotionEmployer(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, createsCompany bool,
+func (s *Store) promotionEmployer(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, createsCompany bool,
 ) (EmployerChoice, string, promotionEmployerFacts, error) {
 	facts, err := s.promotionEmployerFactsTx(ctx, tx, lead, createsCompany)
 	if err != nil {

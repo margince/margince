@@ -185,7 +185,7 @@ describe("the baseline", () => {
     expect(
       BASELINE.size,
       'Give the Button align="start" instead of a new BASELINE entry. When you delete one, lower this number.',
-    ).toBe(9);
+    ).toBe(8);
   });
 
   it("reports an entry no rule matches any more", () => {

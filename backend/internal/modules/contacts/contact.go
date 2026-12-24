@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -60,7 +61,7 @@ type CreateContactInput struct {
 	// gap visible instead of leaving the question unasked.
 	Acquisition Acquisition
 	FullName    string
-	Salutation  *crmcontracts.Salutation
+	Salutation  *commonapi.Salutation
 	// Source names retain the complete imported identity rather than a typed label.
 	sourceNames bool
 	// CreatedFromActivityID is the record this create was read out of.
@@ -70,7 +71,7 @@ type CreateContactInput struct {
 	Title                 *string
 	OwnerID               *ids.UserID
 	Social                map[string]any
-	Address               *crmcontracts.Address
+	Address               *commonapi.Address
 	Emails                []ContactEmailInput
 	Phones                []ContactPhoneInput
 	Source                string
@@ -99,15 +100,15 @@ type CreateContactInput struct {
 
 // CreateContact inserts the contact + child rows + audit + event atomically.
 // The email dedupe unique index turns a duplicate into the 409 contract.
-func (s *Store) CreateContact(ctx context.Context, in CreateContactInput) (crmcontracts.Contact, error) {
+func (s *Store) CreateContact(ctx context.Context, in CreateContactInput) (commonapi.Contact, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionCreate); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	by, err := s.readyContactCreate(ctx, &in)
 	if err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
-	var out crmcontracts.Contact
+	var out commonapi.Contact
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		// Not ActiveContactColumns, which takes contact:read on the caller's
 		// behalf. A seat may hold create without it.
@@ -130,19 +131,19 @@ func (s *Store) CreateContact(ctx context.Context, in CreateContactInput) (crmco
 //
 // Custom fields ride on the columns the caller read before it opened the
 // transaction (ActiveCreateColumns); with none, they are refused, never dropped.
-func (s *Store) CreateContactTx(ctx context.Context, tx pgx.Tx, in CreateContactInput, cols CustomColumns) (crmcontracts.Contact, error) {
+func (s *Store) CreateContactTx(ctx context.Context, tx pgx.Tx, in CreateContactInput, cols CustomColumns) (commonapi.Contact, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionCreate); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	if err := refuseUncataloguedCustomFields(in.CustomFields, cols); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	by, err := s.readyContactCreate(ctx, &in)
 	if err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	if err := refuseUnreadableSource(ctx, tx, in.CreatedFromActivityID); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	return s.createContactInTx(ctx, tx, in, by, cols.cols)
 }
@@ -178,16 +179,16 @@ func (s *Store) readyContactCreate(ctx context.Context, in *CreateContactInput) 
 // store-opened and caller-opened entry points.
 func (s *Store) createContactInTx(ctx context.Context, tx pgx.Tx, in CreateContactInput, by string,
 	active []fieldcatalog.Column,
-) (crmcontracts.Contact, error) {
+) (commonapi.Contact, error) {
 	owner, err := storekit.NewRecordOwner(ctx, tx, in.OwnerID)
 	if err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	in.OwnerID = owner
 
-	match, converting, err := admitAndDedupeContactCreate(ctx, tx, in)
+	match, converting, err := s.admitAndDedupeContactCreate(ctx, tx, in)
 	if err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 
 	id, err := createContact(ctx, tx, s, match, ContactSpec{
@@ -230,26 +231,26 @@ func (s *Store) createContactInTx(ctx context.Context, tx pgx.Tx, in CreateConta
 		converting:   converting,
 	})
 	if err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "create", "contact", id.UUID, nil, contactCreateImage(in), in.auditEvidence)
 	if err != nil {
-		return crmcontracts.Contact{}, fmt.Errorf("audit contact create: %w", err)
+		return commonapi.Contact{}, fmt.Errorf("audit contact create: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventContactCreated{FullName: in.FullName}); err != nil {
-		return crmcontracts.Contact{}, fmt.Errorf("emit contact.created: %w", err)
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventContactCreated{FullName: in.FullName}); err != nil {
+		return commonapi.Contact{}, fmt.Errorf("emit contact.created: %w", err)
 	}
 	if _, err := match.recordIfReview(ctx, tx, id, in.FullName, in.Source, by); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	if err := s.convertLeadsIntoTx(ctx, tx, id, converting, by); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 
 	out, err := readContact(ctx, tx, id, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Contact{}, fmt.Errorf("read created contact: %w", err)
+		return commonapi.Contact{}, fmt.Errorf("read created contact: %w", err)
 	}
 	return out, nil
 }
@@ -258,11 +259,11 @@ func (s *Store) createContactInTx(ctx context.Context, tx pgx.Tx, in CreateConta
 // only under IncludeArchived (they stay fetchable by id after merge). The
 // object grant is asked before the transaction as well as inside
 // EnsureReadable, so a caller holding none costs no connection.
-func (s *Store) GetContact(ctx context.Context, id ids.ContactID, archived storekit.ArchivedFilter) (crmcontracts.Contact, error) {
+func (s *Store) GetContact(ctx context.Context, id ids.ContactID, archived storekit.ArchivedFilter) (commonapi.Contact, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
-	var out crmcontracts.Contact
+	var out commonapi.Contact
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// The row scope makes each statement plan far longer than it runs.
 		return database.ReuseGenericPlansTx(ctx, tx, func() error {
@@ -291,9 +292,9 @@ func (s *Store) GetContact(ctx context.Context, id ids.ContactID, archived store
 // block undetectably against a lock the caller already holds.
 func (s *Store) GetContactTx(ctx context.Context, tx pgx.Tx, id ids.ContactID,
 	archived storekit.ArchivedFilter, active CustomColumns,
-) (crmcontracts.Contact, error) {
+) (commonapi.Contact, error) {
 	if err := auth.EnsureReadable(ctx, tx, "contact", id.UUID); err != nil {
-		return crmcontracts.Contact{}, err
+		return commonapi.Contact{}, err
 	}
 	return readContact(ctx, tx, id, archived, active.cols)
 }

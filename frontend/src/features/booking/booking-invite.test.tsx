@@ -602,10 +602,10 @@ it("drops the starting deal when the booking contact changes", async () => {
   const user = userEvent.setup();
   mount(true, 30, () => bookingSlots, bookingHours, {}, { dealId: "d-2" });
   await user.type(
-    await screen.findByRole("searchbox", { name: en["scheduling.contact"] }),
+    await screen.findByRole("combobox", { name: en["scheduling.contact"] }),
     "Other",
   );
-  await user.click(await screen.findByRole("button", { name: "Other buyer" }));
+  await user.click(await screen.findByRole("option", { name: "Other buyer" }));
   for (const slot of bookingSlots) {
     await user.click(
       await screen.findByRole("button", { name: slotName(slot.start) }),

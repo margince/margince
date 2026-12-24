@@ -12,7 +12,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -106,11 +106,11 @@ func TestAHoldingLineIsKept(t *testing.T) {
 }
 
 func TestAWithheldActivityIsNeverRead(t *testing.T) {
-	withheld := crmcontracts.ActivityContentStateWithheld
+	withheld := commonapi.ActivityContentStateWithheld
 	secret := "the board said no"
-	rows := []crmcontracts.Activity{
-		{Id: openapi_types.UUID(ids.MustParse(acceptedID)), Kind: crmcontracts.ActivityKindEmail, ContentState: &withheld, Body: &secret},
-		{Id: openapi_types.UUID(ids.MustParse(offerID)), Kind: crmcontracts.ActivityKindNote},
+	rows := []commonapi.Activity{
+		{Id: openapi_types.UUID(ids.MustParse(acceptedID)), Kind: commonapi.ActivityKindEmail, ContentState: &withheld, Body: &secret},
+		{Id: openapi_types.UUID(ids.MustParse(offerID)), Kind: commonapi.ActivityKindNote},
 	}
 	in := FromActivities(KindContact, "", rows)
 	if len(in.Recent) != 1 || in.Recent[0].ID != offerID {

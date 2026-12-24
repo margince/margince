@@ -203,7 +203,7 @@ func (c *Connector) syncStanding(ctx context.Context, auth connector.Auth, curso
 	// command within 30s holds this pull and its worker indefinitely.
 	client, netConn, end, err := c.boundedSession(ctx, creds, pullDeadline)
 	if err != nil {
-		return nil, err
+		return nil, cancelledOr(ctx, err)
 	}
 	defer func() {
 		//craft:ignore swallowed-errors best-effort logout at the end of a completed pull; the sync result is already decided
@@ -213,12 +213,12 @@ func (c *Connector) syncStanding(ctx context.Context, auth connector.Auth, curso
 	// The standing connector is a registry singleton serving every IMAP
 	// connection, so all per-pull state lives on this local, never on c —
 	// concurrent syncs of different mailboxes must not see each other.
-	st := &syncState{owner: creds.Email, mailbox: creds.Mailbox, contacts: map[string]struct{}{}}
+	st := &syncState{owner: creds.Email, mailbox: creds.Mailbox, conn: netConn, contacts: map[string]struct{}{}}
 	if err := netConn.SetDeadline(time.Now().Add(pullDeadline)); err != nil {
 		// Armed for the exchanges before v2 takes the deadline over — see
 		// pullDeadline, which says how much of the phase this really bounds.
 		// A connection that will not take a deadline is not one to sync on.
-		return nil, fmt.Errorf("imap: arming the read deadline: %w", errors.Join(ErrUnreachable, err))
+		return nil, cancelledOr(ctx, fmt.Errorf("imap: arming the read deadline: %w", errors.Join(ErrUnreachable, err)))
 	}
 	selData, err := client.Select(creds.Mailbox, &imapv2.SelectOptions{ReadOnly: true}).Wait()
 	if err != nil {
@@ -233,8 +233,6 @@ func (c *Connector) syncStanding(ctx context.Context, auth connector.Auth, curso
 	if err != nil {
 		return nil, cancelledOr(ctx, err)
 	}
-
-	liftReadBudget(netConn)
 
 	// A mailbox-identity change, a generation change, or a first sync
 	// re-anchors with the bounded recent window — never a full mailbox walk
@@ -261,8 +259,8 @@ func (c *Connector) syncStanding(ctx context.Context, auth connector.Auth, curso
 	return marshalIMAPCursor(cur), nil
 }
 
-// cancelledOr names the cancellation when it is what failed the command: the
-// closed connection is only how it reached the command in flight.
+// cancelledOr names the cancellation when it is what failed the pull: the
+// closed connection is only how it reached the step in flight.
 func cancelledOr(ctx context.Context, err error) error {
 	if cause := ctx.Err(); cause != nil {
 		return errors.Join(cause, err)
@@ -404,7 +402,7 @@ func (c *Connector) pullSet(ctx context.Context, client *imapclient.Client, set 
 // drop-or-upsert — the same discipline as the transient pull — returning
 // the message UID for the watermark.
 func (c *Connector) captureFetched(ctx context.Context, msg *imapclient.FetchMessageData, sink connector.Sink, st *syncState) (uint32, error) {
-	raw, uid, receivedAt, err := readMessageBodyUID(msg)
+	raw, uid, receivedAt, err := readMessageBodyUID(msg, st.conn)
 	if err != nil {
 		// Oversized or bodyless is a per-message drop, never a
 		// pull-stopping fault — the same discipline as the transient pull.

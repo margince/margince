@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -55,7 +55,7 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 		})
 	}
 	var human string
-	var guard *crmcontracts.FollowUpGuard
+	var guard *commonapi.FollowUpGuard
 	args := schedulingArgs{}
 	query := `SELECT ` + answeringSenderSQL("sent") + `,
  ` + replyGuardSQL("sent") + `
@@ -97,7 +97,7 @@ func replyGuardSQL(sent string) string {
 
 // A guarded send answers one verified review, even when only the deal
 // is linked. A later edit or Undo must survive a delayed or repeated receipt.
-func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, guard *crmcontracts.FollowUpGuard) (int, error) {
+func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, guard *commonapi.FollowUpGuard) (int, error) {
 	var task ids.UUID
 	err := tx.QueryRow(ctx, `SELECT task.id FROM activity task
  WHERE task.id=@review AND task.version=@revision AND task.assignee_id::text=@reviewOwner
@@ -133,7 +133,7 @@ func answeringSenderSQL(sent string) string {
 }
 
 // Website inquiries can be answered before anyone assigns a more specific task type.
-func taskAcceptsAnswerSQL(task string, kinds ...crmcontracts.TaskType) string {
+func taskAcceptsAnswerSQL(task string, kinds ...commonapi.TaskType) string {
 	return `(` + storekit.TaskTypeSQL(task) + ` IN (` + storekit.TextLiterals(kinds...) + `)
  OR (` + task + `.task_type IS NULL AND ` + task + `.source_system='` + provenance.WebsiteInquirySource + `'))`
 }

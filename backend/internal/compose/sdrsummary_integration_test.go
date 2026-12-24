@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -34,7 +35,7 @@ type sdrFixture struct {
 	handoffs *contacts.Store
 }
 
-func newSdrFixture(t *testing.T, template crmcontracts.ReportingFrameworkInputTemplate) *sdrFixture {
+func newSdrFixture(t *testing.T, template commonapi.ReportingFrameworkInputTemplate) *sdrFixture {
 	t.Helper()
 	f := &sdrFixture{e: setupForecast(t), at: time.Date(2026, 9, 21, 9, 0, 0, 0, time.UTC)}
 	clock := func() time.Time { return f.at }
@@ -44,7 +45,7 @@ func newSdrFixture(t *testing.T, template crmcontracts.ReportingFrameworkInputTe
 	f.ctx = principal.WithActor(ctx, actor)
 	f.handoffs = contacts.NewStore(InstallationDB(f.e.Pool)).SetClock(clock)
 	f.ae = f.e.seedID(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, 'ae@example.test', 'Account Executive')`)
-	framework := crmcontracts.ReportingFrameworkInput{Template: template, Reason: "SDR team setup", Qualification: []crmcontracts.ReportingQualification{}, CaptureContexts: []crmcontracts.ReportingCaptureContext{}}
+	framework := commonapi.ReportingFrameworkInput{Template: template, Reason: "SDR team setup", Qualification: []commonapi.ReportingQualification{}, CaptureContexts: []commonapi.ReportingCaptureContext{}}
 	if _, err := newReportingService(f.e.Pool, clock).PublishFramework(f.ctx, 0, framework); err != nil {
 		t.Fatal(err)
 	}
@@ -61,13 +62,13 @@ func (f *sdrFixture) submit(t *testing.T, name string, to *ids.UUID) ids.UUID {
 	return id
 }
 
-func (f *sdrFixture) summary(ctx context.Context, t *testing.T, owner ids.UUID) crmcontracts.SdrSummary {
+func (f *sdrFixture) summary(ctx context.Context, t *testing.T, owner ids.UUID) reportsapi.SdrSummary {
 	t.Helper()
-	kind := crmcontracts.GetSdrSummaryParamsScopeKindOwner
+	kind := reportsapi.GetSdrSummaryParamsScopeKindOwner
 	id := openapi_types.UUID(owner)
-	var out crmcontracts.SdrSummary
+	var out reportsapi.SdrSummary
 	body := sdrServe(ctx, t, f.e, func(h sdrSummaryHandlers, w http.ResponseWriter, r *http.Request) {
-		h.GetSdrSummary(w, r, crmcontracts.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: &id})
+		h.GetSdrSummary(w, r, reportsapi.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: &id})
 	}, f.at)
 	if err := json.Unmarshal(body, &out); err != nil {
 		t.Fatal(err)
@@ -75,13 +76,13 @@ func (f *sdrFixture) summary(ctx context.Context, t *testing.T, owner ids.UUID) 
 	return out
 }
 
-func (f *sdrFixture) page(ctx context.Context, t *testing.T, owner ids.UUID, cursor *string, limit int) crmcontracts.SdrWaitingHandoffPage {
+func (f *sdrFixture) page(ctx context.Context, t *testing.T, owner ids.UUID, cursor *string, limit int) reportsapi.SdrWaitingHandoffPage {
 	t.Helper()
-	kind := crmcontracts.ListSdrWaitingHandoffsParamsScopeKindOwner
+	kind := reportsapi.ListSdrWaitingHandoffsParamsScopeKindOwner
 	id := openapi_types.UUID(owner)
-	var out crmcontracts.SdrWaitingHandoffPage
+	var out reportsapi.SdrWaitingHandoffPage
 	body := sdrServe(ctx, t, f.e, func(h sdrSummaryHandlers, w http.ResponseWriter, r *http.Request) {
-		h.ListSdrWaitingHandoffs(w, r, crmcontracts.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: &id, Cursor: cursor, Limit: &limit})
+		h.ListSdrWaitingHandoffs(w, r, reportsapi.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: &id, Cursor: cursor, Limit: &limit})
 	}, f.at)
 	if err := json.Unmarshal(body, &out); err != nil {
 		t.Fatal(err)
@@ -103,7 +104,7 @@ func sdrServe(ctx context.Context, t *testing.T, e *forecastEnv, call func(sdrSu
 
 func TestSdrSummaryAgesTheCurrentSubmissionAndDisclosesABlockedRecipient(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSdr)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSdr)
 	e := f.e
 	returned := f.submit(t, "Returned prospect", &f.ae)
 	f.at = f.at.Add(time.Hour)
@@ -133,7 +134,7 @@ func TestSdrSummaryAgesTheCurrentSubmissionAndDisclosesABlockedRecipient(t *test
 
 	got := f.summary(f.ctx, t, e.Rep1)
 	totals := got.Handoffs
-	if got.Workflow != crmcontracts.SdrSummaryWorkflowHandoff || totals == nil {
+	if got.Workflow != reportsapi.SdrSummaryWorkflowHandoff || totals == nil {
 		t.Fatalf("an SDR framework reads handoffs: %+v", got)
 	}
 	if totals.Waiting != 3 || totals.Unassigned != 1 || totals.Blocked != 1 || totals.Returned != 0 {
@@ -167,7 +168,7 @@ func TestSdrSummaryAgesTheCurrentSubmissionAndDisclosesABlockedRecipient(t *test
 
 func TestSdrSummaryNeverAgesAHandoffPastItsAsOf(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSdr)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSdr)
 	e := f.e
 	f.submit(t, "Earlier prospect", &f.ae)
 	f.at = f.at.Add(2 * time.Hour)
@@ -191,7 +192,7 @@ func TestSdrSummaryNeverAgesAHandoffPastItsAsOf(t *testing.T) {
 
 func TestSdrSummaryAcceptanceAfterResubmissionCountsOnce(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSdr)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSdr)
 	e := f.e
 	handoff := f.submit(t, "Accepted prospect", &f.ae)
 	var reason ids.UUID
@@ -217,7 +218,7 @@ func TestSdrSummaryAcceptanceAfterResubmissionCountsOnce(t *testing.T) {
 	}
 	f.at = f.at.Add(time.Minute)
 	service := newReportingService(e.Pool, func() time.Time { return f.at })
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"accepted_opportunities"}, Blocks: []crmcontracts.ReportingBlockKind{"metric_reading"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"accepted_opportunities"}, Blocks: []commonapi.ReportingBlockKind{"metric_reading"}}
 	result, err := service.Evaluate(f.ctx, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -229,7 +230,7 @@ func TestSdrSummaryAcceptanceAfterResubmissionCountsOnce(t *testing.T) {
 
 func TestSdrWaitingHandoffWithheldProspectIsRestricted(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSdr)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSdr)
 	e := f.e
 	f.submit(t, "Private prospect", &f.ae)
 	if _, err := e.Pool.Exec(context.Background(), `UPDATE contact SET visibility='owner', owner_id=$1 WHERE full_name='Private prospect'`, e.Rep3); err != nil {
@@ -246,10 +247,10 @@ func TestSdrWaitingHandoffWithheldProspectIsRestricted(t *testing.T) {
 	if totals := f.summary(own, t, e.Rep1).Handoffs; totals == nil || totals.Waiting != 1 {
 		t.Fatalf("the restricted handoff still counts as the seat's own work: %+v", totals)
 	}
-	kind := crmcontracts.GetSdrSummaryParamsScopeKindOwner
+	kind := reportsapi.GetSdrSummaryParamsScopeKindOwner
 	colleague := openapi_types.UUID(e.Rep3)
 	w := httptest.NewRecorder()
-	newSdrSummaryHandlers(InstallationDB(e.Pool), func() time.Time { return f.at }).GetSdrSummary(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(own), crmcontracts.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: &colleague})
+	newSdrSummaryHandlers(InstallationDB(e.Pool), func() time.Time { return f.at }).GetSdrSummary(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(own), reportsapi.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: &colleague})
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("a rep asking for a colleague's handoffs gets %d, want the 404 every analytics read gives", w.Code)
 	}
@@ -257,7 +258,7 @@ func TestSdrWaitingHandoffWithheldProspectIsRestricted(t *testing.T) {
 
 func TestSdrWaitingHandoffWithAMaskedLeadCompanyIsRestricted(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSdr)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSdr)
 	e := f.e
 	lead := e.seedID(t, `INSERT INTO lead(id,full_name,company_name,source,captured_by) VALUES($1,'','Masked Company Ltd','inbound','system:fixture')`)
 	if _, err := f.handoffs.SubmitHandoff(f.ctx, contacts.NewSDRHandoff{LeadID: &lead, AssignedTo: &f.ae}); err != nil {
@@ -279,7 +280,7 @@ func TestSdrWaitingHandoffWithAMaskedLeadCompanyIsRestricted(t *testing.T) {
 
 func TestSdrSummaryWithoutAHandoffWorkflowReadsNoHandoffs(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSales)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSales)
 	e := f.e
 	f.submit(t, "Waiting anyway", &f.ae)
 	contact := e.seedID(t, `INSERT INTO contact(id,full_name,source,captured_by) VALUES($1,'Booked buyer','manual','system:fixture')`)
@@ -294,7 +295,7 @@ func TestSdrSummaryWithoutAHandoffWorkflowReadsNoHandoffs(t *testing.T) {
 		}
 	}
 	got := f.summary(f.ctx, t, e.Rep1)
-	if got.Workflow != crmcontracts.SdrSummaryWorkflowQualification || got.Handoffs != nil {
+	if got.Workflow != reportsapi.SdrSummaryWorkflowQualification || got.Handoffs != nil {
 		t.Fatalf("a sales framework has no handoff workflow, whatever rows exist: %+v", got)
 	}
 	if got.UpcomingMeetings == nil || *got.UpcomingMeetings != 1 {
@@ -329,9 +330,9 @@ func TestLeadsAwaitingResponseCountsTheUnansweredArrivalCohort(t *testing.T) {
 
 	service := newReportingService(e.Pool, func() time.Time { return now })
 	admin := sectionsReader(e, e.Rep1, []ids.UUID{e.Team1}, principal.RowScopeAll)
-	interval := crmcontracts.ReportingWindow{StartAt: now.AddDate(0, 0, -3), EndAt: now.AddDate(0, 0, 1)}
-	metrics := []crmcontracts.ReportingMetricID{"lead_first_response", "leads_awaiting_response"}
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []crmcontracts.ReportingBlockKind{"metric_reading"}}
+	interval := commonapi.ReportingWindow{StartAt: now.AddDate(0, 0, -3), EndAt: now.AddDate(0, 0, 1)}
+	metrics := []commonapi.ReportingMetricID{"lead_first_response", "leads_awaiting_response"}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []commonapi.ReportingBlockKind{"metric_reading"}}
 	result, err := service.Evaluate(admin, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -359,7 +360,7 @@ func TestLeadEvidenceLabelHidesAMaskedCompanyName(t *testing.T) {
 	actor.Permissions.FieldMasks = []principal.FieldMask{{Object: "lead", Field: "company_name", Condition: principal.MaskAlways}}
 	reader = principal.WithActor(reader, actor)
 	service := newReportingService(e.Pool, func() time.Time { return now })
-	result := sectionsEvaluation(reader, t, service, now.AddDate(0, 0, -2), crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, "leads_created")
+	result := sectionsEvaluation(reader, t, service, now.AddDate(0, 0, -2), commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, "leads_created")
 	rows := sectionsEvidence(reader, t, service, result, "leads_created", "interval", "")
 	if len(rows) != 1 || rows[0].Label == "Masked Company Ltd" {
 		t.Fatalf("a lead labelled by a masked company name must not show it: %+v", rows)
@@ -370,7 +371,7 @@ func TestLeadEvidenceLabelHidesAMaskedCompanyName(t *testing.T) {
 // at the clock's later one. A cutoff in the future is refused.
 func TestSdrSummaryCountsAtTheInstantItIsAskedFor(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSdr)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSdr)
 	e := f.e
 	asked := f.at.Add(time.Minute)
 	earlier := f.submit(t, "Earlier prospect", &f.ae)
@@ -386,11 +387,11 @@ func TestSdrSummaryCountsAtTheInstantItIsAskedFor(t *testing.T) {
 	}
 	f.at = f.at.Add(time.Minute)
 
-	kind := crmcontracts.GetSdrSummaryParamsScopeKindOwner
+	kind := reportsapi.GetSdrSummaryParamsScopeKindOwner
 	id := openapi_types.UUID(e.Rep1)
-	var out crmcontracts.SdrSummary
+	var out reportsapi.SdrSummary
 	body := sdrServe(f.ctx, t, e, func(h sdrSummaryHandlers, w http.ResponseWriter, r *http.Request) {
-		h.GetSdrSummary(w, r, crmcontracts.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: &id, AsOf: &asked})
+		h.GetSdrSummary(w, r, reportsapi.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: &id, AsOf: &asked})
 	}, f.at)
 	if err := json.Unmarshal(body, &out); err != nil {
 		t.Fatal(err)
@@ -406,7 +407,7 @@ func TestSdrSummaryCountsAtTheInstantItIsAskedFor(t *testing.T) {
 	h := newSdrSummaryHandlers(InstallationDB(e.Pool), func() time.Time { return f.at })
 	w := httptest.NewRecorder()
 	h.GetSdrSummary(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.ctx),
-		crmcontracts.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: &id, AsOf: &future})
+		reportsapi.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: &id, AsOf: &future})
 	if w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("a future as_of answered %d, want 422", w.Code)
 	}
@@ -416,7 +417,7 @@ func TestSdrSummaryCountsAtTheInstantItIsAskedFor(t *testing.T) {
 // not rewrite what the seat was told at an earlier instant.
 func TestAReturnedHandoffNamesTheReasonOfItsRoundAtAsOf(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSdr)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSdr)
 	rows, err := f.e.Pool.Query(context.Background(), `SELECT id,label FROM sdr_handoff_reason WHERE applies_to='recycled' AND active ORDER BY sort_order LIMIT 2`)
 	if err != nil {
 		t.Fatal(err)
@@ -445,12 +446,12 @@ func TestAReturnedHandoffNamesTheReasonOfItsRoundAtAsOf(t *testing.T) {
 	}
 	recycle(reasons[1].ID)
 
-	kind := crmcontracts.ListSdrWaitingHandoffsParamsScopeKindOwner
+	kind := reportsapi.ListSdrWaitingHandoffsParamsScopeKindOwner
 	id := openapi_types.UUID(f.e.Rep1)
-	state := crmcontracts.ListSdrWaitingHandoffsParamsStateReturned
-	var page crmcontracts.SdrWaitingHandoffPage
+	state := reportsapi.ListSdrWaitingHandoffsParamsStateReturned
+	var page reportsapi.SdrWaitingHandoffPage
 	body := sdrServe(f.ctx, t, f.e, func(h sdrSummaryHandlers, w http.ResponseWriter, r *http.Request) {
-		h.ListSdrWaitingHandoffs(w, r, crmcontracts.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: &id, State: &state, AsOf: &firstRound})
+		h.ListSdrWaitingHandoffs(w, r, reportsapi.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: &id, State: &state, AsOf: &firstRound})
 	}, f.at)
 	if err := json.Unmarshal(body, &page); err != nil {
 		t.Fatal(err)
@@ -464,23 +465,23 @@ func TestAReturnedHandoffNamesTheReasonOfItsRoundAtAsOf(t *testing.T) {
 // sdrAsOfWindow back is refused on both routes, and the window's edge is kept.
 func TestAnSdrAsOfOlderThanTheWindowIsRefused(t *testing.T) {
 	t.Parallel()
-	f := newSdrFixture(t, crmcontracts.ReportingFrameworkInputTemplateSdr)
+	f := newSdrFixture(t, commonapi.ReportingFrameworkInputTemplateSdr)
 	f.submit(t, "Waiting prospect", &f.ae)
 	h := newSdrSummaryHandlers(InstallationDB(f.e.Pool), func() time.Time { return f.at })
-	kind := crmcontracts.GetSdrSummaryParamsScopeKindOwner
-	pageKind := crmcontracts.ListSdrWaitingHandoffsParamsScopeKindOwner
+	kind := reportsapi.GetSdrSummaryParamsScopeKindOwner
+	pageKind := reportsapi.ListSdrWaitingHandoffsParamsScopeKindOwner
 	id := openapi_types.UUID(f.e.Rep1)
 	routes := map[string]func(asOf time.Time) *httptest.ResponseRecorder{
 		"summary": func(asOf time.Time) *httptest.ResponseRecorder {
 			w := httptest.NewRecorder()
 			h.GetSdrSummary(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.ctx),
-				crmcontracts.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: &id, AsOf: &asOf})
+				reportsapi.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: &id, AsOf: &asOf})
 			return w
 		},
 		"handoff page": func(asOf time.Time) *httptest.ResponseRecorder {
 			w := httptest.NewRecorder()
 			h.ListSdrWaitingHandoffs(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.ctx),
-				crmcontracts.ListSdrWaitingHandoffsParams{ScopeKind: &pageKind, ScopeId: &id, AsOf: &asOf})
+				reportsapi.ListSdrWaitingHandoffsParams{ScopeKind: &pageKind, ScopeId: &id, AsOf: &asOf})
 			return w
 		},
 	}

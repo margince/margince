@@ -11,19 +11,19 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | Area | Tables | Columns | Inbound keys | Outbound keys | Outbound cascades |
 |---|--:|--:|--:|--:|--:|
 | [activities](activities.md) | 34 | 457 | 34 | 49 | 26 |
-| [agents](agents.md) | 3 | 29 | 0 | 5 | 1 |
-| [ai](ai.md) | 13 | 195 | 0 | 3 | 1 |
+| [agents](agents.md) | 3 | 29 | 1 | 5 | 1 |
+| [ai](ai.md) | 15 | 212 | 0 | 3 | 1 |
 | [aiactivity](aiactivity.md) | 1 | 24 | 0 | 2 | 0 |
 | [approvals](approvals.md) | 3 | 51 | 6 | 8 | 2 |
 | [assignments](assignments.md) | 2 | 27 | 0 | 5 | 3 |
 | [assurance](assurance.md) | 9 | 83 | 0 | 7 | 5 |
 | [automation](automation.md) | 3 | 32 | 1 | 2 | 0 |
-| [capture](capture.md) | 25 | 302 | 9 | 29 | 14 |
+| [capture](capture.md) | 26 | 308 | 9 | 30 | 15 |
 | [chatlinks](chatlinks.md) | 11 | 150 | 0 | 9 | 6 |
 | [collections](collections.md) | 13 | 101 | 1 | 9 | 6 |
 | [commissions](commissions.md) | 1 | 18 | 0 | 2 | 2 |
 | [comms](comms.md) | 1 | 54 | 5 | 7 | 1 |
-| [compose](compose.md) | 48 | 421 | 12 | 33 | 29 |
+| [compose](compose.md) | 49 | 426 | 12 | 35 | 31 |
 | [consent](consent.md) | 23 | 314 | 2 | 44 | 20 |
 | [contacts](contacts.md) | 50 | 717 | 80 | 37 | 14 |
 | [continuity](continuity.md) | 1 | 7 | 0 | 0 | 0 |
@@ -33,7 +33,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [deals](deals.md) | 26 | 391 | 28 | 18 | 2 |
 | [finance](finance.md) | 5 | 74 | 0 | 3 | 0 |
 | [forecasting](forecasting.md) | 4 | 87 | 1 | 2 | 0 |
-| [identity](identity.md) | 21 | 212 | 162 | 7 | 5 |
+| [identity](identity.md) | 21 | 212 | 164 | 7 | 5 |
 | [initiatives](initiatives.md) | 5 | 39 | 0 | 2 | 1 |
 | [integrations](integrations.md) | 5 | 59 | 3 | 3 | 0 |
 | [introductions](introductions.md) | 1 | 31 | 0 | 6 | 1 |
@@ -52,14 +52,6 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [weeklyplan](weeklyplan.md) | 2 | 32 | 0 | 7 | 1 |
 
 ## Keys from areas with no inbound dependency
-
-### agents
-
-- `agent_run.agent_run_approval_fkey`: `FOREIGN KEY (approval_id) REFERENCES approval(id) ON DELETE SET NULL (approval_id)`
-- `agent_run.agent_run_passport_fkey`: `FOREIGN KEY (passport_id) REFERENCES passport(id) ON DELETE SET NULL (passport_id)`
-- `agent_standing_grant.agent_standing_grant_passport_fkey`: `FOREIGN KEY (passport_id, user_id) REFERENCES passport(id, on_behalf_of) ON DELETE RESTRICT`
-- `agent_standing_grant.agent_standing_grant_user_fkey`: `FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE`
-- `runner_job.runner_job_passport_fkey`: `FOREIGN KEY (passport_id) REFERENCES passport(id) ON DELETE SET NULL (passport_id)`
 
 ### ai
 

@@ -255,6 +255,69 @@ describe("a gateway that gave up on the app behind it", () => {
   });
 });
 
+describe("a failure that carried no body", () => {
+  const answers = (response: () => Response) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => response()),
+    );
+  const revoke = () =>
+    api.DELETE("/record-links/{id}", { params: { path: { id: "l-1" } } });
+
+  // As a proxy sends one, with a length, and as a stream that ends at once.
+  it.each([
+    ["no body", 500, null, undefined],
+    ["a length of zero", 502, null, { "Content-Length": "0" }],
+    ["an empty stream", 503, "", undefined],
+  ])(
+    "reaches a caller that checks only `error`, with %s",
+    async (_, status, body, headers) => {
+      answers(() => new Response(body, { status, headers }));
+
+      const { error, response } = await revoke();
+
+      expect(response.status).toBe(status);
+      expect(error).toEqual({ type: "about:blank", status, noBody: true });
+    },
+  );
+
+  it("states no status for a refusal, which a proxy alone would send empty", async () => {
+    answers(() => new Response(null, { status: 404 }));
+
+    const { error, response } = await revoke();
+
+    expect(response.status).toBe(404);
+    expect(error).toEqual({ type: "about:blank", noBody: true });
+  });
+
+  it("keeps the headers, and the reference among them", async () => {
+    answers(
+      () =>
+        new Response(null, {
+          status: 429,
+          headers: { "Retry-After": "30", "X-Request-Id": "req-7" },
+        }),
+    );
+
+    const { error, response } = await revoke();
+
+    expect(response.headers.get("Retry-After")).toBe("30");
+    expect(error).toMatchObject({ request_id: "req-7" });
+  });
+
+  it("leaves a proxy's own page as it came", async () => {
+    answers(() => new Response("<html></html>", { status: 500 }));
+
+    expect((await revoke()).error).toBe("<html></html>");
+  });
+
+  it("leaves a success with no body a success", async () => {
+    answers(() => new Response(null, { status: 204 }));
+
+    expect((await revoke()).error).toBeUndefined();
+  });
+});
+
 // What the chrome learns from a request while it is still open.
 //
 // The failure this covers is entirely invisible: the count is read by the rail,

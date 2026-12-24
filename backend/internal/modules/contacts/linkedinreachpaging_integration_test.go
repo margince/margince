@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -69,7 +69,7 @@ func (e *dedupeEnv) seedReachNetwork(t *testing.T) map[ids.UUID]string {
 }
 
 // readReachPage asks the handler for one page, as a client would.
-func (e *dedupeEnv) readReachPage(t *testing.T, limit int, cursor *string) (int, crmcontracts.LinkedInReachResponse, string) {
+func (e *dedupeEnv) readReachPage(t *testing.T, limit int, cursor *string) (int, contactsapi.LinkedInReachResponse, string) {
 	t.Helper()
 	query := url.Values{"limit": {fmt.Sprint(limit)}}
 	if cursor != nil {
@@ -78,8 +78,8 @@ func (e *dedupeEnv) readReachPage(t *testing.T, limit int, cursor *string) (int,
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(e.as(), http.MethodGet, "/v1/me/linkedin-reach?"+query.Encode(), nil)
 	Handlers{store: e.store}.GetMyLinkedInReach(rec, req,
-		crmcontracts.GetMyLinkedInReachParams{Limit: &limit, Cursor: cursor})
-	var body crmcontracts.LinkedInReachResponse
+		contactsapi.GetMyLinkedInReachParams{Limit: &limit, Cursor: cursor})
+	var body contactsapi.LinkedInReachResponse
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Fatalf("decoding the reach page: %v", err)

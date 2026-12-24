@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
@@ -65,7 +65,7 @@ func (in ListDealsInput) atRiskTerms(arg func(any) int, where []string) []string
 // that resumes the list after it.
 func (s *Store) ListDealsPositioned(
 	ctx context.Context, in ListDealsInput,
-) ([]crmcontracts.Deal, []string, storekit.Page, error) {
+) ([]commonapi.Deal, []string, storekit.Page, error) {
 	positions := []string{}
 	in.positions = &positions
 	rows, page, err := s.ListDeals(ctx, in)

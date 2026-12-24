@@ -30,7 +30,8 @@ import (
 	"strconv"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -61,7 +62,7 @@ type HandoffFacts struct {
 	// SectionsOmitted names the lists this caller holds no grant to read. Such
 	// a list is not an empty one, so the absence claims below are withheld for
 	// it, as for a truncated read.
-	SectionsOmitted []crmcontracts.Project360Section
+	SectionsOmitted []projectsapi.Project360Section
 }
 
 // HandoffProject is the project row itself, carried across the seam with the
@@ -107,14 +108,14 @@ const (
 // The lists a handoff reads, spelled from the project page's own section
 // vocabulary: the page and the handoff name an omitted list the same way.
 const (
-	sectionDeals        = crmcontracts.Project360SectionDeals
-	sectionStakeholders = crmcontracts.Project360SectionStakeholders
+	sectionDeals        = projectsapi.Project360SectionDeals
+	sectionStakeholders = projectsapi.Project360SectionStakeholders
 )
 
 // dealStatusWon is the one status that means something was sold, read from
 // the contract's own enum rather than spelled here, so a vocabulary change
 // reaches this judgement rather than leaving it quietly true of nothing.
-var dealStatusWon = string(crmcontracts.DealStatusWon)
+var dealStatusWon = string(commonapi.DealStatusWon)
 
 type prepareHandoff struct{ read HandoffReader }
 

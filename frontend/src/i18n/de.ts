@@ -82,7 +82,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.deal_requests":
     "Erinnerungen beim Schließen oder Wiederöffnen eines Deals aktualisieren",
   "systemJob.website_lead_claimed":
-    "Meldung zu einem übernommenen Website-Lead beim restlichen Team zurückziehen",
+    "Dem Team melden, wer einen Website-Lead jetzt hat",
   "systemJob.website_lead_owner":
     "Website-Lead-Verantwortliche benachrichtigen",
   "history.field.close_date_provisional": "Vorläufiges Abschlussdatum",
@@ -4616,6 +4616,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "timeline.filters.to": "Bis",
   "timeline.filters.pickFrom": "Startdatum wählen",
   "timeline.filters.pickTo": "Enddatum wählen",
+  "timeline.filters.showHidden": "Ausgeblendete E-Mails zeigen",
   "timeline.filters.searchOmitsLimited":
     "Die Suche schließt Threads aus, deren Inhalt du nicht öffnen kannst.",
   "tab.contacts": "Kontakte",
@@ -6729,12 +6730,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "leadHandling.readOnly": "Deine Rolle darf diese Einstellung nicht ändern.",
   "leadHandling.firstResponse": "Zielzeit für die erste Antwort",
   "leadHandling.firstResponseHint":
-    "Standardmäßig deaktiviert. Ist die Zielzeit aktiviert, erhält jeder offene Lead, der dir per E-Mail oder über ein Website-Formular geschrieben hat, eine Antwortfrist, die Liste bekommt die Ansicht „Überfällig“, und überfällige Leads stehen oben.",
+    "Standardmäßig deaktiviert. Ist die Zielzeit aktiviert, erhält jeder offene Lead, der dir per E-Mail oder über ein Website-Formular geschrieben hat, eine Antwortfrist, die Liste bekommt die Ansicht „Überfällig“, und überfällige Leads stehen oben. Ist die Zeit um, geht eine Erinnerung raus.",
   "leadHandling.targetMinutes": "Zielzeit (Minuten)",
   "leadHandling.targetOutOfRange":
     "Gib eine ganze Zahl an Minuten von 15 bis 10.080 (7 Tage) ein.",
   "leadHandling.targetHint":
-    "Längste Wartezeit auf eine erste Antwort nach Zuweisung oder Erstellung, 15 Minuten bis 7 Tage.",
+    "Längste Wartezeit auf eine erste Antwort ab dem Eingang des Leads, 15 Minuten bis 7 Tage.",
+  "leadHandling.businessHours": "Nur Arbeitszeit zählen",
+  "leadHandling.businessHoursHint":
+    "Abende, Nächte und freie Tage zählen nicht. Es gelten die Arbeitszeiten des Teammitglieds, das den Lead verteilt.",
+  "leadHandling.backup": "Vertretung für Leads, die niemand hat",
+  "leadHandling.backupHint":
+    "Bekommt die Erinnerung auch, wenn ein Lead niemandem zugewiesen ist. Muss Leads öffnen und bearbeiten dürfen.",
+  "leadHandling.backupNobody": "Niemand",
   "lead.boardCount_one": "Lead: {count}",
   "lead.boardCount_other": "Leads: {count}",
   "lead.duplicateFound":
@@ -6934,7 +6942,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.scoreNotStoredYet":
     "Die Aufschlüsselung dieses Scores ist noch nicht gespeichert. Die nächste Aktualisierung zeigt sie.",
   "lead.scoreUnavailable": "Score-Details nicht verfügbar",
-  "daily.leads.reconnect": "Kontakt wieder aufnehmen",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
   "lead.scoreNoFactors": "Bisher fließen keine Faktoren in diesen Score ein.",
   "lead.scoreSources": "Aktivitäten: {count}",
@@ -13062,7 +13069,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Nachricht einer Automatisierungsregel oder der Hinweis, dass eine Regel pausiert wurde.",
   "notifications.class.lead_sla.label": "Erste Antwort an Lead überfällig",
   "notifications.class.lead_sla.help":
-    "Ein Lead wartet länger auf eine erste Antwort, als dein Team vorsieht.",
+    "Ein Lead wartet länger auf eine erste Antwort, als dein Team vorsieht: einer, den du hast oder verteilst, oder einer, den niemand hat, wenn du die Vertretung bist.",
   "notifications.class.capture.label": "E-Mail-Erfassung",
   "notifications.class.capture.help":
     "Erfasste E-Mails, die dein Team nicht sieht, weil die Prüfung der Absendeadressen über 6 Stunden stockt.",
@@ -14016,6 +14023,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
+  "homeReview.steps":
+    "Prüfe zuerst die Zusagen für heute und dann offene Kundenanfragen. Wenn beides erledigt ist, sieh dir den offenen Lead mit der höchsten Bewertung an.",
+  "homeReview.prepared": "KI-Einschätzung vom {when}",
   "homeReview.previous":
     "KI-Prüfung vom {when}. Aufgaben in der Worklist werden separat aktualisiert.",
   "homeReview.pending": "Noch keine Priorität ausgewählt.",
@@ -14105,6 +14115,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "heldThreads.sub": "Für dein Team nicht sichtbar",
   "hiddenMail.title": "Ausgeblendete E-Mails",
   "hiddenMail.sub": "Aus Listen, Suche und jedem KI-Schritt ausgenommen",
+  "hiddenMail.badge": "Ausgeblendet",
   "hiddenMail.action": "Als nicht relevant ausblenden",
   "hiddenMail.hidden": "Thread ausgeblendet.",
   "hiddenMail.restore": "Wiederherstellen",
@@ -17144,6 +17155,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "audit.kind.ai_team_rules": "Teamregeln",
   "audit.kind.ai_call_payload": "Inhalt eines KI-Aufrufs",
   "audit.kind.ai_routing": "KI-Modellzuordnung",
+  "audit.kind.ai_task_instruction": "Anweisungen für Mail-Entscheidungen",
   "audit.kind.authentication_policy": "Anmelderichtlinie",
   "audit.kind.channel_connection": "Verbindung zu einem Chat-Kanal",
   "audit.kind.company_fact": "Angabe zu einem Unternehmen",
@@ -18496,6 +18508,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extAccess.need.models": "KI-Modelle",
   "extAccess.need.objects": "Dateispeicher",
   "extAccess.brings.none": "Keine",
+  "extAccess.brings.home": "Ändert die Startseite",
+  "extAccess.home.replace": "Ersetzt die gesamte Startseite",
+  "extAccess.home.hide": "Blendet „{section}“ aus",
+  "extAccess.home.moveAfter": "Verschiebt „{section}“ hinter „{after}“",
+  "extAccess.home.moveFirst": "Verschiebt „{section}“ nach oben",
+  "extAccess.home.addAfter":
+    "Fügt hinter „{after}“ einen eigenen Abschnitt hinzu",
+  "extAccess.home.addFirst": "Fügt oben einen eigenen Abschnitt hinzu",
+  "extAccess.home.section.meetings": "Termine",
+  "extAccess.home.section.win": "Erfolg des Tages",
+  "extAccess.home.section.work_queue": "Worklist",
+  "extAccess.home.section.pipeline": "Pipeline",
+  "extAccess.home.section.leads": "Leads",
+  "extAccess.home.section.other_work": "Weitere Arbeit",
   "extAccess.noObjects":
     "Diese Erweiterung hat keine Berechtigungen zu vergeben.",
   "extAccess.roleColumn": "Rolle",
@@ -21019,7 +21045,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Den Verantwortlichen über jede neue Anfrage informieren",
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
-    "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung, oder zu einem, den dein Team übernehmen kann.",
+    "Eine neue Formularanfrage zu einem Lead oder Kontakt, für den du verantwortlich bist, den dein Team verteilt oder der dir zugewiesen wurde.",
   "notifications.class.customer_chat.label": "Dir zugewiesene Kundenchats",
   "notifications.class.customer_chat.help":
     "Ein Plan für Unterhaltungen hat dir einen WhatsApp-, Zalo- oder Telegram-Chat zum Beantworten gegeben.",
@@ -21196,11 +21222,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Formular wird gerade bearbeitet. Versuche es erneut.",
   "webForms.field.ownerHint":
     "Jeder neue Lead aus diesem Formular geht an dieses Teammitglied. Ohne Zuweisung kann ihn jedes Teammitglied übernehmen.",
-  "webForms.field.claimTeam": "{team}, wer zuerst übernimmt",
+  "webForms.field.claimTeam": "{team}, verteilt die Leads",
   "webForms.field.claimTeamKept": "Gespeichertes Team (nicht in der Liste)",
   "webForms.field.claimTeamHint":
-    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads übernehmen dürfen. Wer ihn zuerst übernimmt, ist verantwortlich.",
-  "webForms.row.claimTeam": "wer zuerst übernimmt",
+    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads bearbeiten und Aktivitäten lesen dürfen. Das Team behält ihn oder weist ihn einem Teammitglied zu.",
+  "webForms.row.claimTeam": "verteilt die Leads",
   "webForms.field.ownerNone": "Nicht zugewiesen",
   "webForms.field.ownerGone":
     "{name} (ausgeschieden, neue Leads kommen ohne Zuweisung an)",
@@ -26438,16 +26464,23 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.focus.driver.meetingInDays_other": "Termin in {count} Tagen",
   "deal.focus.driver.nextStepOpen": "Nächster Schritt vereinbart",
   "lead.claim.title": "Für diesen Lead ist noch niemand verantwortlich",
-  "lead.claim.action": "Lead übernehmen",
+  "lead.claim.action": "Selbst behalten",
   "lead.claim.taken": "Ein Teammitglied hat diesen Lead zuerst übernommen",
-  "lead.claim.refused": "Der Lead wurde nicht übernommen",
+  "lead.claim.refused": "Der Lead gehört noch nicht dir",
   "contact.claim.title": "Für diesen Kontakt ist noch niemand verantwortlich",
-  "contact.claim.action": "Kontakt übernehmen",
+  "contact.claim.action": "Selbst behalten",
   "contact.claim.taken":
     "Ein Teammitglied hat diesen Kontakt zuerst übernommen",
-  "contact.claim.refused": "Der Kontakt wurde nicht übernommen",
-  "record.claim.sub": "Übernimm ihn, um zu antworten und daran zu arbeiten.",
+  "contact.claim.refused": "Der Kontakt gehört noch nicht dir",
+  "record.claim.sub":
+    "Behalte ihn, um zu antworten und daran zu arbeiten, oder weise ihn einem Teammitglied zu.",
   "record.claim.takenBy": "{name} ist jetzt dafür verantwortlich.",
+  "record.assign.action": "Einem Teammitglied zuweisen",
+  "record.assign.actionFor": "Einem Teammitglied zuweisen: {name}",
+  "record.assign.takenBy": "{name} ist jetzt verantwortlich",
+  "record.assign.taken": "Ein anderes Teammitglied ist jetzt verantwortlich",
+  "record.assign.unread":
+    "Der Datensatz konnte zum Zuweisen nicht geöffnet werden",
   "lead.focus.noTouch": "Noch kein Erstkontakt",
   "lead.focus.addedToday": "Heute hinzugefügt",
   "lead.focus.addedDaysAgo_one": "Vor {count} Tag hinzugefügt",
@@ -27824,14 +27857,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.lead.verb.reply": "Antworten",
   "home.lead.verb.call": "Anrufen",
   "home.lead.verb.open": "Öffnen",
-  "home.lead.verb.take": "Übernehmen",
-  "home.lead.verb.takeReply": "Übernehmen und antworten",
-  "home.lead.verb.takeCall": "Übernehmen und anrufen",
-  "home.lead.takenBy": "{name} hat diesen Lead zuerst übernommen.",
-  "home.lead.takenByColleague":
-    "Ein anderes Teammitglied hat diesen Lead zuerst übernommen.",
-  "home.lead.takeFailed":
-    "Der Lead konnte nicht übernommen werden. Versuche es noch einmal.",
   "home.lead.replySent": "Antwort gesendet, wartet auf Rückmeldung",
   "home.deals.filter": "Status",
   "home.deals.all": "Alle",
@@ -28287,6 +28312,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.clear.title": "Dein Tag ist frei.",
   "daily.clear.note": "Gerade braucht nichts deine Aufmerksamkeit.",
   "daily.clear.calendar": "Heute keine externen Termine.",
+  "daily.review.title": "KI-Einschätzung",
+  "daily.review.actions_one": "{count} Aktion",
+  "daily.review.actions_other": "{count} Aktionen",
+  "daily.review.checks_one": "{count} Prüfung",
+  "daily.review.checks_other": "{count} Prüfungen",
+  "daily.review.act": "Handeln",
+  "daily.review.check": "Prüfen",
+  "daily.review.outsideSales":
+    "Anfragen außerhalb des Vertriebs stehen unter Leads.",
   "daily.upNext": "Als Nächstes",
   "daily.lead.stage": "Phase",
   "daily.lead.value": "Wert",
@@ -28346,7 +28380,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.other.waiting": "Wartet",
   "daily.end.title": "Ende dieser Ausgabe",
   "daily.end.top": "Nach oben",
-  "daily.end.worklist": "Worklist öffnen",
+  "daily.end.worklist": "Zur Worklist",
   "daily.press.open": "Zeitung als PDF",
   "daily.press.printing": "Deine Ausgabe wird gedruckt…",
   "daily.press.done": "Frisch aus der Druckerei",

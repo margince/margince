@@ -17,7 +17,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -26,27 +27,27 @@ func TestASystemMintedTaskDoesNotCountAsTheNextStep(t *testing.T) {
 	// agreed. Counting one silenced the rung on exactly the contact who most
 	// needed it: a deal going quiet is what mints the reminder in the first
 	// place, so the symptom was suppressing the finding.
-	page := func(capturedBy string) *crmcontracts.Contact360 {
-		task := crmcontracts.Activity{
-			Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindTask,
+	page := func(capturedBy string) *contactsapi.Contact360 {
+		task := commonapi.Activity{
+			Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindTask,
 			OccurredAt: at(1), CapturedBy: &capturedBy,
 		}
-		return &crmcontracts.Contact360{
-			Commercial: &crmcontracts.Contact360Commercial{
-				Deal: &crmcontracts.Contact360CommercialDeal{Title: "Expansion"},
+		return &contactsapi.Contact360{
+			Commercial: &contactsapi.Contact360Commercial{
+				Deal: &contactsapi.Contact360CommercialDeal{Title: "Expansion"},
 				Role: new("champion"),
 			},
 			NextSteps: &struct {
-				Data []crmcontracts.Activity `json:"data"`
-				Page crmcontracts.PageInfo   `json:"page"`
-			}{Data: []crmcontracts.Activity{task}},
+				Data []commonapi.Activity `json:"data"`
+				Page commonapi.PageInfo   `json:"page"`
+			}{Data: []commonapi.Activity{task}},
 		}
 	}
 
-	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, page("system:time-scan")); got.Rule != crmcontracts.ContactMomentRuleMissingNextStep {
+	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, page("system:time-scan")); got.Rule != commonapi.ContactMomentRuleMissingNextStep {
 		t.Errorf("rule = %q: a system reminder was read as an agreed next step", got.Rule)
 	}
-	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, page("human:"+ids.NewV7().String())); got.Rule == crmcontracts.ContactMomentRuleMissingNextStep {
+	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, page("human:"+ids.NewV7().String())); got.Rule == commonapi.ContactMomentRuleMissingNextStep {
 		t.Error("a task a colleague filed was not counted as the next step")
 	}
 }
@@ -65,14 +66,14 @@ func TestTheNextStepRungNamesTheRecordedSeat(t *testing.T) {
 		{"a seat whose role is blank", new("  "), "The deal is open and no meeting with them is recorded. Their role is a stakeholder."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			page := &crmcontracts.Contact360{
-				Commercial: &crmcontracts.Contact360Commercial{
-					Deal: &crmcontracts.Contact360CommercialDeal{Title: "Expansion"},
+			page := &contactsapi.Contact360{
+				Commercial: &contactsapi.Contact360Commercial{
+					Deal: &contactsapi.Contact360CommercialDeal{Title: "Expansion"},
 					Role: tc.role,
 				},
 			}
 			got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-			if got.Rule != crmcontracts.ContactMomentRuleMissingNextStep {
+			if got.Rule != commonapi.ContactMomentRuleMissingNextStep {
 				t.Fatalf("rule = %q, want missing_next_step", got.Rule)
 			}
 			if got.WhyNow != tc.want {

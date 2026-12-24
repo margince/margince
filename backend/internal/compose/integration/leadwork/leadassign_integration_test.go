@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -64,6 +64,17 @@ func seedOwnerlessLead(t *testing.T, e *contactenv.Env, name string) ids.LeadID 
 	return id
 }
 
+// setupStaffed gives every seat a rep's role, which a colleague needs to be
+// handed a lead nobody owns.
+func setupStaffed(t *testing.T) *contactenv.Env {
+	t.Helper()
+	e := contactenv.Setup(t)
+	for _, seat := range []ids.UUID{e.Rep1, e.Rep2, e.Rep3} {
+		e.WsExec(t, `INSERT INTO role_assignment (role_id, user_id) SELECT id, $1 FROM role WHERE key = 'rep'`, seat)
+	}
+	return e
+}
+
 func assignLead(actor context.Context, e *contactenv.Env, id ids.LeadID, dest ids.UUID) error {
 	owner := ids.From[ids.UserKind](dest)
 	_, err := e.Contacts.UpdateLead(actor, id, contacts.UpdateLeadInput{OwnerID: &owner})
@@ -75,7 +86,7 @@ func assignLead(actor context.Context, e *contactenv.Env, id ids.LeadID, dest id
 // colleague. A lead the caller may not change stays with its owner.
 func TestALeadTheCallerMayChangeIsAssignableToAnyColleague(t *testing.T) {
 	t.Parallel()
-	e := contactenv.Setup(t)
+	e := setupStaffed(t)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, leadRepPerms())
 	manager := e.As(e.Rep2, []ids.UUID{e.Team1}, leadManagerPerms())
 
@@ -299,7 +310,7 @@ func mustStayUnowned(t *testing.T, e *contactenv.Env, id ids.LeadID) {
 // record the loser could not otherwise have touched at all.
 func TestTwoSeatsRacingForOneOwnerlessLeadDoNotBothWin(t *testing.T) {
 	t.Parallel()
-	e := contactenv.Setup(t)
+	e := setupStaffed(t)
 	id := seedOwnerlessLead(t, e, "Contested")
 	first := e.As(e.Rep1, []ids.UUID{e.Team1}, leadRepPerms())
 	second := e.As(e.Rep3, []ids.UUID{e.Team2}, leadRepPerms())
@@ -346,7 +357,7 @@ func TestTwoSeatsRacingForOneOwnerlessLeadDoNotBothWin(t *testing.T) {
 // because its rows belong together; these do not.
 func TestBulkAssignAnswersForEachLeadSeparately(t *testing.T) {
 	t.Parallel()
-	e := contactenv.Setup(t)
+	e := setupStaffed(t)
 	manager := e.As(e.Rep2, []ids.UUID{e.Team1}, leadManagerPerms())
 
 	movable := seedOwnerlessLead(t, e, "Bulk Movable")
@@ -380,11 +391,11 @@ func TestBulkAssignAnswersForEachLeadSeparately(t *testing.T) {
 	if len(outcomes) != 4 {
 		t.Fatalf("%d outcomes for 4 named leads: every row answers", len(outcomes))
 	}
-	want := []crmcontracts.AssignLeadOutcomeKind{
-		crmcontracts.AssignLeadOutcomeKindAssigned,
-		crmcontracts.AssignLeadOutcomeKindForbidden,
-		crmcontracts.AssignLeadOutcomeKindConflict,
-		crmcontracts.AssignLeadOutcomeKindAssigned,
+	want := []leadsapi.AssignLeadOutcomeKind{
+		leadsapi.AssignLeadOutcomeKindAssigned,
+		leadsapi.AssignLeadOutcomeKindForbidden,
+		leadsapi.AssignLeadOutcomeKindConflict,
+		leadsapi.AssignLeadOutcomeKindAssigned,
 	}
 	for i, got := range outcomes {
 		if got.Outcome != want[i] {
@@ -433,7 +444,7 @@ func TestBulkAssignRefusesAnIneligibleOwnerBeforeWritingAnything(t *testing.T) {
 // writer runs.
 func TestBulkAssignHoldsTheSameRuleAsTheSingleWrite(t *testing.T) {
 	t.Parallel()
-	e := contactenv.Setup(t)
+	e := setupStaffed(t)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, leadRepPerms())
 	ownerless := seedOwnerlessLead(t, e, "Bulk Rep Hands On")
 	theirs := seedOwnerlessLead(t, e, "Bulk Rep Reach")
@@ -446,9 +457,9 @@ func TestBulkAssignHoldsTheSameRuleAsTheSingleWrite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a rep bulk-assigning to a teammate: %v", err)
 	}
-	want := map[ids.LeadID]crmcontracts.AssignLeadOutcomeKind{
-		ownerless: crmcontracts.AssignLeadOutcomeKindAssigned,
-		theirs:    crmcontracts.AssignLeadOutcomeKindForbidden,
+	want := map[ids.LeadID]leadsapi.AssignLeadOutcomeKind{
+		ownerless: leadsapi.AssignLeadOutcomeKindAssigned,
+		theirs:    leadsapi.AssignLeadOutcomeKindForbidden,
 	}
 	if len(outcomes) != len(want) {
 		t.Fatalf("%d outcomes for %d named leads: every row answers", len(outcomes), len(want))
@@ -460,6 +471,28 @@ func TestBulkAssignHoldsTheSameRuleAsTheSingleWrite(t *testing.T) {
 	}
 	mustBeOwnedBy(rep, t, e, ownerless, e.Rep2)
 	mustBeOwnedBy(rep, t, e, theirs, e.Rep3)
+}
+
+// One lead the colleague may not work never hides what became of the others.
+func TestBulkAssignAnswersForEveryLeadWhenTheColleagueMayNotHaveOne(t *testing.T) {
+	t.Parallel()
+	e := setupStaffed(t)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, leadRepPerms())
+	mine, ownerless := seedOwnerlessLead(t, e, "Bulk Mine"), seedOwnerlessLead(t, e, "Bulk Nobody's")
+	e.WsExec(t, `UPDATE lead SET owner_id = $1 WHERE id = $2`, e.Rep1, mine.UUID)
+	e.WsExec(t, `DELETE FROM role_assignment WHERE user_id = $1`, e.Rep2)
+
+	outcomes, err := e.Contacts.AssignLeads(rep, contacts.AssignLeadsInput{
+		OwnerID: new(ids.From[ids.UserKind](e.Rep2)),
+		Leads:   []contacts.AssignLeadItem{{ID: mine}, {ID: ownerless}},
+	})
+	if err != nil {
+		t.Fatalf("bulk-assigning to a colleague without a role: %v", err)
+	}
+	if len(outcomes) != 2 || outcomes[0].Outcome != leadsapi.AssignLeadOutcomeKindAssigned || outcomes[1].Outcome != leadsapi.AssignLeadOutcomeKindForbidden {
+		t.Fatalf("outcomes = %+v, want the rep's own lead assigned and the other refused", outcomes)
+	}
+	mustStayUnowned(t, e, ownerless)
 }
 
 // A null owner hands a selection back to the unassigned queue. The rule is the
@@ -479,9 +512,9 @@ func TestBulkAssignToNobodyReturnsTheLeadsToTheQueue(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a rep handing leads back to the queue: %v", err)
 	}
-	want := map[ids.LeadID]crmcontracts.AssignLeadOutcomeKind{
-		mine:   crmcontracts.AssignLeadOutcomeKindAssigned,
-		theirs: crmcontracts.AssignLeadOutcomeKindForbidden,
+	want := map[ids.LeadID]leadsapi.AssignLeadOutcomeKind{
+		mine:   leadsapi.AssignLeadOutcomeKindAssigned,
+		theirs: leadsapi.AssignLeadOutcomeKindForbidden,
 	}
 	for _, outcome := range outcomes {
 		if outcome.Outcome != want[outcome.LeadID] {
@@ -521,7 +554,7 @@ func TestBulkAssignEnforcesItsOwnSizeCap(t *testing.T) {
 
 func TestAssigningALeadToItsCurrentOwnerWritesNothing(t *testing.T) {
 	t.Parallel()
-	e := contactenv.Setup(t)
+	e := setupStaffed(t)
 	admin := e.Admin()
 	id := seedOwnerlessLead(t, e, "Already Theirs")
 	if err := assignLead(admin, e, id, e.Rep1); err != nil {
@@ -543,7 +576,7 @@ func TestAssigningALeadToItsCurrentOwnerWritesNothing(t *testing.T) {
 		t.Fatalf("bulk assignment to the current owner: %v", err)
 	}
 
-	if len(got) != 1 || got[0].Outcome != crmcontracts.AssignLeadOutcomeKindAssigned {
+	if len(got) != 1 || got[0].Outcome != leadsapi.AssignLeadOutcomeKindAssigned {
 		t.Fatalf("outcomes = %+v, want one assigned", got)
 	}
 	if got[0].Version == nil || *got[0].Version != *before.Version {

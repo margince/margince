@@ -19,7 +19,7 @@ package contacts
 import (
 	"sort"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
@@ -57,7 +57,7 @@ func EngagementOf(rs RelationshipStrength) Engagement {
 	replied := rs.LastInbound != nil && rs.LastOutbound != nil && occurredday.Answers(
 		occurredday.Moment{At: *rs.LastOutbound, DateOnly: occurredday.IsDay(rs.LastOutboundPrecision)},
 		occurredday.Moment{At: *rs.LastInbound, DateOnly: occurredday.IsDay(rs.LastInboundPrecision)})
-	owesNothing := rs.LastInboundMove != nil && *rs.LastInboundMove != crmcontracts.EmailSummaryMoveNeedsReply
+	owesNothing := rs.LastInboundMove != nil && *rs.LastInboundMove != commonapi.EmailSummaryMoveNeedsReply
 	switch {
 	case rs.Inbound90d > 0 && owesNothing && !replied:
 		return engagementFromOurSide(rs)

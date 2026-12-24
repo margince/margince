@@ -23,7 +23,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -145,7 +145,7 @@ func TestAWaitingBadgeUsesTheReadTimeAcrossTheHorizon(t *testing.T) {
 		t.Fatal(err)
 	}
 	card := waitingOf(rows, mail)
-	if card == nil || card.EmailSummary == nil || card.EmailSummary.Move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if card == nil || card.EmailSummary == nil || card.EmailSummary.Move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatalf("waiting card at %v with server clock %v = %+v, want a needs-reply badge", asOf, serverNow, card)
 	}
 
@@ -160,7 +160,7 @@ func TestAWaitingBadgeUsesTheReadTimeAcrossTheHorizon(t *testing.T) {
 			break
 		}
 	}
-	if tailCard == nil || tailCard.EmailSummary == nil || tailCard.EmailSummary.Move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if tailCard == nil || tailCard.EmailSummary == nil || tailCard.EmailSummary.Move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatalf("waiting tail at %v with server clock %v = %+v, want the same needs-reply badge", asOf, serverNow, tailCard)
 	}
 	if err := database.WithSnapshot(e.Admin(), e.Pool, func(ctx context.Context) error {

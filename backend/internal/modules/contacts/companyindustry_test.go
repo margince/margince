@@ -8,7 +8,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
@@ -165,8 +165,8 @@ func TestEveryColumnWriterBindsTheIndustryCode(t *testing.T) {
 }
 
 func TestAPatchStoresTheCodeAndAnUnmappableTextOnlyAddsTheNote(t *testing.T) {
-	standing := crmcontracts.CompanyIndustryHealthcare
-	current := crmcontracts.Company{Industry: &standing, Description: new("Maker of pumps")}
+	standing := companiesapi.CompanyIndustryHealthcare
+	current := companiesapi.Company{Industry: &standing, Description: new("Maker of pumps")}
 
 	mapped := storekit.NewPatch()
 	setCompanyIndustry(mapped, current, UpdateCompanyInput{Industry: new("Software")})
@@ -197,32 +197,32 @@ func TestAPatchStoresTheCodeAndAnUnmappableTextOnlyAddsTheNote(t *testing.T) {
 }
 
 func TestMergeGivesTheSurvivorTheCodeOrTheNote(t *testing.T) {
-	legacy := crmcontracts.CompanyIndustry("health care")
-	p := buildCompanySurvivorshipPatch(crmcontracts.Company{}, crmcontracts.Company{Industry: &legacy})
+	legacy := companiesapi.CompanyIndustry("health care")
+	p := buildCompanySurvivorshipPatch(companiesapi.Company{}, companiesapi.Company{Industry: &legacy})
 	if got := p.After()["industry"]; got != "healthcare" {
 		t.Errorf("legacy text merged as %v", got)
 	}
-	free := crmcontracts.CompanyIndustry("pumps and valves")
-	p = buildCompanySurvivorshipPatch(crmcontracts.Company{}, crmcontracts.Company{Industry: &free, Description: new("Pumps")})
+	free := companiesapi.CompanyIndustry("pumps and valves")
+	p = buildCompanySurvivorshipPatch(companiesapi.Company{}, companiesapi.Company{Industry: &free, Description: new("Pumps")})
 	if _, staged := p.After()["industry"]; staged {
 		t.Error("unmappable text was merged as a code")
 	}
 	if got := p.After()["description"]; got != "Pumps Industry as written: pumps and valves" {
 		t.Errorf("description merged as %v", got)
 	}
-	standing := crmcontracts.CompanyIndustrySoftware
-	p = buildCompanySurvivorshipPatch(crmcontracts.Company{Industry: &standing}, crmcontracts.Company{Industry: &legacy})
+	standing := companiesapi.CompanyIndustrySoftware
+	p = buildCompanySurvivorshipPatch(companiesapi.Company{Industry: &standing}, companiesapi.Company{Industry: &legacy})
 	if _, staged := p.After()["industry"]; staged {
 		t.Error("the survivor's own industry was replaced")
 	}
 }
 
 func TestMergeGivesAnUnassessedSurvivorTheLifecycleAndSize(t *testing.T) {
-	unknown, customer, prospect := crmcontracts.CompanyStatusUnknown, crmcontracts.CompanyStatusCustomer, crmcontracts.CompanyStatusProspect
-	large, small := crmcontracts.CompanySizeBandN51200, crmcontracts.CompanySizeBandN1150
-	source := crmcontracts.Company{Status: &customer, SizeBand: &large}
+	unknown, customer, prospect := companiesapi.CompanyStatusUnknown, companiesapi.CompanyStatusCustomer, companiesapi.CompanyStatusProspect
+	large, small := companiesapi.CompanySizeBandN51200, companiesapi.CompanySizeBandN1150
+	source := companiesapi.Company{Status: &customer, SizeBand: &large}
 
-	p := buildCompanySurvivorshipPatch(crmcontracts.Company{Status: &unknown}, source)
+	p := buildCompanySurvivorshipPatch(companiesapi.Company{Status: &unknown}, source)
 	if got := p.After()["status"]; got != "customer" {
 		t.Errorf("an unknown survivor got lifecycle %v, want customer", got)
 	}
@@ -230,14 +230,14 @@ func TestMergeGivesAnUnassessedSurvivorTheLifecycleAndSize(t *testing.T) {
 		t.Errorf("a survivor without a size got %v, want 51-200", got)
 	}
 
-	p = buildCompanySurvivorshipPatch(crmcontracts.Company{Status: &prospect, SizeBand: &small}, source)
+	p = buildCompanySurvivorshipPatch(companiesapi.Company{Status: &prospect, SizeBand: &small}, source)
 	for _, column := range []string{"status", "size_band"} {
 		if got, staged := p.After()[column]; staged {
 			t.Errorf("the survivor's own %s was replaced by %v", column, got)
 		}
 	}
 
-	p = buildCompanySurvivorshipPatch(crmcontracts.Company{Status: &customer}, crmcontracts.Company{Status: &unknown})
+	p = buildCompanySurvivorshipPatch(companiesapi.Company{Status: &customer}, companiesapi.Company{Status: &unknown})
 	if got, staged := p.After()["status"]; staged {
 		t.Errorf("an unknown source staged lifecycle %v", got)
 	}

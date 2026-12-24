@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
@@ -20,7 +20,7 @@ func TestQuestionLanguageKeepsGapsAndEvidence(t *testing.T) {
 		langcopytest.OwnVoice("a question is what the rep asks the buyer aloud, so I and our side are the rep's"))
 	langcopytest.Census(t, notes)
 	empty := Input{ActivityID: meetingID, Company: "Original Company"}
-	typ := MeetingType{Value: crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown}
+	typ := MeetingType{Value: activitiesapi.MeetingPlanTypeValueMeetingPlanTypeUnknown}
 	english := gapQuestions(empty, typ)
 	for _, language := range []string{"en", "de", "vi"} {
 		in := empty

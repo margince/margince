@@ -6,7 +6,7 @@ package contactdraft
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The degraded flag must reach the wire in both states: a client that reads an
@@ -16,12 +16,12 @@ func TestWireCarriesTheVoiceDegradedFlag(t *testing.T) {
 	t.Parallel()
 	draft := Draft{Subject: "s", Body: "b"}
 
-	degraded := Wire(draft, crmcontracts.WrittenByModel, true, "en", "")
+	degraded := Wire(draft, commonapi.WrittenByModel, true, "en", "")
 	if degraded.VoiceDegraded == nil || !*degraded.VoiceDegraded {
 		t.Fatal("a degraded voice load must be stamped on the wire draft")
 	}
 
-	clean := Wire(draft, crmcontracts.WrittenByModel, false, "en", "")
+	clean := Wire(draft, commonapi.WrittenByModel, false, "en", "")
 	if clean.VoiceDegraded == nil || *clean.VoiceDegraded {
 		t.Fatal("a clean load must stamp voice_degraded=false, not omit it")
 	}
@@ -32,11 +32,11 @@ func TestWireCarriesTheVoiceDegradedFlag(t *testing.T) {
 func TestWireCarriesTheReasonTheInstructionNames(t *testing.T) {
 	t.Parallel()
 	draft := Draft{Subject: "s", Body: "b"}
-	moved := Wire(draft, crmcontracts.WrittenByModel, false, "de", "Termin verschieben")
-	if moved.CommunicationContext == nil || *moved.CommunicationContext != crmcontracts.CommunicationContextRequestedFollowup {
+	moved := Wire(draft, commonapi.WrittenByModel, false, "de", "Termin verschieben")
+	if moved.CommunicationContext == nil || *moved.CommunicationContext != commonapi.CommunicationContextRequestedFollowup {
 		t.Fatalf("communication_context = %v, want requested_followup", moved.CommunicationContext)
 	}
-	if other := Wire(draft, crmcontracts.WrittenByModel, false, "en", "send the brochure"); other.CommunicationContext != nil {
+	if other := Wire(draft, commonapi.WrittenByModel, false, "en", "send the brochure"); other.CommunicationContext != nil {
 		t.Fatalf("an instruction naming no reason gave %v", *other.CommunicationContext)
 	}
 }

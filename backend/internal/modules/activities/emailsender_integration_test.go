@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -133,7 +133,7 @@ func TestTheEnvelopeListsOnlyThePartiesTheHeadersName(t *testing.T) {
 	if got := partyContacts(email.Cc); len(got) != 2 || !got[firstCc] || !got[secondCc] {
 		t.Fatalf("Cc reads %+v, want the two copied contacts %v and %v", email.Cc, firstCc, secondCc)
 	}
-	for _, header := range [][]crmcontracts.EmailParty{email.From, email.To, email.Cc, email.Bcc} {
+	for _, header := range [][]commonapi.EmailParty{email.From, email.To, email.Cc, email.Bcc} {
 		if partyContacts(header)[unstated] {
 			t.Fatalf("the envelope lists %v, a contact no header names: %+v", unstated, header)
 		}
@@ -238,7 +238,7 @@ func TestAnArchivedAddressStillNamesItsContactOnTheHeader(t *testing.T) {
 	}
 }
 
-func partyContacts(parties []crmcontracts.EmailParty) map[ids.UUID]bool {
+func partyContacts(parties []commonapi.EmailParty) map[ids.UUID]bool {
 	named := map[ids.UUID]bool{}
 	for _, p := range parties {
 		if p.ContactId != nil {

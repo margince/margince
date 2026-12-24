@@ -45,7 +45,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -398,16 +398,16 @@ func (stagingTags) TaggableTypes() []string { return []string{"contact", "compan
 // committing would do.
 type stagingImports struct{ Imports }
 
-func (stagingImports) ReadRun(_ context.Context, id ids.UUID) (crmcontracts.ImportRun, error) {
-	contact := crmcontracts.ImportObjectContact
-	return crmcontracts.ImportRun{
+func (stagingImports) ReadRun(_ context.Context, id ids.UUID) (importapi.ImportRun, error) {
+	contact := importapi.ImportObjectContact
+	return importapi.ImportRun{
 		Id: openapi_types.UUID(id), Object: &contact, Status: "awaiting_approval",
 	}, nil
 }
 
-func (s stagingImports) ReadReport(ctx context.Context, id ids.UUID) (crmcontracts.ImportRun, *crmcontracts.ImportRunReport, error) {
+func (s stagingImports) ReadReport(ctx context.Context, id ids.UUID) (importapi.ImportRun, *importapi.ImportRunReport, error) {
 	run, err := s.ReadRun(ctx, id)
-	return run, &crmcontracts.ImportRunReport{
-		Disposition: crmcontracts.ImportRunDisposition{Created: 3, Updated: 1},
+	return run, &importapi.ImportRunReport{
+		Disposition: importapi.ImportRunDisposition{Created: 3, Updated: 1},
 	}, err
 }

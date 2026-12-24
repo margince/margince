@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -85,7 +85,7 @@ func (f *relatedDealsFixture) seat(t *testing.T, deal ids.DealID, role string) {
 }
 
 // related reads the card as reader sees it, by deal.
-func (f *relatedDealsFixture) related(reader context.Context, t *testing.T) (*crmcontracts.Contact360Commercial, map[ids.UUID]crmcontracts.Contact360RelatedDeal) {
+func (f *relatedDealsFixture) related(reader context.Context, t *testing.T) (*contactsapi.Contact360Commercial, map[ids.UUID]contactsapi.Contact360RelatedDeal) {
 	t.Helper()
 	page, err := contactPageAsOf(f.e, f.now).Assemble(reader, f.contact)
 	if err != nil {
@@ -94,7 +94,7 @@ func (f *relatedDealsFixture) related(reader context.Context, t *testing.T) (*cr
 	if page.Commercial == nil {
 		t.Fatalf("the commercial section is absent (omitted %v), want it read", page.SectionsOmitted)
 	}
-	byDeal := map[ids.UUID]crmcontracts.Contact360RelatedDeal{}
+	byDeal := map[ids.UUID]contactsapi.Contact360RelatedDeal{}
 	for _, entry := range page.Commercial.RelatedDeals {
 		byDeal[ids.UUID(entry.Deal.DealId)] = entry
 	}
@@ -124,7 +124,7 @@ func TestASharedMeetingAndTaskRelateADealWithoutAnAssertedRole(t *testing.T) {
 	if !ok || len(byDeal) != 1 {
 		t.Fatalf("related deals = %+v, want the one deal the meeting and task tie", commercial.RelatedDeals)
 	}
-	if entry.Basis != crmcontracts.Contact360RelatedDealBasisMeeting {
+	if entry.Basis != contactsapi.Contact360RelatedDealBasisMeeting {
 		t.Errorf("basis = %q, want meeting: a meeting outranks a task", entry.Basis)
 	}
 	if entry.Role != nil {
@@ -155,10 +155,10 @@ func TestASeatWinsOverASharedTaskAndKeepsItsRecordedRole(t *testing.T) {
 		t.Errorf("the seated deal = %+v, want the deal the contact sits on", commercial.Deal)
 	}
 	entry := byDeal[seated.UUID]
-	if entry.Basis != crmcontracts.Contact360RelatedDealBasisStakeholder || entry.Role == nil || *entry.Role != "economic_buyer" {
+	if entry.Basis != contactsapi.Contact360RelatedDealBasisStakeholder || entry.Role == nil || *entry.Role != "economic_buyer" {
 		t.Errorf("seated deal = %+v, want basis stakeholder with the recorded role", entry)
 	}
-	if got := byDeal[viaTask.UUID].Basis; got != crmcontracts.Contact360RelatedDealBasisTask {
+	if got := byDeal[viaTask.UUID].Basis; got != contactsapi.Contact360RelatedDealBasisTask {
 		t.Errorf("task-tied deal basis = %q, want task", got)
 	}
 }
@@ -289,7 +289,7 @@ func TestAReaderWhoMayNotReadDealsGetsNoRelatedDealOnAnyPath(t *testing.T) {
 	if page.Commercial != nil {
 		t.Errorf("related deals = %+v, want the section withheld: the reader may not read deals", page.Commercial.RelatedDeals)
 	}
-	if !slices.Contains(page.SectionsOmitted, crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedCommercial) {
+	if !slices.Contains(page.SectionsOmitted, contactsapi.Contact360SectionsOmittedContact360SectionsOmittedCommercial) {
 		t.Errorf("omitted sections = %v, want commercial named", page.SectionsOmitted)
 	}
 	if _, byDeal := f.related(f.rep(), t); len(byDeal) != 3 {

@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
 )
@@ -20,18 +21,18 @@ import (
 // that is done or hidden leaves nothing owed.
 func TestAClaimIsOwedThroughItsTaskOrByItself(t *testing.T) {
 	listed := openapi_types.UUID(ids.NewV7())
-	claim := func(body string, task *openapi_types.UUID, open *bool) crmcontracts.ConversationClaim {
-		return crmcontracts.ConversationClaim{
-			Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ConversationClaimKindCommitmentOurs,
-			Status: crmcontracts.ConversationClaimStatusOpen, Body: body, TaskActivityId: task, TaskOpen: open,
+	claim := func(body string, task *openapi_types.UUID, open *bool) contactsapi.ConversationClaim {
+		return contactsapi.ConversationClaim{
+			Id: openapi_types.UUID(ids.NewV7()), Kind: contactsapi.ConversationClaimKindCommitmentOurs,
+			Status: contactsapi.ConversationClaimStatusOpen, Body: body, TaskActivityId: task, TaskOpen: open,
 		}
 	}
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		NextSteps: &struct {
-			Data []crmcontracts.Activity `json:"data"`
-			Page crmcontracts.PageInfo   `json:"page"`
-		}{Data: []crmcontracts.Activity{{Id: listed, Subject: new("Send the quote")}}, Page: crmcontracts.PageInfo{HasMore: true}},
-		Claims: &[]crmcontracts.ConversationClaim{
+			Data []commonapi.Activity `json:"data"`
+			Page commonapi.PageInfo   `json:"page"`
+		}{Data: []commonapi.Activity{{Id: listed, Subject: new("Send the quote")}}, Page: commonapi.PageInfo{HasMore: true}},
+		Claims: &[]contactsapi.ConversationClaim{
 			claim("no task", nil, nil),
 			claim("task on the page", &listed, new(true)),
 			claim("task past the cap", new(openapi_types.UUID(ids.NewV7())), new(true)),
@@ -42,7 +43,7 @@ func TestAClaimIsOwedThroughItsTaskOrByItself(t *testing.T) {
 
 	var got []string
 	for _, item := range owedPromises(page, nil) {
-		if c, ok := item.Ref.(crmcontracts.ConversationClaim); ok && item.Source == owedwork.FromClaim {
+		if c, ok := item.Ref.(contactsapi.ConversationClaim); ok && item.Source == owedwork.FromClaim {
 			got = append(got, c.Body)
 		}
 	}
@@ -60,12 +61,12 @@ func TestADateOnlyTaskOnTheContactPageIsLateByItsPickedDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	due := time.Date(2026, 11, 17, 7, 59, 59, 0, time.UTC)
-	page := &crmcontracts.Contact360{NextSteps: &struct {
-		Data []crmcontracts.Activity `json:"data"`
-		Page crmcontracts.PageInfo   `json:"page"`
-	}{Data: []crmcontracts.Activity{{
+	page := &contactsapi.Contact360{NextSteps: &struct {
+		Data []commonapi.Activity `json:"data"`
+		Page commonapi.PageInfo   `json:"page"`
+	}{Data: []commonapi.Activity{{
 		Id: openapi_types.UUID(ids.NewV7()), Subject: new("Send the contract"), DueAt: &due, DueHasTime: new(false),
-		DueIntent: &crmcontracts.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"},
+		DueIntent: &commonapi.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"},
 	}}}}
 	now := time.Date(2026, 11, 17, 7, 0, 0, 0, time.UTC)
 	if _, late := owedwork.MostRecentlySlipped(owedPromises(page, berlin), now); !late {

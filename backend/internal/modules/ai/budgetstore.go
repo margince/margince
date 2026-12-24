@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -27,13 +28,13 @@ type AdminStore struct {
 	settings  *settings.Store
 	cfg       *config.Config
 	fullUsers func(context.Context, pgx.Tx) (int64, error)
-	deferred  func(context.Context) ([]crmcontracts.AiDeferredWork, error)
+	deferred  func(context.Context) ([]aiapi.AiDeferredWork, error)
 	now       func() time.Time
 }
 
 // NewAdminStore receives cross-module observations through composition seams,
 // and reads the budget, the binding and the task overrides through cfg.
-func NewAdminStore(db *database.DB, s *settings.Store, cfg *config.Config, users func(context.Context, pgx.Tx) (int64, error), deferred func(context.Context) ([]crmcontracts.AiDeferredWork, error)) *AdminStore {
+func NewAdminStore(db *database.DB, s *settings.Store, cfg *config.Config, users func(context.Context, pgx.Tx) (int64, error), deferred func(context.Context) ([]aiapi.AiDeferredWork, error)) *AdminStore {
 	return &AdminStore{db: db, settings: s, cfg: cfg, fullUsers: users, deferred: deferred, now: time.Now}
 }
 
@@ -51,25 +52,25 @@ type BudgetChange struct {
 	ExpectedRevision string       `json:"expected_revision"`
 }
 
-func snapshotWithMonthly(config BudgetConfig, monthly, users, spent int64, now time.Time) crmcontracts.AiBudgetSnapshot {
+func snapshotWithMonthly(config BudgetConfig, monthly, users, spent int64, now time.Time) aiapi.AiBudgetSnapshot {
 	now = now.UTC()
 	start := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 	source := "per_user"
 	if config.CompanyMonthlyTokens != nil {
 		source = "company_override"
 	}
-	return crmcontracts.AiBudgetSnapshot{
-		Config:   crmcontracts.AiBudgetConfig{TokensPerFullUser: config.TokensPerFullUser, CompanyMonthlyTokens: config.CompanyMonthlyTokens},
+	return aiapi.AiBudgetSnapshot{
+		Config:   aiapi.AiBudgetConfig{TokensPerFullUser: config.TokensPerFullUser, CompanyMonthlyTokens: config.CompanyMonthlyTokens},
 		Revision: config.Revision(), EligibleFullUsers: users, BudgetedFullUsers: max(users, 1), Source: source,
 		MonthlyTokens: monthly, SpentTokens: spent, RemainingTokens: max(0, monthly-spent), Band: BudgetBand(spent, monthly),
 		MonthStartAt: start, ResetsAt: start.AddDate(0, 1, 0), ObservedAt: now,
 	}
 }
 
-func budgetSnapshot(config BudgetConfig, users, spent int64, now time.Time) (crmcontracts.AiBudgetSnapshot, error) {
+func budgetSnapshot(config BudgetConfig, users, spent int64, now time.Time) (aiapi.AiBudgetSnapshot, error) {
 	monthly, err := config.MonthlyTokens(users)
 	if err != nil {
-		return crmcontracts.AiBudgetSnapshot{}, err
+		return aiapi.AiBudgetSnapshot{}, err
 	}
 	return snapshotWithMonthly(config, monthly, users, spent, now), nil
 }
@@ -79,10 +80,10 @@ func budgetSnapshot(config BudgetConfig, users, spent int64, now time.Time) (crm
 // render a workspace's CURRENT allowance so an admin can correct it, as opposed to
 // budgetSnapshot's strict/fail-closed contract used to gate real spend and to validate a
 // NEW value being written.
-func observedSnapshot(config BudgetConfig, users, spent int64, now time.Time) (crmcontracts.AiBudgetSnapshot, error) {
+func observedSnapshot(config BudgetConfig, users, spent int64, now time.Time) (aiapi.AiBudgetSnapshot, error) {
 	monthly, err := config.SaturatingMonthlyTokens(users)
 	if err != nil {
-		return crmcontracts.AiBudgetSnapshot{}, err
+		return aiapi.AiBudgetSnapshot{}, err
 	}
 	return snapshotWithMonthly(config, monthly, users, spent, now), nil
 }
@@ -112,36 +113,36 @@ func (s *AdminStore) loadBudgetInputs(ctx context.Context, tx pgx.Tx) (BudgetCon
 // corrected rather than failing every one of the entry points that exist to fix
 // it. compose's seatBudget.MonthlyTokenBudget reads the same saturating method
 // directly for real spend, outside this store.
-func (s *AdminStore) observedTx(ctx context.Context, tx pgx.Tx) (crmcontracts.AiBudgetSnapshot, error) {
+func (s *AdminStore) observedTx(ctx context.Context, tx pgx.Tx) (aiapi.AiBudgetSnapshot, error) {
 	config, users, spent, now, err := s.loadBudgetInputs(ctx, tx)
 	if err != nil {
-		return crmcontracts.AiBudgetSnapshot{}, err
+		return aiapi.AiBudgetSnapshot{}, err
 	}
 	return observedSnapshot(config, users, spent, now)
 }
 
 // ReadBudget keeps editable policy and its live calculation in one observation.
-func (s *AdminStore) ReadBudget(ctx context.Context) (crmcontracts.AiBudgetSnapshot, error) {
+func (s *AdminStore) ReadBudget(ctx context.Context) (aiapi.AiBudgetSnapshot, error) {
 	if err := auth.Require(ctx, budgetObject, principal.ActionRead); err != nil {
-		return crmcontracts.AiBudgetSnapshot{}, err
+		return aiapi.AiBudgetSnapshot{}, err
 	}
-	var out crmcontracts.AiBudgetSnapshot
+	var out aiapi.AiBudgetSnapshot
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error { var err error; out, err = s.observedTx(ctx, tx); return err })
 	return out, err
 }
 
 // ReplaceBudget commits policy, audit and recovery event together under a revision lock.
-func (s *AdminStore) ReplaceBudget(ctx context.Context, change BudgetChange) (crmcontracts.AiBudgetSnapshot, error) {
+func (s *AdminStore) ReplaceBudget(ctx context.Context, change BudgetChange) (aiapi.AiBudgetSnapshot, error) {
 	if err := auth.Require(ctx, budgetObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.AiBudgetSnapshot{}, err
+		return aiapi.AiBudgetSnapshot{}, err
 	}
 	if err := auth.Require(ctx, budgetObject, principal.ActionRead); err != nil {
-		return crmcontracts.AiBudgetSnapshot{}, err
+		return aiapi.AiBudgetSnapshot{}, err
 	}
 	if err := auth.RequireHuman(ctx); err != nil {
-		return crmcontracts.AiBudgetSnapshot{}, err
+		return aiapi.AiBudgetSnapshot{}, err
 	}
-	var out crmcontracts.AiBudgetSnapshot
+	var out aiapi.AiBudgetSnapshot
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		if err := settings.LockForWrite(ctx, tx, BudgetKey); err != nil {
 			return err
@@ -184,14 +185,14 @@ func (s *AdminStore) ReplaceBudget(ctx context.Context, change BudgetChange) (cr
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, receipt.AuditID, installation, crmcontracts.InternalEventAiBudgetUpdated{
+		return storekit.EmitEvent(ctx, tx, receipt.AuditID, installation, eventsapi.InternalEventAiBudgetUpdated{
 			BeforeRevision: current.Revision, AfterRevision: out.Revision, TokensPerFullUser: change.Config.TokensPerFullUser, CompanyMonthlyTokens: change.Config.CompanyMonthlyTokens,
 		})
 	})
 	return out, err
 }
 
-func previewBudget(current crmcontracts.AiBudgetSnapshot, config BudgetConfig) (crmcontracts.AiBudgetSnapshot, error) {
+func previewBudget(current aiapi.AiBudgetSnapshot, config BudgetConfig) (aiapi.AiBudgetSnapshot, error) {
 	out, err := budgetSnapshot(config, current.EligibleFullUsers, current.SpentTokens, current.ObservedAt)
 	if err != nil {
 		return out, settings.InvalidValue{Setting: BudgetKey, Code: settings.CodeInvalidValue, Reason: err.Error()}

@@ -102,7 +102,7 @@ async function searchForADeal(canvasElement: HTMLElement, term: string) {
     }),
   );
   await userEvent.type(
-    await body.findByRole("searchbox", { name: en["docs.add.dealSearch"] }),
+    await body.findByRole("combobox", { name: en["docs.add.dealSearch"] }),
     term,
   );
 }
@@ -120,7 +120,7 @@ export const FilingAgainstADeal: Story = {
   play: async ({ canvasElement }) => {
     // state: the deal is picked by choosing the radio and typing, which no arg does
     await searchForADeal(canvasElement, "graz");
-    await within(canvasElement.ownerDocument.body).findByRole("button", {
+    await within(canvasElement.ownerDocument.body).findByRole("option", {
       name: /Pallet Handling Programme/,
     });
   },

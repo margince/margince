@@ -8,7 +8,7 @@ package activities
 // the row capture's filing and a colleague's decline both write.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -27,12 +27,12 @@ const dealFilerColumns = `filer.actor_type, filer.hook->>'unit', filer.hook->>'h
 // dealFiler answers who filed the link from its latest filing row. It is nil
 // when there is none, or a human or an agent wrote it. Otherwise it is the
 // extension whose hook shaped the row, or core.
-func dealFiler(actorType, unit, hook, reason *string) *crmcontracts.LinkFiler {
+func dealFiler(actorType, unit, hook, reason *string) *commonapi.LinkFiler {
 	if actorType == nil || *actorType == "human" || *actorType == "agent" {
 		return nil
 	}
 	if unit == nil || *unit == "" {
-		return &crmcontracts.LinkFiler{Actor: "core"}
+		return &commonapi.LinkFiler{Actor: "core"}
 	}
-	return &crmcontracts.LinkFiler{Actor: *unit, Hook: (*crmcontracts.LinkFilerHook)(hook), Reason: reason}
+	return &commonapi.LinkFiler{Actor: *unit, Hook: (*commonapi.LinkFilerHook)(hook), Reason: reason}
 }

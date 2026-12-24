@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,9 +32,9 @@ const ClaimNotedRule = `A claim without "stated_by" names no author: the record 
 const ClaimSpeakerRule = `A claim carries "stated_by" only when a contact wrote the conversation it was read from, and names that writer, who may be someone other than this contact. The claim is still about this contact: a writer whose "stated_by_id" is not this contact's id is only who reported it, whatever the names say. Such a claim is not this contact's own words: write that the writer reported it, and never that this contact said, promised or objected to it. ` + ClaimNotedRule
 
 // ContactAuthor is the contact record a voice names as a message's author.
-func ContactAuthor(voice *crmcontracts.ActivityVoice) (ids.UUID, string, bool) {
+func ContactAuthor(voice *commonapi.ActivityVoice) (ids.UUID, string, bool) {
 	if voice == nil || voice.Author == nil || voice.Author.ContactId == nil ||
-		voice.Author.Kind != crmcontracts.ActivityAuthorKindContactRecord || voice.Author.DisplayName == nil {
+		voice.Author.Kind != commonapi.ActivityAuthorKindContactRecord || voice.Author.DisplayName == nil {
 		return ids.Nil, "", false
 	}
 	name := strings.TrimSpace(*voice.Author.DisplayName)
@@ -54,7 +55,7 @@ func Credit(say langcopy.Spoken, statedBy, filedFor string, spoken, noted langco
 // ReadInput folds the 360 into the brief's input and names the contact who
 // wrote each claim's source. The authors are read under the caller's own
 // gates, so a source the caller may not read names nobody.
-func ReadInput(ctx context.Context, pool *pgxpool.Pool, view crmcontracts.Contact360, asOf time.Time) (Input, error) {
+func ReadInput(ctx context.Context, pool *pgxpool.Pool, view contactsapi.Contact360, asOf time.Time) (Input, error) {
 	in := FromView(view)
 	if len(in.Claims) == 0 {
 		return in, nil

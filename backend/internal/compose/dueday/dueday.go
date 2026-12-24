@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -82,24 +82,24 @@ func DayAfter(day string) (string, error) {
 // ComingDay turns a calendar day into the due clock of a task due when that day
 // ends. An empty zone means the installation's zone. A day already over
 // there is a validation error on field. Its task would be overdue at once.
-func ComingDay(ctx context.Context, tx pgx.Tx, field, day, zone string, now time.Time) (crmcontracts.IntentTime, error) {
+func ComingDay(ctx context.Context, tx pgx.Tx, field, day, zone string, now time.Time) (commonapi.IntentTime, error) {
 	end, err := EndOf(ctx, tx, day, zone)
 	if err != nil {
-		return crmcontracts.IntentTime{}, err
+		return commonapi.IntentTime{}, err
 	}
 	if zone == "" {
 		if zone, err = identity.TimezoneAppliedTx(ctx, tx); err != nil {
-			return crmcontracts.IntentTime{}, err
+			return commonapi.IntentTime{}, err
 		}
 	}
 	loc, err := time.LoadLocation(zone)
 	if err != nil {
-		return crmcontracts.IntentTime{}, fmt.Errorf("compose: due-date timezone %q: %w", zone, err)
+		return commonapi.IntentTime{}, fmt.Errorf("compose: due-date timezone %q: %w", zone, err)
 	}
 	if deadline.DayPassed(end, now, loc) {
-		return crmcontracts.IntentTime{}, httperr.Validation(field, "in_the_past", "choose today or a later day")
+		return commonapi.IntentTime{}, httperr.Validation(field, "in_the_past", "choose today or a later day")
 	}
-	return crmcontracts.IntentTime{WallClock: day + "T" + values.DayOnlyClock, Timezone: zone}, nil
+	return commonapi.IntentTime{WallClock: day + "T" + values.DayOnlyClock, Timezone: zone}, nil
 }
 
 // InstallationZone is the zone the installation's calendar days end in.

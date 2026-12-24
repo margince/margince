@@ -7,7 +7,7 @@ import (
 	"errors"
 	"reflect"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 )
 
 func decisionSkipFor(lane *DecisionsConfig) string {
@@ -17,7 +17,7 @@ func decisionSkipFor(lane *DecisionsConfig) string {
 	return ""
 }
 
-func decisionRoute(row *crmcontracts.AiFeatureRoute, cfg RoutingConfig, task Task, blocked bool) {
+func decisionRoute(row *aiapi.AiFeatureRoute, cfg RoutingConfig, task Task, blocked bool) {
 	if !TaskDecides(task) {
 		return
 	}
@@ -32,7 +32,7 @@ func decisionRoute(row *crmcontracts.AiFeatureRoute, cfg RoutingConfig, task Tas
 	}
 	// The lane reads its host from its provider, as every planned lane does.
 	if lane := cfg.canonical().resolveProviders().DecisionsOn(tier); lane != nil {
-		row.DecisionCandidate = &crmcontracts.AiRouteCandidate{
+		row.DecisionCandidate = &aiapi.AiRouteCandidate{
 			Tier: string(decisionLaneTier(tier)), Provider: lane.Provider, Model: lane.Model,
 			Processing: decisionProcessing(*lane),
 		}
@@ -58,8 +58,8 @@ func decisionProcessing(lane DecisionsConfig) string {
 // stopped answering it, or answers it on another binding. after is the
 // proposed document's row, already stamped. A lane that answers the feature in
 // neither document changes nothing a caller sees, whatever its skip reason.
-func decisionLeadChanged(before, proposed RoutingConfig, task Task, beforeBlocked bool, after crmcontracts.AiFeatureRoute) bool {
-	var was crmcontracts.AiFeatureRoute
+func decisionLeadChanged(before, proposed RoutingConfig, task Task, beforeBlocked bool, after aiapi.AiFeatureRoute) bool {
+	var was aiapi.AiFeatureRoute
 	decisionRoute(&was, before, task, beforeBlocked)
 	if was.DecisionFirst != after.DecisionFirst {
 		return true

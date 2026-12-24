@@ -16,6 +16,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+// ErrHomeCorrectionUnavailable leaves an earlier checked draft available to the scheduler.
+var ErrHomeCorrectionUnavailable = errors.New("the provider could not correct the Home review")
+
 // HomeInputLimit bounds each turn without silently dropping commitments.
 const HomeInputLimit = 24576
 
@@ -127,10 +130,14 @@ func (job Job) request(ctx context.Context, w *window, maxTokens, limit, steps i
 	if err := job.Home.Check(ctx); err != nil {
 		return model.Request{}, err
 	}
-	if steps == job.Budget.MaxSteps && !w.finalOnly {
+	if steps == job.Budget.withDefaults().MaxSteps && (!w.finalOnly || job.correcting()) {
 		w.finalOnly = true
 		w.schema = schemaWithFinal(nil, job.homeSchema())
-		w.msgs = append(w.msgs, model.Message{Role: roleUser, Content: "Return final now. No further tool calls."})
+		instruction := "Return final now. No further tool calls."
+		if job.correcting() {
+			instruction = job.HomeDraft.Correction()
+		}
+		w.msgs = append(w.msgs, model.Message{Role: roleUser, Content: instruction})
 	}
 	if limit <= 0 {
 		limit = MinimumPromptWindow
@@ -162,10 +169,15 @@ func (job Job) final(e stepEnvelope) (modelStep, error) {
 	if e.Args != nil {
 		return modelStep{}, errors.New("final cannot include arguments")
 	}
-	if _, err := job.Home.Accept(e.Final); err != nil {
+	draft := job.HomeDraft
+	if draft == nil {
+		draft = new(homereview.Draft)
+	}
+	merged, err := draft.Submit(job.Home, e.Final)
+	if err != nil {
 		return modelStep{}, homeValidationError{err}
 	}
-	return modelStep{Final: e.Final}, nil
+	return modelStep{Final: merged}, nil
 }
 
 func (job Job) resolveRecord(step modelStep, steps int) (modelStep, error) {
@@ -216,14 +228,87 @@ func (r *Runner) VerifyHomeReads(ctx context.Context, job Job, reads []homerevie
 }
 
 func (job Job) homeSchema() string {
-	if job.Home.HasLeads() {
-		return homeFinal
+	schema := homeFinal
+	if !job.Home.HasLeads() {
+		schema = strings.Replace(schema, leadFields, "", 1)
 	}
-	return strings.Replace(homeFinal, leadFields, "", 1)
+	if !job.correcting() {
+		return schema
+	}
+	// The same prompt prefix describes the whole day. Constrain the provider too
+	// so it need not spend output on decisions the server will refuse to replace.
+	labels := strings.Join(job.HomeDraft.Labels(), `","`)
+	return strings.Replace(schema, `"id":{"type":"string"}`, `"id":{"type":"string","enum":["`+labels+`"]}`, 1)
 }
 
 func refuseHomeRead(acc Result, win *window, step modelStep, meta Meta, resp model.Response) Result {
 	const missing = "Record unavailable. Treat it as unknown."
 	acc.Steps = append(acc.Steps, observeRefusal(win, step, missing, errors.New("record unavailable"), meta, resp))
 	return acc
+}
+
+func (job Job) correcting() bool {
+	return job.Home != nil && job.HomeDraft != nil && job.HomeDraft.Pending()
+}
+
+func (job Job) homeBudget(b Budget, turn, remaining int) (int, int) {
+	if !job.correcting() {
+		return b.homeTurn(turn, remaining)
+	}
+	// A patch has no tools. Bound its output by the missing rows, reserving
+	// reasoning room, without reducing the allowance for a wholly missing day.
+	n := job.HomeDraft.Count()
+	if job.HomeDraft.HasAccepted() {
+		remaining = min(remaining, 2048+512*n)
+	}
+	return b.MaxSteps, remaining
+}
+
+type reviewTurn struct{ correction, allTokens bool }
+
+// A readable draft gets one correction. A clipped or malformed first
+// response has no decisions the server can safely isolate.
+//
+//nolint:cyclop // splitting it moves the certified morning_brief check hash
+func (job Job) reviewReply(win *window, meta Meta, acc Result, resp model.Response, err error, turn reviewTurn) string {
+	stop := ""
+	if err != nil {
+		if meta.Reject != nil {
+			meta.Reject()
+		}
+		budget := job.Budget.withDefaults()
+		// Reads have their own trace steps. Count only answer attempts here.
+		last := turn.correction || acc.StepsUsed-len(acc.Steps) >= 2 ||
+			acc.StepsUsed >= budget.MaxSteps || acc.OutputTokens >= budget.MaxOutputTokens
+		switch {
+		case resp.FinishReason == model.FinishReasonLength && (last || turn.allTokens):
+			stop = reasonOutputTokenBudgetExhausted
+		case last:
+			stop = reasonInvalidHomeReview
+		case job.correcting():
+		// The next request carries the named corrections and a restricted schema.
+		case resp.FinishReason == model.FinishReasonLength:
+			win.observeThen(outputValidatorSource, "The answer was cut off.", "Return a shorter final assessment.")
+		default:
+			win.observeThen(outputValidatorSource, homeFailureCause(err).Error(), "Return ONLY the step JSON.")
+		}
+	}
+	if job.HomeDraft != nil && meta.RecordValidation != nil {
+		outcome := "requested"
+		if stop != "" {
+			outcome = "gave_up"
+		}
+		meta.RecordValidation(acc.StepsUsed, job.HomeDraft.Events(err, outcome))
+	}
+	return stop
+}
+
+func (job Job) reviewFailure(meta Meta, turn int, err error) error {
+	if !job.correcting() {
+		return fmt.Errorf("review provider: %w", err)
+	}
+	if meta.RecordValidation != nil {
+		meta.RecordValidation(turn, job.HomeDraft.Unanswered(job.Home))
+	}
+	return fmt.Errorf("%w: %w", ErrHomeCorrectionUnavailable, err)
 }

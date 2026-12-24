@@ -53,16 +53,17 @@ type Opened = { id: string; focus?: EmailFocus };
  * the lead — spell it here rather than each writing the same conditional.
  */
 export function withEmailOpener<
-  T extends { id: string; emailSummary?: unknown },
+  T extends { id: string; emailSummary?: unknown; mailHidden?: boolean },
 >(entries: T[], onOpen: OpenEmail): T[] {
   return entries.map((entry) => withEmailOpeners(entry, onOpen));
 }
 
-/** One row's openers: the message, and the message at its commitments. */
+/** One row's openers: the message, and the message at its commitments. The
+ *  server answers no single read of hidden mail, so such a row gets none. */
 export function withEmailOpeners<
-  T extends { id: string; emailSummary?: unknown },
+  T extends { id: string; emailSummary?: unknown; mailHidden?: boolean },
 >(entry: T, onOpen: OpenEmail): T {
-  return entry.emailSummary
+  return entry.emailSummary && !entry.mailHidden
     ? {
         ...entry,
         onOpenEmail: () => onOpen(entry.id),

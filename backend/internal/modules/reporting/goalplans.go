@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -19,8 +19,8 @@ import (
 const goalMonths = 12
 
 // GetGoalPlan reads one seller's plan for a year as the caller may see it.
-func (s *Service) GetGoalPlan(ctx context.Context, owner ids.UUID, year int) (crmcontracts.SalesGoalPlan, error) {
-	var out crmcontracts.SalesGoalPlan
+func (s *Service) GetGoalPlan(ctx context.Context, owner ids.UUID, year int) (reportsapi.SalesGoalPlan, error) {
+	var out reportsapi.SalesGoalPlan
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		access, err := s.goalAccess(ctx, tx, owner)
 		if err != nil {
@@ -33,12 +33,12 @@ func (s *Service) GetGoalPlan(ctx context.Context, owner ids.UUID, year int) (cr
 }
 
 // goalPlanView builds the answer every plan route returns.
-func (s *Service) goalPlanView(ctx context.Context, tx pgx.Tx, owner ids.UUID, year int, access goalAccess) (crmcontracts.SalesGoalPlan, error) {
+func (s *Service) goalPlanView(ctx context.Context, tx pgx.Tx, owner ids.UUID, year int, access goalAccess) (reportsapi.SalesGoalPlan, error) {
 	calendar, err := s.calendar(ctx, tx)
 	if err != nil {
-		return crmcontracts.SalesGoalPlan{}, err
+		return reportsapi.SalesGoalPlan{}, err
 	}
-	out := crmcontracts.SalesGoalPlan{OwnerId: openapi_types.UUID(owner), Year: year, Currency: calendar.Currency, State: "no_goal", History: []crmcontracts.SalesGoalEvent{}}
+	out := reportsapi.SalesGoalPlan{OwnerId: openapi_types.UUID(owner), Year: year, Currency: calendar.Currency, State: "no_goal", History: []reportsapi.SalesGoalEvent{}}
 	out.Capabilities.Edit = access.edit
 	if out.Capabilities.SetCountsFrom, err = s.mayEditGoalYear(ctx, tx); err != nil {
 		return out, err
@@ -87,7 +87,7 @@ func (s *Service) goalPlanView(ctx context.Context, tx pgx.Tx, owner ids.UUID, y
 	return out, nil
 }
 
-func goalPlanState(plan goalPlan, drifted bool) crmcontracts.SalesGoalPlanState {
+func goalPlanState(plan goalPlan, drifted bool) reportsapi.SalesGoalPlanState {
 	switch {
 	case plan.Published != nil && drifted:
 		return "changed_outside_plan"
@@ -105,8 +105,8 @@ func goalPlanState(plan goalPlan, drifted bool) crmcontracts.SalesGoalPlanState 
 
 // liveMonths is the reported goal of each month, in the plan currency only.
 // A target kept in another currency is never shown as if it were this one.
-func liveMonths(year GoalYear, currency string) crmcontracts.SalesGoalMonths {
-	out := make(crmcontracts.SalesGoalMonths, goalMonths)
+func liveMonths(year GoalYear, currency string) reportsapi.SalesGoalMonths {
+	out := make(reportsapi.SalesGoalMonths, goalMonths)
 	for month, cell := range year {
 		if cell.Unit == currency && !cell.Retired {
 			value := cell.Value
@@ -116,15 +116,15 @@ func liveMonths(year GoalYear, currency string) crmcontracts.SalesGoalMonths {
 	return out
 }
 
-func revisionView(r goalRevision) crmcontracts.SalesGoalRevision {
-	return crmcontracts.SalesGoalRevision{
+func revisionView(r goalRevision) reportsapi.SalesGoalRevision {
+	return reportsapi.SalesGoalRevision{
 		Revision: r.Revision, Months: r.Months, DeclaredTotalMinor: r.Declared, Reason: r.Reason,
-		AuthorName: r.AuthorName, CreatedAt: r.CreatedAt, Origin: crmcontracts.SalesGoalRevisionOrigin(r.Origin),
+		AuthorName: r.AuthorName, CreatedAt: r.CreatedAt, Origin: reportsapi.SalesGoalRevisionOrigin(r.Origin),
 	}
 }
 
-func eventView(r goalRevision) crmcontracts.SalesGoalEvent {
-	out := crmcontracts.SalesGoalEvent{Revision: r.Revision, Kind: crmcontracts.SalesGoalEventKind(r.Kind), Reason: r.Reason, AuthorName: r.AuthorName, CreatedAt: r.CreatedAt}
+func eventView(r goalRevision) reportsapi.SalesGoalEvent {
+	out := reportsapi.SalesGoalEvent{Revision: r.Revision, Kind: reportsapi.SalesGoalEventKind(r.Kind), Reason: r.Reason, AuthorName: r.AuthorName, CreatedAt: r.CreatedAt}
 	if total, complete, err := monthTotal(r.Months); complete && err == nil {
 		out.TotalMinor = &total
 	}
@@ -192,13 +192,13 @@ func (s *Service) planForWrite(ctx context.Context, tx pgx.Tx, owner ids.UUID, y
 }
 
 // afterWrite records the header change and answers with the plan as it now is.
-func (s *Service) afterWrite(ctx context.Context, tx pgx.Tx, before *goalPlan, after goalPlan, action string) (crmcontracts.SalesGoalPlan, error) {
+func (s *Service) afterWrite(ctx context.Context, tx pgx.Tx, before *goalPlan, after goalPlan, action string) (reportsapi.SalesGoalPlan, error) {
 	if err := recordChange(ctx, tx, "sales_goal_plan", after.ID, action, before, after); err != nil {
-		return crmcontracts.SalesGoalPlan{}, err
+		return reportsapi.SalesGoalPlan{}, err
 	}
 	access, err := s.goalAccess(ctx, tx, after.OwnerID)
 	if err != nil {
-		return crmcontracts.SalesGoalPlan{}, err
+		return reportsapi.SalesGoalPlan{}, err
 	}
 	return s.goalPlanView(ctx, tx, after.OwnerID, after.Year, access)
 }

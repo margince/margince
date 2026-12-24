@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -27,7 +27,7 @@ const pipelineObject = "pipeline"
 // dealStage is one live stage, with whether a deal on it is open, won or lost.
 type dealStage struct {
 	id       ids.StageID
-	semantic crmcontracts.StageSemantic
+	semantic commonapi.StageSemantic
 }
 
 // pipelineStages is one live pipeline and its stages by folded name. names
@@ -53,7 +53,7 @@ type dealStages struct {
 type stageChoice struct {
 	pipeline ids.PipelineID
 	stage    ids.StageID
-	semantic crmcontracts.StageSemantic
+	semantic commonapi.StageSemantic
 }
 
 // readDealStages reads the live pipelines and today once for a run. Without
@@ -76,7 +76,7 @@ func readDealStages(ctx context.Context, db *database.DB) (dealStages, error) {
 
 // dealStagesFrom indexes pipelines read in their order. A name two pipelines
 // share, or two stages of one pipeline, resolves to the first.
-func dealStagesFrom(pipelines []crmcontracts.Pipeline, today time.Time) dealStages {
+func dealStagesFrom(pipelines []commonapi.Pipeline, today time.Time) dealStages {
 	out := dealStages{readable: true, byPipeline: map[string]pipelineStages{}, today: today}
 	for _, p := range pipelines {
 		key := foldName(p.Name)
@@ -100,7 +100,7 @@ func dealStagesFrom(pipelines []crmcontracts.Pipeline, today time.Time) dealStag
 	return out
 }
 
-func stagesOf(p crmcontracts.Pipeline) []crmcontracts.Stage {
+func stagesOf(p commonapi.Pipeline) []commonapi.Stage {
 	if p.Stages == nil {
 		return nil
 	}

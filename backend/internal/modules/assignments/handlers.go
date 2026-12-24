@@ -6,7 +6,8 @@ package assignments
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -24,14 +25,14 @@ func (h Handlers) ListRecordRoles(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RecordRoleListResponse{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, assignmentsapi.RecordRoleListResponse{Data: out})
 }
 
 // CreateRecordRole adds a responsibility to the vocabulary.
 func (h Handlers) CreateRecordRole(
-	w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateRecordRoleParams,
+	w http.ResponseWriter, r *http.Request, _ assignmentsapi.CreateRecordRoleParams,
 ) {
-	var req crmcontracts.CreateRecordRoleRequest
+	var req assignmentsapi.CreateRecordRoleRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -58,9 +59,9 @@ func (h Handlers) CreateRecordRole(
 // UpdateRecordRole relabels, reorders, re-scopes or retires one. There is no
 // delete: a role an assignment carries has to stay resolvable.
 func (h Handlers) UpdateRecordRole(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateRecordRoleParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, _ assignmentsapi.UpdateRecordRoleParams,
 ) {
-	var req crmcontracts.UpdateRecordRoleRequest
+	var req assignmentsapi.UpdateRecordRoleRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -81,23 +82,23 @@ func (h Handlers) UpdateRecordRole(
 // ListRecordAssignments answers who is responsible for one record.
 func (h Handlers) ListRecordAssignments(
 	w http.ResponseWriter, r *http.Request,
-	recordType crmcontracts.AssignmentRecordType, recordID crmcontracts.Id,
+	recordType assignmentsapi.AssignmentRecordType, recordID commonapi.Id,
 ) {
 	out, err := h.store.ListForRecord(r.Context(), recordType, ids.UUID(recordID))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RecordAssignmentListResponse{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, assignmentsapi.RecordAssignmentListResponse{Data: out})
 }
 
 // CreateRecordAssignment makes a colleague or team responsible for a record.
 func (h Handlers) CreateRecordAssignment(
 	w http.ResponseWriter, r *http.Request,
-	recordType crmcontracts.AssignmentRecordType, recordID crmcontracts.Id,
-	_ crmcontracts.CreateRecordAssignmentParams,
+	recordType assignmentsapi.AssignmentRecordType, recordID commonapi.Id,
+	_ assignmentsapi.CreateRecordAssignmentParams,
 ) {
-	var req crmcontracts.CreateRecordAssignmentRequest
+	var req assignmentsapi.CreateRecordAssignmentRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -122,9 +123,9 @@ func (h Handlers) CreateRecordAssignment(
 
 // UpdateRecordAssignment hands a responsibility to someone else.
 func (h Handlers) UpdateRecordAssignment(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateRecordAssignmentParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, _ assignmentsapi.UpdateRecordAssignmentParams,
 ) {
-	var req crmcontracts.UpdateRecordAssignmentRequest
+	var req assignmentsapi.UpdateRecordAssignmentRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -146,7 +147,7 @@ func (h Handlers) UpdateRecordAssignment(
 }
 
 // ArchiveRecordAssignment ends a responsibility, keeping it in history.
-func (h Handlers) ArchiveRecordAssignment(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ArchiveRecordAssignment(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.ArchiveAssignment(r.Context(), ids.UUID(id)); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -159,7 +160,7 @@ func (h Handlers) ArchiveRecordAssignment(w http.ResponseWriter, r *http.Request
 // role or subject lookup and come back as "no such role" — a refusal about a
 // role the caller never named, which hides the real fault (a client that sent
 // no role at all) behind a plausible-sounding message.
-func checkAssignmentIDs(body crmcontracts.CreateRecordAssignmentRequest) error {
+func checkAssignmentIDs(body assignmentsapi.CreateRecordAssignmentRequest) error {
 	if err := httperr.RequireBodyID("role_id", ids.UUID(body.RoleId)); err != nil {
 		return err
 	}

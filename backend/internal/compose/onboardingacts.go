@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -121,7 +121,7 @@ func (a *onboardingCompanyAssistant) voiceContext(ctx context.Context) (onboardi
 // context block from already-computed server state — a pure mapping, so
 // the numbers a prompt sees are exactly the numbers a test can pin.
 func onboardingActContext(act string, voice onboardingVoiceContext, hasVoiceReader bool, research onboardingResearchState, remaining []string) (json.RawMessage, error) {
-	if act == string(crmcontracts.OnboardingActOnboardingActVoice) {
+	if act == string(companiesapi.OnboardingActOnboardingActVoice) {
 		return json.Marshal(voice)
 	}
 	progress := onboardingProgressContext{
@@ -150,9 +150,9 @@ proposed_changes, offers and source_ids MUST each be an empty array: this act do
 func onboardingActSystem(act, locale string) string {
 	var role string
 	switch act {
-	case string(crmcontracts.OnboardingActOnboardingActVoice):
+	case string(companiesapi.OnboardingActOnboardingActVoice):
 		role = `You are Margince, helping the administrator assemble the writing samples that train their personal voice profile. The context reports the honest corpus meter: total words kept (only the administrator's own words count), the build floor, the target, and the build status. Encourage adding more of their own writing when the corpus is small; a build is possible at the floor but improves toward the target.`
-	case string(crmcontracts.OnboardingActOnboardingActResults):
+	case string(companiesapi.OnboardingActOnboardingActResults):
 		role = `You are Margince, recapping what onboarding has set up so far. The context reports whether the company profile is confirmed, which required company fields are still missing, and the voice profile's state. Recap honestly — skipped or unfinished stays skipped or unfinished.`
 	default:
 		role = `You are Margince, helping the administrator decide whether to connect an email inbox. Connecting is optional and happens last; consent is per purpose and default-deny, and nothing is read without an explicit grant. Answer questions about what connecting does and does not do.`
@@ -246,24 +246,24 @@ func (a *onboardingCompanyAssistant) answerAct(ctx context.Context, act, message
 // own floor over the server's own count; results offers finish only once
 // the company is actually confirmed; connect always points at the inbox
 // panel.
-func onboardingActAction(act string, voice onboardingVoiceContext, hasVoiceReader bool, research onboardingResearchState) *crmcontracts.OnboardingCompanyMessageReplyAvailableAction {
-	var action crmcontracts.OnboardingCompanyMessageReplyAvailableAction
+func onboardingActAction(act string, voice onboardingVoiceContext, hasVoiceReader bool, research onboardingResearchState) *companiesapi.OnboardingCompanyMessageReplyAvailableAction {
+	var action companiesapi.OnboardingCompanyMessageReplyAvailableAction
 	switch act {
-	case string(crmcontracts.OnboardingActOnboardingActVoice):
+	case string(companiesapi.OnboardingActOnboardingActVoice):
 		if !hasVoiceReader {
 			return nil
 		}
-		action = crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionUploadVoiceSource
+		action = companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionUploadVoiceSource
 		if voice.CorpusTotalWords >= ai.StarterVoiceWords {
-			action = crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionStartVoiceBuild
+			action = companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionStartVoiceBuild
 		}
-	case string(crmcontracts.OnboardingActOnboardingActResults):
+	case string(companiesapi.OnboardingActOnboardingActResults):
 		if !research.confirmed {
 			return nil
 		}
-		action = crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionFinish
-	case string(crmcontracts.OnboardingActOnboardingActConnect):
-		action = crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionConnectInbox
+		action = companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionFinish
+	case string(companiesapi.OnboardingActOnboardingActConnect):
+		action = companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionConnectInbox
 	default:
 		return nil
 	}

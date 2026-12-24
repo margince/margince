@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/contactaddress"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -21,7 +21,7 @@ import (
 // The ids come from a page the caller already authorised; this adds no row check.
 // Each Query callback owns its rows. Close drains every result and reports the
 // first error. A failed read therefore leaves no result open on the connection.
-func attachContactChannels(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*crmcontracts.Contact, contactIDs []ids.UUID) error {
+func attachContactChannels(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*commonapi.Contact, contactIDs []ids.UUID) error {
 	if len(contactIDs) == 0 {
 		return nil
 	}

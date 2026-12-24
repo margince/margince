@@ -25,7 +25,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
@@ -68,7 +69,7 @@ func TestADecisionWaitingReachesTheReceiptThroughTheRealApprovalsEngine(t *testi
 		t.Fatalf("reading the receipt: %v", err)
 	}
 
-	var line crmcontracts.MagicLine
+	var line commonapi.MagicLine
 	var found bool
 	for _, candidate := range receipt.NeedsYou {
 		if ids.UUID(candidate.Id) == staged.UUID {
@@ -152,8 +153,8 @@ func TestPersonalDecisionScopeAgreesAcrossHomeAndWorklist(t *testing.T) {
 			readCtx := e.As(reader, []ids.UUID{e.Team1}, integration.AdminPerms)
 			homeResponse := httptest.NewRecorder()
 			magic.NewHandlers(newMagicService(e.Pool, queue, func() time.Time { return now })).GetMagic(
-				homeResponse, httptest.NewRequest(http.MethodGet, "/v1/magic", nil).WithContext(readCtx), crmcontracts.GetMagicParams{Since: &now, Limit: new(20)})
-			var receipt crmcontracts.MagicReceipt
+				homeResponse, httptest.NewRequest(http.MethodGet, "/v1/magic", nil).WithContext(readCtx), briefapi.GetMagicParams{Since: &now, Limit: new(20)})
+			var receipt briefapi.MagicReceipt
 			if homeResponse.Code != http.StatusOK {
 				t.Fatalf("Home HTTP %d: %s", homeResponse.Code, homeResponse.Body.String())
 			}
@@ -165,7 +166,7 @@ func TestPersonalDecisionScopeAgreesAcrossHomeAndWorklist(t *testing.T) {
 				home[ids.UUID(row.Id).String()] = true
 			}
 			feed := newAttentionService(e.Pool, queue, func() time.Time { return now })
-			work := readWorklistHTTP(readCtx, t, feed, crmcontracts.GetWorklistParams{})
+			work := readWorklistHTTP(readCtx, t, feed, briefapi.GetWorklistParams{})
 			mine := map[string]bool{}
 			for _, row := range work.Queue {
 				mine[row.Id] = true
@@ -185,8 +186,8 @@ func TestPersonalDecisionScopeAgreesAcrossHomeAndWorklist(t *testing.T) {
 				t.Fatalf("a background review staged for the deal's owner: home=%v worklist=%v want=%v",
 					home[shared.String()], mine[shared.String()], want)
 			}
-			for _, scope := range []crmcontracts.GetWorklistParamsScope{"unassigned", "all", "team"} {
-				page := readWorklistHTTP(readCtx, t, feed, crmcontracts.GetWorklistParams{Scope: &scope})
+			for _, scope := range []briefapi.GetWorklistParamsScope{"unassigned", "all", "team"} {
+				page := readWorklistHTTP(readCtx, t, feed, briefapi.GetWorklistParams{Scope: &scope})
 				listed := map[string]bool{}
 				for _, row := range page.Queue {
 					if row.Source == "approval" {
@@ -207,7 +208,7 @@ func TestPersonalDecisionScopeAgreesAcrossHomeAndWorklist(t *testing.T) {
 	}
 }
 
-func readWorklistHTTP(ctx context.Context, t *testing.T, service *attention.Service, params crmcontracts.GetWorklistParams) crmcontracts.Worklist {
+func readWorklistHTTP(ctx context.Context, t *testing.T, service *attention.Service, params briefapi.GetWorklistParams) briefapi.Worklist {
 	t.Helper()
 	if params.Limit == nil {
 		params.Limit = new(100)
@@ -217,7 +218,7 @@ func readWorklistHTTP(ctx context.Context, t *testing.T, service *attention.Serv
 	if response.Code != http.StatusOK {
 		t.Fatalf("Worklist HTTP %d: %s", response.Code, response.Body.String())
 	}
-	var work crmcontracts.Worklist
+	var work briefapi.Worklist
 	if err := json.Unmarshal(response.Body.Bytes(), &work); err != nil {
 		t.Fatal(err)
 	}

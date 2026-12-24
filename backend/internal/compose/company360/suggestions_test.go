@@ -19,7 +19,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -31,7 +31,7 @@ func testCompanyID(t *testing.T) ids.CompanyID {
 }
 
 // sentAgo is one exchange on the account, that many days back.
-func sentAgo(days int, direction crmcontracts.ActivityDirection) lastMessage {
+func sentAgo(days int, direction commonapi.ActivityDirection) lastMessage {
 	return lastMessage{
 		ID:        ids.NewV7(),
 		Direction: string(direction),
@@ -43,7 +43,7 @@ func sentAgo(days int, direction crmcontracts.ActivityDirection) lastMessage {
 // spoke last, long enough ago that a reply was due.
 func TestStaleThreadFiresOnOurUnansweredMessage(t *testing.T) {
 	companyID := testCompanyID(t)
-	newest := sentAgo(10, crmcontracts.ActivityDirectionOutbound)
+	newest := sentAgo(10, commonapi.ActivityDirectionOutbound)
 
 	got := englishSuggestions.staleThread(companyID, suggestNow, time.UTC, newest)
 	if got == nil {
@@ -66,7 +66,7 @@ func TestStaleThreadFiresOnOurUnansweredMessage(t *testing.T) {
 // contact who is waiting for their reply would be worse than silence.
 func TestStaleThreadStaysSilentWhenTheyAnsweredLast(t *testing.T) {
 	companyID := testCompanyID(t)
-	if got := englishSuggestions.staleThread(companyID, suggestNow, time.UTC, sentAgo(10, crmcontracts.ActivityDirectionInbound)); got != nil {
+	if got := englishSuggestions.staleThread(companyID, suggestNow, time.UTC, sentAgo(10, commonapi.ActivityDirectionInbound)); got != nil {
 		t.Fatalf("suggestion %+v for a thread waiting on US", got)
 	}
 }
@@ -87,10 +87,10 @@ func TestStaleThreadFiresAtTheReplyWindowAndNotBefore(t *testing.T) {
 		t.Errorf("the reply window is %d days, not a week — if that is intended, say so "+
 			"here and in the reason a rep reads", noReplyDays)
 	}
-	if got := englishSuggestions.staleThread(companyID, suggestNow, time.UTC, sentAgo(noReplyDays-1, crmcontracts.ActivityDirectionOutbound)); got != nil {
+	if got := englishSuggestions.staleThread(companyID, suggestNow, time.UTC, sentAgo(noReplyDays-1, commonapi.ActivityDirectionOutbound)); got != nil {
 		t.Errorf("suggestion %+v one day inside the reply window", got)
 	}
-	got := englishSuggestions.staleThread(companyID, suggestNow, time.UTC, sentAgo(noReplyDays, crmcontracts.ActivityDirectionOutbound))
+	got := englishSuggestions.staleThread(companyID, suggestNow, time.UTC, sentAgo(noReplyDays, commonapi.ActivityDirectionOutbound))
 	if got == nil {
 		t.Fatalf("no suggestion at exactly %d days, the window's own edge", noReplyDays)
 	}
@@ -282,7 +282,7 @@ func TestCandidateSuggestionsRunOnlyTheRulesTheGrantsSupport(t *testing.T) {
 	timelineOnly := suggestionInputs{
 		timeline:  true,
 		hasNewest: true, loc: time.UTC,
-		newest: sentAgo(10, crmcontracts.ActivityDirectionOutbound),
+		newest: sentAgo(10, commonapi.ActivityDirectionOutbound),
 		// Present but unreadable: a pipeline the caller has no grant for must not
 		// reach the rules even if the struct carries one.
 		open: pipeline{OpenCount: 3, Stalled: []stalledDeal{idle("Renewal")}},
@@ -317,8 +317,8 @@ func TestNoNextStepRidesEveryOpenDeal(t *testing.T) {
 // neither a different kind nor different evidence collides with it.
 func TestFingerprintSeparatesKindAndEvidence(t *testing.T) {
 	subject := ids.NewV7().String()
-	cited := []crmcontracts.CompanyBriefEvidence{{
-		EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeDeal,
+	cited := []commonapi.CompanyBriefEvidence{{
+		EntityType: commonapi.CompanyBriefEvidenceEntityTypeDeal,
 		EntityId:   openapi_types.UUID(ids.NewV7()),
 	}}
 	base := fingerprint(string(suggestStalledDeal), subject, cited)
@@ -329,7 +329,7 @@ func TestFingerprintSeparatesKindAndEvidence(t *testing.T) {
 	if other := fingerprint(string(suggestNoNextStep), subject, cited); other == base {
 		t.Error("two kinds on the same subject collided")
 	}
-	moved := []crmcontracts.CompanyBriefEvidence{{
+	moved := []commonapi.CompanyBriefEvidence{{
 		EntityType: cited[0].EntityType, EntityId: openapi_types.UUID(ids.NewV7()),
 	}}
 	if other := fingerprint(string(suggestStalledDeal), subject, moved); other == base {

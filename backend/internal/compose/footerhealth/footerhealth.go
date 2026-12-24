@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -47,12 +47,12 @@ type Gap struct {
 // Summary reads the source and its findings. A seat that may not change the
 // details sees the source withheld. base builds a finding counting held messages.
 func Summary(
-	ctx context.Context, pool *pgxpool.Pool, store *consent.Store, source crmcontracts.HealthSource, now time.Time,
-	base func(held int) crmcontracts.HealthFinding,
-) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+	ctx context.Context, pool *pgxpool.Pool, store *consent.Store, source identityapi.HealthSource, now time.Time,
+	base func(held int) identityapi.HealthFinding,
+) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source.Permission = Object + ":" + string(principal.ActionUpdate)
 	if !auth.Allows(ctx, Object, principal.ActionUpdate) {
-		source.Availability, source.Code = crmcontracts.HealthSourceAvailabilityWithheld, string(crmcontracts.HealthSourceAvailabilityWithheld)
+		source.Availability, source.Code = identityapi.HealthSourceAvailabilityWithheld, string(identityapi.HealthSourceAvailabilityWithheld)
 		return source, nil, nil
 	}
 	var gaps []Gap
@@ -64,13 +64,13 @@ func Summary(
 	if err != nil {
 		return source, nil, err
 	}
-	source.ObservedAt, source.Condition, source.Code = &now, crmcontracts.HealthSourceConditionClear, "footer_complete"
-	findings := make([]crmcontracts.HealthFinding, 0, len(gaps))
+	source.ObservedAt, source.Condition, source.Code = &now, identityapi.HealthSourceConditionClear, "footer_complete"
+	findings := make([]identityapi.HealthFinding, 0, len(gaps))
 	for _, gap := range gaps {
 		f := Finding(ctx, base(gap.HeldByUser+gap.HeldInBackground), gap)
 		f.ObservedAt = &now
 		findings = append(findings, f)
-		source.Condition, source.Code = crmcontracts.HealthSourceConditionWaitingHuman, IncompleteCode
+		source.Condition, source.Code = identityapi.HealthSourceConditionWaitingHuman, IncompleteCode
 	}
 	return source, findings, nil
 }
@@ -109,20 +109,20 @@ func GapsTx(ctx context.Context, tx pgx.Tx, store *consent.Store) ([]Gap, error)
 
 // Finding completes base, a waiting-for-a-human finding counting the held
 // messages, with what the gap names. A button the reader cannot use is off.
-func Finding(ctx context.Context, base crmcontracts.HealthFinding, gap Gap) crmcontracts.HealthFinding {
+func Finding(ctx context.Context, base identityapi.HealthFinding, gap Gap) identityapi.HealthFinding {
 	f := base
 	f.Id += ":" + gap.Entity.String()
-	f.Responsible = crmcontracts.HealthFindingResponsibleAdministrator
+	f.Responsible = identityapi.HealthFindingResponsibleAdministrator
 	f.Urgency = 1
 	f.Recovery = SourceID
 	if gap.HeldByUser+gap.HeldInBackground > 0 {
-		f.Impact = crmcontracts.HealthFindingImpactMeasured
+		f.Impact = identityapi.HealthFindingImpactMeasured
 	}
-	missing := make([]crmcontracts.HealthFooterGapMissing, 0, len(gap.Missing))
+	missing := make([]identityapi.HealthFooterGapMissing, 0, len(gap.Missing))
 	for _, kind := range gap.Missing {
-		missing = append(missing, crmcontracts.HealthFooterGapMissing(kind))
+		missing = append(missing, identityapi.HealthFooterGapMissing(kind))
 	}
-	f.FooterGap = &crmcontracts.HealthFooterGap{
+	f.FooterGap = &identityapi.HealthFooterGap{
 		LegalEntityId: openapi_types.UUID(gap.Entity), LegalEntityName: gap.Name, IsDefault: gap.IsDefault,
 		Missing: missing, HeldByUser: gap.HeldByUser, HeldInBackground: gap.HeldInBackground,
 	}
@@ -138,24 +138,24 @@ func Finding(ctx context.Context, base crmcontracts.HealthFinding, gap Gap) crmc
 // entity states its own name and address on its record, and the default
 // entity's name is its company's. Every other detail of a footer is the
 // installation's, on the disclosure page.
-func Destination(gap Gap) crmcontracts.HealthActionDestination {
+func Destination(gap Gap) identityapi.HealthActionDestination {
 	switch {
 	case gap.Missing[0] == EntityName:
-		return crmcontracts.HealthActionDestinationCompanyProfile
+		return identityapi.HealthActionDestinationCompanyProfile
 	case !gap.IsDefault && gap.Missing[0] == string(messagingrules.ControllerIdentity):
-		return crmcontracts.HealthActionDestinationLegalEntities
+		return identityapi.HealthActionDestinationLegalEntities
 	}
-	return crmcontracts.HealthActionDestinationDisclosures
+	return identityapi.HealthActionDestinationDisclosures
 }
 
 // remedyAllowed reports whether the reader may change what the destination
 // holds. A seat that may only fill the disclosure page still sees a gap on
 // the entity record, with its button off.
-func remedyAllowed(ctx context.Context, destination crmcontracts.HealthActionDestination) bool {
+func remedyAllowed(ctx context.Context, destination identityapi.HealthActionDestination) bool {
 	switch destination {
-	case crmcontracts.HealthActionDestinationLegalEntities:
+	case identityapi.HealthActionDestinationLegalEntities:
 		return auth.Allows(ctx, "legal_entity", principal.ActionUpdate)
-	case crmcontracts.HealthActionDestinationCompanyProfile:
+	case identityapi.HealthActionDestinationCompanyProfile:
 		return auth.RequireAdmin(ctx) == nil
 	}
 	return true

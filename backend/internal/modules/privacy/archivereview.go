@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -35,11 +36,11 @@ const ArchiveDeletionLimit = 100
 
 // The reasons a record stays, in the contract's spelling.
 const (
-	keptLegalHold    = string(crmcontracts.ArchiveKeptReasonLegalHold)
-	keptOptOutRecord = string(crmcontracts.ArchiveKeptReasonOptOutRecord)
-	keptByLaw        = string(crmcontracts.ArchiveKeptReasonKeptByLaw)
-	keptNotArchived  = string(crmcontracts.ArchiveKeptReasonNotArchived)
-	keptNotFound     = string(crmcontracts.ArchiveKeptReasonNotFound)
+	keptLegalHold    = string(complianceapi.ArchiveKeptReasonLegalHold)
+	keptOptOutRecord = string(complianceapi.ArchiveKeptReasonOptOutRecord)
+	keptByLaw        = string(complianceapi.ArchiveKeptReasonKeptByLaw)
+	keptNotArchived  = string(complianceapi.ArchiveKeptReasonNotArchived)
+	keptNotFound     = string(complianceapi.ArchiveKeptReasonNotFound)
 )
 
 // archivedActivitySQL is the archive: the activity aliased a is archived and
@@ -386,5 +387,5 @@ func auditArchiveDeletion(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 	}
 	reason := aControllerReviewedArchive.collateralReason
 	return storekit.EmitEventForEntity(ctx, tx, auditID, "activity", id,
-		retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &reason))
+		retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &reason))
 }

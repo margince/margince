@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,12 +21,12 @@ import (
 )
 
 type listedOverride struct {
-	value   crmcontracts.StandingOverride
+	value   complianceapi.StandingOverride
 	savedAt time.Time
 }
 
 // ListContactOverrides keeps read access separate from the authority to revoke an exception.
-func (s *Store) ListContactOverrides(ctx context.Context, contactID ids.ContactID, limit int, cursor string) ([]crmcontracts.StandingOverride, storekit.Page, error) {
+func (s *Store) ListContactOverrides(ctx context.Context, contactID ids.ContactID, limit int, cursor string) ([]complianceapi.StandingOverride, storekit.Page, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -62,7 +62,7 @@ func (s *Store) ListContactOverrides(ctx context.Context, contactID ids.ContactI
 		}
 		return s.nameListedEntities(ctx, tx, entries)
 	})
-	out := make([]crmcontracts.StandingOverride, 0, len(entries))
+	out := make([]complianceapi.StandingOverride, 0, len(entries))
 	for _, entry := range entries {
 		out = append(out, entry.value)
 	}

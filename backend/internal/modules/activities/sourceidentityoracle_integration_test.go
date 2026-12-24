@@ -20,7 +20,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -33,7 +33,7 @@ func importedEmail(sourceID, messageID string) LogActivityInput {
 	system := "hubspot"
 	id := sourceID
 	return LogActivityInput{
-		Kind:         string(crmcontracts.ActivityKindEmail),
+		Kind:         string(commonapi.ActivityKindEmail),
 		Source:       "import",
 		SourceSystem: &system,
 		SourceID:     &id,

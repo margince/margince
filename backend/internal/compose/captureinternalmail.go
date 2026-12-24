@@ -6,12 +6,12 @@ package compose
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func internalMailPatch(req *crmcontracts.UpdateInternalMailRequest) *capture.InternalMailPatch {
+func internalMailPatch(req *captureapi.UpdateInternalMailRequest) *capture.InternalMailPatch {
 	if req == nil {
 		return nil
 	}
@@ -25,17 +25,17 @@ func internalMailPatch(req *crmcontracts.UpdateInternalMailRequest) *capture.Int
 	return &capture.InternalMailPatch{Enabled: req.Enabled, Sources: selections}
 }
 
-func contractInternalMailSettings(s *capture.InternalMailSettings) *crmcontracts.InternalMailSettings {
+func contractInternalMailSettings(s *capture.InternalMailSettings) *captureapi.InternalMailSettings {
 	if s == nil {
 		return nil
 	}
-	out := &crmcontracts.InternalMailSettings{
+	out := &captureapi.InternalMailSettings{
 		Enabled: s.Policy.Enabled, Since: s.Policy.Since,
-		Sources:          make([]crmcontracts.InternalMailSource, len(s.Policy.Sources)),
-		AvailableSources: make([]crmcontracts.InternalMailSourceOption, len(s.AvailableSources)),
+		Sources:          make([]captureapi.InternalMailSource, len(s.Policy.Sources)),
+		AvailableSources: make([]captureapi.InternalMailSourceOption, len(s.AvailableSources)),
 	}
 	for i, source := range s.Policy.Sources {
-		out.Sources[i] = crmcontracts.InternalMailSource{
+		out.Sources[i] = captureapi.InternalMailSource{
 			ConnectionId: openapi_types.UUID(source.ConnectionID), Containers: source.Containers, OwnerUserId: (*openapi_types.UUID)(source.OwnerUserID),
 			Provider: source.Provider, Generation: source.Generation, EnrolledAt: source.EnrolledAt, EnrolledBy: source.EnrolledBy,
 		}
@@ -46,7 +46,7 @@ func contractInternalMailSettings(s *capture.InternalMailSettings) *crmcontracts
 		}
 	}
 	for i, source := range s.AvailableSources {
-		out.AvailableSources[i] = crmcontracts.InternalMailSourceOption{
+		out.AvailableSources[i] = captureapi.InternalMailSourceOption{
 			ConnectionId: openapi_types.UUID(source.ConnectionID), OwnerUserId: (*openapi_types.UUID)(source.OwnerUserID), Provider: source.Provider,
 			Generation: source.Generation, AccountLabel: source.AccountLabel, OwnerName: source.OwnerName,
 		}

@@ -21,7 +21,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -73,7 +74,7 @@ func uploadEntityMark(ctx context.Context, t *testing.T, handlers companyHandler
 	t.Helper()
 	recorder := httptest.NewRecorder()
 	handlers.UploadLegalEntityLogo(recorder, entityLogoRequest(ctx, t, http.MethodPost, id, logoFixture(t, 300, 100)),
-		crmcontracts.Id(id.UUID), crmcontracts.UploadLegalEntityLogoParams{})
+		commonapi.Id(id.UUID), companiesapi.UploadLegalEntityLogoParams{})
 	return recorder
 }
 
@@ -99,7 +100,7 @@ func TestALegalEntityWearsAMarkOfItsOwn(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("upload → %d %s, want 200", recorder.Code, recorder.Body)
 	}
-	var uploaded crmcontracts.LegalEntity
+	var uploaded companiesapi.LegalEntity
 	if err := json.Unmarshal(recorder.Body.Bytes(), &uploaded); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -125,7 +126,7 @@ func TestALegalEntityWearsAMarkOfItsOwn(t *testing.T) {
 
 	cleared := httptest.NewRecorder()
 	handlers.DeleteLegalEntityLogo(cleared, entityLogoRequest(admin, t, http.MethodDelete, vienna.ID, nil),
-		crmcontracts.Id(vienna.ID.UUID), crmcontracts.DeleteLegalEntityLogoParams{})
+		commonapi.Id(vienna.ID.UUID), companiesapi.DeleteLegalEntityLogoParams{})
 	if cleared.Code != http.StatusOK || strings.Contains(cleared.Body.String(), `"logo_url"`) {
 		t.Errorf("removal → %d %s, want 200 with no logo_url", cleared.Code, cleared.Body)
 	}
@@ -153,7 +154,7 @@ func TestARefusedEntityLogoUploadStoresNothing(t *testing.T) {
 	stale := entityLogoRequest(e.As(e.Rep1, nil, integration.AdminPerms), t, http.MethodPost, vienna.ID, logoFixture(t, 300, 100))
 	stale.Header.Set("If-Match", "999")
 	skewed := httptest.NewRecorder()
-	handlers.UploadLegalEntityLogo(skewed, stale, crmcontracts.Id(vienna.ID.UUID), crmcontracts.UploadLegalEntityLogoParams{})
+	handlers.UploadLegalEntityLogo(skewed, stale, commonapi.Id(vienna.ID.UUID), companiesapi.UploadLegalEntityLogoParams{})
 	if skewed.Code != http.StatusConflict || !strings.Contains(skewed.Body.String(), "version_skew") {
 		t.Errorf("an upload at a stale version → %d %s, want 409 version_skew", skewed.Code, skewed.Body)
 	}
@@ -182,7 +183,7 @@ func TestARemovedEntityLogoIsLeftForTheSweepWhenItsDeleteFails(t *testing.T) {
 	blob.failDeletes = true
 	cleared := httptest.NewRecorder()
 	handlers.DeleteLegalEntityLogo(cleared, entityLogoRequest(admin, t, http.MethodDelete, vienna.ID, nil),
-		crmcontracts.Id(vienna.ID.UUID), crmcontracts.DeleteLegalEntityLogoParams{})
+		commonapi.Id(vienna.ID.UUID), companiesapi.DeleteLegalEntityLogoParams{})
 	if cleared.Code != http.StatusOK {
 		t.Fatalf("removal → %d %s, want 200", cleared.Code, cleared.Body)
 	}

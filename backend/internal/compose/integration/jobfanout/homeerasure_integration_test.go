@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -105,8 +105,8 @@ func checkNextSlot(t *testing.T, re *runnerEnv, at, want time.Time) {
 	req := httptest.NewRequestWithContext(principal.WithActor(re.wsCtx, reader.Principal()), http.MethodGet, "/v1/home/deals", nil)
 	w := httptest.NewRecorder()
 	attention.NewHandlers(service).GetHomeDeals(w, req)
-	var home crmcontracts.HomeDeals
-	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &home) != nil || home.Review == nil || home.Review.Coverage != crmcontracts.HomeReviewCoveragePending || home.Review.AsOf == nil || home.Review.First == nil || len(home.Review.Decisions) != 1 {
+	var home briefapi.HomeDeals
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &home) != nil || home.Review == nil || home.Review.Coverage != briefapi.HomeReviewCoveragePending || home.Review.AsOf == nil || home.Review.First == nil || len(home.Review.Decisions) != 1 {
 		t.Fatalf("expected pending review: %d %+v", w.Code, home.Review)
 	}
 	next := home.Review.NextReview
@@ -283,4 +283,21 @@ func TestHomeReviewKeepsTheCallerDeadlineThroughCorrection(t *testing.T) {
 			t.Errorf("turn %d shortened the caller deadline by %s", i+1, want.Sub(got))
 		}
 	}
+}
+
+func TestHomeOrderForgetsOnlyChoicesDependingOnPurgedMail(t *testing.T) {
+	t.Parallel()
+	re, _, unrelated, used, _ := reviewedMail(t)
+	check := func(want int) {
+		t.Helper()
+		var count int
+		if err := re.Owner.QueryRow(re.wsCtx, "SELECT jsonb_array_length(choices) FROM home_priority_order").Scan(&count); err != nil || count != want {
+			t.Fatalf("saved choices=%d want %d: %v", count, want, err)
+		}
+	}
+	check(1)
+	purgeActivity(t, re, unrelated, privacy.PurgeMailboxDeletion)
+	check(1)
+	purgeActivity(t, re, used, privacy.PurgeMailboxDeletion)
+	check(0)
 }

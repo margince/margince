@@ -6,7 +6,7 @@ package attention
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // openedOverdueGrace is how long after its deadline a duty may be recorded and
@@ -16,7 +16,7 @@ const openedOverdueGrace = 24 * time.Hour
 
 // openedOverdue is a disclosure duty recorded well after it fell due, which is
 // what importing old correspondence produces.
-func openedOverdue(item crmcontracts.AttentionItem) bool {
+func openedOverdue(item briefapi.AttentionItem) bool {
 	return item.Source == sourceNoticeCase && item.OccurredAt != nil && item.DueAt != nil &&
 		item.OccurredAt.Sub(*item.DueAt) > openedOverdueGrace
 }
@@ -25,13 +25,13 @@ func openedOverdue(item crmcontracts.AttentionItem) bool {
 // Subject requests remain unassigned; disclosure duties carry the responsible
 // officer, falling back to their contact owner. Ownerless duties remain
 // available in the unassigned view.
-func classifyLegalDeadline(item crmcontracts.AttentionItem, asOf time.Time) ranked {
+func classifyLegalDeadline(item briefapi.AttentionItem, asOf time.Time) ranked {
 	// Seven days is the agenda preparation window, not a change to the legal deadline.
 	level := levelRoutine
 	if item.DueAt != nil && item.DueAt.Sub(asOf) <= 7*24*time.Hour {
 		level = levelWaiting
 	}
-	because := []crmcontracts.WorklistReason{reason("legal_deadline", nil)}
+	because := []briefapi.WorklistReason{reason("legal_deadline", nil)}
 	// A duty recorded after its own deadline came from imported history: it is
 	// owed, and reviewed as a backlog rather than ranked as today's breach. The
 	// deadline itself is unchanged. A duty that fell due while recorded stays urgent.

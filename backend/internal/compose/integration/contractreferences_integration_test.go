@@ -21,7 +21,8 @@ import (
 	"maps"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -279,16 +280,16 @@ func TestEveryContractMutationResponseWithholdsTheSameReferences(t *testing.T) {
 	retitled := "Meridian renewal, retitled"
 	cases := []struct {
 		name string
-		call func() (crmcontracts.Contract, error)
+		call func() (commonapi.Contract, error)
 	}{
-		{"a patch that changes nothing still echoes the row", func() (crmcontracts.Contract, error) {
-			return e.Contracts.UpdateContract(rep, fx.onPrivateCompany, crmcontracts.UpdateContractRequest{}, nil, nil)
+		{"a patch that changes nothing still echoes the row", func() (commonapi.Contract, error) {
+			return e.Contracts.UpdateContract(rep, fx.onPrivateCompany, contractsapi.UpdateContractRequest{}, nil, nil)
 		}},
-		{"a patch that changes something", func() (crmcontracts.Contract, error) {
+		{"a patch that changes something", func() (commonapi.Contract, error) {
 			return e.Contracts.UpdateContract(rep, fx.onPrivateCompany,
-				crmcontracts.UpdateContractRequest{Title: &retitled}, nil, nil)
+				contractsapi.UpdateContractRequest{Title: &retitled}, nil, nil)
 		}},
-		{"activating the agreement", func() (crmcontracts.Contract, error) {
+		{"activating the agreement", func() (commonapi.Contract, error) {
 			return e.Contracts.ChangeStatus(rep, fx.onPrivateCompany, contracts.StatusActive, nil)
 		}},
 	}
@@ -309,7 +310,7 @@ func TestEveryContractMutationResponseWithholdsTheSameReferences(t *testing.T) {
 // assertContractMaskNames checks masked_fields carries exactly the given names:
 // a null a reader cannot distinguish from an empty field is the half-fix this
 // whole seam exists to avoid.
-func assertContractMaskNames(t *testing.T, c crmcontracts.Contract, want ...string) {
+func assertContractMaskNames(t *testing.T, c commonapi.Contract, want ...string) {
 	t.Helper()
 	if c.MaskedFields == nil {
 		if len(want) > 0 {

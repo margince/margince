@@ -13,7 +13,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -67,21 +69,21 @@ const ourPromiseWithNoTask = `c.kind = 'commitment_ours' AND c.task_activity_id 
 // read.
 func (s *Store) RecordConversationClaimTx(
 	ctx context.Context, tx pgx.Tx, in ClaimInput,
-) (crmcontracts.ConversationClaim, bool, error) {
+) (contactsapi.ConversationClaim, bool, error) {
 	if err := validateClaim(in); err != nil {
-		return crmcontracts.ConversationClaim{}, false, err
+		return contactsapi.ConversationClaim{}, false, err
 	}
 	// Admits a user, their agent, and the product's own passes. An extractor
 	// runs as one of those, for no one or for the colleague who asked.
 	if err := auth.RequireHumanOrAgentFor(ctx); err != nil {
-		return crmcontracts.ConversationClaim{}, false, err
+		return contactsapi.ConversationClaim{}, false, err
 	}
 	if err := auth.Require(ctx, "contact", principal.ActionUpdate); err != nil {
-		return crmcontracts.ConversationClaim{}, false, err
+		return contactsapi.ConversationClaim{}, false, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.ConversationClaim{}, false, err
+		return contactsapi.ConversationClaim{}, false, err
 	}
 	return recordClaimInTx(ctx, tx, in, by)
 }
@@ -109,19 +111,19 @@ func validateClaim(in ClaimInput) error {
 // recordClaimInTx is the one insert both writers share.
 func recordClaimInTx(
 	ctx context.Context, tx pgx.Tx, in ClaimInput, by string,
-) (crmcontracts.ConversationClaim, bool, error) {
+) (contactsapi.ConversationClaim, bool, error) {
 	// HELD, not merely probed: an Art. 17 erasure committing between a probe
 	// and the insert would put the verbatim sentence back against a contact
 	// the operator has just been told is gone.
 	if err := auth.HoldWritableLive(ctx, tx, "contact", in.ContactID.UUID); err != nil {
-		return crmcontracts.ConversationClaim{}, false, err
+		return contactsapi.ConversationClaim{}, false, err
 	}
 	// Live, not merely visible: a claim must not quote an archived message.
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, in.ActivityID); err != nil {
-		return crmcontracts.ConversationClaim{}, false, err
+		return contactsapi.ConversationClaim{}, false, err
 	}
 	if err := requireQuoteInActivity(ctx, tx, in); err != nil {
-		return crmcontracts.ConversationClaim{}, false, err
+		return contactsapi.ConversationClaim{}, false, err
 	}
 	fingerprint := claimFingerprint(in)
 	var id ids.UUID
@@ -145,29 +147,29 @@ func recordClaimInTx(
 		return existing, false, err
 	}
 	if err != nil {
-		return crmcontracts.ConversationClaim{}, false, fmt.Errorf("write the conversation claim: %w", err)
+		return contactsapi.ConversationClaim{}, false, fmt.Errorf("write the conversation claim: %w", err)
 	}
 	auditID, err := storekit.Audit(ctx, tx, "create", "contact", in.ContactID.UUID, nil,
 		map[string]any{"claim_kind": in.Kind, claimIDKey: id.String()})
 	if err != nil {
-		return crmcontracts.ConversationClaim{}, false, fmt.Errorf("audit the conversation claim: %w", err)
+		return contactsapi.ConversationClaim{}, false, fmt.Errorf("audit the conversation claim: %w", err)
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, in.ContactID.UUID,
-		crmcontracts.PublicEventConversationClaimCaptured{
+		eventsapi.PublicEventConversationClaimCaptured{
 			ClaimId: openapi_types.UUID(id),
 			Kind:    in.Kind,
 		}); err != nil {
-		return crmcontracts.ConversationClaim{}, false, fmt.Errorf("emit conversation_claim.captured: %w", err)
+		return contactsapi.ConversationClaim{}, false, fmt.Errorf("emit conversation_claim.captured: %w", err)
 	}
-	return crmcontracts.ConversationClaim{
+	return contactsapi.ConversationClaim{
 		Id:               openapi_types.UUID(id),
-		Kind:             crmcontracts.ConversationClaimKind(in.Kind),
+		Kind:             contactsapi.ConversationClaimKind(in.Kind),
 		Body:             in.Body,
 		SourceActivityId: openapi_types.UUID(in.ActivityID),
 		SourceQuote:      in.Quote,
 		// No source time is read on the write, and a claim without one says instant.
-		OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
-		Status:            crmcontracts.ConversationClaimStatusOpen,
+		OccurredPrecision: commonapi.OccurredPrecisionOccurredPrecisionInstant,
+		Status:            contactsapi.ConversationClaimStatusOpen,
 		DueAt:             in.DueAt,
 	}, true, nil
 }
@@ -202,8 +204,8 @@ func QuoteNotInSource(err error) bool {
 // filedClaim reads back the claim an earlier reading filed for this evidence.
 func filedClaim(
 	ctx context.Context, tx pgx.Tx, in ClaimInput, fingerprint string,
-) (crmcontracts.ConversationClaim, error) {
-	var claim crmcontracts.ConversationClaim
+) (contactsapi.ConversationClaim, error) {
+	var claim contactsapi.ConversationClaim
 	var id, activityID ids.UUID
 	var taskID *ids.UUID
 	err := tx.QueryRow(ctx, `
@@ -216,14 +218,14 @@ func filedClaim(
 		&activityID, &claim.SourceQuote, &claim.Status, &claim.DueAt,
 		&claim.CorrectedAt, &taskID)
 	if err != nil {
-		return crmcontracts.ConversationClaim{}, fmt.Errorf("read the claim already filed for this evidence: %w", err)
+		return contactsapi.ConversationClaim{}, fmt.Errorf("read the claim already filed for this evidence: %w", err)
 	}
 	if err := ensureClaimContentVisible(ctx, tx, id); err != nil {
-		return crmcontracts.ConversationClaim{}, err
+		return contactsapi.ConversationClaim{}, err
 	}
 	claim.Id = openapi_types.UUID(id)
 	claim.SourceActivityId = openapi_types.UUID(activityID)
-	claim.OccurredPrecision = crmcontracts.OccurredPrecisionOccurredPrecisionInstant
+	claim.OccurredPrecision = commonapi.OccurredPrecisionOccurredPrecisionInstant
 	if taskID != nil {
 		task := openapi_types.UUID(*taskID)
 		claim.TaskActivityId = &task
@@ -293,7 +295,7 @@ func (s *Store) SetClaimTaskTx(ctx context.Context, tx pgx.Tx, claimID, taskID i
 		return fmt.Errorf("audit the claim's task: %w", err)
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, contactID,
-		crmcontracts.PublicEventConversationClaimChanged{ClaimId: openapi_types.UUID(claimID), Status: status}); err != nil {
+		eventsapi.PublicEventConversationClaimChanged{ClaimId: openapi_types.UUID(claimID), Status: status}); err != nil {
 		return fmt.Errorf("emit conversation_claim.changed: %w", err)
 	}
 	return nil

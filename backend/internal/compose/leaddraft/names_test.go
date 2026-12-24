@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 )
 
@@ -23,16 +23,18 @@ func TestALeadDraftNeverGreetsATitleAsAFirstName(t *testing.T) {
 	for _, tc := range []struct{ full, familiar, formal string }{
 		{"Dr. Weiss", "Guten Tag,", "Guten Tag Dr. Weiss,"},
 		{"Dr. Anne Weiss", "Hallo Anne,", "Guten Tag Dr. Anne Weiss,"},
+		{"Dr. van Dijk", "Guten Tag,", "Guten Tag Dr. van Dijk,"},
+		{"van Dijk", "Guten Tag,", "Guten Tag van Dijk,"},
 		{"Dr. van der Meer", "Guten Tag,", "Guten Tag Dr. van der Meer,"},
 		{"Mag Olsen", "Hallo Mag,", "Guten Tag Mag Olsen,"},
 		{"Dr. Anna Maria Weber", "Hallo Anna Maria Weber,", "Guten Tag Dr. Anna Maria Weber,"},
 		{"Lê Thị Mai", "Hallo Lê Thị Mai,", "Hallo Lê Thị Mai,"},
 	} {
 		for thread, want := range map[string]string{duThread: tc.familiar, sieThread: tc.formal} {
-			inbound := act("019fe7ae-0000-7000-8000-00000000000a", when.Add(-time.Hour), crmcontracts.ActivityDirectionInbound, "Angebot", thread)
+			inbound := act("019fe7ae-0000-7000-8000-00000000000a", when.Add(-time.Hour), commonapi.ActivityDirectionInbound, "Angebot", thread)
 			draft, _, err := leaddraft.NewService(
-				&leadReader{lead: lead(func(l *crmcontracts.Lead) { l.FullName = &tc.full })},
-				&correspondence{rows: []crmcontracts.Activity{inbound}}, nil,
+				&leadReader{lead: lead(func(l *commonapi.Lead) { l.FullName = &tc.full })},
+				&correspondence{rows: []commonapi.Activity{inbound}}, nil,
 			).WithEnvelope(draftfloor.NewResolver().SetClock(func() time.Time { return when })).Draft(humanCtx(), someLead, leaddraft.Request{})
 			if err != nil {
 				t.Fatalf("drafting: %v", err)

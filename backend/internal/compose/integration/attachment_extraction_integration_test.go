@@ -23,7 +23,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -44,7 +45,7 @@ func TestGetAttachmentExtractionOfAnUnreadDocumentIs404(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/attachments/"+att.Id.String()+"/extraction", nil).WithContext(ctx)
-	h.GetAttachmentExtraction(rec, req, att.Id, crmcontracts.GetAttachmentExtractionParams{})
+	h.GetAttachmentExtraction(rec, req, att.Id, attachmentsapi.GetAttachmentExtractionParams{})
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404 (body %s)", rec.Code, rec.Body.String())
 	}
@@ -72,11 +73,11 @@ func TestGetAttachmentExtractionPartitionsAStoredReading(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/attachments/"+att.Id.String()+"/extraction", nil).WithContext(ctx)
-	h.GetAttachmentExtraction(rec, req, att.Id, crmcontracts.GetAttachmentExtractionParams{})
+	h.GetAttachmentExtraction(rec, req, att.Id, attachmentsapi.GetAttachmentExtractionParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
 	}
-	var got crmcontracts.AttachmentExtraction
+	var got attachmentsapi.AttachmentExtraction
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -108,7 +109,7 @@ func TestGetAttachmentExtractionReadsAnyEntityType(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/attachments/"+att.Id.String()+"/extraction", nil).WithContext(ctx)
-	h.GetAttachmentExtraction(rec, req, att.Id, crmcontracts.GetAttachmentExtractionParams{})
+	h.GetAttachmentExtraction(rec, req, att.Id, attachmentsapi.GetAttachmentExtractionParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("non-deal attachment extraction read: status %d, want 200 (body %s)", rec.Code, rec.Body.String())
 	}
@@ -157,7 +158,7 @@ func TestGetAttachmentExtractionHidesAnInvisibleParent(t *testing.T) {
 	repCtx := e.As(e.Rep3, []ids.UUID{e.Team2}, ownContactPerms())
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/attachments/"+att.Id.String()+"/extraction", nil).WithContext(repCtx)
-	h.GetAttachmentExtraction(rec, req, att.Id, crmcontracts.GetAttachmentExtractionParams{})
+	h.GetAttachmentExtraction(rec, req, att.Id, attachmentsapi.GetAttachmentExtractionParams{})
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("extraction read through an invisible parent: status %d, want 404", rec.Code)
 	}
@@ -165,7 +166,7 @@ func TestGetAttachmentExtractionHidesAnInvisibleParent(t *testing.T) {
 	missing := openapi_types.UUID(ids.NewV7())
 	missRec := httptest.NewRecorder()
 	missReq := httptest.NewRequest(http.MethodGet, "/v1/attachments/x/extraction", nil).WithContext(adminCtx)
-	h.GetAttachmentExtraction(missRec, missReq, missing, crmcontracts.GetAttachmentExtractionParams{})
+	h.GetAttachmentExtraction(missRec, missReq, missing, attachmentsapi.GetAttachmentExtractionParams{})
 	if missRec.Code != http.StatusNotFound {
 		t.Errorf("extraction read of a missing attachment: status %d, want 404", missRec.Code)
 	}
@@ -189,7 +190,7 @@ func TestRequestAttachmentAccessAuditsANoteAndReturnsRequested(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
 	}
-	var got crmcontracts.RequestAccessResponse
+	var got attachmentsapi.RequestAccessResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -240,7 +241,7 @@ func TestRequestAttachmentAccessHidesAnInvisibleParent(t *testing.T) {
 // uploadAttachmentAs drives the real multipart handler for an arbitrary
 // entity_type — uploadTestAttachment only ever targets "contact", so the
 // non-deal/deal-scoped extraction tests need their own parent kind.
-func uploadAttachmentAs(ctx context.Context, t *testing.T, h activities.Handlers, entityType string, entityID ids.UUID, filename string, data []byte) crmcontracts.Attachment {
+func uploadAttachmentAs(ctx context.Context, t *testing.T, h activities.Handlers, entityType string, entityID ids.UUID, filename string, data []byte) commonapi.Attachment {
 	t.Helper()
 	body, ctype := apptest.MultipartAttachment(t, entityType, entityID.String(), filename, data)
 	req := httptest.NewRequest(http.MethodPost, "/v1/attachments", body).WithContext(ctx)
@@ -250,7 +251,7 @@ func uploadAttachmentAs(ctx context.Context, t *testing.T, h activities.Handlers
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("upload: status %d, body %s", rec.Code, rec.Body.String())
 	}
-	var att crmcontracts.Attachment
+	var att commonapi.Attachment
 	if err := json.Unmarshal(rec.Body.Bytes(), &att); err != nil {
 		t.Fatalf("decode upload response: %v", err)
 	}
@@ -259,14 +260,14 @@ func uploadAttachmentAs(ctx context.Context, t *testing.T, h activities.Handlers
 
 // uploadDealAttachment drives the real multipart handler for a deal-scoped
 // attachment.
-func uploadDealAttachment(ctx context.Context, t *testing.T, h activities.Handlers, dealID ids.UUID, filename string, data []byte) crmcontracts.Attachment {
+func uploadDealAttachment(ctx context.Context, t *testing.T, h activities.Handlers, dealID ids.UUID, filename string, data []byte) commonapi.Attachment {
 	t.Helper()
 	return uploadAttachmentAs(ctx, t, h, "deal", dealID, filename, data)
 }
 
 // uploadTestAttachment mirrors uploadAttachmentAs for the common
 // contact-scoped case.
-func uploadTestAttachment(ctx context.Context, t *testing.T, h activities.Handlers, contactID ids.UUID, filename string, data []byte) crmcontracts.Attachment {
+func uploadTestAttachment(ctx context.Context, t *testing.T, h activities.Handlers, contactID ids.UUID, filename string, data []byte) commonapi.Attachment {
 	t.Helper()
 	return uploadAttachmentAs(ctx, t, h, "contact", contactID, filename, data)
 }
@@ -274,7 +275,7 @@ func uploadTestAttachment(ctx context.Context, t *testing.T, h activities.Handle
 // uploadTestAttachmentForCompany mirrors uploadTestAttachment for an
 // company-scoped attachment (proving the extraction read is valid for
 // any entity_type, not only deal).
-func uploadTestAttachmentForCompany(ctx context.Context, t *testing.T, h activities.Handlers, companyID ids.UUID, filename string, data []byte) crmcontracts.Attachment {
+func uploadTestAttachmentForCompany(ctx context.Context, t *testing.T, h activities.Handlers, companyID ids.UUID, filename string, data []byte) commonapi.Attachment {
 	t.Helper()
 	return uploadAttachmentAs(ctx, t, h, "company", companyID, filename, data)
 }

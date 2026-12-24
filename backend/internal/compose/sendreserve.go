@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -130,11 +130,11 @@ func morningRefs(items []morningItem, digest digestLines) sendRefs {
 			refs.mailedDeals = append(refs.mailedDeals, id)
 		case item.source == morningHomeLead:
 			refs.mailedLeads = append(refs.mailedLeads, id)
-		case item.source == string(crmcontracts.WorklistItemSourceTask) && item.team:
+		case item.source == string(briefapi.WorklistItemSourceTask) && item.team:
 			refs.teamTasks = append(refs.teamTasks, id)
-		case item.source == string(crmcontracts.WorklistItemSourceTask):
+		case item.source == string(briefapi.WorklistItemSourceTask):
 			refs.ownTasks = append(refs.ownTasks, id)
-		case item.source == string(crmcontracts.WorklistItemSourceApproval):
+		case item.source == string(briefapi.WorklistItemSourceApproval):
 			refs.approvals = append(refs.approvals, id)
 		case item.source == morningChangeSource:
 			// Held at the version read: an Undo writes the deal, so the send

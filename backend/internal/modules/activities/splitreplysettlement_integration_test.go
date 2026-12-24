@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -44,7 +44,7 @@ func TestASplitReplySettlesTheRequestItAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if summaries[request].Move == crmcontracts.EmailSummaryMoveNeedsReply {
+	if summaries[request].Move == commonapi.EmailSummaryMoveNeedsReply {
 		t.Error("the request still reads as needing a reply after our reply on a new topic")
 	}
 	candidate, offered := repliedIDs(t, e, requestInstant.Add(48*time.Hour))[request]

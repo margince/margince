@@ -66,7 +66,7 @@ type Form struct {
 	HandlingCutoverAt    *time.Time
 	OwnerID              *ids.UUID
 	// ClaimTeamID is the team told about each new lead, which arrives unassigned
-	// for its first taker. A form names an owner or a team, never both.
+	// for one of them to keep or hand on. A form names an owner or a team, never both.
 	ClaimTeamID          *ids.UUID
 	ProductID            *ids.UUID
 	FieldMap             map[string]string

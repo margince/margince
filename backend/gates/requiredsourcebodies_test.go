@@ -68,6 +68,8 @@ func TestTheSourceGuardReadsTheCallAndTheTypeInOneFunction(t *testing.T) {
 	t.Parallel()
 	const src = `package p
 
+import crmcontracts "github.com/margince/margince/backend/internal/contracts/deals"
+
 func guarded(req crmcontracts.GuardedRequest) error {
 	_, err := httperr.RequireNonBlank("source", req.Source)
 	return err
@@ -134,10 +136,7 @@ func elsewhere() error {
 // declare a bare string field bound to the wire name `source`, sorted.
 func contractBodiesWithARequiredSource(t *testing.T) []string {
 	t.Helper()
-	file, err := gatekit.ParseFile(generatedContract, 0)
-	if err != nil {
-		t.Fatalf("parsing %s: %v", generatedContract, err)
-	}
+	file := generatedContractFile(t, 0)
 	var out []string
 	ast.Inspect(file, func(n ast.Node) bool {
 		spec, ok := n.(*ast.TypeSpec)
@@ -197,6 +196,7 @@ func sourceGuardedBodiesUnder(t *testing.T, root string) map[string]bool {
 // also calls RequireNonBlank with a source label resolved from its package.
 func sourceGuardedBodies(file *ast.File, constants map[string]string) map[string]bool {
 	out := map[string]bool{}
+	qualifiers, _ := contractQualifiers(file)
 	for _, decl := range file.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || !callsRequireNonBlankSource(fn, constants) {
@@ -204,7 +204,7 @@ func sourceGuardedBodies(file *ast.File, constants map[string]string) map[string
 		}
 		ast.Inspect(fn, func(n ast.Node) bool {
 			if sel, ok := n.(*ast.SelectorExpr); ok && isRequestBodyName(sel.Sel.Name) {
-				if pkg, ok := sel.X.(*ast.Ident); ok && strings.Contains(pkg.Name, "contracts") {
+				if pkg, ok := sel.X.(*ast.Ident); ok && qualifiers[pkg.Name] {
 					out[sel.Sel.Name] = true
 				}
 			}

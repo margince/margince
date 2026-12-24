@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -56,11 +56,11 @@ func (a approvalNotifyEnv) stageCommitmentFor(t *testing.T, seat, source ids.UUI
 	})
 	a.deliver(t, env)
 	// The dispatcher records the decision a proposal rests on beside it.
-	decision := crmcontracts.CommitmentAdmission{
+	decision := commonapi.CommitmentAdmission{
 		Locator: locator, Summary: "Send the pricing", SourceQuote: "We will send the pricing.",
 		Outcome: string(CommitmentProposed), CurrentWork: true, RuleVersion: activities.CommitmentAdmissionVersion,
-		EvidenceIds: []crmcontracts.Id{crmcontracts.Id(source)}, EvaluatedAt: clocktest.Now(t),
-		Meaning: &crmcontracts.CommitmentMeaning{State: "open", DeadlinePrecision: "none"},
+		EvidenceIds: []commonapi.Id{commonapi.Id(source)}, EvaluatedAt: clocktest.Now(t),
+		Meaning: &commonapi.CommitmentMeaning{State: "open", DeadlinePrecision: "none"},
 	}
 	if err := a.e.DB().Tx(a.e.Admin(), func(tx pgx.Tx) error {
 		return activities.RecordCommitmentAdmissionTx(a.e.Admin(), tx, ids.From[ids.ActivityKind](source), decision)

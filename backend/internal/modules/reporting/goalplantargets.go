@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -132,15 +133,15 @@ func drifted(published []goalTargetLink, current GoalYear) bool {
 // writers, reusing the month's existing target, retired or not.
 func (s *Service) publishMonth(ctx context.Context, tx pgx.Tx, owner ids.UUID, year, month int, value int64, retire bool, reason string, existing GoalYear) (goalTargetLink, error) {
 	id := openapi_types.UUID(owner)
-	in := crmcontracts.ReportingTargetInput{
-		Metric: goalMetric, Scope: crmcontracts.ReportingScope{Kind: reportingOwner, Id: &id}, PeriodKind: crmcontracts.ReportingTargetInputPeriodKindMonth,
+	in := reportsapi.ReportingTargetInput{
+		Metric: goalMetric, Scope: commonapi.ReportingScope{Kind: reportingOwner, Id: &id}, PeriodKind: reportsapi.ReportingTargetInputPeriodKindMonth,
 		PeriodStart: openapi_types.Date{Time: time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)},
 		Value:       value, Reason: reason,
 	}
 	if retire {
 		in.Retired = &retire
 	}
-	var out crmcontracts.ReportingTarget
+	var out reportsapi.ReportingTarget
 	var err error
 	if cell, ok := existing[month]; ok {
 		if err := auth.Require(ctx, "sales_target", principal.ActionUpdate); err != nil {

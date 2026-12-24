@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -73,18 +74,18 @@ func TestWonDealKeepsOldSchedulingRequestUntilItsTaskIsCompleted(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	var card crmcontracts.DealStatusCard
+	var card dealsapi.DealStatusCard
 	if code := e.Call(t, "GET", "/v1/deals/"+deal+"/status", nil, nil, &card); code != http.StatusOK {
 		t.Fatalf("read card: %d", code)
 	}
 	if card.Next == nil || card.Next.Action != "create_task" || card.ReplyTo != nil || card.RequestBasis != nil || card.Next.Basis == nil || card.Next.Basis.Kind != "request_review" {
 		t.Fatalf("won deal lost its old request: %+v", card)
 	}
-	var task crmcontracts.Activity
+	var task commonapi.Activity
 	if code := e.Call(t, "POST", "/v1/tasks", card.Next.Arguments, nil, &task); code != http.StatusCreated {
 		t.Fatalf("accept request: %d", code)
 	}
-	var replay crmcontracts.Activity
+	var replay commonapi.Activity
 	if code := e.Call(t, "POST", "/v1/tasks", card.Next.Arguments, nil, &replay); code != http.StatusOK || replay.Id != task.Id {
 		t.Fatalf("acceptance was not idempotent: %d %+v", code, replay)
 	}
@@ -100,7 +101,7 @@ func TestWonDealKeepsOldSchedulingRequestUntilItsTaskIsCompleted(t *testing.T) {
 	if code := e.Call(t, "PATCH", "/v1/activities/"+task.Id.String(), map[string]bool{"is_done": true}, nil, nil); code != http.StatusOK {
 		t.Fatalf("complete request task: %d", code)
 	}
-	card = crmcontracts.DealStatusCard{}
+	card = dealsapi.DealStatusCard{}
 	if code := e.Call(t, "GET", "/v1/deals/"+deal+"/status", nil, nil, &card); code != http.StatusOK || card.Next != nil || card.ReplyTo != nil || card.OurReply != nil {
 		t.Fatalf("completed request stayed open: %d %+v", code, card)
 	}
