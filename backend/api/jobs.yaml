@@ -561,9 +561,10 @@ kinds:
       Every minute, so a colleague who forwarded messages to a company chat
       account is asked who wrote them soon after the forwards stop, which is
       two minutes after the last one. Each pass forms the batches that settled
-      and sends the questions owed. An empty pass is one indexed probe. A send is
-      claimed before the provider is called and a refused one is paced by its own
-      attempt count, so a pass never repeats a question.
+      and sends the questions owed. It also sends the short answers that members'
+      own messages to the account are owed. A send is claimed before the provider
+      is called, so a pass repeats no question and no answer. A refused question
+      is paced by its own attempt count.
 
   channel_credential_reap:
     role: worker

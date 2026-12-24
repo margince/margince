@@ -178,7 +178,9 @@ func (p contactsEnsurer) liftVendorMark(ctx context.Context, email string, conta
 func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in capture.EnsureChannelRequest) (capture.EnsureOutcome, error) {
 	ensure := p.store.EnsureChannelCounterparty
 	if in.RequireHeld {
-		ensure = p.store.EnsureHeldChannelCounterparty
+		ensure = func(ctx context.Context, in contacts.EnsureChannelCounterpartyInput) (contacts.EnsureChannelCounterpartyResult, error) {
+			return p.store.EnsureHeldChannelCounterparty(ctx, in, activities.SeparateForwardTx)
+		}
 	}
 	res, err := ensure(ctx, contacts.EnsureChannelCounterpartyInput{
 		Identity:            in.Identity,

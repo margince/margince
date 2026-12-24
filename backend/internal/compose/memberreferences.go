@@ -56,6 +56,7 @@ var memberReferences = map[string]memberReference{
 	"agent_standing_grant.user_id":             {disposition: referenceRetain},
 	"ai_task_instruction.user_id":              {disposition: referenceRetain},
 	"capture_hide_rule.user_id":                {disposition: referenceRetain},
+	"capture_chat_notice.member_id":            {disposition: referenceRetain},
 	"ai_task_run.actor_user_id":                {disposition: referenceRetain},
 	"analytics_share.created_by":               {disposition: referenceRetain},
 	"analytics_share.scope_user_id":            {disposition: referenceResolve, live: `scope_kind = 'owner' AND revoked_at IS NULL AND expires_at > now()`, remedy: "analytics_shares", guardColumn: memberScopeColumn},

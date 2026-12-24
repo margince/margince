@@ -364,10 +364,6 @@ func applyMailHidden(ctx context.Context, tx pgx.Tx, restore bool, keys []string
 	if err != nil {
 		return nil, err
 	}
-	verb := auditUpdate
-	if restore {
-		verb = auditRestore
-	}
 	first, count, err := scanChanged(ctx, tx, update, args)
 	if err != nil {
 		return nil, err
@@ -381,16 +377,28 @@ func applyMailHidden(ctx context.Context, tx pgx.Tx, restore bool, keys []string
 			return nil, err
 		}
 	}
+	extra := map[string]any{}
+	if reason != "" {
+		extra["reason"] = reason
+	}
+	return reached, auditMailHidden(ctx, tx, restore, first, count, extra)
+}
+
+// auditMailHidden writes one audit row per changed thread, on its first message.
+// A later thread merge recognises a restore by these rows.
+func auditMailHidden(ctx context.Context, tx pgx.Tx, restore bool, first map[string]ids.UUID, count map[string]int, extra map[string]any) error {
+	verb := auditUpdate
+	if restore {
+		verb = auditRestore
+	}
 	for key, id := range first {
 		evidence := map[string]any{"thread_key": key, "messages": count[key], "hidden": !restore}
-		if reason != "" {
-			evidence["reason"] = reason
-		}
+		maps.Copy(evidence, extra)
 		if _, err := storekit.AuditEventWithEvidence(ctx, tx, verb, linkEntityActivity, id, map[string]any{"hidden": !restore}, evidence); err != nil {
-			return nil, err
+			return err
 		}
 	}
-	return reached, nil
+	return nil
 }
 
 // mailUpdateSQL builds the hide or restore UPDATE and its arguments. Every
@@ -411,7 +419,7 @@ func mailUpdateSQL(ctx context.Context, restore bool, keys []string, protect mai
 	unprotected := ``
 	if protect == protectSkip {
 		unprotected = ` AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = a.thread_key AND p.kind = 'email'
-		  AND p.archived_at IS NULL AND (` + mailFiledSQL("p") + ` OR ` + mailBusinessSQL("p") + `))`
+		  AND p.archived_at IS NULL AND ` + provenance.MailProtectedSQL("p") + `)`
 	}
 	update := `UPDATE activity a SET ` + set + `
 	  WHERE a.kind = 'email' AND a.archived_at IS NULL AND a.thread_key = ANY($` + itoa(arg(keys)) + `) AND (` + state + `)` + unprotected + `
@@ -441,32 +449,6 @@ func scanChanged(ctx context.Context, tx pgx.Tx, update string, args []any) (map
 		}
 	}
 	return first, count, rows.Err()
-}
-
-// inheritHiddenThread hides a message that arrives on a hidden thread. A reply
-// then cannot bring the conversation back into the team's view or the AI.
-// It copies no hider: that colleague may not be able to read the new message.
-func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in LogActivityInput) error {
-	actor, ok := principal.Actor(ctx)
-	if in.Kind != kindEmail || in.ThreadKey == "" || !ok || actor.UserID == ids.Nil {
-		return nil
-	}
-	// A hide by this seat carries over, and so does a hide of mail through this
-	// seat's mailbox. Another colleague's hide of a shared key stays theirs.
-	// A fault fails the log and rolls it back: the reply is never left visible.
-	tag, err := tx.Exec(ctx, `UPDATE activity n SET hidden_at = h.hidden_at, hidden_by = NULL
-	  FROM (SELECT hidden_at FROM activity s
-	         WHERE s.thread_key = $2 AND s.kind = 'email' AND s.hidden_at IS NOT NULL
-	           AND (s.hidden_by = $3 OR `+mailOwnerSQL("s", "$3")+`)
-	         ORDER BY s.hidden_at LIMIT 1) h
-	 WHERE n.id = $1 AND n.archived_at IS NULL`, id, in.ThreadKey, actor.UserID)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() > 0 {
-		slog.DebugContext(ctx, "activities: a reply joined a hidden thread and is hidden", "thread", in.ThreadKey)
-	}
-	return nil
 }
 
 // clearArchivedHidden lets go of the hidden state an archived message keeps

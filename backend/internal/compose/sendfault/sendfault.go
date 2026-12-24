@@ -12,6 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // Translate wraps each deployment fact in the comms sentinel that parks it,
@@ -22,6 +23,8 @@ func Translate(err error) error {
 		return fmt.Errorf("%w: %w", comms.ErrNoMailbox, err)
 	case errors.Is(err, capture.ErrConnectorCannotSend), errors.As(err, new(*capture.SharedReplyUnsupportedError)):
 		return fmt.Errorf("%w: %w", comms.ErrCannotSend, err)
+	case errors.As(err, new(*connector.CaptureOnlyConversationError)):
+		return fmt.Errorf("%w: %w", comms.ErrColleaguesChat, err)
 	case errors.Is(err, capture.ErrBusinessReplyWindowClosed):
 		return fmt.Errorf("%w: %w", comms.ErrReplyWindowClosed, err)
 	case errors.Is(err, capture.ErrConnectorNotConfigured):

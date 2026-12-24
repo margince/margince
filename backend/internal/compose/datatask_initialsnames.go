@@ -28,7 +28,7 @@ func initialsNamesDataTask() datatask.Task {
 		Steps: []datatask.Step{{
 			Name: "contacts", Limit: 200, MinLimit: 10,
 			Audit:    datatask.AuditPolicy{PerRecord: true},
-			Estimate: estimateInitialsNames, Batch: repairInitialsNamesBatch,
+			Estimate: estimateNameRepairs, Batch: repairInitialsNamesBatch,
 		}},
 	}
 }
@@ -68,7 +68,7 @@ func repairInitialsNamesBatch(ctx context.Context, tx pgx.Tx, in datatask.BatchI
 // headerNamesOf reads the display name each of the candidate's stored originals
 // gave its address. An original that is gone, is not an RFC822 message, or
 // does not list the address proves nothing either way and adds no name.
-func headerNamesOf(ctx context.Context, tx pgx.Tx, candidate contacts.InitialsNameCandidate) ([]string, error) {
+func headerNamesOf(ctx context.Context, tx pgx.Tx, candidate contacts.NameRepairCandidate) ([]string, error) {
 	var names []string
 	for _, evidence := range candidate.Evidence {
 		switch evidence.Connector {
@@ -96,7 +96,7 @@ func headerNamesOf(ctx context.Context, tx pgx.Tx, candidate contacts.InitialsNa
 	return names, nil
 }
 
-func estimateInitialsNames(ctx context.Context, q datatask.Querier, maximum int64) (int64, bool, error) {
+func estimateNameRepairs(ctx context.Context, q datatask.Querier, maximum int64) (int64, bool, error) {
 	if err := auth.Require(ctx, "data_task", principal.ActionRead); err != nil {
 		return 0, false, err
 	}
