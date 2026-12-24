@@ -31,7 +31,7 @@ func answering(out ChatCounterparty, changes []HookChange, seen *ChatView) ChatH
 func adjust(h ChatHooks) EnsureChannelRequest {
 	s := (&Sink{}).WithChatHooks(h)
 	rec := connector.NormalizedRecord{ThreadKey: "telegram:scope:room"}
-	got, _ := s.adjustChatCounterparty(context.Background(), rec, ids.NewV7(), chatRequest())
+	got, _, _ := s.adjustChatCounterparty(context.Background(), rec, ids.NewV7(), chatRequest())
 	return got
 }
 
@@ -99,13 +99,13 @@ func TestAHoldAnswerForcesLinkOnlyAndReportsTheHold(t *testing.T) {
 	var seen ChatView
 	changed := []HookChange{{Unit: "u", Hook: "counterparty", Reason: "vip", Declared: true, Result: HookChanged}}
 	s := (&Sink{}).WithChatHooks(answering(ChatCounterparty{Hold: true}, changed, &seen))
-	got, hold := s.adjustChatCounterparty(context.Background(), connector.NormalizedRecord{}, ids.NewV7(), chatRequest())
+	got, hold, _ := s.adjustChatCounterparty(context.Background(), connector.NormalizedRecord{}, ids.NewV7(), chatRequest())
 	if !hold || !got.LinkOnly {
 		t.Errorf("hold = %v, request = %+v, want a held, link-only request", hold, got)
 	}
 	ignored := []HookChange{{Unit: "u", Result: HookIgnored}}
 	s = (&Sink{}).WithChatHooks(answering(ChatCounterparty{Hold: true}, ignored, &seen))
-	if _, hold := s.adjustChatCounterparty(context.Background(), connector.NormalizedRecord{}, ids.NewV7(), chatRequest()); hold {
+	if _, hold, _ := s.adjustChatCounterparty(context.Background(), connector.NormalizedRecord{}, ids.NewV7(), chatRequest()); hold {
 		t.Error("an ignored answer must not hold the message")
 	}
 }
@@ -127,12 +127,34 @@ func TestChatFilingNamesTheSelectedUnitsAnswerAndKeepsOnlyADeclaredReason(t *tes
 		// A later unit's rename is not credited with an earlier unit's hold.
 		"later rename": {[]HookChange{change(EffectHeld), {Unit: "b", Reason: "vip", Declared: true, Result: HookChanged, Effect: EffectRenamed}}, EffectRenamed, "vip"},
 	} {
-		got := chatFilingOf(tc.changes)
+		got := chatFilingOf(tc.changes, chatApplied{named: true, held: true})
 		if got == nil || got.Result != tc.want || got.Reason != tc.reason || got.Hook != "counterparty" {
 			t.Errorf("%s: filing = %+v, want result %q reason %q", name, got, tc.want, tc.reason)
 		}
 	}
-	if chatFilingOf(nil) != nil {
+	if chatFilingOf(nil, chatApplied{}) != nil {
 		t.Error("no answer must record no filing")
+	}
+}
+
+func TestChatFilingShowsARenameOrHoldThatDidNotTakeEffectAsIgnored(t *testing.T) {
+	change := func(effect string) []HookChange {
+		return []HookChange{{Unit: "u", Hook: "counterparty", Reason: "vip", Declared: true, Result: HookChanged, Effect: effect}}
+	}
+	for name, tc := range map[string]struct {
+		effect  string
+		applied chatApplied
+		want    string
+	}{
+		"rename kept":    {EffectRenamed, chatApplied{named: true}, EffectRenamed},
+		"rename dropped": {EffectRenamed, chatApplied{held: true}, string(HookIgnored)},
+		"hold kept":      {EffectHeld, chatApplied{held: true}, EffectHeld},
+		"hold dropped":   {EffectHeld, chatApplied{named: true}, string(HookIgnored)},
+		"link only":      {EffectLinkOnly, chatApplied{}, EffectLinkOnly},
+	} {
+		got := chatFilingOf(change(tc.effect), tc.applied)
+		if got == nil || got.Result != tc.want || got.Reason != "vip" {
+			t.Errorf("%s: filing = %+v, want result %q", name, got, tc.want)
+		}
 	}
 }

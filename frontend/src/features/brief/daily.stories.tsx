@@ -524,3 +524,25 @@ export const MeetingsCalendar: Story = {
     </div>
   ),
 };
+
+export const PreviousReview: Story = {
+  args: {
+    day: {
+      ...dailyQuiet,
+      plan: {
+        mode: "dated",
+        as_of: dailyQuiet.as_of,
+        items: [
+          {
+            action: "check",
+            obligation: "activity:00000000-0000-4000-8000-000000000016",
+            why: "Check the delivery date before confirming the quote.",
+          },
+        ],
+      },
+    },
+  },
+};
+export const WorkingPlan: Story = {
+  args: { day: { ...dailyUnreviewed, plan: { mode: "working", items: [] } } },
+};
