@@ -82,7 +82,9 @@ export function ListOption({
         event.preventDefault();
       }}
       onClick={disabled ? undefined : onPick}
-      onMouseEnter={disabled ? undefined : onHover}
+      // Not onMouseEnter: a row drawn under a resting pointer would become active,
+      // and Enter would then pick it.
+      onMouseMove={disabled ? undefined : onHover}
     >
       {children}
     </div>

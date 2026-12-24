@@ -89,3 +89,23 @@ Each mark records the first time that view rendered. The worker alone
 cannot tell you what the reader saw.
 
 `Home review withheld` with `missing_proof` means Home could not check individual priorities.
+
+### Find repeated Home calls
+
+The worker records a rule and a local fact number for each failed check or repair. The number
+names an item only within the review. The rows contain no message text. Removing the
+call removes its checks.
+
+```sql
+SELECT v.rule, v.outcome, count(*) AS checks, count(DISTINCT c.id) AS calls
+FROM home_review_validation v JOIN ai_call c ON c.id = v.ai_call_id
+WHERE c.occurred_at >= now() - interval '24 hours'
+GROUP BY v.rule, v.outcome
+ORDER BY calls DESC;
+```
+
+A repair happens without another call. A request for a fix can cover several items.
+Count each call once when adding up tokens, even if it failed several checks. Use the run and
+turn to find the next call. A requested fix may never run if the budget ran out or
+access changed. Check the worker log for `Could not record Home validation` before treating
+a missing measurement as a pass.

@@ -55,6 +55,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  /* An unbroken word or address wraps inside its answer, not past its edge. */
+  overflow-wrap: anywhere;
 }
 
 .choicelist-label {
@@ -77,10 +79,16 @@
  * the point of `Radio` taking a node, and it is why the border lives on the
  * label rather than on a wrapper the reader cannot press.
  */
-.choicelist-cards {
+.choicelist-cards,
+.choicelist-plates {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
   gap: var(--space-3);
+}
+/* Plates under a detail take a grid of their own: a detail spanning their grid
+   would hold its empty columns open. */
+.choicelist-plates {
+  grid-column: 1 / -1;
 }
 .choicelist-cards > .choicelist-legend {
   grid-column: 1 / -1;
@@ -149,7 +157,7 @@
   padding: 0 0 var(--space-2);
   color: var(--textSecondary);
 }
-.choicelist-cards > .choicelist-group {
+:is(.choicelist-cards, .choicelist-plates) > .choicelist-group {
   grid-column: 1 / -1;
 }
 .choicelist-group-choices {

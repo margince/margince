@@ -286,7 +286,7 @@ describe("ProjectsScreen", () => {
 
     await user.type(screen.getByLabelText("Company *"), "Wendt");
     await user.click(
-      await screen.findByRole("button", { name: /Wendt Logistik/ }),
+      await screen.findByRole("option", { name: /Wendt Logistik/ }),
     );
     // The pick is named by the candidate it came from, not by its bare id.
     expect(screen.getByText("Wendt Logistik")).toBeTruthy();

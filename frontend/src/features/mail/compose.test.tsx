@@ -64,9 +64,9 @@ describe("RelinkModal", () => {
     );
     await docs.shows(2);
 
-    await user.type(screen.getByRole("searchbox"), "Acme");
+    await user.type(screen.getByRole("combobox"), "Acme");
     await user.click(
-      await screen.findByRole("button", { name: "Acme renewal" }),
+      await screen.findByRole("option", { name: "Acme renewal" }),
     );
     await user.click(screen.getByRole("button", { name: "Relink" }));
 
@@ -96,8 +96,8 @@ describe("RelinkModal", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "Acme");
-    const candidate = await screen.findByRole("button", {
+    await user.type(screen.getByRole("combobox"), "Acme");
+    const candidate = await screen.findByRole("option", {
       name: "Acme renewal",
     });
     await user.click(candidate);
@@ -148,9 +148,9 @@ describe("RelinkModal", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "Acme");
+    await user.type(screen.getByRole("combobox"), "Acme");
     await user.click(
-      await screen.findByRole("button", { name: "Acme renewal" }),
+      await screen.findByRole("option", { name: "Acme renewal" }),
     );
     await user.click(screen.getByRole("button", { name: "Relink" }));
 
@@ -185,8 +185,8 @@ describe("RelinkModal", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "Globex");
-    await user.click(await screen.findByRole("button", { name: "Globex" }));
+    await user.type(screen.getByRole("combobox"), "Globex");
+    await user.click(await screen.findByRole("option", { name: "Globex" }));
     await user.click(screen.getByRole("checkbox"));
     await user.click(screen.getByRole("button", { name: "Relink" }));
 
@@ -223,9 +223,9 @@ describe("RelinkModal", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "ERP");
+    await user.type(screen.getByRole("combobox"), "ERP");
     await user.click(
-      await screen.findByRole("button", { name: "ERP rollout" }),
+      await screen.findByRole("option", { name: "ERP rollout" }),
     );
     await user.click(
       screen.getByRole("checkbox", {
@@ -294,11 +294,11 @@ describe("RelinkModal", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "e");
+    await user.type(screen.getByRole("combobox"), "e");
     expect(
-      await screen.findByRole("button", { name: "Jane Doe" }),
+      await screen.findByRole("option", { name: "Jane Doe" }),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Some email" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Some email" })).toBeNull();
   });
 });
 
