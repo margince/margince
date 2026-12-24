@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// UpdatePipeline implements PATCH /pipelines/{id}.
 func (h Handlers) UpdatePipeline(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ pipelinesapi.UpdatePipelineParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
@@ -36,6 +37,7 @@ func (h Handlers) UpdatePipeline(w http.ResponseWriter, r *http.Request, id comm
 	httperr.WriteJSON(w, http.StatusOK, pipeline)
 }
 
+// ListStages implements GET /stages.
 func (h Handlers) ListStages(w http.ResponseWriter, r *http.Request, params pipelinesapi.ListStagesParams) {
 	pipelineID := idArg[ids.PipelineKind](params.PipelineId)
 	archived := storekit.LiveOnly
@@ -50,9 +52,10 @@ func (h Handlers) ListStages(w http.ResponseWriter, r *http.Request, params pipe
 	if stages == nil {
 		stages = []commonapi.Stage{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": stages, "page": commonapi.PageInfo{}})
+	httperr.WriteJSON(w, http.StatusOK, pipelinesapi.StageListResponse{Data: stages, Page: commonapi.PageInfo{}})
 }
 
+// CreateStage implements POST /stages.
 func (h Handlers) CreateStage(w http.ResponseWriter, r *http.Request, _ pipelinesapi.CreateStageParams) {
 	var req pipelinesapi.CreateStageRequest
 	if !httperr.Decode(w, r, &req) {
@@ -71,6 +74,7 @@ func (h Handlers) CreateStage(w http.ResponseWriter, r *http.Request, _ pipeline
 	httperr.WriteJSON(w, http.StatusCreated, stage)
 }
 
+// GetStage implements GET /stages/{id}.
 func (h Handlers) GetStage(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	stage, err := h.store.GetStage(r.Context(), pathID[ids.StageKind](id))
 	if err != nil {
@@ -80,6 +84,7 @@ func (h Handlers) GetStage(w http.ResponseWriter, r *http.Request, id commonapi.
 	httperr.WriteJSON(w, http.StatusOK, stage)
 }
 
+// UpdateStage implements PATCH /stages/{id}.
 func (h Handlers) UpdateStage(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ pipelinesapi.UpdateStageParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {

@@ -75,6 +75,7 @@ type UpdateProductInput struct {
 	IfVersion *int64
 }
 
+// UpdateProduct patches a live catalogue product, honouring the optional If-Match version.
 func (s *Store) UpdateProduct(ctx context.Context, id ids.ProductID, in UpdateProductInput) (offersapi.Product, error) {
 	if err := auth.Require(ctx, "product", principal.ActionUpdate); err != nil {
 		return offersapi.Product{}, err
@@ -146,50 +147,11 @@ func buildProductPatch(current offersapi.Product, in UpdateProductInput) (*store
 	if err := storekit.ApplyClears(p, in.Clear, clearableProductColumns(current)); err != nil {
 		return nil, err
 	}
-	if in.Name != nil {
-		name, err := httperr.RequireNonBlank("name", *in.Name)
-		if err != nil {
-			return nil, err
-		}
-		p.Set("name", current.Name, name)
+	if err := setProductWords(p, current, in); err != nil {
+		return nil, err
 	}
-	if in.SKU != nil {
-		p.Set(productSkuColumn, current.Sku, *in.SKU)
-	}
-	if in.Description != nil {
-		p.Set("description", current.Description, *in.Description)
-	}
-	if in.Unit != nil {
-		unit, err := httperr.RequireNonBlank("unit", *in.Unit)
-		if err != nil {
-			return nil, err
-		}
-		p.Set("unit", current.Unit, canonicalUnit(unit))
-	}
-	if in.UnitPriceMinor != nil {
-		if err := checkPrice(*in.UnitPriceMinor); err != nil {
-			return nil, err
-		}
-		p.Set("unit_price_minor", current.UnitPriceMinor, *in.UnitPriceMinor)
-	}
-	if in.Currency != nil {
-		// Only a change is judged, so an edit resending a stored legacy code passes.
-		if *in.Currency != current.Currency {
-			if err := checkCurrency(*in.Currency); err != nil {
-				return nil, err
-			}
-		}
-		p.Set("currency", current.Currency, *in.Currency)
-	}
-	if in.DefaultTaxRate != nil {
-		if err := checkFigure(defaultTaxLimit, wireDecimal(*in.DefaultTaxRate)); err != nil {
-			return nil, err
-		}
-		// The column is numeric(…, 2) and the row reads back as a float, so the
-		// two are compared as the same two-decimal text the write binds.
-		if sent := formatPct(*in.DefaultTaxRate); sent != formatPct(current.DefaultTaxRate) {
-			p.Set("default_tax_rate", current.DefaultTaxRate, sent)
-		}
+	if err := setProductPrice(p, current, in); err != nil {
+		return nil, err
 	}
 	if in.Active != nil {
 		p.Set("active", current.Active, *in.Active)
@@ -206,33 +168,99 @@ func buildProductPatch(current offersapi.Product, in UpdateProductInput) (*store
 		}
 		p.Set(taxCategoryField, current.TaxCategory, *in.TaxCategory)
 	}
-	// The classification is ONE fact in two columns, so it is patched as one.
-	// Setting the model without the cadence would leave a recurring product
-	// with no period, which product_billing_shape refuses — and refusing it at
-	// the constraint means the caller gets a schema name instead of a decision.
-	// A caller who addresses the classification restates both halves, including
-	// to null, which is how a product goes back to saying nothing about whether
-	// its price repeats.
-	if in.Classified {
-		var currentModel *string
-		if current.BillingModel != nil {
-			model := string(*current.BillingModel)
-			currentModel = &model
-		}
-		var currentMonths *int
-		if current.BillingIntervalMonths != nil {
-			months := int(*current.BillingIntervalMonths)
-			currentMonths = &months
-		}
-		if err := validBillingShape(in.BillingModel, in.BillingIntervalMonths); err != nil {
-			return nil, err
-		}
-		p.Set("billing_model", currentModel, in.BillingModel)
-		p.Set(billingIntervalColumn, currentMonths, in.BillingIntervalMonths)
+	// The classification is one fact in two columns, so it is patched as one.
+	// A model without its cadence leaves a recurring product with no period, and
+	// product_billing_shape would refuse that with a schema name, not a decision.
+	// A caller who addresses the classification restates both halves, null included.
+	// That is how a product goes back to saying nothing about whether its price repeats.
+	if err := setProductBilling(p, current, in); err != nil {
+		return nil, err
 	}
 	return p, nil
 }
 
+// setProductWords sets the supplied name, SKU, description and unit. A name
+// or unit may not be blank, and the unit is stored in its canonical spelling.
+func setProductWords(p *storekit.Patch, current offersapi.Product, in UpdateProductInput) error {
+	if in.Name != nil {
+		name, err := httperr.RequireNonBlank("name", *in.Name)
+		if err != nil {
+			return err
+		}
+		p.Set("name", current.Name, name)
+	}
+	if in.SKU != nil {
+		p.Set(productSkuColumn, current.Sku, *in.SKU)
+	}
+	if in.Description != nil {
+		p.Set("description", current.Description, *in.Description)
+	}
+	if in.Unit != nil {
+		unit, err := httperr.RequireNonBlank("unit", *in.Unit)
+		if err != nil {
+			return err
+		}
+		p.Set("unit", current.Unit, canonicalUnit(unit))
+	}
+	return nil
+}
+
+// setProductPrice sets the supplied unit price, currency and default tax rate,
+// each checked against the range or list it must fall in.
+func setProductPrice(p *storekit.Patch, current offersapi.Product, in UpdateProductInput) error {
+	if in.UnitPriceMinor != nil {
+		if err := checkPrice(*in.UnitPriceMinor); err != nil {
+			return err
+		}
+		p.Set("unit_price_minor", current.UnitPriceMinor, *in.UnitPriceMinor)
+	}
+	if in.Currency != nil {
+		// Only a change is judged, so an edit resending a stored legacy code passes.
+		if *in.Currency != current.Currency {
+			if err := checkCurrency(*in.Currency); err != nil {
+				return err
+			}
+		}
+		p.Set("currency", current.Currency, *in.Currency)
+	}
+	if in.DefaultTaxRate != nil {
+		if err := checkFigure(defaultTaxLimit, wireDecimal(*in.DefaultTaxRate)); err != nil {
+			return err
+		}
+		// The column is numeric(…, 2) but reads back as a float. So both sides are
+		// compared as the two-decimal text the write binds.
+		if sent := formatPct(*in.DefaultTaxRate); sent != formatPct(current.DefaultTaxRate) {
+			p.Set("default_tax_rate", current.DefaultTaxRate, sent)
+		}
+	}
+	return nil
+}
+
+// setProductBilling sets both halves of the billing classification when the
+// caller addressed it, after checking they form a shape the product may hold.
+func setProductBilling(p *storekit.Patch, current offersapi.Product, in UpdateProductInput) error {
+	if !in.Classified {
+		return nil
+	}
+	var currentModel *string
+	if current.BillingModel != nil {
+		stored := string(*current.BillingModel)
+		currentModel = &stored
+	}
+	var currentMonths *int
+	if current.BillingIntervalMonths != nil {
+		stored := int(*current.BillingIntervalMonths)
+		currentMonths = &stored
+	}
+	if err := validBillingShape(in.BillingModel, in.BillingIntervalMonths); err != nil {
+		return err
+	}
+	p.Set("billing_model", currentModel, in.BillingModel)
+	p.Set(billingIntervalColumn, currentMonths, in.BillingIntervalMonths)
+	return nil
+}
+
+// ArchiveProduct retires a product with no version check and no guards.
 func (s *Store) ArchiveProduct(ctx context.Context, id ids.ProductID) (offersapi.Product, error) {
 	return s.ArchiveProductAt(ctx, id, nil)
 }
@@ -284,6 +312,7 @@ func (s *Store) ArchiveProductAt(ctx context.Context, id ids.ProductID, ifVersio
 	return out, err
 }
 
+// GetProduct reads one catalogue product.
 func (s *Store) GetProduct(ctx context.Context, id ids.ProductID, archived storekit.ArchivedFilter) (offersapi.Product, error) {
 	if err := auth.Require(ctx, "product", principal.ActionRead); err != nil {
 		return offersapi.Product{}, err
@@ -335,6 +364,7 @@ var productListFields = map[string]storekit.SortField{
 	productActiveField: storekit.Column(fieldcatalog.TypeBoolean),
 }
 
+// ListProducts pages the catalogue, live products only unless the input includes archived ones.
 func (s *Store) ListProducts(ctx context.Context, in ListProductsInput) ([]offersapi.Product, storekit.Page, error) {
 	if err := auth.Require(ctx, "product", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err

@@ -104,7 +104,7 @@ func (s *Store) AddStagedOfferLines(ctx context.Context, offerID ids.OfferID, li
 
 	var out []offersapi.OfferLineItem
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, _, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
+		current, _, err := visibleOfferLocked(ctx, tx, offerID)
 		if err != nil {
 			return err
 		}

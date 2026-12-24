@@ -79,6 +79,7 @@ type CreateOfferInput struct {
 	Source           string
 }
 
+// CreateOffer opens a draft offer on a deal, resolving its legal entity, language and tax basis.
 func (s *Store) CreateOffer(ctx context.Context, dealID ids.DealID, in CreateOfferInput) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionCreate); err != nil {
 		return offersapi.Offer{}, err
@@ -347,7 +348,7 @@ func writableOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived stor
 // So concurrent editors linearize and the totals never miss a line. The
 // witness lets the caller patch under the held lock (storekit.ApplyLocked).
 // It also asks the harder authority question, spelled in writableOffer above.
-func visibleOfferLocked(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit.ArchivedFilter) (offersapi.Offer, storekit.RowLock, error) {
+func visibleOfferLocked(ctx context.Context, tx pgx.Tx, id ids.OfferID) (offersapi.Offer, storekit.RowLock, error) {
 	if err := lockOfferDeal(ctx, tx, id); err != nil {
 		return offersapi.Offer{}, storekit.RowLock{}, err
 	}
@@ -358,7 +359,7 @@ func visibleOfferLocked(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived
 	if err != nil {
 		return offersapi.Offer{}, storekit.RowLock{}, err
 	}
-	offer, err := writableOffer(ctx, tx, id, archived)
+	offer, err := writableOffer(ctx, tx, id, storekit.LiveOnly)
 	if err != nil {
 		return offersapi.Offer{}, storekit.RowLock{}, err
 	}
@@ -406,7 +407,7 @@ func (s *Store) UpdateOffer(ctx context.Context, id ids.OfferID, in UpdateOfferI
 	var out offersapi.Offer
 	var retired *string
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
+		current, _, err := visibleOfferLocked(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -416,16 +417,8 @@ func (s *Store) UpdateOffer(ctx context.Context, id ids.OfferID, in UpdateOfferI
 		// Refused before anything is built. The patch is a statement of what
 		// the edit changes, and a currency this draft may not take is not a
 		// field to record — it is a request to turn down.
-		if in.Currency != nil && *in.Currency != current.Currency {
-			if err := checkCurrency(*in.Currency); err != nil {
-				return err
-			}
-			if err := ensureOfferLinesTyped(current); err != nil {
-				return err
-			}
-			if err := refuseRepricingByCurrency(ctx, tx, current, *in.Currency); err != nil {
-				return err
-			}
+		if err := refuseOfferCurrencyChange(ctx, tx, current, in.Currency); err != nil {
+			return err
 		}
 		p, dropped, err := offerHeaderPatch(ctx, tx, current, in)
 		if err != nil {

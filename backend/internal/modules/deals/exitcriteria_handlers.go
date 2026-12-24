@@ -30,7 +30,7 @@ func (h Handlers) ListStageExitCriteria(w http.ResponseWriter, r *http.Request, 
 	if criteria == nil {
 		criteria = []pipelinesapi.StageExitCriterion{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": criteria, "page": commonapi.PageInfo{}})
+	httperr.WriteJSON(w, http.StatusOK, pipelinesapi.StageExitCriterionListResponse{Data: criteria, Page: commonapi.PageInfo{}})
 }
 
 // CreateStageExitCriterion adds a criterion to a live, non-terminal stage.
@@ -137,7 +137,7 @@ func (h Handlers) ListStageEvidence(w http.ResponseWriter, r *http.Request, id c
 	if evidence == nil {
 		evidence = []dealsapi.StageEvidence{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": evidence, "page": commonapi.PageInfo{}})
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.StageEvidenceListResponse{Data: evidence, Page: commonapi.PageInfo{}})
 }
 
 // GetDealWinEvidence answers whether the deal has the signed agreement a win

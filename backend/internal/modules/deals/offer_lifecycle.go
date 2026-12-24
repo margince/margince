@@ -25,7 +25,6 @@ import (
 	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -55,23 +54,12 @@ func (s *Store) SendOffer(ctx context.Context, id ids.OfferID, ifVersion *int64)
 	}
 	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
+		current, _, err := visibleOfferLocked(ctx, tx, id)
 		if err != nil {
 			return err
 		}
-		if err := ensureDraft(current); err != nil {
+		if err := s.ensureSendableDraft(ctx, tx, id, current); err != nil {
 			return err
-		}
-		if err := s.refuseLapsedOffer(ctx, tx, current); err != nil {
-			return err
-		}
-		var lineCount int
-		if err := tx.QueryRow(ctx,
-			`SELECT count(*) FROM offer_line_item WHERE offer_id = $1`, id).Scan(&lineCount); err != nil {
-			return fmt.Errorf("count offer lines: %w", err)
-		}
-		if lineCount == 0 {
-			return &OfferEmptyError{}
 		}
 		// A recurring line with no settled term can be drafted — classifying a
 		// price and agreeing how long it runs are two conversations — but it
@@ -110,10 +98,8 @@ func (s *Store) SendOffer(ctx context.Context, id ids.OfferID, ifVersion *int64)
 		// A draft's rendering printed the live issuer and buyer. The sent
 		// document prints the snapshots, so it is rendered again from them.
 		// The dropped object is left to the sweep.
-		if retired := retireRendering(p, current); retired != nil {
-			if err := storedobjects.RecordTx(ctx, tx, storedobjects.KindOffer, *retired); err != nil {
-				return err
-			}
+		if err := recordRetiredRendering(ctx, tx, p, current); err != nil {
+			return err
 		}
 		if err := p.ApplyGuarded(ctx, tx, "offer", id.UUID, ifVersion); err != nil {
 			return fmt.Errorf("apply send transition: %w", err)
@@ -146,6 +132,26 @@ func (s *Store) SendOffer(ctx context.Context, id ids.OfferID, ifVersion *int64)
 		return nil
 	})
 	return out, err
+}
+
+// ensureSendableDraft refuses to send an offer that is not a draft, whose
+// validity has lapsed, or that has no lines.
+func (s *Store) ensureSendableDraft(ctx context.Context, tx pgx.Tx, id ids.OfferID, current offersapi.Offer) error {
+	if err := ensureDraft(current); err != nil {
+		return err
+	}
+	if err := s.refuseLapsedOffer(ctx, tx, current); err != nil {
+		return err
+	}
+	var lineCount int
+	if err := tx.QueryRow(ctx,
+		`SELECT count(*) FROM offer_line_item WHERE offer_id = $1`, id).Scan(&lineCount); err != nil {
+		return fmt.Errorf("count offer lines: %w", err)
+	}
+	if lineCount == 0 {
+		return &OfferEmptyError{}
+	}
+	return nil
 }
 
 // offerSentPayload builds the offer.sent wire payload from the pre-send
@@ -188,7 +194,7 @@ func (s *Store) AcceptOffer(ctx context.Context, id ids.OfferID, ifVersion *int6
 	}
 	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
+		current, _, err := visibleOfferLocked(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -266,7 +272,7 @@ func (s *Store) RejectOffer(ctx context.Context, id ids.OfferID, reason *string,
 	}
 	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
+		current, _, err := visibleOfferLocked(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -327,7 +333,7 @@ func (s *Store) RegenerateOffer(ctx context.Context, id ids.OfferID) (offersapi.
 		if err != nil {
 			return err
 		}
-		current, lock, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
+		current, lock, err := visibleOfferLocked(ctx, tx, id)
 		if err != nil {
 			return err
 		}

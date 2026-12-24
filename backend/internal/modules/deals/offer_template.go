@@ -108,6 +108,18 @@ func (e *DefaultConflictError) Error() string {
 // errors.Is(err, apperrors.ErrConflict) check still matches it.
 func (e *DefaultConflictError) Is(target error) bool { return target == apperrors.ErrConflict }
 
+// checkTemplateConflicts pre-checks the name, and the default flag when it is
+// set, against the other live templates.
+func (s *Store) checkTemplateConflicts(ctx context.Context, tx pgx.Tx, excludeID ids.OfferTemplateID, name string, isDefault bool, locale string) error {
+	if err := s.checkTemplateNameConflict(ctx, tx, excludeID, name); err != nil {
+		return err
+	}
+	if isDefault {
+		return s.checkTemplateDefaultConflict(ctx, tx, excludeID, locale)
+	}
+	return nil
+}
+
 // checkTemplateNameConflict pre-checks a name collision within the
 // workspace, excluding the row being written itself (a zero-value
 // excludeID on create matches no real row, since uuidv7 never mints an
@@ -367,13 +379,8 @@ func (s *Store) UpdateOfferTemplate(ctx context.Context, id ids.OfferTemplateID,
 		if err != nil {
 			return err
 		}
-		if err := s.checkTemplateNameConflict(ctx, tx, id, in.Name); err != nil {
+		if err := s.checkTemplateConflicts(ctx, tx, id, in.Name, in.IsDefault, locale); err != nil {
 			return err
-		}
-		if in.IsDefault {
-			if err := s.checkTemplateDefaultConflict(ctx, tx, id, locale); err != nil {
-				return err
-			}
 		}
 		p := storekit.NewPatch()
 		p.Set("name", current.Name, in.Name)
@@ -388,13 +395,7 @@ func (s *Store) UpdateOfferTemplate(ctx context.Context, id ids.OfferTemplateID,
 			return nil
 		}
 		if err := p.ApplyGuarded(ctx, tx, "offer_template", id.UUID, in.IfVersion); err != nil {
-			if conflict := offerTemplateUniqueViolation(err, locale); conflict != nil {
-				return conflict
-			}
-			if fault := templateLocaleViolation(err); fault != nil {
-				return fault
-			}
-			return fmt.Errorf("apply offer_template patch: %w", err)
+			return offerTemplatePatchError(err, locale)
 		}
 		if _, err := storekit.Audit(ctx, tx, "update", "offer_template", id.UUID, p.Before(), p.After()); err != nil {
 			return fmt.Errorf("audit offer_template update: %w", err)
@@ -405,6 +406,18 @@ func (s *Store) UpdateOfferTemplate(ctx context.Context, id ids.OfferTemplateID,
 		return nil
 	})
 	return out, err
+}
+
+// offerTemplatePatchError names the constraint a refused template patch broke,
+// or wraps an error no constraint explains.
+func offerTemplatePatchError(err error, locale string) error {
+	if conflict := offerTemplateUniqueViolation(err, locale); conflict != nil {
+		return conflict
+	}
+	if fault := templateLocaleViolation(err); fault != nil {
+		return fault
+	}
+	return fmt.Errorf("apply offer_template patch: %w", err)
 }
 
 // ArchiveOfferTemplate soft-deletes the template; a repeat archive is a

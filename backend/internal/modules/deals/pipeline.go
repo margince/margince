@@ -130,6 +130,7 @@ func pipelineCreatedPayload(name string, isDefault bool, template *string, stage
 	return eventsapi.PublicEventPipelineCreated{Name: name, IsDefault: isDefault, DealNameTemplate: template, Stages: out}
 }
 
+// GetPipeline reads one live pipeline; an archived one reads as not found.
 func (s *Store) GetPipeline(ctx context.Context, id ids.PipelineID) (commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); err != nil {
 		return commonapi.Pipeline{}, err

@@ -255,3 +255,20 @@ func validPatchedIntervalCount(ctx context.Context, tx pgx.Tx, lineID ids.UUID, 
 	}
 	return validIntervalCount(model, count)
 }
+
+// validPatchedLine checks the line a patch would leave: its figures, its
+// arithmetic, and its billing shape and interval count.
+func validPatchedLine(ctx context.Context, tx pgx.Tx, lineID ids.UUID, in UpdateOfferLineInput, line OfferLineInput) error {
+	if err := checkLineFigures(line); err != nil {
+		return err
+	}
+	if _, err := LineTotals(line); err != nil {
+		return err
+	}
+	if in.Classified {
+		if err := validBillingShape(in.BillingModel, in.BillingIntervalMonths); err != nil {
+			return err
+		}
+	}
+	return validPatchedIntervalCount(ctx, tx, lineID, in)
+}

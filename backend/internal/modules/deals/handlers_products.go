@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// ListProducts implements GET /products.
 func (h Handlers) ListProducts(w http.ResponseWriter, r *http.Request, params offersapi.ListProductsParams) {
 	in := ListProductsInput{
 		Cursor:          params.Cursor,
@@ -32,6 +33,7 @@ func (h Handlers) ListProducts(w http.ResponseWriter, r *http.Request, params of
 	httperr.WriteJSON(w, http.StatusOK, offersapi.ProductListResponse{Data: products, Page: pageInfo(page)})
 }
 
+// CreateProduct implements POST /products.
 func (h Handlers) CreateProduct(w http.ResponseWriter, r *http.Request, _ offersapi.CreateProductParams) {
 	var req offersapi.CreateProductRequest
 	if !httperr.Decode(w, r, &req) {
@@ -52,6 +54,7 @@ func (h Handlers) CreateProduct(w http.ResponseWriter, r *http.Request, _ offers
 	httperr.WriteJSON(w, http.StatusCreated, product)
 }
 
+// GetProduct implements GET /products/{id}.
 func (h Handlers) GetProduct(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	product, err := h.store.GetProduct(r.Context(), pathID[ids.ProductKind](id), storekit.IncludeArchived)
 	if err != nil {
@@ -61,6 +64,7 @@ func (h Handlers) GetProduct(w http.ResponseWriter, r *http.Request, id commonap
 	httperr.WriteJSON(w, http.StatusOK, product)
 }
 
+// UpdateProduct implements PATCH /products/{id}.
 func (h Handlers) UpdateProduct(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.UpdateProductParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
@@ -120,6 +124,7 @@ func billingClassificationOf[M ~string, I ~int](model *M, months *I) (*string, *
 	return outModel, outMonths
 }
 
+// ListDealProducts implements GET /deals/{id}/products.
 func (h Handlers) ListDealProducts(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	products, err := h.store.ListDealProducts(r.Context(), pathID[ids.DealKind](id))
 	if err != nil {
@@ -129,6 +134,7 @@ func (h Handlers) ListDealProducts(w http.ResponseWriter, r *http.Request, id co
 	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealProductListResponse{Data: products, Tag: ProductSetTag(products)})
 }
 
+// ReplaceDealProducts implements PUT /deals/{id}/products.
 func (h Handlers) ReplaceDealProducts(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	var req dealsapi.ReplaceDealProductsRequest
 	if !httperr.Decode(w, r, &req) {

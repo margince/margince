@@ -49,27 +49,22 @@ type UpdatePipelineInput struct {
 	IfVersion               *int64
 }
 
+// UpdatePipeline patches a live pipeline's settings, honouring the optional If-Match version.
 func (s *Store) UpdatePipeline(ctx context.Context, id ids.PipelineID, in UpdatePipelineInput) (commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
 		return commonapi.Pipeline{}, err
 	}
-	if in.Name != nil {
-		name, err := cleanLadderName("name", *in.Name)
-		if err != nil {
-			return commonapi.Pipeline{}, err
-		}
-		in.Name = &name
-	}
-	in, err := in.withCleanTemplate()
+	in, err := cleanPipelineUpdate(in)
 	if err != nil {
 		return commonapi.Pipeline{}, err
 	}
+	promoting := in.IsDefault != nil && *in.IsDefault
 	var out commonapi.Pipeline
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.RefuseArchived(ctx, tx, "pipeline", id.UUID); err != nil {
 			return err
 		}
-		if in.IsDefault != nil && *in.IsDefault {
+		if promoting {
 			if err := lockPromotion(ctx, tx, id); err != nil {
 				return err
 			}
@@ -92,7 +87,6 @@ func (s *Store) UpdatePipeline(ctx context.Context, id ids.PipelineID, in Update
 		// An update naming no field changes nothing, and an audit row for it
 		// would record a transition that never happened.
 		if patch := pipelineUpdatePatch(current, in); !patch.Empty() {
-			promoting := in.IsDefault != nil && *in.IsDefault
 			if err := writePipelineUpdate(ctx, tx, lock, id, patch, promoting); err != nil {
 				return err
 			}
@@ -148,6 +142,7 @@ type CreateStageInput struct {
 	NameTranslations map[string]string
 }
 
+// CreateStage adds a stage to a pipeline's ladder; an empty semantic means an open stage.
 func (s *Store) CreateStage(ctx context.Context, in CreateStageInput) (commonapi.Stage, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
 		return commonapi.Stage{}, err
@@ -182,17 +177,9 @@ func (s *Store) CreateStage(ctx context.Context, in CreateStageInput) (commonapi
 		if err := lockLadder(ctx, tx, in.PipelineID); err != nil {
 			return err
 		}
-		var stageID ids.StageID
-		err := tx.QueryRow(ctx, `
-			INSERT INTO stage (pipeline_id, name, position, semantic, win_probability, name_translations)
-			VALUES ($1, $2, $3, $4, $5, $6)
-			RETURNING id`,
-			in.PipelineID, in.Name, in.Position, in.Semantic, probability, translations).Scan(&stageID)
+		stageID, err := insertStage(ctx, tx, in, probability, translations)
 		if err != nil {
-			if refused := stageUniqueRefusal(err, &in.Name, &in.Position); refused != nil {
-				return refused
-			}
-			return fmt.Errorf("insert stage: %w", err)
+			return err
 		}
 		if err := markLadderChanged(ctx, tx, in.PipelineID); err != nil {
 			return err
@@ -241,6 +228,7 @@ func stageCreatedPayload(pipelineID ids.PipelineID, name string, position int, s
 	}
 }
 
+// GetStage reads one stage, archived or not.
 func (s *Store) GetStage(ctx context.Context, id ids.StageID) (commonapi.Stage, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); err != nil {
 		return commonapi.Stage{}, err
@@ -253,6 +241,7 @@ func (s *Store) GetStage(ctx context.Context, id ids.StageID) (commonapi.Stage, 
 	return out, err
 }
 
+// ListStages answers the stages of one pipeline, or of all pipelines when pipelineID is nil.
 func (s *Store) ListStages(ctx context.Context, pipelineID *ids.PipelineID, archived storekit.ArchivedFilter) ([]commonapi.Stage, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); err != nil {
 		return nil, err
@@ -291,31 +280,18 @@ type UpdateStageInput struct {
 	IfVersion        *int64
 }
 
+// UpdateStage patches a stage under its pipeline lock. It refuses a semantic
+// change or a move the ladder cannot absorb.
 func (s *Store) UpdateStage(ctx context.Context, id ids.StageID, in UpdateStageInput) (commonapi.Stage, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
 		return commonapi.Stage{}, err
 	}
-	if in.Position != nil {
-		if err := checkStagePosition(*in.Position); err != nil {
-			return commonapi.Stage{}, err
-		}
-	}
-	if in.Name != nil {
-		name, err := cleanLadderName("name", *in.Name)
-		if err != nil {
-			return commonapi.Stage{}, err
-		}
-		in.Name = &name
-	}
-	if in.NameTranslations != nil {
-		translations, err := labeltranslation.Normalize(stageNameTranslationsField, in.NameTranslations)
-		if err != nil {
-			return commonapi.Stage{}, err
-		}
-		in.NameTranslations = translations
+	in, err := cleanStageUpdate(in)
+	if err != nil {
+		return commonapi.Stage{}, err
 	}
 	var out commonapi.Stage
-	err := s.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.RefuseArchived(ctx, tx, "stage", id.UUID); err != nil {
 			return err
 		}
@@ -339,28 +315,8 @@ func (s *Store) UpdateStage(ctx context.Context, id ids.StageID, in UpdateStageI
 		if in.IfVersion != nil && *in.IfVersion != current.version {
 			return apperrors.ErrVersionSkew
 		}
-		if err := refuseBillingStageRetype(ctx, tx, id, in.Semantic); err != nil {
+		if err := refuseStageUpdate(ctx, tx, id, pipelineID, current, in); err != nil {
 			return err
-		}
-		if err := refuseAgentSemanticChange(ctx, current.semantic, in.Semantic); err != nil {
-			return err
-		}
-		if err := refuseLastClosingStageRetype(ctx, tx, id, pipelineID, current.semantic, in.Semantic); err != nil {
-			return err
-		}
-		if err := refuseTerminalWithCriteria(ctx, tx, id, current.semantic, in.Semantic); err != nil {
-			return err
-		}
-		if err := refuseTerminalWithOpenDeals(ctx, tx, id, current.semantic, in.Semantic); err != nil {
-			return err
-		}
-		if err := refuseFlipUnderDecidedDeals(ctx, tx, id, current.semantic, in.Semantic); err != nil {
-			return err
-		}
-		if in.Position != nil && *in.Position != current.position {
-			if err := refuseMovingAGatedLadder(ctx, tx, pipelineID); err != nil {
-				return err
-			}
 		}
 		// An update naming no field changes nothing, and an audit row for it
 		// would record a transition that never happened.

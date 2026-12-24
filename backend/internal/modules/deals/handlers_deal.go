@@ -41,6 +41,7 @@ func dayArg(day *openapi_types.Date) *time.Time {
 	return &day.Time
 }
 
+// ListDeals implements GET /deals.
 func (h Handlers) ListDeals(w http.ResponseWriter, r *http.Request, params dealsapi.ListDealsParams) {
 	in := ListDealsInput{
 		Cursor:          params.Cursor,
@@ -114,6 +115,7 @@ func (h Handlers) ListDeals(w http.ResponseWriter, r *http.Request, params deals
 // answers amount_negative, the code the contract and the create form name.
 func amountIsJudged(path string) bool { return path == amountField }
 
+// CreateDeal implements POST /deals.
 func (h Handlers) CreateDeal(w http.ResponseWriter, r *http.Request, _ dealsapi.CreateDealParams) {
 	var req dealsapi.CreateDealRequest
 	if !httperr.DecodeJudged(w, r, &req, amountIsJudged) {
@@ -141,6 +143,7 @@ func (h Handlers) CreateDeal(w http.ResponseWriter, r *http.Request, _ dealsapi.
 	httperr.WriteJSON(w, http.StatusCreated, deal)
 }
 
+// GetDeal implements GET /deals/{id}.
 func (h Handlers) GetDeal(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	deal, err := h.store.GetDeal(r.Context(), pathID[ids.DealKind](id), storekit.IncludeArchived)
 	if err != nil {
@@ -150,6 +153,7 @@ func (h Handlers) GetDeal(w http.ResponseWriter, r *http.Request, id commonapi.I
 	httperr.WriteJSON(w, http.StatusOK, deal)
 }
 
+// UpdateDeal implements PATCH /deals/{id}.
 func (h Handlers) UpdateDeal(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.UpdateDealParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {

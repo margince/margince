@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
+// GetDeal reads one deal with its win chance, or ErrNotFound outside the caller's row scope.
 func (s *Store) GetDeal(ctx context.Context, id ids.DealID, archived storekit.ArchivedFilter) (commonapi.Deal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return commonapi.Deal{}, err
@@ -222,6 +223,7 @@ func wireRowTags(tags []storekit.RowTag) *[]commonapi.RowTag {
 	return &out
 }
 
+// ListDeals pages the deals the caller may see, filtered and sorted as the input asks.
 func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]commonapi.Deal, storekit.Page, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err

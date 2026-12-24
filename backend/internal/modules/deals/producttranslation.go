@@ -90,17 +90,9 @@ func (s *Store) PutProductTranslation(ctx context.Context, id ids.ProductID, lan
 	if err := auth.Require(ctx, "product", principal.ActionUpdate); err != nil {
 		return offersapi.ProductTranslation{}, err
 	}
-	name = strings.TrimSpace(name)
-	if description != nil && strings.TrimSpace(*description) == "" {
-		description = nil
-	}
-	if !values.HasVisibleText(name) {
-		return offersapi.ProductTranslation{}, &RequiredFieldError{Field: dealNameColumn}
-	}
-	if description != nil {
-		if err := httperr.RequireWithin("description", *description, translationTextLimit); err != nil {
-			return offersapi.ProductTranslation{}, err
-		}
+	name, description, err := cleanProductTranslation(name, description)
+	if err != nil {
+		return offersapi.ProductTranslation{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
@@ -138,6 +130,24 @@ func (s *Store) PutProductTranslation(ctx context.Context, id ids.ProductID, lan
 		return auditTranslation(ctx, tx, id, before, &out)
 	})
 	return out, err
+}
+
+// cleanProductTranslation trims the name, drops a blank description, and
+// refuses a missing name or an over-long description.
+func cleanProductTranslation(name string, description *string) (string, *string, error) {
+	name = strings.TrimSpace(name)
+	if description != nil && strings.TrimSpace(*description) == "" {
+		description = nil
+	}
+	if !values.HasVisibleText(name) {
+		return "", nil, &RequiredFieldError{Field: dealNameColumn}
+	}
+	if description != nil {
+		if err := httperr.RequireWithin("description", *description, translationTextLimit); err != nil {
+			return "", nil, err
+		}
+	}
+	return name, description, nil
 }
 
 // DeleteProductTranslation removes a product's text in one language.

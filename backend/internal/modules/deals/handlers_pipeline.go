@@ -32,6 +32,7 @@ func (h Handlers) ListPipelines(w http.ResponseWriter, r *http.Request, params p
 	})
 }
 
+// CreatePipeline implements POST /pipelines.
 func (h Handlers) CreatePipeline(w http.ResponseWriter, r *http.Request, _ pipelinesapi.CreatePipelineParams) {
 	var req pipelinesapi.CreatePipelineRequest
 	if !httperr.Decode(w, r, &req) {
@@ -124,6 +125,7 @@ func (h Handlers) ReorderStages(w http.ResponseWriter, r *http.Request, id commo
 	httperr.WriteJSON(w, http.StatusOK, pipeline)
 }
 
+// GetPipeline implements GET /pipelines/{id}.
 func (h Handlers) GetPipeline(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	pipeline, err := h.store.GetPipeline(r.Context(), pathID[ids.PipelineKind](id))
 	if err != nil {

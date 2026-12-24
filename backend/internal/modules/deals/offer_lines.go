@@ -155,17 +155,15 @@ func nextOfferLinePosition(ctx context.Context, tx pgx.Tx, offerID ids.OfferID) 
 	return next, nil
 }
 
+// AddOfferLineItem appends a line to a draft offer and recomputes the offer's totals.
 func (s *Store) AddOfferLineItem(ctx context.Context, offerID ids.OfferID, in OfferLineInputRow) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
 		return offersapi.Offer{}, err
 	}
 	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, _, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
+		current, err := lockedTypedDraft(ctx, tx, offerID)
 		if err != nil {
-			return err
-		}
-		if err := ensureTypedDraft(current); err != nil {
 			return err
 		}
 		basis := s.draftTaxBasis(ctx, tx, legalEntityIDOf(current))
@@ -228,20 +226,14 @@ func (s *Store) UpdateOfferLineItem(ctx context.Context, offerID ids.OfferID, li
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
 		return offersapi.Offer{}, err
 	}
-	in, err := requireLineWords(in)
+	in, err := cleanLineUpdate(in)
 	if err != nil {
-		return offersapi.Offer{}, err
-	}
-	if err := checkLinePosition(in.Position); err != nil {
 		return offersapi.Offer{}, err
 	}
 	var out offersapi.Offer
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
-		current, _, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
+		current, err := lockedTypedDraft(ctx, tx, offerID)
 		if err != nil {
-			return err
-		}
-		if err := ensureTypedDraft(current); err != nil {
 			return err
 		}
 
@@ -255,18 +247,7 @@ func (s *Store) UpdateOfferLineItem(ctx context.Context, offerID ids.OfferID, li
 
 		sets, args, lineBefore, lineAfter, line := buildOfferLinePatch(lineID, in, cur)
 		// Validate the resulting line's figures and math up front (422, not a CHECK 500).
-		if err := checkLineFigures(line); err != nil {
-			return err
-		}
-		if _, err := LineTotals(line); err != nil {
-			return err
-		}
-		if in.Classified {
-			if err := validBillingShape(in.BillingModel, in.BillingIntervalMonths); err != nil {
-				return err
-			}
-		}
-		if err := validPatchedIntervalCount(ctx, tx, lineID, in); err != nil {
+		if err := validPatchedLine(ctx, tx, lineID, in, line); err != nil {
 			return err
 		}
 		// A line sent back as it stands writes no figure; a move still renumbers.
@@ -281,11 +262,7 @@ func (s *Store) UpdateOfferLineItem(ctx context.Context, offerID ids.OfferID, li
 			out, err = readOfferWithLines(ctx, tx, offerID, storekit.LiveOnly)
 			return err
 		}
-		evidence := lineFieldEvidence(lineID, lineBefore, lineAfter)
-		if len(moves) > 0 {
-			// The other lines a move renumbered are part of what it did.
-			evidence["positions_before"], evidence["positions_after"] = positionImages(moves)
-		}
+		evidence := lineEditEvidence(lineID, lineBefore, lineAfter, moves)
 		totals, err := recomputeOfferTotals(ctx, tx, offerID)
 		if err != nil {
 			return err
@@ -399,11 +376,8 @@ func (s *Store) AcceptOfferLineItem(ctx context.Context, offerID ids.OfferID, li
 	}
 	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, _, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
+		current, err := lockedTypedDraft(ctx, tx, offerID)
 		if err != nil {
-			return err
-		}
-		if err := ensureTypedDraft(current); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx,
@@ -458,11 +432,8 @@ func (s *Store) RemoveOfferLineItem(ctx context.Context, offerID ids.OfferID, li
 	}
 	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, _, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
+		current, err := lockedTypedDraft(ctx, tx, offerID)
 		if err != nil {
-			return err
-		}
-		if err := ensureTypedDraft(current); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx,

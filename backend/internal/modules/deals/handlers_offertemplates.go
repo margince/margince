@@ -194,10 +194,7 @@ func (h Handlers) RenderOffer(w http.ResponseWriter, r *http.Request, id commona
 		// points at, turning a harmless orphan into a download that 404s. So
 		// the unclassified error leaves the blob alone, deliberately: an
 		// orphan is a GC concern, a dangling reference is data loss.
-		refused := errors.Is(err, apperrors.ErrVersionSkew) ||
-			errors.Is(err, apperrors.ErrNotFound) ||
-			errors.Is(err, apperrors.ErrArchived) ||
-			errors.Is(err, apperrors.ErrPermissionDenied)
+		refused := renderPersistRefused(err)
 		// A failed cleanup is logged rather than returned: it leaves an inert
 		// orphan, and the caller is owed the reason their render was refused,
 		// not the reason a cleanup they never asked for did not finish.
@@ -221,6 +218,15 @@ func (h Handlers) RenderOffer(w http.ResponseWriter, r *http.Request, id commona
 		}
 	}
 	httperr.WriteJSON(w, http.StatusOK, updated)
+}
+
+// renderPersistRefused reports whether SetPdfAssetRef failed with one of the
+// store's own refusals, so its transaction is known to have rolled back.
+func renderPersistRefused(err error) bool {
+	return errors.Is(err, apperrors.ErrVersionSkew) ||
+		errors.Is(err, apperrors.ErrNotFound) ||
+		errors.Is(err, apperrors.ErrArchived) ||
+		errors.Is(err, apperrors.ErrPermissionDenied)
 }
 
 // DownloadOfferPdf streams the bytes renderOffer last wrote at

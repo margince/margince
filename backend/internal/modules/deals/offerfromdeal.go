@@ -75,6 +75,19 @@ func ensureTypedDraft(offer offersapi.Offer) error {
 	return ensureOfferLinesTyped(offer)
 }
 
+// lockedTypedDraft locks an offer for a line edit and admits it only as a
+// draft whose lines were typed on it.
+func lockedTypedDraft(ctx context.Context, tx pgx.Tx, offerID ids.OfferID) (offersapi.Offer, error) {
+	current, _, err := visibleOfferLocked(ctx, tx, offerID)
+	if err != nil {
+		return offersapi.Offer{}, err
+	}
+	if err := ensureTypedDraft(current); err != nil {
+		return offersapi.Offer{}, err
+	}
+	return current, nil
+}
+
 // ensureOfferLinesTyped refuses a line edit on an offer made from its deal.
 func ensureOfferLinesTyped(offer offersapi.Offer) error {
 	if offer.SourceCommercialRevision != nil {
@@ -195,15 +208,12 @@ func (s *Store) RefreshOfferFromDeal(ctx context.Context, offerID ids.OfferID, e
 	}
 	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, lock, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
+		current, lock, err := visibleOfferLocked(ctx, tx, offerID)
 		if err != nil {
 			return err
 		}
-		if err := ensureDraft(current); err != nil {
+		if err := ensureRefreshableDraft(current); err != nil {
 			return err
-		}
-		if current.SourceCommercialRevision == nil {
-			return &DealHasNoLinesError{}
 		}
 		if err := storekit.EnsureIfMatch(ctx, tx, "offer", offerID.UUID, ifVersion); err != nil {
 			return err
@@ -251,6 +261,18 @@ func (s *Store) RefreshOfferFromDeal(ctx context.Context, offerID ids.OfferID, e
 		return err
 	})
 	return out, err
+}
+
+// ensureRefreshableDraft refuses an offer past draft, and a draft that was not
+// built from the deal's lines.
+func ensureRefreshableDraft(current offersapi.Offer) error {
+	if err := ensureDraft(current); err != nil {
+		return err
+	}
+	if current.SourceCommercialRevision == nil {
+		return &DealHasNoLinesError{}
+	}
+	return nil
 }
 
 // replaceDraftLines swaps the draft's lines for rows and names the deal line

@@ -235,28 +235,17 @@ func (s *Store) dealCommercialForCaller(ctx context.Context, tx pgx.Tx, dealID i
 		Mode:               dealsapi.DealCommercialMode(head.Mode),
 		CommercialRevision: head.Revision,
 		Currency:           commercialCurrency(head, lines),
-		Lines:              make([]dealsapi.DealLine, 0, len(lines)),
 		Complete:           len(figures.Missing) == 0,
-		Missing:            make([]dealsapi.DealCommercialMissing, 0, len(figures.Missing)),
+		Missing:            commercialMissing(figures.Missing),
 		MoneyWithheld:      !readable,
 		Writable:           writable[dealID.UUID] && head.Status == string(DealOpen) && readable,
 	}
 	if stated {
 		out.AmountBasis = &basis
 	}
-	for _, reason := range figures.Missing {
-		out.Missing = append(out.Missing, dealsapi.DealCommercialMissing(reason))
-	}
-	for i, line := range lines {
-		line.TaxRate = inputs[i].TaxRate
-		wire, err := dealLineWire(line, figures.Lines[i], readable)
-		if err != nil {
-			return dealsapi.DealCommercial{}, err
-		}
-		if !currencyReadable {
-			wire.Currency = ""
-		}
-		out.Lines = append(out.Lines, wire)
+	out.Lines, err = dealLinesWire(lines, inputs, figures, readable, currencyReadable)
+	if err != nil {
+		return dealsapi.DealCommercial{}, err
 	}
 	if !currencyReadable {
 		out.Currency = nil
@@ -265,6 +254,33 @@ func (s *Store) dealCommercialForCaller(ctx context.Context, tx pgx.Tx, dealID i
 		out.CommittedNetMinor, out.ArrMinor = figures.CommittedNetMinor, figures.ArrMinor
 		out.TaxMinor, out.GrossMinor = figures.TaxMinor, figures.GrossMinor
 		out.KnownCommittedNetMinor = &figures.KnownCommittedNetMinor
+	}
+	return out, nil
+}
+
+// commercialMissing is the wire form of the reasons the figures are incomplete.
+func commercialMissing(reasons []string) []dealsapi.DealCommercialMissing {
+	out := make([]dealsapi.DealCommercialMissing, 0, len(reasons))
+	for _, reason := range reasons {
+		out = append(out, dealsapi.DealCommercialMissing(reason))
+	}
+	return out
+}
+
+// dealLinesWire renders the lines in the caller's view: money only where the
+// amount is readable, and no currency where the currency is masked.
+func dealLinesWire(lines []dealLineRow, inputs []DealLineInput, figures DealCommercialFigures, readable, currencyReadable bool) ([]dealsapi.DealLine, error) {
+	out := make([]dealsapi.DealLine, 0, len(lines))
+	for i, line := range lines {
+		line.TaxRate = inputs[i].TaxRate
+		wire, err := dealLineWire(line, figures.Lines[i], readable)
+		if err != nil {
+			return nil, err
+		}
+		if !currencyReadable {
+			wire.Currency = ""
+		}
+		out = append(out, wire)
 	}
 	return out, nil
 }

@@ -235,7 +235,7 @@ func (s *Store) SetPdfAssetRef(ctx context.Context, id ids.OfferID, ref string, 
 		return offersapi.Offer{}, nil, err
 	}
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
-		existing, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
+		existing, _, err := visibleOfferLocked(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -295,6 +295,16 @@ func retireRendering(p *storekit.Patch, current offersapi.Offer) (retired *strin
 	}
 	p.Set("pdf_asset_ref", current.PdfAssetRef, nil)
 	return current.PdfAssetRef
+}
+
+// recordRetiredRendering retires the offer's rendering in the patch and records
+// the dropped object for the sweep.
+func recordRetiredRendering(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current offersapi.Offer) error {
+	retired := retireRendering(p, current)
+	if retired == nil {
+		return nil
+	}
+	return storedobjects.RecordTx(ctx, tx, storedobjects.KindOffer, *retired)
 }
 
 // RecordOfferPdfIntent declares a rendered PDF's key provisional before its put.

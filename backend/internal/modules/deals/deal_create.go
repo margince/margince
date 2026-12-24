@@ -100,6 +100,7 @@ const (
 	workStartsOnField = "work_starts_on"
 )
 
+// CreateDeal stores a new deal in its own transaction, with its audit row and event.
 func (s *Store) CreateDeal(ctx context.Context, in CreateDealInput) (commonapi.Deal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionCreate); err != nil {
 		return commonapi.Deal{}, err

@@ -60,7 +60,7 @@ func (s *Store) ArchiveOfferAt(ctx context.Context, id ids.OfferID, ifVersion *i
 			}
 			return err
 		}
-		current, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
+		current, _, err := visibleOfferLocked(ctx, tx, id)
 		if err != nil {
 			return err
 		}

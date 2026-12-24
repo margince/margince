@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// GetOffer reads one offer with its lines, after the deal row-scope check.
 func (s *Store) GetOffer(ctx context.Context, id ids.OfferID, archived storekit.ArchivedFilter) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionRead); err != nil {
 		return offersapi.Offer{}, err
@@ -50,6 +51,7 @@ type ListDealOffersInput struct {
 	Status *string
 }
 
+// ListDealOffers pages the live offers of one deal the caller can see.
 func (s *Store) ListDealOffers(ctx context.Context, dealID ids.DealID, in ListDealOffersInput) ([]offersapi.Offer, storekit.Page, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
