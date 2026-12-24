@@ -144,6 +144,7 @@ export const SETTINGS_SECTIONS = {
       "senders.title",
       "heldThreads.title",
       "hiddenMail.title",
+      "hideRules.title",
       "linkedinReach.title",
     ],
   },

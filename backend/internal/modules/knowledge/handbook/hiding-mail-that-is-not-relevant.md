@@ -41,12 +41,12 @@ A standing rule hides mail that arrives later. It is yours and it reaches your o
 
 Open Settings, then Connections, then Activity, and choose **Hide rules**. The list shows each rule you have.
 
-- **Add rule** asks for a sender's address or a domain, such as `example.com`. A domain rule covers every address of that domain. For a free mail provider such as `gmail.com`, that is everyone who writes from it. If you have the rule already, nothing changes and a message says so.
-- The bin beside a rule removes it at once, and a message offers **Undo** for a few seconds. Mail that arrives after that is not hidden.
+- **Add rule** asks for the address of a sender or a domain, such as `example.com`. A domain rule covers every address of that domain. For a free mail provider such as `gmail.com`, that is everyone who writes from it. If you have the rule already, nothing changes and a message says so.
+- The button beside a rule removes it at once, and a message offers **Undo** for a few seconds. Mail that arrives after that is not hidden.
 
 You can keep at most 200 rules. At that number, **Add rule** stays off until you remove one. You need the right to change mail to add or remove a rule. Without it you only see the list.
 
-A rule leaves a thread alone when a colleague filed it under a record or marked its sender as business. A bulk hide has the same protection. A rule does not change mail stored before it; use the bulk hide for that. Removing a rule does not bring back the threads it hid: restore them one by one or in bulk. A message that is fetched again is not hidden a second time, so a thread you restored stays visible. Adding and removing a rule are kept in the audit trail, without the address.
+A rule leaves a thread alone when a colleague filed it under a record or marked its sender as business. A bulk hide has the same protection. A rule does not change mail stored before it; use the bulk hide for that. Removing a rule does not bring back the threads it hides: restore them one by one or in bulk. A message that is fetched again is not hidden a second time, so a thread you restored stays visible. Adding and removing a rule are kept in the audit trail, without the address.
 
 The same actions exist for scripts:
 
