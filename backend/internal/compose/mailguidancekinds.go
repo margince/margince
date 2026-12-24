@@ -4,6 +4,7 @@
 package compose
 
 import (
+	"math"
 	"slices"
 
 	"github.com/margince/margince/backend/internal/compose/maileval"
@@ -12,7 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 )
 
-const preferenceKind = "matched_kind"
+const preferenceKind = ai.MailKindQuestion
 
 var kindDescriptions = map[string]string{
 	mailBusinessTopic:        "Active client, project or internal business correspondence.",
@@ -62,6 +63,20 @@ func addPreferenceQuestions(q decision.Request, g *ai.Guidance) {
 	}
 }
 
+// One lost answer could be the exception to a rule another answer matched, so
+// the preferences count together or not at all.
+func preferencesAnswered(q decision.Request, r decision.Response) bool {
+	for name := range q.Questions {
+		if !ai.OptionalMailQuestion(name) {
+			continue
+		}
+		if _, verdict := ai.MailVote(q, r, name, math.SmallestNonzeroFloat64); verdict != ai.DecisionAccepted {
+			return false
+		}
+	}
+	return true
+}
+
 // A weak match must not reverse a decision that needed no further review.
 func confidentPreference(a decision.Answer) string {
 	if a.Confidence >= maileval.WorkConfidence && a.Confidence <= 1 {
@@ -95,8 +110,14 @@ func mailPreference(g *ai.Guidance, answers map[string]decision.Answer) string {
 
 func applicableGuidance(s activities.MailSnapshot, g *ai.Guidance) *ai.Guidance {
 	e := s.Evidence
-	if s.ReviewedOwed || e.PartialMail() || e.Wrapper != "" || maileval.VerifiedNotice(e) || e.MeetingNotes() {
+	if s.ReviewedOwed || e.Wrapper != "" || maileval.VerifiedNotice(e) || e.MeetingNotes() {
 		return nil
 	}
 	return g
+}
+
+func mayInclude(g *ai.Guidance) bool {
+	return g != nil && slices.ContainsFunc(g.Layers, func(l ai.Layer) bool {
+		return hasReaderNote(l) || len(l.CountAsBusiness) > 0
+	})
 }

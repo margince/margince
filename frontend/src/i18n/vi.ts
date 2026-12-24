@@ -19457,7 +19457,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.failed": "Không thể lưu hướng dẫn của bạn",
   "aiInstructions.kind.business": "Công việc",
   "aiInstructions.kind.schedule": "Lịch hẹn",
-  "aiInstructions.kind.delivered": "Giao hàng",
+  "aiInstructions.kind.delivered": "Bàn giao công việc hoặc tài liệu",
   "aiInstructions.kind.assignment": "Phân công",
   "aiInstructions.kind.legal": "Pháp lý",
   "aiInstructions.kind.finance": "Tài chính",

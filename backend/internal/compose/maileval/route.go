@@ -54,7 +54,7 @@ func (e OwnerEvidence) fixedPartial(disputed bool) bool {
 		return false
 	}
 	if !disputed {
-		return e.broadcast() && !e.listCorrespondence() && !e.Flags["privateListReply"]
+		return !e.MayInclude && e.broadcast() && !e.listCorrespondence() && !e.Flags["privateListReply"]
 	}
 	return e.Flags["calendar"] && e.Direction == labelInbound && e.Role == labelUnknown &&
 		!e.Flags.has("reply", "sent", "document")
@@ -313,6 +313,8 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 			checkFirst:        sample.CheckFirst,
 			selectiveReview:   sample.SelectiveReview,
 		}
+		// A recorded inclusion proves that the reader had a rule to include with.
+		row.Local.MayInclude = row.Local.MayInclude || row.Preference == labelYes
 		ranking, err := replayOwnerMail(row.Local, options, func(stage OwnerStage) (OwnerVote, error) {
 			call := row.Calls[stage]
 			if call.Vote == nil || len(call.Attempts) == 0 {
@@ -328,8 +330,8 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 		if err != nil {
 			return RouteReport{}, err
 		}
-		if len(stages) > 0 && stages[0] == DecisionStage && !row.Local.Partial && !row.Local.LocalWork && !row.Local.VerifiedNotice && !row.Local.Flags.has("service", meetingNotesCue) {
-			ranking.Work = PreferredWork(ranking.Work, ranking.ActionCandidate, ranking.Protection, row.Preference)
+		if len(stages) > 0 && stages[0] == DecisionStage && !row.Local.LocalWork && !row.Local.VerifiedNotice && !row.Local.Flags.has("service", meetingNotesCue) {
+			ranking.Work = PreferredWork(ranking.Work, ranking.ActionCandidate, row.Preference, row.Local.Partial)
 		}
 		report.Routes = append(report.Routes, stages)
 		report.Rankings = append(report.Rankings, ranking)

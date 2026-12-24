@@ -64,12 +64,12 @@ type mailStage struct{ Provider, Model string }
 // The offline grader consumes saved answers only. It never needs a provider
 // client, a second prompt format, or an export of the message.
 type mailReplay struct {
-	preference, protection string
-	run                    *ai.MailRun
-	cheap                  mailStage
-	floor                  float64
-	answer                 decision.Response
-	reviews                []model.Response
+	preference string
+	run        *ai.MailRun
+	cheap      mailStage
+	floor      float64
+	answer     decision.Response
+	reviews    []model.Response
 }
 
 var recordedQuestions = map[string]decision.Question{
@@ -127,7 +127,7 @@ func (r *mailReplay) assess(s activities.MailSnapshot, now time.Time) mailResult
 			return uncertainMail(reason)
 		}
 		if reason == mailAccepted {
-			return decideMailWork(s, r.guidedVote(vote), now)
+			return decideMailWork(s, r.guidedVote(vote, e.PartialMail()), now)
 		}
 		if reason == mailUncertain {
 			if name == mailStrongStage {
@@ -143,7 +143,7 @@ func (r *mailReplay) assess(s activities.MailSnapshot, now time.Time) mailResult
 	}
 }
 
-func (r *mailReplay) guidedVote(vote mailVote) mailVote {
+func (r *mailReplay) guidedVote(vote mailVote, partial bool) mailVote {
 	if r.preference == "" || len(vote.Acts) > 0 || vote.Choice == mailRequest || vote.Choice == mailPromise {
 		return vote
 	}
@@ -151,7 +151,7 @@ func (r *mailReplay) guidedVote(vote mailVote) mailVote {
 	if vote.Choice == ownerWorkLabel {
 		work = mailActionYes
 	}
-	if choice := maileval.PreferredWork(work, mailActionNo, r.protection, r.preference); choice != work {
+	if choice := maileval.PreferredWork(work, mailActionNo, r.preference, partial); choice != work {
 		vote.Choice = mailNoise
 		if choice == mailActionYes {
 			vote.Choice = ownerWorkLabel
