@@ -180,16 +180,7 @@ func (s *Store) UpdateDocument(ctx context.Context, roomID ids.DealRoomID, id id
 		if err != nil {
 			return err
 		}
-		p := storekit.NewPatch()
-		if in.GroupKey != nil {
-			p.Set("group_key", string(current.GroupKey), *in.GroupKey)
-		}
-		if in.Title != nil {
-			p.Set(columnTitle, current.Title, *in.Title)
-		}
-		if in.Position != nil {
-			p.Set("position", current.Position, *in.Position)
-		}
+		p := documentPatch(current, in)
 		if p.Empty() {
 			if err := storekit.EnsureIfMatch(ctx, tx, documentObject, id.UUID, in.IfVersion); err != nil {
 				return err
@@ -211,6 +202,21 @@ func (s *Store) UpdateDocument(ctx context.Context, roomID ids.DealRoomID, id id
 		return err
 	})
 	return out, err
+}
+
+// documentPatch holds the fields the input names, against the current row.
+func documentPatch(current dealsapi.DealRoomDocument, in UpdateDocumentInput) *storekit.Patch {
+	p := storekit.NewPatch()
+	if in.GroupKey != nil {
+		p.Set("group_key", string(current.GroupKey), *in.GroupKey)
+	}
+	if in.Title != nil {
+		p.Set(columnTitle, current.Title, *in.Title)
+	}
+	if in.Position != nil {
+		p.Set("position", current.Position, *in.Position)
+	}
+	return p
 }
 
 // RemoveDocument takes a document out of the room. The attachment stays; a

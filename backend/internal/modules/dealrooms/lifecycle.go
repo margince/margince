@@ -131,6 +131,18 @@ type roomMove struct {
 	payload func(dealID openapi_types.UUID) events.Payload
 }
 
+// ensureAnchor applies the side of the archived-anchor rule the move declares.
+func (move roomMove) ensureAnchor(ctx context.Context, tx pgx.Tx, current dealsapi.DealRoom) error {
+	switch move.anchor {
+	case anchorRetracts:
+		return ensureDealRetractable(ctx, tx, current)
+	case anchorGrants:
+		return ensureDealWritable(ctx, tx, current)
+	default:
+		return fmt.Errorf("dealrooms: the %q move declares no side of the archived-anchor rule", move.action)
+	}
+}
+
 // moveRoom is the shared spelling of the three ACCESS moves — pause, resume and
 // close: lock, check the state, write, audit, emit.
 //
@@ -153,15 +165,7 @@ func (s *Store) moveRoom(ctx context.Context, id ids.DealRoomID, move roomMove) 
 		if err != nil {
 			return err
 		}
-		switch move.anchor {
-		case anchorRetracts:
-			err = ensureDealRetractable(ctx, tx, current)
-		case anchorGrants:
-			err = ensureDealWritable(ctx, tx, current)
-		default:
-			err = fmt.Errorf("dealrooms: the %q move declares no side of the archived-anchor rule", move.action)
-		}
-		if err != nil {
+		if err := move.ensureAnchor(ctx, tx, current); err != nil {
 			return err
 		}
 		// Lock before deciding: without it two concurrent pauses both read

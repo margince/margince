@@ -341,12 +341,7 @@ func (s *Store) SetExpiry(ctx context.Context, id ids.DealRoomID, expiresAt *tim
 		// an expiry in is the retraction this method's own doc describes, and an
 		// archived deal must not freeze it; pushing one out or removing it hands
 		// more buyer access out, which an archived deal must refuse.
-		if grantsNoMoreAccess(current.ExpiresAt, stored) {
-			err = ensureDealRetractable(ctx, tx, current)
-		} else {
-			err = ensureDealWritable(ctx, tx, current)
-		}
-		if err != nil {
+		if err := ensureExpiryMoveAllowed(ctx, tx, current, stored); err != nil {
 			return err
 		}
 		p := storekit.NewPatch()
@@ -382,6 +377,15 @@ func (s *Store) SetExpiry(ctx context.Context, id ids.DealRoomID, expiresAt *tim
 		return err
 	})
 	return out, err
+}
+
+// ensureExpiryMoveAllowed asks the deal probe that matches the move: retracting
+// for an expiry pulled in, writable for one pushed out or removed.
+func ensureExpiryMoveAllowed(ctx context.Context, tx pgx.Tx, current dealsapi.DealRoom, stored *time.Time) error {
+	if grantsNoMoreAccess(current.ExpiresAt, stored) {
+		return ensureDealRetractable(ctx, tx, current)
+	}
+	return ensureDealWritable(ctx, tx, current)
 }
 
 // dropRetiredSteward clears a retired steward from an expired room that a

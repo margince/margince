@@ -362,15 +362,8 @@ func applyParticipantPatch(ctx context.Context, tx pgx.Tx, room dealsapi.DealRoo
 	// typo do not need to be told they collided. The row lock is still what
 	// orders them, and it is taken by name rather than left implicit in a nil
 	// version, which reads as a precondition this caller chose not to use.
-	lock, err := storekit.LockRow(ctx, tx, participantObject, id.UUID, storekit.NoArchiveColumn)
-	if err != nil {
+	if err := applyParticipantPatchLocked(ctx, tx, id, p); err != nil {
 		return err
-	}
-	if err := p.ApplyLocked(ctx, tx, lock); err != nil {
-		if storekit.IsUniqueViolation(err) {
-			return errAlreadyInvited
-		}
-		return fmt.Errorf("apply deal room participant patch: %w", err)
 	}
 	// Correcting the address retires the link already sent, which is pointing at
 	// the wrong mailbox. Nothing is minted here — a resend does that, so the act
@@ -393,6 +386,22 @@ func applyParticipantPatch(ctx context.Context, tx pgx.Tx, room dealsapi.DealRoo
 	// audit row already answers who changed what.
 	if in.Email != nil {
 		return emitCredentialReissued(ctx, tx, auditID, room, id, reasonAddressCorrected)
+	}
+	return nil
+}
+
+// applyParticipantPatchLocked writes the patch under the participant's row
+// lock; an address another participant holds answers errAlreadyInvited.
+func applyParticipantPatchLocked(ctx context.Context, tx pgx.Tx, id ids.DealRoomParticipantID, p *storekit.Patch) error {
+	lock, err := storekit.LockRow(ctx, tx, participantObject, id.UUID, storekit.NoArchiveColumn)
+	if err != nil {
+		return err
+	}
+	if err := p.ApplyLocked(ctx, tx, lock); err != nil {
+		if storekit.IsUniqueViolation(err) {
+			return errAlreadyInvited
+		}
+		return fmt.Errorf("apply deal room participant patch: %w", err)
 	}
 	return nil
 }

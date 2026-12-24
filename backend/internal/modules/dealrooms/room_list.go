@@ -97,22 +97,7 @@ func roomPage(ctx context.Context, tx pgx.Tx, in ListRoomsInput) ([]dealsapi.Dea
 	if err != nil {
 		return nil, storekit.Page{}, err
 	}
-	where := []string{scope}
-	if !in.IncludeArchived {
-		where = append(where, "r.archived_at IS NULL")
-	}
-	if in.DealID != nil {
-		where = append(where, storekit.SQLf("r.deal_id = $%d", arg(in.DealID)))
-	}
-	if in.State != nil {
-		where = append(where, storekit.SQLf("(%s) = $%d", roomStateSQL, arg(*in.State)))
-	}
-	if in.ParticipantEmail != nil {
-		where = append(where, storekit.SQLf(
-			`EXISTS (SELECT 1 FROM deal_room_participant p
-			          WHERE p.room_id = r.id AND p.email = $%d AND p.revoked_at IS NULL AND NOT p.preview)`,
-			arg(*in.ParticipantEmail)))
-	}
+	where := append([]string{scope}, roomFilterTerms(in, arg)...)
 	if in.Cursor != nil && *in.Cursor != "" {
 		// Through the sort's own keyset, which refuses a token minted under a
 		// different ordering rather than resuming on an axis this page is not
@@ -159,6 +144,28 @@ func roomPage(ctx context.Context, tx pgx.Tx, in ListRoomsInput) ([]dealsapi.Dea
 		page = storekit.Page{HasMore: true, NextCursor: next}
 	}
 	return out, page, nil
+}
+
+// roomFilterTerms renders the list's optional filters, binding each value
+// through arg after the sort and scope have bound theirs.
+func roomFilterTerms(in ListRoomsInput, arg func(any) int) []string {
+	var where []string
+	if !in.IncludeArchived {
+		where = append(where, "r.archived_at IS NULL")
+	}
+	if in.DealID != nil {
+		where = append(where, storekit.SQLf("r.deal_id = $%d", arg(in.DealID)))
+	}
+	if in.State != nil {
+		where = append(where, storekit.SQLf("(%s) = $%d", roomStateSQL, arg(*in.State)))
+	}
+	if in.ParticipantEmail != nil {
+		where = append(where, storekit.SQLf(
+			`EXISTS (SELECT 1 FROM deal_room_participant p
+			          WHERE p.room_id = r.id AND p.email = $%d AND p.revoked_at IS NULL AND NOT p.preview)`,
+			arg(*in.ParticipantEmail)))
+	}
+	return where
 }
 
 // scanRoomPage scans one row of a sorted page: the published columns, and the
