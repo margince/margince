@@ -65,8 +65,10 @@ var auditEntityCensusValue *auditEntityCensus
 
 func auditEntityCensusOf(t *testing.T) *auditEntityCensus {
 	t.Helper()
-	pkgs := typedModule(t)
-	auditEntityCensusOnce.Do(func() { auditEntityCensusValue = readAuditEntityCensus(pkgs, auditSeedFunc) })
+	auditEntityCensusOnce.Do(func() { auditEntityCensusValue = readAuditEntityCensus(typedModule(t), auditSeedFunc) })
+	if auditEntityCensusValue == nil {
+		t.Fatal("the audit census was not built: the test that first asked for it reports why")
+	}
 	return auditEntityCensusValue
 }
 
