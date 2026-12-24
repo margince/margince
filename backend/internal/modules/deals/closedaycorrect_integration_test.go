@@ -40,7 +40,7 @@ func setupClosedDealEnv(t *testing.T) closeDayEnv {
 	// Winning stamps correspondence and starts delivery through seams the
 	// composition injects; neither is under test here.
 	installation := eurInstallation()
-	installation.StartDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID, string) error { return nil }
+	installation.StartDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID) error { return nil }
 	e.store = NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)), installation).SetClock(func() time.Time { return now })
 
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)

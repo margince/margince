@@ -150,7 +150,7 @@ func TestSkippedBillingStillShowsTheContractTotalInTheRevenueReport(t *testing.T
 	}
 	actor.Permissions.Objects["forecast"] = principal.ObjectGrant{Read: true}
 	ctx = principal.WithActor(ctx, actor)
-	e.store.startDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID, string) error { return nil }
+	e.store.startDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID) error { return nil }
 	id, _, _ := twoStagePipeline(t, e.configEnv)
 	if _, err := e.store.UpdateDeal(ctx, id, UpdateDealInput{AmountMinor: new(int64(123456)), Currency: new("EUR")}); err != nil {
 		t.Fatal(err)

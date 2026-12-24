@@ -364,7 +364,7 @@ func (s *Store) onStatusChange(
 				return fmt.Errorf("stamp won deal's correspondence: %w", err)
 			}
 		case effectStartDelivery:
-			if err := s.startDeliveryForWonDeal(ctx, tx, id, by); err != nil {
+			if err := s.startDeliveryForWonDeal(ctx, tx, id); err != nil {
 				return fmt.Errorf("start delivery on the won deal's project: %w", err)
 			}
 		}
