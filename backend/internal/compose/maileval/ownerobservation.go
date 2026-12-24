@@ -24,6 +24,11 @@ var (
 	ownerThread         = regexp.MustCompile(`(?i)^\s*(re|aw|tr|wg|fwd?|sv|antwort|antw|r|ré)\s*:`)
 )
 
+// VerifiedNotice excludes guesses based on an invitation subject alone.
+func VerifiedNotice(e activities.MailEvidence) bool {
+	return e.Delivery.Calendar || e.ProviderNotice
+}
+
 // ObserveOwnerMail builds the local projection for both capture and recording.
 // File names contribute topic cues locally and never enter a provider request.
 func ObserveOwnerMail(e activities.MailEvidence, signing bool) (OwnerEvidence, bool) {
@@ -54,6 +59,6 @@ func ObserveOwnerMail(e activities.MailEvidence, signing bool) (OwnerEvidence, b
 			delete(flags, k)
 		}
 	}
-	local := OwnerEvidence{Readable: true, Partial: e.PartialMail(), Role: role, Direction: direction, Flags: flags}
+	local := OwnerEvidence{Readable: true, Partial: e.PartialMail(), VerifiedNotice: VerifiedNotice(e), Role: role, Direction: direction, Flags: flags}
 	return local.WithCurrentText(e.Subject, e.Authored), d.Direction != direction
 }
