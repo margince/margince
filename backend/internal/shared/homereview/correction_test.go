@@ -116,4 +116,9 @@ func TestAReadableCorrectionSurvivesAnOmittedOne(t *testing.T) {
 	if !ok || !out.Partial || out.First != "promise" || len(out.Decisions) != 3 || out.Decisions[2].Why != "Buyer confirmed." || out.DealEvidence["missing"] != "" {
 		t.Fatalf("lost advice %+v", out)
 	}
+	for _, row := range out.Decisions {
+		if row.PriorityOnly != (row.ID == "missing") {
+			t.Fatalf("wrong provenance %+v", row)
+		}
+	}
 }

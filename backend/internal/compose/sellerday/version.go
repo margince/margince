@@ -41,7 +41,7 @@ const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_ver
 // seconds, $3 the instant of the read, $4 the reader's teams.
 // Bump the first tag field when a cached Home would lack fields the screen needs.
 const homeVersionSQL = `
-SELECT concat_ws('-', '6', $1::uuid::text,
+SELECT concat_ws('-', '7', $1::uuid::text,
     (SELECT concat_ws('/',o.revision,extract(epoch FROM o.reviewed_at),jsonb_array_length(o.choices))
        FROM home_priority_order o WHERE o.user_id=$1::uuid),
     ` + homeDayCounterSQL + `,

@@ -36,6 +36,7 @@ import {
   type DailyFront,
   entrySentence,
   nextRows,
+  priorityWords,
   quietWords,
   type Recommendation,
 } from "./daily.model";
@@ -165,6 +166,46 @@ function LeadFacts({ deal }: Readonly<{ deal: HomeDealRow }>) {
   );
 }
 
+function LeadText({
+  rec,
+  titleId,
+}: Readonly<{ rec: Recommendation; titleId: string }>) {
+  return (
+    <>
+      <Heading
+        size="large"
+        as="h3"
+        id={titleId}
+        className={
+          rec.priorityOnly
+            ? "daily-lead-title"
+            : "daily-lead-title t-voice-headline"
+        }
+        data-voice={!rec.priorityOnly || undefined}
+        elementtiming={HOME_DAY_TIMING}
+      >
+        {rec.title}
+      </Heading>
+      {rec.more ? (
+        <p
+          className={
+            rec.priorityOnly ? "daily-lead-dek" : "daily-lead-dek t-voice-story"
+          }
+          data-voice={!rec.priorityOnly || undefined}
+        >
+          {rec.more}
+        </p>
+      ) : rec.item?.source === "task" ? (
+        <ActivityExcerpt
+          id={rec.item.id}
+          title={rec.title}
+          className="daily-lead-dek"
+        />
+      ) : null}
+    </>
+  );
+}
+
 /**
  * The front page's lead: Margince's first recommendation, its reason, and the
  * way into it.
@@ -194,35 +235,17 @@ function LeadStory({
               </span>
             )}
             <Kicker rec={rec} />
-            <Badge job="category" tone="ai">
-              {t("daily.priority.suggestedByAi")}
-            </Badge>
+            {!rec.priorityOnly && (
+              <Badge job="category" tone="ai">
+                {t("daily.priority.suggestedByAi")}
+              </Badge>
+            )}
           </div>
           {amount?.kind === "amount" && (
             <span className="daily-lead-amount t-num">{amount.text}</span>
           )}
         </div>
-        <Heading
-          size="large"
-          as="h3"
-          id={titleId}
-          className="daily-lead-title t-voice-headline"
-          data-voice
-          elementtiming={HOME_DAY_TIMING}
-        >
-          {rec.title}
-        </Heading>
-        {rec.more ? (
-          <p className="daily-lead-dek t-voice-story" data-voice>
-            {rec.more}
-          </p>
-        ) : rec.item?.source === "task" ? (
-          <ActivityExcerpt
-            id={rec.item.id}
-            title={rec.title}
-            className="daily-lead-dek"
-          />
-        ) : null}
+        <LeadText rec={rec} titleId={titleId} />
         <div className="daily-lead-go">
           <RecommendationGo rec={rec} />
           {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
@@ -337,9 +360,14 @@ function AdviceNote({
       ? []
       : [
           advice.previous &&
-            t("homeReview.previous", {
-              when: formatDateTime(advice.previous, locale, zone),
-            }),
+            t(
+              advice.first?.priorityOnly
+                ? "daily.review.savedAt"
+                : "homeReview.previous",
+              {
+                when: formatDateTime(advice.previous, locale, zone),
+              },
+            ),
           advice.partial && t("homeReview.partial"),
           advice.stale &&
             staleAsOf &&
@@ -379,10 +407,13 @@ export function DailyPriority({
   const t = useT();
   const plural = usePlural();
   const { advice } = front;
-  const first = advice.state === "reviewed" ? advice.first : undefined;
+  const first =
+    advice.state === "reviewed" && advice.first
+      ? priorityWords(advice.first, t, locale)
+      : undefined;
   useEffect(() => {
     if (pending || !data) return;
-    if (first) markJourney("home:ai-priority");
+    if (first && !first.priorityOnly) markJourney("home:ai-priority");
     else
       markJourney(
         data?.plan?.mode === "quiet" ? "home:quiet-plan" : "home:working-plan",
@@ -412,13 +443,15 @@ export function DailyPriority({
             work={front.round.length}
           />
         )}
-        {data?.plan?.as_of && data.plan.mode !== "dated" && (
-          <p className="daily-front-note">
-            {t("homeReview.prepared", {
-              when: formatDateTime(data.plan.as_of, locale, zone),
-            })}
-          </p>
-        )}
+        {data?.plan?.as_of &&
+          data.plan.mode !== "dated" &&
+          !first?.priorityOnly && (
+            <p className="daily-front-note">
+              {t("homeReview.prepared", {
+                when: formatDateTime(data.plan.as_of, locale, zone),
+              })}
+            </p>
+          )}
         <AdviceNote advice={advice} staleAsOf={staleAsOf} led={!!first} />
       </div>
       {upNext.length > 0 && <UpNext recs={upNext} />}

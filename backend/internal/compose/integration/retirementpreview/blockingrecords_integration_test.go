@@ -9,6 +9,7 @@ package retirementpreview
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"reflect"
 	"slices"
@@ -227,5 +228,23 @@ func TestTheRetirementPreviewNamesAWebhookByItsOriginOnly(t *testing.T) {
 	got := s.preview(t)
 	if hooks := got.of("webhooks"); hooks.Total != 1 || !slices.Equal(got.names("webhooks"), []string{"https://hooks.example.com"}) {
 		t.Fatalf("webhooks = %+v, want one named by its origin", hooks)
+	}
+}
+
+// A form that names the leaver among several colleagues blocks it like a form
+// they own.
+func TestTheRetirementPreviewNamesTheFormsTheMemberHandsOut(t *testing.T) {
+	t.Parallel()
+	s := setupLeaver(t)
+	form := func(name string, who anyMap) {
+		body := anyMap{"name": name, "sender": "browser", "allowed_origins": []string{"https://leaving.test"}}
+		maps.Copy(body, who)
+		createdID(t, s.admin, "/v1/web-forms", body)
+	}
+	form("Contact", anyMap{"claimant_ids": []string{s.leaverID, apptest.SessionUserID(t, s.admin)}})
+	form("Demo", anyMap{"owner_id": s.leaverID})
+	form("Newsletter", anyMap{})
+	if got := s.preview(t); !slices.Equal(got.names("web_forms"), []string{"Contact", "Demo"}) {
+		t.Fatalf("web_forms = %+v, want the two forms that name the member", got.of("web_forms"))
 	}
 }

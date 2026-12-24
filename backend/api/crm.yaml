@@ -46896,6 +46896,22 @@ components:
             may take it is told through their notification preference, and keeps it or assigns it to a colleague.
             Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
             is named. A handling plan decides instead of it.
+            Deprecated: name the colleagues in `claimant_ids`.
+          deprecated: true
+        claimant_ids:
+          type: array
+          items: { type: string, format: uuid }
+          description: |
+            The colleagues who hand out this form's new leads, in the order they were named. Each lead arrives
+            unassigned. Every one of them who may take it is told through their notification preference, and the
+            first to keep it or assign it to a colleague settles it. When none of them may take it, lead routing
+            applies, and without a matching rule the lead stays unassigned. Empty when an owner, a team or nobody is named. A handling plan decides
+            instead of them.
+        idle_owner_ids:
+          type: array
+          readOnly: true
+          items: { type: string, format: uuid }
+          description: The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads or read activities.
         handling_automation_id: { type: [string, 'null'], format: uuid, description: 'Reviewed inquiry policy. Null retains legacy handling; a paused policy never reactivates legacy handling.' }
         handling_cutover_at: { type: [string, 'null'], format: date-time, description: 'When the handling reference last changed; completed submissions retain their original handling.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in; null captures leads with no product.' }
@@ -46969,7 +46985,8 @@ components:
           description: Required, and only allowed, for a `browser` form.
         lead_origin: { type: [string, 'null'] }
         owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
-        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that hands out this form''s new leads. Refused beside an owner_id.' }
+        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, deprecated: true, description: 'The team that hands out this form''s new leads. Refused beside an owner_id. Deprecated: name the colleagues in claimant_ids.' }
+        claimant_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, x-names-record: false, description: 'Two or more colleagues who hand out this form''s new leads. Refused beside an owner_id or a claim_team_id. Name one colleague alone as owner_id.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.', x-names-record: archiveProduct }
         field_map:
           type: object
@@ -47000,7 +47017,8 @@ components:
           items: { type: string, maxLength: 300 }
         lead_origin: { type: [string, 'null'] }
         owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
-        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that hands out this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.' }
+        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that hands out this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back. Deprecated: name the colleagues in claimant_ids.', deprecated: true }
+        claimant_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, x-names-record: false, description: 'Two or more colleagues who hand out this form''s new leads, replacing the ones it names. Refused beside an owner_id or a claim_team_id. Send owner_id null with it to move from an owner to several colleagues, and an empty list with an owner_id to move back.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Send null to stop naming one.', x-names-record: archiveProduct }
         field_map:
           type: object
@@ -92869,6 +92887,7 @@ components:
       description: The record and reason to review, in priority order. The reason never supplies executable arguments.
       required: [obligation, action, why]
       properties:
+        priority_only: { type: boolean, readOnly: true, description: Only the priority survived. Use current record details without attributing them to AI. }
         lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }

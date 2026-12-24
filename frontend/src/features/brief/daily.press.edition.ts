@@ -12,6 +12,7 @@ import {
   type DailyAdvice,
   type DailyFront,
   nextRows,
+  priorityWords,
   quietWords,
 } from "./daily.model";
 import { conciseDealName } from "./daily.pipeline";
@@ -134,7 +135,10 @@ export function pressEdition(
 ): PressEdition {
   const { t, plural, locale, zone, now } = words;
   const { advice } = front;
-  const first = advice.state === "reviewed" ? advice.first : undefined;
+  const first =
+    advice.state === "reviewed" && advice.first
+      ? priorityWords(advice.first, t, locale)
+      : undefined;
   const upNext = nextRows(front, t, locale);
   const stale = advice.state === "reviewed" && advice.stale;
   const meetings = byStart([...data.meetings]);

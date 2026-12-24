@@ -85,7 +85,7 @@ func TestDatedPriorityCannotCarryWordsOrAuthorityAcrossRecords(t *testing.T) {
 	proof := displayProof(in, ids.NewV7(), saved.Result)
 	visible := map[string]bool{"deal:one": true, "lead:two": true, "activity:three": true, "history:mine": true}
 	out := saved.priorities(proof.admitted(visible), "Check latest activity")
-	want := homereview.Decision{ID: kept.ID, Action: "check", Why: "Check latest activity"}
+	want := homereview.Decision{ID: kept.ID, Action: "check", PriorityOnly: true, Why: "Check latest activity"}
 	if len(out.Decisions) != 1 || out.Decisions[0] != want || out.First != kept.ID || out.WorkVersions[kept.ID] != "same" || out.WinProbability != nil || !out.Partial {
 		t.Fatalf("unsafe projection %+v", out)
 	}

@@ -36,6 +36,11 @@ func (d *Draft) Retain(r *Review) (Result, bool) {
 		return Result{}, false
 	}
 	out.Partial = true
+	for i, row := range out.Decisions {
+		if pending[row.ID] {
+			out.Decisions[i] = Decision{ID: row.ID, Action: row.Action, Review: row.Review, Why: langcopy.For(r.input.Language).Say(handoffWords.Unreviewed), PriorityOnly: true}
+		}
+	}
 	// A generic check must never become a reusable deal brief or lead classification.
 	out.DealEvidence = maps.Clone(out.DealEvidence)
 	out.LeadEvidence = maps.Clone(out.LeadEvidence)

@@ -41,6 +41,7 @@ export type Recommendation = Readonly<{
   kind: ObligationKind;
   id: string;
   action: "act" | "check";
+  priorityOnly?: boolean;
   /** The review's short opening line, or its whole reason when it has none. */
   title: string;
   /** The reason after the opening line; empty when the title is the reason. */
@@ -143,6 +144,7 @@ export function recommendations(
         ...named,
         action,
         ...reviewWords(why, decision.headline),
+        priorityOnly: decision.priority_only,
         // The review or the lead's own assessment may ask for the deal check.
         suggestDeal:
           decision.suggest_deal === true || target?.lead?.suggest_deal === true,
@@ -220,9 +222,31 @@ export type NextRow = Pick<
   "kind" | "id" | "obligation" | "title" | "entry" | "deal" | "lead" | "item"
 > &
   (
-    | (Pick<Recommendation, "more" | "action"> & { worklist?: false })
+    | (Pick<Recommendation, "more" | "action" | "priorityOnly"> & {
+        worklist?: false;
+      })
     | { worklist: true; more?: never; action?: never }
   );
+
+// A saved order can outlive the text. Describe it from the current permitted row.
+export function priorityWords(
+  rec: Recommendation,
+  t: Translator,
+  locale: Locale,
+): Recommendation {
+  if (!rec.priorityOnly) return rec;
+  const title = rec.item
+    ? itemTitle(rec.item, t, locale, true)
+    : (rec.lead?.name ?? rec.deal?.name ?? rec.title);
+  const detail =
+    rec.item?.detail ??
+    (rec.lead
+      ? leadSentence(rec.lead, t)
+      : rec.deal
+        ? dealSentence(rec.deal, t)
+        : undefined);
+  return { ...rec, title, more: detail && detail !== title ? detail : "" };
+}
 
 export function nextRows(
   front: DailyFront,
@@ -232,7 +256,7 @@ export function nextRows(
   const { advice, urgent } = front;
   const ranked = advice.state === "reviewed" ? advice.upNext : [];
   return [
-    ...ranked,
+    ...ranked.map((rec) => priorityWords(rec, t, locale)),
     ...urgent.map(
       ({ entry, item }): NextRow => ({
         obligation: `activity:${item.id}`,
