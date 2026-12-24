@@ -409,6 +409,7 @@ func (s *Store) FindLeadByLinkedInURL(ctx context.Context, rawURL string) (*comm
 	return out, err
 }
 
+// GetLead reads one lead the caller may see, with the company it matches.
 func (s *Store) GetLead(ctx context.Context, id ids.LeadID, archived storekit.ArchivedFilter) (commonapi.Lead, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
 		return commonapi.Lead{}, err
@@ -454,13 +455,6 @@ func leadUniqueViolation(err error, email *string) (error, bool) {
 		return &DuplicateLeadError{Email: deref(email)}, true
 	}
 	return apperrors.ErrConflict, true
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 func admitLeadCreate(ctx context.Context, tx pgx.Tx, in CreateLeadInput) error {

@@ -86,21 +86,18 @@ func promotionAcquisition(ctx context.Context, tx pgx.Tx, lead commonapi.Lead) (
 	return acquisitionFromCapture(ctx, tx, kind, email, ids.ActivityID{}), nil
 }
 
-func promotionContactChange(lead commonapi.Lead, current commonapi.Contact) (commonapi.Contact, *storekit.Patch) {
+func promotionContactChange(lead commonapi.Lead, current commonapi.Contact) *storekit.Patch {
 	p := storekit.NewPatch()
 	if current.ConvertedFromLeadId == nil {
 		p.Set("converted_from_lead_id", nil, ids.UUID(lead.Id))
-		current.ConvertedFromLeadId = new(lead.Id)
 	}
 	if current.Salutation == nil && lead.Salutation != nil {
 		p.Set("salutation", nil, string(*lead.Salutation))
-		current.Salutation = lead.Salutation
 	}
 	if current.Title == nil && lead.Title != nil {
 		p.Set(fieldTitle, nil, *lead.Title)
-		current.Title = lead.Title
 	}
-	return current, p
+	return p
 }
 
 func leadPhonesToCarry(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, contactID ids.ContactID) ([]ContactPhoneInput, error) {
@@ -215,7 +212,7 @@ func previewPromotionContact(ctx context.Context, tx pgx.Tx, lead commonapi.Lead
 		return LeadContactChange{}, apperrors.ErrPermissionDenied
 	}
 	out.ContactVersion = int64(*current.Version)
-	_, out.Patch = promotionContactChange(lead, current)
+	out.Patch = promotionContactChange(lead, current)
 	out.Phones, err = leadPhonesToCarry(ctx, tx, lead, candidate)
 	return out, err
 }

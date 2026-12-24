@@ -87,6 +87,12 @@ func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []commonapi.Acti
 		return fmt.Errorf("activities: reading overnight evidence: %w", err)
 	}
 	defer rows.Close()
+	return attachOvernightEvidence(ctx, rows, page, positions, asOf)
+}
+
+// attachOvernightEvidence points each task row at its evidence. Only a caller
+// who may act on mail and read contacts gets the evidence's next move.
+func attachOvernightEvidence(ctx context.Context, rows pgx.Rows, page []commonapi.Activity, positions map[ids.UUID]int, asOf time.Time) error {
 	var own *owndomain.Set
 	actor, ok := principal.Actor(ctx)
 	allowed := ok && actor.SeatType.CanMutate() && auth.Allows(ctx, "activity", principal.ActionCreate) && auth.Allows(ctx, "contact", principal.ActionRead)

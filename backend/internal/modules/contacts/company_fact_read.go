@@ -110,6 +110,7 @@ func readCompanyFactsTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID) ([]com
 	return out, nil
 }
 
+// ListCompanyProfileFields reads a company's profile fields, once the caller may see the company.
 func (s *Store) ListCompanyProfileFields(ctx context.Context, id ids.CompanyID) ([]companiesapi.CompanyProfileField, error) {
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
 		return nil, err

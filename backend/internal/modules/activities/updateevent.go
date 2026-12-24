@@ -57,6 +57,16 @@ func activityUpdatedChangedFields(in UpdateActivityInput, current commonapi.Acti
 	if in.IsDone != nil {
 		fields.IsDone = in.IsDone
 	}
+	outcomeChangedFields(in, current, &fields)
+	if in.TaskType != nil {
+		taskType := eventsapi.PublicEventActivityChangedFieldsTaskType(*in.TaskType)
+		fields.TaskType = &taskType
+	}
+	return fields
+}
+
+// outcomeChangedFields names a set or cleared meeting status and call outcome.
+func outcomeChangedFields(in UpdateActivityInput, current commonapi.Activity, fields *eventsapi.PublicEventActivityChangedFields) {
 	if in.MeetingStatus != nil {
 		status := eventsapi.PublicEventActivityChangedFieldsMeetingStatus(*in.MeetingStatus)
 		fields.MeetingStatus = &status
@@ -74,11 +84,6 @@ func activityUpdatedChangedFields(in UpdateActivityInput, current commonapi.Acti
 	if in.clears(fieldCallOutcome) && current.CallOutcome != nil {
 		fields.CallOutcomeCleared = new(true)
 	}
-	if in.TaskType != nil {
-		taskType := eventsapi.PublicEventActivityChangedFieldsTaskType(*in.TaskType)
-		fields.TaskType = &taskType
-	}
-	return fields
 }
 
 // eventPrecision is the precision an update event names: the patch's whenever

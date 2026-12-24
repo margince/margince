@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
+// ListLeads implements GET /leads.
 func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params leadsapi.ListLeadsParams) {
 	in := ListLeadsInput{
 		Cursor:          params.Cursor,
@@ -84,6 +85,7 @@ func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params leads
 	httperr.WriteJSON(w, http.StatusOK, commonapi.LeadListResponse{Data: leads, Page: pageInfo(page)})
 }
 
+// CreateLead implements POST /leads.
 func (h Handlers) CreateLead(w http.ResponseWriter, r *http.Request, _ leadsapi.CreateLeadParams) {
 	var req leadsapi.CreateLeadRequest
 	if !httperr.Decode(w, r, &req) {
@@ -118,6 +120,7 @@ func (h Handlers) CreateLead(w http.ResponseWriter, r *http.Request, _ leadsapi.
 	httperr.WriteJSON(w, status, lead)
 }
 
+// GetLead implements GET /leads/{id}.
 func (h Handlers) GetLead(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	lead, err := h.store.GetLead(r.Context(), pathID[ids.LeadKind](id), storekit.IncludeArchived)
 	if err != nil {
@@ -127,6 +130,7 @@ func (h Handlers) GetLead(w http.ResponseWriter, r *http.Request, id commonapi.I
 	httperr.WriteJSON(w, http.StatusOK, lead)
 }
 
+// UpdateLead implements PATCH /leads/{id}.
 func (h Handlers) UpdateLead(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ leadsapi.UpdateLeadParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {

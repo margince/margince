@@ -79,6 +79,47 @@ func withheldWithHolders(ctx context.Context, tx pgx.Tx, id ids.ActivityID, out 
 	return out, nil
 }
 
+// deliveredPresentation is an email's presentation before any gated part is
+// read. Its lists start empty, never null.
+func deliveredPresentation(activity commonapi.Activity) activitiesapi.EmailPresentation {
+	out := activitiesapi.EmailPresentation{
+		Id:                activity.Id,
+		Lifecycle:         activitiesapi.EmailPresentationLifecycleDelivered,
+		OccurredAt:        activity.OccurredAt,
+		OccurredPrecision: activity.OccurredPrecision,
+		ThreadKey:         activity.ThreadKey,
+		Body:              activity.Body,
+	}
+	if activity.Version != nil {
+		out.Version = *activity.Version
+	}
+	out.From, out.To, out.Cc, out.Bcc = emptyParties(), emptyParties(), emptyParties(), emptyParties()
+	out.Attachments = []commonapi.EmailAttachmentSummary{}
+	out.Links = []commonapi.ActivityLink{}
+	return out
+}
+
+// presentEmailParties fills who sent and received the mail. Blind recipients
+// show only to the seat that sent or imported it.
+func presentEmailParties(ctx context.Context, tx pgx.Tx, id ids.ActivityID, out *activitiesapi.EmailPresentation) (emailParties, error) {
+	parties, err := readEmailParties(ctx, tx, id)
+	if err != nil {
+		return emailParties{}, err
+	}
+	out.From, out.To, out.Cc = parties.from, parties.to, parties.cc
+	sender, err := callerIsSenderSeat(ctx, tx, id)
+	if err != nil {
+		return emailParties{}, err
+	}
+	if sender {
+		out.Bcc = parties.bcc
+	}
+	// Said rather than shown: an empty list reads as "nobody was blind-copied",
+	// which is a different fact from "you may not see who was".
+	out.BccWithheld = len(parties.bcc) > 0 && len(out.Bcc) == 0
+	return parties, nil
+}
+
 func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, threadCursor *string, asOf time.Time) (activitiesapi.EmailPresentation, error) {
 	// The same discover gate and per-row audience test every activity read
 	// carries: a caller who may know the row exists reads it, and the audience
@@ -96,21 +137,7 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 	}
 
 	withheld := activity.ContentState != nil && *activity.ContentState == commonapi.ActivityContentStateWithheld
-	out := activitiesapi.EmailPresentation{
-		Id:                activity.Id,
-		Lifecycle:         activitiesapi.EmailPresentationLifecycleDelivered,
-		OccurredAt:        activity.OccurredAt,
-		OccurredPrecision: activity.OccurredPrecision,
-		ThreadKey:         activity.ThreadKey,
-		Body:              activity.Body,
-	}
-	if activity.Version != nil {
-		out.Version = *activity.Version
-	}
-	out.From, out.To, out.Cc, out.Bcc = emptyParties(), emptyParties(), emptyParties(), emptyParties()
-	out.Attachments = []commonapi.EmailAttachmentSummary{}
-	out.Links = []commonapi.ActivityLink{}
-
+	out := deliveredPresentation(activity)
 	if withheld {
 		return withheldWithHolders(ctx, tx, id, out, activity)
 	}
@@ -119,11 +146,6 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 		out.Language = new(activitiesapi.EmailPresentationLanguage(*activity.Language))
 	}
 
-	parties, err := readEmailParties(ctx, tx, id)
-	if err != nil {
-		return activitiesapi.EmailPresentation{}, err
-	}
-	out.From, out.To, out.Cc = parties.from, parties.to, parties.cc
 	// Blind recipients are disclosed only to the seat that sent or imported the
 	// message. Being allowed to read what was written is not, in general,
 	// standing to learn who was copied without the others knowing.
@@ -132,14 +154,10 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 	// one is an importing seat: a capture_import row already grants the whole
 	// audience arm, so it grants this too. That is the reach of the forged
 	// Message-ID path importrow.go documents, not a door opened here.
-	if sender, err := callerIsSenderSeat(ctx, tx, id); err != nil {
+	parties, err := presentEmailParties(ctx, tx, id, &out)
+	if err != nil {
 		return activitiesapi.EmailPresentation{}, err
-	} else if sender {
-		out.Bcc = parties.bcc
 	}
-	// Said rather than shown: an empty list reads as "nobody was blind-copied",
-	// which is a different fact from "you may not see who was".
-	out.BccWithheld = len(parties.bcc) > 0 && len(out.Bcc) == 0
 
 	attachments, err := readEmailAttachments(ctx, tx, id)
 	if err != nil {

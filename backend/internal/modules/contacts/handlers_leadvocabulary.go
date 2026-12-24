@@ -24,6 +24,7 @@ func (h Handlers) ListLeadDisqualifyReasons(w http.ResponseWriter, r *http.Reque
 	httperr.WriteJSON(w, http.StatusOK, leadsapi.LeadDisqualifyReasonListResponse{Data: out})
 }
 
+// CreateLeadDisqualifyReason implements POST /lead-disqualify-reasons.
 func (h Handlers) CreateLeadDisqualifyReason(w http.ResponseWriter, r *http.Request, _ leadsapi.CreateLeadDisqualifyReasonParams) {
 	var req leadsapi.CreateLeadDisqualifyReasonRequest
 	if !httperr.Decode(w, r, &req) {
@@ -42,6 +43,7 @@ func (h Handlers) CreateLeadDisqualifyReason(w http.ResponseWriter, r *http.Requ
 	httperr.WriteJSON(w, http.StatusCreated, out)
 }
 
+// UpdateLeadDisqualifyReason implements PATCH /lead-disqualify-reasons/{id}.
 func (h Handlers) UpdateLeadDisqualifyReason(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ leadsapi.UpdateLeadDisqualifyReasonParams) {
 	var req leadsapi.UpdateLeadDisqualifyReasonRequest
 	if !httperr.Decode(w, r, &req) {
@@ -56,6 +58,7 @@ func (h Handlers) UpdateLeadDisqualifyReason(w http.ResponseWriter, r *http.Requ
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
+// DeleteLeadDisqualifyReason implements DELETE /lead-disqualify-reasons/{id}.
 func (h Handlers) DeleteLeadDisqualifyReason(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.DeleteLeadDisqualifyReason(r.Context(), ids.UUID(id)); err != nil {
 		writeStoreErr(w, r, err)

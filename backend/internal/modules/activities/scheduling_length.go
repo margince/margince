@@ -5,6 +5,7 @@ package activities
 
 import (
 	"slices"
+	"time"
 
 	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -26,6 +27,19 @@ func chosenLength(profile activitiesapi.SchedulingProfile, requested *int) (acti
 		return profile, httperr.Validation("l", "length_not_offered", "This meeting length is no longer offered. Choose another length.")
 	}
 	return bookingLength(profile, requested), nil
+}
+
+// checkChosenSlot refuses a booking whose slot length differs from the length
+// the guest chose on the page.
+func checkChosenSlot(profile activitiesapi.SchedulingProfile, requested *int, start, end time.Time) error {
+	profile, err := chosenLength(profile, requested)
+	if err != nil {
+		return err
+	}
+	if end.Sub(start) != time.Duration(profile.DurationMinutes)*time.Minute {
+		return httperr.Validation("end", "duration", "Choose a time offered by this booking page")
+	}
+	return nil
 }
 
 // bookingLengths are the meeting lengths a page offers, its default first.

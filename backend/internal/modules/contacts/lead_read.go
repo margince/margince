@@ -310,16 +310,8 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	if err := nameNextTask(&l, nextTask, reader); err != nil {
 		return l, err
 	}
-	if statusSetBy != nil {
-		setBy := commonapi.LeadStatusSetBy(*statusSetBy)
-		l.StatusSetBy = &setBy
-	}
-	if len(evidence) > 0 {
-		var ev commonapi.LeadQualificationEvidence
-		if err := json.Unmarshal(evidence, &ev); err != nil {
-			return l, fmt.Errorf("decode qualification evidence for lead %s: %w", l.Id, err)
-		}
-		l.QualificationEvidence = &ev
+	if err := applyQualification(&l, statusSetBy, evidence); err != nil {
+		return l, err
 	}
 	if email != nil {
 		e := openapi_types.Email(*email)
@@ -341,6 +333,24 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	l.Author = sourceAuthorOf(authorID, authorSeatName, authorName, l.SourceSystem)
 	l.ImportedFrom = provenance.ImportedFrom(l.SourceSystem)
 	return l, nil
+}
+
+// applyQualification sets who decided the lead's status and the evidence the
+// decision stored, when either is there.
+func applyQualification(l *commonapi.Lead, statusSetBy *string, evidence []byte) error {
+	if statusSetBy != nil {
+		setBy := commonapi.LeadStatusSetBy(*statusSetBy)
+		l.StatusSetBy = &setBy
+	}
+	if len(evidence) == 0 {
+		return nil
+	}
+	var ev commonapi.LeadQualificationEvidence
+	if err := json.Unmarshal(evidence, &ev); err != nil {
+		return fmt.Errorf("decode qualification evidence for lead %s: %w", l.Id, err)
+	}
+	l.QualificationEvidence = &ev
+	return nil
 }
 
 func (v leadAssessment) apply(l *commonapi.Lead, merged bool, now time.Time) {

@@ -284,6 +284,7 @@ func (e *SlotTakenError) MessageFault() (code, message string) {
 	return "slot_taken", "This time is no longer available. Choose another time."
 }
 
+// GetAvailability implements GET /availability.
 func (h Handlers) GetAvailability(w http.ResponseWriter, r *http.Request, params activitiesapi.GetAvailabilityParams) {
 	actor, ok := principal.Actor(r.Context())
 	if !ok {

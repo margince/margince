@@ -35,23 +35,13 @@ func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id i
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return commonapi.MeetingInvitation{}, err
 	}
-	var buffer int
-	if in.Action == commonapi.MeetingInvitationChangeActionReschedule {
-		if in.Start == nil || in.End == nil {
-			return commonapi.MeetingInvitation{}, errBookingEndNotAfterStart
-		}
-		if err := admitBookedStart(in.StartIntent, in.Start, in.End); err != nil {
-			return commonapi.MeetingInvitation{}, err
-		}
-		var err error
-		buffer, err = s.validateInvitationMove(ctx, host, id, *in.Start, *in.End)
-		if err != nil {
-			return commonapi.MeetingInvitation{}, err
-		}
+	buffer, err := s.rescheduleBuffer(ctx, host, id, in)
+	if err != nil {
+		return commonapi.MeetingInvitation{}, err
 	}
 
 	var result invitationRow
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if err := lockInvitationHolders(ctx, tx, host, id); err != nil {
 			return err
 		}
@@ -95,6 +85,21 @@ func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id i
 		return err
 	})
 	return invitationView(result), err
+}
+
+// rescheduleBuffer checks a reschedule's new times before any lock is taken,
+// and answers the buffer the move keeps. Other changes keep no buffer.
+func (s *Store) rescheduleBuffer(ctx context.Context, host ids.UserID, id ids.UUID, in commonapi.MeetingInvitationChange) (int, error) {
+	if in.Action != commonapi.MeetingInvitationChangeActionReschedule {
+		return 0, nil
+	}
+	if in.Start == nil || in.End == nil {
+		return 0, errBookingEndNotAfterStart
+	}
+	if err := admitBookedStart(in.StartIntent, in.Start, in.End); err != nil {
+		return 0, err
+	}
+	return s.validateInvitationMove(ctx, host, id, *in.Start, *in.End)
 }
 
 // DeliverInvitations uses a fenced lease. A timeout retains the reservation and stable

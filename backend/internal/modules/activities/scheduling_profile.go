@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -225,17 +224,8 @@ func validateSchedulingProfile(p activitiesapi.SchedulingProfile) error {
 	if err := validateSchedulingLimits(p); err != nil {
 		return err
 	}
-	if p.OfferedLengths != nil {
-		if len(*p.OfferedLengths) > 16 {
-			return &SchedulingArgumentError{Field: "offered_lengths", Code: faultTooMany, Message: "Choose at most sixteen meeting lengths"}
-		}
-		seen := map[int]bool{}
-		for _, length := range *p.OfferedLengths {
-			if length < 15 || length > 480 || seen[length] {
-				return &SchedulingArgumentError{Field: "offered_lengths", Code: faultInvalid, Message: "Choose distinct meeting lengths between 15 and 480 minutes"}
-			}
-			seen[length] = true
-		}
+	if err := validateOfferedLengths(p.OfferedLengths); err != nil {
+		return err
 	}
 	if !p.Provider.Valid() {
 		return &SchedulingArgumentError{Field: "provider", Code: faultInvalid, Message: "Choose a supported calendar provider"}
@@ -246,19 +236,7 @@ func validateSchedulingProfile(p activitiesapi.SchedulingProfile) error {
 	if p.Enabled && p.Provider != "gcal" && p.Provider != "graphcal" {
 		return errCalendarNotConnected()
 	}
-	if p.BlockingCalendars != nil && len(*p.BlockingCalendars) > 10 {
-		return &SchedulingArgumentError{Field: fieldBlockingCalendars, Code: faultTooMany, Message: "Choose at most ten calendars"}
-	}
-	if p.BlockingCalendars != nil && slices.ContainsFunc(*p.BlockingCalendars, func(id string) bool { return !values.HasVisibleText(id) }) {
-		return &SchedulingArgumentError{Field: fieldBlockingCalendars, Code: faultInvalid, Message: "Remove the empty calendar entry"}
-	}
-	if p.BlockingCalendars != nil && slices.ContainsFunc(*p.BlockingCalendars, func(id string) bool { return utf8.RuneCountInString(id) > maxSchedulingCalendar }) {
-		return &SchedulingArgumentError{
-			Field: fieldBlockingCalendars, Code: codeTooLong, Max: maxSchedulingCalendar,
-			Message: fmt.Sprintf("A calendar id may be at most %d characters", maxSchedulingCalendar),
-		}
-	}
-	return nil
+	return validateBlockingCalendars(p.BlockingCalendars)
 }
 
 // SaveSchedulingProfile validates live calendar authority before publishing a booking link.

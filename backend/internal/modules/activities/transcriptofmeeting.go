@@ -84,15 +84,9 @@ func admitRecordedMeeting(ctx context.Context, tx pgx.Tx, in *LogActivityInput) 
 	if err != nil {
 		return commonapi.Activity{}, err
 	}
-	held := meeting.MeetingStatus != nil && *meeting.MeetingStatus == commonapi.ActivityMeetingStatusHeld && (meeting.SourceSystem == nil || *meeting.SourceSystem != transcriptSourceSystem)
-	if meeting.Kind != commonapi.ActivityKindMeeting || (!owesOutcome(meeting) && !held && !in.keepRecordedOutcome) {
-		return commonapi.Activity{}, &followUpFieldError{
-			Field:   fieldRecordsMeetingID,
-			Message: "Choose a meeting that awaits its outcome or is marked held.",
-		}
-	}
-	if held && in.FollowUpTask != nil {
-		return commonapi.Activity{}, &followUpFieldError{Field: fieldFollowUpTask, Message: "This meeting is already held. Add the next step on the meeting instead."}
+	held, err := admitRecordedOutcome(meeting, *in)
+	if err != nil {
+		return commonapi.Activity{}, err
 	}
 	in.keepRecordedOutcome = in.keepRecordedOutcome || held
 	in.OccurredAt, in.OccurredPrecision, in.MeetingIntent = &meeting.OccurredAt, string(meeting.OccurredPrecision), nil
@@ -107,6 +101,22 @@ func admitRecordedMeeting(ctx context.Context, tx pgx.Tx, in *LogActivityInput) 
 		}
 	}
 	return meeting, nil
+}
+
+// admitRecordedOutcome says whether a person already marked the meeting held.
+// A transcript records only a meeting that awaits its outcome or is held.
+func admitRecordedOutcome(meeting commonapi.Activity, in LogActivityInput) (bool, error) {
+	held := meeting.MeetingStatus != nil && *meeting.MeetingStatus == commonapi.ActivityMeetingStatusHeld && (meeting.SourceSystem == nil || *meeting.SourceSystem != transcriptSourceSystem)
+	if meeting.Kind != commonapi.ActivityKindMeeting || (!owesOutcome(meeting) && !held && !in.keepRecordedOutcome) {
+		return false, &followUpFieldError{
+			Field:   fieldRecordsMeetingID,
+			Message: "Choose a meeting that awaits its outcome or is marked held.",
+		}
+	}
+	if held && in.FollowUpTask != nil {
+		return false, &followUpFieldError{Field: fieldFollowUpTask, Message: "This meeting is already held. Add the next step on the meeting instead."}
+	}
+	return held, nil
 }
 
 // owesOutcome is OpenMeetingStatusSQL for a meeting read into Go.

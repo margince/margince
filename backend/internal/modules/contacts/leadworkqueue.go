@@ -172,14 +172,8 @@ func (s *Store) readLeadWorkQueue(ctx context.Context, tx pgx.Tx, in ListLeadsIn
 		return nil, storekit.Page{}, &storekit.MalformedCursorError{}
 	}
 	join, position := order.join, order.position
-	rank := leadQueueRank(ctx, policy, arg, asOf)
-	if auth.ReadGranted(ctx, "activity") && (in.Status == nil || *in.Status == string(LeadStatusNew)) {
-		rank = fmt.Sprintf("CASE WHEN %s THEN %d ELSE %s END", dormantLeadSQL(ctx, arg), leadQueueRankDormant, rank)
-	}
-	if cursor != nil {
-		where = append(where, storekit.SQLf("("+position+","+rank+", -score, created_at, id) > ($%d, $%d, $%d, $%d, $%d)",
-			arg(cursor.Position), arg(cursor.Rank), arg(-cursor.Score), arg(cursor.CreatedAt), arg(cursor.ID)))
-	}
+	rank := leadQueueRankFor(ctx, in, policy, arg, asOf)
+	where = afterQueueCursor(where, cursor, position, rank, arg)
 	columns, err := leadColumns(ctx, policy, arg)
 	if err != nil {
 		return nil, storekit.Page{}, err
@@ -213,6 +207,26 @@ func leadQueueWhere(ctx context.Context, in ListLeadsInput, active []fieldcatalo
 		return nil, nil, nil, err
 	}
 	return append(where, filters...), &args, arg, nil
+}
+
+// leadQueueRankFor ranks a dormant new lead last, when the caller may read the
+// activity that says it went quiet.
+func leadQueueRankFor(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy, arg func(any) int, asOf time.Time) string {
+	rank := leadQueueRank(ctx, policy, arg, asOf)
+	if auth.ReadGranted(ctx, "activity") && (in.Status == nil || *in.Status == string(LeadStatusNew)) {
+		rank = fmt.Sprintf("CASE WHEN %s THEN %d ELSE %s END", dormantLeadSQL(ctx, arg), leadQueueRankDormant, rank)
+	}
+	return rank
+}
+
+// afterQueueCursor narrows a continuation page to the rows after its cursor,
+// in the queue's own order.
+func afterQueueCursor(where []string, cursor *leadQueueCursor, position, rank string, arg func(any) int) []string {
+	if cursor == nil {
+		return where
+	}
+	return append(where, storekit.SQLf("("+position+","+rank+", -score, created_at, id) > ($%d, $%d, $%d, $%d, $%d)",
+		arg(cursor.Position), arg(cursor.Rank), arg(-cursor.Score), arg(cursor.CreatedAt), arg(cursor.ID)))
 }
 
 // Potential breaks ties only after a real inquiry and its response window.

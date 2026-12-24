@@ -81,18 +81,9 @@ func (s *Store) WriteOutcomeReviewTx(ctx context.Context, tx pgx.Tx, in WriteRev
 		return existing, nil
 	}
 
-	template, live, err := ReviewTemplateFor(ctx, tx, in.Outcome)
+	template, err := answeredReviewTemplate(ctx, tx, in)
 	if err != nil {
 		return dealsapi.OutcomeReview{}, err
-	}
-	if !live {
-		return dealsapi.OutcomeReview{}, errReviewTemplateRetired
-	}
-	if in.TemplateVersion != nil && *in.TemplateVersion != template.Version {
-		return dealsapi.OutcomeReview{}, apperrors.ErrConflict
-	}
-	if in.TemplateKey != nil && *in.TemplateKey != template.Key {
-		return dealsapi.OutcomeReview{}, apperrors.ErrConflict
 	}
 	if err := validateReviewAnswers(template.Questions, in.Answers, in.ChoiceAnswers); err != nil {
 		return dealsapi.OutcomeReview{}, err
@@ -169,6 +160,25 @@ func (s *Store) WriteOutcomeReviewTx(ctx context.Context, tx pgx.Tx, in WriteRev
 	// who wrote this review and when asks the activity, which is where the
 	// product keeps that for every other note.
 	return readOutcomeReview(ctx, tx, id)
+}
+
+// answeredReviewTemplate is the live template for the outcome, and a conflict
+// when the caller answered another key or version of it.
+func answeredReviewTemplate(ctx context.Context, tx pgx.Tx, in WriteReviewInput) (ReviewTemplate, error) {
+	template, live, err := ReviewTemplateFor(ctx, tx, in.Outcome)
+	if err != nil {
+		return ReviewTemplate{}, err
+	}
+	if !live {
+		return ReviewTemplate{}, errReviewTemplateRetired
+	}
+	if in.TemplateVersion != nil && *in.TemplateVersion != template.Version {
+		return ReviewTemplate{}, apperrors.ErrConflict
+	}
+	if in.TemplateKey != nil && *in.TemplateKey != template.Key {
+		return ReviewTemplate{}, apperrors.ErrConflict
+	}
+	return template, nil
 }
 
 // reviewSubject titles the note so a timeline reader can tell what it is

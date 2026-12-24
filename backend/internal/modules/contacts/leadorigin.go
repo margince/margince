@@ -332,18 +332,8 @@ func (s *Store) UpdateLeadOrigin(ctx context.Context, id ids.UUID, in UpdateLead
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionUpdate); err != nil {
 		return leadsapi.LeadOrigin{}, err
 	}
-	if in.Label != nil && strings.TrimSpace(*in.Label) == "" {
-		return leadsapi.LeadOrigin{}, &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: msgLabelNotEmpty}
-	}
-	if in.Label != nil {
-		if err := requireVocabularyLabelWithin(*in.Label); err != nil {
-			return leadsapi.LeadOrigin{}, err
-		}
-	}
-	if in.Intent != nil {
-		if _, err := ParseSourceIntent(string(*in.Intent)); err != nil {
-			return leadsapi.LeadOrigin{}, err
-		}
+	if err := validateLeadOriginUpdate(in); err != nil {
+		return leadsapi.LeadOrigin{}, err
 	}
 	var out leadsapi.LeadOrigin
 	err := s.tx(ctx, func(tx pgx.Tx) error {
@@ -351,19 +341,7 @@ func (s *Store) UpdateLeadOrigin(ctx context.Context, id ids.UUID, in UpdateLead
 		if err != nil {
 			return err
 		}
-		p := storekit.NewPatch()
-		if in.Label != nil {
-			p.Set("label", before.Label, strings.TrimSpace(*in.Label))
-		}
-		if in.Intent != nil {
-			p.Set("intent", string(before.Intent), string(*in.Intent))
-		}
-		if in.SortOrder != nil {
-			p.Set("sort_order", before.SortOrder, *in.SortOrder)
-		}
-		if in.Active != nil {
-			p.Set("active", before.Active, *in.Active)
-		}
+		p := leadOriginPatch(before, in)
 		if p.Empty() {
 			out = before
 			return nil
@@ -384,6 +362,43 @@ func (s *Store) UpdateLeadOrigin(ctx context.Context, id ids.UUID, in UpdateLead
 		return err
 	})
 	return out, err
+}
+
+// validateLeadOriginUpdate refuses an empty or over-long label and an intent
+// the catalog does not know.
+func validateLeadOriginUpdate(in UpdateLeadOriginInput) error {
+	if in.Label != nil && strings.TrimSpace(*in.Label) == "" {
+		return &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: msgLabelNotEmpty}
+	}
+	if in.Label != nil {
+		if err := requireVocabularyLabelWithin(*in.Label); err != nil {
+			return err
+		}
+	}
+	if in.Intent != nil {
+		if _, err := ParseSourceIntent(string(*in.Intent)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// leadOriginPatch records the fields an update moves on the origin before it.
+func leadOriginPatch(before leadsapi.LeadOrigin, in UpdateLeadOriginInput) *storekit.Patch {
+	p := storekit.NewPatch()
+	if in.Label != nil {
+		p.Set(leadOriginLabelField, before.Label, strings.TrimSpace(*in.Label))
+	}
+	if in.Intent != nil {
+		p.Set("intent", string(before.Intent), string(*in.Intent))
+	}
+	if in.SortOrder != nil {
+		p.Set("sort_order", before.SortOrder, *in.SortOrder)
+	}
+	if in.Active != nil {
+		p.Set("active", before.Active, *in.Active)
+	}
+	return p
 }
 
 // DeleteLeadOrigin removes an origin nothing depends on. A built-in origin, or

@@ -354,13 +354,8 @@ func (h Handlers) BookPublicMeeting(w http.ResponseWriter, r *http.Request, host
 		writeStoreErr(w, r, err)
 		return
 	}
-	profile, err = chosenLength(profile, params.L)
-	if err != nil {
+	if err := checkChosenSlot(profile, params.L, req.Start, req.End); err != nil {
 		httperr.Write(w, r, err)
-		return
-	}
-	if req.End.Sub(req.Start) != time.Duration(profile.DurationMinutes)*time.Minute {
-		httperr.Write(w, r, httperr.Validation("end", "duration", "Choose a time offered by this booking page"))
 		return
 	}
 	purposeID, err := h.publicConsent.ScopedPurpose(r.Context(), requestedPurpose(req.Consent))

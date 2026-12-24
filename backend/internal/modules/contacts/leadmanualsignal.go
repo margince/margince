@@ -48,41 +48,23 @@ func (s *Store) SetLeadManualSignal(ctx context.Context, leadID ids.LeadID, in S
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
 		return leadsapi.LeadManualSignal{}, err
 	}
-	points, known, valid := leadSignalPoints(in.Factor, in.Band)
-	if !known {
-		return leadsapi.LeadManualSignal{}, &UnknownLeadFactorError{Factor: in.Factor}
-	}
-	if !valid {
-		return leadsapi.LeadManualSignal{}, &InvalidLeadBandError{Factor: in.Factor, Band: in.Band}
-	}
-	if in.Factor == buyerEvidence && in.SignalKind != "fact" {
-		return leadsapi.LeadManualSignal{}, &values.ParseError{Field: "signal_kind", Code: codeRequired, Message: "Verify what the buyer confirmed before recording buyer evidence."}
-	}
 	// The store owns the evidence rule so every caller, HTTP or not, meets it.
 	// The marker and the retired stock sentences are refused too, so a cached
 	// older form cannot recreate evidence-less rows after the repair ran.
-	in.Reason = strings.TrimSpace(in.Reason)
-	if in.Reason == "" || in.Reason == ManualSignalNoEvidence || slices.Contains(stockManualSignalReasons, in.Reason) {
-		return leadsapi.LeadManualSignal{}, &ReasonRequiredError{}
+	points, err := admitManualSignal(&in)
+	if err != nil {
+		return leadsapi.LeadManualSignal{}, err
 	}
 	// set_by is stamped from the authenticated principal, never a request
 	// field: the whole value of a manual factor is knowing whose judgement
 	// it was. An agent acting for a human records that human.
-	actor, ok := principal.Actor(ctx)
-	if !ok {
-		return leadsapi.LeadManualSignal{}, apperrors.ErrPermissionDenied
-	}
-	setBy := actor.UserID
-	if setBy.IsZero() {
-		setBy = actor.OnBehalfOf
-	}
-	if setBy.IsZero() {
-		return leadsapi.LeadManualSignal{}, fmt.Errorf(
-			"%w: a manual scoring input needs a human behind it", apperrors.ErrPermissionDenied)
+	setBy, err := manualSignalSetter(ctx)
+	if err != nil {
+		return leadsapi.LeadManualSignal{}, err
 	}
 
 	var out leadsapi.LeadManualSignal
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.HoldWritableLive(ctx, tx, "lead", leadID.UUID); err != nil {
 			return err
 		}
@@ -137,6 +119,44 @@ func (s *Store) SetLeadManualSignal(ctx context.Context, leadID ids.LeadID, in S
 		return leadsapi.LeadManualSignal{}, err
 	}
 	return out, nil
+}
+
+// admitManualSignal answers the points a factor's band is worth. It refuses an
+// unknown factor or band, unverified buyer evidence, and a reason that says nothing.
+func admitManualSignal(in *SetLeadManualSignalInput) (int, error) {
+	points, known, valid := leadSignalPoints(in.Factor, in.Band)
+	if !known {
+		return 0, &UnknownLeadFactorError{Factor: in.Factor}
+	}
+	if !valid {
+		return 0, &InvalidLeadBandError{Factor: in.Factor, Band: in.Band}
+	}
+	if in.Factor == buyerEvidence && in.SignalKind != "fact" {
+		return 0, &values.ParseError{Field: "signal_kind", Code: codeRequired, Message: "Verify what the buyer confirmed before recording buyer evidence."}
+	}
+	in.Reason = strings.TrimSpace(in.Reason)
+	if in.Reason == "" || in.Reason == ManualSignalNoEvidence || slices.Contains(stockManualSignalReasons, in.Reason) {
+		return 0, &ReasonRequiredError{}
+	}
+	return points, nil
+}
+
+// manualSignalSetter is the human a manual factor is recorded against: the
+// caller, or the human an agent acts for.
+func manualSignalSetter(ctx context.Context) (ids.UUID, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok {
+		return ids.UUID{}, apperrors.ErrPermissionDenied
+	}
+	setBy := actor.UserID
+	if setBy.IsZero() {
+		setBy = actor.OnBehalfOf
+	}
+	if setBy.IsZero() {
+		return ids.UUID{}, fmt.Errorf(
+			"%w: a manual scoring input needs a human behind it", apperrors.ErrPermissionDenied)
+	}
+	return setBy, nil
 }
 
 // replaceLiveManualSignal withdraws the live band for one factor and answers

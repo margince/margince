@@ -410,7 +410,7 @@ func (s *Store) mergeLeadIntoContact(ctx context.Context, tx pgx.Tx, lead common
 	if err := carryLeadPhone(ctx, tx, lead, contactID, by); err != nil {
 		return nil, err
 	}
-	_, p := promotionContactChange(lead, current)
+	p := promotionContactChange(lead, current)
 	if p.Empty() {
 		// A no-op fill-only merge: no columns changed. Return an empty (not
 		// nil) map so the caller reads "no delta" via len == 0 and skips the

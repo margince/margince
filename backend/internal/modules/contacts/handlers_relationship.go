@@ -4,6 +4,7 @@
 package contacts
 
 import (
+	"context"
 	"net/http"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
@@ -20,18 +21,22 @@ import (
 func (h Handlers) ListDealStakeholders(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	dealID := pathID[ids.DealKind](id)
 	kind := dealStakeholderKind
-	rels, page, err := h.store.ListRelationships(r.Context(), ListRelationshipsInput{
+	h.writeStakeholderList(w, r, ListRelationshipsInput{
 		Kind:   &kind,
 		DealID: &dealID,
-	})
+	}, func(ctx context.Context) error { return h.store.EnsureDealVisible(ctx, dealID) })
+}
+
+// writeStakeholderList answers one parent's stakeholders. An empty list asks
+// the parent's own row scope, so "no such parent" is told apart without leaking.
+func (h Handlers) writeStakeholderList(w http.ResponseWriter, r *http.Request, in ListRelationshipsInput, ensureParentVisible func(context.Context) error) {
+	rels, page, err := h.store.ListRelationships(r.Context(), in)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
 	if len(rels) == 0 {
-		// Distinguish "no stakeholders" from "no such deal" without
-		// leaking: the deal read carries its own row scope.
-		if err := h.store.EnsureDealVisible(r.Context(), dealID); err != nil {
+		if err := ensureParentVisible(r.Context()); err != nil {
 			writeStoreErr(w, r, err)
 			return
 		}
@@ -43,6 +48,7 @@ func (h Handlers) ListDealStakeholders(w http.ResponseWriter, r *http.Request, i
 	httperr.WriteJSON(w, http.StatusOK, commonapi.RelationshipListResponse{Data: data, Page: pageInfo(page)})
 }
 
+// ListRelationships implements GET /relationships.
 func (h Handlers) ListRelationships(w http.ResponseWriter, r *http.Request, params relationshipsapi.ListRelationshipsParams) {
 	in := ListRelationshipsInput{
 		Limit:           params.Limit,
@@ -88,6 +94,7 @@ func (h Handlers) CreateRelationship(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusCreated, wireRelationship(rel))
 }
 
+// UpdateRelationship implements PATCH /relationships/{id}.
 func (h Handlers) UpdateRelationship(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ relationshipsapi.UpdateRelationshipParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
@@ -125,6 +132,7 @@ func (h Handlers) ArchiveRelationship(w http.ResponseWriter, r *http.Request, id
 	httperr.WriteJSON(w, http.StatusOK, wireRelationship(rel))
 }
 
+// UpsertPartner implements PUT /companies/{id}/partner.
 func (h Handlers) UpsertPartner(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.UpsertPartnerParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
@@ -186,6 +194,7 @@ func (h Handlers) GetPartner(w http.ResponseWriter, r *http.Request, id commonap
 	httperr.WriteJSON(w, http.StatusOK, partner)
 }
 
+// ListPartners implements GET /partners.
 func (h Handlers) ListPartners(w http.ResponseWriter, r *http.Request, params partnersapi.ListPartnersParams) {
 	in := ListPartnersInput{Limit: params.Limit, Sort: params.Sort, RelationshipStage: params.RelationshipStage}
 	switch {

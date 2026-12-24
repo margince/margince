@@ -10,6 +10,7 @@ package contacts
 // is this contact accountable for" a query rather than a note.
 
 import (
+	"context"
 	"net/http"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -48,27 +49,10 @@ const (
 func (h Handlers) ListProjectStakeholders(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	projectID := pathID[ids.ProjectKind](id)
 	kind := ProjectStakeholderKind
-	rels, page, err := h.store.ListRelationships(r.Context(), ListRelationshipsInput{
+	h.writeStakeholderList(w, r, ListRelationshipsInput{
 		Kind:      &kind,
 		ProjectID: &projectID,
-	})
-	if err != nil {
-		writeStoreErr(w, r, err)
-		return
-	}
-	if len(rels) == 0 {
-		// Distinguish "no stakeholders" from "no such project" without
-		// leaking: the project read carries its own row scope.
-		if err := h.store.EnsureProjectVisible(r.Context(), projectID); err != nil {
-			writeStoreErr(w, r, err)
-			return
-		}
-	}
-	data := make([]commonapi.Relationship, 0, len(rels))
-	for _, rel := range rels {
-		data = append(data, wireRelationship(rel))
-	}
-	httperr.WriteJSON(w, http.StatusOK, commonapi.RelationshipListResponse{Data: data, Page: pageInfo(page)})
+	}, func(ctx context.Context) error { return h.store.EnsureProjectVisible(ctx, projectID) })
 }
 
 // SetProjectStakeholder attaches a contact to a project with a role. It is

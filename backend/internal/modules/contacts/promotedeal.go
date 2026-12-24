@@ -83,7 +83,7 @@ func (s *Store) openQualifiedDeal(ctx context.Context, tx pgx.Tx, leadID ids.Lea
 	if s.dealOpener == nil {
 		return nil, &DealOpenerNotWiredError{}
 	}
-	deal := qualifiedDealInput(leadID, lead, *in)
+	deal := qualifiedDealInput(lead, *in)
 	deal.CompanyID = company
 	dealID, err := s.dealOpener.OpenDealForLead(ctx, tx, deal)
 	if err != nil {
@@ -111,7 +111,7 @@ func defaultQualifiedDealName(lead commonapi.Lead) string {
 	return "Qualified lead"
 }
 
-func qualifiedDealInput(leadID ids.LeadID, lead commonapi.Lead, in QualifyDealInput) QualifyDealInput {
+func qualifiedDealInput(lead commonapi.Lead, in QualifyDealInput) QualifyDealInput {
 	deal := in
 	if strings.TrimSpace(deal.Name) == "" {
 		deal.Name = defaultQualifiedDealName(lead)
@@ -137,7 +137,7 @@ func (s *Store) previewQualifiedDeal(ctx context.Context, tx pgx.Tx, lead common
 	if !ok {
 		return nil, &DealOpenerNotWiredError{}
 	}
-	resolved, err := previewer.PreviewDealForLead(ctx, tx, qualifiedDealInput(ids.From[ids.LeadKind](ids.UUID(lead.Id)), lead, *in))
+	resolved, err := previewer.PreviewDealForLead(ctx, tx, qualifiedDealInput(lead, *in))
 	if err != nil {
 		return nil, err
 	}

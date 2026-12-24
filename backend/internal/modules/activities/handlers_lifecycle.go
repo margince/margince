@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
+// UpdateActivity implements PATCH /activities/{id}.
 func (h Handlers) UpdateActivity(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.UpdateActivityParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
@@ -50,6 +51,7 @@ func (h Handlers) ArchiveActivity(w http.ResponseWriter, r *http.Request, id com
 	httperr.WriteJSON(w, http.StatusOK, activity)
 }
 
+// RelinkActivity implements POST /activities/{id}/relink.
 func (h Handlers) RelinkActivity(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.RelinkActivityParams) {
 	var req struct {
 		EntityType            string   `json:"entity_type"`
@@ -148,6 +150,7 @@ func relinkBatchWire(out RelinkBatchResult) activitiesapi.RelinkBatchResult {
 	return activitiesapi.RelinkBatchResult{Relinked: out.Relinked}
 }
 
+// SetActivityAudience implements PATCH /activities/{id}/audience.
 func (h Handlers) SetActivityAudience(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.SetActivityAudienceParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {

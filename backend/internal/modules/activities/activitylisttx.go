@@ -23,22 +23,10 @@ func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([
 	if err := requireActivityListScope(ctx, tx, in); err != nil {
 		return nil, storekit.Page{}, err
 	}
+	if err := resolveListAccess(ctx, tx, &in); err != nil {
+		return nil, storekit.Page{}, err
+	}
 	var err error
-	if in.mailIdentities, err = listMailSeatIdentities(ctx, tx, in); err != nil {
-		return nil, storekit.Page{}, err
-	}
-	if in.WithOutsideParty || in.AwaitingOutcomeAsOf != nil {
-		in.outsideParty = outsidePartyClause(ctx, tx)
-	}
-	if in.waitingAccess, err = waitingAccess(ctx, tx, in); err != nil {
-		return nil, storekit.Page{}, err
-	}
-	if !in.IncludeArchived && in.CollapseSeatCopies && in.EntityType != nil && *in.EntityType == linkEntityCompany && in.EntityID != nil && in.WithoutCopiesOf == nil {
-		in.companyAccess, err = companyActivityAccess(ctx, tx, *in.EntityID)
-		if err != nil {
-			return nil, storekit.Page{}, err
-		}
-	}
 	limit := storekit.ClampLimit(in.Limit)
 	scan := func(query timelinePage, sorted *storekit.ListSort, row pgx.CollectableRow) (pagedRow, error) {
 		var copies SeatCopies
@@ -75,6 +63,25 @@ func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([
 		return nil, storekit.Page{}, err
 	}
 	return activities, page, nil
+}
+
+// resolveListAccess settles which mail seats, outside parties and waiting or
+// company rows this caller may see, before any row is read.
+func resolveListAccess(ctx context.Context, tx pgx.Tx, in *ListActivitiesInput) error {
+	var err error
+	if in.mailIdentities, err = listMailSeatIdentities(ctx, tx, *in); err != nil {
+		return err
+	}
+	if in.WithOutsideParty || in.AwaitingOutcomeAsOf != nil {
+		in.outsideParty = outsidePartyClause(ctx, tx)
+	}
+	if in.waitingAccess, err = waitingAccess(ctx, tx, *in); err != nil {
+		return err
+	}
+	if !in.IncludeArchived && in.CollapseSeatCopies && in.EntityType != nil && *in.EntityType == linkEntityCompany && in.EntityID != nil && in.WithoutCopiesOf == nil {
+		in.companyAccess, err = companyActivityAccess(ctx, tx, *in.EntityID)
+	}
+	return err
 }
 
 // finishListedRows fills a page with the facts its list asked for.

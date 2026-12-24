@@ -122,18 +122,7 @@ func (s *Store) UpsertPartner(ctx context.Context, in UpsertPartnerInput) (commo
 	if err := requirePartnerWriteGrant(ctx); err != nil {
 		return commonapi.Partner{}, err
 	}
-	if err := refuseUnclearablePartnerFields(in.Cleared); err != nil {
-		return commonapi.Partner{}, err
-	}
-	if err := refuseBlankServedSegments(in.ServedSegments); err != nil {
-		return commonapi.Partner{}, err
-	}
-	kinds, err := partnerKindsOf(in)
-	if err != nil {
-		return commonapi.Partner{}, err
-	}
-	in.PartnerKinds = &kinds
-	nextStep, err := takePartnerNextStep(&in)
+	kinds, nextStep, err := readPartnerRequest(&in)
 	if err != nil {
 		return commonapi.Partner{}, err
 	}
@@ -159,20 +148,8 @@ func (s *Store) UpsertPartner(ctx context.Context, in UpsertPartnerInput) (commo
 			return err
 		}
 		in.Cleared = cleared
-		if err := requireMarginTierGrant(ctx, in); err != nil {
+		if in, err = admitPartnerWrite(ctx, tx, in); err != nil {
 			return err
-		}
-		if err := refuseAgentPromotion(ctx, tx, in); err != nil {
-			return err
-		}
-		if err := requirePartnerRestartGrant(ctx, tx, in); err != nil {
-			return err
-		}
-		if in.MustCreate {
-			if err := checkPartnerSetUp(ctx, tx, in.CompanyID); err != nil {
-				return err
-			}
-			in = asFreshProgram(in)
 		}
 		stage, err := resolvePartnerStage(ctx, tx, in)
 		if err != nil {
@@ -203,6 +180,48 @@ func (s *Store) UpsertPartner(ctx context.Context, in UpsertPartnerInput) (commo
 		return err
 	})
 	return out, err
+}
+
+// readPartnerRequest refuses fields the request may not clear or leave blank,
+// settles the partner kinds, and takes the next step off the input.
+func readPartnerRequest(in *UpsertPartnerInput) ([]string, *PartnerNextStep, error) {
+	if err := refuseUnclearablePartnerFields(in.Cleared); err != nil {
+		return nil, nil, err
+	}
+	if err := refuseBlankServedSegments(in.ServedSegments); err != nil {
+		return nil, nil, err
+	}
+	kinds, err := partnerKindsOf(*in)
+	if err != nil {
+		return nil, nil, err
+	}
+	in.PartnerKinds = &kinds
+	nextStep, err := takePartnerNextStep(in)
+	if err != nil {
+		return nil, nil, err
+	}
+	return kinds, nextStep, nil
+}
+
+// admitPartnerWrite holds the write to the grants its fields need. A set-up
+// also refuses a live program and starts from a fresh program's defaults.
+func admitPartnerWrite(ctx context.Context, tx pgx.Tx, in UpsertPartnerInput) (UpsertPartnerInput, error) {
+	if err := requireMarginTierGrant(ctx, in); err != nil {
+		return in, err
+	}
+	if err := refuseAgentPromotion(ctx, tx, in); err != nil {
+		return in, err
+	}
+	if err := requirePartnerRestartGrant(ctx, tx, in); err != nil {
+		return in, err
+	}
+	if !in.MustCreate {
+		return in, nil
+	}
+	if err := checkPartnerSetUp(ctx, tx, in.CompanyID); err != nil {
+		return in, err
+	}
+	return asFreshProgram(in), nil
 }
 
 // recordPartnerWrite writes the audit row and the company event for a partner

@@ -106,6 +106,7 @@ func (e *ScoreOverrideWithoutScoreError) FieldFault() (field, code, message stri
 	return leadScoreField, codeRequired, e.Error()
 }
 
+// UpdateLead patches a lead in one transaction, refused when its version moved.
 func (s *Store) UpdateLead(ctx context.Context, id ids.LeadID, in UpdateLeadInput) (commonapi.Lead, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
 		return commonapi.Lead{}, err

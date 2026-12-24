@@ -196,20 +196,7 @@ func (s *Store) reserveAndQueueInvitation(ctx context.Context, host ids.UserID, 
 	if err != nil {
 		return commonapi.MeetingInvitation{}, err
 	}
-	row := invitationRow{PublicIntent: intent.Public, ManagementRef: ref, Host: host, Provider: string(profile.Provider), Calendar: profile.CalendarId, ReminderStatus: "off", Status: invitationPending, Version: 1, Command: "create"}
-	row.Appointment = invitationAppointment(profile, in)
-	row.Appointment.LeadID = intent.Lead.UUID
-	row.Team = teamIDs(intent.Team)
-	if intent.Page != ids.Nil {
-		row.Page = &intent.Page
-	}
-	row.Appointment.Attendees, row.Appointment.Roster = rosterAddresses(roster), roster
-	if intent.DescriptionFromBooker {
-		row.Appointment.Description = ""
-	}
-	if row.Appointment.EmailReminder {
-		row.ReminderStatus = invitationPending
-	}
+	row := pendingInvitationRow(host, profile, in, intent, roster, ref)
 	actor, _ := principal.Actor(ctx)
 	row.Appointment.PassportID = actor.PassportID
 	err = s.insertInvitation(ctx, &row, in, intent, profile.BufferMinutes, hash)
@@ -225,6 +212,26 @@ func (s *Store) reserveAndQueueInvitation(ctx context.Context, host ids.UserID, 
 	out := invitationView(row)
 	out.ManagementToken = &token
 	return out, nil
+}
+
+// pendingInvitationRow is a new invitation as first queued for delivery. A
+// booker's page supplies no description of its own.
+func pendingInvitationRow(host ids.UserID, profile activitiesapi.SchedulingProfile, in activitiesapi.MeetingInvitationRequest, intent invitationIntent, roster []connector.CalendarAttendee, ref string) invitationRow {
+	row := invitationRow{PublicIntent: intent.Public, ManagementRef: ref, Host: host, Provider: string(profile.Provider), Calendar: profile.CalendarId, ReminderStatus: "off", Status: invitationPending, Version: 1, Command: "create"}
+	row.Appointment = invitationAppointment(profile, in)
+	row.Appointment.LeadID = intent.Lead.UUID
+	row.Team = teamIDs(intent.Team)
+	if intent.Page != ids.Nil {
+		row.Page = &intent.Page
+	}
+	row.Appointment.Attendees, row.Appointment.Roster = rosterAddresses(roster), roster
+	if intent.DescriptionFromBooker {
+		row.Appointment.Description = ""
+	}
+	if row.Appointment.EmailReminder {
+		row.ReminderStatus = invitationPending
+	}
+	return row
 }
 
 func reserveInvitation(ctx context.Context, tx pgx.Tx, host ids.UserID, start, end time.Time, buffer int, exclude ids.UUID) error {
@@ -299,26 +306,9 @@ func invitationSource(ctx context.Context) string {
 }
 
 func (s *Store) insertInvitation(ctx context.Context, row *invitationRow, in activitiesapi.MeetingInvitationRequest, intent invitationIntent, buffer int, hash string) error {
-	host, proposalID := row.Host, intent.ProposalID
+	host := row.Host
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		if proposalID != ids.Nil {
-			if err := s.lockOpenProposal(ctx, tx, proposalID); err != nil {
-				return err
-			}
-		}
-		// The page lock comes before every host lock, on every path that takes both.
-		if intent.DescriptionFromBooker || len(row.Team) > 0 {
-			if err := confirmTeamTx(ctx, tx, host, intent.Page, row.Team); err != nil {
-				return err
-			}
-		}
-		if err := lockSlotHolders(ctx, tx, host, row.Team); err != nil {
-			return err
-		}
-		if err := admitPublicBookingIntent(ctx, tx, row.PublicIntent); err != nil {
-			return err
-		}
-		if err := reserveSlotHolders(ctx, tx, host, row.Team, in.Start, in.End, buffer, ids.Nil); err != nil {
+		if err := s.holdInvitationSlot(ctx, tx, *row, in, intent, buffer); err != nil {
 			return err
 		}
 		seconds := int(in.End.Sub(in.Start) / time.Second)
@@ -335,19 +325,8 @@ func (s *Store) insertInvitation(ctx context.Context, row *invitationRow, in act
 		if err := stampInvitationAttendees(ctx, tx, ids.From[ids.ActivityKind](row.ID), host, row.Appointment.Roster); err != nil {
 			return err
 		}
-		if invitationSource(ctx) == publicBookingSource {
-			for _, holder := range slotHolders(host, row.Team) {
-				if _, err := s.CloseTasksAnsweredByBookingTx(ctx, tx, ids.From[ids.ActivityKind](row.ID), holder, invitationLinks(in, intent)); err != nil {
-					return err
-				}
-			}
-		}
-		if !intent.Lead.IsZero() {
-			if s.leadQualifyTasks != nil {
-				if err := s.leadQualifyTasks.FileLeadBookingTx(ctx, tx, intent.Lead, row.ID); err != nil {
-					return err
-				}
-			}
+		if err := s.fileAnsweredByBooking(ctx, tx, *row, in, intent); err != nil {
+			return err
 		}
 		row.Appointment.RequestID = row.ID.String()
 		args := schedulingArgs{}
@@ -356,20 +335,66 @@ func (s *Store) insertInvitation(ctx context.Context, row *invitationRow, in act
 		if err != nil {
 			return err
 		}
-		// The door's own flag: Public is nil for a booking sent without a key.
-		if intent.DescriptionFromBooker {
-			if _, err := stampBookingPageUseTx(ctx, tx, host, intent.Page, s.now()); err != nil {
-				return err
-			}
-		}
-		if proposalID != ids.Nil {
-			if err := consumeProposal(ctx, tx, proposalID, row.ID); err != nil {
-				return err
-			}
+		if err := s.spendBookingSources(ctx, tx, *row, intent); err != nil {
+			return err
 		}
 		if err := auditInvitation(ctx, tx, nil, *row); err != nil {
 			return err
 		}
 		return s.tellOfGuestChange(ctx, tx, *row, GuestBooked, connector.CalendarAppointment{})
 	})
+}
+
+// holdInvitationSlot takes the proposal, page and host locks in their fixed
+// order, then reserves the slot every holder must keep free.
+func (s *Store) holdInvitationSlot(ctx context.Context, tx pgx.Tx, row invitationRow, in activitiesapi.MeetingInvitationRequest, intent invitationIntent, buffer int) error {
+	if intent.ProposalID != ids.Nil {
+		if err := s.lockOpenProposal(ctx, tx, intent.ProposalID); err != nil {
+			return err
+		}
+	}
+	// The page lock comes before every host lock, on every path that takes both.
+	if intent.DescriptionFromBooker || len(row.Team) > 0 {
+		if err := confirmTeamTx(ctx, tx, row.Host, intent.Page, row.Team); err != nil {
+			return err
+		}
+	}
+	if err := lockSlotHolders(ctx, tx, row.Host, row.Team); err != nil {
+		return err
+	}
+	if err := admitPublicBookingIntent(ctx, tx, row.PublicIntent); err != nil {
+		return err
+	}
+	return reserveSlotHolders(ctx, tx, row.Host, row.Team, in.Start, in.End, buffer, ids.Nil)
+}
+
+// fileAnsweredByBooking closes the tasks a public booking answers for each slot
+// holder, and files a lead's booking against its qualify task.
+func (s *Store) fileAnsweredByBooking(ctx context.Context, tx pgx.Tx, row invitationRow, in activitiesapi.MeetingInvitationRequest, intent invitationIntent) error {
+	if invitationSource(ctx) == publicBookingSource {
+		for _, holder := range slotHolders(row.Host, row.Team) {
+			if _, err := s.CloseTasksAnsweredByBookingTx(ctx, tx, ids.From[ids.ActivityKind](row.ID), holder, invitationLinks(in, intent)); err != nil {
+				return err
+			}
+		}
+	}
+	if intent.Lead.IsZero() || s.leadQualifyTasks == nil {
+		return nil
+	}
+	return s.leadQualifyTasks.FileLeadBookingTx(ctx, tx, intent.Lead, row.ID)
+}
+
+// spendBookingSources records the page's use and consumes the proposal, once
+// the invitation they produced has its row.
+func (s *Store) spendBookingSources(ctx context.Context, tx pgx.Tx, row invitationRow, intent invitationIntent) error {
+	// The door's own flag: Public is nil for a booking sent without a key.
+	if intent.DescriptionFromBooker {
+		if _, err := stampBookingPageUseTx(ctx, tx, row.Host, intent.Page, s.now()); err != nil {
+			return err
+		}
+	}
+	if intent.ProposalID == ids.Nil {
+		return nil
+	}
+	return consumeProposal(ctx, tx, intent.ProposalID, row.ID)
 }

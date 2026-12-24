@@ -169,7 +169,7 @@ func (s *Store) CreateLeadDisqualifyReason(ctx context.Context, in CreateLeadDis
 	}
 	label := strings.TrimSpace(in.Label)
 	if label == "" {
-		return leadsapi.LeadDisqualifyReason{}, &values.ParseError{Field: "label", Code: codeRequired, Message: "label is required"}
+		return leadsapi.LeadDisqualifyReason{}, &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: "label is required"}
 	}
 	if err := requireVocabularyLabelWithin(label); err != nil {
 		return leadsapi.LeadDisqualifyReason{}, err
@@ -182,7 +182,7 @@ func (s *Store) CreateLeadDisqualifyReason(ctx context.Context, in CreateLeadDis
 			id, label, in.SortOrder); err != nil {
 			return disqualifyLabelTaken(fmt.Errorf("insert lead disqualify reason: %w", err), label)
 		}
-		auditID, err := storekit.Audit(ctx, tx, "create", "lead_disqualify_reason", id, nil, map[string]any{"label": label})
+		auditID, err := storekit.Audit(ctx, tx, "create", "lead_disqualify_reason", id, nil, map[string]any{leadOriginLabelField: label})
 		if err != nil {
 			return err
 		}
@@ -202,7 +202,7 @@ func (s *Store) UpdateLeadDisqualifyReason(ctx context.Context, id ids.UUID, in 
 		return leadsapi.LeadDisqualifyReason{}, err
 	}
 	if in.Label != nil && strings.TrimSpace(*in.Label) == "" {
-		return leadsapi.LeadDisqualifyReason{}, &values.ParseError{Field: "label", Code: codeRequired, Message: "label must not be empty"}
+		return leadsapi.LeadDisqualifyReason{}, &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: "label must not be empty"}
 	}
 	if in.Label != nil {
 		if err := requireVocabularyLabelWithin(*in.Label); err != nil {
@@ -217,7 +217,7 @@ func (s *Store) UpdateLeadDisqualifyReason(ctx context.Context, id ids.UUID, in 
 		}
 		p := storekit.NewPatch()
 		if in.Label != nil {
-			p.Set("label", before.Label, strings.TrimSpace(*in.Label))
+			p.Set(leadOriginLabelField, before.Label, strings.TrimSpace(*in.Label))
 		}
 		if in.SortOrder != nil {
 			p.Set("sort_order", before.SortOrder, *in.SortOrder)
@@ -276,7 +276,7 @@ func (s *Store) DeleteLeadDisqualifyReason(ctx context.Context, id ids.UUID) err
 			}
 			return fmt.Errorf("delete lead disqualify reason: %w", err)
 		}
-		auditID, err := storekit.Audit(ctx, tx, "erase", "lead_disqualify_reason", id, map[string]any{"label": current.Label}, nil)
+		auditID, err := storekit.Audit(ctx, tx, "erase", "lead_disqualify_reason", id, map[string]any{leadOriginLabelField: current.Label}, nil)
 		if err != nil {
 			return err
 		}

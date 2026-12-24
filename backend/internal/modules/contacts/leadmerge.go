@@ -62,16 +62,8 @@ func (s *Store) MergeLead(ctx context.Context, sourceID, targetID ids.LeadID) (c
 // survivor live until commit.
 func (s *Store) mergeLeadTx(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.LeadID, active []fieldcatalog.Column, by string) (commonapi.Lead, error) {
 	// BEFORE LockPair, the order mergeContactTx gives the reason for.
-	if err := lockStopsOrSkip(ctx, tx, s.stopCarrier,
-		commsauthz.LeadStopSubject(sourceID),
-		commsauthz.LeadStopSubject(targetID)); err != nil {
-		return commonapi.Lead{}, err
-	}
-	company, err := lockLeadCompanyBeforeLead(ctx, tx, sourceID)
+	company, err := s.lockBeforeLeadPair(ctx, tx, sourceID, targetID)
 	if err != nil {
-		return commonapi.Lead{}, err
-	}
-	if err := screenPairMerge(ctx, tx, entityLead, sourceID.UUID, targetID.UUID); err != nil {
 		return commonapi.Lead{}, err
 	}
 	_, tgtLock, err := storekit.LockPair(ctx, tx, entityLead, sourceID.UUID, targetID.UUID)
@@ -92,31 +84,11 @@ func (s *Store) mergeLeadTx(ctx context.Context, tx pgx.Tx, sourceID, targetID i
 	if err != nil {
 		return commonapi.Lead{}, err
 	}
-	if err := s.carryLeadToLeadTx(ctx, tx, sourceID, targetID, by); err != nil {
+	if err := s.retireMergedLead(ctx, tx, sourceID, targetID, by); err != nil {
 		return commonapi.Lead{}, err
-	}
-	if err := retireStaleCandidates(ctx, tx, sourceID); err != nil {
-		return commonapi.Lead{}, err
-	}
-	// The loser retires BEFORE the survivor takes its keys: email is unique
-	// among LIVE leads, so a fill that ran first would collide with the row
-	// about to be archived.
-	if err := recordmerge.ArchiveMergedAway(ctx, tx, entityLead, sourceID.UUID, targetID.UUID); err != nil {
-		return commonapi.Lead{}, fmt.Errorf("retire merged-away lead: %w", err)
 	}
 	p := buildLeadSurvivorshipPatch(tgt, src)
-	if err := carryLeadMarks(ctx, tx, p, sourceID, targetID); err != nil {
-		return commonapi.Lead{}, err
-	}
-	if err := carryLeadCompanyLink(ctx, tx, p, tgt, src, company); err != nil {
-		return commonapi.Lead{}, err
-	}
-	if !p.Empty() {
-		if err := p.ApplyLocked(ctx, tx, tgtLock); err != nil {
-			return commonapi.Lead{}, fmt.Errorf("apply lead survivorship fill: %w", err)
-		}
-	}
-	if err := carryKeptProvenance(ctx, tx, entityLead, sourceID.UUID, targetID.UUID, p.After()); err != nil {
+	if err := fillLeadSurvivor(ctx, tx, p, tgtLock, leadMergeEnds{src: src, tgt: tgt, sourceID: sourceID, targetID: targetID}, company); err != nil {
 		return commonapi.Lead{}, err
 	}
 	auditID, err := storekit.Audit(ctx, tx, "merge", entityLead, sourceID.UUID,
@@ -147,6 +119,64 @@ func (s *Store) mergeLeadTx(ctx context.Context, tx pgx.Tx, sourceID, targetID i
 		return commonapi.Lead{}, fmt.Errorf("read surviving lead: %w", err)
 	}
 	return out, nil
+}
+
+// lockBeforeLeadPair takes the stop and company locks a merge needs before the
+// pair lock, then screens the pair.
+func (s *Store) lockBeforeLeadPair(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.LeadID) (lockedCompany, error) {
+	if err := lockStopsOrSkip(ctx, tx, s.stopCarrier,
+		commsauthz.LeadStopSubject(sourceID),
+		commsauthz.LeadStopSubject(targetID)); err != nil {
+		return lockedCompany{}, err
+	}
+	company, err := lockLeadCompanyBeforeLead(ctx, tx, sourceID)
+	if err != nil {
+		return lockedCompany{}, err
+	}
+	if err := screenPairMerge(ctx, tx, entityLead, sourceID.UUID, targetID.UUID); err != nil {
+		return lockedCompany{}, err
+	}
+	return company, nil
+}
+
+// retireMergedLead carries what the loser holds onto the survivor and
+// archives the loser.
+func (s *Store) retireMergedLead(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.LeadID, by string) error {
+	if err := s.carryLeadToLeadTx(ctx, tx, sourceID, targetID, by); err != nil {
+		return err
+	}
+	if err := retireStaleCandidates(ctx, tx, sourceID); err != nil {
+		return err
+	}
+	// The loser retires before the survivor takes its keys. Email is unique
+	// among live leads, so a fill that ran first would collide with the archived row.
+	if err := recordmerge.ArchiveMergedAway(ctx, tx, entityLead, sourceID.UUID, targetID.UUID); err != nil {
+		return fmt.Errorf("retire merged-away lead: %w", err)
+	}
+	return nil
+}
+
+// leadMergeEnds is the merge's two leads as read under the pair lock.
+type leadMergeEnds struct {
+	src, tgt           commonapi.Lead
+	sourceID, targetID ids.LeadID
+}
+
+// fillLeadSurvivor fills the survivor's gaps from the loser into p and keeps the
+// loser's provenance where the fill took its values.
+func fillLeadSurvivor(ctx context.Context, tx pgx.Tx, p *storekit.Patch, tgtLock storekit.RowLock, ends leadMergeEnds, company lockedCompany) error {
+	if err := carryLeadMarks(ctx, tx, p, ends.sourceID, ends.targetID); err != nil {
+		return err
+	}
+	if err := carryLeadCompanyLink(ctx, tx, p, ends.tgt, ends.src, company); err != nil {
+		return err
+	}
+	if !p.Empty() {
+		if err := p.ApplyLocked(ctx, tx, tgtLock); err != nil {
+			return fmt.Errorf("apply lead survivorship fill: %w", err)
+		}
+	}
+	return carryKeptProvenance(ctx, tx, entityLead, ends.sourceID.UUID, ends.targetID.UUID, p.After())
 }
 
 // carryLeadToLeadTx moves everything the merged-away lead holds onto the

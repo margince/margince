@@ -234,6 +234,19 @@ func validateFilingContext(ctx context.Context, tx pgx.Tx, in *LogActivityInput)
 	return httperr.Validation("deal_filing", "unrelated_record", "Choose the linked contact or its current company.")
 }
 
+// currentLinkInputs is an activity's links as log input, so an update files it
+// by the same rules a new log follows.
+func currentLinkInputs(current commonapi.Activity) []ActivityLinkInput {
+	if current.Links == nil {
+		return nil
+	}
+	var links []ActivityLinkInput
+	for _, link := range *current.Links {
+		links = append(links, ActivityLinkInput{EntityType: string(link.EntityType), EntityID: ids.UUID(link.EntityId)})
+	}
+	return links
+}
+
 func (s *Store) fileUpdatedActivity(ctx context.Context, tx pgx.Tx, current commonapi.Activity, in UpdateActivityInput) (commonapi.Activity, error) {
 	if in.DealFiling == nil && in.MeetingStatus == nil && in.CallOutcome == nil {
 		return current, nil
@@ -250,17 +263,12 @@ func (s *Store) fileUpdatedActivity(ctx context.Context, tx pgx.Tx, current comm
 			return current, err
 		}
 	}
-	var links []commonapi.ActivityLink
-	if current.Links != nil {
-		links = *current.Links
-	}
-	for _, link := range links {
-		filing.Links = append(filing.Links, ActivityLinkInput{EntityType: string(link.EntityType), EntityID: ids.UUID(link.EntityId)})
-	}
+	filing.Links = currentLinkInputs(current)
+	linked := len(filing.Links)
 	if err := applyLoggedDealFiling(ctx, tx, &filing); err != nil {
 		return current, err
 	}
-	added := filing.Links[len(links):]
+	added := filing.Links[linked:]
 	if len(added) == 0 {
 		return current, nil
 	}

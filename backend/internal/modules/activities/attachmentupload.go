@@ -136,23 +136,12 @@ func (s *Store) upload(ctx context.Context, in AttachmentInput, reuse bool) (com
 		return commonapi.Attachment{}, false, err
 	}
 	key := blobstore.WorkspaceKey(keyWorkspace, string(storedobjects.KindAttachment), id.String())
-	// Before the digest, so a refused file is never stored.
-	in, err = acceptUploadedFile(in)
+	in, checksum, size, err := admitUploadedFile(ctx, in)
 	if err != nil {
 		return commonapi.Attachment{}, false, err
 	}
-	if err := refuseUnholdable(ctx, in); err != nil {
-		return commonapi.Attachment{}, false, err
-	}
-
-	checksum, size, err := digestUpload(in)
-	if err != nil {
-		return commonapi.Attachment{}, false, err
-	}
-	if (reuse && !in.HoldForChatCapture) || in.EntityType == linkEntityActivity {
-		if held, found, err := s.identicalAttachment(ctx, in, checksum, size, reuse); err != nil || found {
-			return held, found, err
-		}
+	if held, found, err := s.heldBeforeStoring(ctx, in, checksum, size, reuse); err != nil || found {
+		return held, found, err
 	}
 
 	if err := s.storeAttachmentBytes(ctx, key, in, size); err != nil {
@@ -175,26 +164,61 @@ func (s *Store) upload(ctx context.Context, in AttachmentInput, reuse bool) (com
 		if err := ensureContractFileable(ctx, tx, in.ContractID); err != nil {
 			return err
 		}
-		if in.EntityType == linkEntityActivity {
-			if _, err := storekit.LockRow(ctx, tx, linkEntityActivity, in.EntityID, storekit.LiveOnly); err != nil {
-				return err
-			}
-			var err error
-			out, reused, err = identicalUploadTx(ctx, tx, in, checksum, size, reuse)
-			if err != nil || reused {
-				return err
-			}
-		}
 		var err error
+		out, reused, err = identicalOnLockedActivity(ctx, tx, in, checksum, size, reuse)
+		if err != nil || reused {
+			return err
+		}
 		out, err = recordUploadedAttachment(ctx, tx, in, id, key, checksum, size, by)
 		return err
 	})
 	if err == nil && reused {
-		if err := s.discardUnrecordedUpload(ctx, key); err != nil {
-			slog.WarnContext(ctx, "activities: the stored-object sweep will clear an unused upload", "err", err)
-		}
+		s.dropReusedUpload(ctx, key)
 	}
 	return out, reused, err
+}
+
+// admitUploadedFile accepts the file and digests its bytes. The checks run
+// before the digest, so a refused file is never stored.
+func admitUploadedFile(ctx context.Context, in AttachmentInput) (AttachmentInput, string, int64, error) {
+	in, err := acceptUploadedFile(in)
+	if err != nil {
+		return in, "", 0, err
+	}
+	if err := refuseUnholdable(ctx, in); err != nil {
+		return in, "", 0, err
+	}
+	checksum, size, err := digestUpload(in)
+	return in, checksum, size, err
+}
+
+// heldBeforeStoring answers an upload with a file already held, before its
+// bytes are stored. Only a reuse outside chat capture, or a file on an activity, looks.
+func (s *Store) heldBeforeStoring(ctx context.Context, in AttachmentInput, checksum string, size int64, reuse bool) (commonapi.Attachment, bool, error) {
+	if (reuse && !in.HoldForChatCapture) || in.EntityType == linkEntityActivity {
+		return s.identicalAttachment(ctx, in, checksum, size, reuse)
+	}
+	return commonapi.Attachment{}, false, nil
+}
+
+// identicalOnLockedActivity locks a parent activity, so two uploads of the same
+// bytes to it cannot both miss the other. Other parents never reuse here.
+func identicalOnLockedActivity(ctx context.Context, tx pgx.Tx, in AttachmentInput, checksum string, size int64, reuse bool) (commonapi.Attachment, bool, error) {
+	if in.EntityType != linkEntityActivity {
+		return commonapi.Attachment{}, false, nil
+	}
+	if _, err := storekit.LockRow(ctx, tx, linkEntityActivity, in.EntityID, storekit.LiveOnly); err != nil {
+		return commonapi.Attachment{}, false, err
+	}
+	return identicalUploadTx(ctx, tx, in, checksum, size, reuse)
+}
+
+// dropReusedUpload removes bytes that an identical held file made redundant.
+// A failure only logs, because the stored-object sweep clears the key later.
+func (s *Store) dropReusedUpload(ctx context.Context, key string) {
+	if err := s.discardUnrecordedUpload(ctx, key); err != nil {
+		slog.WarnContext(ctx, "activities: the stored-object sweep will clear an unused upload", "err", err)
+	}
 }
 
 func (s *Store) discardUnrecordedUpload(ctx context.Context, key string) error {

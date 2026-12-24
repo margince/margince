@@ -140,14 +140,8 @@ func logActivityInTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commo
 	}
 	host := meetingHost(ctx, in)
 
-	if replayed, found, err := replayLanding(ctx, tx, in); err != nil || found {
-		return replayed, false, err
-	}
-	if prior, found, err := scheduledRunNoteLanding(ctx, tx, &in); err != nil || found {
-		return prior, false, err
-	}
-	if bound, found, err := recognizedMessage(ctx, tx, in); err != nil || found {
-		return bound, false, err
+	if landed, found, err := landedBefore(ctx, tx, &in); err != nil || found {
+		return landed, false, err
 	}
 	if err := refuseLoggedOutcomeBeforeStart(ctx, tx, in); err != nil {
 		return commonapi.Activity{}, false, err
@@ -177,6 +171,18 @@ func logActivityInTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commo
 		return commonapi.Activity{}, false, err
 	}
 	return out, true, nil
+}
+
+// landedBefore finds the row an earlier write already landed for this log: a
+// replayed request, a scheduled run's note, or a message the inbox recognized.
+func landedBefore(ctx context.Context, tx pgx.Tx, in *LogActivityInput) (commonapi.Activity, bool, error) {
+	if replayed, found, err := replayLanding(ctx, tx, *in); err != nil || found {
+		return replayed, found, err
+	}
+	if prior, found, err := scheduledRunNoteLanding(ctx, tx, in); err != nil || found {
+		return prior, found, err
+	}
+	return recognizedMessage(ctx, tx, *in)
 }
 
 // aiAssistedInsertFragment stamps a row whose words a model rewrote; every

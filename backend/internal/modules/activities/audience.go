@@ -59,10 +59,7 @@ func (s *Store) SetAudience(ctx context.Context, id ids.ActivityID, in SetAudien
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return commonapi.Activity{}, err
 	}
-	if !commonapi.ActivityAudience(in.Audience).Valid() {
-		return commonapi.Activity{}, &InvalidAudienceError{Audience: in.Audience}
-	}
-	members, err := audienceMembersFor(in)
+	members, err := validAudienceMembers(in)
 	if err != nil {
 		return commonapi.Activity{}, err
 	}
@@ -92,15 +89,7 @@ func (s *Store) SetAudience(ctx context.Context, id ids.ActivityID, in SetAudien
 		// refusal outranks this one — 422 tells the caller their request is
 		// fixable by asking the owner endpoint instead, which a held row's
 		// request never is.
-		if !held && !internalMail {
-			if err := refuseCapturedAudienceWrite(ctx, tx, id); err != nil {
-				return err
-			}
-		}
-		if err := ensureVersion(ctx, tx, id, in.IfVersion, held); err != nil {
-			return err
-		}
-		if err := ensureAudienceSubjectsExist(ctx, tx, members); err != nil {
+		if err := admitAudienceWrite(ctx, tx, id, in.IfVersion, members, audienceRowState{held: held, internalMail: internalMail}); err != nil {
 			return err
 		}
 		current, err := readAudienceImage(ctx, tx, id)
@@ -108,7 +97,7 @@ func (s *Store) SetAudience(ctx context.Context, id ids.ActivityID, in SetAudien
 			return err
 		}
 		// A held row still answers 423 below, the refusal every write to it owes.
-		if moved, _ := storekit.ChangedColumns(current, audienceImageOf(in.Audience, reason, members)); len(moved) == 0 && !held {
+		if audienceStays(current, in.Audience, reason, members, held) {
 			out, err = readActivityAt(ctx, tx, id, storekit.LiveOnly, s.now())
 			return err
 		}
@@ -128,9 +117,6 @@ func (s *Store) SetAudience(ctx context.Context, id ids.ActivityID, in SetAudien
 			id, in.Audience, reason); err != nil {
 			return err
 		}
-		if err := replaceAudienceMembers(ctx, tx, id, members); err != nil {
-			return err
-		}
 		// The state this write actually produced, asked of the audience gate
 		// itself: is there still a human who can read the message?
 		//
@@ -140,12 +126,8 @@ func (s *Store) SetAudience(ctx context.Context, id ids.ActivityID, in SetAudien
 		// then changed — and the member set is exactly where the two ways to
 		// orphan a row by hand live: naming nobody, and naming only a team that
 		// has no members.
-		reachable, err := auth.ActivityHasAReaderTx(ctx, tx, id.UUID)
-		if err != nil {
+		if err := replaceReadableMembers(ctx, tx, id, members, in.Audience); err != nil {
 			return err
-		}
-		if !reachable {
-			return &OrphanedAudienceError{Audience: in.Audience}
 		}
 		if err := recordAudienceChange(ctx, tx, id, current, in.Audience); err != nil {
 			return err

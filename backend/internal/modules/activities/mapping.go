@@ -313,19 +313,8 @@ func logActivityInput(req activitiesapi.CreateActivityRequest, adm provenanceAdm
 	if err := refuseKindProviderMismatch(in.Kind, in.ChannelProvider); err != nil {
 		return LogActivityInput{}, err
 	}
-	if in.SourceSystem != nil && *in.SourceSystem == transcriptSourceSystem {
-		if in.Kind != string(commonapi.ActivityKindCall) && in.Kind != string(commonapi.ActivityKindMeeting) {
-			return LogActivityInput{}, &TranscriptKindError{Kind: in.Kind}
-		}
-		var body string
-		if in.Body != nil {
-			body = *in.Body
-		}
-		normalized, err := normalizeTranscript(body)
-		if err != nil {
-			return LogActivityInput{}, err
-		}
-		in.Body = &normalized
+	if err := normalizeTranscriptBody(&in); err != nil {
+		return LogActivityInput{}, err
 	}
 	if err := importedProvenanceFrom(req, &in); err != nil {
 		return LogActivityInput{}, err
@@ -336,16 +325,8 @@ func logActivityInput(req activitiesapi.CreateActivityRequest, adm provenanceAdm
 	in.CustomFields = req.AdditionalProperties
 	// The task create's own rule, held on this door too: a task is its subject.
 	// Last, so a refusal of a field the caller sent wins over a missing subject.
-	if in.Kind == string(activitiesapi.CreateActivityRequestKindCreateActivityRequestKindTask) {
-		var raw string
-		if in.Subject != nil {
-			raw = *in.Subject
-		}
-		subject, err := taskSubject(raw)
-		if err != nil {
-			return LogActivityInput{}, err
-		}
-		in.Subject = &subject
+	if err := requireTaskSubject(&in); err != nil {
+		return LogActivityInput{}, err
 	}
 	if err := CheckEntryHasContent(in.Kind, in.Subject, in.Body, in.CallOutcome); err != nil {
 		return LogActivityInput{}, err
@@ -369,14 +350,7 @@ func optionalFieldsFrom(req activitiesapi.CreateActivityRequest, in *LogActivity
 		id := ids.UUID(*req.RequestActivityId)
 		in.RequestActivityID = &id
 	}
-	// The caller states the transport; the kind does not name one.
-	if req.ChannelProvider != nil {
-		in.ChannelProvider = *req.ChannelProvider
-	}
-	if req.Direction != nil {
-		d := string(*req.Direction)
-		in.Direction = &d
-	}
+	addressingFrom(req, in)
 	if req.OccurredPrecision != nil {
 		in.OccurredPrecision = string(*req.OccurredPrecision)
 	}
@@ -412,33 +386,7 @@ func optionalFieldsFrom(req activitiesapi.CreateActivityRequest, in *LogActivity
 	// meeting nobody here hosted" on the create wire — that state exists on the
 	// row for imports whose calendar named no owner, and a human logging a
 	// meeting they were at is the case this path serves.
-	if req.HostUserId != nil {
-		if in.Kind != string(commonapi.ActivityKindMeeting) {
-			return &KindFieldError{Field: "host_user_id", Only: "a meeting"}
-		}
-		in.HostUserID = idArg[ids.UserKind](req.HostUserId)
-	}
-	if req.AttendeeUserIds != nil {
-		if in.Kind != KindMeeting && in.Kind != string(commonapi.ActivityKindCall) {
-			return &KindFieldError{Field: fieldAttendeeUserIDs, Only: onlyMeetingOrCall}
-		}
-		for _, attendee := range *req.AttendeeUserIds {
-			in.AttendeeUserIDs = append(in.AttendeeUserIDs, ids.From[ids.UserKind](ids.UUID(attendee)))
-		}
-	}
-	if req.SenderContactId != nil {
-		sender := ids.UUID(*req.SenderContactId)
-		in.SenderContactID = &sender
-	}
-	if req.Links != nil {
-		for _, link := range *req.Links {
-			in.Links = append(in.Links, ActivityLinkInput{
-				EntityType: string(link.EntityType),
-				EntityID:   ids.UUID(link.EntityId),
-			})
-		}
-	}
-	return nil
+	return meetingPeopleFrom(req, in)
 }
 
 // importedProvenanceFrom takes what an importer keeps with a record it carried
