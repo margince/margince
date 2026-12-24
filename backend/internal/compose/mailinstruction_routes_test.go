@@ -33,8 +33,8 @@ func TestRecordedGuidanceUsesTheSameEvidenceAsTheWorker(t *testing.T) {
 		}
 	}
 	c.Choice, c.ExpectedWork = "automation", "work"
-	c.Guidance = ai.NewGuidance(ai.Layer{Source: ai.LayerMember, CountAsBusiness: []string{"notification"}})
-	c.PreferenceAnswers = map[string]decision.Answer{preferenceKind: {Choice: "notification", Confidence: .98}}
+	c.Guidance = ai.NewGuidance(ai.Layer{Source: ai.LayerMember, CountAsBusiness: []string{ownerNotificationTopic}})
+	c.PreferenceAnswers = map[string]decision.Answer{preferenceKind: {Choice: ownerNotificationTopic, Confidence: .98}}
 	if got, err := GradeRecordedMail(c); err != nil || got.Result != aitasks.OutcomeAccepted || got.Spend.Calls != 1 {
 		t.Fatalf("included notification %+v %v", got, err)
 	}

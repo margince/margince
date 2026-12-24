@@ -24,7 +24,7 @@ var kindDescriptions = map[string]string{
 	confidentialityPersonnel: "Hiring, staff or employment matters.",
 	confidentialityPersonal:  "Private life, family or personal affairs.",
 	ownerSecurityTopic:       "Credentials, sign-in or access controls.",
-	"notification":           "Routine automated alert or receipt.",
+	ownerNotificationTopic:   "Routine automated alert or receipt.",
 	ownerMarketingTopic:      "Promotional campaign, marketing newsletter or advertising.",
 	"cold":                   "Unsolicited sales introduction from a new sender.",
 	ownerSocialTopic:         "Social conversation or greetings.",
