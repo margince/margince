@@ -10904,6 +10904,20 @@ BEGIN
     RETURN NEW;
 END;
 
+public.refuse_retired_members_work() secdef=false cfg=- acl=- DECLARE
+    retired boolean;
+BEGIN
+    SELECT bool_or(held.gone) INTO retired FROM (
+        SELECT removed_at IS NOT NULL AS gone FROM app_user
+        WHERE id IN (SELECT named::uuid FROM jsonb_array_elements_text(to_jsonb(NEW)->TG_ARGV[0]) AS named)
+        ORDER BY id FOR KEY SHARE) held;
+    IF retired THEN
+        RAISE EXCEPTION 'A retired member cannot receive active work'
+            USING ERRCODE = '23514', CONSTRAINT = 'member_work_reference_retired';
+    END IF;
+    RETURN NEW;
+END;
+
 public.refuse_service_member_delete() secdef=false cfg=- acl=- BEGIN
     IF OLD.service_extension IS NOT NULL THEN
         RAISE EXCEPTION 'a service member is archived, never deleted'
@@ -13817,12 +13831,14 @@ public.web_form.allowed_origins text[] NOT NULL gen=- def='{}'::text[]
 public.web_form.archived_at timestamp with time zone gen=- def=-
 public.web_form.captured_by text NOT NULL gen=- def=-
 public.web_form.claim_team_id uuid gen=- def=-
+public.web_form.claimant_ids uuid[] NOT NULL gen=- def='{}'::uuid[]
 public.web_form.consent_policy_version text gen=- def=-
 public.web_form.consent_required boolean NOT NULL gen=- def=false
 public.web_form.consent_wording text gen=- def=-
 public.web_form.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.web_form.field_map jsonb NOT NULL gen=- def='{}'::jsonb
 public.web_form.form_key text NOT NULL gen=- def=-
+public.web_form.handed_out_until timestamp with time zone gen=- def=-
 public.web_form.handling_automation_id uuid gen=- def=-
 public.web_form.handling_cutover_at timestamp with time zone gen=- def=-
 public.web_form.id uuid NOT NULL gen=- def=uuidv7()
@@ -13845,6 +13861,7 @@ public.web_form.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.web_form.version bigint NOT NULL gen=- def=1
 public.web_form.web_form_admission CHECK ((((sender = 'browser'::text) AND (secret_ref IS NULL) AND (cardinality(allowed_origins) > 0)) OR ((sender <> 'browser'::text) AND ((secret_ref IS NOT NULL) OR (sender = 'webflow'::text)) AND (cardinality(allowed_origins) = 0))))
 public.web_form.web_form_claim_team_id_fkey FOREIGN KEY (claim_team_id) REFERENCES team(id) ON DELETE RESTRICT
+public.web_form.web_form_claimant_ids_retirement_guard CREATE TRIGGER web_form_claimant_ids_retirement_guard BEFORE INSERT OR UPDATE ON public.web_form FOR EACH ROW WHEN (((new.claimant_ids IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.state = 'active'::text)))) EXECUTE FUNCTION refuse_retired_members_work('claimant_ids')
 public.web_form.web_form_consent_wording_bounded CHECK (((consent_wording IS NULL) OR (length(consent_wording) <= 2000)))
 public.web_form.web_form_field_map_object CHECK ((jsonb_typeof(field_map) = 'object'::text))
 public.web_form.web_form_form_key_key UNIQUE (form_key)
@@ -13852,7 +13869,7 @@ public.web_form.web_form_handling_automation_id_fkey FOREIGN KEY (handling_autom
 public.web_form.web_form_key_shape CHECK ((form_key ~ '^[A-Za-z0-9_-]{16,64}$'::text))
 public.web_form.web_form_lead_origin_fkey FOREIGN KEY (lead_origin) REFERENCES lead_origin(key) ON UPDATE RESTRICT ON DELETE SET NULL
 public.web_form.web_form_name_present CHECK ((length(btrim(name)) > 0))
-public.web_form.web_form_one_destination CHECK ((num_nonnulls(owner_id, claim_team_id) <= 1))
+public.web_form.web_form_one_destination_of_three CHECK ((num_nonnulls(owner_id, claim_team_id, NULLIF(claimant_ids, '{}'::uuid[])) <= 1))
 public.web_form.web_form_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES app_user(id) ON DELETE SET NULL
 public.web_form.web_form_owner_id_retirement_guard CREATE TRIGGER web_form_owner_id_retirement_guard BEFORE INSERT OR UPDATE ON public.web_form FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.state = 'active'::text)))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')
 public.web_form.web_form_pkey PRIMARY KEY (id)

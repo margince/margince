@@ -47,7 +47,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [reporting](reporting.md) | 14 | 120 | 0 | 12 | 0 |
 | [search](search.md) | 4 | 43 | 0 | 4 | 2 |
 | [signals](signals.md) | 2 | 43 | 2 | 9 | 4 |
-| [webforms](webforms.md) | 2 | 29 | 0 | 5 | 0 |
+| [webforms](webforms.md) | 2 | 31 | 0 | 5 | 0 |
 | [webhooks](webhooks.md) | 2 | 32 | 0 | 1 | 1 |
 | [weeklyplan](weeklyplan.md) | 2 | 32 | 0 | 7 | 1 |
 

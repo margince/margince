@@ -76,6 +76,10 @@ func TestHomeLeadRowsStayInsideTheStatementBudgetWhateverTheNumberOfLeads(t *tes
 	for _, n := range []int{2, 100} {
 		w := newLeadWorld(t)
 		w.grownLeads(t, n)
+		// Without statistics the lead read can pass its statement timeout, and the retry counts as one more statement.
+		if _, err := w.owner.Exec(t.Context(), "ANALYZE lead, activity, activity_link, activity_participant"); err != nil {
+			t.Fatal(err)
+		}
 		costs[n] = w.leadPartCost(t)
 		t.Logf("%d owned leads and 100 pool leads: %d statements, %d exchanges", n, costs[n].Statements, costs[n].Exchanges)
 		if costs[n].Statements > homeLeadStatementBudget {
