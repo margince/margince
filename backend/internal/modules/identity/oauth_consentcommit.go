@@ -154,38 +154,52 @@ var errConsentingSessionEnded = errors.New("oauth: the consenting session has en
 const credentialAuthorityLock = `hashtextextended('credential_authority:' || $1::text, 0)`
 
 // holdConsentAgainstRevocation orders this consent against endCredentialAuthority.
-// A revocation that went first has already revoked the session read below. One
-// that waits here sees the code after it commits. The session read is its own
-// statement: under `READ COMMITTED` only a fresh snapshot sees the revocation
-// waited on. The client and member rows are taken before the advisory lock, the
-// order issueGrant and a deactivation already hold them in.
+// The client row is taken before the member's, the order issueGrant and a
+// deactivation already hold them in.
 func holdConsentAgainstRevocation(ctx context.Context, tx pgx.Tx, clientID string, userID ids.UserID, sessionHash string) error {
 	if _, err := tx.Exec(ctx,
 		`SELECT 1 FROM oauth_client WHERE client_id = $1 FOR KEY SHARE`, clientID); err != nil {
 		return err
 	}
+	stands, err := holdMemberCredentials(ctx, tx, userID, sessionHash)
+	if err != nil {
+		return err
+	}
+	if !stands || sessionHash == "" {
+		return errConsentingSessionEnded
+	}
+	return nil
+}
+
+// holdMemberCredentials answers whether the member is live and, where
+// sessionHash names one, that their session still stands. It then holds that
+// until the transaction commits: a revocation that went first is seen here, and
+// one that arrives later waits and ends whatever this transaction minted.
+//
+// The member row is taken before the advisory lock, the order a password change
+// and a deactivation hold them in. The session read is its own statement: under
+// `READ COMMITTED` only a fresh snapshot sees the revocation waited on.
+func holdMemberCredentials(ctx context.Context, tx pgx.Tx, userID ids.UserID, sessionHash string) (bool, error) {
 	var held ids.UserID
 	err := tx.QueryRow(ctx,
 		`SELECT id FROM app_user WHERE id = $1 AND `+LiveMemberSQL("")+` FOR KEY SHARE`, userID).Scan(&held)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return errConsentingSessionEnded
+		return false, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock_shared(`+credentialAuthorityLock+`)`, userID.String()); err != nil {
-		return err
+		return false, err
+	}
+	if sessionHash == "" {
+		return true, nil
 	}
 	var live bool
-	if err := tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM session
 		 WHERE user_id = $1 AND token_hash = $2 AND revoked_at IS NULL
 		   AND now() < idle_expires_at AND now() < expires_at)`,
-		userID, sessionHash).Scan(&live); err != nil {
-		return err
-	}
-	if !live {
-		return errConsentingSessionEnded
-	}
-	return nil
+		userID, sessionHash).Scan(&live)
+	return live, err
 }
