@@ -57,11 +57,12 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 			p.Review.Coverage = briefapi.HomeReviewCoveragePartial
 			continue
 		}
-		if d.PriorityOnly {
+		switch {
+		case d.PriorityOnly:
 			d = homereview.Decision{ID: d.ID, Action: d.Action, Why: d.Why, PriorityOnly: true}
-		} else if strings.HasPrefix(d.ID, "lead:") {
+		case strings.HasPrefix(d.ID, "lead:"):
 			d.Why = d.LeadReason()
-		} else if action == briefapi.HomeDecisionActionSkip {
+		case action == briefapi.HomeDecisionActionSkip:
 			d.Why = ""
 		}
 		if strings.HasPrefix(d.ID, "deal:") && d.Evidence != "" {
