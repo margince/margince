@@ -480,9 +480,15 @@ func TestTheBackupsMailStaysBackOnceTheLeadIsInHand(t *testing.T) {
 // wantMail asks whether the one reminder's mail would leave now.
 func (f reminderFixture) wantMail(t *testing.T, when string, want bool) {
 	t.Helper()
+	f.wantMailTo(t, "", when, want)
+}
+
+// wantMailTo is wantMail for one of several readers.
+func (f reminderFixture) wantMailTo(t *testing.T, reader, when string, want bool) {
+	t.Helper()
 	var recipient, target ids.UUID
 	var text systemtext.Message
-	if err := f.admin.Owner.QueryRow(t.Context(), `SELECT recipient_user_id, target_id, system_text FROM notice WHERE kind = $1 AND retracted_at IS NULL`, notices.KindLeadSLA).Scan(&recipient, &target, &text); err != nil {
+	if err := f.admin.Owner.QueryRow(t.Context(), `SELECT recipient_user_id, target_id, system_text FROM notice WHERE kind = $1 AND retracted_at IS NULL AND $2 IN ('', recipient_user_id::text)`, notices.KindLeadSLA, reader).Scan(&recipient, &target, &text); err != nil {
 		t.Fatal(err)
 	}
 	attempt := notices.EmailAttempt{Recipient: ids.From[ids.UserKind](recipient), Notice: notices.Notice{
