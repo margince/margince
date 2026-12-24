@@ -66,8 +66,8 @@ the mean tokens in and out, cached and cache-write tokens, time and cost.
 ## Read the corrections
 
 When the validator refuses some decisions of a review, the loop asks once more for only those
-decisions. Each run says how that went in its `correction` field: `none` when no reply was refused,
-`corrected` when a later reply fixed it, and `gave_up` when the run ended without a fix. The
+decisions. Each run records the result in its `correction` field. It is `none` when no reply was
+refused, `corrected` when a later reply fixed it, and `gave_up` when the run ended without a fix. The
 `corrections` block of the record and of each scenario counts the runs:
 
 | Key | Means |
