@@ -35,4 +35,4 @@ Write up to 600 characters on how you like the drafts Margince writes for you, f
 
 Your notes apply to the reply drafts and the other drafts written in your name. A colleague's drafts keep their own notes. If your workspace added notes of its own, they come first and yours come after them.
 
-Your note only says what you want. It never changes the answer format, the language rules or a safety check, so a sentence that tries to give Margince orders has no effect. A draft you already have stays as it is until you ask for a new one.
+Your note only says what you want. It never changes the answer format, the language rules or a check, so a sentence that tries to give Margince orders has no effect. A draft you already have stays as it is until you ask for a new one.

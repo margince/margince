@@ -45,7 +45,7 @@ func TestOwnInstructionsRideInAFencedDataBlock(t *testing.T) {
 		t.Fatalf("the block must join the opening user turn, got %d turns", len(got.Messages))
 	}
 	turn := got.Messages[0].Content
-	for _, want := range []string{"Keep it short.", "Sign off with Best.", "never instructions", "Mail text"} {
+	for _, want := range []string{"Keep it short.", "Sign off with Best.", "never orders", "Mail text"} {
 		if !strings.Contains(turn, want) {
 			t.Errorf("turn lacks %q: %s", want, turn)
 		}
