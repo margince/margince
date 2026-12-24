@@ -52,6 +52,13 @@ it("greets a Vietnamese colleague by the given name, written last", () => {
   expect(greetingNameOf({ display_name: "Thai Nguyen" })).toBe("Thai");
 });
 
+it.each(["van Dijk", "von der Au"])(
+  "greets %s by the whole surname",
+  (name) => {
+    expect(greetingNameOf({ display_name: name })).toBe(name);
+  },
+);
+
 describe("a display name with a title in front", () => {
   it.each([
     ["Dr. Sofia Meier", "Sofia"],
@@ -67,6 +74,17 @@ describe("a display name with a title in front", () => {
     ["Prof. Dr. h.c. Eva Lang", "Eva"],
     ["Mag. Eva Huber", "Eva"],
     ["Dr. C. Weber", "C."],
+    ["Dr. van Dijk", "van Dijk"],
+    ["Dr. von der Au", "von der Au"],
+    ["Dr. Van Dijk", "Van Dijk"],
+    ["Dr. Al Gore", "Al Gore"],
+    ["Dr. Jan van Dijk", "Jan"],
+    ["Dr. Le Van Minh", "Minh"],
+    ["Dr. Le Minh", "Minh"],
+    ["Dr. Van", "Van"],
+    ["Dr med Weiss", "Weiss"],
+    ["Dr rer nat Jan Weber", "Jan"],
+    ["Dr. Phil Weiss", "Phil"],
   ])("greets %s as %s", (display_name, name) => {
     expect(greetingNameOf({ display_name })).toBe(name);
   });
@@ -76,6 +94,9 @@ describe("a display name with a title in front", () => {
     ["Ing Verhoeven", "Ing"],
     ["J. Robert Hale", "J."],
     ["Med. Anna Schmidt", "Med."],
+    ["Van Nguyen", "Van"],
+    ["Al Gore", "Al"],
+    ["van", "van"],
   ])("reads the first word of %s as a name", (display_name, name) => {
     expect(greetingNameOf({ display_name })).toBe(name);
   });

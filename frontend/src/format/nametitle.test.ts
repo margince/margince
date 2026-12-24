@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { firstWordOfName, withoutTitles } from "./nametitle";
+import { shortNameOf, withoutTitles } from "./nametitle";
 
 describe("withoutTitles", () => {
   it.each([
@@ -18,6 +18,17 @@ describe("withoutTitles", () => {
     ["Dr. med. Anna Schmidt", "Anna Schmidt"],
     ["Dr. rer. nat. Jan Weber", "Jan Weber"],
     ["Prof. Dr. h.c. Eva Lang", "Eva Lang"],
+    ["Dr med Weiss", "Weiss"],
+    ["Dr rer nat Jan Weber", "Jan Weber"],
+    ["Dr. Phil Weiss", "Phil Weiss"],
+    ["Dr. van Dijk", "van Dijk"],
+    ["Dr. von der Au", "von der Au"],
+    ["Dr. Van Dijk", "Van Dijk"],
+    ["Dr. Al Gore", "Al Gore"],
+    ["Dr. Jan van Dijk", "Jan van Dijk"],
+    ["Dr. Le Van Minh", "Le Van Minh"],
+    ["Dr. Le Minh", "Le Minh"],
+    ["Dr. Van", "Van"],
   ])("drops the titles of %s", (name, rest) => {
     expect(withoutTitles(name.split(" ")).join(" ")).toBe(rest);
   });
@@ -30,6 +41,12 @@ describe("withoutTitles", () => {
     "Med. Anna Schmidt",
     "med. Anna Schmidt",
     "Sofia Dr. Meier",
+    "van Dijk",
+    "von der Au",
+    "Van Nguyen",
+    "Al Gore",
+    "van",
+    "Mag med",
   ])("leaves %s whole", (name) => {
     expect(withoutTitles(name.split(" ")).join(" ")).toBe(name);
   });
@@ -43,14 +60,37 @@ describe("withoutTitles", () => {
   });
 });
 
-describe("firstWordOfName", () => {
-  it("reads the first word after the titles, across any spacing", () => {
-    expect(firstWordOfName("  Dr.  Anne\u00a0Weiss ")).toBe("Anne");
-    expect(firstWordOfName("Nguyễn Thu Hà")).toBe("Nguyễn");
+describe("shortNameOf", () => {
+  it.each([
+    ["Dr. van Dijk", "van Dijk"],
+    ["Dr. von der Au", "von der Au"],
+    ["Dr. Van Dijk", "Van Dijk"],
+    ["van Dijk", "van Dijk"],
+    ["von der Au", "von der Au"],
+    ["Van Nguyen", "Van"],
+    ["Al Gore", "Al"],
+    ["Dr. Al Gore", "Al Gore"],
+    ["Dr. Jan van Dijk", "Jan"],
+    ["Dr. Le Van Minh", "Le Van Minh"],
+    ["Dr. Le Minh", "Le Minh"],
+    ["van", "van"],
+    ["Dr. Van", "Van"],
+    ["Dr med Weiss", "Weiss"],
+    ["Dr rer nat Jan Weber", "Jan"],
+    ["Dr. Phil Weiss", "Phil"],
+    ["Mag Olsen", "Mag"],
+  ])("calls %s %s", (name, short) => {
+    expect(shortNameOf(name)).toBe(short);
+  });
+
+  it("reads the name across any spacing", () => {
+    expect(shortNameOf("  Dr.  Anne\u00a0Weiss ")).toBe("Anne");
+    expect(shortNameOf(" Dr.  van\u00a0 Dijk ")).toBe("van Dijk");
+    expect(shortNameOf("Nguyễn Thu Hà")).toBe("Nguyễn");
   });
 
   it("answers an empty word for a title alone or a blank name", () => {
-    expect(firstWordOfName("Dr.")).toBe("");
-    expect(firstWordOfName("  ")).toBe("");
+    expect(shortNameOf("Dr.")).toBe("");
+    expect(shortNameOf("  ")).toBe("");
   });
 });

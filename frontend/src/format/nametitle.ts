@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The server keeps the same three lists in
+// The server keeps the same four lists in
 // `backend/internal/shared/kernel/draftfloor/nametitle.go`.
 
 /** Titles that count when written with a dot, lower-cased, without the dot. */
@@ -29,7 +29,7 @@ export const UNDOTTED_TITLES: ReadonlySet<string> = new Set([
   "ms",
 ]);
 
-/** What may follow a title ("Dr. rer. nat."), in lower case: "C." is an initial. */
+/** What may follow a title ("Dr. rer. nat.", "Dr med"), in lower case: "C." is an initial. */
 export const DEGREE_PARTS: ReadonlySet<string> = new Set([
   "med",
   "dent",
@@ -47,6 +47,32 @@ export const DEGREE_PARTS: ReadonlySet<string> = new Set([
   "c",
 ]);
 
+/** Words that open a surname ("van Dijk"), lower-cased. */
+export const SURNAME_PARTICLES: ReadonlySet<string> = new Set([
+  "van",
+  "von",
+  "der",
+  "den",
+  "de",
+  "del",
+  "della",
+  "di",
+  "da",
+  "dos",
+  "das",
+  "le",
+  "la",
+  "du",
+  "ter",
+  "ten",
+  "zu",
+  "af",
+  "av",
+  "bin",
+  "bint",
+  "al",
+]);
+
 const everyPartIn = (
   word: string,
   separator: RegExp,
@@ -60,8 +86,11 @@ function isTitle(word: string): boolean {
     : UNDOTTED_TITLES.has(lower);
 }
 
+// A single letter needs its dot, or an initial would read as a degree.
 const isDegree = (word: string) =>
-  word.includes(".") && everyPartIn(word, /\./, DEGREE_PARTS);
+  word.includes(".")
+    ? everyPartIn(word, /\./, DEGREE_PARTS)
+    : word.length > 1 && DEGREE_PARTS.has(word);
 
 /** The words of a name after its leading titles; empty for a title alone. */
 export function withoutTitles(words: readonly string[]): readonly string[] {
@@ -71,7 +100,27 @@ export function withoutTitles(words: readonly string[]): readonly string[] {
   return start < 0 ? [] : words.slice(start);
 }
 
-/** The first word of a name after its titles, or "" when nothing is left. */
-export function firstWordOfName(name: string): string {
-  return withoutTitles(name.trim().split(/\s+/))[0] ?? "";
+/**
+ * Whether the words left after the titles are a surname with no first name.
+ * Untitled, only a lower-case particle says so: "Van" and "Al" are first names.
+ */
+export function isSurnameAlone(
+  rest: readonly string[],
+  titled: boolean,
+): boolean {
+  const [first = "", ...others] = rest;
+  if (others.length === 0) {
+    return titled && first !== "";
+  }
+  const lower = first.toLowerCase();
+  return SURNAME_PARTICLES.has(lower) && (titled || first === lower);
+}
+
+/** What a screen calls someone: a surname alone whole, else the first word after the titles. */
+export function shortNameOf(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const rest = withoutTitles(words);
+  return isSurnameAlone(rest, rest.length < words.length)
+    ? rest.join(" ")
+    : (rest[0] ?? "");
 }
