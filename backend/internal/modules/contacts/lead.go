@@ -247,11 +247,10 @@ func insertLeadRow(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []
 		 VALUES (`+strings.Join(holders, ", ")+authorHolders+cfHolders+`)`,
 		args...)
 	if err != nil {
-		// Race behind the pre-checks: the constraint name tells an
-		// email dedupe hit from a concurrent same-source import — the
-		// latter is a plain conflict, not a "duplicate email" (the
-		// email may not even be set). No re-read here: the failed
-		// INSERT aborted the transaction.
+		// A race behind the pre-checks. The constraint name tells an email dedupe
+		// hit from a concurrent same-source import. The import is a plain conflict,
+		// not a "duplicate email", since the email may be unset. No re-read: the
+		// failed INSERT aborted the transaction.
 		if mapped, ok := leadUniqueViolation(err, in.Email); ok {
 			return ids.LeadID{}, mapped
 		}

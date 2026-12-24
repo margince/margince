@@ -3,8 +3,7 @@
 
 package compose
 
-// The two routes a generic analytics question needs: what may be asked, and
-// the asking.
+// The routes of a generic analytics question: what may be asked, and the asking.
 //
 // Both run in one transaction so the vocabulary a query is validated against is
 // the one it runs under. Derived across two transactions, a grant removed in

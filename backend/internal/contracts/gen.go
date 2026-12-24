@@ -15,9 +15,9 @@ package crmcontracts
 //go:generate go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.7.1 --config oapi.yaml .build/openapi30.yaml
 //go:generate go run github.com/margince/margince/backend/tools/split-contract
 
-// The event payloads are SEPARATE, isolated contracts compiled by the generic
-// gen-payloads generator into package events: api/public-events.yaml into
-// publicevents_gen.go, and api/internal-events.yaml — the payloads that ride
-// the bus without being subscribable — into internalevents_gen.go. Kept out of
+// The event payloads are SEPARATE, isolated contracts, which the generic
+// gen-payloads generator compiles into package events. api/public-events.yaml
+// becomes publicevents_gen.go. api/internal-events.yaml, the payloads that
+// ride the bus without being subscribable, becomes internalevents_gen.go. Kept out of
 // crm.yaml because kin-openapi prunes crm.yaml's webhooks: block (B-E10.14).
 //go:generate go run github.com/margince/margince/backend/tools/gen-payloads

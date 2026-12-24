@@ -118,7 +118,9 @@ func textProducers(path string, source []byte, contracts producerContracts) ([]t
 		if err != nil {
 			return nil, err
 		}
-		name := filepath.Base(imported)
+		// The declared name, as textProducerContracts keys it: the contract's
+		// notices package is noticesapi, not the notices module.
+		name := gatekit.DeclaredPackageName(imported)
 		alias := name
 		if spec.Name != nil {
 			alias = spec.Name.Name

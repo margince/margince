@@ -41,14 +41,14 @@ runtime from the first day:
 
 ## One package per tag
 
-The generated code is split so that a change to one tag recompiles only the code
+The generated code is split so that a change to one tag builds again only the code
 that uses it. `internal/contracts` keeps the router and the `ServerInterface`, and only
 `internal/compose` imports it. Each tag's models go in their own package below it:
 Deals in `internal/contracts/deals` as `dealsapi`. A model that more than one tag
 uses goes in `internal/contracts/common`, with everything it uses.
 
-Platform code may import only `common` and `events`, because every module imports a
-store kit. A schema platform code needs carries `x-shared-model: true`, which pins it
+Platform code may import only `common` and `events`, because every module imports
+`storekit`. A schema platform code needs carries `x-shared-model: true`, which pins it
 to `common`. `go-arch-lint` keeps modules off the server package, and
 `gates/contractlayers_test.go` keeps platform code off the tag packages.
 

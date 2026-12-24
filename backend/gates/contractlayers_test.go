@@ -59,7 +59,7 @@ func contractImportsOf(t *testing.T, path string) []string {
 	var out []string
 	for _, spec := range file.Imports {
 		imported, unquoteErr := strconv.Unquote(spec.Path.Value)
-		if unquoteErr == nil && (imported == contractImportPath || strings.HasPrefix(imported, contractImportPath+"/")) {
+		if unquoteErr == nil && isContractPackage(imported) {
 			out = append(out, imported)
 		}
 	}

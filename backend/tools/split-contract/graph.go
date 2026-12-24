@@ -86,7 +86,7 @@ func (g *generated) recordRoute(n ast.Node) bool {
 	return true
 }
 
-// usedNames is every identifier in decl that the parser resolved to a
+// usedNames lists the identifiers in decl that the parser resolved to a
 // declaration at file level. A local that shadows a type, as a wrapper's
 // `var IdempotencyKey IdempotencyKey` does, keeps its own name.
 func (g *generated) usedNames(decl ast.Decl) []*ast.Ident {

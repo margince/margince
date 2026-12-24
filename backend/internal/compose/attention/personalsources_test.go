@@ -7,16 +7,17 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"path/filepath"
 	"strconv"
 	"testing"
 
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
-// contractsSourceFile is the generated vocabulary this map answers to. Read
-// rather than retyped: a list written here would be a second copy of the enum,
-// and the copy that goes stale is the one nothing fails on.
-const contractsSourceFile = "../../contracts/brief/api_gen.go"
+// contractsSourceFiles are the generated vocabularies this map answers to, one
+// file per contract package. They are read, not retyped. A list written here
+// would be a second copy of the enum, and that copy goes stale unseen.
+const contractsSourceFiles = "../../contracts/*/api_gen.go"
 
 // everyReachSource reads the contract's reach vocabulary out of the generated
 // constants.
@@ -29,8 +30,24 @@ func everyReachSource(t *testing.T) []briefapi.WorklistItemSource {
 // has no runtime list (`Valid()` is a switch), so the declarations are scanned.
 func contractEnum(t *testing.T, typeName string) []briefapi.WorklistItemSource {
 	t.Helper()
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, contractsSourceFile, nil, 0)
+	paths, err := filepath.Glob(contractsSourceFiles)
+	if err != nil {
+		t.Fatalf("listing the generated contract packages: %v", err)
+	}
+	var out []briefapi.WorklistItemSource
+	for _, path := range paths {
+		out = append(out, enumConstants(t, path, typeName)...)
+	}
+	if len(out) == 0 {
+		t.Fatalf("no %s values were found in the generated contract, so this test certifies "+
+			"nothing — the scan is reading the wrong file or the wrong shape", typeName)
+	}
+	return out
+}
+
+func enumConstants(t *testing.T, path, typeName string) []briefapi.WorklistItemSource {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
 	if err != nil {
 		t.Fatalf("reading the generated contract vocabulary: %v", err)
 	}
@@ -55,10 +72,6 @@ func contractEnum(t *testing.T, typeName string) []briefapi.WorklistItemSource {
 		out = append(out, briefapi.WorklistItemSource(word))
 		return true
 	})
-	if len(out) == 0 {
-		t.Fatalf("no %s values were found in the generated contract, so this test certifies "+
-			"nothing — the scan is reading the wrong file or the wrong shape", typeName)
-	}
 	return out
 }
 

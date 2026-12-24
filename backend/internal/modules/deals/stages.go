@@ -397,14 +397,11 @@ func writeStageUpdate(ctx context.Context, tx pgx.Tx, lock storekit.RowLock,
 	if err != nil {
 		return ids.UUID{}, fmt.Errorf("audit stage update: %w", err)
 	}
-	// A reorder is a pipeline-level fact (pipeline.updated with the
-	// position delta); a name/semantic/probability edit is a stage-level
-	// fact (stage.updated). A single settings save can carry BOTH (the
-	// UI sends position alongside the edited fields), so emit each fact
-	// the update actually touched — they are NOT mutually exclusive.
-	// Treating them as exclusive dropped stage.updated whenever a position
-	// rode along, so a name/semantic change silently never reached
-	// subscribers.
+	// A reorder is a pipeline-level fact (pipeline.updated with the position
+	// delta). A name, semantic or probability edit is a stage-level fact
+	// (stage.updated). One settings save can carry both, because the UI sends the
+	// position with the edited fields. So each fact the update touched is emitted,
+	// and a position riding along never hides a stage edit from subscribers.
 	if in.Position != nil {
 		if err := storekit.EmitEvent(ctx, tx, auditID, pipelineID.UUID, eventsapi.PublicEventPipelineUpdated{
 			ChangedFields: map[string]any{stagePositionsField: map[string]any{id.String(): *in.Position}},

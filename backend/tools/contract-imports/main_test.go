@@ -12,11 +12,14 @@ import (
 	"github.com/margince/margince/backend/tools/internal/contractpkg"
 )
 
-// contracts is a contract tree where Person has just moved from deals to common.
-var contracts = map[string]string{
-	"api_gen.go":        "package crmcontracts\n\ntype ServerInterface interface{}\n",
-	"deals/api_gen.go":  "package dealsapi\n\ntype Deal struct{}\n",
-	"common/api_gen.go": "package commonapi\n\ntype Person struct{}\n",
+// generatedFile is one file of a contract tree.
+type generatedFile struct{ path, body string }
+
+// movedOwner is a contract tree where Owner has just moved from deals to common.
+var movedOwner = []generatedFile{
+	{"api_gen.go", "package crmcontracts\n\ntype ServerInterface interface{}\n"},
+	{"deals/api_gen.go", "package dealsapi\n\ntype Deal struct{}\n"},
+	{"common/api_gen.go", "package commonapi\n\ntype Owner struct{}\n"},
 }
 
 const caller = `package store
@@ -29,13 +32,13 @@ import (
 var (
 	_ crmcontracts.ServerInterface
 	_ crmcontracts.Deal
-	_ dealsapi.Person
+	_ dealsapi.Owner
 )
 `
 
 func TestCallersFollowAModelToItsPackage(t *testing.T) {
 	got := rewritten(t, caller)
-	for _, want := range []string{"_ dealsapi.Deal", "_ commonapi.Person", "_ crmcontracts.ServerInterface",
+	for _, want := range []string{"_ dealsapi.Deal", "_ commonapi.Owner", "_ crmcontracts.ServerInterface",
 		`commonapi "github.com/margince/margince/backend/internal/contracts/common"`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the rewrite lacks %q:\n%s", want, got)
@@ -82,8 +85,8 @@ func rewritten(t *testing.T, source string) string {
 func index(t *testing.T) *contractpkg.Index {
 	t.Helper()
 	dir := t.TempDir()
-	for name, body := range contracts {
-		path := filepath.Join(dir, name)
+	for _, file := range movedOwner {
+		path, body := filepath.Join(dir, file.path), file.body
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			t.Fatal(err)
 		}

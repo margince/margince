@@ -42,7 +42,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-
 // contractsPkgDir is where the generated enums live, relative to the module root.
 const contractsPkgDir = contractDir
 

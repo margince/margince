@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -76,13 +77,18 @@ func packageGoFiles(t *testing.T, pkgDir string) []string {
 	return files
 }
 
+// isContractPackage reports an import path of the generated contract.
+func isContractPackage(path string) bool {
+	return path == contractImportPath || strings.HasPrefix(path, contractImportPath+"/")
+}
+
 // contractQualifiers answers the names a file reaches the contract packages
 // under, and whether it dot-imports one of them.
 func contractQualifiers(file *ast.File) (map[string]bool, bool) {
 	qualifiers, dotImported := map[string]bool{}, false
 	for _, spec := range file.Imports {
 		path, err := strconv.Unquote(spec.Path.Value)
-		if err != nil || (path != contractImportPath && !strings.HasPrefix(path, contractImportPath+"/")) {
+		if err != nil || !isContractPackage(path) {
 			continue
 		}
 		qualifier, dot := gatekit.ImportedAs(file, path)
@@ -163,4 +169,45 @@ func contractSubpackages(t *testing.T) []string {
 		}
 	}
 	return dirs
+}
+
+// contractTypeHomes maps each generated contract type to the package folder
+// that declares it, read once from every contract package.
+var contractTypeHomes = sync.OnceValues(func() (map[string]string, error) {
+	homes := map[string]string{}
+	dirs, err := gatekit.ReadDir(contractDir)
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range dirs {
+		if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
+		dir := filepath.Join(contractDir, entry.Name())
+		file, err := gatekit.ParseFile(filepath.Join(dir, "api_gen.go"), parser.SkipObjectResolution)
+		if err != nil {
+			continue
+		}
+		for _, decl := range file.Decls {
+			if gen, ok := decl.(*ast.GenDecl); ok {
+				for _, spec := range gen.Specs {
+					if typeSpec, ok := spec.(*ast.TypeSpec); ok {
+						homes[typeSpec.Name.Name] = dir
+					}
+				}
+			}
+		}
+	}
+	return homes, nil
+})
+
+// goTypeKey names a Go type as the vocabulary census keys it. A type a binding
+// places in contractDir is looked up in the package the split gave it.
+func goTypeKey(pkgDir, typeName string) string {
+	if filepath.Clean(pkgDir) == contractDir {
+		if homes, err := contractTypeHomes(); err == nil && homes[typeName] != "" {
+			return homes[typeName] + "." + typeName
+		}
+	}
+	return pkgDir + "." + typeName
 }

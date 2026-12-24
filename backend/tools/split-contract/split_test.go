@@ -19,8 +19,8 @@ import (
 	"github.com/oapi-codegen/oapi-codegen/v2/pkg/codegen"
 )
 
-// twoTags is a contract with one model per tag, one model both tags use (with
-// a model only it uses), and one model pinned to common.
+// twoTags is a contract with one model per tag and one model both tags use.
+// That shared model uses a model of its own, and one more is pinned to common.
 const twoTags = `openapi: 3.0.3
 info: { title: t, version: "1" }
 paths:
@@ -51,13 +51,13 @@ components:
     Deal:
       type: object
       properties:
-        owner: { $ref: "#/components/schemas/Person" }
+        owner: { $ref: "#/components/schemas/Owner" }
         note: { $ref: "#/components/schemas/Note" }
     Contact:
       type: object
       properties:
-        owner: { $ref: "#/components/schemas/Person" }
-    Person:
+        owner: { $ref: "#/components/schemas/Owner" }
+    Owner:
       type: object
       properties:
         address: { $ref: "#/components/schemas/Address" }
@@ -77,7 +77,7 @@ func TestEachModelLandsInTheTagThatUsesIt(t *testing.T) {
 	want := map[string][]string{
 		"deals/api_gen.go":    {"Deal", "DealList", "ListDealsParams"},
 		"contacts/api_gen.go": {"Contact"},
-		"common/api_gen.go":   {"Address", "Note", "Person"},
+		"common/api_gen.go":   {"Address", "Note", "Owner"},
 	}
 	for file, names := range want {
 		got := typesIn(t, files[file])
@@ -99,7 +99,7 @@ func TestCommonImportsNoTagPackage(t *testing.T) {
 	}
 	deals := importsOf(t, files["deals/api_gen.go"])
 	if !slices.Contains(deals, modulePath+"/common") {
-		t.Errorf("deals imports %v, want common for Person and Note", deals)
+		t.Errorf("deals imports %v, want common for Owner and Note", deals)
 	}
 }
 

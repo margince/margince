@@ -165,7 +165,7 @@ func declaredWorklistSources(t *testing.T) []briefapi.WorklistItemSource {
 func generatedWorklistSources(t *testing.T) []string {
 	t.Helper()
 	file, err := parser.ParseFile(token.NewFileSet(),
-		filepath.Join("..", "..", "contracts", "api_gen.go"), nil, parser.SkipObjectResolution)
+		filepath.Join("..", "..", "contracts", "brief", "api_gen.go"), nil, parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatalf("parsing the generated contract: %v", err)
 	}
