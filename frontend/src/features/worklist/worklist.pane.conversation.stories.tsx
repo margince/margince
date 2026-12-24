@@ -19,7 +19,7 @@ import { ConversationPanel } from "./worklist.pane.conversation";
 const READ = `GET /activities/${ACTIVITY}/email-presentation`;
 
 const meta: Meta<typeof ConversationPanel> = {
-  title: "Worklist/Pane conversation",
+  title: "Records/Worklist/Pane conversation",
   component: ConversationPanel,
   args: { activityId: ACTIVITY },
   decorators: [
