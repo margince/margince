@@ -696,7 +696,9 @@ describe("a contract dialog left open across a colleague's edit", () => {
     show(<Row />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Open" }));
-    const notice = await screen.findByLabelText(/^Notice given/);
+    const notice = await screen.findByLabelText(
+      new RegExp(`^${englishCopy["contracts.cancel.noticeOn"]}`),
+    );
     await user.clear(notice);
     await user.type(notice, "02/06/2026");
     row = { ...OPENED, cancellation_notice_on: "2026-07-01", version: 4 };
@@ -715,7 +717,11 @@ describe("a contract dialog left open across a colleague's edit", () => {
     await user.click(screen.getByRole("button", { name: "Open" }));
 
     await waitFor(() =>
-      expect(screen.getByLabelText(/^Notice given/)).toHaveValue("01/07/2026"),
+      expect(
+        screen.getByLabelText(
+          new RegExp(`^${englishCopy["contracts.cancel.noticeOn"]}`),
+        ),
+      ).toHaveValue("01/07/2026"),
     );
     expect(
       screen.queryByText(englishCopy["common.versionSkew"]),

@@ -165,11 +165,13 @@ it("jumps once per target, so the reader can walk on from it", async () => {
 
   rerender(<Deck goTo="icp" settled={1} />);
   expect(
-    screen.getByRole("textbox", { name: "Products and services" }),
+    screen.getByRole("textbox", {
+      name: englishCopy["ob.field.offer_summary"],
+    }),
   ).toBeInTheDocument();
 
   rerender(<Deck goTo="display_name" settled={1} />);
   expect(
-    screen.getByRole("textbox", { name: "Company name" }),
+    screen.getByRole("textbox", { name: englishCopy["ob.field.display_name"] }),
   ).toBeInTheDocument();
 });

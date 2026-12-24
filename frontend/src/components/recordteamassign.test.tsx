@@ -309,7 +309,7 @@ it("leaves the next opening alone when an earlier save lands late", async () => 
     </QueryClientProvider>
   );
   const { rerender } = rtlRender(wrapped(invitedAssignment));
-  await screen.findByText("Account manager");
+  await screen.findByText(englishCopy["recordRoles.builtin.account_manager"]);
   await user.click(screen.getByRole("button", { name: "Save change" }));
   await waitFor(() => expect(patches).toHaveLength(1));
 

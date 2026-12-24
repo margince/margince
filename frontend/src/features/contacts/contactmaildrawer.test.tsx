@@ -4,21 +4,17 @@
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { view } from "../../testing/contactpage.testkit";
+import "../../testing/composewindow.preload";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { loadComposeWindow } from "../mail/compose";
 import { ContactMailDrawer } from "./contactpage.drawers";
-
-beforeAll(async () => {
-  await loadComposeWindow();
-});
 
 afterEach(() => {
   cleanup();

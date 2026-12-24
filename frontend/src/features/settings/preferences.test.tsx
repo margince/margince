@@ -319,7 +319,7 @@ describe("PreferenceCenterScreen", () => {
       }),
     );
     await user.click(screen.getByRole("checkbox", { name: "Events" }));
-    await user.click(screen.getByRole("button", { name: /save preferences/i }));
+    await user.click(screen.getByRole("button", { name: en["prefs.save"] }));
 
     await waitFor(() =>
       expect(
