@@ -13,6 +13,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealchange"
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -151,8 +153,11 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 func stageDealProposals(
 	ctx context.Context, tx pgx.Tx, pass dealVerdictPass, owner, deal ids.UUID, plan reviewedDealPlan, switched map[string]bool,
 ) (bool, error) {
-	staged := false
-	var asOwner context.Context
+	type asked struct {
+		change deals.DealChangeProposal
+		label  string
+	}
+	var wanted []asked
 	for _, proposal := range plan.Proposed {
 		if !switched[proposal.Correction] {
 			continue
@@ -161,12 +166,19 @@ func stageDealProposals(
 		if err != nil {
 			return false, err
 		}
-		if asOwner == nil {
-			if asOwner, err = agentForTx(pass.users, owner, marginceActorID)(ctx, tx); err != nil {
-				return false, err
-			}
-		}
-		put, err := dealchange.Stage(asOwner, tx, NewApprovalsService(InstallationDB(pass.pool)), owner, change, proposal.Value)
+		wanted = append(wanted, asked{change, proposal.Value})
+	}
+	if len(wanted) == 0 {
+		return false, nil
+	}
+	asOwner, err := agentForTx(pass.users, owner, marginceActorID)(ctx, tx)
+	if err != nil {
+		return false, err
+	}
+	staged := false
+	svc := approvals.NewService(InstallationDB(pass.pool)).WithAssigneeCheck(activities.SeatCanHoldAutomaticWork)
+	for _, ask := range wanted {
+		put, err := dealchange.Stage(asOwner, tx, svc, owner, ask.change, ask.label)
 		if err != nil {
 			return false, err
 		}

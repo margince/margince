@@ -450,7 +450,9 @@ describe("the deal change proposal card", () => {
       t,
       (value) => value,
     );
-    expect(fields.map((entry) => [entry.field, entry.lead])).toEqual([["basis", true]]);
+    expect(fields.map((entry) => [entry.field, entry.lead])).toEqual([
+      ["basis", true],
+    ]);
     expect(DISPLAY_FIELDS.deal_change_proposal).toHaveLength(1);
     expect(KIND_LABEL.deal_change_proposal).toBe(
       "approval.kind.deal_change_proposal",

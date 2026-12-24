@@ -81,7 +81,6 @@ const kindHeldDraft = "held_draft"
 const (
 	kindDealFollowUp      = "deal_follow_up"
 	kindDealProposalStage = "deal_proposal_stage"
-	kindDealChange        = "deal_change_proposal"
 	kindCommitmentTask    = approvalsubject.KindCommitmentTask
 	// kindTranscriptProposal is retired: nothing stages it and no effect
 	// applies it. It stays governed so the cards already decided under it stay
@@ -290,11 +289,8 @@ var decisionGrants = map[string][]DecisionGrant{
 	// Confirming a nightly close-date correction (formulas §11 🟡 tier)
 	// releases an expected_close_date write onto the deal.
 	closeDateCorrectionKind: {{tableDeal, principal.ActionUpdate}},
-	// Accepting writes the deal's amount or moves its stage, the writes the deal
-	// editor and advance_deal take.
-	kindDealChange: {{tableDeal, principal.ActionUpdate}},
-	// Accepting moves the deal forward, the write advance_deal takes.
-	kindDealProposalStage: {{tableDeal, principal.ActionUpdate}},
+	// Accepting moves the deal forward or writes its amount, as advance_deal and the deal editor do.
+	kindDealProposalStage: {{tableDeal, principal.ActionUpdate}}, "deal_change_proposal": {{tableDeal, principal.ActionUpdate}},
 	// Confirming an overnight follow-up proposal (features/07 §8a) creates
 	// the drafted task activity; the target deal's visibility gates who
 	// may see and decide it (targetVisible), the create grant gates the

@@ -56,7 +56,7 @@ func commercialChangesOf(kind string, args map[string]json.RawMessage) (map[stri
 		if _, stage := args["to_stage_id"]; stage {
 			return map[string]json.RawMessage{fieldStageID: args["to_stage_id"]}, nil
 		}
-		changes := map[string]json.RawMessage{"amount_minor": args["amount_minor"]}
+		changes := map[string]json.RawMessage{acceptFieldAmountMinor: args["amount_minor"]}
 		if currency, ok := args["currency"]; ok {
 			changes["currency"] = currency
 		}

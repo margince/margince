@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // Package dealchange asks a deal's owner to approve an amount or stage change
-// that a reviewed deal re-run proposes, and writes the change once they accept.
+// that a reviewed deal re-run proposes. It writes the change once they accept.
 package dealchange
 
 import (
@@ -78,7 +78,7 @@ func Stage(ctx context.Context, tx pgx.Tx, svc *approvals.Service, owner ids.UUI
 	return live, err
 }
 
-// AcceptEffect writes the change as the deciding member, through the same
+// AcceptEffect writes the change as the deciding member. It goes through the
 // update and stage move every other writer takes, in the transaction that
 // redeems the approval. The redemption refuses a deal edited since the card.
 func AcceptEffect(svc *approvals.Service, store *deals.Store) approvals.ApprovedEffect {
