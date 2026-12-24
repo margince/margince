@@ -49,7 +49,7 @@ type ParsedName struct {
 // salutationWords address a contact and carry no title; true marks the German ones.
 // They stay out of draftfloor's titles, because a word added there would change who a greeting names.
 var salutationWords = map[string]bool{
-	"herr": true, "frau": true, "hr": true, "fr": true, "mx": false, "miss": false,
+	"herr": true, "frau": true, "hr": true, "fr": true, "mx": false, "miss": false, //nolint:goconst // a word list: a constant for one word would read as if it were special
 }
 
 // ParseContactName reads the best name available from a header display name and
@@ -394,7 +394,7 @@ func isSalutation(word string, mailbox bool) bool {
 		return !mailbox && word != strings.ToUpper(word)
 	}
 	_, ok := salutationWords[bare]
-	return ok && !(mailbox && bare == "mx")
+	return ok && (!mailbox || bare != "mx")
 }
 
 func bareWord(word string) string { return strings.TrimSuffix(strings.ToLower(word), ".") }

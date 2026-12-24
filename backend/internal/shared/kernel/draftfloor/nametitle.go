@@ -16,7 +16,7 @@ import (
 var (
 	// nameTitles count as a title when written with a dot.
 	nameTitles = []string{
-		"dr", "prof", "mag", "ing", "dipl", "mr", "mrs", "ms", "ths", "ts", "pgs", "gs",
+		"dr", "prof", "mag", "ing", "dipl", "mr", "mrs", "ms", "ths", "ts", "pgs", "gs", //nolint:goconst // a word list: a constant for one word would read as if it were special
 		"ir", "drs",
 	}
 	// laterTitles count only after or joined to one of nameTitles, because
