@@ -95,6 +95,26 @@ func TestTheAskGreetsATitledColleagueByNameNotByTitle(t *testing.T) {
 	}
 }
 
+func TestBothAsksGreetATitledColleagueByTheirWholeSurname(t *testing.T) {
+	t.Parallel()
+	contactAsk := introFloor(introFacts{colleague: "Dr. van Dijk", contact: "Philipp Königs", lang: textlang.English}).body
+	accountAsk := accountIntroFloor(accountIntroFacts{colleague: "Dr. van Dijk", account: "Acme GmbH", lang: textlang.English}).body
+	for ask, body := range map[string]string{"contact": contactAsk, "account": accountAsk} {
+		if greeting, _, _ := strings.Cut(body, "\n"); greeting != "Hi van Dijk," {
+			t.Errorf("the %s ask opens %q, want the whole surname", ask, greeting)
+		}
+	}
+	titled := warmIntro()
+	titled.Colleague = "Dr. van Dijk"
+	const reply = `{"subject":"Intro to Philipp?","body":"Hi %s,\n\ncould you introduce me to Philipp Königs?"}`
+	if _, _, err := CheckIntroDraft(strings.Replace(reply, "%s", "van Dijk", 1), titled); err != nil {
+		t.Errorf("a draft greeting the whole surname was refused: %v", err)
+	}
+	if _, _, err := CheckIntroDraft(strings.Replace(reply, "%s", "van", 1), titled); err == nil {
+		t.Error("a draft greeting only the particle was accepted")
+	}
+}
+
 // A display name that is only a title or an address leaves nobody to name.
 func TestBothAsksGreetWithoutANameWhenNoneIsLeft(t *testing.T) {
 	t.Parallel()
