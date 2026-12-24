@@ -197,3 +197,28 @@ func (g *Guidance) HasKinds() bool {
 	}
 	return false
 }
+
+// Kinds returns the kinds the layers count as business and as not business. A later
+// layer wins on a kind, so the member's own choice beats the workspace's.
+func (g *Guidance) Kinds() (business, notBusiness []string) {
+	if g == nil {
+		return nil, nil
+	}
+	side := map[string]bool{}
+	for _, l := range g.Layers {
+		for _, k := range l.CountAsBusiness {
+			side[k] = true
+		}
+		for _, k := range l.CountAsNotBusiness {
+			side[k] = false
+		}
+	}
+	for _, k := range MailKinds {
+		if b, ok := side[k]; ok && b {
+			business = append(business, k)
+		} else if ok {
+			notBusiness = append(notBusiness, k)
+		}
+	}
+	return business, notBusiness
+}

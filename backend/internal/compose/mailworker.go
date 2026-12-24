@@ -75,13 +75,13 @@ func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Serv
 		}
 		decision := localMail(snapshot, start)
 		if decision.Stop == mailLocal && owner != nil && snapshot.Evidence.Delivery.Original {
-			// A local result cannot see the reader's own kinds, so a reader who set some gets the review.
+			// A local result stands unless the reader's kinds name what it says about the mail.
 			g, err := ownGuidance(held, db)
 			if err != nil {
 				itemErr = err
 				return err
 			}
-			if g.HasKinds() {
+			if kindsOverrule(g, snapshot, decision) {
 				decision.Stop = mailDisabled
 			}
 		}

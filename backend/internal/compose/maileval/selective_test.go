@@ -17,7 +17,7 @@ func TestSelectiveReviewKeepsUncertainRepliesPrivateWithinBudget(t *testing.T) {
 		Calls:             map[OwnerStage]RecordedCall{CheckStage: {&vote, []Attempt{{&one}, {&one}}}},
 	}}}
 	out, err := ReplayOwnerRoutes(sample)
-	want := Ranking{labelAbstain, labelYes, labelAbstain}
+	want := Ranking{labelAbstain, labelYes, labelAbstain, false}
 	if err != nil || !slices.Equal(out.Rankings, []Ranking{want}) || out.Attempts != 2 ||
 		out.ExtraLimitMicros != 2 || out.TotalMicros != 12 {
 		t.Fatalf("disputed direction: %+v %v", out, err)
@@ -55,7 +55,7 @@ func TestSelectiveReviewOnlySkipsOrdinaryAuthoredReplies(t *testing.T) {
 			return OwnerVote{Work: labelYes, Protection: labelYes, Action: labelAbstain, Check: &OwnerCheck{Protection: .9}}, nil
 		})
 	}
-	if r, err := run(); err != nil || r != (Ranking{labelYes, "no", "no"}) {
+	if r, err := run(); err != nil || r != (Ranking{labelYes, "no", "no", false}) {
 		t.Fatalf("ordinary reply: %v %v", r, err)
 	}
 	e.Flags["document"] = true
@@ -88,9 +88,9 @@ func TestSelectiveReviewUsesTwoPassageSearches(t *testing.T) {
 	disputed := cited
 	disputed.Protection = labelYes
 	review := OwnerVote{Work: labelYes, Action: labelYes, Protection: labelYes}
-	positive := Ranking{labelYes, "no", labelYes}
-	negative := Ranking{labelYes, "no", "no"}
-	escalated := Ranking{labelYes, labelYes, labelYes}
+	positive := Ranking{labelYes, "no", labelYes, false}
+	negative := Ranking{labelYes, "no", "no", false}
+	escalated := Ranking{labelYes, labelYes, labelYes, false}
 	for _, tc := range []struct {
 		name          string
 		mail          OwnerEvidence
@@ -136,7 +136,7 @@ func TestSelectiveDocumentContextCannotSupplyAnAssignment(t *testing.T) {
 			return check, nil
 		})
 	}
-	if r, err := run(); err != nil || r != (Ranking{labelYes, labelYes, "no"}) {
+	if r, err := run(); err != nil || r != (Ranking{labelYes, labelYes, "no", false}) {
 		t.Fatalf("document context: %v %v", r, err)
 	}
 	check.Action = labelYes

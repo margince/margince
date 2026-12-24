@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/maileval"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -40,6 +41,14 @@ func (f *guidedFixture) DecideMail(ctx context.Context, site string, q decision.
 	return resp, err
 }
 
+// Complete answers the full review a work no with an action yes sends on.
+func (*guidedFixture) Complete(context.Context, model.Request) (model.Response, error) {
+	return model.Response{
+		ServedModel: ai.GeminiMailReviewModel, FinishReason: "stop", InputTokens: 12,
+		Text: `{"Work":"yes","Protection":"no","Action":"yes","Topic":"business","Kind":"request","Clause":"Please approve the revised schedule."}`,
+	}, nil
+}
+
 func newGuidedFixture() *guidedFixture {
 	f := &guidedFixture{}
 	f.id = ids.NewV7()
@@ -57,7 +66,7 @@ func guidedSnapshot(now time.Time) activities.MailSnapshot {
 	}
 }
 
-func TestTwoReadersGetDifferentDecisionsForTheSameMail(t *testing.T) {
+func TestUnrelatedNoteLeavesTheDecisionAlone(t *testing.T) {
 	now := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 	own := ai.NewGuidance(ai.Layer{Source: ai.LayerMember, Instruction: noticeInstruction})
 	plain := newGuidedFixture()
@@ -66,12 +75,55 @@ func TestTwoReadersGetDifferentDecisionsForTheSameMail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The guided model says no to work, but the note names no kind, so the action question stands.
 	second, err := runOwnerAssessmentFor(t.Context(), guided, guidedSnapshot(now), guided.id, now, func() error { return nil }, own)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first.Assessment.Work != "work" || second.Assessment.Work != mailNoise {
-		t.Fatalf("core alone judged %q and the guided reader %q", first.Assessment.Work, second.Assessment.Work)
+	if first.Assessment.Work != "work" || second.Assessment.Work != "work" || second.Assessment.Suggestions.Requests != 1 {
+		t.Fatalf("core alone %+v, with an unrelated note %+v", first.Assessment, second.Assessment)
+	}
+}
+
+func TestKindOfNotWorkSettlesAModelNo(t *testing.T) {
+	now := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
+	s := guidedSnapshot(now)
+	pass := &ownerPass{}
+	unnamed := pass.assessment(s, maileval.Ranking{Work: "no", Protection: "no", ActionCandidate: "yes"}, now)
+	named := pass.assessment(s, maileval.Ranking{Work: "no", Protection: "no", ActionCandidate: "yes", Guided: true}, now)
+	if unnamed.Assessment.Work == mailNoise || named.Assessment.Work != mailNoise {
+		t.Fatalf("unnamed %q, named %q", unnamed.Assessment.Work, named.Assessment.Work)
+	}
+	s.Evidence.Wrapper = "share"
+	if kept := pass.assessment(s, maileval.Ranking{Work: "no", Protection: "no", Guided: true}, now); kept.Assessment.Work == mailNoise {
+		t.Fatal("a notice with a wrapper must not be settled as noise")
+	}
+}
+
+func TestKindsOverruleALocalAnswerOnlyWhenTheyNameItsKind(t *testing.T) {
+	automation := mailResult{Assessment: activities.MailAssessment{Work: mailAutomation}}
+	work := mailResult{Assessment: activities.MailAssessment{Work: ownerWorkLabel}}
+	layer := func(business, not []string) *ai.Guidance {
+		return ai.NewGuidance(ai.Layer{Source: ai.LayerMember, CountAsBusiness: business, CountAsNotBusiness: not})
+	}
+	owed := activities.MailSnapshot{ReviewedOwed: true, Owed: activities.OwedVerdictAsksUs}
+	for _, tc := range []struct {
+		name  string
+		g     *ai.Guidance
+		local mailResult
+		snap  activities.MailSnapshot
+		want  bool
+	}{
+		{"marketing as not work leaves a calendar copy", layer(nil, []string{"marketing"}), automation, activities.MailSnapshot{}, false},
+		{"marketing as not work leaves a work answer", layer(nil, []string{"marketing"}), work, activities.MailSnapshot{}, false},
+		{"notices as business review an automation answer", layer([]string{"notification"}, nil), automation, activities.MailSnapshot{}, true},
+		{"assignments as not work review a work answer", layer(nil, []string{"assignment"}), work, activities.MailSnapshot{}, true},
+		{"a contact's owed verdict is kept", layer(nil, []string{"business"}), work, owed, false},
+		{"no kinds", nil, work, activities.MailSnapshot{}, false},
+	} {
+		if got := kindsOverrule(tc.g, tc.snap, tc.local); got != tc.want {
+			t.Errorf("%s: got %v", tc.name, got)
+		}
 	}
 }
 

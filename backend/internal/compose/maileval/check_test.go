@@ -88,16 +88,16 @@ func TestChecksSeparatePrivacyWorkAndObligations(t *testing.T) {
 		votes    map[OwnerStage]OwnerVote
 		want     Ranking
 	}{
-		{"blocked", blocked, false, nil, Ranking{labelAbstain, labelAbstain, labelAbstain}},
-		{"independent citation", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: cited}, Ranking{"yes", "no", "yes"}},
-		{"copied recipient", copied, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: cited}, Ranking{"yes", "no", "no"}},
-		{"protected copy", copied, false, map[OwnerStage]OwnerVote{DecisionStage: personal}, Ranking{"yes", "yes", "no"}},
-		{"two negative checks", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: absent, LocateStage: absent}, Ranking{"yes", "no", "no"}},
-		{"uncertain rejection", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: absent, LocateStage: unsure, ReviewStage: request}, Ranking{"yes", "no", "yes"}},
-		{"one positive is insufficient", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: absent, LocateStage: unsure, ReviewStage: work}, Ranking{"yes", "no", "no"}},
-		{"disputed delivery", author, true, map[OwnerStage]OwnerVote{CheckStage: context, PrivacyStage: restricted}, Ranking{"yes", "yes", labelAbstain}},
-		{"personal conversation", author, false, map[OwnerStage]OwnerVote{DecisionStage: negative, CheckStage: {Work: "no", Action: labelAbstain, Protection: "no", Check: &OwnerCheck{Protection: .9}}, TopicStage: topic}, Ranking{"yes", "yes", "no"}},
-		{"author follow up", local, false, map[OwnerStage]OwnerVote{DecisionStage: request}, Ranking{"yes", "no", "yes"}},
+		{"blocked", blocked, false, nil, Ranking{labelAbstain, labelAbstain, labelAbstain, false}},
+		{"independent citation", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: cited}, Ranking{"yes", "no", "yes", false}},
+		{"copied recipient", copied, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: cited}, Ranking{"yes", "no", "no", false}},
+		{"protected copy", copied, false, map[OwnerStage]OwnerVote{DecisionStage: personal}, Ranking{"yes", "yes", "no", false}},
+		{"two negative checks", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: absent, LocateStage: absent}, Ranking{"yes", "no", "no", false}},
+		{"uncertain rejection", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: absent, LocateStage: unsure, ReviewStage: request}, Ranking{"yes", "no", "yes", false}},
+		{"one positive is insufficient", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: absent, LocateStage: unsure, ReviewStage: work}, Ranking{"yes", "no", "no", false}},
+		{"disputed delivery", author, true, map[OwnerStage]OwnerVote{CheckStage: context, PrivacyStage: restricted}, Ranking{"yes", "yes", labelAbstain, false}},
+		{"personal conversation", author, false, map[OwnerStage]OwnerVote{DecisionStage: negative, CheckStage: {Work: "no", Action: labelAbstain, Protection: "no", Check: &OwnerCheck{Protection: .9}}, TopicStage: topic}, Ranking{"yes", "yes", "no", false}},
+		{"author follow up", local, false, map[OwnerStage]OwnerVote{DecisionStage: request}, Ranking{"yes", "no", "yes", false}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := replayOwnerMail(tc.local, routingOptions{directionDisputed: tc.disputed, checkFirst: true}, func(s OwnerStage) (OwnerVote, error) {

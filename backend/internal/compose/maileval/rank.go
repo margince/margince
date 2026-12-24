@@ -5,6 +5,7 @@ package maileval
 
 import (
 	"errors"
+	"slices"
 	"strings"
 )
 
@@ -59,8 +60,9 @@ type OwnerVote struct {
 type OwnerEvidence struct {
 	Partial                              bool
 	Readable, LocalWork, LocalAssignment bool
-	// Guided marks a reader whose own notes judged work: a model answer of no stands against the action rule.
-	Guided                            bool
+	// Business and NotBusiness are the kinds the reader counts as work or not. A
+	// model no for a mail of a not-business kind stands against the action rule.
+	Business, NotBusiness             []string
 	Role, Direction                   string
 	Flags                             Signals
 	Decision, Strong, Review, Context *OwnerVote
@@ -70,6 +72,8 @@ type OwnerEvidence struct {
 // clause, the actor at delivery and the current state of the work.
 type Ranking struct {
 	Work, Protection, ActionCandidate string
+	// Guided says the reader's own not-business kind settled the work answer.
+	Guided bool
 }
 
 // RankOwnerMail preserves input order and refuses partial evidence.
@@ -143,7 +147,8 @@ func (e OwnerEvidence) rank() Ranking {
 		}
 	}
 	r.Protection = e.protection()
-	guidedNo := e.Guided && r.Work == "no"
+	guidedNo := r.Work == "no" && !e.Flags["calendar"] && slices.Contains(e.NotBusiness, topic)
+	r.Guided = guidedNo
 	if !e.Readable {
 		return r
 	}
@@ -166,7 +171,8 @@ func (e OwnerEvidence) rank() Ranking {
 	if e.Flags.has("recordedChange", "operationalRequest") && e.Review != nil && e.Review.Work == labelAbstain {
 		r.Work = labelAbstain
 	}
-	if !guidedNo && (r.ActionCandidate == labelYes || e.LocalWork || !e.broadcast() && e.business(topic)) {
+	namedBusiness := !e.broadcast() && !e.Flags["calendar"] && slices.Contains(e.Business, topic)
+	if !guidedNo && (r.ActionCandidate == labelYes || e.LocalWork || !e.broadcast() && e.business(topic) || namedBusiness) {
 		r.Work = labelYes
 	}
 	return r
