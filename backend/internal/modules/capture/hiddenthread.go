@@ -27,9 +27,9 @@ func hiddenSiblingSQL(shared bool) string {
 
 // inheritHiddenThread hides a captured email that joins a thread this seat or
 // shared mailbox hid. A reply then cannot bring the conversation back into the
-// team's view or the AI. It runs once the final thread key is known and copies
-// no hider. Any fault fails the capture, so a visible reply is never committed.
-func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, always bool) error {
+// team's view or the AI. A created message needs its final thread key first. It
+// copies no hider. Any fault fails the capture, so none commits a visible reply.
+func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, created bool) error {
 	importer := actorUserID(ctx)
 	connection, shared := sharedMailboxOf(ctx)
 	if shared {
@@ -38,13 +38,13 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, alwa
 	if importer == ids.Nil {
 		return nil
 	}
-	// A join that is not certainly new inherits only a message this importer first
-	// stored in this transaction. A replay then keeps a colleague's restore.
+	// Mail stored before inherits only when this importer first imports it in this
+	// transaction. A replay then keeps a colleague's restore.
 	column, gate := "user_id", ""
 	if shared {
 		column = detailConnectionID
 	}
-	if !always {
+	if !created {
 		gate = ` AND EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = n.id
 	           AND ci.` + column + ` = $2 AND ci.imported_at = now())`
 	}

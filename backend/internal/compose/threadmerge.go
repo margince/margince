@@ -46,6 +46,9 @@ var threadMergedTables = []string{
 // verdict it was imported under, and no thread key. What moves is what the NEXT
 // message of the conversation inherits, and capture.ThreadVerdictMergeTx keeps
 // that at least as closed as either half was.
+//
+// Hiding stored mail is the capturing seat's own step before this one. The other
+// caller, sentIdentity, renames a message just sent and runs for no mailbox.
 func mergeThreadsTx(ctx context.Context, tx pgx.Tx, from, to string) error {
 	if from == "" || to == "" || from == to {
 		return nil
@@ -82,6 +85,7 @@ func threadJoiner() capture.ThreadJoiner {
 		SentBySeat:       activities.SentFromHereBySeatTx,
 		Neighbours:       activities.MailNeighboursTx,
 		Earliest:         activities.EarliestThreadKeyTx,
+		HideJoined:       activities.HideJoinedMailTx,
 		Merge:            mergeThreadsTx,
 	}
 }
