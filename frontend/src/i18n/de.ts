@@ -6046,6 +6046,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "mailAttention.request":
     "Eine Anfrage wartet möglicherweise auf deine Antwort.",
   "mailAttention.promise": "Eine Zusage von dir ist möglicherweise noch offen.",
+  "mailAttention.layers": "Entschieden mit:",
+  "mailAttention.layer.core": "Kernregeln",
+  "mailAttention.layer.workspace": "Anweisungen des Unternehmens",
+  "mailAttention.layer.member": "deine Anweisungen",
   "email.thread.replied": "Antwort gesendet und zum Thread hinzugefügt",
   "email.forward": "Weiterleiten",
   "email.forwardHeader": "Weitergeleitete Nachricht",

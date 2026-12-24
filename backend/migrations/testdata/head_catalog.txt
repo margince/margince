@@ -492,7 +492,9 @@ public.activity_mail_assessment.activity_id uuid NOT NULL gen=- def=-
 public.activity_mail_assessment.activity_mail_assessment_activity_id_reader_id_fkey FOREIGN KEY (activity_id, reader_id) REFERENCES capture_import(activity_id, user_id) ON DELETE CASCADE
 public.activity_mail_assessment.activity_mail_assessment_check CHECK (((work_origin = 'machine'::text) OR ((requests = 0) AND (promises = 0))))
 public.activity_mail_assessment.activity_mail_assessment_confidence_check CHECK (((confidence >= (0)::numeric) AND (confidence <= (1)::numeric)))
+public.activity_mail_assessment.activity_mail_assessment_configuration_check CHECK ((((configuration)::text = 'core'::text) OR ((configuration)::text ~ '^[0-9a-f]{64}$'::text)))
 public.activity_mail_assessment.activity_mail_assessment_evidence_digest_check CHECK ((evidence_digest ~ '^[0-9a-f]{64}$'::text))
+public.activity_mail_assessment.activity_mail_assessment_layers_check CHECK ((layers <@ ARRAY['core'::text, 'workspace'::text, 'member'::text]))
 public.activity_mail_assessment.activity_mail_assessment_model_contract_check CHECK (((length(model_contract) >= 1) AND (length(model_contract) <= 80)))
 public.activity_mail_assessment.activity_mail_assessment_pkey PRIMARY KEY (activity_id, reader_id)
 public.activity_mail_assessment.activity_mail_assessment_policy_check CHECK (((length(policy) >= 1) AND (length(policy) <= 80)))
@@ -504,7 +506,9 @@ public.activity_mail_assessment.activity_mail_assessment_version_check CHECK (((
 public.activity_mail_assessment.activity_mail_assessment_work_check CHECK ((work = ANY (ARRAY['work'::text, 'personal'::text, 'automation'::text, 'marketing'::text, 'spam'::text, 'noise'::text, 'unresolved'::text])))
 public.activity_mail_assessment.activity_mail_assessment_work_origin_check CHECK ((work_origin = ANY (ARRAY['machine'::text, 'human'::text, 'delegate'::text, 'unknown'::text])))
 public.activity_mail_assessment.confidence numeric(4,3) NOT NULL gen=- def=-
+public.activity_mail_assessment.configuration character varying(64) gen=- def=-
 public.activity_mail_assessment.evidence_digest text NOT NULL gen=- def=-
+public.activity_mail_assessment.layers text[] gen=- def=-
 public.activity_mail_assessment.model_contract text NOT NULL gen=- def=-
 public.activity_mail_assessment.policy text NOT NULL gen=- def=-
 public.activity_mail_assessment.promises integer NOT NULL gen=- def=-
