@@ -68,8 +68,8 @@ func noteNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding,
 		       WHERE told.member_id = @member AND told.connection_id IS NOT DISTINCT FROM @connection AND told.kind = @kind
 		         AND told.created_at > now() - make_interval(secs => @repeat_window))
 		ON CONFLICT (connection_id, event_hash) DO NOTHING`, pgx.StrictNamedArgs{
-		"member": owed.member, sqlArgConnection: nullable(binding.Connection), "provider": binding.Provider, "kind": owed.kind,
-		"forward": nullable(owed.forward), "chat": hashChatKey(keys.ThreadKey), "event": hashChatKey(binding.Provider + ":" + keys.SourceID),
+		"member": owed.member, sqlArgConnection: nullable(binding.Connection), "provider": binding.Provider, auditKeyKind: owed.kind,
+		"forward": nullable(owed.forward), sqlArgChat: hashChatKey(keys.ThreadKey), "event": hashChatKey(binding.Provider + ":" + keys.SourceID),
 		"written": msg.OccurredAt, "pick": noticePick, "repeatable": slices.Contains(repeatableNotices, owed.kind),
 		"repeat_limit": repeatLimit, "repeat_window": repeatWindow.Seconds(),
 	})
@@ -90,8 +90,8 @@ func hashChatKey(key string) []byte {
 func isNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, messageID string) (bool, error) {
 	var notice bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM capture_chat_notice
-		WHERE connection_id IS NOT DISTINCT FROM @connection AND chat_hash = @chat AND message_id = @message)`, pgx.StrictNamedArgs{
-		sqlArgConnection: nullable(binding.Connection), "chat": hashChatKey(chatKeys(binding, msg).ThreadKey), "message": chatMessageID(binding.Provider, messageID),
+		WHERE connection_id IS NOT DISTINCT FROM @connection AND chat_hash = @chat AND message_id = @notice_id)`, pgx.StrictNamedArgs{
+		sqlArgConnection: nullable(binding.Connection), sqlArgChat: hashChatKey(chatKeys(binding, msg).ThreadKey), "notice_id": chatMessageID(binding.Provider, messageID),
 	}).Scan(&notice); err != nil {
 		return false, fmt.Errorf("capture: looking for the answer a message copies or quotes: %w", err)
 	}
@@ -102,8 +102,9 @@ func isNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, m
 // its hint. Words before a question still to come get nothing: it is the answer.
 func answerOwnTextTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
 	var asked, askable bool
+	closed := pastReplyWindowSQL(binding.Provider, "a.occurred_at") // occurred_at raw: a reply window runs from the message's own instant
 	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_or(r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL), false),
-		       coalesce(bool_or(r.ask_attempts < $3 AND NOT `+pastReplyWindowSQL(binding.Provider, "a.occurred_at")+`), false)
+		       coalesce(bool_or(r.ask_attempts < $3 AND NOT `+closed+`), false)
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 		 WHERE r.held_by = $1 AND r.held_connection IS NOT DISTINCT FROM $2 AND `+pendingforward.Predicate("a"),
 		member, nullable(binding.Connection), clarifyMaxAttempts).Scan(&asked, &askable); err != nil {

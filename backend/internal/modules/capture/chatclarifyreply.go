@@ -151,7 +151,7 @@ func (s *Sink) consumeEcho(ctx context.Context, binding connector.ChatBinding, m
 				"connection": nullable(binding.Connection),
 				"question":   clarifyMessageKey(binding.Provider, chatKeys(binding, msg).ThreadKey, msg.IdempotencyKey),
 				"window":     pendingforward.Window.Seconds(), "legacy": msg.IdempotencyKey,
-				"chat": chatSourcePrefix(binding, msg),
+				sqlArgChat: chatSourcePrefix(binding, msg),
 			}).Scan(&echoed); err != nil {
 			return fmt.Errorf("capture: looking for the question an echo copies: %w", err)
 		}
@@ -299,7 +299,7 @@ func askedMessagesTx(ctx context.Context, tx pgx.Tx, member ids.UUID, binding co
 		   AND starts_with(a.source_id, @chat)
 		   AND coalesce(r.ask_sent_at, r.ask_claimed_at) > now() - make_interval(secs => @window)
 		 ORDER BY coalesce(r.ask_sent_at, r.ask_claimed_at) DESC, a.id`, pgx.StrictNamedArgs{
-		"member": member, "connection": nullable(binding.Connection), "chat": chatSourcePrefix(binding, msg),
+		"member": member, "connection": nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg),
 		"thread": chatKeys(binding, msg).ThreadKey, "window": pendingforward.Window.Seconds(),
 	})
 	if err != nil {

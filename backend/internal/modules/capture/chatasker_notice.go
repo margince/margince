@@ -254,8 +254,10 @@ func (a *ChatAsker) sendAck(ctx context.Context, run []heldForward) error {
 	if err != nil {
 		return err
 	}
-	if connector.AllowChannelSend(connector.PurposeClarification, last.provider, last.thread, connector.SendStanding{RecipientIsVerifiedMember: verified}) != nil ||
-		pastReplyWindow(last.provider, last.wrote, a.Now()) {
+	if err := connector.AllowChannelSend(connector.PurposeClarification, last.provider, last.thread, connector.SendStanding{RecipientIsVerifiedMember: verified}); err != nil {
+		return nil //nolint:nilerr // a refused conversation is left without the word, not retried
+	}
+	if pastReplyWindow(last.provider, last.wrote, a.Now()) {
 		return nil
 	}
 	var claimed int64

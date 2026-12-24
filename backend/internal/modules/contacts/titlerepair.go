@@ -33,7 +33,7 @@ func TitleNamePageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) 
 		 WHERE c.archived_at IS NULL AND c.id > @after
 		   AND EXISTS (SELECT 1 FROM contact_email e WHERE e.contact_id = c.id AND e.archived_at IS NULL)
 		 ORDER BY c.id
-		 LIMIT @limit`, pgx.StrictNamedArgs{"after": after, "limit": limit})
+		 LIMIT @limit`, pgx.StrictNamedArgs{afterCursorArg: after, signaturePhoneLimitParam: limit})
 	if err != nil {
 		return NameRepairPage{}, fmt.Errorf("contacts: paging contacts for the title repair: %w", err)
 	}

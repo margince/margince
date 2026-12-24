@@ -147,7 +147,6 @@ func TestAnEmailLoggedDuringAHideWaitsAndIsHidden(t *testing.T) {
 	first := e.mailToHide(t)
 
 	reply, err := e.logDuringHide(ctx, t, first, e.loggedReply(nil))
-
 	if err != nil {
 		t.Fatalf("the log: %v", err)
 	}
