@@ -27545,6 +27545,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.clear.title": "Hôm nay bạn rảnh.",
   "daily.clear.note": "Hiện không có việc gì cần bạn chú ý.",
   "daily.clear.calendar": "Hôm nay không có cuộc họp bên ngoài nào.",
+  "daily.review.saved": "Ưu tiên trước đây",
+  "daily.review.savedAt": "Ưu tiên từ {when}. Chi tiết lấy từ hồ sơ hiện tại.",
   "daily.review.title": "Đánh giá của AI",
   "daily.review.actions_one": "{count} việc cần làm",
   "daily.review.actions_other": "{count} việc cần làm",

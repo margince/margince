@@ -57,7 +57,9 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 			p.Review.Coverage = briefapi.HomeReviewCoveragePartial
 			continue
 		}
-		if strings.HasPrefix(d.ID, "lead:") {
+		if d.PriorityOnly {
+			d = homereview.Decision{ID: d.ID, Action: d.Action, Why: d.Why, PriorityOnly: true}
+		} else if strings.HasPrefix(d.ID, "lead:") {
 			d.Why = d.LeadReason()
 		} else if action == briefapi.HomeDecisionActionSkip {
 			d.Why = ""
@@ -68,10 +70,15 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 			}
 		}
 		decision := briefapi.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why}
+		if d.PriorityOnly {
+			decision.PriorityOnly = new(true)
+		}
 		decision.LeadIntent, decision.SuggestDeal = LeadAdvice(d)
 		decision.LeadEngagement = leadEngagement(d)
 		if actionable(decision) {
-			decision.Headline = priorityHeadline(d.Why)
+			if !d.PriorityOnly {
+				decision.Headline = priorityHeadline(d.Why)
+			}
 			if step := strings.TrimSpace(d.NextStep); step != "" && utf8.RuneCountInString(step) <= 72 {
 				decision.Headline = &step
 			}
@@ -303,7 +310,7 @@ func (p *HomePriorities) describeDecision(row *commonapi.HomeDealRow, received t
 	if !contextOnly && (!pending || safeRoutine || row.Source.At != nil) {
 		applyReviewAction(row, d.Action)
 	}
-	if d.Why != "" {
+	if d.Why != "" && d.PriorityOnly == nil {
 		row.Sentence = commonapi.HomeDealSentence{Text: d.Why, MadeBy: commonapi.HomeDealSentenceMadeByModel, MadeAt: *p.Review.AsOf}
 		row.AssessmentPending = nil
 		return !contextOnly && strings.HasPrefix(d.Obligation, "deal:")

@@ -145,7 +145,7 @@ func (in Input) CanPublish(result Result) bool {
 	}
 	// A missing source cannot prove a quiet day or displace a prior plan.
 	if (in.Partial || result.Partial) && (len(result.Decisions) == 0 ||
-		in.hasOpenPriority(result.At.Location()) && !slices.ContainsFunc(result.Decisions, Decision.priority)) {
+		in.losesPriority(result)) {
 		return false
 	}
 	if len(result.Decisions) == 0 {
