@@ -126,23 +126,23 @@ func (s *Sink) mergeLinkedThreads(
 	if err != nil {
 		return err
 	}
-	if created {
-		if err := carryRefusedHoldTx(ctx, tx, seat, linked); err != nil {
+	if locked := linked.merge; len(locked) > 1 {
+		if err := storekit.LockThreadKeysTx(ctx, tx, locked...); err != nil {
 			return err
 		}
+		if linked, err = s.keysToMerge(ctx, tx, seat, id, neighbours, created); err != nil {
+			return err
+		}
+		if len(linked.merge) > 1 && !slices.Equal(locked, linked.merge) {
+			return storekit.RetryThreadTransaction(ctx, tx)
+		}
+	}
+	if err := shareRefusedHoldTx(ctx, tx, linked, created); err != nil {
+		return err
 	}
 	keys := linked.merge
 	if len(keys) < 2 {
 		return nil
-	}
-	if err := storekit.LockThreadKeysTx(ctx, tx, keys...); err != nil {
-		return err
-	}
-	if linked, err = s.keysToMerge(ctx, tx, seat, id, neighbours, created); err != nil || len(linked.merge) < 2 {
-		return err
-	}
-	if !slices.Equal(keys, linked.merge) {
-		return storekit.RetryThreadTransaction(ctx, tx)
 	}
 	into, err := s.threadJoin.Earliest(ctx, tx, keys)
 	if err != nil || into == "" {
@@ -164,7 +164,7 @@ func (s *Sink) mergeLinkedThreads(
 
 // keysToMerge answers the thread keys this email joins, sorted. These are the
 // keys of the neighbours the seat holds, and the email's own key when the rules
-// in joinThread let it count. Protected threads stay apart from hidden ones.
+// in joinThread let it count. Hidden threads stay apart from protected ones.
 func (s *Sink) keysToMerge(
 	ctx context.Context, tx pgx.Tx, seat ids.UUID, id ids.ActivityID, neighbours []ids.ActivityID, created bool,
 ) (linkedThreads, error) {
@@ -191,17 +191,14 @@ func (s *Sink) keysToMerge(
 	if err != nil {
 		return linkedThreads{}, err
 	}
-	if slices.Contains(keys, own) || (created && !sole) {
-		own = ""
-	}
-	if own != "" {
+	if own != "" && (!created || sole) && !slices.Contains(keys, own) {
 		keys = append(keys, own)
 		slices.Sort(keys)
 	}
 	if keys, err = s.seatClaimsThreadKeysTx(ctx, tx, seat, keys); err != nil {
 		return linkedThreads{}, err
 	}
-	return keepProtectedApartTx(ctx, tx, keys, own)
+	return keepHiddenApartTx(ctx, tx, keys)
 }
 
 // seatHoldsTx answers whether this seat's own mailbox delivered the message:

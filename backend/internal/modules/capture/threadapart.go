@@ -5,23 +5,20 @@ package capture
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
 
 // linkedThreads is what a mail's reply links ask of the threads they reach.
 type linkedThreads struct {
 	merge []string
-	// own is the mail's thread when it stays out of the merge, and refused the
-	// threads it would otherwise have joined.
-	own     string
-	refused []string
+	// apart holds the hidden threads a protected one keeps out of the merge.
+	apart []string
 }
 
 // apartSQL reads which threads hold hidden mail and which hold protected mail
@@ -30,11 +27,11 @@ var apartSQL = `SELECT k.key,
 	  EXISTS (SELECT 1 FROM activity h WHERE h.thread_key = k.key AND h.kind = 'email' AND h.hidden_at IS NOT NULL),
 	  EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = k.key AND p.kind = 'email' AND p.archived_at IS NULL
 	            AND p.hidden_at IS NULL AND ` + mailProtectedSQL("p") + `)
-	  FROM unnest(@keys::text[]) AS k(key)`
+	  FROM unnest(@keys::text[]) AS k(key) ORDER BY k.key`
 
-// keepProtectedApartTx never lets a hidden thread merge with one that shows
-// protected mail: a merge hides that mail and every later message beside it.
-func keepProtectedApartTx(ctx context.Context, tx pgx.Tx, linked []string, own string) (linkedThreads, error) {
+// keepHiddenApartTx takes the hidden threads out of a merge that a protected
+// one takes part in. Plain mail beside the protected thread then stays shown too.
+func keepHiddenApartTx(ctx context.Context, tx pgx.Tx, linked []string) (linkedThreads, error) {
 	if len(linked) < 2 {
 		return linkedThreads{merge: linked}, nil
 	}
@@ -42,48 +39,54 @@ func keepProtectedApartTx(ctx context.Context, tx pgx.Tx, linked []string, own s
 	if err != nil {
 		return linkedThreads{}, fmt.Errorf("capture: reading which linked threads are protected: %w", err)
 	}
-	var hidden, protected []string
+	var out linkedThreads
 	var key string
-	var hides, protects bool
-	if _, err := pgx.ForEachRow(rows, []any{&key, &hides, &protects}, func() error {
-		if hides {
-			hidden = append(hidden, key)
+	var hidden, shown, protected bool
+	if _, err := pgx.ForEachRow(rows, []any{&key, &hidden, &shown}, func() error {
+		if hidden {
+			out.apart = append(out.apart, key)
+		} else {
+			out.merge = append(out.merge, key)
 		}
-		if protects {
-			protected = append(protected, key)
-		}
+		protected = protected || shown
 		return nil
 	}); err != nil {
 		return linkedThreads{}, fmt.Errorf("capture: reading which linked threads are protected: %w", err)
 	}
-	if len(protected) == 0 || !slices.ContainsFunc(hidden, func(h string) bool {
-		return len(protected) > 1 || protected[0] != h
-	}) {
+	if !protected {
 		return linkedThreads{merge: linked}, nil
 	}
-	merge := slices.DeleteFunc(slices.Clone(linked), func(k string) bool { return k == own || slices.Contains(protected, k) })
-	if own == "" {
-		return linkedThreads{merge: merge}, nil
-	}
-	refused := slices.DeleteFunc(slices.Clone(linked), func(k string) bool { return k == own })
-	return linkedThreads{merge: merge, own: own, refused: refused}, nil
+	return out, nil
 }
 
-// carryRefusedHoldTx keeps a new mail as closed as the threads it answers. It
-// stays out of them, so their hold would not reach it by a merge.
-func carryRefusedHoldTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, linked linkedThreads) error {
-	if len(linked.refused) == 0 {
+// shareHoldSQL gives every linked thread each seat's firmest hold among them, as
+// a merge does. A replay keeps the threads their owner has shared since.
+var shareHoldSQL = `INSERT INTO capture_thread_verdict AS t
+	       (thread_key, user_id, status, kind, confidence, disposition_reason, seen_addresses, first_activity_id, resolved_at)
+	SELECT k.key, h.user_id, h.status, h.kind, h.confidence, h.disposition_reason, h.seen_addresses, h.first_activity_id, h.resolved_at
+	  FROM unnest(@keys::text[]) AS k(key)
+	 CROSS JOIN (SELECT DISTINCT ON (v.user_id) v.* FROM capture_thread_verdict v
+	              WHERE v.thread_key = ANY(@keys::text[]) AND ` + threadverdict.HoldsSQL("v.status") + `
+	              ORDER BY v.user_id, v.status = '` + VerdictHeldByOwner + `' DESC, v.status = '` + VerdictHeld + `' DESC, v.thread_key) h
+	ON CONFLICT (thread_key, user_id) DO UPDATE
+	   SET status = excluded.status, kind = excluded.kind, confidence = excluded.confidence,
+	       disposition_reason = excluded.disposition_reason, seen_addresses = excluded.seen_addresses,
+	       first_activity_id = excluded.first_activity_id, resolved_at = excluded.resolved_at,
+	       next_attempt_at = NULL, claimed_until = NULL, claimed_by = NULL, updated_at = now()
+	 WHERE NOT (` + threadverdict.HoldsSQL("t.status") + `) AND (@created OR t.status <> '` + VerdictSharedByOwner + `')`
+
+// shareRefusedHoldTx keeps a mail as closed as each thread it links. Threads
+// kept apart never fold their verdicts, so their hold would not reach it.
+func shareRefusedHoldTx(ctx context.Context, tx pgx.Tx, linked linkedThreads, created bool) error {
+	if len(linked.apart) == 0 {
 		return nil
 	}
-	var held string
-	err := tx.QueryRow(ctx, `SELECT v.thread_key FROM capture_thread_verdict v
-	   WHERE v.thread_key = ANY(@keys::text[]) AND v.user_id = @seat AND `+threadverdict.HoldsSQL("v.status")+`
-	   ORDER BY v.thread_key LIMIT 1`, pgx.NamedArgs{sqlArgKeys: linked.refused, "seat": seat}).Scan(&held)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+	keys := slices.Concat(linked.merge, linked.apart)
+	if err := storekit.LockThreadKeysTx(ctx, tx, keys...); err != nil {
+		return err
 	}
-	if err != nil {
-		return fmt.Errorf("capture: reading the hold of a linked thread: %w", err)
+	if _, err := tx.Exec(ctx, shareHoldSQL, pgx.NamedArgs{sqlArgKeys: keys, "created": created}); err != nil {
+		return fmt.Errorf("capture: sharing the hold of threads kept apart: %w", err)
 	}
-	return CarryThreadVerdictsTx(ctx, tx, held, linked.own)
+	return nil
 }
