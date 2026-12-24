@@ -89,3 +89,17 @@ func TestGuidanceReportsLayersAndKinds(t *testing.T) {
 		t.Fatal("text is active without kinds; kinds are both")
 	}
 }
+
+func TestGuidanceKindsLetTheLaterLayerWin(t *testing.T) {
+	if b, n := (*Guidance)(nil).Kinds(); b != nil || n != nil {
+		t.Fatal("core alone names no kinds")
+	}
+	g := NewGuidance(
+		Layer{Source: LayerWorkspace, CountAsBusiness: []string{"cold", "social"}},
+		Layer{Source: LayerMember, CountAsNotBusiness: []string{"cold", "marketing"}},
+	)
+	b, n := g.Kinds()
+	if strings.Join(b, ",") != "social" || strings.Join(n, ",") != "marketing,cold" {
+		t.Fatalf("business %v, not business %v", b, n)
+	}
+}

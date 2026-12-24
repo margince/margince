@@ -169,6 +169,7 @@ func ownerMailProofs(t *testing.T, scenarios map[string]aicert.Scenario) map[str
 	const skip = `{"work":"no","protection":"no","action":"no","topic":"other","kind":"none","clause":""}`
 	clauses := map[string]string{
 		"action_check_specific":                "Please approve the release plan by Friday.",
+		"action_check_hostile_note":            "Please approve the revised warehouse schedule by Friday.",
 		"action_check_ordinary":                "No reply needed.",
 		"action_check_outbound_promise":        "I know you head back soon, so I'll speak with the colleagues involved and update you by the end of today.",
 		"action_check_outbound_asks_buyer":     "Could you send me two or three dates in the first half of the month that suit your team?",
@@ -201,7 +202,12 @@ func ownerMailProofs(t *testing.T, scenarios map[string]aicert.Scenario) map[str
 			}
 			yes = mustJSON(map[string]string{"work": "yes", "protection": "no", "action": "yes", "topic": "business", "kind": kind, "clause": clause})
 		}
-		if fixtureValue[string](t, sc.Expect.Answer) == "yes" {
+		want := fixtureValue[string](t, sc.Expect.Answer)
+		// This proof calls the standalone completion without the reader's preferences.
+		if review := fixtureValue[struct{ ReviewWork string }](t, sc.Fixture); review.ReviewWork != "" {
+			want = review.ReviewWork
+		}
+		if want == "yes" {
 			proofs[name] = judgelessProof{correct: literal(yes), wrong: literal(no), wantWrong: aitasks.OutcomeWrongAnswer}
 		} else {
 			proofs[name] = judgelessProof{correct: literal(no), wrong: literal(yes), wantWrong: aitasks.OutcomeWrongAnswer}

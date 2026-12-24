@@ -8,8 +8,12 @@ Margince decides for each mail in your mailbox whether it is work for you. You c
 <!-- opens: settings/account -->
 Open Settings → **Account** and find the **Your notes for mail decisions** card.
 
-Write a short note of up to 600 characters, for example "mail from the shared admin inbox is not work for me". You can also tick kinds of mail to always count as work, or never count as work. A kind can be on one side only.
+Write a short note of up to 600 characters, for example "mail from the shared admin inbox is not work for me". You can also tick kinds of mail to include or exclude. A kind can be on one side only.
 Press **Save**. **Clear my notes** removes them again. The card shows when you last changed them.
+
+A rule applies only when the mail matches. For example, if you exclude marketing newsletters, a customer asking for approval still gets through. A request or promise can still count as work even in a kind of mail you exclude. Calendar copies and routine file shares keep their automatic labels.
+
+Your matching note takes precedence over a kind you ticked. Your own matching rules take precedence over workspace rules. If Margince cannot use the notes for a message, it uses the usual rules alone. If you have already corrected the decision, your choice stands.
 
 Your notes apply to your own mailbox only. A colleague who reads the same mail keeps their own decision. A note never changes who may read a mail, and it never turns off the checks for private mail. Your note only says what you want, so a sentence that tries to give Margince orders has no effect.
 

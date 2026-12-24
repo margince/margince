@@ -57,19 +57,28 @@ type OwnerVote struct {
 // OwnerEvidence describes one private projection. Context adds document and
 // conversation evidence for work and sensitivity, never an assignment.
 type OwnerEvidence struct {
-	Partial                              bool
+	Partial, VerifiedNotice              bool
 	Readable, LocalWork, LocalAssignment bool
-	// Guided marks a reader whose own notes judged work: a model answer of no stands against the action rule.
-	Guided                            bool
-	Role, Direction                   string
-	Flags                             Signals
-	Decision, Strong, Review, Context *OwnerVote
+	Role, Direction                      string
+	Flags                                Signals
+	Decision, Strong, Review, Context    *OwnerVote
 }
 
 // Ranking has no disclosure decision. A candidate still needs the original
 // clause, the actor at delivery and the current state of the work.
 type Ranking struct {
 	Work, Protection, ActionCandidate string
+}
+
+// PreferredWork runs after routing so a preference cannot change the calls or suppress an action check.
+func PreferredWork(work, action, protection, preference string) string {
+	if preference == labelYes {
+		return labelYes
+	}
+	if preference == "no" && action == "no" && protection == "no" && work == labelYes {
+		return "no"
+	}
+	return work
 }
 
 // RankOwnerMail preserves input order and refuses partial evidence.
@@ -143,7 +152,6 @@ func (e OwnerEvidence) rank() Ranking {
 		}
 	}
 	r.Protection = e.protection()
-	guidedNo := e.Guided && r.Work == "no"
 	if !e.Readable {
 		return r
 	}
@@ -166,7 +174,7 @@ func (e OwnerEvidence) rank() Ranking {
 	if e.Flags.has("recordedChange", "operationalRequest") && e.Review != nil && e.Review.Work == labelAbstain {
 		r.Work = labelAbstain
 	}
-	if !guidedNo && (r.ActionCandidate == labelYes || e.LocalWork || !e.broadcast() && e.business(topic)) {
+	if r.ActionCandidate == labelYes || e.LocalWork || !e.broadcast() && e.business(topic) {
 		r.Work = labelYes
 	}
 	return r

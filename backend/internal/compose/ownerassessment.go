@@ -58,9 +58,10 @@ func ownerEvidence(e activities.MailEvidence) ownerInput {
 }
 
 type ownerPass struct {
-	input    ownerInput
-	authored string
-	clause   string
+	input      ownerInput
+	authored   string
+	clause     string
+	preference string
 }
 
 func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (mailResult, error) {
@@ -86,8 +87,7 @@ func runOwnerAssessmentFor(ctx context.Context, brain completer, s activities.Ma
 // Certification and the worker must ask the same questions.
 func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error, guidance *ai.Guidance) (*ownerPass, maileval.Ranking, error) {
 	pass := &ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
-	pass.input.guidance = guidance
-	pass.input.Local.Guided = guidance.Active()
+	pass.input.guidance = applicableGuidance(s, guidance)
 	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == ownerWorkLabel
 	subjects := &model.Subjects{Activities: []ids.UUID{id}}
 	rank, err := maileval.SelectOwnerMail(pass.input.Local, pass.input.Disputed, func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
@@ -168,12 +168,8 @@ func (p *ownerPass) supportedActs() []activities.MailAct {
 // and lifecycle checks own the final decision even after a second opinion.
 func (p *ownerPass) assessment(s activities.MailSnapshot, r maileval.Ranking, now time.Time) mailResult {
 	v := mailVote{Choice: ownerWorkLabel}
-	// The reader's own notes settled this as not work. The action answer and the local fallback no longer reopen it.
-	settled := p.input.Local.Guided && r.Work == mailActionNo && r.Protection == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == ""
+	r.Work = maileval.PreferredWork(r.Work, r.ActionCandidate, r.Protection, p.preference)
 	switch {
-	case settled:
-		v.Choice = mailNoise
-		return decideMailWork(s, v, now)
 	case r.Work == mailActionYes, p.input.Local.LocalWork:
 	case r.Work == mailActionNo && r.Protection == mailActionNo && r.ActionCandidate == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == "":
 		v.Choice = mailNoise

@@ -44,7 +44,7 @@ func (c *ownerMailCase) RunRoute(ctx context.Context, client aitasks.MailClient)
 		return aitasks.RouteRun{Local: true, Outcome: c.compare(c.servedLocal(local))}, nil
 	}
 	calls := &routeCalls{client: client}
-	pass, rank, err := rankOwnerMail(ctx, calls, c.snapshot, ids.UUID{}, now, func() error { return nil }, nil)
+	pass, rank, err := rankOwnerMail(ctx, calls, c.snapshot, ids.UUID{}, now, func() error { return nil }, c.pass.input.guidance)
 	run := aitasks.RouteRun{DecisionCalls: calls.decisions, ReviewCalls: calls.reviews, Reviewed: calls.reviews > 0}
 	switch {
 	case errors.Is(err, ai.ErrMailUndecided), errors.Is(err, errMailAnswer):
