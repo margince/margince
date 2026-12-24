@@ -28,7 +28,9 @@ import { routeHash } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
+import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
+import { type Fold, leadCards, type Prospects } from "./daily.leads.shown";
 import { entrySentence } from "./daily.model";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
@@ -46,15 +48,18 @@ import { useHomeLeadScore } from "./homeleadscore";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
-/** How many lead cards the front page shows. */
-const LEADS_ON_FRONT = 3;
-
 /** What a lead's card says, whichever way it opens. */
 function LeadCardWords({
   row,
   mark,
   opens,
-}: Readonly<{ row: HomeLeadRow; mark: ReactNode; opens?: ReactNode }>) {
+  front,
+}: Readonly<{
+  row: HomeLeadRow;
+  mark: ReactNode;
+  front: boolean;
+  opens?: ReactNode;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -95,7 +100,14 @@ function LeadCardWords({
           className={`daily-lead-say${said.voice ? " t-voice" : ""}`}
           data-voice={said.voice || undefined}
         >
-          {said.text}
+          {front &&
+          row.last_inbound_id &&
+          missingAssessment(row) &&
+          row.state === "reply_due" ? (
+            <ActivityExcerpt id={row.last_inbound_id} fallback={said.text} />
+          ) : (
+            said.text
+          )}
         </span>
       )}
       <span className="daily-lead-foot">
@@ -112,7 +124,10 @@ function LeadCardWords({
  * what it is instead of a reply score that no reply earned. A lead nobody owns
  * carries its two choices instead: open it, or hand it to a colleague.
  */
-function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
+function LeadCard({
+  row,
+  front,
+}: Readonly<{ row: HomeLeadRow; front: boolean }>) {
   const t = useT();
   const tone = leadAssessment(row, t)?.tone;
   // A card that is no button itself gives the score a stop of its own.
@@ -125,7 +140,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
     <li>
       {row.unassigned ? (
         <div className="daily-lead-card" data-choices data-tone={tone}>
-          <LeadCardWords row={row} mark={score.mark} />
+          <LeadCardWords front={front} row={row} mark={score.mark} />
           <span className="daily-lead-choices">
             <LeadAction row={row} />
           </span>
@@ -139,6 +154,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           onClick={() => openQueue(`lead:${row.id}`, "leads")}
         >
           <LeadCardWords
+            front={front}
             row={row}
             mark={score.mark}
             opens={
@@ -195,22 +211,6 @@ function DormantLine({ leads }: Readonly<{ leads?: HomeDeals["leads"] }>) {
   );
 }
 
-type Fold = NonNullable<HomeDeals["leads"]["folded"]>;
-
-type Prospects = NonNullable<HomeDeals["leads"]["prospects"]>;
-
-function quietCards(
-  folded: Fold | undefined,
-  prospects: Prospects,
-  full: boolean,
-  quiet: boolean,
-) {
-  const ordered =
-    folded?.entries ?? prospects.filter((p) => p.assessment_reason?.trim());
-  if (full) return ordered;
-  return quiet ? ordered.slice(0, LEADS_ON_FRONT) : [];
-}
-
 const previewLabels = {
   meeting: "daily.leads.meeting",
   task: "daily.leads.task",
@@ -229,12 +229,6 @@ function QuietLeadLabel({
   const { locale } = useLocale();
 
   const shared = row.shared_email_at;
-  if (
-    !row.preview &&
-    assessment?.wordKey === "lead.engagement.networking" &&
-    row.assessment_reason?.trim()
-  )
-    return t("daily.leads.reconnect");
   return shared
     ? t("daily.leads.shared", {
         date: activityDay(
@@ -368,18 +362,17 @@ export function DailyLeads({
   const t = useT();
   const titleId = useId();
   const rows = leadsInHomeOrder(data?.leads.rows ?? []);
-  const shown = full ? rows : rows.slice(0, LEADS_ON_FRONT);
   const view = useSectionView(data?.sections.leads, rows.length, read);
-  const folded = data?.leads.folded;
-  const dormant = data?.leads.dormant_count ?? 0;
-  const quiet =
-    !rows.length && view.currency !== "failed" && view.currency !== "loading";
-  const waiting = data?.leads.waiting;
-  const none =
-    !folded &&
-    dormant === 0 &&
-    !waiting?.length &&
-    !data?.leads.prospects?.length;
+  const {
+    shown,
+    folded,
+    waiting,
+    none,
+    prospects,
+    cards,
+    outsideOnly,
+    showActive,
+  } = leadCards(data, rows, full, view.currency);
   if (view.currency === "confirmed_empty" && none && full)
     return (
       <DailyStrip
@@ -388,8 +381,6 @@ export function DailyLeads({
         action={<DailyAdd kind="lead" />}
       />
     );
-  const prospects = data?.leads.prospects ?? [];
-  const cards = quietCards(folded, prospects, full, quiet);
   if (
     !full &&
     !cards.length &&
@@ -432,7 +423,7 @@ export function DailyLeads({
           )
         }
       />
-      {(view.currency !== "confirmed_empty" || !cards.length) && (
+      {showActive && (
         <SurfaceState
           state={view.state}
           emptyLabel={view.emptyLabel}
@@ -441,10 +432,13 @@ export function DailyLeads({
         >
           <ul className="daily-lead-cards">
             {shown.map((row) => (
-              <LeadCard key={row.id} row={row} />
+              <LeadCard key={row.id} row={row} front={!full} />
             ))}
           </ul>
         </SurfaceState>
+      )}
+      {outsideOnly && !cards.length && (
+        <p className="daily-foot">{t("daily.review.outsideSales")}</p>
       )}
       {waiting && <WaitingLines waiting={waiting} />}
       <QuietLeads
