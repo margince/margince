@@ -5,24 +5,11 @@
 # This list is the debt as it stood. Never raise a count or add a line: fix the
 # new finding instead.
 # Format: <count> <rule> <path>
-1 react-hooks/set-state-in-effect src/App.tsx
-3 react-hooks/refs src/app/agent-edge.tsx
-2 react-hooks/set-state-in-effect src/app/agent-edge.tsx
-1 react-hooks/set-state-in-effect src/app/ai-activity.ts
-1 react-hooks/set-state-in-effect src/app/askfromaddress.tsx
-1 react-hooks/set-state-in-effect src/app/palette.tsx
-1 react-hooks/set-state-in-effect src/components/create.dialog.ts
-1 react-hooks/refs src/components/create.fields.ts
-1 react-hooks/refs src/components/listquery.tsx
-1 react-hooks/set-state-in-effect src/components/unsaved.tsx
-1 react-hooks/set-state-in-effect src/lib/scrollmemory.ts
-1 react-hooks/set-state-in-effect src/lib/viewport.ts
 1 react-hooks/set-state-in-effect src/features/contacts/addemploymentmodal.tsx
 1 react-hooks/set-state-in-effect src/features/ai/ai-routing-fields.tsx
 1 react-hooks/refs src/features/analytics/analytics.forecast.checktable.tsx
 1 react-hooks/set-state-in-effect src/features/automations/automations.instances.tsx
 1 react-hooks/set-state-in-effect src/features/automations/automations.tsx
-1 react-hooks/set-state-in-effect src/lib/backfill-run.ts
 1 react-hooks/set-state-in-effect src/features/projects/billingcontactmodal.tsx
 1 react-hooks/set-state-in-effect src/features/capture/capture-purge-dialog.tsx
 6 react-hooks/refs src/features/companies/companies.body.tsx
@@ -57,14 +44,10 @@
 1 react-hooks/refs src/features/leads/leadvocab.origins.tsx
 5 react-hooks/refs src/features/lists/listpage.tsx
 1 react-hooks/set-state-in-effect src/features/settings/preferences.tsx
-1 react-hooks/refs src/lib/privacycaselink.ts
 1 react-hooks/refs src/features/projects/projecthealthmodal.tsx
 1 react-hooks/set-state-in-effect src/features/projects/projecthealthmodal.tsx
 1 react-hooks/set-state-in-effect src/features/settings/rate-manual.tsx
 1 react-hooks/set-state-in-effect src/features/records/recordaccess.tsx
-1 react-hooks/refs src/components/recordteamassign.tsx
-1 react-hooks/set-state-in-effect src/components/recordteamassign.tsx
-3 react-hooks/refs src/components/tagspanel.tsx
 1 react-hooks/set-state-in-effect src/features/ai/vertex-model-probe.ts
 1 react-hooks/refs src/features/voice-knowledge/voice-samples.tsx
 3 react-hooks/refs src/features/worklist/worklist.row.compact.tsx

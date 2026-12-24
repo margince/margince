@@ -844,6 +844,9 @@ describe("the forced two-step setup, held at the boundary", () => {
         name: englishCopy["auth.loginTitle"],
       }),
     ).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["auth.noticeSignedOut"]),
+    ).toBeTruthy();
   });
 
   it("sends a session that lapsed mid-setup to sign-in, not to a wrong code", async () => {

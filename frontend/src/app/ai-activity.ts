@@ -339,36 +339,31 @@ function useLingeringAsk(
   open: number,
   newestSettled: string | undefined,
 ): boolean {
-  const [lingering, setLingering] = useState(false);
-  // What the feed's newest settled occurrence was when the ask left. Null
-  // while no ask is being held, so a settlement from some other run does not
-  // count as this one's.
-  const settledAtAsk = useRef<{ id: string | undefined } | null>(null);
+  // The feed's newest settled occurrence when the held ask left. Null while none
+  // is held, so a settlement from some other run does not count as this one's.
+  const [held, setHeld] = useState<{ settled: string | undefined } | null>(
+    null,
+  );
+  if (open > 0 && held === null) {
+    setHeld({ settled: newestSettled });
+  } else if (open === 0 && held !== null && held.settled !== newestSettled) {
+    setHeld(null);
+  }
+  // Armed only for a held ask: a rail that has never seen one must not start a
+  // timer on every mount, which is a page that never goes quiet.
+  const lingering = open === 0 && held !== null;
   useEffect(() => {
-    if (open > 0) {
-      settledAtAsk.current ??= { id: newestSettled };
-      setLingering(true);
-      return undefined;
-    }
     if (!lingering) {
-      // Nothing is being held over, so there is nothing to stop holding. The
-      // guard is what keeps a rail that has never seen an ask from arming a
-      // timer on every mount, which is a page that never goes quiet.
-      settledAtAsk.current = null;
-      return undefined;
-    }
-    if (settledAtAsk.current && settledAtAsk.current.id !== newestSettled) {
-      setLingering(false);
       return undefined;
     }
     const timer = setTimeout(() => {
-      setLingering(false);
+      setHeld(null);
     }, ASK_LINGER_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [open, lingering, newestSettled]);
-  return open > 0 || lingering;
+  }, [lingering]);
+  return held !== null;
 }
 
 function taskRef(item: AiActivityItem) {

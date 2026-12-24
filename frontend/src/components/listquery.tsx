@@ -6,6 +6,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import type { ListChip, ListView } from "../design-system/listtable";
 import type { JumpedRows } from "../design-system/listtable.paging";
@@ -235,15 +236,19 @@ export function useListQuery<Row>({
   // effect is where Back breaks: the address moves first, the state follows a
   // frame later, and whichever the list reads in between is the wrong one.
   // Derived, Back is just another address, and there is nothing to reconcile.
+  // Until the address first moves, a bare one means the opening state.
+  const [arrival] = useState({ params, opening });
+  const [moved, setMoved] = useState(false);
+  if (!moved && params !== arrival.params) setMoved(true);
   const query = useMemo(
     () =>
       listQueryFromParams(
         withoutScreenDials(params, screenDials),
-        opening,
-        seeded.current,
+        moved ? opening : arrival.opening,
+        moved,
         paramScope,
       ),
-    [params, opening, screenDials, paramScope],
+    [params, opening, arrival, moved, screenDials, paramScope],
   );
 
   // Spell the opening state into the address, once, on arrival.

@@ -232,6 +232,9 @@ export function seekScrollTop(
   return stop;
 }
 
+// A ref announces nothing: its element changes only in a commit.
+const watchNothing = () => () => undefined;
+
 /**
  * Keep `column` at the offset this history entry was left at.
  *
@@ -306,15 +309,13 @@ export function useScrollMemory(
   // again. It cost that screen its scroll memory entirely, and intermittently,
   // because whether the table is there on the first commit is a matter of timing.
   //
-  // No dependency list, so this runs after EVERY render and asks one identity
-  // question. Setting state only when the answer changed is what keeps that from
-  // being a loop.
-  const [scroller, setScroller] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (column.current !== scroller) {
-      setScroller(column.current);
-    }
-  });
+  // The getter is new on every render, so React reads it again after EVERY
+  // commit and renders once more only when the element is another one.
+  const scroller = useSyncExternalStore(
+    watchNothing,
+    () => column.current,
+    () => null,
+  );
 
   useEffect(() => {
     if (!scroller) {
