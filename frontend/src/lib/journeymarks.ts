@@ -19,6 +19,9 @@ export type JourneyMark =
   | "home:failed"
   | "home:degraded"
   | "home:complete"
+  | "home:ai-priority"
+  | "home:working-plan"
+  | "home:quiet-plan"
   | "home:drawer-press"
   | "home:drawer";
 

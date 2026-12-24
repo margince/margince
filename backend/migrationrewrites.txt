@@ -460,4 +460,5 @@
 1798002100_ai_task_person_instruction.up.sql | * | creates a new table with its two text_bound triggers; it changes no existing row
 1798017645_home_review_message_changes.up.sql | * | Changes the Home triggers and functions for message sources. No stored row changes on upgrade.
 1798017645_home_review_message_changes.down.sql | * | Restores the Home triggers and functions without changing any stored row.
-1798020000_hidden_mail_standing_rules.up.sql | * | creates a new table with its two text_bound triggers; it changes no existing row
+1798064208_home_priority_order.up.sql | * | creates an empty table and installs triggers for future review and access changes without updating existing rows
+1798064300_hidden_mail_standing_rules.up.sql | * | creates a new table with its two text_bound triggers; it changes no existing row

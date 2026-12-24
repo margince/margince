@@ -30,9 +30,9 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 376 |
-| Columns | 4612 |
-| Foreign keys | 665 |
+| Tables | 377 |
+| Columns | 4617 |
+| Foreign keys | 667 |
 | Owning areas | 40 |
 
 ## The 12 records everything else hangs off
@@ -41,7 +41,7 @@ Ranked by how many foreign keys point at them.
 
 | Record | Lives in | Columns | Foreign keys pointing at it |
 |---|---|--:|--:|
-| [`app_user`](identity.md#app_user) | [identity](identity.md) | 53 | 161 |
+| [`app_user`](identity.md#app_user) | [identity](identity.md) | 53 | 162 |
 | [`activity`](activities.md#activity) | [activities](activities.md) | 102 | 55 |
 | [`company`](contacts.md#company) | [contacts](contacts.md) | 46 | 51 |
 | [`contact`](contacts.md#contact) | [contacts](contacts.md) | 50 | 51 |
@@ -110,7 +110,7 @@ erDiagram
 | [collections](collections.md) | 13 |
 | [commissions](commissions.md) | 1 |
 | [comms](comms.md) | 1 |
-| [compose](compose.md) | 48 |
+| [compose](compose.md) | 49 |
 | [consent](consent.md) | 23 |
 | [contacts](contacts.md) | 50 |
 | [continuity](continuity.md) | 1 |
@@ -168,7 +168,7 @@ erDiagram
 | [`activity_review_template`](activities.md#activity_review_template) | activities | 13 | 0 |
 | [`activity_sales_state`](activities.md#activity_sales_state) | activities | 3 | 0 |
 | [`agent_run`](agents.md#agent_run) | agents | 15 | 0 |
-| [`agent_standing_grant`](agents.md#agent_standing_grant) | agents | 7 | 0 |
+| [`agent_standing_grant`](agents.md#agent_standing_grant) | agents | 7 | 1 |
 | [`agent_task`](compose.md#agent_task) | compose | 14 | 0 |
 | [`ai_call`](ai.md#ai_call) | ai | 33 | 1 |
 | [`ai_call_config`](ai.md#ai_call_config) | ai | 6 | 1 |
@@ -179,7 +179,7 @@ erDiagram
 | [`ai_task_run`](aiactivity.md#ai_task_run) | aiactivity | 24 | 0 |
 | [`ai_usage`](ai.md#ai_usage) | ai | 7 | 0 |
 | [`analytics_share`](compose.md#analytics_share) | compose | 14 | 0 |
-| [`app_user`](identity.md#app_user) | identity | 53 | 161 |
+| [`app_user`](identity.md#app_user) | identity | 53 | 162 |
 | [`approval`](approvals.md#approval) | approvals | 38 | 6 |
 | [`approval_autonomy_policy`](approvals.md#approval_autonomy_policy) | approvals | 10 | 0 |
 | [`approval_preference`](approvals.md#approval_preference) | approvals | 3 | 0 |
@@ -346,6 +346,7 @@ erDiagram
 | [`graph_interaction_edge`](search.md#graph_interaction_edge) | search | 18 | 0 |
 | [`home_day_version`](compose.md#home_day_version) | compose | 5 | 0 |
 | [`home_day_version_everyone`](compose.md#home_day_version_everyone) | compose | 4 | 0 |
+| [`home_priority_order`](compose.md#home_priority_order) | compose | 5 | 0 |
 | [`home_read_cache`](compose.md#home_read_cache) | compose | 9 | 0 |
 | [`home_read_fence`](compose.md#home_read_fence) | compose | 2 | 0 |
 | [`home_read_fence_pending`](compose.md#home_read_fence_pending) | compose | 2 | 0 |

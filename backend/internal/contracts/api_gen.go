@@ -16435,6 +16435,30 @@ func (e HomeMilestoneRecordType) Valid() bool {
 	}
 }
 
+// Defines values for HomePlanMode.
+const (
+	HomePlanModeDated    HomePlanMode = "dated"
+	HomePlanModePersonal HomePlanMode = "personal"
+	HomePlanModeQuiet    HomePlanMode = "quiet"
+	HomePlanModeWorking  HomePlanMode = "working"
+)
+
+// Valid indicates whether the value is a known member of the HomePlanMode enum.
+func (e HomePlanMode) Valid() bool {
+	switch e {
+	case HomePlanModeDated:
+		return true
+	case HomePlanModePersonal:
+		return true
+	case HomePlanModeQuiet:
+		return true
+	case HomePlanModeWorking:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeQuietLeadPreviewBasis.
 const (
 	HomeQuietLeadPreviewBasisInquiry HomeQuietLeadPreviewBasis = "inquiry"
@@ -59145,6 +59169,9 @@ type HomeDeals struct {
 	// OtherWork Tasks without a matching deal action, meetings that owe an outcome outside the reader’s open deals, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
 	OtherWork []WorklistItem `json:"other_work"`
 
+	// Plan Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI.
+	Plan *HomePlan `json:"plan,omitempty"`
+
 	// Progress Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list.
 	Progress *[]HomeMilestone `json:"progress,omitempty"`
 
@@ -59499,6 +59526,17 @@ type HomeMilestoneKind string
 
 // HomeMilestoneRecordType defines model for HomeMilestone.RecordType.
 type HomeMilestoneRecordType string
+
+// HomePlan Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI.
+type HomePlan struct {
+	// AsOf Original preparation time of the assessment.
+	AsOf  *time.Time     `json:"as_of,omitempty"`
+	Items []HomeDecision `json:"items"`
+	Mode  HomePlanMode   `json:"mode"`
+}
+
+// HomePlanMode defines model for HomePlan.Mode.
+type HomePlanMode string
 
 // HomeQuietLead defines model for HomeQuietLead.
 type HomeQuietLead struct {

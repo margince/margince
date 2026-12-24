@@ -108,6 +108,7 @@ var memberReferences = map[string]memberReference{
 	"deal_move_dismissal.user_id":              {disposition: referenceRetain},
 	"deal_advice.owner_id":                     {disposition: referenceRetain},
 	"home_day_version.seller_id":               {disposition: referenceRetain},
+	"home_priority_order.user_id":              {disposition: referenceRetain},
 	"home_review.user_id":                      {disposition: referenceRetain},
 	"deal_room.steward_user_id":                {disposition: referenceResolve, live: `archived_at IS NULL AND state NOT IN ('closed','expired') AND (expires_at IS NULL OR expires_at > now())`, remedy: "deal_rooms"},
 	"deal_room_comment.author_user_id":         {disposition: referenceRetain},
