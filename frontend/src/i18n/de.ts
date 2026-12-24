@@ -652,7 +652,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeRepair.deals": "Deal-Termine",
   "homeRepair.dealSince": "E-Mails empfangen ab (UTC)",
   "homeRepair.dealSinceHint":
-    "Die Prüfung liest Ihre eigenen E-Mails zu Ihren offenen Deals ab diesem Tag.",
+    "Die Prüfung liest deine eigenen E-Mails zu deinen offenen Deals ab diesem Tag.",
   "homeRepair.configuration":
     "Beurteilt mit den Anweisungen {name}, Version {version}. Eine Änderung daran lehnt diese Prüfung ab.",
   "homeRepair.correction.closeDate": "Abschlussdatum",
@@ -662,7 +662,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeRepair.correction.stageValue": "Wechsel vorgeschlagen",
   "homeRepair.correction.applies": "Die Prüfung schreibt dies.",
   "homeRepair.correction.shown":
-    "Nur zur Ansicht. Die Besitzerin oder der Besitzer entscheidet.",
+    "Nur zur Ansicht. Die Entscheidung liegt beim Deal-Verantwortlichen.",
   "homeRepair.revalidate": "Anfrage neu beurteilen",
   "homeRepair.revalidateSummary_one": "{count} Anfrage wird neu beurteilt.",
   "homeRepair.revalidateSummary_other":

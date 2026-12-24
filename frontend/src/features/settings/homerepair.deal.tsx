@@ -8,6 +8,7 @@ import { SettingRow } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useDeal } from "../../lib/dealread";
+import { labelFor } from "../../lib/labelfor";
 
 type Review = components["schemas"]["HomeRepairReview"];
 type Task = components["schemas"]["HomeRepairTask"];
@@ -89,7 +90,7 @@ export function RepairDeal({
       {task.corrections?.map((correction) => (
         <SettingRow
           key={correction.correction}
-          label={t(correctionLabels[correction.correction])}
+          label={t(labelFor(correctionLabels, correction.correction))}
           description={t(
             correction.applies
               ? "homeRepair.correction.applies"
