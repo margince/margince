@@ -85,6 +85,12 @@ describe("a display name with a title in front", () => {
     ["Dr med Weiss", "Weiss"],
     ["Dr rer nat Jan Weber", "Jan"],
     ["Dr. Phil Weiss", "Phil"],
+    ["Dipl Weber", "Weber"],
+    ["Dipl Ing Weber", "Weber"],
+    ["Dr Ing Weber", "Weber"],
+    ["Dipl Ing Anna Weber", "Anna"],
+    ["PGS TS Nguyễn Văn An", "An"],
+    ["Dr. Mag Olsen", "Olsen"],
   ])("greets %s as %s", (display_name, name) => {
     expect(greetingNameOf({ display_name })).toBe(name);
   });
@@ -92,6 +98,7 @@ describe("a display name with a title in front", () => {
   it.each([
     ["Mag Olsen", "Mag"],
     ["Ing Verhoeven", "Ing"],
+    ["TS Nguyen", "TS"],
     ["J. Robert Hale", "J."],
     ["Med. Anna Schmidt", "Med."],
     ["Van Nguyen", "Van"],

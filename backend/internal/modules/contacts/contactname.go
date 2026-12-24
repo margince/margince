@@ -166,7 +166,7 @@ func parseLocalPart(email string) ParsedName {
 		return ParsedName{Full: local}
 	}
 	// Letter case says nothing in a mailbox, so "Med" is a degree there too.
-	tokens = tokens[leadingTitles(lowered(tokens)):]
+	tokens = tokens[nameStart(lowered(tokens)):]
 	// "dr@" is a title and "dv@" and "d.v@" are initials, not a word anyone is
 	// called. The local part is shown as it is and no name is claimed from it.
 	if len(tokens) == 0 || readsAsInitials(tokens) {
@@ -274,10 +274,16 @@ func uncommaName(name string) string {
 	if isCredentialTail(after) {
 		return before
 	}
-	given, surname := withoutTitles(strings.Fields(after)), withoutTitles(strings.Fields(before))
-	if len(surname) == 0 {
+	// The surname stands before the comma, so a "Dent" closing the tail is a degree.
+	given := strings.Fields(after)
+	given = given[leadingTitles(readableTitles(given)):]
+	surname := withoutTitles(strings.Fields(before))
+	if isSalutation(before) {
 		// "Herr, Michael": before the comma stands a surname, not a salutation.
-		surname = strings.Fields(before)
+		surname = []string{before}
+	}
+	if len(surname) == 0 {
+		return after
 	}
 	// A tail of several words is a given name at most ("Anna Maria"); more than
 	// that is a department the reversal would file as a contact's first name.
@@ -302,13 +308,39 @@ func isCredentialTail(tail string) bool {
 	return true
 }
 
-// withoutTitles drops the leading titles and salutations of a display name. A
-// name typed in capitals says nothing by its case, so "MED" reads as "med".
+// degreesAlsoGivenNames are first names when capitalised: "Dr. Phil Weiss".
+var degreesAlsoGivenNames = map[string]bool{"phil": true, "nat": true, "pol": true}
+
+// degreesAlsoSurnames are the name when nothing follows them: "Dr. Dent".
+var degreesAlsoSurnames = map[string]bool{"dent": true, "vet": true}
+
+// withoutTitles drops the leading titles and salutations of a display name.
 func withoutTitles(words []string) []string {
+	return words[nameStart(readableTitles(words)):]
+}
+
+// readableTitles puts words in lower case, as SplitTitles reads a degree. Outside
+// a name typed in capitals, a capitalised "Phil" or "H.C." may be the given name.
+func readableTitles(words []string) []string {
+	lower := lowered(words)
 	if isShouted(words) {
-		return words[leadingTitles(lowered(words)):]
+		return lower
 	}
-	return words[leadingTitles(words):]
+	for i, word := range words {
+		if degreesAlsoGivenNames[lower[i]] || readsAsInitials([]string{word}) {
+			lower[i] = word
+		}
+	}
+	return lower
+}
+
+// nameStart is where the name begins after its titles, or len(words) for titles alone.
+func nameStart(words []string) int {
+	start := leadingTitles(words)
+	if start > 0 && start == len(words) && degreesAlsoSurnames[words[start-1]] {
+		return start - 1
+	}
+	return start
 }
 
 // leadingTitles counts the titles and salutations before a name, in any order.
@@ -316,10 +348,14 @@ func leadingTitles(words []string) int {
 	for count := 0; ; count++ {
 		titles, name := draftfloor.SplitTitles(words[count:])
 		count += len(titles)
-		if len(name) == 0 || !salutationWords[strings.TrimSuffix(strings.ToLower(name[0]), ".")] {
+		if len(name) == 0 || !isSalutation(name[0]) {
 			return count
 		}
 	}
+}
+
+func isSalutation(word string) bool {
+	return salutationWords[strings.TrimSuffix(strings.ToLower(word), ".")]
 }
 
 // lowered puts words in lower case, except an initial: "C." is a name part, "c." a degree.

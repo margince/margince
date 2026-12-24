@@ -91,6 +91,16 @@ func TestASurnameAfterATitleOrOpeningWithAParticleIsNoFirstName(t *testing.T) {
 		{"Dr. Phil Weiss", "Dr.", "Phil", "Weiss", "Phil"},
 		{"Dr c Weiss", "Dr", "c", "Weiss", "c"},
 		{"Mag Olsen", "", "Mag", "Olsen", "Mag"},
+		{"Ing Verhoeven", "", "Ing", "Verhoeven", "Ing"},
+		{"TS Nguyen", "", "TS", "Nguyen", "TS"},
+		{"Dipl Weber", "Dipl", "", "Weber", "Weber"},
+		{"Ths Nguyen", "Ths", "", "Nguyen", "Nguyen"},
+		{"Dipl Ing Weber", "Dipl Ing", "", "Weber", "Weber"},
+		{"Dr Ing Weber", "Dr Ing", "", "Weber", "Weber"},
+		{"Dipl Ing Anna Weber", "Dipl Ing", "Anna", "Weber", "Anna"},
+		{"Dipl-Ing Anna Weber", "Dipl-Ing", "Anna", "Weber", "Anna"},
+		{"PGS TS Nguyễn Văn An", "PGS TS", "Nguyễn", "Văn An", "An"},
+		{"Dr. Mag Olsen", "Dr. Mag", "", "Olsen", "Olsen"},
 	} {
 		want := [3]string{tc.titles, tc.first, tc.last}
 		if titles, first, last := SplitName(tc.full); [3]string{titles, first, last} != want {

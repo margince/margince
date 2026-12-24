@@ -29,6 +29,14 @@ describe("withoutTitles", () => {
     ["Dr. Le Van Minh", "Le Van Minh"],
     ["Dr. Le Minh", "Le Minh"],
     ["Dr. Van", "Van"],
+    ["Dipl Weber", "Weber"],
+    ["Ths Nguyen", "Nguyen"],
+    ["Dipl Ing Weber", "Weber"],
+    ["Dr Ing Weber", "Weber"],
+    ["Dipl Ing Anna Weber", "Anna Weber"],
+    ["Dipl-Ing Anna Weber", "Anna Weber"],
+    ["PGS TS Nguyễn Văn An", "Nguyễn Văn An"],
+    ["Dr. Mag Olsen", "Olsen"],
   ])("drops the titles of %s", (name, rest) => {
     expect(withoutTitles(name.split(" ")).join(" ")).toBe(rest);
   });
@@ -37,6 +45,7 @@ describe("withoutTitles", () => {
     "Sofia Meier",
     "Mag Olsen",
     "Ing Verhoeven",
+    "TS Nguyen",
     "J. Robert Hale",
     "Med. Anna Schmidt",
     "med. Anna Schmidt",
@@ -79,6 +88,12 @@ describe("shortNameOf", () => {
     ["Dr rer nat Jan Weber", "Jan"],
     ["Dr. Phil Weiss", "Phil"],
     ["Mag Olsen", "Mag"],
+    ["Ing Verhoeven", "Ing"],
+    ["TS Nguyen", "TS"],
+    ["Dipl Ing Weber", "Weber"],
+    ["Dr Ing Weber", "Weber"],
+    ["Dipl Ing Anna Weber", "Anna"],
+    ["Dr. Mag Olsen", "Olsen"],
   ])("calls %s %s", (name, short) => {
     expect(shortNameOf(name)).toBe(short);
   });

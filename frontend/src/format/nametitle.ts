@@ -24,9 +24,12 @@ export const NAME_TITLES: ReadonlySet<string> = new Set([
 export const UNDOTTED_TITLES: ReadonlySet<string> = new Set([
   "dr",
   "prof",
+  "dipl",
   "mr",
   "mrs",
   "ms",
+  "ths",
+  "pgs",
 ]);
 
 /** What may follow a title ("Dr. rer. nat.", "Dr med"), in lower case: "C." is an initial. */
@@ -79,11 +82,14 @@ const everyPartIn = (
   list: ReadonlySet<string>,
 ) => word.split(separator).every((part) => part === "" || list.has(part));
 
-function isTitle(word: string): boolean {
+// "Ing" needs no dot after another title, as in "Dipl Ing" or "Dipl-Ing".
+function isTitle(word: string, afterTitle: boolean): boolean {
   const lower = word.toLowerCase();
-  return lower.includes(".")
-    ? everyPartIn(lower, /[.-]/, NAME_TITLES)
-    : UNDOTTED_TITLES.has(lower);
+  const [first = ""] = lower.split("-");
+  if (!afterTitle && !lower.includes(".") && !UNDOTTED_TITLES.has(first)) {
+    return false;
+  }
+  return /[^-]/.test(lower) && everyPartIn(lower, /[.-]/, NAME_TITLES);
 }
 
 // A single letter needs its dot, or an initial would read as a degree.
@@ -95,7 +101,7 @@ const isDegree = (word: string) =>
 /** The words of a name after its leading titles; empty for a title alone. */
 export function withoutTitles(words: readonly string[]): readonly string[] {
   const start = words.findIndex(
-    (word, index) => !isTitle(word) && !(index > 0 && isDegree(word)),
+    (word, index) => !isTitle(word, index > 0) && !(index > 0 && isDegree(word)),
   );
   return start < 0 ? [] : words.slice(start);
 }

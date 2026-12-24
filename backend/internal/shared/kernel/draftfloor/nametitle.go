@@ -17,7 +17,7 @@ var (
 	// nameTitles count as a title when written with a dot.
 	nameTitles = []string{"dr", "prof", "mag", "ing", "dipl", "mr", "mrs", "ms", "ths", "ts", "pgs", "gs"}
 	// undottedTitles count without one too. "Mag" and "Ing" are also first names.
-	undottedTitles = []string{"dr", "prof", "mr", "mrs", "ms"}
+	undottedTitles = []string{"dr", "prof", "dipl", "mr", "mrs", "ms", "ths", "pgs"}
 	// degreeParts may follow a title, in lower case: "C." is an initial.
 	degreeParts = []string{
 		"med", "dent", "vet", "rer", "nat", "phil", "jur", "iur", "oec", "pol", "techn", "habil", "h", "c",
@@ -73,19 +73,21 @@ func SplitName(full string) (titles, first, last string) {
 // SplitTitles parts the leading titles of a name from the words after them.
 func SplitTitles(words []string) (titles, name []string) {
 	for i, word := range words {
-		if !isTitle(word) && (i == 0 || !isDegree(word)) {
+		if !isTitle(word, i > 0) && (i == 0 || !isDegree(word)) {
 			return words[:i], words[i:]
 		}
 	}
 	return words, nil
 }
 
-func isTitle(word string) bool {
+// isTitle reads "Ing" without its dot only after another title, as in "Dipl Ing" or "Dipl-Ing".
+func isTitle(word string, afterTitle bool) bool {
 	lower := strings.ToLower(word)
-	if !strings.Contains(lower, ".") {
-		return slices.Contains(undottedTitles, lower)
+	first, _, _ := strings.Cut(lower, "-")
+	if !afterTitle && !strings.Contains(lower, ".") && !slices.Contains(undottedTitles, first) {
+		return false
 	}
-	return everyPartIn(lower, ".-", nameTitles)
+	return strings.Trim(lower, "-") != "" && everyPartIn(lower, ".-", nameTitles)
 }
 
 // isDegree reads no undotted single letter as a degree, because "c" may be an initial.
