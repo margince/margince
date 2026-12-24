@@ -340,7 +340,7 @@ it("connects the reference label to its search input", async () => {
   const label = document.querySelector("label");
   if (!label) throw new Error("Reference field has no label");
   await user.click(label);
-  expect(screen.getByRole("searchbox", { name: "Parent" })).toHaveFocus();
+  expect(screen.getByRole("combobox", { name: "Parent" })).toHaveFocus();
 });
 
 it("keeps a rendered group's link in place and pauses its edit while another field saves", async () => {

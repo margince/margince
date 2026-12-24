@@ -53,6 +53,20 @@
 .suggest-option-hint {
   min-width: 0;
 }
+/* A record's name with its captions under it, all of it readable. */
+.suggest-option.is-captioned {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.suggest-option-lines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.suggest-option-check {
+  flex: none;
+}
 /* Where the keyboard is, and what a pointer is hovering — one state, because
    the popup tracks one active option through `aria-activedescendant` whichever
    input moved it. */
@@ -81,4 +95,10 @@
 .suggest-group {
   display: flex;
   flex-direction: column;
+}
+@media (pointer: coarse) {
+  .suggest-option {
+    min-block-size: 44px;
+    align-content: center;
+  }
 }

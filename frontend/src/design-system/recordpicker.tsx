@@ -1,23 +1,18 @@
 import { Check } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useT } from "../i18n";
 import { useCachedHealthScope } from "../lib/healthscope";
 import { isImeCommit } from "../lib/imecommit";
 import { problemMessageOf } from "../lib/problem";
-import { Button, SearchField } from "./atoms";
+import { SearchField } from "./atoms";
 import { SEARCH_DEBOUNCE_MS } from "./debouncedsearch";
 import { ErrorLine } from "./errorline";
-
-// The shared debounced search→candidate-list→pick pattern. MergeAction
-// (components/merge.tsx) draws it; AddRelationshipAction (components/relationships.tsx)
-// still holds its own copy.
-//
-// It is now PUBLISHED to the extension tier (surface/design-system.ts), which
-// makes this comment something third parties read. Two things it does not do,
-// so nobody builds on a promise it does not keep: a stale answer is ignored
-// rather than aborted (the request still reaches the server), and the
-// candidate list is a list of buttons rather than a combobox — no
-// role=combobox, no aria-expanded, no arrow-key navigation.
+import { ResultStatus, SuggestOption, useInlineListbox } from "./suggestlist";
 
 // `detail` is the line under the name that tells two look-alike names apart
 // (a contact's company and address, a company's domain).
@@ -129,6 +124,29 @@ export function useCandidateSearch<T>(
   };
 }
 
+// A listbox cannot take its name from the field: `aria-labelledby` would read
+// the typed text.
+function labelTextOf(fieldId: string | undefined): string | undefined {
+  const field = fieldId ? document.getElementById(fieldId) : null;
+  if (!(field instanceof HTMLInputElement)) {
+    return undefined;
+  }
+  const words = [...(field.labels?.[0]?.childNodes ?? [])]
+    .filter(
+      (node) =>
+        !(
+          node instanceof Element && node.getAttribute("aria-hidden") === "true"
+        ),
+    )
+    .map((node) => node.textContent)
+    .join("")
+    .trim();
+  return words || undefined;
+}
+
+const neverNotifies = () => () => undefined;
+
+/** A late answer is ignored, but its request still reaches the server. */
 export function RecordPicker<
   T extends RecordPickerCandidate = RecordPickerCandidate,
 >({
@@ -177,7 +195,8 @@ export function RecordPicker<
   RecordPickerName) {
   const t = useT();
   const [term, setTerm] = useState(initialTerm);
-  const [showDefaults, setShowDefaults] = useState(false);
+  // Held back until the reader asks, and again after a pick or an Escape.
+  const [open, setOpen] = useState(initialTerm.trim() !== "");
   const {
     candidates,
     answered,
@@ -185,8 +204,51 @@ export function RecordPicker<
   } = useCandidateSearch(
     searchTargets,
     term,
-    searchOnFocus && showDefaults && !disabled,
+    searchOnFocus && open && !disabled,
   );
+  const rows = candidates.map((candidate) => {
+    const unavailable = unavailableReason?.(candidate);
+    return {
+      candidate,
+      captions: [candidate.detail, unavailable].flatMap((line) =>
+        line ? [line] : [],
+      ),
+      disabled: disabled || !!unavailable,
+    };
+  });
+  const pick = (row: (typeof rows)[number]) => {
+    if (row.disabled) {
+      return;
+    }
+    onPick(row.candidate);
+    setOpen(false);
+    setTerm("");
+  };
+  const listbox = useInlineListbox({
+    rows,
+    open,
+    onOpen: () => setOpen(true),
+    onPick: pick,
+  });
+  const fieldLabel = useSyncExternalStore(neverNotifies, () => labelTextOf(id));
+
+  const onKeyDown = (event: ReactKeyboardEvent) => {
+    listbox.onKeyDown(event);
+    if (isImeCommit(event)) {
+      return;
+    }
+    if (event.key === "Enter") {
+      // Inside a form, Enter would submit the record picked before this search.
+      event.preventDefault();
+    }
+    if (event.key === "Escape" && listbox.listed) {
+      // Stopped for the layer around it, and prevented because the browser
+      // empties a search field on Escape.
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    }
+  };
 
   return (
     // A named wrapper, because the search field inside it has to FILL it: the
@@ -203,21 +265,20 @@ export function RecordPicker<
         placeholder={placeholder}
         aria-label={label}
         aria-required={required || undefined}
+        autoComplete="off"
+        {...listbox.fieldAria}
         value={term}
-        onFocus={() => setShowDefaults(true)}
+        // Not closed on blur: the page would shift under the press that blurs.
+        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
         disabled={disabled}
         onChange={(event) => {
           setTerm(event.target.value);
+          setOpen(true);
+          listbox.setActive(-1);
           onSearchChange?.(event.target.value);
         }}
-        // Inside a form, Enter here would submit the record picked BEFORE this
-        // search; a pick is a click on a candidate, never this keystroke. An
-        // IME's Enter commits its candidate.
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !isImeCommit(event)) {
-            event.preventDefault();
-          }
-        }}
+        onKeyDown={onKeyDown}
       />
       {searchFailure !== null && (
         <ErrorLine>{problemMessageOf(searchFailure.cause, t)}</ErrorLine>
@@ -231,51 +292,42 @@ export function RecordPicker<
           <span className="recordpicker-selected-text">
             <span>{selected.name}</span>
             {selected.detail && (
-              <span className="t-caption recordpicker-option-detail">
-                {selected.detail}
-              </span>
+              <span className="t-caption">{selected.detail}</span>
             )}
           </span>
         </p>
       )}
-      {answered && candidates.length === 0 && term.trim() !== "" && (
-        <p aria-live="polite">{noMatch ?? t("picker.noMatch")}</p>
-      )}
-      {candidates.length > 0 && (
-        <ul className="recordpicker-options">
-          {candidates.map((candidate) => {
-            const unavailable = unavailableReason?.(candidate);
-            return (
-              <li key={candidate.id}>
-                <Button
-                  className="recordpicker-option"
-                  aria-pressed={selected?.id === candidate.id}
-                  disabled={disabled || !!unavailable}
-                  onClick={() => {
-                    onPick(candidate);
-                    setShowDefaults(false);
-                    // Collapse the list and empty the field so the resolved
-                    // selection reads cleanly instead of sitting under a stale
-                    // result set.
-                    setTerm("");
-                  }}
-                >
-                  <span>{candidate.name}</span>
-                  {candidate.detail && (
-                    <span className="t-caption recordpicker-option-detail">
-                      {candidate.detail}
-                    </span>
-                  )}
-                  {unavailable && (
-                    <span className="t-caption recordpicker-option-detail">
-                      {unavailable}
-                    </span>
-                  )}
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+      <ResultStatus
+        status={
+          answered && candidates.length === 0 && term.trim() !== ""
+            ? (noMatch ?? t("picker.noMatch"))
+            : null
+        }
+        count={listbox.listed ? rows.length : 0}
+      />
+      {listbox.listed && (
+        <div className="recordpicker-options">
+          <div
+            role="listbox"
+            id={listbox.listboxId}
+            aria-label={label ?? fieldLabel}
+          >
+            {rows.map((row, index) => (
+              <SuggestOption
+                key={row.candidate.id}
+                id={listbox.optionDomId(index)}
+                active={index === listbox.active}
+                selected={selected?.id === row.candidate.id}
+                disabled={row.disabled}
+                captions={row.captions}
+                onPick={() => pick(row)}
+                onHover={() => listbox.setActive(index)}
+              >
+                {row.candidate.name}
+              </SuggestOption>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );

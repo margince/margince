@@ -128,8 +128,6 @@ export { Panel, PanelBody } from "../design-system/panel";
 //     error. A unit that needs that line translated cannot supply it here yet
 //     — the honest workaround is a searchTargets that resolves empty and says
 //     so in the unit's own copy.
-//   - It is a labelled field over a list of buttons, not a combobox: no
-//     role=combobox, no aria-expanded, no arrow-key navigation.
 //
 // It carries NO transport of its own — the caller supplies searchTargets — so
 // exporting it publishes a rendering promise and no data one. A unit reaches

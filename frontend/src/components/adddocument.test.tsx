@@ -304,16 +304,16 @@ function uploadedForm(calls: Recorded[]): FormData {
  * Choose "A deal", search for one by name, and pick it.
  *
  * The candidate is awaited rather than assumed: RecordPicker debounces the
- * typed term, and every page the walk reads is a request — so the button only
+ * typed term, and every page the walk reads is a request — so the row only
  * exists once the walk that found it has come back.
  */
 async function pickDeal(user: UserEvent, term: string, name: RegExp) {
   await user.click(screen.getByRole("radio", { name: /A deal/ }));
   await user.type(
-    screen.getByRole("searchbox", { name: /Search company deals/ }),
+    screen.getByRole("combobox", { name: /Search company deals/ }),
     term,
   );
-  await user.click(await screen.findByRole("button", { name }));
+  await user.click(await screen.findByRole("option", { name }));
 }
 
 async function pressUpload(user: UserEvent) {
@@ -440,7 +440,7 @@ describe("adding a document from the account", () => {
 
     await user.click(screen.getByRole("radio", { name: /A deal/ }));
     await user.type(
-      screen.getByRole("searchbox", { name: /Search company deals/ }),
+      screen.getByRole("combobox", { name: /Search company deals/ }),
       "graz",
     );
 

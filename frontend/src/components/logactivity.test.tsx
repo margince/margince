@@ -395,7 +395,7 @@ describe("log activity from a 360", () => {
 
       await user.type(screen.getByLabelText("Attendees"), "Fré");
       await user.click(
-        await screen.findByRole("button", { name: "Frédéric de Gombert" }),
+        await screen.findByRole("option", { name: "Frédéric de Gombert" }),
       );
       await waitFor(() => expect(log.hasAttribute("disabled")).toBe(false));
     });
@@ -415,7 +415,7 @@ describe("log activity from a 360", () => {
       await user.type(screen.getByLabelText("Subject *"), "Kickoff");
       await user.type(screen.getByLabelText("Attendees"), "Fré");
       await user.click(
-        await screen.findByRole("button", { name: "Frédéric de Gombert" }),
+        await screen.findByRole("option", { name: "Frédéric de Gombert" }),
       );
       await user.click(screen.getByRole("button", { name: "Log" }));
 
@@ -450,7 +450,7 @@ describe("log activity from a 360", () => {
       await pickOption(user, screen.getByLabelText("Type"), "Meeting");
       await user.type(screen.getByLabelText("Attendees"), "Fré");
       await user.click(
-        await screen.findByRole("button", { name: "Frédéric de Gombert" }),
+        await screen.findByRole("option", { name: "Frédéric de Gombert" }),
       );
 
       // Switching kind hides the picker but does not forget the contact: the
