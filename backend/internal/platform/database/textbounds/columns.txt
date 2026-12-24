@@ -81,6 +81,7 @@ public.activity_participant.response document
 public.activity_participant.role document
 public.activity_participant_replay.outcome document
 public.activity_mail_assessment.evidence_digest document
+public.activity_mail_assessment.layers exempt a closed list of layer names, held by a CHECK
 public.activity_mail_assessment.model_contract document
 public.activity_mail_assessment.policy document
 public.activity_mail_assessment.reason document

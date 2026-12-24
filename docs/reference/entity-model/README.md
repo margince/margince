@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 380 |
-| Columns | 4649 |
+| Columns | 4651 |
 | Foreign keys | 671 |
 | Owning areas | 40 |
 
@@ -150,7 +150,7 @@ erDiagram
 | [`activity_kind`](compose.md#activity_kind) | compose | 1 | 1 |
 | [`activity_link`](activities.md#activity_link) | activities | 12 | 0 |
 | [`activity_link_suggestion`](activities.md#activity_link_suggestion) | activities | 15 | 0 |
-| [`activity_mail_assessment`](activities.md#activity_mail_assessment) | activities | 14 | 0 |
+| [`activity_mail_assessment`](activities.md#activity_mail_assessment) | activities | 16 | 0 |
 | [`activity_mail_reference`](activities.md#activity_mail_reference) | activities | 3 | 0 |
 | [`activity_meeting_attendee_repair`](compose.md#activity_meeting_attendee_repair) | compose | 4 | 0 |
 | [`activity_meeting_history`](activities.md#activity_meeting_history) | activities | 14 | 0 |

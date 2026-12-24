@@ -10,7 +10,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 
 | Area | Tables | Columns | Inbound keys | Outbound keys | Outbound cascades |
 |---|--:|--:|--:|--:|--:|
-| [activities](activities.md) | 34 | 457 | 35 | 49 | 26 |
+| [activities](activities.md) | 34 | 459 | 35 | 49 | 26 |
 | [agents](agents.md) | 3 | 29 | 1 | 5 | 1 |
 | [ai](ai.md) | 15 | 212 | 0 | 3 | 1 |
 | [aiactivity](aiactivity.md) | 1 | 24 | 0 | 2 | 0 |
