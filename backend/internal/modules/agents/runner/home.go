@@ -268,6 +268,8 @@ type reviewTurn struct{ correction, allTokens bool }
 
 // A readable draft gets one correction. A clipped or malformed first
 // response has no decisions the server can safely isolate.
+//
+//nolint:cyclop // splitting it moves the certified morning_brief check hash
 func (job Job) reviewReply(win *window, meta Meta, acc Result, resp model.Response, err error, turn reviewTurn) string {
 	stop := ""
 	if err != nil {
@@ -291,19 +293,14 @@ func (job Job) reviewReply(win *window, meta Meta, acc Result, resp model.Respon
 			win.observeThen(outputValidatorSource, homeFailureCause(err).Error(), "Return ONLY the step JSON.")
 		}
 	}
-	job.recordReview(meta, acc.StepsUsed, err, stop)
+	if job.HomeDraft != nil && meta.RecordValidation != nil {
+		outcome := "requested"
+		if stop != "" {
+			outcome = "gave_up"
+		}
+		meta.RecordValidation(acc.StepsUsed, job.HomeDraft.Events(err, outcome))
+	}
 	return stop
-}
-
-func (job Job) recordReview(meta Meta, turn int, err error, stop string) {
-	if job.HomeDraft == nil || meta.RecordValidation == nil {
-		return
-	}
-	outcome := "requested"
-	if stop != "" {
-		outcome = "gave_up"
-	}
-	meta.RecordValidation(turn, job.HomeDraft.Events(err, outcome))
 }
 
 func (job Job) reviewFailure(meta Meta, turn int, err error) error {

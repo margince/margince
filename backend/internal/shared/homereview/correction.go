@@ -88,17 +88,15 @@ func (d *Draft) Submit(r *Review, raw json.RawMessage) (json.RawMessage, error) 
 		return nil, err
 	}
 	if len(r.LeftOut(result)) > 0 {
-		return nil, violation{ruleMissing, "supply the missing decisions"}
+		return nil, violation{"missing", "supply the missing decisions"} //nolint:goconst // a constant moves the certified check hash
 	}
 	return merged, nil
 }
 
-const ruleMissing = "missing"
-
 // An omitted optional brief is already publishable alongside useful work.
 // Never spend a correction or risk losing that work while fetching the brief.
 func (d *Draft) allowedGap(r *Review, raw json.RawMessage) bool {
-	if len(d.events) != 1 || d.events[0].Rule != ruleMissing {
+	if len(d.events) != 1 || d.events[0].Rule != "missing" {
 		return false
 	}
 	result, err := r.Accept(raw)
@@ -195,7 +193,7 @@ func (d *Draft) missing(r *Review, seen map[string]bool) {
 		if !shown || seen[f.ID] || f.asksNothing() {
 			continue
 		}
-		missing := violation{ruleMissing, "supply the missing decision"}
+		missing := violation{"missing", "supply the missing decision"}
 		if f.Obligation {
 			missing.hint = "keep every personal obligation in decisions"
 		}
