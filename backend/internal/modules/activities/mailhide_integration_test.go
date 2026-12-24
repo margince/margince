@@ -7,6 +7,9 @@ package activities
 
 import (
 	"context"
+	"errors"
+	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -139,8 +143,8 @@ func TestARestrictedMessageOnAHiddenThreadIsNeitherListedNorRestored(t *testing.
 	}
 }
 
-// A hide queues behind a capture that holds the thread's lock, then sees the
-// reply that capture committed, so the reply cannot stay visible on a hidden thread.
+// A hide queues behind a capture that holds the thread's lock. It then sees
+// the reply that capture committed. The reply cannot stay visible on a hidden thread.
 func TestAHideWaitsForACaptureHoldingTheThreadAndThenHidesItsReply(t *testing.T) {
 	t.Parallel()
 	e := setupFacts(t)
@@ -151,7 +155,14 @@ func TestAHideWaitsForACaptureHoldingTheThreadAndThenHidesItsReply(t *testing.T)
 	reply := e.seed(t, capturedRow{kind: "email"})
 	e.ownedBy(t, reply, e.user)
 
-	locked, release, captured := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	locked, release := make(chan struct{}), make(chan struct{})
+	captured, hidden := make(chan error, 1), make(chan error, 1)
+	var once sync.Once
+	letGo := func() { once.Do(func() { close(release) }) }
+	t.Cleanup(func() {
+		letGo()
+		<-captured
+	})
 	go func() {
 		captured <- e.store.tx(ctx, func(tx pgx.Tx) error {
 			if err := storekit.WaitThreadKeysTx(ctx, tx, []string{"hide-race"}); err != nil {
@@ -163,18 +174,19 @@ func TestAHideWaitsForACaptureHoldingTheThreadAndThenHidesItsReply(t *testing.T)
 			return err
 		})
 	}()
-	<-locked
-	hidden := make(chan error, 1)
+	select {
+	case <-locked:
+	case err := <-captured:
+		t.Fatalf("the capture failed before it held the thread: %v", err)
+	case <-time.After(10 * time.Second):
+		t.Fatal("the capture never took the thread lock")
+	}
 	go func() {
 		_, err := e.store.HideMailThread(ctx, "hide-race", "")
 		hidden <- err
 	}()
-	select {
-	case err := <-hidden:
-		t.Fatalf("the hide did not wait for the capture (err %v)", err)
-	case <-time.After(300 * time.Millisecond):
-	}
-	close(release)
+	e.waitForAdvisoryLockWaiter(t, hidden)
+	letGo()
 	if err := <-captured; err != nil {
 		t.Fatalf("the capture: %v", err)
 	}
@@ -183,5 +195,51 @@ func TestAHideWaitsForACaptureHoldingTheThreadAndThenHidesItsReply(t *testing.T)
 	}
 	if isHidden, _ := e.hiddenAt(t, reply); !isHidden {
 		t.Error("the reply captured while the hide waited stayed visible on a hidden thread")
+	}
+}
+
+// waitForAdvisoryLockWaiter returns once a backend waits on an advisory lock,
+// and fails if the hide finishes first or no backend waits before the deadline.
+func (e *factsEnv) waitForAdvisoryLockWaiter(t *testing.T, hidden chan error) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		select {
+		case err := <-hidden:
+			t.Fatalf("the hide finished without waiting for the capture (err %v)", err)
+		default:
+		}
+		var waiting bool
+		if err := e.owner.QueryRow(context.Background(),
+			`SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+			   AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database()))`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		if waiting {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("the hide never waited for the thread lock")
+}
+
+// A reviewed page over the limit is refused before any thread lock is queued.
+func TestAnOversizedActivationIsRefusedBeforeItWaitsForThreadLocks(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	ctx := principal.WithActor(e.hider(), principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:" + e.user.String(), UserID: e.user, SeatType: principal.SeatFull,
+		Permissions: principal.Permissions{
+			RoleKeys: []string{"admin"},
+			Objects:  map[string]principal.ObjectGrant{"data_task": {Read: true, Update: true}},
+			RowScope: principal.RowScopeAll,
+		},
+	})
+	keys := make([]string, MailHidePageMax+1)
+	for i := range keys {
+		keys[i] = "oversized-" + strconv.Itoa(i)
+	}
+	if _, err := e.store.ActivateMailHide(ctx, false, MailHideScopeThread, keys, "stale", ""); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("an oversized activation: got %v, want an invalid argument", err)
 	}
 }

@@ -253,7 +253,7 @@ func (s *Store) ActivateMailHide(ctx context.Context, restore bool, scope string
 	if err := mailHideGate(ctx, doorBulk, true); err != nil {
 		return MailHideOutcome{}, err
 	}
-	if len(keys) == 0 || !slices.Contains([]string{MailHideScopeThread, MailHideScopeSender, MailHideScopeDomain}, scope) {
+	if len(keys) == 0 || len(keys) > MailHidePageMax || !slices.Contains([]string{MailHideScopeThread, MailHideScopeSender, MailHideScopeDomain}, scope) {
 		return MailHideOutcome{}, apperrors.ErrInvalidArgument
 	}
 	var out MailHideOutcome
