@@ -31,6 +31,21 @@ const OPENED: Contract = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 
+const HEADCOUNT: components["schemas"]["CustomField"] = {
+  id: "cf-headcount",
+  object: "contract",
+  label: "Headcount",
+  slug: "headcount",
+  type: "number",
+  status: "active",
+  column_name: "cf_headcount",
+  show_in_create: true,
+  reportable: false,
+  created_by: "human:u-1",
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -38,10 +53,23 @@ afterEach(() => {
 
 type Write = Readonly<{ call: string; version: string | null }>;
 
-/** A server holding one agreement, whose first `failUploads` uploads fail. */
-function serve({ failUploads = 0 }: Readonly<{ failUploads?: number }> = {}) {
-  const writes: Write[] = [];
-  const server = { row: OPENED, failUploads, writes };
+/** A server holding agreements by id, whose first `failUploads` uploads fail. */
+function serve({
+  failUploads = 0,
+  catalog = [],
+}: Readonly<{
+  failUploads?: number;
+  catalog?: components["schemas"]["CustomField"][];
+}> = {}) {
+  const server = {
+    rows: new Map([["c-1", OPENED]]),
+    failUploads,
+    writes: [] as Write[],
+    bodies: [] as Partial<Contract>[],
+    // Set, a create waits for it before it answers.
+    hold: undefined as Promise<void> | undefined,
+  };
+  let created = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -51,10 +79,12 @@ function serve({ failUploads = 0 }: Readonly<{ failUploads?: number }> = {}) {
           : new Request(new URL(String(input), "https://test.local"), init);
       const path = new URL(request.url).pathname.replace(/^\/v1/, "");
       if (request.method === "GET") {
-        return Response.json({ data: [], base_currency: "EUR" });
+        return path === "/custom-fields"
+          ? Response.json({ data: catalog, page: { has_more: false } })
+          : Response.json({ data: [], base_currency: "EUR" });
       }
       const version = request.headers.get("if-match");
-      writes.push({ call: `${request.method} ${path}`, version });
+      server.writes.push({ call: `${request.method} ${path}`, version });
       if (path === "/attachments") {
         server.failUploads -= 1;
         return server.failUploads >= 0
@@ -64,28 +94,34 @@ function serve({ failUploads = 0 }: Readonly<{ failUploads?: number }> = {}) {
             )
           : Response.json({ id: "a-1" }, { status: 201 });
       }
-      if (
-        request.method === "PATCH" &&
-        version !== String(server.row.version)
-      ) {
+      const body: Partial<Contract> = await request.json();
+      server.bodies.push(body);
+      if (request.method === "POST") {
+        created += 1;
+        const row = { ...OPENED, ...body, id: `c-${created}`, version: 1 };
+        await server.hold;
+        server.rows.set(row.id, row);
+        return Response.json(row, { status: 201 });
+      }
+      const row = server.rows.get(path.replace("/contracts/", "")) ?? OPENED;
+      if (version !== String(row.version)) {
         return Response.json(
           { title: "Conflict", status: 409, code: "version_skew" },
           { status: 409 },
         );
       }
-      const body: Partial<Contract> = await request.json();
-      server.row = {
-        ...server.row,
-        ...body,
-        version: (server.row.version ?? 0) + 1,
-      };
-      return Response.json(server.row);
+      const changed = { ...row, ...body, version: (row.version ?? 0) + 1 };
+      server.rows.set(row.id, changed);
+      return Response.json(changed);
     }),
   );
   return server;
 }
 
-function form(client: QueryClient, props: { contract?: Contract }) {
+function form(
+  client: QueryClient,
+  props: { contract?: Contract; open?: boolean },
+) {
   return (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
@@ -102,10 +138,10 @@ function newClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-function pickFile() {
+function pickFile(user: ReturnType<typeof userEvent.setup>) {
   const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   if (!input) throw new Error("the form draws no file input");
-  return userEvent.upload(
+  return user.upload(
     input,
     new File(["%PDF"], "signed.pdf", { type: "application/pdf" }),
   );
@@ -115,10 +151,11 @@ it("sends the version the form opened on", async () => {
   const server = serve();
   const client = newClient();
   const { rerender } = render(form(client, { contract: OPENED }));
+  const user = userEvent.setup();
   await screen.findByLabelText(/^Title/);
 
   rerender(form(client, { contract: { ...OPENED, version: 4 } }));
-  await userEvent.click(
+  await user.click(
     screen.getByRole("button", { name: en["contracts.form.saveEdit"] }),
   );
 
@@ -134,7 +171,7 @@ it("saves again after the agreement landed and its file did not", async () => {
   render(form(newClient(), { contract: OPENED }));
   const user = userEvent.setup();
   await screen.findByLabelText(/^Title/);
-  await pickFile();
+  await pickFile(user);
   const save = screen.getByRole("button", {
     name: en["contracts.form.saveEdit"],
   });
@@ -157,7 +194,7 @@ it("records one agreement when the file of a new one fails and is sent again", a
   render(form(newClient(), {}));
   const user = userEvent.setup();
   await user.type(await screen.findByLabelText(/^Title/), "MSA");
-  await pickFile();
+  await pickFile(user);
   const save = screen.getByRole("button", { name: en["contracts.form.save"] });
 
   await user.click(save);
@@ -175,7 +212,7 @@ it("records one agreement when the file of a new one fails and is sent again", a
 
 it("reads the list again on a refusal, and keeps what was typed", async () => {
   const server = serve();
-  server.row = { ...OPENED, title: "Renamed by a colleague", version: 4 };
+  server.rows.set("c-1", { ...OPENED, title: "Renamed", version: 4 });
   const client = newClient();
   const refreshed = vi.spyOn(client, "invalidateQueries");
   render(form(client, { contract: OPENED }));
@@ -193,4 +230,66 @@ it("reads the list again on a refusal, and keeps what was typed", async () => {
   });
   expect(title).toHaveProperty("value", "MSA 2026 v2");
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it("clears a custom field of a new agreement on the save after its file failed", async () => {
+  const server = serve({ failUploads: 1, catalog: [HEADCOUNT] });
+  render(form(newClient(), {}));
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText(/^Title/), "MSA");
+  const headcount = await screen.findByLabelText("Headcount");
+  await user.type(headcount, "7");
+  await pickFile(user);
+  const save = screen.getByRole("button", { name: en["contracts.form.save"] });
+  await user.click(save);
+  await screen.findByText(en["contracts.form.notSaved"]);
+
+  await user.clear(headcount);
+  await user.click(save);
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(server.bodies).toMatchObject([
+    { cf_headcount: "7" },
+    { cf_headcount: null },
+  ]);
+});
+
+it("keeps what this opening wrote when an earlier opening's create lands late", async () => {
+  const server = serve({ failUploads: 1 });
+  let land = () => {};
+  server.hold = new Promise((resolve) => {
+    land = resolve;
+  });
+  const client = newClient();
+  const { rerender } = render(form(client, {}));
+  const user = userEvent.setup();
+  const named = { name: en["contracts.form.save"] };
+  await user.type(await screen.findByLabelText(/^Title/), "First");
+  await user.click(screen.getByRole("button", named));
+  await waitFor(() => expect(server.bodies).toHaveLength(1));
+  server.hold = undefined;
+  await user.keyboard("{Escape}");
+  rerender(form(client, { open: false }));
+  rerender(form(client, {}));
+
+  await user.type(await screen.findByLabelText(/^Title/), "Second");
+  await pickFile(user);
+  await user.click(screen.getByRole("button", named));
+  await screen.findByText(en["contracts.form.notSaved"]);
+  land();
+  await waitFor(() => expect(server.rows.get("c-1")?.title).toBe("First"));
+  await waitFor(() =>
+    expect(client.getMutationCache().getAll()[0]?.state.status).toBe("success"),
+  );
+  await user.click(screen.getByRole("button", named));
+
+  await waitFor(() =>
+    expect(server.writes.map((write) => write.call)).toEqual([
+      "POST /contracts",
+      "POST /contracts",
+      "POST /attachments",
+      "PATCH /contracts/c-2",
+      "POST /attachments",
+    ]),
+  );
 });

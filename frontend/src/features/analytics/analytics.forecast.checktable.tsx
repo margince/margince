@@ -140,6 +140,8 @@ export function CheckTable({
   );
 }
 
+// Its own component because `onAnswer` reads refs: `checkColumns` runs during
+// render, and only a prop keeps the refs out of it.
 function CheckRows({
   title,
   rows,

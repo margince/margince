@@ -83,10 +83,8 @@ export function OutcomeReviewModal({
   const [draftClosing, setDraftClosing] = useState(closingOccurrenceId);
   const [draftTemplate, setDraftTemplate] = useState(template);
 
-  // Re-taken on every open. The modal is mounted for the life of the panel
-  // rather than remounted per open, so without this a second review would
-  // reuse the first one's submission id and be answered with the first
-  // review — silently, looking like a successful save.
+  // The modal stays mounted between openings. A second review on the first one's
+  // submission id would be answered with the first, and look saved.
   const [wasOpen, setWasOpen] = useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);

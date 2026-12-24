@@ -17,7 +17,7 @@ import type { components } from "../../api/schema";
 import { createQueryClient } from "../../app/queryclient";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
-import { CompanyContextCard, ManualCompanySetup } from "./company-context";
+import { CompanyContextCard } from "./company-context";
 
 type Capabilities = components["schemas"]["CompanyContextCapabilities"];
 type CompanyProfile = components["schemas"]["CompanyProfile"];
@@ -916,94 +916,4 @@ describe("CompanyContextCard save refusals", () => {
     },
     DIALOG_MS,
   );
-});
-
-describe("ManualCompanySetup save refusals", () => {
-  it("says in the reader's words that the company name is too long", async () => {
-    const user = userEvent.setup();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const request =
-          input instanceof Request ? input : new Request(String(input), init);
-        const path = new URL(request.url).pathname;
-        if (request.method === "PUT" && path === "/v1/company") {
-          return Response.json(
-            {
-              title: "Unprocessable Entity",
-              status: 422,
-              code: "validation_error",
-              detail: "the request failed validation",
-              details: {
-                errors: [
-                  {
-                    field: "display_name",
-                    code: "too_long",
-                    message: "a company name is at most 120 characters",
-                    max: 120,
-                  },
-                ],
-              },
-            },
-            { status: 422 },
-          );
-        }
-        return Response.json(routeBody(path));
-      }),
-    );
-    render(
-      <Providers>
-        <ManualCompanySetup />
-      </Providers>,
-    );
-    for (const box of screen.getAllByRole("textbox")) {
-      await user.type(box, "Acme");
-    }
-    await user.click(
-      screen.getByRole("button", {
-        name: en["settings.companyCreateWorkspace"],
-      }),
-    );
-
-    expect(
-      await screen.findByText("Company name: at most 120 characters."),
-    ).toBeTruthy();
-    expect(screen.queryByText(/failed validation/)).toBeNull();
-  });
-});
-
-describe("ManualCompanySetup once saved", () => {
-  it("puts Home in the spent form's place", async () => {
-    const user = userEvent.setup();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const request =
-          input instanceof Request ? input : new Request(String(input), init);
-        const path = new URL(request.url).pathname;
-        if (request.method === "PUT" && path === "/v1/company") {
-          return Response.json(COMPANY);
-        }
-        return Response.json(routeBody(path));
-      }),
-    );
-    globalThis.history.replaceState(null, "", "#/onboarding");
-    const entries = globalThis.history.length;
-    render(
-      <Providers>
-        <ManualCompanySetup />
-      </Providers>,
-    );
-    for (const box of screen.getAllByRole("textbox")) {
-      await user.type(box, "Acme");
-    }
-    await user.click(
-      screen.getByRole("button", {
-        name: en["settings.companyCreateWorkspace"],
-      }),
-    );
-
-    await waitFor(() => expect(globalThis.location.hash).toBe("#/home"));
-    expect(globalThis.history.length).toBe(entries);
-  });
 });

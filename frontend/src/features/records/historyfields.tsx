@@ -186,14 +186,9 @@ export function FieldHistoryTimeline({
   // even after a fetch that only returned one field's rows.
   const [fieldOptions, setFieldOptions] = useState<string[]>([]);
 
-  // This component isn't remounted on navigation between records of the same
-  // kind (App.tsx keys screens by route, not by record id), so without an
-  // explicit reset the accumulator above — and the actor/field filter
-  // selections below — would keep carrying the previous record's state onto
-  // the newly-viewed one. Adjusted during render (React's documented pattern
-  // for resetting state on a prop change) rather than in an Effect, so the
-  // reset always lands before the new record's fields accumulate below, even
-  // when its data is already cached and ready on the very render the id changes.
+  // App.tsx keys screens by route, not by record id, so a move between records
+  // keeps this state. The reset runs before the new record's fields accumulate
+  // below, since cached data can be ready on the render the id changes.
   const recordKey = `${kind}:${id}`;
   const [resetFor, setResetFor] = useState(recordKey);
   if (resetFor !== recordKey) {

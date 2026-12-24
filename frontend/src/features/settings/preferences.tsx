@@ -77,7 +77,7 @@ export function explainPublicError(
   return problemMessageOf(error, t);
 }
 
-// Seeds (and re-seeds) the draft from the server's latest body — on first
+// Seeds (and re-seeds) the draft from the server's latest body: on first
 // load, after a successful save, and after the refetch a partial-save
 // recovery triggers. Never from the optimistic draft that prompted a save.
 function useSeededDraft(

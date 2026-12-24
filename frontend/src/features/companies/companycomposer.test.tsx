@@ -49,7 +49,11 @@ function Header({ turnedBy }: Readonly<{ turnedBy: (turn: Turn) => void }>) {
       onComposerOpen={setOpen}
       drawer={null}
       onDrawer={() => {}}
-      activity={{ pending: false }}
+      activity={{
+        pending: false,
+        refusedId: undefined,
+        sentenceId: "log-refused",
+      }}
     />
   );
 }

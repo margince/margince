@@ -136,15 +136,10 @@ export function ContractForm({
   const [draft, setDraft] = useState<ContractDraft>(draftOf(live));
   const [file, setFile] = useState<File | undefined>();
 
-  // What the custom fields held when this form opened, raw. The patch is a
-  // DIFF against it rather than a snapshot of the whole slice: no cf_ column
-  // is clearable, so sending every untouched empty field would be sending a
-  // clear the server refuses.
-  // The RAW stored slice the form opened on, not the converted strings the
-  // controls hold. customFieldsToPatch puts the baseline through
-  // customFieldFormValue itself, so handing it an already-converted value
-  // converts a currency twice: a stored 10000 became "100", was re-converted
-  // to "1", and a genuine edit to 1 then compared EQUAL and vanished.
+  // The raw stored values this form opened on. The patch is a diff against
+  // them: a cleared value goes out as null, an untouched field not at all.
+  // Not the control's strings: a stored 10000 would read as "100", and a real
+  // edit to 1 would then compare equal and be lost.
   const [openedCustom, setOpenedCustom] = useState<Record<string, unknown>>({});
 
   // The agreement as this opening last wrote it, for a retry after its file
@@ -156,9 +151,6 @@ export function ContractForm({
   } | null>(null);
   const written = landed?.opening === opening ? landed.contract : undefined;
 
-  // Re-seed when the modal opens on a DIFFERENT agreement. Without this the
-  // form keeps the previous row's values, and a reader correcting the second
-  // contract they clicked would be editing the first one's numbers.
   const contract = useOpenedContract(live, open, (opened) => {
     setDraft(draftOf(opened));
     setOpenedCustom({});
@@ -206,7 +198,7 @@ export function ContractForm({
       companyId: string;
       contract?: Contract;
       draft: ContractDraft;
-      openedCustom: Record<string, unknown>;
+      custom: Record<string, unknown>;
       file?: File;
       opening: number;
     }) => {
@@ -214,14 +206,18 @@ export function ContractForm({
         ? await patchContract(
             submitted.contract,
             submitted.draft,
-            cf.toPatch(submitted.draft.customValues, submitted.openedCustom),
+            submitted.custom,
           )
         : await createContract(
             submitted.companyId,
             submitted.draft,
-            cf.toBody(submitted.draft.customValues),
+            submitted.custom,
           );
-      setLanded({ opening: submitted.opening, contract: saved });
+      setLanded((held) =>
+        held && held.opening > submitted.opening
+          ? held
+          : { opening: submitted.opening, contract: saved },
+      );
       if (submitted.file) {
         // A SECOND request, which can fail on its own. The agreement is saved
         // by then, so a failure here says the FILE did not attach rather than
@@ -294,14 +290,16 @@ export function ContractForm({
               return;
             }
             if (invalid === null && !terms.refused()) {
+              const target = written ?? contract;
+              const baseline = written ? cf.recordSlice(written) : openedCustom;
               save.mutate(
                 {
                   companyId,
-                  contract: written ?? contract,
+                  contract: target,
                   draft: pricedIn(draft, baseCurrency),
-                  openedCustom: written
-                    ? cf.recordSlice(written)
-                    : openedCustom,
+                  custom: target
+                    ? cf.toPatch(draft.customValues, baseline)
+                    : cf.toBody(draft.customValues),
                   file,
                   opening,
                 },

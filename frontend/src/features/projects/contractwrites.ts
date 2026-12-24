@@ -34,10 +34,8 @@ export async function createContract(
 export async function patchContract(
   contract: Contract,
   draft: ContractDraft,
-  // What the custom fields held when the form opened. The named terms above
-  // send explicit nulls to clear; the custom half cannot — no cf_ column is
-  // clearable — so it travels as a diff and an untouched empty field is
-  // simply absent rather than a clear the server refuses.
+  // The custom fields that changed since the form opened, null for a cleared
+  // one. The named terms below are sent whole, null for each blank.
   customPatch: Record<string, unknown> = {},
 ): Promise<Contract> {
   return unwrap(
