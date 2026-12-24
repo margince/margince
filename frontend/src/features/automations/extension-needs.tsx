@@ -8,6 +8,7 @@ import { useLocale, usePlural, useT } from "../../i18n";
 type Need = components["schemas"]["ComposedExtensionNeed"];
 type MailHooks = components["schemas"]["ComposedExtensionMailHooks"];
 type ChatHooks = components["schemas"]["ComposedExtensionChatHooks"];
+type SiteOverride = components["schemas"]["ComposedExtensionAiTaskOverride"];
 
 // A capability this screen has no word for shows as its own name. A grant is
 // never hidden from the admin.
@@ -31,6 +32,7 @@ export function bringsCount(
     needs?: readonly Need[];
     mail_hooks?: MailHooks;
     chat_hooks?: ChatHooks;
+    ai_task_overrides?: readonly SiteOverride[];
   }>,
 ): number {
   return (
@@ -39,7 +41,8 @@ export function bringsCount(
     unit.jobs.length +
     (unit.needs?.length ?? 0) +
     (unit.mail_hooks ? 1 : 0) +
-    (unit.chat_hooks ? 1 : 0)
+    (unit.chat_hooks ? 1 : 0) +
+    (unit.ai_task_overrides?.length ?? 0)
   );
 }
 
@@ -149,12 +152,59 @@ function chatHooksFacts(hooks: ChatHooks | undefined, term: string) {
     : [];
 }
 
+/** The AI sites a unit rewrites, each with the mode and the author's reason. */
+function UnitSiteOverrides({
+  overrides,
+}: Readonly<{ overrides: readonly SiteOverride[] }>) {
+  const t = useT();
+  const mode = (o: SiteOverride) => {
+    if (!o.changes_text) {
+      return t("extAccess.override.schemaOnly");
+    }
+    switch (o.mode) {
+      case "prepend":
+        return t("extAccess.override.prepend");
+      case "replace":
+        return t("extAccess.override.replace");
+      default:
+        return t("extAccess.override.append");
+    }
+  };
+  return (
+    <ul className="ext-brings-list">
+      {overrides.map((o) => (
+        <li key={`${o.task}/${o.site}`}>
+          <strong>{`${o.task} / ${o.site}`}</strong>
+          {` (${mode(o)}) — ${o.reason}`}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The AI wording row of a unit's "brings" list, present only for a unit with an override. */
+function siteOverrideFacts(
+  overrides: readonly SiteOverride[] | undefined,
+  term: string,
+) {
+  return overrides?.length
+    ? [
+        {
+          key: "ai-overrides",
+          term,
+          value: <UnitSiteOverrides overrides={overrides} />,
+        },
+      ]
+    : [];
+}
+
 /** The rows of a unit's "brings" list for what it uses beyond its own records. */
 export function borrowedFacts(
   unit: Readonly<{
     needs?: readonly Need[];
     mail_hooks?: MailHooks;
     chat_hooks?: ChatHooks;
+    ai_task_overrides?: readonly SiteOverride[];
   }>,
   t: ReturnType<typeof useT>,
 ) {
@@ -162,5 +212,9 @@ export function borrowedFacts(
     needsFact(unit.needs, t("extAccess.brings.needs")),
     ...mailHooksFacts(unit.mail_hooks, t("extAccess.brings.mail")),
     ...chatHooksFacts(unit.chat_hooks, t("extAccess.brings.chat")),
+    ...siteOverrideFacts(
+      unit.ai_task_overrides,
+      t("extAccess.brings.aiOverrides"),
+    ),
   ];
 }
