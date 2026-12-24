@@ -79,7 +79,7 @@ rebuild on a schedule.
 A run never takes an image by its tag. Any run of this repository that may write packages can move
 the tag, a pull request's included. The digest that a build produced is saved in the Actions cache,
 under a key made of the same hash. A run reads only the caches of its own ref, its base branch and
-the default branch, so a pull request cannot write the entry that `main` or `develop` reads.
+the default branch. A pull request therefore cannot write the entry that `main` or `develop` reads.
 
 The `ci-image` job runs beside `changes`.
 [`scripts/ci-image-digest.sh`](../../scripts/ci-image-digest.sh) asks the registry whether that
