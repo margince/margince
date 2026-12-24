@@ -119,6 +119,7 @@ describe("the standing hide rules", () => {
     expect(screen.getByText(en["hideRules.scope.sender"])).toBeVisible();
     expect(screen.getByText(en["hideRules.scope.domain"])).toBeVisible();
     expect(screen.getByText(en["hideRules.reach"])).toBeVisible();
+    expect(screen.getByText(en["hideRules.spared"])).toBeVisible();
     expect(screen.getByText(en["hideRules.kept"])).toBeVisible();
   });
 
@@ -152,7 +153,9 @@ describe("the standing hide rules", () => {
     const calls = openRules([]);
     await addRule(user(), "  news@example.com ");
 
-    expect(await screen.findByText("“news@example.com” added")).toBeVisible();
+    expect(
+      await screen.findByText("Rule in place for “news@example.com”"),
+    ).toBeVisible();
     expect(await screen.findByText("news@example.com")).toBeVisible();
     expect(calls.find(({ method }) => method === "POST")?.body).toEqual({
       scope: "sender",
@@ -172,13 +175,37 @@ describe("the standing hide rules", () => {
     });
   });
 
-  it("says a rule was there already instead of adding it twice", async () => {
+  it("keeps one rule when the reader asks for it twice", async () => {
     openRules([SENDER]);
     await screen.findByText(SENDER.value);
     await addRule(user(), SENDER.value);
 
     expect(
-      await screen.findByText("“news@example.com” already has a rule"),
+      await screen.findByText("Rule in place for “news@example.com”"),
+    ).toBeVisible();
+    expect(screen.getAllByText(SENDER.value)).toHaveLength(1);
+  });
+
+  it("holds the dialog open until the server has answered", async () => {
+    let answer = (_: Response) => {};
+    openRules([], {
+      routes: {
+        "POST /capture/hide-rules": () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      },
+    });
+    const who = user();
+    const dialog = await addRule(who, SENDER.value);
+    const cancel = dialog.getByRole("button", { name: en["create.cancel"] });
+    await who.click(cancel);
+    await who.keyboard("{Escape}");
+    expect(cancel).toBeInTheDocument();
+
+    answer(refused("give one email address"));
+    expect(
+      await dialog.findByText(en["captureValue.refusedAddress"]),
     ).toBeVisible();
   });
 

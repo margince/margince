@@ -53,6 +53,7 @@ export function HideRules() {
   return (
     <>
       <PanelIntro>{t("hideRules.reach")}</PanelIntro>
+      <PanelIntro>{t("hideRules.spared")}</PanelIntro>
       <PanelIntro>{t("hideRules.kept")}</PanelIntro>
       <QueryStates
         query={query}
@@ -175,7 +176,13 @@ function AddRuleDialog({
     scope === "sender" ? "hideRules.address" : "hideRules.scope.domain",
   );
   return (
-    <Modal open onClose={onClose} labelledBy={headingId} intent="form">
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={add.isPending}
+      labelledBy={headingId}
+      intent="form"
+    >
       <Heading size="large" id={headingId} className="t-h2 modal-title">
         {t("hideRules.addLabel")}
       </Heading>

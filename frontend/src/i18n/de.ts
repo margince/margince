@@ -14131,6 +14131,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Künftige E-Mails dieser Absendeadressen und Domains werden ausgeblendet",
   "hideRules.reach":
     "Eine Regel blendet künftige E-Mails in deinem eigenen Postfach aus, keine bereits gespeicherten. Für gemeinsame Postfächer gibt es keine Regeln.",
+  "hideRules.spared":
+    "E-Mails, die einem Datensatz zugeordnet sind oder deren Absendeadresse als geschäftlich markiert ist, bleiben sichtbar.",
   "hideRules.kept":
     "Nach dem Entfernen einer Regel bleiben die von ihr ausgeblendeten Threads ausgeblendet. Stelle sie unter „Ausgeblendete E-Mails“ wieder her.",
   "hideRules.addLabel": "Neue Regel",
@@ -14150,7 +14152,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "hideRules.domainHint":
     "Blendet künftige E-Mails von allen Adressen dieser Domain aus.",
   "hideRules.notAdded": "Regel nicht hinzugefügt",
-  "hideRules.exists": "Für „{name}“ gibt es bereits eine Regel",
+  "hideRules.inPlace": "Regel für „{name}“ ist aktiv",
   "hideRules.remove": "Regel für {value} entfernen",
   "hideRules.removed":
     "Regel entfernt. Die von ihr ausgeblendeten Threads bleiben ausgeblendet.",

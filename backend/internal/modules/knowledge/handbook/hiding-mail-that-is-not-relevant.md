@@ -41,8 +41,8 @@ A standing rule hides mail that arrives later. It is yours and it reaches your o
 
 Open Settings, then Connections, then Activity, and choose **Hide rules**. The list shows each rule you have.
 
-- **Add rule** asks for the address of a sender or a domain, such as `example.com`. A domain rule covers every address of that domain. For a free mail provider such as `gmail.com`, that is everyone who writes from it. If you have the rule already, nothing changes and a message says so.
-- The button beside a rule removes it at once, and a message offers **Undo** for a few seconds. Mail that arrives after that is not hidden.
+- **Add rule** asks for the address of a sender or a domain, such as `example.com`. A domain rule covers every address of that domain. For a free mail provider such as `gmail.com`, that is everyone who writes from it. If you have the rule already, nothing changes.
+- The button beside a rule removes it at once, and a message offers **Undo** for a few seconds. The rule then hides no new thread, but another of your rules may still do so. A reply in a thread that is already hidden stays hidden until you restore the thread.
 
 You can keep at most 200 rules. At that number, **Add rule** stays off until you remove one. You need the right to change mail to add or remove a rule. Without it you only see the list.
 

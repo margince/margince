@@ -41,15 +41,9 @@ export function useAddHideRule(outcome?: MutationOutcome<HideRuleBody>) {
         outcome.onSuccess(asked);
         return;
       }
-      // The server answers a rule the seat already has with that same rule.
-      const known = queryClient
-        .getQueryData<HideRule[]>(HIDE_RULES_KEY)
-        ?.some(({ id }) => id === rule.id);
-      toast.show(
-        t(known ? "hideRules.exists" : "settings.addedItem", {
-          name: rule.value,
-        }),
-      );
+      // The server answers a rule the seat already has with that same rule, so
+      // the toast says what holds for a new rule and a known one.
+      toast.show(t("hideRules.inPlace", { name: rule.value }));
     },
     // A refusal can mean another tab filled the list, so it reads again too.
     onSettled: () =>

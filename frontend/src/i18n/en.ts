@@ -13980,6 +13980,8 @@ export const en = {
   "hideRules.sub": "Senders and domains whose later mail is hidden",
   "hideRules.reach":
     "A rule hides later mail in your own mailbox, not mail already stored. Shared mailboxes take no rules.",
+  "hideRules.spared":
+    "Mail filed under a record, or from a sender marked as business, stays visible.",
   "hideRules.kept":
     "Removing a rule does not bring back threads it hid. Restore them in “Hidden mail”.",
   "hideRules.addLabel": "New rule",
@@ -13997,7 +13999,7 @@ export const en = {
   "hideRules.senderHint": "Hides later mail from this address.",
   "hideRules.domainHint": "Hides later mail from every address of this domain.",
   "hideRules.notAdded": "Rule not added",
-  "hideRules.exists": "“{name}” already has a rule",
+  "hideRules.inPlace": "Rule in place for “{name}”",
   "hideRules.remove": "Remove rule for {value}",
   "hideRules.removed": "Rule removed. Threads it hid stay hidden.",
   "hideRules.restored": "Rule added again",
