@@ -10,7 +10,6 @@
 1 react-hooks/refs src/features/analytics/analytics.forecast.checktable.tsx
 1 react-hooks/set-state-in-effect src/features/automations/automations.instances.tsx
 1 react-hooks/set-state-in-effect src/features/automations/automations.tsx
-1 react-hooks/set-state-in-effect src/features/projects/billingcontactmodal.tsx
 1 react-hooks/set-state-in-effect src/features/capture/capture-purge-dialog.tsx
 6 react-hooks/refs src/features/companies/companies.body.tsx
 1 react-hooks/set-state-in-effect src/features/companies/company-context.tsx
@@ -26,9 +25,6 @@
 1 react-hooks/set-state-in-effect src/features/automations/connected-agents.tsx
 1 react-hooks/set-state-in-effect src/features/contacts/contactdrawers.tsx
 2 react-hooks/refs src/features/contacts/contactpage.drawers.tsx
-1 react-hooks/refs src/features/projects/contractcustomseed.ts
-1 react-hooks/set-state-in-effect src/features/projects/contractform.tsx
-3 react-hooks/set-state-in-effect src/features/projects/contractlifecycle.tsx
 1 react-hooks/set-state-in-effect src/features/voice-knowledge/corpusask.tsx
 3 react-hooks/refs src/features/deals/deal360/outcomereviewmodal.tsx
 1 react-hooks/set-state-in-effect src/features/settings/embedreindex.tsx
@@ -44,8 +40,6 @@
 1 react-hooks/refs src/features/leads/leadvocab.origins.tsx
 5 react-hooks/refs src/features/lists/listpage.tsx
 1 react-hooks/set-state-in-effect src/features/settings/preferences.tsx
-1 react-hooks/refs src/features/projects/projecthealthmodal.tsx
-1 react-hooks/set-state-in-effect src/features/projects/projecthealthmodal.tsx
 1 react-hooks/set-state-in-effect src/features/settings/rate-manual.tsx
 1 react-hooks/set-state-in-effect src/features/records/recordaccess.tsx
 1 react-hooks/set-state-in-effect src/features/ai/vertex-model-probe.ts

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   Button,
   Field,
@@ -44,7 +44,7 @@ export function ProjectHealthModal({
   onClose,
   projectId,
   // The reading being corrected, or undefined when recording a new one.
-  correcting,
+  correcting: reading,
 }: Readonly<{
   open: boolean;
   onClose: () => void;
@@ -61,48 +61,40 @@ export function ProjectHealthModal({
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const [state, setState] = useState<ProjectHealthState>("on_track");
   const [note, setNote] = useState("");
-  // One id per OPENING. It is what tells a save that landed late apart from
-  // the reading the reader is writing now; see submit().
-  const [draftId, setDraftId] = useState(() => crypto.randomUUID());
-  // The id as it is RIGHT NOW, readable from a callback that closed over an
-  // older render. State would give submit() the value it captured when the
-  // click happened, which is the one question it must not ask.
-  const draftIdRef = useRef(draftId);
-  draftIdRef.current = draftId;
+  // The reading this draft corrects, held from the opening: the caller's prop
+  // clears as the modal closes.
+  const [correcting, setCorrecting] = useState(reading);
   const record = useRecordProjectHealth(projectId);
   const correct = useCorrectProjectHealth(projectId);
   const write = correcting ? correct : record;
-  // Pulled out because the effect below depends on THESE functions rather than
-  // on the mutation objects, which are new objects every render: depending on
-  // the objects would reset the form under the reader mid-edit.
   const resetRecord = record.reset;
   const resetCorrect = correct.reset;
-  // Each opening starts with no field sentence. Reset during render: `show`
-  // is new each render, so an effect listing it would run forever.
-  const [faultsOpen, setFaultsOpen] = useState(open);
-  if (open !== faultsOpen) {
-    setFaultsOpen(open);
-    faults.show(new Map());
-  }
-
   // Re-seeded on every opening, not once at mount. A correction starts from
   // what the reading actually said, so a reader fixing one word does not have
   // to restate the judgement.
-  useEffect(() => {
-    if (!open) {
-      return;
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    faults.show(new Map());
+    if (open) {
+      setCorrecting(reading);
+      setState(reading?.state ?? "on_track");
+      setNote(reading?.note ?? "");
     }
-    setState(correcting?.state ?? "on_track");
-    setNote(correcting?.note ?? "");
-    setDraftId(crypto.randomUUID());
-    resetRecord();
-    resetCorrect();
-  }, [open, correcting, resetRecord, resetCorrect]);
+  }
+  // A reset also drops the callbacks of a save still out, so one that lands
+  // late cannot close this opening.
+  useEffect(() => {
+    if (open) {
+      resetRecord();
+      resetCorrect();
+    }
+  }, [open, resetRecord, resetCorrect]);
 
   const trimmed = trimServerSpace(note);
   const noteLabel = t("projectHealth.note");
 
-  async function submit() {
+  function submit() {
     // The server's own rule, stated here rather than discovered through a 422.
     const blank =
       state === "on_track"
@@ -112,18 +104,13 @@ export function ProjectHealthModal({
       return;
     }
     const body = { state, note: trimmed ? trimmed : undefined };
-    const submitted = draftId;
     if (correcting) {
-      await correct.mutateAsync({ assessmentId: correcting.id, body });
+      correct.mutate(
+        { assessmentId: correcting.id, body },
+        { onSuccess: onClose },
+      );
     } else {
-      await record.mutateAsync(body);
-    }
-    // Only close the draft that actually landed. A save over a slow link can
-    // return AFTER the reader dismissed this modal and opened it again on
-    // another reading, and an unconditional close would wipe the new draft on
-    // the strength of the old request finishing.
-    if (submitted === draftIdRef.current) {
-      onClose();
+      record.mutate(body, { onSuccess: onClose });
     }
   }
 
@@ -185,7 +172,7 @@ export function ProjectHealthModal({
         >
           {t("deals.cancel")}
         </DialogCancel>
-        <Button onClick={() => void submit()} disabled={write.isPending}>
+        <Button onClick={submit} disabled={write.isPending}>
           {correcting
             ? t("projectHealth.saveCorrection")
             : t("projectHealth.saveReading")}

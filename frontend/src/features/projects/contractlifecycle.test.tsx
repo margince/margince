@@ -1,6 +1,10 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   cleanup,
   fireEvent,
@@ -10,7 +14,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
@@ -593,5 +597,177 @@ describe("ContractCancelModal", () => {
     );
 
     expect(screen.getByLabelText(/^Notice given/)).toHaveValue("01/06/2026");
+  });
+});
+
+describe("a contract dialog left open across a colleague's edit", () => {
+  const OPENED: Contract = {
+    ...PREDECESSOR,
+    cancellation_notice_on: "2026-06-01",
+    cancellation_effective_on: "2026-09-01",
+  };
+
+  it.each([
+    { name: "renewal", Dialog: ContractRenewModal, submit: "Renew" },
+    {
+      name: "status",
+      Dialog: ContractStatusModal,
+      submit: englishCopy["contracts.statusChange.submit"],
+    },
+    {
+      name: "cancellation",
+      Dialog: ContractCancelModal,
+      submit: englishCopy["contracts.cancel.submit"],
+    },
+  ])("sends the version the $name opened on", async ({ Dialog, submit }) => {
+    const versions: (string | null)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request =
+          input instanceof Request ? input : new Request(input, init);
+        if (request.method === "POST") {
+          versions.push(request.headers.get("if-match"));
+        }
+        return new Response("not found", { status: 404 });
+      }),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(["me"], meFixture({ rowScope: "all" }));
+    const view = (contract: Contract) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider>
+          <Dialog contract={contract} open onClose={() => {}} />
+        </LocaleProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view(OPENED));
+    const user = userEvent.setup();
+    if (Dialog === ContractStatusModal) {
+      await user.click(await screen.findByRole("combobox"));
+      await user.click(screen.getByRole("option", { name: "Expired" }));
+    }
+
+    rerender(view({ ...OPENED, version: 4 }));
+    await user.click(await screen.findByRole("button", { name: submit }));
+
+    await waitFor(() => expect(versions).toEqual(["3"]));
+  });
+
+  it("reopens on the row as it now stands after a refusal, with no old refusal", async () => {
+    let row: Contract = OPENED;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request =
+          input instanceof Request ? input : new Request(input, init);
+        if (request.method === "POST") {
+          return Response.json(
+            { title: "Conflict", status: 409, code: "version_skew" },
+            { status: 409 },
+          );
+        }
+        return Response.json({ data: [] });
+      }),
+    );
+    function Row() {
+      const [open, setOpen] = useState(false);
+      const listed = useQuery({
+        queryKey: ["companyContracts", "o-1"],
+        queryFn: () => row,
+      });
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open
+          </button>
+          {listed.data && (
+            <ContractCancelModal
+              contract={listed.data}
+              open={open}
+              onClose={() => setOpen(false)}
+            />
+          )}
+        </>
+      );
+    }
+    show(<Row />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Open" }));
+    const notice = await screen.findByLabelText(/^Notice given/);
+    await user.clear(notice);
+    await user.type(notice, "02/06/2026");
+    row = { ...OPENED, cancellation_notice_on: "2026-07-01", version: 4 };
+
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["contracts.cancel.submit"],
+      }),
+    );
+    expect(
+      await screen.findByText(englishCopy["common.versionSkew"]),
+    ).toBeInTheDocument();
+    expect(notice).toHaveValue("02/06/2026");
+
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Open" }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(/^Notice given/)).toHaveValue("01/07/2026"),
+    );
+    expect(
+      screen.queryByText(englishCopy["common.versionSkew"]),
+    ).not.toBeInTheDocument();
+  });
+
+  it("leaves a new opening open when the save of an earlier one lands", async () => {
+    const held: (() => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request =
+          input instanceof Request ? input : new Request(input, init);
+        if (request.method === "POST") {
+          await new Promise<void>((resolve) => held.push(resolve));
+        }
+        return Response.json(OPENED);
+      }),
+    );
+    const client = new QueryClient();
+    const onClose = vi.fn();
+    const view = (open: boolean) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider>
+          <ContractCancelModal
+            contract={OPENED}
+            open={open}
+            onClose={onClose}
+          />
+        </LocaleProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view(true));
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["contracts.cancel.submit"],
+      }),
+    );
+    await waitFor(() => expect(held).toHaveLength(1));
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    rerender(view(false));
+    rerender(view(true));
+
+    held[0]?.();
+    await waitFor(() =>
+      expect(client.getMutationCache().getAll()[0]?.state.status).toBe(
+        "success",
+      ),
+    );
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
