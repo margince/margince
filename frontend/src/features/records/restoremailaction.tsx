@@ -14,8 +14,8 @@ import { useRestoreThread } from "../../lib/hiddenmail";
 type Activity = components["schemas"]["Activity"];
 
 /**
- * Brings a hidden email's thread back from its timeline row. The row then
- * turns into an ordinary one in place and takes the focus this button held.
+ * Brings a hidden email's thread back from its timeline row. The visible row
+ * that takes its place gets the focus this button held.
  */
 export function RestoreMailAction({
   activity,

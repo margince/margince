@@ -99,8 +99,8 @@ function foldKeyOf(
   return bulkable ? key : undefined;
 }
 
-// Hidden and visible mail never share a row, threads included: the server may
-// list a hidden and a visible copy of one mail, both with one thread key.
+// Hidden and visible mail never share a row, threads included. The server may
+// list a hidden and a visible copy of one mail under one thread key.
 function isHidden(entry: TimelineEntry): boolean {
   return entry.mailHidden === true;
 }
@@ -177,7 +177,7 @@ function joinWithheldRun(
 }
 
 // The runs the list is in: neighbouring newsletters, and neighbouring emails
-// withheld from the reader. Any other entry ends them.
+// withheld from the reader. Any other entry of the same visibility ends them.
 type OpenRuns = { newsletters?: TimelineGroup; withheld?: TimelineGroup };
 
 /**
@@ -196,8 +196,7 @@ export function groupChronology(
   const bulk = bulkMembership(entries);
   const groups: TimelineGroup[] = [];
   const byKey = new Map<string, TimelineGroup>();
-  // Hidden mail ends no run of visible mail, nor visible mail a hidden one:
-  // the visible rows are then the same with hidden mail shown or not.
+  // Kept apart, so the visible rows are the same with hidden mail listed or not.
   const visible: OpenRuns = {};
   const hidden: OpenRuns = {};
   const readableThreads = threadsWithReadable(entries);
