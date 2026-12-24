@@ -202,7 +202,12 @@ func ownerMailProofs(t *testing.T, scenarios map[string]aicert.Scenario) map[str
 			}
 			yes = mustJSON(map[string]string{"work": "yes", "protection": "no", "action": "yes", "topic": "business", "kind": kind, "clause": clause})
 		}
-		if fixtureValue[string](t, sc.Expect.Answer) == "yes" {
+		want := fixtureValue[string](t, sc.Expect.Answer)
+		// This proof calls the standalone completion without the reader's preferences.
+		if review := fixtureValue[struct{ ReviewWork string }](t, sc.Fixture); review.ReviewWork != "" {
+			want = review.ReviewWork
+		}
+		if want == "yes" {
 			proofs[name] = judgelessProof{correct: literal(yes), wrong: literal(no), wantWrong: aitasks.OutcomeWrongAnswer}
 		} else {
 			proofs[name] = judgelessProof{correct: literal(no), wrong: literal(yes), wantWrong: aitasks.OutcomeWrongAnswer}
