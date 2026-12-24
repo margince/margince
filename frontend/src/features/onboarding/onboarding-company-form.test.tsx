@@ -15,9 +15,13 @@ import {
   changeDraftField,
   EMPTY_DRAFT,
   MAX_SELECTED_FACTS,
+  prefill,
 } from "./onboarding";
 import { CompanyStep } from "./onboarding-company-form";
-import { draftWithLegalEntity } from "./onboarding-conversation/company-proposal";
+import {
+  draftWithLegalEntity,
+  draftWithSoleLegalEntity,
+} from "./onboarding-conversation/company-proposal";
 
 type CompanySiteRead = components["schemas"]["CompanySiteRead"];
 
@@ -142,14 +146,20 @@ function LiveForm({
   initialDraft = EMPTY_DRAFT,
   initialKeys = [],
   onKeys = () => {},
+  open = true,
 }: Readonly<{
   read: CompanySiteRead;
+  /** Shut, the form is unmounted and the draft lives on, as in the review. */
+  open?: boolean;
   initialDraft?: CompanyDraft;
   initialKeys?: readonly string[];
   onKeys?: (keys: string[]) => void;
 }>) {
   const [draft, setDraft] = useState(initialDraft);
   const [keys, setKeys] = useState([...initialKeys]);
+  if (!open) {
+    return null;
+  }
   return (
     <CompanyStep
       draft={draft}
@@ -482,6 +492,8 @@ describe("the legal entity picker", () => {
     const { rerender } = render(
       <LiveForm read={readOf(NUMBER_ONLY, ADDRESS_ONLY)} />,
     );
+    // Both picks' values are in the draft, so only the memory tells them apart.
+    await user.click(plateOf(/HRB 1/));
     await user.click(plateOf(/Am Wall 1/));
 
     rerender(
@@ -491,6 +503,74 @@ describe("the legal entity picker", () => {
     );
 
     expect(checkedPlates()).toEqual([2]);
+  });
+
+  const reopened = (entities: CompanySiteReadLegalEntity[]) => {
+    const form = (open: boolean) => (
+      <LocaleProvider initial="en">
+        <LiveForm
+          read={{ ...siteRead(1), legal_entities: entities }}
+          open={open}
+        />
+      </LocaleProvider>
+    );
+    const { rerender } = rtlRender(form(true));
+    return () => {
+      rerender(form(false));
+      expect(screen.queryAllByRole("radio")).toHaveLength(0);
+      rerender(form(true));
+    };
+  };
+
+  it("keeps a pick whose address was corrected when the form is reopened", async () => {
+    const user = userEvent.setup();
+    const reopen = reopened([HAMBURG, BREMEN]);
+    await user.click(plateOf(/Am Wall 1/));
+    await user.type(fieldOf("registered_address"), "a");
+    reopen();
+    expect(checkedPlates()).toEqual([1]);
+  });
+
+  it("keeps a pick that printed a name alone when the form is reopened", async () => {
+    const user = userEvent.setup();
+    const reopen = reopened([
+      ALL_DETAILS,
+      { name: NAME, source_url: PAGE, evidence_snippet: "Hafen GmbH, Bremen" },
+    ]);
+    await user.click(plateAt(0));
+    await user.click(plateAt(1));
+    reopen();
+    expect(checkedPlates()).toEqual([1]);
+  });
+
+  it("forgets the pick when a new read clears the values it wrote", () => {
+    const picked = draftWithLegalEntity(EMPTY_DRAFT, ADDRESS_ONLY);
+    const name = {
+      field: "legal_name",
+      value: NAME,
+      evidence_snippet: NAME,
+      source_kind: "url",
+      source_url: PAGE,
+      confidence: 0.9,
+    } as const;
+    render(
+      <LiveForm
+        read={{ ...siteRead(1), legal_entities: SHARED }}
+        initialDraft={prefill(picked, [name])}
+      />,
+    );
+    expect(checkedPlates()).toEqual([]);
+  });
+
+  it("does not count a sole entity's automatic fill as a pick", () => {
+    const nameAlone = { name: NAME, source_url: PAGE };
+    render(
+      <LiveForm
+        read={{ ...siteRead(1), legal_entities: [ALL_DETAILS, nameAlone] }}
+        initialDraft={draftWithSoleLegalEntity(EMPTY_DRAFT, [nameAlone])}
+      />,
+    );
+    expect(checkedPlates()).toEqual([]);
   });
 
   it("shows only the pressed one of two entities that print the same words", async () => {

@@ -1,5 +1,4 @@
 import { Bot, Circle, ShieldCheck } from "lucide-react";
-import { useState } from "react";
 import type { components } from "../../api/schema";
 import { Field, Textarea, TextInput } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
@@ -282,8 +281,6 @@ function LegalEntityChoice({
   onPick: (entity: CompanySiteReadLegalEntity) => void;
 }>) {
   const t = useT();
-  // Remembered, not read off the draft: two picks can leave one same draft.
-  const [pressed, setPressed] = useState<CompanySiteReadLegalEntity>();
   const entities = read?.legal_entities ?? [];
   if (entities.length < 2) {
     return null;
@@ -293,8 +290,7 @@ function LegalEntityChoice({
     entity,
     id: `entity-${position}`,
   }));
-  const chosen =
-    pressedEntity(entities, pressed, draft) ?? heldEntity(entities, draft);
+  const chosen = pickedEntity(entities, draft) ?? heldEntity(entities, draft);
   return (
     <ChoiceList
       className="legal-choice"
@@ -315,7 +311,6 @@ function LegalEntityChoice({
       onChange={(plate) => {
         const picked = plates.find(({ id }) => id === plate);
         if (picked !== undefined) {
-          setPressed(picked.entity);
           onPick(picked.entity);
         }
       }}
@@ -331,14 +326,14 @@ const printedDetails = (entity: CompanySiteReadLegalEntity) =>
     (detail) => collapseSpace(detail ?? ""),
   );
 
-// The pressed entity as this read holds it. A poll hands over new objects, so
+// The picked entity as this read holds it. A poll hands over new objects, so
 // one that prints the same words on the same page stands in for it.
-function pressedEntity(
+function pickedEntity(
   entities: readonly CompanySiteReadLegalEntity[],
-  pressed: CompanySiteReadLegalEntity | undefined,
   draft: CompanyDraft,
 ): CompanySiteReadLegalEntity | undefined {
-  if (pressed === undefined || !isNamed(pressed, draft)) {
+  const picked = draft.pickedEntity;
+  if (picked === undefined || !isNamed(picked, draft)) {
     return undefined;
   }
   const wordsOf = (entity: CompanySiteReadLegalEntity) =>
@@ -348,12 +343,13 @@ function pressedEntity(
       ...printedDetails(entity),
     ]);
   return (
-    entities.find((entity) => entity === pressed) ??
-    entities.find((entity) => wordsOf(entity) === wordsOf(pressed))
+    entities.find((entity) => entity === picked) ??
+    entities.find((entity) => wordsOf(entity) === wordsOf(picked))
   );
 }
 
-// With no press to go by, the entity the draft's own values single out.
+// With no pick to go by: a name one entity alone carries is enough. A shared
+// name needs one entity whose details agree with the draft's.
 function heldEntity(
   entities: readonly CompanySiteReadLegalEntity[],
   draft: CompanyDraft,
