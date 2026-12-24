@@ -32,6 +32,12 @@ import (
 // model, so the failure never reaches modelfailure.Write. An entry names the
 // function that drops the error: the handler inline, or the shared helper.
 var modelHandlersThatDegrade = gatekit.Waive(map[string]string{
+	"compose.homeRepairDataTask":                           "the data task engine calls no model; its home repair batch only builds the approvals service that stages a deal card, and the call graph reaches a model through that service",
+	"compose.taskRecommendationFrom":                       "the data task engine calls no model; its home repair batch only builds the approvals service that stages a deal card, and the call graph reaches a model through that service",
+	"(compose.dataTaskHandlers).ListDataTasks":             "the data task engine calls no model; its home repair batch only builds the approvals service that stages a deal card, and the call graph reaches a model through that service",
+	"(compose.dataTaskHandlers).ControlDataTask":           "the data task engine calls no model; its home repair batch only builds the approvals service that stages a deal card, and the call graph reaches a model through that service",
+	"(compose.dataTaskHandlers).ActivateHomeRepair":        "the data task engine calls no model; its home repair batch only builds the approvals service that stages a deal card, and the call graph reaches a model through that service",
+	"(compose.dataTaskHandlers).ApplyLegacyLossReasons":    "the data task engine calls no model; its home repair batch only builds the approvals service that stages a deal card, and the call graph reaches a model through that service",
 	"(*compose.OwedClassifier).reviewedVerdictPredictions": "budget deferral or an unbound lane ends the bounded preview; unattempted messages remain human-review rows with classification_not_attempted, and all other errors propagate to modelfailure.Write",
 	"compose.predictReplyBatch":                            "budget deferral or an unbound lane ends the bounded reply preview; unattempted messages remain human-review rows with classification_not_attempted, and every other error propagates to modelfailure.Write",
 	"(*compose.OwedClassifier).predictOne":                 "a decline by every model is that message's outcome and goes to the sink, which stamps it or, in a review, marks it declined; other errors propagate to modelfailure.Write",

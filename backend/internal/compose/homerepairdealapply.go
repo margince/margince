@@ -13,8 +13,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealchange"
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
-	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -176,7 +174,7 @@ func stageDealProposals(
 		return false, err
 	}
 	staged := false
-	svc := approvals.NewService(InstallationDB(pass.pool)).WithAssigneeCheck(activities.SeatCanHoldAutomaticWork)
+	svc := NewApprovalsService(InstallationDB(pass.pool))
 	for _, ask := range wanted {
 		put, err := dealchange.Stage(asOwner, tx, svc, owner, ask.change, ask.label)
 		if err != nil {

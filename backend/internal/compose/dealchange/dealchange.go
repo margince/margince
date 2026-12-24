@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	targetDeal = "deal"
+	approvalTargetDeal = "deal"
 	// maxBasis bounds the reading's reason that the card carries.
 	maxBasis = 600
 )
@@ -64,7 +64,7 @@ func Stage(ctx context.Context, tx pgx.Tx, svc *approvals.Service, owner ids.UUI
 		Kind:           deals.DealChangeProposalKind,
 		ProposedChange: body,
 		DiffHash:       hex.EncodeToString(digest[:]),
-		TargetType:     targetDeal,
+		TargetType:     approvalTargetDeal,
 		TargetID:       p.DealID,
 		Summary:        fmt.Sprintf(systemtext.Copy(code, lang), label),
 		SystemText:     &systemtext.Message{Version: 1, Subject: systemtext.Sentence(code, systemtext.Text(label))},
@@ -114,12 +114,4 @@ func AcceptEffect(svc *approvals.Service, store *deals.Store) approvals.Approved
 		}
 		return err
 	}
-}
-
-// Precheck refuses an edited answer: the question is accepted or declined as it stands.
-func Precheck(_ context.Context, _, edited json.RawMessage) error {
-	if len(edited) > 0 {
-		return &approvals.InvalidEditError{Cause: errors.New("a deal change proposal is accepted or declined as it stands")}
-	}
-	return nil
 }
