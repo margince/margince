@@ -225,12 +225,12 @@ func TestTheMoveBuilderCensusRejectsUnregisteredConstruction(t *testing.T) {
 	for _, body := range []string{
 		`func bad() { move(ActionDraftEmail, "", nil) }`,
 		`func bad() { ruleMove(unknownRule, "", nil) }`,
-		`var bad = crmcontracts.DealStatusCardMove{Action: ActionDraftEmail}`,
-		`func bad() { var m crmcontracts.DealStatusCardMove; m.Action = ActionDraftEmail }`,
-		`var bad=[]crmcontracts.DealStatusCardMove{{Action:ActionDraftEmail}}`,
-		`var bad=map[string]crmcontracts.DealStatusCardMove{"one":{Action:ActionDraftEmail}}`,
-		`type Alias=crmcontracts.DealStatusCardMove; var bad=Alias{Action:ActionDraftEmail}`,
-		`type Alias=crmcontracts.DealStatusCardMove; var bad=[]*Alias{{Action:ActionDraftEmail}}`,
+		`var bad = dealsapi.DealStatusCardMove{Action: ActionDraftEmail}`,
+		`func bad() { var m dealsapi.DealStatusCardMove; m.Action = ActionDraftEmail }`,
+		`var bad=[]dealsapi.DealStatusCardMove{{Action:ActionDraftEmail}}`,
+		`var bad=map[string]dealsapi.DealStatusCardMove{"one":{Action:ActionDraftEmail}}`,
+		`type Alias=dealsapi.DealStatusCardMove; var bad=Alias{Action:ActionDraftEmail}`,
+		`type Alias=dealsapi.DealStatusCardMove; var bad=[]*Alias{{Action:ActionDraftEmail}}`,
 		positionalMoveFixture(t),
 	} {
 		source, err := parser.ParseFile(token.NewFileSet(), "fixture.go", "package dealstatus;"+body, 0)
@@ -268,5 +268,5 @@ func positionalMoveFixture(t *testing.T) string {
 		fields[index] = "nil"
 	}
 	fields[action.Index[0]] = "ActionDraftEmail"
-	return "var bad=crmcontracts.DealStatusCardMove{" + strings.Join(fields, ",") + "}"
+	return "var bad=dealsapi.DealStatusCardMove{" + strings.Join(fields, ",") + "}"
 }
