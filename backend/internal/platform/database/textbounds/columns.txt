@@ -134,6 +134,9 @@ public.ai_call.error_sentinel document
 public.ai_call.extension line
 public.ai_call.kind document
 public.ai_call.model_id document
+public.ai_call.override_hash line
+public.ai_call.override_reason note
+public.ai_call.override_unit line
 public.ai_call.provider document
 public.ai_call.served_identity_source document
 public.ai_call.served_model document

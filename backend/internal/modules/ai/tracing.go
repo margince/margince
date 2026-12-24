@@ -80,6 +80,7 @@ func newAttemptTrace(ctx context.Context, task Task, reason string, req model.Re
 		AttemptReason: reason,
 	}
 	withAmbientIdentity(ctx, &trace)
+	trace.Override = SiteOverrideFor(task, req.Site)
 	return trace
 }
 

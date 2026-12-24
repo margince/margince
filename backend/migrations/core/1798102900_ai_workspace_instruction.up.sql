@@ -1,4 +1,4 @@
--- 1798080200: ai_workspace_instruction.
+-- 1798102900: ai_workspace_instruction.
 -- The workspace's own decision instructions for one AI task. At most one row
 -- per task. It sits between the core rules and a person's own instructions.
 SET LOCAL lock_timeout = '2s';
