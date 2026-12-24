@@ -232,11 +232,8 @@ export function seekScrollTop(
   return stop;
 }
 
-// A ref announces nothing: its element changes only in a commit.
-const watchNothing = () => () => undefined;
-
 /**
- * Keep `column` at the offset this history entry was left at.
+ * Keep `columnRef` at the offset this history entry was left at.
  *
  * The trigger is a move to another entry, Back and Forward included, once
  * `address`, the page on screen, follows it. On the way OUT the current offset
@@ -257,7 +254,7 @@ const watchNothing = () => () => undefined;
  * to through a NEW entry — the Worklist drawer reopened by a record's way back.
  */
 export function useScrollMemory(
-  column: React.RefObject<HTMLElement | null>,
+  columnRef: React.RefObject<HTMLElement | null>,
   address: string,
   {
     lane = "page",
@@ -309,13 +306,15 @@ export function useScrollMemory(
   // again. It cost that screen its scroll memory entirely, and intermittently,
   // because whether the table is there on the first commit is a matter of timing.
   //
-  // The getter is new on every render, so React reads it again after EVERY
-  // commit and renders once more only when the element is another one.
-  const scroller = useSyncExternalStore(
-    watchNothing,
-    () => column.current,
-    () => null,
-  );
+  // No dependency list, so this runs after EVERY render and asks one identity
+  // question. Setting state only when the answer changed is what keeps that from
+  // being a loop.
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (columnRef.current !== scroller) {
+      setScroller(columnRef.current);
+    }
+  });
 
   useEffect(() => {
     if (!scroller) {

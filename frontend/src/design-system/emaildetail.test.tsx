@@ -377,8 +377,8 @@ describe("the drawer's actions", () => {
 // The second answer is HELD open on purpose. That is the whole window the
 // defect lived in, and a test that let the 403 land first would assert against
 // a drawer that had already been corrected by it.
-function Reopenable() {
-  const [open, setOpen] = useState(true);
+function Reopenable({ startsOpen = true }: Readonly<{ startsOpen?: boolean }>) {
+  const [open, setOpen] = useState(startsOpen);
   return (
     <>
       <button type="button" onClick={() => setOpen((was) => !was)}>
@@ -446,21 +446,44 @@ describe("reopening the drawer after access was withdrawn", () => {
   });
 });
 
-describe("a drawer mounted open beside a closed one for the same message", () => {
+// The first read answers, and every later one is held open.
+function answerOnce() {
+  let answered = 0;
+  const read = vi.fn(() => {
+    answered += 1;
+    return answered === 1
+      ? Promise.resolve(
+          new Response(JSON.stringify(presentation()), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+      : new Promise<Response>(() => undefined);
+  });
+  vi.stubGlobal("fetch", read);
+  return read;
+}
+
+describe("two drawers on one page for the same message", () => {
+  it("asks for itself rather than painting what the other one read", async () => {
+    const read = answerOnce();
+    draw(
+      <>
+        <Reopenable />
+        <Reopenable startsOpen={false} />
+      </>,
+    );
+    expect(await screen.findByText("The signed contract")).toBeTruthy();
+    for (const toggle of screen.getAllByText("toggle")) {
+      fireEvent.click(toggle);
+    }
+    expect(screen.queryByText("The signed contract")).toBeNull();
+    expect(screen.getByText(englishCopy["email.detail.loading"])).toBeTruthy();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
   it("reads once per mount and never paints the answer an earlier mount had", async () => {
-    let answered = 0;
-    const read = vi.fn(() => {
-      answered += 1;
-      return answered === 1
-        ? Promise.resolve(
-            new Response(JSON.stringify(presentation()), {
-              status: 200,
-              headers: { "Content-Type": "application/json" },
-            }),
-          )
-        : new Promise<Response>(() => undefined);
-    });
-    vi.stubGlobal("fetch", read);
+    const read = answerOnce();
     const page = (shown: boolean) => (
       <>
         <EmailDetail

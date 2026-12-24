@@ -63,24 +63,12 @@ type Answer<R extends SearchResult> = Readonly<{
 const NO_ANSWER: Answer<never> = { to: null, results: [], failed: false };
 
 /**
- * Runs `search` for `query` on a debounce, reporting which state the answer is
- * in.
+ * Runs `search` for `query` on a debounce. `search` must keep its identity
+ * across renders: one built inline is a new ask on every render, and it loops.
  *
- * A query in flight KEEPS the previous results: clearing them would empty the
- * menu under the reader on every keystroke, and an empty menu is the one thing
- * that reads as a confident "no matches". `pending` is reported alongside them
- * so a caller can say a newer answer is coming rather than leave the older one
- * standing as the settled one.
- *
- * A FAILED query drops them, which is the opposite call made for the opposite
- * reason: there is no newer answer coming, so hits from a query no longer on
- * screen would sit under an error line contradicting them. The box going back
- * to empty drops them too, where they would be results for a query nobody can
- * see any more.
- *
- * An in-flight answer that arrives after the query moved on is discarded rather
- * than shown — otherwise a slow response for "acme" lands on top of the results
- * for "acme corp" and the reader picks from the wrong list.
+ * A query in flight keeps the last results, since an emptied menu reads as "no
+ * matches". A failed query or an emptied box drops them. A late answer to an
+ * older query is discarded.
  */
 export function useDebouncedSearch<R extends SearchResult = SearchResult>(
   search: ((query: string) => Promise<readonly R[]>) | undefined,

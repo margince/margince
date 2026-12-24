@@ -131,7 +131,7 @@ function handleKeyDown(
   typing: (at: number) => boolean,
 ) {
   // A modified press belongs to the browser or the OS (Alt+Arrow is history
-  // navigation, Cmd+F is find) — never to a typeahead buffer.
+  // navigation, Cmd+F is find), never to a typeahead buffer.
   if (event.altKey || event.ctrlKey || event.metaKey) {
     return;
   }
@@ -142,14 +142,9 @@ function handleKeyDown(
   if (!intent) {
     return;
   }
-  // Tab keeps its default so focus can leave; every other press we claim is
-  // ours, and scrolling the page on Space is never what was meant.
-  //
-  // Claimed also means it STOPS HERE. A dropdown is usually inside something
-  // else that listens for the same keys on the document — `Modal` closes on
-  // Escape, a form submits on Enter — and a press meant for the open list must
-  // not also reach them: abandoning a dropdown would take the whole dialog
-  // with it, and choosing an option would submit the form around it.
+  // Tab keeps its default so focus can leave. Every other claimed press stops
+  // here, or Escape would also close the `Modal` around the list and Enter
+  // submit its form.
   if (intent.act !== "leave") {
     event.preventDefault();
     event.stopPropagation();

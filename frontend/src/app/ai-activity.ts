@@ -349,8 +349,7 @@ function useLingeringAsk(
   } else if (open === 0 && held !== null && held.settled !== newestSettled) {
     setHeld(null);
   }
-  // Armed only for a held ask: a rail that has never seen one must not start a
-  // timer on every mount, which is a page that never goes quiet.
+  // Armed only for a held ask, or every rail would start a timer on mount.
   const lingering = open === 0 && held !== null;
   useEffect(() => {
     if (!lingering) {

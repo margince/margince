@@ -76,14 +76,9 @@ export function CrawlCanvas({
   // every poll: re-running the effect on each arrival would restart the
   // animation clock and pop every node in again from nothing.
   const latest = useEffectEvent(() => pages);
-  // Under reduced motion `runCrawl` paints one frame and stops, so a page
-  // arriving afterwards would never be drawn — and pages arrive by poll, so
-  // the still picture a reader was left with was usually the empty one. That
-  // mode therefore re-runs the effect per arrival to repaint.
-  //
-  // The animated path must NOT take this dependency: re-running its effect
-  // restarts the clock and pops every node in again from nothing, which is
-  // exactly what reading through `latest` exists to prevent.
+  // Under reduced motion `runCrawl` paints one frame and stops, so a page that
+  // arrives later needs a repaint. The animated path must not take this
+  // dependency, because that would restart its clock.
   const stillPaints = reduced ? pages.length : 0;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: trigger-only dep — `stillPaints` is not read in the body; re-running the effect IS the repaint, and it holds at 0 while the loop is animating so the clock is never restarted.

@@ -386,6 +386,8 @@ export function ToastRegion() {
     if (output === null) {
       return;
     }
+    // StrictMode attaches again after focus has arrived.
+    setFocusInside(output.contains(document.activeElement));
     return () => {
       refocus.current = focusedControl(output);
       // The blur of a removed node is never heard here.

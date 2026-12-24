@@ -54,16 +54,9 @@ import "./agent-edge.css";
 export function AgentEdge() {
   const { reading, register } = useAgentEdge();
   const wanted = useEdgeLightShown();
-  // The edge outlives the reading that lit it, by exactly as long as it takes to
-  // go out. Unmounting on `reading` alone cut the light dead the instant the work
-  // finished, and a light that vanishes reads as something breaking; the shader
-  // owns the dimming (its own level uniform), so what this holds is only the
-  // canvas it dims on.
-  //
-  // Switching the light off is not the work finishing: there is nothing left on
-  // screen to fade, and nothing mounted to report going dark. A linger held
-  // across the switch would mount a canvas over an idle window the moment the
-  // reader turned it back on.
+  // Held past the reading, so the shader has a canvas to fade the light out on.
+  // Not held once the reader switches the light off: turning it back on would
+  // mount a canvas over an idle window.
   const [shown, setShown] = useState(false);
   const shows = wanted && (reading || shown);
   if (shows !== shown) {

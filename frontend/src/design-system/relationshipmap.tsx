@@ -91,10 +91,9 @@ export function RelationshipMap({
   // keyboard move from a re-render and only chase the former.
   const moved = useRef(false);
 
-  // The selection follows the caller: a focus set from outside (a row pressed
-  // in the list beside this map) puts the cursor on that node. It does NOT run
-  // on every render: that would snap the cursor back to the selection on every
-  // arrow press, and a reader could never walk away from what was selected.
+  // A focus set from outside (a row pressed in the list beside this map) puts
+  // the cursor on that node. Not on every render: that would snap the cursor
+  // back on each arrow press.
   const [followed, setFollowed] = useState(focusId);
   if (focusId !== followed) {
     setFollowed(focusId);
