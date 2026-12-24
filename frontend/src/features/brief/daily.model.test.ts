@@ -503,7 +503,7 @@ describe("isClearDay", () => {
     expect(reviewed({ coverage: "unavailable", decisions: [] })).toBe(false);
   });
 
-  it("is not clear while a recommendation after the first still holds", () => {
+  it("promotes a live recommendation when the review omitted first", () => {
     const task = taskRow(id(9), "Send the contract");
     const day = homeDeals([], [task], {
       review: {
@@ -515,8 +515,8 @@ describe("isClearDay", () => {
     });
     const front = frontOf(day);
     expect(
-      front.advice.state === "reviewed" && front.advice.upNext,
-    ).toHaveLength(1);
+      front.advice.state === "reviewed" && front.advice.first?.obligation,
+    ).toBe(`activity:${id(9)}`);
     // Even with the Worklist count left out, the open recommendation keeps the day busy.
     expect(isClearDay(day, front, 0, false)).toBe(false);
   });

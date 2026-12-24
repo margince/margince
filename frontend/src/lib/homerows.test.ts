@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { taskRow } from "../testing/brief.fixtures";
 import { dealRow, homeDeals } from "../testing/home.fixtures";
 import { type HomeDealRow, type HomeDeals, homeDealsKeyFor } from "./homedeals";
-import { dueToday, hideHomeRows } from "./homerows";
+import { dueToday, hideHomeRows, homeWithDeal } from "./homerows";
 import { resetToSignedOut } from "./session";
 import { worklistKey } from "./workkeys";
 
@@ -198,4 +198,17 @@ describe("what Home counts as due today", () => {
       false,
     );
   });
+});
+
+it("removes a paused priority even if the deal has no visible tile", () => {
+  const home = homeDeals();
+  home.plan = {
+    mode: "personal",
+    items: [
+      { obligation: "deal:d1", action: "check", why: "Check the terms." },
+    ],
+  };
+  const updated = homeWithDeal(home, dealRow("d1", "scheduled"));
+  expect(updated.plan).toMatchObject({ mode: "working", items: [] });
+  expect(home.plan.items).toHaveLength(1);
 });

@@ -68339,12 +68339,24 @@ export interface components {
             /** @enum {string} */
             kind: "advanced" | "won" | "qualified";
         };
+        /** @description Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI. */
+        HomePlan: {
+            /** @enum {string} */
+            mode: "personal" | "dated" | "quiet" | "working";
+            /**
+             * Format: date-time
+             * @description Original preparation time of the assessment.
+             */
+            as_of?: string;
+            items: components["schemas"]["HomeDecision"][];
+        };
         /**
          * @description The first paint of Home: the reader's deals as finished rows, the other work, today's
          *     meetings, the header values, the counts and the state of each section.
          */
         HomeDeals: {
             review?: components["schemas"]["HomeReview"];
+            plan?: components["schemas"]["HomePlan"];
             /** @description Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list. */
             progress?: components["schemas"]["HomeMilestone"][];
             /**

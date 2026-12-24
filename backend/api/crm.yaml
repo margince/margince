@@ -92720,6 +92720,16 @@ components:
         record_id: { type: string, format: uuid }
         occurred_at: { type: string, format: date-time }
         kind: { type: string, enum: [advanced, won, qualified], x-extensible-enum: true }
+    HomePlan:
+      type: object
+      description: Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI.
+      required: [mode, items]
+      properties:
+        mode: { type: string, enum: [personal, dated, quiet, working], x-extensible-enum: true }
+        as_of: { type: string, format: date-time, description: Original preparation time of the assessment. }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/HomeDecision' }
     HomeDeals:
       type: object
       description: |
@@ -92728,6 +92738,7 @@ components:
       required: [as_of, header, counts, deals, leads, other_work, meetings, system, sections]
       properties:
         review: { $ref: '#/components/schemas/HomeReview' }
+        plan: { $ref: '#/components/schemas/HomePlan' }
         progress:
           type: array
           description: Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list.

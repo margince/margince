@@ -284,3 +284,20 @@ func TestHomeReviewKeepsTheCallerDeadlineThroughCorrection(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeOrderForgetsOnlyChoicesDependingOnPurgedMail(t *testing.T) {
+	t.Parallel()
+	re, _, unrelated, used, _ := reviewedMail(t)
+	check := func(want int) {
+		t.Helper()
+		var count int
+		if err := re.Owner.QueryRow(re.wsCtx, "SELECT jsonb_array_length(choices) FROM home_priority_order").Scan(&count); err != nil || count != want {
+			t.Fatalf("saved choices=%d want %d: %v", count, want, err)
+		}
+	}
+	check(1)
+	purgeActivity(t, re, unrelated, privacy.PurgeMailboxDeletion)
+	check(1)
+	purgeActivity(t, re, used, privacy.PurgeMailboxDeletion)
+	check(0)
+}
