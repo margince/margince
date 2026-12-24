@@ -5,21 +5,3 @@
 # This list is the debt as it stood. Never raise a count or add a line: fix the
 # new finding instead.
 # Format: <count> <rule> <path>
-1 react-hooks/set-state-in-effect src/features/contacts/addemploymentmodal.tsx
-6 react-hooks/refs src/features/companies/companies.body.tsx
-1 react-hooks/set-state-in-effect src/features/companies/company-context.tsx
-3 react-hooks/refs src/features/companies/companyheaderactions.tsx
-1 react-hooks/set-state-in-effect src/features/companies/companyvatmark.tsx
-1 react-hooks/set-state-in-effect src/features/mail/composefiling.ts
-4 react-hooks/refs src/features/mail/composerecipientoffer.ts
-1 react-hooks/set-state-in-effect src/features/mail/composesaveddraft.tsx
-1 react-hooks/set-state-in-effect src/features/mail/composesend.ts
-5 react-hooks/refs src/features/mail/composetarget.ts
-1 react-hooks/set-state-in-effect src/features/mail/composetarget.ts
-5 react-hooks/refs src/features/mail/composewindow.tsx
-1 react-hooks/set-state-in-effect src/features/contacts/contactdrawers.tsx
-2 react-hooks/refs src/features/contacts/contactpage.drawers.tsx
-1 react-hooks/set-state-in-effect src/features/leads/leads.actions.tsx
-1 react-hooks/set-state-in-effect src/features/leads/leads.score.tsx
-1 react-hooks/refs src/features/leads/leadvocab.reasons.tsx
-1 react-hooks/refs src/features/leads/leadvocab.origins.tsx

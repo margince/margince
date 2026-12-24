@@ -409,6 +409,20 @@ describe("CompanyContextCard refresh review", () => {
   );
 
   it(
+    "starts with each selectable change ticked, and keeps a tick taken off",
+    async () => {
+      await renderReview();
+      const [first, second] = screen.getAllByRole<HTMLInputElement>("checkbox");
+      expect([first?.checked, second?.checked]).toEqual([true, true]);
+
+      if (first) fireEvent.click(first);
+
+      expect([first?.checked, second?.checked]).toEqual([false, true]);
+    },
+    TEST_MS,
+  );
+
+  it(
     "offers a checkbox only for a change that can be selected",
     async () => {
       await renderReview();

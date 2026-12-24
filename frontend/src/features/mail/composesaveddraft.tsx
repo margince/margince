@@ -2,7 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import type { components } from "../../api/schema";
 import { paragraphsFrom } from "../../design-system/richtext";
 import { undoAction, useOwnToast, useToast } from "../../design-system/toast";
@@ -64,13 +70,15 @@ export function useDraftRestore(input: {
     setProjectId: (id: string) => void;
   };
   setOverrideExplanation?: (text: string) => void;
-}): (saved: SavedDraftFields) => void {
+}) {
   const { settle, restoreSaved, adoptSavedSubject, setFiles } = input;
   const { setOverrideExplanation } = input;
   const { setDealId, setProjectId } = input.account;
-  return useCallback(
+  const [putBack, setPutBack] = useState<SavedDraftFields | null>(null);
+  const restore = useCallback(
     (saved: SavedDraftFields) => {
       settle();
+      setPutBack(saved);
       const hasFiling = saved.editorState?.filing !== undefined;
       const filing = groundedFiling(
         saved.editorState?.filing?.map((ground) => ({
@@ -95,6 +103,76 @@ export function useDraftRestore(input: {
       setProjectId,
     ],
   );
+  return { restore, putBack };
+}
+
+type Restoration = Readonly<{
+  /** The anchors whose saved draft has had its one chance this opening. */
+  decided: ReadonlySet<string>;
+  restoring: SavedDraftFields | null;
+  restoredKey: string | null;
+  // Which words win is open: a draft found under other words ("found"), or one
+  // another window moved after this composer read it ("moved").
+  conflict: "found" | "moved" | null;
+}>;
+
+const UNDECIDED: Restoration = {
+  decided: new Set(),
+  restoring: null,
+  restoredKey: null,
+  conflict: null,
+};
+
+function verdictOn(
+  draft: MailDraft | null | undefined,
+  screen: Readonly<{ key: string; fields: SavedDraftFields; typed: boolean }>,
+): Partial<Restoration> {
+  if (!draft) return {};
+  const saved = fieldsOfDraft(draft);
+  if (!screen.typed) return { restoring: saved };
+  return sameFields(screen.fields, saved)
+    ? { restoredKey: screen.key }
+    : { conflict: "found" };
+}
+
+// Restored once per opening and per anchor, and never over words the reader
+// has already started. A draft found under other words on screen asks which
+// words win, so no save replaces words the reader never saw. A composer
+// reopened still holding the saved words is a restored one too.
+function useRestoration(input: {
+  open: boolean;
+  /** The saved draft's read has its answer, which `draft` holds. */
+  answered: boolean;
+  draft: MailDraft | null | undefined;
+  screen: Parameters<typeof verdictOn>[1];
+  onRestore: (fields: SavedDraftFields) => void;
+  putBack: SavedDraftFields | null;
+}) {
+  const { open, answered, draft, screen, putBack } = input;
+  const [state, setState] = useState(UNDECIDED);
+  const { decided, restoring } = state;
+  if (!open) {
+    if (state !== UNDECIDED) setState(UNDECIDED);
+  } else if (restoring !== null && restoring === putBack) {
+    // Only now, so no commit names a draft it does not show.
+    setState({ ...state, restoring: null, restoredKey: screen.key });
+  } else if (answered && !decided.has(screen.key)) {
+    setState({
+      ...state,
+      ...verdictOn(draft, screen),
+      decided: new Set(decided).add(screen.key),
+    });
+  }
+  const putWordsBack = useEffectEvent(input.onRestore);
+  useEffect(() => {
+    if (restoring) putWordsBack(restoring);
+  }, [restoring]);
+  const amend = useCallback(
+    (change: Partial<Restoration>) =>
+      setState((current) => ({ ...current, ...change })),
+    [],
+  );
+  return { restoredKey: state.restoredKey, conflict: state.conflict, amend };
 }
 
 export type SavedDraft = ReturnType<typeof useSavedDraft>;
@@ -112,6 +190,8 @@ export function useSavedDraft(input: {
   initialMessage?: Readonly<{ subject: string; body: string }>;
   /** Puts words in the composer: a saved draft's, or its opening defaults. */
   onRestore: (fields: SavedDraftFields) => void;
+  /** The words `onRestore` last put on screen. */
+  putBack: SavedDraftFields | null;
   onClose: () => void;
 }) {
   const t = useT();
@@ -134,17 +214,7 @@ export function useSavedDraft(input: {
     refetchInterval: false,
   });
   const held = anchor ? (read.data ?? null) : null;
-  const [restoredKey, setRestoredKey] = useState<string | null>(null);
-  // Which words win is open: a draft found under other words ("found"), or one
-  // another window moved after this composer read it ("moved").
-  const [conflict, setConflict] = useState<"found" | "moved" | null>(null);
-  const changedElsewhere = conflict !== null;
   const keyText = key.join(":");
-  // Restored once per opening and per anchor, and never over words the reader
-  // has already started. A draft found under other words on screen asks which
-  // words win, so no save replaces words the reader never saw. A composer
-  // reopened still holding the saved words is a restored one too.
-  const decided = useRef(new Set<string>());
   // Reopening the composer puts the draft back on screen with its own Delete,
   // so the "Draft saved" toast, if it is still up, has said its piece.
   const savedToast = useOwnToast();
@@ -170,32 +240,19 @@ export function useSavedDraft(input: {
   }, [open, savedToast]);
   const onRestore = input.onRestore;
   const typed = wroteSomething(fields, defaults);
-  useEffect(() => {
-    if (!open) {
-      decided.current.clear();
-      spent.current = null;
-      setRestoredKey(null);
-      setConflict(null);
-      return;
-    }
-    if (!read.isSuccess || read.isFetching || decided.current.has(keyText))
-      return;
-    decided.current.add(keyText);
-    if (!read.data) return;
-    const saved = fieldsOfDraft(read.data);
-    if (!typed) onRestore(saved);
-    if (!typed || sameFields(fields, saved)) setRestoredKey(keyText);
-    else setConflict("found");
-  }, [
+  const { restoredKey, conflict, amend } = useRestoration({
     open,
-    read.isSuccess,
-    read.isFetching,
-    read.data,
-    keyText,
-    typed,
-    fields,
+    answered: read.isSuccess && !read.isFetching,
+    draft: read.data,
+    screen: { key: keyText, fields, typed },
     onRestore,
-  ]);
+    putBack: input.putBack,
+  });
+  const changedElsewhere = conflict !== null;
+  // Every commit, since a send that lands after the close spends words too.
+  useEffect(() => {
+    if (!open) spent.current = null;
+  });
 
   const onCleared = () =>
     onRestore({
@@ -222,7 +279,7 @@ export function useSavedDraft(input: {
       // save's answer must not bring it back.
       if (ask.sends !== sends.current) return;
       queryClient.setQueryData(draftKey(ask.anchor), saved);
-      setConflict(null);
+      amend({ conflict: null });
       if (ask.quiet) return;
       savedToast.show(t("compose.savedDraftSaved"), {
         action: {
@@ -266,7 +323,7 @@ export function useSavedDraft(input: {
         if (!ask.quiet) onClose();
         return;
       }
-      setConflict("moved");
+      amend({ conflict: "moved" });
     },
   });
   const remove = useMutation({
@@ -283,8 +340,7 @@ export function useSavedDraft(input: {
     },
     onSuccess: (target) => {
       queryClient.setQueryData(draftKey(target.anchor), null);
-      setRestoredKey(null);
-      setConflict(null);
+      amend({ restoredKey: null, conflict: null });
       onCleared();
       toast.show(t("compose.savedDraftDeleted"), {
         action: undoAction(t("common.undo"), () =>
@@ -427,7 +483,7 @@ export function useSavedDraft(input: {
     loadSaved: () => {
       if (!held) return;
       onRestore(fieldsOfDraft(held));
-      setConflict(null);
+      amend({ conflict: null });
     },
     /** The reader's answer to a found draft: the words on screen replace it. */
     keepScreen: () => write(true),
