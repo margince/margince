@@ -68,8 +68,8 @@ var gatekitWorkingDir = sync.OnceValue(func() string {
 	return wd
 })
 
-// typedModule holds the non-test packages of this module, shared by the tests
-// that run at once and built again for a test that starts after them.
+// typedModule holds the non-test packages of this module. Tests that run at
+// once share one copy; a test that starts after them builds it again.
 func typedModule(t *testing.T) []typedPackage {
 	t.Helper()
 	held := &heldTypedModule

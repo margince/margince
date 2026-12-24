@@ -69,8 +69,8 @@ func tokenizeTS(source string, jsx bool) ([]tsToken, []tsNote, error) {
 	if err := lexer.code(false); err != nil {
 		return nil, nil, fmt.Errorf("line %d: %w", lineAt(source, lexer.pos), err)
 	}
-	// A copy at the exact length: the reader keeps these for the whole run, and
-	// the lexer's slice carries the spare room append left in it.
+	// A copy at the exact length, since the reader keeps these for the whole run.
+	// The lexer's slice carries the spare room append left in it.
 	return slices.Clone(lexer.tokens), lexer.comments, nil
 }
 

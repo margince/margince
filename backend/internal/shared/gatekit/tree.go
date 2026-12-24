@@ -134,6 +134,7 @@ func ReadText(path string) (string, error) {
 	if len(body) == 0 {
 		return "", err
 	}
+	//nolint:gosec // G103: a view of held bytes no gate writes; CheckSharedBytes fails a run that does.
 	return unsafe.String(&body[0], len(body)), err
 }
 
