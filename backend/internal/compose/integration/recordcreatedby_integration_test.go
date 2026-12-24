@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -53,7 +53,7 @@ func TestEveryReadOfAnAgentCreatedRecordNamesTheColleagueAndTheTool(t *testing.T
 			t.Errorf("%s: created_by is absent for a record whose create row exists", read)
 			continue
 		}
-		if who.ActorType != crmcontracts.PrincipalAttributionActorTypeAgent {
+		if who.ActorType != commonapi.PrincipalAttributionActorTypeAgent {
 			t.Errorf("%s: created_by.actor_type = %q, want agent", read, who.ActorType)
 		}
 		if who.OnBehalfOfName == nil || *who.OnBehalfOfName != creatorColleague {
@@ -81,7 +81,7 @@ func TestEveryReadOfAHumanCreatedRecordNamesTheHuman(t *testing.T) {
 			t.Errorf("%s: created_by is absent for a record whose create row exists", read)
 			continue
 		}
-		if who.ActorType != crmcontracts.PrincipalAttributionActorTypeHuman || who.ActorId != "human:"+e.Rep1.String() {
+		if who.ActorType != commonapi.PrincipalAttributionActorTypeHuman || who.ActorId != "human:"+e.Rep1.String() {
 			t.Errorf("%s: created_by = %s %s, want the human Rep1", read, who.ActorType, who.ActorId)
 		}
 		if who.ActorName == nil || *who.ActorName != creatorColleague {
@@ -138,9 +138,9 @@ func createEachRecord(ctx context.Context, t *testing.T, e *Env) (contact, compa
 }
 
 // everyCreatorRead is created_by as each single read and each list answers it.
-func everyCreatorRead(ctx context.Context, t *testing.T, e *Env, contact, company, deal ids.UUID) map[string]*crmcontracts.PrincipalAttribution {
+func everyCreatorRead(ctx context.Context, t *testing.T, e *Env, contact, company, deal ids.UUID) map[string]*commonapi.PrincipalAttribution {
 	t.Helper()
-	out := map[string]*crmcontracts.PrincipalAttribution{}
+	out := map[string]*commonapi.PrincipalAttribution{}
 	gotContact, err := e.Contacts.GetContact(ctx, ids.From[ids.ContactKind](contact), storekit.LiveOnly)
 	if err != nil {
 		t.Fatalf("GET /contacts/{id}: %v", err)

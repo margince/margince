@@ -17,7 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/workmeetings"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/meetingmap"
@@ -56,13 +56,13 @@ func TestAnAllDayCalendarEventIsADayMeeting(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the meeting lane: %v", err)
 	}
-	got := map[string]crmcontracts.OccurredPrecision{}
+	got := map[string]commonapi.OccurredPrecision{}
 	for _, row := range rows {
 		got[row.Subject] = row.Precision
 	}
-	want := map[string]crmcontracts.OccurredPrecision{
-		"Trade fair":   crmcontracts.OccurredPrecisionOccurredPrecisionDay,
-		"Timed review": crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
+	want := map[string]commonapi.OccurredPrecision{
+		"Trade fair":   commonapi.OccurredPrecisionOccurredPrecisionDay,
+		"Timed review": commonapi.OccurredPrecisionOccurredPrecisionInstant,
 	}
 	for subject, precision := range want {
 		if got[subject] != precision {

@@ -15,7 +15,8 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -46,7 +47,7 @@ func queueTelegramWork(t *testing.T, c *telegramEnv, runner *jobs.Runner, source
 // messagingHealth reads System health as the admin, by finding code.
 func messagingHealth(t *testing.T, c *telegramEnv) map[string]int {
 	t.Helper()
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	if status := c.Call(t, http.MethodGet, "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("system health = %d", status)
 	}
@@ -61,7 +62,7 @@ func messagingHealth(t *testing.T, c *telegramEnv) map[string]int {
 
 func botFailedEvents(t *testing.T, c *telegramEnv) *bool {
 	t.Helper()
-	var listed crmcontracts.ChannelConnectionListResponse
+	var listed connectorsapi.ChannelConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections", nil, nil, &listed); status != http.StatusOK {
 		t.Fatalf("list = %d", status)
 	}
@@ -221,7 +222,7 @@ func TestARefusedBotIsOneConcernAndItsNewTokenClearsEveryLink(t *testing.T) {
 // its row reads them.
 func limitedHealth(t *testing.T, c *telegramEnv, id string) (string, bool) {
 	t.Helper()
-	var listed crmcontracts.TelegramBusinessConnectionListResponse
+	var listed connectorsapi.TelegramBusinessConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/telegram-business", nil, nil, &listed); status != http.StatusOK {
 		t.Fatalf("list = %d", status)
 	}

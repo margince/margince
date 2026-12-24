@@ -14,7 +14,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -24,7 +25,7 @@ import (
 // service can be metered without the HTTP door.
 func (a *outcomeApp) asSeller() context.Context {
 	a.t.Helper()
-	var me crmcontracts.MeResponse
+	var me identityapi.MeResponse
 	if status := a.e.Call(a.t, "GET", "/v1/me", nil, nil, &me); status != 200 {
 		a.t.Fatalf("GET /v1/me = %d", status)
 	}
@@ -53,9 +54,9 @@ func TestAnOutcomeWriteStaysUnderItsStatementCeiling(t *testing.T) {
 	svc := compose.CallOutcomeServiceForTest(a.e.Pool, a.clock.now)
 	run := func() database.StatementCost {
 		ctx, meter := database.WithStatementMeter(a.asSeller())
-		body := crmcontracts.RecordCallOutcomeRequest{
-			Outcome: crmcontracts.RecordCallOutcomeRequestOutcomeNoAnswer,
-			Item:    crmcontracts.CallOutcomeItem{Id: mustUUID(a.deal), Kind: crmcontracts.CallOutcomeItemKindDeal},
+		body := briefapi.RecordCallOutcomeRequest{
+			Outcome: briefapi.RecordCallOutcomeRequestOutcomeNoAnswer,
+			Item:    briefapi.CallOutcomeItem{Id: mustUUID(a.deal), Kind: briefapi.CallOutcomeItemKindDeal},
 			TaskId:  new(mustUUID(a.task)),
 		}
 		if _, err := svc.RecordRequest(ctx, body); err != nil {

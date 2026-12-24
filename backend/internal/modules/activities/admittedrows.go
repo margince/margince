@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -122,8 +122,8 @@ func admittedOf(in ListActivitiesInput, found []candidateRow, access map[ids.UUI
 // may discover and not read comes back without its words, as a list shows it.
 func readAdmittedRows(
 	ctx context.Context, tx pgx.Tx, in ListActivitiesInput, named []ids.UUID, access map[ids.UUID]auth.ActivityAccess,
-) (map[ids.UUID]crmcontracts.Activity, error) {
-	out := make(map[ids.UUID]crmcontracts.Activity, len(named))
+) (map[ids.UUID]commonapi.Activity, error) {
+	out := make(map[ids.UUID]commonapi.Activity, len(named))
 	var shown []ids.UUID
 	// Never nil: a NULL array would leave the content decision NULL.
 	readable := []ids.UUID{}
@@ -151,7 +151,7 @@ func readAdmittedRows(
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the rows of a list: %w", err)
 	}
-	read, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.Activity, error) { return scanActivity(ctx, row) })
+	read, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (commonapi.Activity, error) { return scanActivity(ctx, row) })
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the rows of a list: %w", err)
 	}

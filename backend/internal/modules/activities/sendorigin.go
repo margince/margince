@@ -21,7 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -231,7 +231,7 @@ func (o SendOrigin) holdReplyAnchor(ctx context.Context, tx pgx.Tx) error {
 // asks ProbeLinkWrites, the questions the staged send's link inserts ask, so
 // the preview answers about a link what the send does.
 func (s *Store) probeLinkTargets(ctx context.Context, links []ActivityLinkInput) error {
-	return linkRefusal(true, s.ProbeLinkWrites(ctx, string(crmcontracts.ActivityKindEmail), links))
+	return linkRefusal(true, s.ProbeLinkWrites(ctx, string(commonapi.ActivityKindEmail), links))
 }
 
 // threading derives the conversation chain this send carries, inside the
@@ -249,7 +249,7 @@ func (o SendOrigin) threading(ctx context.Context, tx pgx.Tx, messageID, subject
 // message lands on the same records' timelines as the conversation it
 // answers. The links were already visibility-checked as part of reading the
 // anchor, and each one is re-checked at insert.
-func inheritedLinks(anchor crmcontracts.Activity) []ActivityLinkInput {
+func inheritedLinks(anchor commonapi.Activity) []ActivityLinkInput {
 	if anchor.Links == nil {
 		return nil
 	}

@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -259,7 +259,7 @@ func TestAnExtensionSignalCannotBeMovedToACoreKindOrHaveItsEvidenceReplaced(t *t
 	if _, err := f.store.UpdateSignal(f.ctx, sid, UpdateSignalInput{Kind: &kind}); !errors.As(err, &invalidKind) {
 		t.Errorf("moving an extension signal to a core kind returned %v, want InvalidSignalKindError", err)
 	}
-	evidence := []crmcontracts.SignalEvidence{{Snippet: "replaced"}}
+	evidence := []signalsapi.SignalEvidence{{Snippet: "replaced"}}
 	var invalidEvidence *InvalidExtensionSignalError
 	if _, err := f.store.UpdateSignal(f.ctx, sid, UpdateSignalInput{Evidence: &evidence}); !errors.As(err, &invalidEvidence) {
 		t.Errorf("replacing an extension signal's evidence returned %v, want InvalidExtensionSignalError", err)
@@ -269,7 +269,7 @@ func TestAnExtensionSignalCannotBeMovedToACoreKindOrHaveItsEvidenceReplaced(t *t
 //testdb:serial the extension signal kind catalog is process-wide
 func TestACallerCannotForgeExtensionEvidenceThroughTheHumanPaths(t *testing.T) {
 	f := newExtensionSignalFixture(t)
-	forged := []crmcontracts.SignalEvidence{{Snippet: "x", Provenance: &crmcontracts.SignalProvenance{Unit: "sigtest", CapturedBy: "someone"}}}
+	forged := []signalsapi.SignalEvidence{{Snippet: "x", Provenance: &signalsapi.SignalProvenance{Unit: "sigtest", CapturedBy: "someone"}}}
 	_, err := f.store.CreateSignal(f.ctx, CreateSignalInput{Kind: "risk", Summary: "s", Source: "manual", Evidence: forged})
 	var refusal *InvalidExtensionSignalError
 	if !errors.As(err, &refusal) {

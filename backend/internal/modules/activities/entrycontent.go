@@ -4,7 +4,7 @@
 package activities
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -28,10 +28,10 @@ func (e *EmptyEntryError) FieldFault() (field, code, message string) {
 // before any write. Only a note and a call are held to it. A call's outcome
 // says what happened on its own: a one-click "Not reached" is a whole entry.
 func CheckEntryHasContent(kind string, subject, body, callOutcome *string) error {
-	if kind != string(crmcontracts.ActivityKindNote) && kind != string(crmcontracts.ActivityKindCall) {
+	if kind != string(commonapi.ActivityKindNote) && kind != string(commonapi.ActivityKindCall) {
 		return nil
 	}
-	if kind == string(crmcontracts.ActivityKindCall) && callOutcome != nil {
+	if kind == string(commonapi.ActivityKindCall) && callOutcome != nil {
 		return nil
 	}
 	if isBlank(subject) && isBlank(body) {

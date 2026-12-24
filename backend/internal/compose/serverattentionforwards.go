@@ -10,7 +10,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/sellerday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -25,17 +25,17 @@ func (s Server) GetAttention(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetMagic forwards the machinery's receipt to its own surface.
-func (s Server) GetMagic(w http.ResponseWriter, r *http.Request, params crmcontracts.GetMagicParams) {
+func (s Server) GetMagic(w http.ResponseWriter, r *http.Request, params briefapi.GetMagicParams) {
 	s.magicHandlers.GetMagic(w, r, params)
 }
 
 // GetMagicLineRecords forwards opening one receipt line to the same surface.
-func (s Server) GetMagicLineRecords(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params crmcontracts.GetMagicLineRecordsParams) {
+func (s Server) GetMagicLineRecords(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params briefapi.GetMagicLineRecordsParams) {
 	s.magicHandlers.GetMagicLineRecords(w, r, id, params)
 }
 
 // GetWorklist forwards the ranked read to the same assembled surface.
-func (s Server) GetWorklist(w http.ResponseWriter, r *http.Request, params crmcontracts.GetWorklistParams) {
+func (s Server) GetWorklist(w http.ResponseWriter, r *http.Request, params briefapi.GetWorklistParams) {
 	s.attentionHandlers.GetWorklist(w, r, params)
 }
 
@@ -45,7 +45,7 @@ func (s Server) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetHomeDealRows forwards the batched read of Home's rows to the same assembled surface.
-func (s Server) GetHomeDealRows(w http.ResponseWriter, r *http.Request, params crmcontracts.GetHomeDealRowsParams) {
+func (s Server) GetHomeDealRows(w http.ResponseWriter, r *http.Request, params briefapi.GetHomeDealRowsParams) {
 	s.attentionHandlers.GetHomeDealRows(w, r, params)
 }
 
@@ -56,7 +56,7 @@ func (s Server) GetHomeDone(w http.ResponseWriter, r *http.Request) {
 
 // GetResponseMetrics forwards the reading of how fast the workspace replies.
 func (s Server) GetResponseMetrics(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetResponseMetricsParams,
+	w http.ResponseWriter, r *http.Request, params briefapi.GetResponseMetricsParams,
 ) {
 	s.attentionHandlers.GetResponseMetrics(w, r, params)
 }
@@ -68,13 +68,13 @@ func (s Server) GetHiddenBacklog(w http.ResponseWriter, r *http.Request) {
 
 // GetHiddenBacklogRows forwards the rows behind one of those rules.
 func (s Server) GetHiddenBacklogRows(
-	w http.ResponseWriter, r *http.Request, rule crmcontracts.GetHiddenBacklogRowsParamsRule,
+	w http.ResponseWriter, r *http.Request, rule briefapi.GetHiddenBacklogRowsParamsRule,
 ) {
 	s.attentionHandlers.GetHiddenBacklogRows(w, r, rule)
 }
 
 // GetHandledForYou forwards the reader's own receipt of what was done.
-func (s Server) GetHandledForYou(w http.ResponseWriter, r *http.Request, params crmcontracts.GetHandledForYouParams) {
+func (s Server) GetHandledForYou(w http.ResponseWriter, r *http.Request, params briefapi.GetHandledForYouParams) {
 	s.attentionHandlers.GetHandledForYou(w, r, params)
 }
 
@@ -84,7 +84,7 @@ func (s Server) GetTeamExceptions(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetTeamBoard forwards the manager's read of the same work.
-func (s Server) GetTeamBoard(w http.ResponseWriter, r *http.Request, params crmcontracts.GetTeamBoardParams) {
+func (s Server) GetTeamBoard(w http.ResponseWriter, r *http.Request, params briefapi.GetTeamBoardParams) {
 	s.attentionHandlers.GetTeamBoard(w, r, params)
 }
 

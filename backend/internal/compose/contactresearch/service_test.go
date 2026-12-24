@@ -8,7 +8,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -54,7 +54,7 @@ func TestSaveRefusesAnAgentEvenWithNoClaims(t *testing.T) {
 		Type: principal.PrincipalAgent, ID: "agent:test",
 	})
 	s := &Service{}
-	saved, err := s.Save(agentCtx, ids.From[ids.ContactKind](ids.NewV7()), crmcontracts.SaveContactResearchRequest{})
+	saved, err := s.Save(agentCtx, ids.From[ids.ContactKind](ids.NewV7()), contactsapi.SaveContactResearchRequest{})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("Save(agent, no claims) err = %v, want ErrPermissionDenied", err)
 	}

@@ -40,7 +40,7 @@ type EnsureProjectAttachable func(ctx context.Context, tx pgx.Tx, projectID ids.
 // StartDeliveryForWonDeal moves the won deal's project into delivery, if it
 // names one and its phase is behind delivery. A deal that names no project is a
 // no-op, not an error.
-type StartDeliveryForWonDeal func(ctx context.Context, tx pgx.Tx, dealID ids.DealID, by string) error
+type StartDeliveryForWonDeal func(ctx context.Context, tx pgx.Tx, dealID ids.DealID) error
 
 // refusingEnsureProjectAttachable is what an un-injected attach check becomes:
 // it refuses every project rather than admitting every one. A seam that failed
@@ -55,7 +55,7 @@ func refusingEnsureProjectAttachable() EnsureProjectAttachable {
 // refuses rather than silently skipping: a win that quietly failed to move the
 // project leaves the two records disagreeing with nothing saying why.
 func refusingStartDelivery() StartDeliveryForWonDeal {
-	return func(context.Context, pgx.Tx, ids.DealID, string) error {
+	return func(context.Context, pgx.Tx, ids.DealID) error {
 		return errSeamUnwired("StartDeliveryForWonDeal")
 	}
 }

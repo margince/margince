@@ -6,13 +6,13 @@ package compose
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (r approvalPreviewReader) importRowTags(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, creates bool, out *crmcontracts.ApprovalPreviewImportRow) error {
+func (r approvalPreviewReader) importRowTags(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, creates bool, out *commonapi.ApprovalPreviewImportRow) error {
 	entityType, taggable := taggableObjectOf(writer.object)
 	if !taggable {
 		return nil
@@ -22,7 +22,7 @@ func (r approvalPreviewReader) importRowTags(ctx, execCtx context.Context, write
 		if err != nil {
 			return err
 		}
-		out.Details = append(out.Details, crmcontracts.ApprovalPreviewDetail{Field: "import_context_tag", Value: value})
+		out.Details = append(out.Details, commonapi.ApprovalPreviewDetail{Field: "import_context_tag", Value: value})
 	}
 	if !auth.Allows(execCtx, entityType, principal.ActionUpdate) {
 		return nil
@@ -36,7 +36,7 @@ func (r approvalPreviewReader) importRowTags(ctx, execCtx context.Context, write
 				return err
 			}
 		}
-		out.Details = append(out.Details, crmcontracts.ApprovalPreviewDetail{Field: "import_apply_tag", Value: value})
+		out.Details = append(out.Details, commonapi.ApprovalPreviewDetail{Field: "import_apply_tag", Value: value})
 	}
 	return nil
 }

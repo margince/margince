@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -175,10 +175,10 @@ func TestAStageMoveWithoutRecordedNamesSaysSoAndAnUnnamedDealIsCalledDeal(t *tes
 	to := "Won"
 	cases := []struct {
 		deal, subject, body string
-		change              crmcontracts.PublicEventDealStageChanged
+		change              eventsapi.PublicEventDealStageChanged
 	}{
-		{"Fleet renewal", "Fleet renewal changed stage", systemtext.Literal("automation.stage_unavailable"), crmcontracts.PublicEventDealStageChanged{}},
-		{"", "Deal moved to Won", "", crmcontracts.PublicEventDealStageChanged{ToStageName: &to}},
+		{"Fleet renewal", "Fleet renewal changed stage", systemtext.Literal("automation.stage_unavailable"), eventsapi.PublicEventDealStageChanged{}},
+		{"", "Deal moved to Won", "", eventsapi.PublicEventDealStageChanged{ToStageName: &to}},
 	}
 	for _, tc := range cases {
 		subject, body, err := stageMoveWords(stageMoveText(tc.deal, tc.change))

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -34,7 +34,7 @@ func TestTheSetupProposalResolvesTheCatalogTheReaderMaySee(t *testing.T) {
 		return `{"name":"Linden push","filters":[{"field":"product","value":"` + refBeside(t, req, "Linden press line") + `","phrase":"Linden press"},{"field":"product","value":"` + linden.Id.String() + `","phrase":"the other line"},{"field":"country","value":"de","phrase":"Germany"}],"metrics":[],"charts":[],"objective":{"metric":"bookings_won","target_value":250000,"deadline":"2099-12-31","phrase":"250k by year end"},"clarifications":["Which quarter?"],"unsupported":[]}`
 	}}
 	setups := newReportSetups(service, store, e.Pool).withLane(lane)
-	out, err := setups.ProposeSetup(ctx, crmcontracts.ReportSetupRequest{Site: crmcontracts.ReportSetupRequestSiteInitiativeSetup, Description: "Push the Linden press line in Germany"})
+	out, err := setups.ProposeSetup(ctx, reportsapi.ReportSetupRequest{Site: reportsapi.ReportSetupRequestSiteInitiativeSetup, Description: "Push the Linden press line in Germany"})
 	if err != nil {
 		t.Fatalf("the proposal: %v", err)
 	}
@@ -44,7 +44,7 @@ func TestTheSetupProposalResolvesTheCatalogTheReaderMaySee(t *testing.T) {
 	if out.Objective == nil || out.Objective.Metric != reportingBookingsWon || out.Objective.TargetValue == nil || *out.Objective.TargetValue != 250000 {
 		t.Fatalf("the objective is %+v", out.Objective)
 	}
-	if len(out.Unsupported) != 1 || out.Unsupported[0].Code != crmcontracts.ReportSetupUnsupportedCodeUnknownValue || len(out.Clarifications) != 1 {
+	if len(out.Unsupported) != 1 || out.Unsupported[0].Code != reportsapi.ReportSetupUnsupportedCodeUnknownValue || len(out.Clarifications) != 1 {
 		t.Fatalf("named back %+v with clarifications %v, want the invented product alone", out.Unsupported, out.Clarifications)
 	}
 	if lane.calls != 1 {
@@ -64,7 +64,7 @@ func TestTheSetupProposalRefusesWithoutALane(t *testing.T) {
 	e := setupForecast(t)
 	ctx := initiativeManager(e)
 	setups := newReportSetups(newReportingService(e.Pool, func() time.Time { return clocktest.Now(t) }), deals.NewStore(InstallationDB(e.Pool), DealsInstallation()), e.Pool)
-	if _, err := setups.ProposeSetup(ctx, crmcontracts.ReportSetupRequest{Site: crmcontracts.ReportSetupRequestSiteCustomReportSetup, Description: "Sales this month"}); err == nil {
+	if _, err := setups.ProposeSetup(ctx, reportsapi.ReportSetupRequest{Site: reportsapi.ReportSetupRequestSiteCustomReportSetup, Description: "Sales this month"}); err == nil {
 		t.Fatal("a proposal without a lane answered")
 	}
 }

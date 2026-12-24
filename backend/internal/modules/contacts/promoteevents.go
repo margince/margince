@@ -9,7 +9,8 @@ package contacts
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -26,14 +27,14 @@ import (
 // shared events.Payload seam rather than a single struct.
 //
 //nolint:ireturn // dispatches to PublicEventContactCreated vs Updated by the merged condition; tested directly via the interface in contact_company_payload_test.go
-func promotedContactPayload(contact crmcontracts.Contact, merged bool, mergeFields map[string]any) events.Payload {
+func promotedContactPayload(contact commonapi.Contact, merged bool, mergeFields map[string]any) events.Payload {
 	if merged {
 		if len(mergeFields) == 0 {
 			return nil
 		}
-		return crmcontracts.PublicEventContactUpdated{ChangedFields: mergeFields}
+		return eventsapi.PublicEventContactUpdated{ChangedFields: mergeFields}
 	}
-	return crmcontracts.PublicEventContactCreated{FullName: contact.FullName}
+	return eventsapi.PublicEventContactCreated{FullName: contact.FullName}
 }
 
 // leadPromotedPayload builds the lead-side event a promotion emits —
@@ -43,8 +44,8 @@ func promotedContactPayload(contact crmcontracts.Contact, merged bool, mergeFiel
 func leadPromotedPayload(
 	contactID ids.ContactID, outcome, trigger string,
 	evidenceActivityID *ids.ActivityID, carried []ids.UUID,
-) crmcontracts.PublicEventLeadPromoted {
-	p := crmcontracts.PublicEventLeadPromoted{
+) eventsapi.PublicEventLeadPromoted {
+	p := eventsapi.PublicEventLeadPromoted{
 		PromotedContactId: openapi_types.UUID(contactID.UUID),
 		DedupeOutcome:     outcome,
 		Trigger:           trigger,

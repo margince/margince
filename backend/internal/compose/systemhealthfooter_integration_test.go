@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -47,12 +47,12 @@ func TestADroppedBackgroundSendCountsInTheFooterWarning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	i := slices.IndexFunc(findings, func(f crmcontracts.HealthFinding) bool { return f.FooterGap != nil && f.FooterGap.IsDefault })
+	i := slices.IndexFunc(findings, func(f identityapi.HealthFinding) bool { return f.FooterGap != nil && f.FooterGap.IsDefault })
 	if i < 0 || source.Condition != healthWaitingHuman {
 		t.Fatalf("no footer warning for the default entity: %+v %+v", source, findings)
 	}
 	gap := findings[i].FooterGap
-	if gap.HeldInBackground != 1 || gap.HeldByUser != 0 || !slices.Contains(gap.Missing, crmcontracts.HealthFooterGapMissing(messagingrules.ObjectionRoute)) {
+	if gap.HeldInBackground != 1 || gap.HeldByUser != 0 || !slices.Contains(gap.Missing, identityapi.HealthFooterGapMissing(messagingrules.ObjectionRoute)) {
 		t.Errorf("footer gap %+v, want one background send missing the objection route", gap)
 	}
 }

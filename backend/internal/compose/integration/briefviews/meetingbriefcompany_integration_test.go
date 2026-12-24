@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -119,7 +119,7 @@ func TestVoicesByIDNameTheReaderAsTheAuthorOfTheirOwnNote(t *testing.T) {
 	if err != nil {
 		t.Fatalf("log the note: %v", err)
 	}
-	var voices map[ids.UUID]*crmcontracts.ActivityVoice
+	var voices map[ids.UUID]*commonapi.ActivityVoice
 	if err := database.WithTx(rep, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		voices, err = activities.VoicesByIDBatch(rep, tx, []ids.UUID{ids.UUID(note.Id)}, viewfixture.FixedNow)

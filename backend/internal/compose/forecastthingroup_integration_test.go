@@ -13,6 +13,7 @@ import (
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -48,7 +49,7 @@ func TestAThinProbabilityGroupWithholdsTheCompanyForecast(t *testing.T) {
 	}
 	f.env.showIndividualPerformance(t, false)
 	control := ask("scope_kind=workspace")
-	var before crmcontracts.ForecastReadings
+	var before reportsapi.ForecastReadings
 	decodeWire(t, control, http.StatusOK, &before)
 	if before.OpenMinor != int64(len(owners))*1_000_000 || before.Contributions == nil || len(*before.Contributions) != 1 {
 		t.Fatal("the unsplit company total or own contribution was missing")
@@ -78,7 +79,7 @@ func TestAThinProbabilityGroupWithholdsTheCompanyForecast(t *testing.T) {
 		}
 	}
 	own := ask("scope_kind=owner&scope_id=" + f.env.Rep1.String())
-	var personal crmcontracts.ForecastReadings
+	var personal reportsapi.ForecastReadings
 	decodeWire(t, own, http.StatusOK, &personal)
 	if personal.Contributions == nil || len(*personal.Contributions) != 1 || personal.WeightedMinor <= 0 {
 		t.Fatal("the owner did not receive their actual figures")

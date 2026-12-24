@@ -27,7 +27,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
@@ -67,9 +67,9 @@ func meetingStatusOrNone(status *string) string {
 // transitionStatus is the transition a patch records. A cleared status leaves
 // the meeting booked in the history, as a calendar reopen does, so the cancel
 // it undoes stops being the newest word.
-func (in UpdateActivityInput) transitionStatus(before, after crmcontracts.Activity) string {
+func (in UpdateActivityInput) transitionStatus(before, after commonapi.Activity) string {
 	if in.clears(auditFieldMeetingStatus) && before.MeetingStatus != nil && after.MeetingStatus == nil {
-		return string(crmcontracts.ActivityMeetingStatusBooked)
+		return string(commonapi.ActivityMeetingStatusBooked)
 	}
 	return changedMeetingStatus(before, after)
 }
@@ -81,7 +81,7 @@ func (in UpdateActivityInput) transitionStatus(before, after crmcontracts.Activi
 // PATCH carrying `held` on a meeting already held is not a transition — and the
 // request cannot tell the difference. Counting it would make one meeting held
 // twice.
-func changedMeetingStatus(before, after crmcontracts.Activity) string {
+func changedMeetingStatus(before, after commonapi.Activity) string {
 	return changedStatus(meetingStatusString(before.MeetingStatus), meetingStatusString(after.MeetingStatus))
 }
 
@@ -96,7 +96,7 @@ func changedStatus(before, after string) string {
 
 // meetingStatusString flattens the contract's optional enum to the writer's
 // vocabulary; the two spell the same four values.
-func meetingStatusString(status *crmcontracts.ActivityMeetingStatus) string {
+func meetingStatusString(status *commonapi.ActivityMeetingStatus) string {
 	if status == nil {
 		return ""
 	}

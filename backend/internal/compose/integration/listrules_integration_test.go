@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -489,7 +489,7 @@ func TestTheSummaryWaitsForAVisitAndCountsFilterChanges(t *testing.T) {
 	t.Parallel()
 	f := newListRuleFixture(t)
 	f.check(t)
-	summary := func() *crmcontracts.ListChangeSummary {
+	summary := func() *commonapi.ListChangeSummary {
 		t.Helper()
 		view, err := f.store.ListView(f.outsider(), f.list)
 		if err != nil {

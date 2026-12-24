@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
@@ -93,7 +93,7 @@ func TestWebhookEventReferenceMatchesTheContract(t *testing.T) {
 func TestWebhookEventReferenceListsEverySubscribableEvent(t *testing.T) {
 	t.Parallel()
 	page := renderWebhookEvents(loadEventSchemas(t))
-	for eventType := range crmcontracts.PublicEventVersions {
+	for eventType := range eventsapi.PublicEventVersions {
 		if !strings.Contains(page, "\n### `"+eventType+"`\n") {
 			t.Errorf("the webhook event reference has no section for %s", eventType)
 		}
@@ -229,7 +229,7 @@ func typeName(t any) string {
 func refName(ref string) string { return ref[strings.LastIndex(ref, "/")+1:] }
 
 // versionOf reads the version from the generated map that owns it.
-func versionOf(s eventSchema) int { return crmcontracts.PublicEventVersions[s.EventType] }
+func versionOf(s eventSchema) int { return eventsapi.PublicEventVersions[s.EventType] }
 
 // oneLine flattens a contract description for a table cell; the contract's
 // em dashes become commas, as the docs prose bar asks.

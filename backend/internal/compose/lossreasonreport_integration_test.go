@@ -21,7 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -88,7 +88,7 @@ func seedLosses(ctx context.Context, t *testing.T, e *integration.Env) {
 }
 
 // decideShared decides the note two deals share as price.
-func decideShared(ctx context.Context, t *testing.T, e *integration.Env) crmcontracts.LossReasonMapping {
+func decideShared(ctx context.Context, t *testing.T, e *integration.Env) dealsapi.LossReasonMapping {
 	t.Helper()
 	listed, err := e.Deals.ListLegacyLossReasons(ctx, deals.MaxLegacyLossReasons)
 	if err != nil {
@@ -104,7 +104,7 @@ func decideShared(ctx context.Context, t *testing.T, e *integration.Env) crmcont
 		}
 	}
 	t.Fatalf("no note is shared by two deals: %+v", listed.Data)
-	return crmcontracts.LossReasonMapping{}
+	return dealsapi.LossReasonMapping{}
 }
 
 // lossTaskRunner applies reviewed decisions as an administrator does. The
@@ -135,7 +135,7 @@ func newLossTaskRunner(t *testing.T, e *integration.Env) lossTaskRunner {
 
 // apply posts the decisions shown, runs the task to its end, and answers the
 // HTTP status and the deals the run said it would change.
-func (r lossTaskRunner) apply(ctx context.Context, t *testing.T, shown ...crmcontracts.LossReasonMapping) (int, int) {
+func (r lossTaskRunner) apply(ctx context.Context, t *testing.T, shown ...dealsapi.LossReasonMapping) (int, int) {
 	t.Helper()
 	mappings := make([]map[string]any, 0, len(shown))
 	for _, mapping := range shown {
@@ -151,7 +151,7 @@ func (r lossTaskRunner) apply(ctx context.Context, t *testing.T, shown ...crmcon
 	if rec.Code != http.StatusAccepted {
 		return rec.Code, 0
 	}
-	var answer crmcontracts.ApplyLegacyLossReasonsResponse
+	var answer dealsapi.ApplyLegacyLossReasonsResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestAnApplyCarriesOnlyTheDecisionsItWasShown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var unseen crmcontracts.LossReasonMapping
+	var unseen dealsapi.LossReasonMapping
 	for _, note := range listed.Data {
 		if note.Mapping == nil {
 			if unseen, err = e.Deals.DecideLegacyLossReason(operator, note.TextHash, "no_decision"); err != nil {

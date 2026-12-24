@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/lastseen"
@@ -42,7 +42,7 @@ func TestASignupNumberIsVerifiedByMetasCheckDuringTheConnect(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/channel-connections/whatsapp", nil).WithContext(e.admin)
 	capture.NewChannelHandlers(e.store).WithSetupChecks(checks).ListWhatsAppConnections(rec, req)
-	var list crmcontracts.WhatsAppConnectionListResponse
+	var list connectorsapi.WhatsAppConnectionListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil || len(list.Data) != 1 {
 		t.Fatalf("the list answered %d %s (%v), want the one signup number", rec.Code, rec.Body, err)
 	}

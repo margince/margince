@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 )
 
@@ -77,14 +77,14 @@ func TestARowWithholdsOnlyTheTotalPastTheExactRange(t *testing.T) {
 func TestAChartPastTheExactRangeIsWithheldAndTheEvaluationAnswers(t *testing.T) {
 	past, fine := float64(1<<54), 12.0
 	out := &reporting.Evaluation{}
-	chart := withholdChartBeyondExactRange(out, crmcontracts.ReportingChart{
-		Coverage: crmcontracts.ReportingCoverage{Status: "ok"},
-		Points:   []crmcontracts.ReportingPoint{{Value: &fine}, {Value: &past}},
+	chart := withholdChartBeyondExactRange(out, commonapi.ReportingChart{
+		Coverage: commonapi.ReportingCoverage{Status: "ok"},
+		Points:   []commonapi.ReportingPoint{{Value: &fine}, {Value: &past}},
 	})
 	if len(chart.Points) != 0 || chart.Coverage.Status != reportingUnavailable || chart.Coverage.Reason == nil {
 		t.Fatalf("chart = %+v, want no points and the range reason", chart)
 	}
-	kept := withholdChartBeyondExactRange(out, crmcontracts.ReportingChart{Points: []crmcontracts.ReportingPoint{{Value: &fine}}})
+	kept := withholdChartBeyondExactRange(out, commonapi.ReportingChart{Points: []commonapi.ReportingPoint{{Value: &fine}}})
 	if len(kept.Points) != 1 {
 		t.Fatalf("a chart within the range lost its points: %+v", kept)
 	}

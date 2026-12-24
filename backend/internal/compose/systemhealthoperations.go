@@ -10,12 +10,13 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/datataskhealth"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/buildinfo"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-func (s Server) searchSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) searchSummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source := healthSource(healthSearchID, "embedding_reindex")
 	source.Scope = healthInstallation
 	if !s.serving() {
@@ -40,15 +41,15 @@ func (s Server) searchSummary(ctx context.Context) (crmcontracts.HealthSource, [
 	}
 	f := healthFinding(source, source.Code, source.Condition, report.EntitiesPending, "records")
 	f.Count, f.Unit = nil, nil
-	f.Responsible, f.Urgency = crmcontracts.HealthFindingResponsibleAdministrator, 3
+	f.Responsible, f.Urgency = identityapi.HealthFindingResponsibleAdministrator, 3
 	if source.Condition == healthWaitingHuman {
 		f.Urgency = 1
 	}
-	f.Action.Destination = crmcontracts.HealthActionDestinationSearch
-	return source, []crmcontracts.HealthFinding{f}, nil
+	f.Action.Destination = identityapi.HealthActionDestinationSearch
+	return source, []identityapi.HealthFinding{f}, nil
 }
 
-func (s Server) updatesSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) updatesSummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source := healthSource("updates", "data_task")
 	engine, err := newDataTaskEngine(s.dataTaskHandlers.pool, buildinfo.ReleaseVersion, s.dataTaskHandlers.now)
 	if err != nil {
@@ -62,7 +63,7 @@ func (s Server) updatesSummary(ctx context.Context) (crmcontracts.HealthSource, 
 	source.ObservedAt = &now
 	source.Condition, source.Code = healthClear, "updates_checked"
 	counts := map[string]int{}
-	conditions := map[string]crmcontracts.HealthSourceCondition{}
+	conditions := map[string]identityapi.HealthSourceCondition{}
 	attempts := map[string]*time.Time{}
 	for _, row := range rows {
 		code, condition, included := datataskhealth.Finding(row, now)
@@ -76,28 +77,28 @@ func (s Server) updatesSummary(ctx context.Context) (crmcontracts.HealthSource, 
 		counts[code]++
 		conditions[code] = condition
 	}
-	findings := []crmcontracts.HealthFinding{}
+	findings := []identityapi.HealthFinding{}
 	for code, n := range counts {
 		f := healthFinding(source, code, conditions[code], n, "updates")
 		f.Action.Destination = "updates"
 		f.NextAttemptAt = attempts[code]
-		f.Responsible = crmcontracts.HealthFindingResponsibleAdministrator
+		f.Responsible = identityapi.HealthFindingResponsibleAdministrator
 		f.Urgency = 3
-		if f.Condition == crmcontracts.HealthFindingConditionWaitingHuman {
+		if f.Condition == identityapi.HealthFindingConditionWaitingHuman {
 			f.Urgency = 1
 		}
-		if f.Condition == crmcontracts.HealthFindingConditionTechnical {
+		if f.Condition == identityapi.HealthFindingConditionTechnical {
 			f.Urgency = 0
 		}
 		findings = append(findings, f)
-		if source.Condition == healthClear || source.Condition == healthProcessing || f.Condition == crmcontracts.HealthFindingConditionTechnical {
-			source.Condition, source.Code = crmcontracts.HealthSourceCondition(f.Condition), code
+		if source.Condition == healthClear || source.Condition == healthProcessing || f.Condition == identityapi.HealthFindingConditionTechnical {
+			source.Condition, source.Code = identityapi.HealthSourceCondition(f.Condition), code
 		}
 	}
 	return source, findings, nil
 }
 
-func (s Server) providersSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) providersSummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source := healthSource("providers", "ai_diagnostics")
 	source.Scope = healthInstallation
 	report, err := s.ReadProviderHealth(ctx)
@@ -109,7 +110,7 @@ func (s Server) providersSummary(ctx context.Context) (crmcontracts.HealthSource
 		source.Availability, source.Code = healthNotConfigured, "providers_not_configured"
 		return source, nil, nil
 	}
-	report.Providers = slices.DeleteFunc(report.Providers, func(entry crmcontracts.AiProviderHealthEntry) bool {
+	report.Providers = slices.DeleteFunc(report.Providers, func(entry aiapi.AiProviderHealthEntry) bool {
 		return !model.ProviderHealth(entry.Health).Blocking()
 	})
 	if len(report.Providers) == 0 {
@@ -120,7 +121,7 @@ func (s Server) providersSummary(ctx context.Context) (crmcontracts.HealthSource
 	f := healthFinding(source, source.Code, healthTechnical, len(report.Providers), "items")
 	f.Count, f.Unit = nil, nil
 	f.Urgency = 0
-	f.Responsible = crmcontracts.HealthFindingResponsibleAdministrator
+	f.Responsible = identityapi.HealthFindingResponsibleAdministrator
 	f.Action.Destination = "models"
 	// The tracker dates the fault, not a successful availability observation.
 	for _, entry := range report.Providers {
@@ -129,7 +130,7 @@ func (s Server) providersSummary(ctx context.Context) (crmcontracts.HealthSource
 			f.FirstObservedAt = &at
 		}
 	}
-	return source, []crmcontracts.HealthFinding{f}, nil
+	return source, []identityapi.HealthFinding{f}, nil
 }
 
 // unplacedWindow is a rolling 7 days; the copy says "last 7 days".
@@ -137,7 +138,7 @@ const unplacedWindow = 7 * 24 * time.Hour
 
 // unplacedSummary reports the machine changes Home's receipt cannot place. It
 // is a coverage fact rather than a fault, so it is information whatever the count.
-func (s Server) unplacedSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
+func (s Server) unplacedSummary(ctx context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error) {
 	source := healthSource(healthUnplacedID, "ai_diagnostics")
 	source.Scope = healthInstallation
 	now := utcNow()
@@ -147,7 +148,7 @@ func (s Server) unplacedSummary(ctx context.Context) (crmcontracts.HealthSource,
 		return source, nil, err
 	}
 	total, breakdown := magic.UnplacedBreakdown(changes)
-	unit := crmcontracts.HealthSourceUnit("items")
+	unit := identityapi.HealthSourceUnit("items")
 	source.ObservedAt, source.WindowStart, source.WindowEnd = &now, &from, &now
 	source.Count, source.Unit, source.UnplacedChanges = &total, &unit, &breakdown
 	source.Condition, source.Code = healthInformation, "unplaced_none"

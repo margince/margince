@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
 	"github.com/margince/margince/backend/internal/modules/automation"
@@ -133,9 +133,9 @@ func bookingReadCalendar(pool *pgxpool.Pool, db *database.DB) bookingGrantCalend
 // fail rather than name a blocker, so skipping it changes no answer.
 type bookingGrantCalendar struct{ schedulingCalendar }
 
-func (c bookingGrantCalendar) Blocker(ctx context.Context, host ids.UserID, provider string) (crmcontracts.SchedulingProfileBlocker, error) {
+func (c bookingGrantCalendar) Blocker(ctx context.Context, host ids.UserID, provider string) (activitiesapi.SchedulingProfileBlocker, error) {
 	blocker, err := c.grantBlocker(ctx, host, provider)
-	if err != nil || blocker != crmcontracts.SchedulingProfileBlockerNone {
+	if err != nil || blocker != activitiesapi.SchedulingProfileBlockerNone {
 		return blocker, err
 	}
 	return blockerOfCheck(c.hostMayBook(ctx, host))

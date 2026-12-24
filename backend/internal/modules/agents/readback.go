@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -45,10 +45,10 @@ func contentWithheld(record datasource.Record) (bool, error) {
 		return false, nil
 	}
 	var state struct {
-		ContentState *crmcontracts.ActivityContentState `json:"content_state"`
+		ContentState *commonapi.ActivityContentState `json:"content_state"`
 	}
 	if err := json.Unmarshal(record.Fields, &state); err != nil {
 		return false, fmt.Errorf("agents: reading a record's content state: %w", err)
 	}
-	return state.ContentState != nil && *state.ContentState == crmcontracts.ActivityContentStateWithheld, nil
+	return state.ContentState != nil && *state.ContentState == commonapi.ActivityContentStateWithheld, nil
 }

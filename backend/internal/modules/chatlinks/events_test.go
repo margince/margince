@@ -10,15 +10,15 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/ratelimit/ratelimittest"
 )
 
 type countingReceiver struct{ calls int }
 
-func (c *countingReceiver) Receive(context.Context, Delivery) (crmcontracts.DispactChannelEventReceipt, error) {
+func (c *countingReceiver) Receive(context.Context, Delivery) (connectorsapi.DispactChannelEventReceipt, error) {
 	c.calls++
-	return crmcontracts.DispactChannelEventReceipt{}, nil
+	return connectorsapi.DispactChannelEventReceipt{}, nil
 }
 
 // With the shared count out, an anonymous notice is refused before the

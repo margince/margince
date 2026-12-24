@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
@@ -108,7 +108,7 @@ func (s *RetentionService) expireRestriction(ctx context.Context, id ids.UUID) e
 			return err
 		}
 		reason := restrictionExpiredCause
-		return storekit.EmitEventForEntity(ctx, tx, auditID, "activity", id, retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &reason))
+		return storekit.EmitEventForEntity(ctx, tx, auditID, "activity", id, retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &reason))
 	})
 }
 

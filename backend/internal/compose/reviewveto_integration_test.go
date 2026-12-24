@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -47,7 +47,7 @@ func TestAReviewOnTheThreadLeavesAnsweredContactTasksToClose(t *testing.T) {
 				}
 			}
 			manual, _, err := e.Activities.LogActivity(o.seller, activities.LogActivityInput{
-				Kind: "task", TaskType: new(crmcontracts.TaskTypeReachOut), Subject: new("Write to them"), Source: "manual",
+				Kind: "task", TaskType: new(commonapi.TaskTypeReachOut), Subject: new("Write to them"), Source: "manual",
 				AssigneeID: new(ids.From[ids.UserKind](e.Rep1)), Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
 			})
 			if err != nil {

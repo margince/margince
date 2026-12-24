@@ -15,7 +15,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/proposeroles"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -143,8 +143,8 @@ const proposalWindowDays = 365
 func (s *Service) writeProposedSeats(
 	ctx context.Context, dealID ids.DealID,
 	kept []proposeroles.Proposal, candidates []proposeroles.Candidate,
-) ([]crmcontracts.DealRoleProposalWritten, error) {
-	written := []crmcontracts.DealRoleProposalWritten{}
+) ([]dealsapi.DealRoleProposalWritten, error) {
+	written := []dealsapi.DealRoleProposalWritten{}
 	if len(kept) == 0 {
 		return written, nil
 	}
@@ -198,13 +198,13 @@ func (s *Service) writeProposedSeats(
 func (s *Service) seatFrom(
 	ctx context.Context, tx pgx.Tx, dealID ids.DealID,
 	proposal proposeroles.Proposal, named map[string]string,
-) (crmcontracts.DealRoleProposalWritten, error) {
+) (dealsapi.DealRoleProposalWritten, error) {
 	raw, err := ids.Parse(proposal.ContactID)
 	if err != nil {
 		// The gate already refused any contact this call did not offer, so an
 		// unparseable id here means the candidate set itself was built with
 		// one — a programming error, not a model one.
-		return crmcontracts.DealRoleProposalWritten{},
+		return dealsapi.DealRoleProposalWritten{},
 			fmt.Errorf("company360: proposed role for an unreadable contact id: %w", err)
 	}
 	contactID := ids.From[ids.ContactKind](raw)
@@ -220,9 +220,9 @@ func (s *Service) seatFrom(
 		Role:      &role,
 		Source:    proposeroles.Source,
 	}); err != nil {
-		return crmcontracts.DealRoleProposalWritten{}, err
+		return dealsapi.DealRoleProposalWritten{}, err
 	}
-	return crmcontracts.DealRoleProposalWritten{
+	return dealsapi.DealRoleProposalWritten{
 		ContactId:        openapi_types.UUID(contactID.UUID),
 		FullName:         named[proposal.ContactID],
 		Role:             proposal.Role,
@@ -241,7 +241,7 @@ func (s *Service) seatFrom(
 // per call, naming every seat, its quote and the message the quote came from.
 func recordEvidence(
 	ctx context.Context, tx pgx.Tx, dealID ids.DealID,
-	written []crmcontracts.DealRoleProposalWritten,
+	written []dealsapi.DealRoleProposalWritten,
 ) error {
 	seats := make([]map[string]any, 0, len(written))
 	for _, seat := range written {

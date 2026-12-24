@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 )
@@ -27,7 +27,7 @@ func hostWithBookingPage(t *testing.T, e *integration.Env, enabled bool) string 
 	t.Helper()
 	e.WsExec(t, `UPDATE app_user SET display_name = $2 WHERE id = $1`, e.AdminUser, `Ada <script>alert("Host")</script>`)
 	store := e.Activities.WithPublicBaseURL(previewOrigin).WithSchedulingCalendar(privateCalendar{}).WithSchedulingBrand(e.Contacts)
-	profile, err := store.SaveSchedulingProfile(e.Admin(), crmcontracts.SchedulingProfile{
+	profile, err := store.SaveSchedulingProfile(e.Admin(), activitiesapi.SchedulingProfile{
 		Enabled: enabled, Provider: "gcal", CalendarId: "primary", DurationMinutes: 45, NoticeMinutes: 120, HorizonDays: 30,
 		Title: `Tea & <script>alert(1)</script>`,
 	})

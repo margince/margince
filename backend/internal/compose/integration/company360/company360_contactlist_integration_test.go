@@ -14,7 +14,7 @@ import (
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -144,7 +144,7 @@ func TestContactPageNarrowsByEngagement(t *testing.T) {
 		if id := ids.UUID(got.Data[0].ContactId); id != tc.want {
 			t.Fatalf("%s returned %s, want %s", state, id, tc.want)
 		}
-		if got.Data[0].Engagement != crmcontracts.ContactEngagement(state) {
+		if got.Data[0].Engagement != companiesapi.ContactEngagement(state) {
 			t.Fatalf("%s returned a row labelled %s", state, got.Data[0].Engagement)
 		}
 	}

@@ -11,13 +11,13 @@ import (
 	"sort"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (r approvalPreviewReader) importRows(ctx context.Context, run migration.Run, out *crmcontracts.ApprovalPreview) ([]crmcontracts.ApprovalPreviewImportRow, error) {
+func (r approvalPreviewReader) importRows(ctx context.Context, run migration.Run, out *commonapi.ApprovalPreview) ([]commonapi.ApprovalPreviewImportRow, error) {
 	plan := run.Report.ReviewPlan
 	if run.Actor == nil || run.Actor.ID != plan.ActorID {
 		return nil, apperrors.ErrVersionSkew
@@ -35,12 +35,12 @@ func (r approvalPreviewReader) importRows(ctx context.Context, run migration.Run
 	if err != nil {
 		return nil, err
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{}
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, name := range writers.tags.missing {
 		details = append(details, previewDetail("import_create_tag", name))
 	}
 	out.Details = &details
-	rows := make([]crmcontracts.ApprovalPreviewImportRow, 0, len(plan.Rows))
+	rows := make([]commonapi.ApprovalPreviewImportRow, 0, len(plan.Rows))
 	index := 0
 	for _, object := range source.Objects() {
 		writer := writers.parts[object]
@@ -72,11 +72,11 @@ func (r approvalPreviewReader) importRows(ctx context.Context, run migration.Run
 	return rows, nil
 }
 
-func (r approvalPreviewReader) importRow(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, reviewed migration.ReviewRow, creator principal.Principal) (crmcontracts.ApprovalPreviewImportRow, error) {
-	out := crmcontracts.ApprovalPreviewImportRow{
+func (r approvalPreviewReader) importRow(ctx, execCtx context.Context, writer *csvWriters, row migration.Row, reviewed migration.ReviewRow, creator principal.Principal) (commonapi.ApprovalPreviewImportRow, error) {
+	out := commonapi.ApprovalPreviewImportRow{
 		Object: reviewed.Object, SourceKey: reviewed.ExternalID, Line: reviewed.Line,
-		Outcome: crmcontracts.ApprovalPreviewImportRowOutcome(reviewed.Outcome),
-		Changes: []crmcontracts.ApprovalPreviewChange{}, Details: []crmcontracts.ApprovalPreviewDetail{}, Effects: []string{},
+		Outcome: commonapi.ApprovalPreviewImportRowOutcome(reviewed.Outcome),
+		Changes: []commonapi.ApprovalPreviewChange{}, Details: []commonapi.ApprovalPreviewDetail{}, Effects: []string{},
 	}
 	if reviewed.Outcome == importRowSkip {
 		return out, nil
@@ -131,7 +131,7 @@ func (r approvalPreviewReader) importRow(ctx, execCtx context.Context, writer *c
 	return out, err
 }
 
-func (r approvalPreviewReader) importFieldChanges(ctx context.Context, object string, current []byte, changed, fields map[string]string, typed map[string]any) ([]crmcontracts.ApprovalPreviewChange, error) {
+func (r approvalPreviewReader) importFieldChanges(ctx context.Context, object string, current []byte, changed, fields map[string]string, typed map[string]any) ([]commonapi.ApprovalPreviewChange, error) {
 	var stored map[string]json.RawMessage
 	if err := json.Unmarshal(current, &stored); err != nil {
 		return nil, err
@@ -141,7 +141,7 @@ func (r approvalPreviewReader) importFieldChanges(ctx context.Context, object st
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	changes := make([]crmcontracts.ApprovalPreviewChange, 0, len(names))
+	changes := make([]commonapi.ApprovalPreviewChange, 0, len(names))
 	for _, field := range names {
 		if isCreateOnly(object, field) {
 			continue
@@ -211,18 +211,18 @@ func importReviewRowMatches(plan *migration.ReviewPlan, index int, current, expe
 	return nil
 }
 
-func (r approvalPreviewReader) importFieldChange(ctx context.Context, object, field, changed string, stored map[string]json.RawMessage, fields map[string]string, typed map[string]any) (crmcontracts.ApprovalPreviewChange, error) {
+func (r approvalPreviewReader) importFieldChange(ctx context.Context, object, field, changed string, stored map[string]json.RawMessage, fields map[string]string, typed map[string]any) (commonapi.ApprovalPreviewChange, error) {
 	displayField, maskField := importPreviewField(object, field)
 	incoming := any(canonicalFor(field, changed))
 	if checked, found := typed[field]; found {
 		incoming = checked
 	}
 	if err := creationFieldsVisible(ctx, object, map[string]any{maskField: incoming}); err != nil {
-		return crmcontracts.ApprovalPreviewChange{}, err
+		return commonapi.ApprovalPreviewChange{}, err
 	}
 	raw, err := json.Marshal(incoming)
 	if err != nil {
-		return crmcontracts.ApprovalPreviewChange{}, err
+		return commonapi.ApprovalPreviewChange{}, err
 	}
 	beforeRaw := storedValue(stored, field)
 	if object == migration.ObjectDeal && field == csvTargetCompanyRef {
@@ -233,18 +233,18 @@ func (r approvalPreviewReader) importFieldChange(ctx context.Context, object, fi
 	}
 	before, err := r.value(ctx, displayField, beforeRaw)
 	if err != nil {
-		return crmcontracts.ApprovalPreviewChange{}, err
+		return commonapi.ApprovalPreviewChange{}, err
 	}
 	after, err := r.value(ctx, displayField, raw)
 	if err != nil {
-		return crmcontracts.ApprovalPreviewChange{}, err
+		return commonapi.ApprovalPreviewChange{}, err
 	}
 	if displayField == acceptFieldAmountMinor {
 		if err := r.importMoneyValues(ctx, displayField, &before, &after, stored, fields); err != nil {
-			return crmcontracts.ApprovalPreviewChange{}, err
+			return commonapi.ApprovalPreviewChange{}, err
 		}
 	}
-	return crmcontracts.ApprovalPreviewChange{Field: displayField, Before: before, After: after}, nil
+	return commonapi.ApprovalPreviewChange{Field: displayField, Before: before, After: after}, nil
 }
 
 func importMaskField(object, field, display string) string {
@@ -271,7 +271,7 @@ func importMaskField(object, field, display string) string {
 	return mask
 }
 
-func (r approvalPreviewReader) importMoneyValues(ctx context.Context, displayField string, before, after *crmcontracts.ApprovalPreviewValue, stored map[string]json.RawMessage, fields map[string]string) error {
+func (r approvalPreviewReader) importMoneyValues(ctx context.Context, displayField string, before, after *commonapi.ApprovalPreviewValue, stored map[string]json.RawMessage, fields map[string]string) error {
 	if err := r.moneyValue(ctx, displayField, before, stored); err != nil {
 		return err
 	}

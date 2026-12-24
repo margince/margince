@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -115,8 +115,8 @@ func TestChangedConfigurationRefusesTheReview(t *testing.T) {
 	}
 }
 
-func dealReviewWire(name, version string) crmcontracts.HomeRepairReview {
-	return crmcontracts.HomeRepairReview{Configuration: &struct {
+func dealReviewWire(name, version string) identityapi.HomeRepairReview {
+	return identityapi.HomeRepairReview{Configuration: &struct {
 		Name    string `json:"name"`
 		Version string `json:"version"`
 	}{Name: name, Version: version}}

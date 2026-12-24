@@ -14,7 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -25,14 +25,14 @@ func TestAContactDraftIsWrittenInTheChosenLanguage(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
 		body     string
-		want     crmcontracts.CompanyEmailDraftLanguage
+		want     commonapi.CompanyEmailDraftLanguage
 		greeting string
 	}{
-		"Vietnamese chosen":   {`{"language":"vi"}`, crmcontracts.CompanyEmailDraftLanguageVi, "Chào Ada,"},
-		"German chosen":       {`{"language":"de"}`, crmcontracts.CompanyEmailDraftLanguageDe, "Guten Tag Ada"},
-		"nothing chosen":      {`{}`, crmcontracts.CompanyEmailDraftLanguageEn, "Hi Ada,"},
-		"an empty request":    {``, crmcontracts.CompanyEmailDraftLanguageEn, "Hi Ada,"},
-		"intent and language": {`{"intent":"Ask about the pilot in May","language":"vi"}`, crmcontracts.CompanyEmailDraftLanguageVi, "Chào Ada,"},
+		"Vietnamese chosen":   {`{"language":"vi"}`, commonapi.CompanyEmailDraftLanguageVi, "Chào Ada,"},
+		"German chosen":       {`{"language":"de"}`, commonapi.CompanyEmailDraftLanguageDe, "Guten Tag Ada"},
+		"nothing chosen":      {`{}`, commonapi.CompanyEmailDraftLanguageEn, "Hi Ada,"},
+		"an empty request":    {``, commonapi.CompanyEmailDraftLanguageEn, "Hi Ada,"},
+		"intent and language": {`{"intent":"Ask about the pilot in May","language":"vi"}`, commonapi.CompanyEmailDraftLanguageVi, "Chào Ada,"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -40,7 +40,7 @@ func TestAContactDraftIsWrittenInTheChosenLanguage(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("draft answered %d: %s", rec.Code, rec.Body)
 			}
-			var draft crmcontracts.CompanyEmailDraft
+			var draft commonapi.CompanyEmailDraft
 			if err := json.Unmarshal(rec.Body.Bytes(), &draft); err != nil {
 				t.Fatalf("decoding the draft: %v", err)
 			}

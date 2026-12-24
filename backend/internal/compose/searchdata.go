@@ -13,7 +13,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
 	"github.com/margince/margince/backend/internal/compose/searchplan"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -26,7 +27,7 @@ type searchVocabulary = searchplan.Vocabulary
 
 // AskSearchData plans with vocabulary alone, then reads through the existing seams.
 func (s Server) AskSearchData(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.AskSearchDataJSONRequestBody
+	var body searchapi.AskSearchDataJSONRequestBody
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -44,7 +45,7 @@ func (s Server) AskSearchData(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.lane == nil {
-		httperr.WriteJSON(w, http.StatusOK, crmcontracts.SearchDataAnswer{Outcome: crmcontracts.SearchDataAnswerOutcomeUnsupported})
+		httperr.WriteJSON(w, http.StatusOK, searchapi.SearchDataAnswer{Outcome: searchapi.SearchDataAnswerOutcomeUnsupported})
 		return
 	}
 	out, err := s.answerSearchData(r.Context(), question)
@@ -55,10 +56,10 @@ func (s Server) AskSearchData(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func (s Server) answerSearchData(ctx context.Context, question string) (crmcontracts.SearchDataAnswer, error) {
+func (s Server) answerSearchData(ctx context.Context, question string) (searchapi.SearchDataAnswer, error) {
 	vocabulary, err := s.searchDataVocabulary(ctx)
 	if err != nil {
-		return crmcontracts.SearchDataAnswer{}, err
+		return searchapi.SearchDataAnswer{}, err
 	}
 	laneCtx, cancel := context.WithTimeout(ctx, setupDeadline)
 	defer cancel()
@@ -67,11 +68,11 @@ func (s Server) answerSearchData(ctx context.Context, question string) (crmcontr
 		return err
 	})
 	if err != nil {
-		return crmcontracts.SearchDataAnswer{}, err
+		return searchapi.SearchDataAnswer{}, err
 	}
 	plan, err := searchplan.Read(response.Text, question, vocabulary)
 	if err != nil {
-		return crmcontracts.SearchDataAnswer{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
+		return searchapi.SearchDataAnswer{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
 	}
 	return s.executeSearchData(ctx, plan)
 }
@@ -85,7 +86,7 @@ func (s Server) searchDataVocabulary(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	var frame crmcontracts.AnalyticsContext
+	var frame commonapi.AnalyticsContext
 	if auth.Allows(ctx, string(recordTypeDeal), principal.ActionRead) || auth.Allows(ctx, "forecast", principal.ActionRead) {
 		frame, err = s.analyticsContextHandlers.read(ctx)
 	} else {
@@ -98,7 +99,7 @@ func (s Server) searchDataVocabulary(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	var catalog crmcontracts.ReportingCatalog
+	var catalog commonapi.ReportingCatalog
 	if auth.Allows(ctx, "report_definition", principal.ActionRead) {
 		catalog, err = s.reportMetrics.Catalog(ctx)
 		if err != nil {
@@ -120,8 +121,8 @@ func (s Server) searchDataVocabulary(ctx context.Context) (string, error) {
 	return string(encoded), nil
 }
 
-func (s Server) executeSearchData(ctx context.Context, plan searchplan.Plan) (crmcontracts.SearchDataAnswer, error) {
-	out := crmcontracts.SearchDataAnswer{Outcome: crmcontracts.SearchDataAnswerOutcomeAnswered, Source: &plan.Arguments, Count: &plan.Count}
+func (s Server) executeSearchData(ctx context.Context, plan searchplan.Plan) (searchapi.SearchDataAnswer, error) {
+	out := searchapi.SearchDataAnswer{Outcome: searchapi.SearchDataAnswerOutcomeAnswered, Source: &plan.Arguments, Count: &plan.Count}
 	switch plan.Engine {
 	case searchplan.EngineReporting:
 		evaluation, err := s.searchReporting(ctx, plan)
@@ -129,11 +130,11 @@ func (s Server) executeSearchData(ctx context.Context, plan searchplan.Plan) (cr
 			return out, err
 		}
 		if !searchplan.SupportsMetric(evaluation, plan.Count) {
-			return crmcontracts.SearchDataAnswer{Outcome: crmcontracts.SearchDataAnswerOutcomeUnsupported}, nil
+			return searchapi.SearchDataAnswer{Outcome: searchapi.SearchDataAnswerOutcomeUnsupported}, nil
 		}
 		out.Evaluation = &evaluation
 	case searchplan.EngineAnalytics:
-		var query crmcontracts.AnalyticsQuery
+		var query commonapi.AnalyticsQuery
 		if err := searchplan.DecodeArguments(plan.Arguments, &query); err != nil {
 			return out, err
 		}
@@ -161,24 +162,24 @@ func (s Server) executeSearchData(ctx context.Context, plan searchplan.Plan) (cr
 		if err != nil {
 			return out, err
 		}
-		var records crmcontracts.WorkspaceQueryResult
+		var records searchapi.WorkspaceQueryResult
 		if err := json.Unmarshal(payload, &records); err != nil {
 			return out, fmt.Errorf("decode search records: %w", err)
 		}
 		out.Records = &records
 	default:
-		return crmcontracts.SearchDataAnswer{Outcome: crmcontracts.SearchDataAnswerOutcomeUnsupported}, nil
+		return searchapi.SearchDataAnswer{Outcome: searchapi.SearchDataAnswerOutcomeUnsupported}, nil
 	}
 	return out, nil
 }
 
-func (s Server) searchReporting(ctx context.Context, plan searchplan.Plan) (crmcontracts.ReportingEvaluation, error) {
-	var selection crmcontracts.ReportingSelection
+func (s Server) searchReporting(ctx context.Context, plan searchplan.Plan) (commonapi.ReportingEvaluation, error) {
+	var selection commonapi.ReportingSelection
 	if err := searchplan.DecodeArguments(plan.Arguments, &selection); err != nil {
-		return crmcontracts.ReportingEvaluation{}, err
+		return commonapi.ReportingEvaluation{}, err
 	}
 	if len(selection.Metrics) != 1 || (plan.Count && selection.Metrics[0] != reportingBookingsWon) {
-		return crmcontracts.ReportingEvaluation{}, httperr.Validation("metrics", string(crmcontracts.SearchDataAnswerOutcomeUnsupported), "ask for one metric; record counts use Sales won")
+		return commonapi.ReportingEvaluation{}, httperr.Validation("metrics", string(searchapi.SearchDataAnswerOutcomeUnsupported), "ask for one metric; record counts use Sales won")
 	}
 	return s.reportMetrics.Evaluate(ctx, selection)
 }

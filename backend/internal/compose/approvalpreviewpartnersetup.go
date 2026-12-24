@@ -10,7 +10,8 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -32,7 +33,7 @@ type partnerSetUpPreviewRequest struct {
 // rules: a closed set of members, the contract's vocabularies and a real date.
 // An edit that adds a margin tier, or says what execution would refuse, is not
 // a payload the preview may call ready.
-func decodePartnerSetUpPreview(approval crmcontracts.Approval) (partnerSetUpPreviewRequest, bool, error) {
+func decodePartnerSetUpPreview(approval commonapi.Approval) (partnerSetUpPreviewRequest, bool, error) {
 	var request partnerSetUpPreviewRequest
 	args, err := commercialArguments(approval)
 	if err != nil {
@@ -48,7 +49,7 @@ func decodePartnerSetUpPreview(approval crmcontracts.Approval) (partnerSetUpPrev
 		return request, false, nil //nolint:nilerr // A malformed stored request is shown as incomplete.
 	}
 	if request.PartnerKinds == nil && request.PartnerRole != nil {
-		if !crmcontracts.SetUpPartnerRequestPartnerRole(*request.PartnerRole).Valid() {
+		if !companiesapi.SetUpPartnerRequestPartnerRole(*request.PartnerRole).Valid() {
 			return request, false, nil
 		}
 		request.PartnerKinds = []string{*request.PartnerRole}
@@ -57,7 +58,7 @@ func decodePartnerSetUpPreview(approval crmcontracts.Approval) (partnerSetUpPrev
 		return request, false, nil
 	}
 	for _, kind := range request.PartnerKinds {
-		if !crmcontracts.PartnerKind(kind).Valid() {
+		if !commonapi.PartnerKind(kind).Valid() {
 			return request, false, nil
 		}
 	}
@@ -74,7 +75,7 @@ func decodePartnerSetUpPreview(approval crmcontracts.Approval) (partnerSetUpPrev
 // The company's version does not move when a program is set up. So the preview
 // asks the store whether one exists now, and a program set up while the
 // approval waited makes it not ready.
-func (r approvalPreviewReader) partnerSetUpPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) partnerSetUpPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	if approval.TargetEntityId == nil || approval.TargetVersion == nil {
 		return out, nil
@@ -106,7 +107,7 @@ func (r approvalPreviewReader) partnerSetUpPreview(ctx context.Context, approval
 	if err != nil {
 		return nil, err
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{previewDetail("partner_kinds", strings.Join(request.PartnerKinds, ","))}
+	details := []commonapi.ApprovalPreviewDetail{previewDetail("partner_kinds", strings.Join(request.PartnerKinds, ","))}
 	for _, optional := range []struct {
 		field string
 		value *string

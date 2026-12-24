@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -30,11 +30,11 @@ import (
 func TestAPinnedDecisionStaysItsOwnRowRatherThanFolding(t *testing.T) {
 	t.Parallel()
 
-	needs := make([]crmcontracts.AttentionItem, 0, 12)
+	needs := make([]briefapi.AttentionItem, 0, 12)
 	for i := range 12 {
 		needs = append(needs, item(string(rune('a'+i)), "approval", withKind("capture_counterparty")))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: needs}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: needs}
 	rows := classifyDay(day, rankInstant, dayMoney{})
 
 	// One of the twelve, pinned — then folded the way the assembler folds.
@@ -211,14 +211,14 @@ func TestARefusedPinReadStillDrawsTheDay(t *testing.T) {
 func TestAFoldedGroupCanBePinned(t *testing.T) {
 	t.Parallel()
 
-	needs := make([]crmcontracts.AttentionItem, 0, 12)
+	needs := make([]briefapi.AttentionItem, 0, 12)
 	for i := range 12 {
 		needs = append(needs, item(string(rune('a'+i)), "approval", withKind("capture_counterparty")))
 	}
 	// A row that outranks the group by a long way, so the group leads only if
 	// the pin actually moved it. Without this the fixture holds one row and the
 	// assertion passes whatever the pin did.
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:     rankInstant,
 		NeedsYou: needs,
 		Meetings: lane(item("meeting", "meeting", withDue(rankInstant.Add(30*time.Minute)))),

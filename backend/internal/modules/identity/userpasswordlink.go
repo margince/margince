@@ -26,7 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -232,8 +232,8 @@ func supersedeSetPasswordTokens(
 // passwordLinkIssuedPayload builds user.password_link_issued's typed payload.
 // It names actor, target and expiry — and deliberately no token: the event
 // reaches the bus, and a credential must not.
-func passwordLinkIssuedPayload(userID, by ids.UserID, expiresAt time.Time) crmcontracts.PublicEventUserPasswordLinkIssued {
-	return crmcontracts.PublicEventUserPasswordLinkIssued{
+func passwordLinkIssuedPayload(userID, by ids.UserID, expiresAt time.Time) eventsapi.PublicEventUserPasswordLinkIssued {
+	return eventsapi.PublicEventUserPasswordLinkIssued{
 		UserId:    openapi_types.UUID(userID.UUID),
 		By:        openapi_types.UUID(by.UUID),
 		ExpiresAt: expiresAt,

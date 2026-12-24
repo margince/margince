@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -29,12 +29,12 @@ import (
 
 // patchAllowances sends one PATCH as ctx and returns the status and the
 // allowances the response carries.
-func patchAllowances(ctx context.Context, t *testing.T, h installationSettingsHandlers, body string) (int, crmcontracts.AgentAllowanceSettings) {
+func patchAllowances(ctx context.Context, t *testing.T, h installationSettingsHandlers, body string) (int, identityapi.AgentAllowanceSettings) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPatch, "/v1/installation/settings", strings.NewReader(body)).WithContext(ctx)
 	rec := httptest.NewRecorder()
 	h.UpdateInstallationSettings(rec, req)
-	var out crmcontracts.InstallationSettings
+	var out identityapi.InstallationSettings
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decoding the PATCH answer: %v", err)

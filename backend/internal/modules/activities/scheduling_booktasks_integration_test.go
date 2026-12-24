@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -66,7 +66,7 @@ func (f *invitationFixture) seedLead(t *testing.T, email string) ids.UUID {
 	return lead
 }
 
-func (f *invitationFixture) bookThroughThePage(t *testing.T, intent invitationIntent) crmcontracts.MeetingInvitation {
+func (f *invitationFixture) bookThroughThePage(t *testing.T, intent invitationIntent) commonapi.MeetingInvitation {
 	t.Helper()
 	host, err := schedulingHost(f.ctx)
 	if err != nil {
@@ -87,9 +87,9 @@ func (f *invitationFixture) systemCtx() context.Context {
 
 func TestABookingOnlyFinishesOutreachAndMeetingTasks(t *testing.T) {
 	t.Parallel()
-	for _, kind := range []crmcontracts.TaskType{
-		crmcontracts.TaskTypeReply, crmcontracts.TaskTypeReachOut, crmcontracts.TaskTypeMeet,
-		crmcontracts.TaskTypeReview, crmcontracts.TaskTypeDecide, crmcontracts.TaskTypeDo,
+	for _, kind := range []commonapi.TaskType{
+		commonapi.TaskTypeReply, commonapi.TaskTypeReachOut, commonapi.TaskTypeMeet,
+		commonapi.TaskTypeReview, commonapi.TaskTypeDecide, commonapi.TaskTypeDo,
 	} {
 		t.Run(string(kind), func(t *testing.T) {
 			f := newInvitationFixture(t)
@@ -103,7 +103,7 @@ func TestABookingOnlyFinishesOutreachAndMeetingTasks(t *testing.T) {
 			}
 			f.bookThroughThePage(t, invitationIntent{Lead: ids.From[ids.LeadKind](lead)})
 			id := ids.UUID(task.Id)
-			want := kind == crmcontracts.TaskTypeReachOut || kind == crmcontracts.TaskTypeMeet
+			want := kind == commonapi.TaskTypeReachOut || kind == commonapi.TaskTypeMeet
 			if got := f.taskIsDone(t, id); got != want {
 				t.Errorf("booking left %s done=%t, want %t", kind, got, want)
 			}
@@ -226,7 +226,7 @@ func TestACanceledBookingReopensTheTasksItClosedUnlessTheUserTouchedThem(t *test
 		if n, err := f.store.ReopenTasksAnsweredByMeeting(f.systemCtx(), ids.From[ids.ActivityKind](ids.UUID(meeting.Id))); err != nil || n != 0 {
 			t.Fatalf("a booking still standing reopened %d tasks: %v", n, err)
 		}
-		if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "cancel", Version: meeting.Version}); err != nil {
+		if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), commonapi.MeetingInvitationChange{Action: "cancel", Version: meeting.Version}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := f.env.owner.Exec(f.ctx, `UPDATE activity SET meeting_status='canceled' WHERE id=$1`, ids.UUID(meeting.Id)); err != nil {
@@ -304,7 +304,7 @@ func TestACanceledBookingLeavesATaskTheHostWroteToSince(t *testing.T) {
 	}
 }
 
-func (f *invitationFixture) cancelBooking(t *testing.T, meeting crmcontracts.MeetingInvitation) ids.ActivityID {
+func (f *invitationFixture) cancelBooking(t *testing.T, meeting commonapi.MeetingInvitation) ids.ActivityID {
 	t.Helper()
 	if _, err := f.env.owner.Exec(f.ctx, `UPDATE activity SET meeting_status='canceled' WHERE id=$1`, ids.UUID(meeting.Id)); err != nil {
 		t.Fatal(err)

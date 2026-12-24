@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -72,7 +72,7 @@ func homeNotice(t *testing.T, e *integration.Env, owner ids.UUID, private bool, 
 	return consent.OpenNoticeCase{ID: caseID, ContactID: contactID, DueAt: due}
 }
 
-func noticeIDs(rows []crmcontracts.WorklistItem) []string {
+func noticeIDs(rows []briefapi.WorklistItem) []string {
 	var out []string
 	for _, row := range rows {
 		if row.Source == "notice_case" {

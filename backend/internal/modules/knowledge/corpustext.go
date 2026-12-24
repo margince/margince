@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -63,4 +64,36 @@ func refuseShippedCorpusName(ctx context.Context, tx pgx.Tx, id ids.UUID, shippe
 		return &storekit.NameTakenError{Entry: corpusEntry, Name: name}
 	}
 	return nil
+}
+
+// checkCorpusEdit refuses a blank or over-long topic and an over-long
+// description before the transaction opens, keeping the topic as checked.
+func checkCorpusEdit(in *UpdateCorpus) error {
+	if in.TopicStatement != nil {
+		topic, err := requireCorpusText("topic_statement", *in.TopicStatement, maxCorpusTopic)
+		if err != nil {
+			return err
+		}
+		in.TopicStatement = &topic
+	}
+	if in.Description != nil {
+		return httperr.RequireWithin("description", *in.Description, maxCorpusDescription)
+	}
+	return nil
+}
+
+// checkCorpusRename checks a new name and answers it as checked. A name equal
+// to the stored one is no rename, so it passes as sent.
+func checkCorpusRename(ctx context.Context, tx pgx.Tx, id ids.UUID, current knowledgeapi.KnowledgeCorpus, name *string) (*string, error) {
+	if name == nil || *name == current.Name {
+		return name, nil
+	}
+	checked, err := requireCorpusText("name", *name, maxCorpusName)
+	if err != nil {
+		return nil, err
+	}
+	if err := refuseShippedCorpusName(ctx, tx, id, current.Shipped, checked); err != nil {
+		return nil, err
+	}
+	return &checked, nil
 }

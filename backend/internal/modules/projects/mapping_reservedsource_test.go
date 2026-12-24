@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -25,7 +25,7 @@ func TestProjectCreateInputRefusesTheImporterNamespace(t *testing.T) {
 	reserved := "mirror:legacy_crm"
 
 	var onSystem *provenance.ReservedError
-	if _, err := ProjectCreationInput(crmcontracts.CreateProjectRequest{
+	if _, err := ProjectCreationInput(projectsapi.CreateProjectRequest{
 		Name: "Planted", CompanyId: company, Source: "manual", SourceSystem: &reserved,
 	}); !errors.As(err, &onSystem) {
 		t.Fatalf("source_system: err = %v, want the namespace refused", err)
@@ -34,7 +34,7 @@ func TestProjectCreateInputRefusesTheImporterNamespace(t *testing.T) {
 	}
 
 	var onSource *provenance.ReservedError
-	if _, err := ProjectCreationInput(crmcontracts.CreateProjectRequest{
+	if _, err := ProjectCreationInput(projectsapi.CreateProjectRequest{
 		Name: "Planted", CompanyId: company, Source: reserved,
 	}); !errors.As(err, &onSource) {
 		t.Fatalf("source: err = %v, want the namespace refused", err)
@@ -47,7 +47,7 @@ func TestProjectCreateInputRefusesTheImporterNamespace(t *testing.T) {
 // every real import, and this test is the only thing that tells the two apart.
 func TestProjectCreateInputCarriesAnOrdinarySourceSystem(t *testing.T) {
 	ordinary := "legacy_crm"
-	in, err := ProjectCreationInput(crmcontracts.CreateProjectRequest{
+	in, err := ProjectCreationInput(projectsapi.CreateProjectRequest{
 		Name:         "Real",
 		CompanyId:    openapi_types.UUID(ids.NewV7()),
 		Source:       "manual",
@@ -65,8 +65,8 @@ func TestProjectCreateInputCarriesAnOrdinarySourceSystem(t *testing.T) {
 // mirror: namespace; an engine identity stays refused, and the client door is
 // unchanged.
 func TestProjectImporterDoorAdmitsItsNamespaceAndNothingElse(t *testing.T) {
-	body := func(system string) crmcontracts.CreateProjectRequest {
-		return crmcontracts.CreateProjectRequest{
+	body := func(system string) projectsapi.CreateProjectRequest {
+		return projectsapi.CreateProjectRequest{
 			Name: "Imported", CompanyId: openapi_types.UUID(ids.NewV7()), Source: "manual", SourceSystem: &system,
 		}
 	}
@@ -87,14 +87,14 @@ func TestProjectCreateInputRefusesASourceOffTheList(t *testing.T) {
 	company := openapi_types.UUID(ids.NewV7())
 	for _, source := range []string{"seed", "acme-helpdesk:ticket-4471", "Manual"} {
 		var refused *provenance.RecordSourceError
-		if _, err := ProjectCreationInput(crmcontracts.CreateProjectRequest{
+		if _, err := ProjectCreationInput(projectsapi.CreateProjectRequest{
 			Name: "Typed", CompanyId: company, Source: source,
 		}); !errors.As(err, &refused) {
 			t.Errorf("source %q: err = %v, want a RecordSourceError", source, err)
 		}
 	}
 	for _, source := range provenance.RecordSources() {
-		in, err := ProjectCreationInput(crmcontracts.CreateProjectRequest{Name: "Typed", CompanyId: company, Source: source})
+		in, err := ProjectCreationInput(projectsapi.CreateProjectRequest{Name: "Typed", CompanyId: company, Source: source})
 		if err != nil || in.Source != source {
 			t.Errorf("source %q: got %q, %v, want it kept", source, in.Source, err)
 		}

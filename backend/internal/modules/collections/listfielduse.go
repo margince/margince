@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -52,8 +52,8 @@ func (s *Store) retiredColumns(ctx context.Context, entityType string) (map[stri
 // others are only counted, so a private list's name stays with its owner and
 // steward. The caller gates who may ask: it is the question retiring a field
 // raises, and the field's grant is not this module's.
-func (s *Store) LiveListsUsingField(ctx context.Context, entityType, field string) (crmcontracts.CustomFieldLiveLists, error) {
-	out := crmcontracts.CustomFieldLiveLists{Lists: []crmcontracts.CustomFieldLiveList{}}
+func (s *Store) LiveListsUsingField(ctx context.Context, entityType, field string) (customfieldsapi.CustomFieldLiveLists, error) {
+	out := customfieldsapi.CustomFieldLiveLists{Lists: []customfieldsapi.CustomFieldLiveList{}}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		using, err := liveListsNaming(ctx, tx, entityType, field)
 		if err != nil || len(using) == 0 {
@@ -68,8 +68,8 @@ func (s *Store) LiveListsUsingField(ctx context.Context, entityType, field strin
 				out.UnseenCount++
 				continue
 			}
-			out.Lists = append(out.Lists, crmcontracts.CustomFieldLiveList{
-				Id: openapi_types.UUID(l.ID.UUID), Name: l.Name, Sharing: crmcontracts.CustomFieldLiveListSharing(l.Sharing),
+			out.Lists = append(out.Lists, customfieldsapi.CustomFieldLiveList{
+				Id: openapi_types.UUID(l.ID.UUID), Name: l.Name, Sharing: customfieldsapi.CustomFieldLiveListSharing(l.Sharing),
 			})
 		}
 		return nil

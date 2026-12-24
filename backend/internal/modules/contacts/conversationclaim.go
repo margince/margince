@@ -31,7 +31,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -64,28 +65,28 @@ type ClaimInput struct {
 // It gates the CONTACT and the ACTIVITY separately, because the claim names
 // both: citing a message the caller cannot open would disclose that the
 // message exists, which is what the activity read protects.
-func (s *Store) RecordConversationClaim(ctx context.Context, in ClaimInput) (crmcontracts.ConversationClaim, error) {
+func (s *Store) RecordConversationClaim(ctx context.Context, in ClaimInput) (contactsapi.ConversationClaim, error) {
 	// The MALFORMED-REQUEST checks run first, before any authority question.
 	// A caller who omitted a field made a mistake the server can name; making
 	// them fail an auth check instead reports their own typo as a permission
 	// problem, and nothing about the missing field discloses a record.
 	if err := validateClaim(in); err != nil {
-		return crmcontracts.ConversationClaim{}, err
+		return contactsapi.ConversationClaim{}, err
 	}
 	// Checked in the STORE as well as the router table. The user or their agent
 	// records a promise; passportless work never does.
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.ConversationClaim{}, err
+		return contactsapi.ConversationClaim{}, err
 	}
 	if err := auth.Require(ctx, "contact", principal.ActionUpdate); err != nil {
-		return crmcontracts.ConversationClaim{}, err
+		return contactsapi.ConversationClaim{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.ConversationClaim{}, err
+		return contactsapi.ConversationClaim{}, err
 	}
 
-	var out crmcontracts.ConversationClaim
+	var out contactsapi.ConversationClaim
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, _, err = recordClaimInTx(ctx, tx, in, by)
@@ -139,7 +140,7 @@ func activityWithinProject(alias string, projectPos int) string {
 // The activity join is what keeps a claim from outliving its evidence: a claim
 // whose source the caller may not read is not returned, because the claim
 // would otherwise quote a message the reader has no grant for.
-func (s *Store) ClaimsForContact(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, within *ids.ProjectID, limit int) ([]crmcontracts.ConversationClaim, error) {
+func (s *Store) ClaimsForContact(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, within *ids.ProjectID, limit int) ([]contactsapi.ConversationClaim, error) {
 	return s.readClaims(ctx, tx, contactID, within, false, "c.created_at DESC", limit)
 }
 
@@ -158,7 +159,7 @@ func (s *Store) ClaimsForContact(ctx context.Context, tx pgx.Tx, contactID ids.C
 // Same statement, same gates, same scan — only the filter and the order move.
 // Two spellings of one read is how the two end up disagreeing about which
 // claims exist.
-func (s *Store) OpenCommitmentsForContact(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, within *ids.ProjectID, limit int) ([]crmcontracts.ConversationClaim, error) {
+func (s *Store) OpenCommitmentsForContact(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, within *ids.ProjectID, limit int) ([]contactsapi.ConversationClaim, error) {
 	return s.readClaims(ctx, tx, contactID, within, true, "c.due_at ASC NULLS LAST, a.occurred_at ASC, c.id", limit)
 }
 
@@ -168,7 +169,7 @@ func (s *Store) OpenCommitmentsForContact(ctx context.Context, tx pgx.Tx, contac
 func (s *Store) readClaims(
 	ctx context.Context, tx pgx.Tx, contactID ids.ContactID, within *ids.ProjectID,
 	onlyOpen bool, order string, limit int,
-) ([]crmcontracts.ConversationClaim, error) {
+) ([]contactsapi.ConversationClaim, error) {
 	// The object grant first, then the audience clause. The clause narrows rows
 	// for a caller already admitted; it asks nobody whether the caller may read
 	// an activity at all, so composing one on its own admits a principal holding
@@ -215,9 +216,9 @@ func (s *Store) readClaims(
 	}
 	defer rows.Close()
 
-	out := make([]crmcontracts.ConversationClaim, 0, limit)
+	out := make([]contactsapi.ConversationClaim, 0, limit)
 	for rows.Next() {
-		var claim crmcontracts.ConversationClaim
+		var claim contactsapi.ConversationClaim
 		var id, activityID ids.UUID
 		var taskID, takerID *ids.UUID
 		var subject *string
@@ -255,8 +256,8 @@ func (s *Store) readClaims(
 }
 
 // RecordConversationClaim implements POST /contacts/{id}/claims.
-func (h Handlers) RecordConversationClaim(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.RecordConversationClaimRequest
+func (h Handlers) RecordConversationClaim(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req contactsapi.RecordConversationClaimRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

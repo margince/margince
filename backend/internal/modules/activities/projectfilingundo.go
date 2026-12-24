@@ -21,7 +21,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -43,16 +44,16 @@ const UndoDeclarationSetting = "margince.project_filing_undo"
 // Unfiling and clearing are one act on purpose: the relink verbs only replace a
 // project, so nothing else removes the link, and the class may not clear while a
 // project still holds the activity.
-func (s *Store) UndoProjectFiling(ctx context.Context, id ids.ActivityID, reason string) (crmcontracts.ProjectFiling, error) {
+func (s *Store) UndoProjectFiling(ctx context.Context, id ids.ActivityID, reason string) (activitiesapi.ProjectFiling, error) {
 	stated, err := parseUndoReason(reason)
 	if err != nil {
-		return crmcontracts.ProjectFiling{}, err
+		return activitiesapi.ProjectFiling{}, err
 	}
 	actor, err := admitUndoDecider(ctx)
 	if err != nil {
-		return crmcontracts.ProjectFiling{}, err
+		return activitiesapi.ProjectFiling{}, err
 	}
-	var out crmcontracts.ProjectFiling
+	var out activitiesapi.ProjectFiling
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if err := lockForFilingChange(ctx, tx, id); err != nil {
 			return err
@@ -64,7 +65,7 @@ func (s *Store) UndoProjectFiling(ctx context.Context, id ids.ActivityID, reason
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.ProjectFiling{}, apperrors.ErrNotFound
+		return activitiesapi.ProjectFiling{}, apperrors.ErrNotFound
 	}
 	return out, err
 }
@@ -233,7 +234,7 @@ func recordProjectFilingUndone(ctx context.Context, tx pgx.Tx, id ids.ActivityID
 		return err
 	}
 	undone := true
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{ProjectFilingUndone: &undone},
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{ProjectFilingUndone: &undone},
 	})
 }

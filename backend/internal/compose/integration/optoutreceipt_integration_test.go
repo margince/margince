@@ -25,7 +25,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -251,7 +251,7 @@ func TestAMissedReceiptShowsInSystemHealth(t *testing.T) {
 		AnyMap{"kind": "marketing_objection"}, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("recording the refusal → %d, want 204", status)
 	}
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("system health → %d", status)
 	}

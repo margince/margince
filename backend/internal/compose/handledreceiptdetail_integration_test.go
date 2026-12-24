@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -92,22 +93,22 @@ func (e *closeDateEnv) stageDateCard(ctx context.Context, t *testing.T, deal, me
 	return id
 }
 
-func receiptByID(t *testing.T, page crmcontracts.HandledForYou, id ids.UUID) crmcontracts.Receipt {
+func receiptByID(t *testing.T, page briefapi.HandledForYou, id ids.UUID) commonapi.Receipt {
 	t.Helper()
-	at := slices.IndexFunc(page.Receipts, func(r crmcontracts.Receipt) bool { return ids.UUID(r.Id) == id })
+	at := slices.IndexFunc(page.Receipts, func(r commonapi.Receipt) bool { return ids.UUID(r.Id) == id })
 	if at < 0 {
 		t.Fatalf("receipt %s is not on the page: %+v", id, page.Receipts)
 	}
 	return page.Receipts[at]
 }
 
-func changeOf(receipt crmcontracts.Receipt, field string) (crmcontracts.MagicFieldChange, bool) {
+func changeOf(receipt commonapi.Receipt, field string) (commonapi.MagicFieldChange, bool) {
 	if receipt.Changes == nil {
-		return crmcontracts.MagicFieldChange{}, false
+		return commonapi.MagicFieldChange{}, false
 	}
-	at := slices.IndexFunc(*receipt.Changes, func(c crmcontracts.MagicFieldChange) bool { return c.Field == field })
+	at := slices.IndexFunc(*receipt.Changes, func(c commonapi.MagicFieldChange) bool { return c.Field == field })
 	if at < 0 {
-		return crmcontracts.MagicFieldChange{}, false
+		return commonapi.MagicFieldChange{}, false
 	}
 	return (*receipt.Changes)[at], true
 }
@@ -151,13 +152,13 @@ func TestAReceiptNamesWhoDidItAndWhatItMoved(t *testing.T) {
 	}
 
 	correction := receiptByID(t, handled, e.correctionAuditIDFor(t, swept))
-	if correction.Actor == nil || correction.Actor.Type != crmcontracts.ReceiptActorTypeReceiptActorAgent ||
+	if correction.Actor == nil || correction.Actor.Type != commonapi.ReceiptActorTypeReceiptActorAgent ||
 		correction.Actor.Id != marginceActorID || correction.Actor.Label.Key != "magic.by.agent" ||
 		correction.Actor.OnBehalfOf == nil || ids.UUID(*correction.Actor.OnBehalfOf) != e.Rep1 {
 		t.Errorf("the sweep's correction names %+v, want Margince acting for the deal's owner", correction.Actor)
 	}
 	if change, ok := changeOf(correction, "expected_close_date"); !ok || change.After == nil || change.Before == change.After ||
-		change.Precision == nil || *change.Precision != crmcontracts.MagicFieldChangePrecisionDay {
+		change.Precision == nil || *change.Precision != commonapi.MagicFieldChangePrecisionDay {
 		t.Errorf("the correction's moved close date reads %+v (found=%t), want a calendar day", change, ok)
 	}
 	requireImageKey(t, e.Env, ids.UUID(correction.Id), "close_date_provisional")
@@ -167,13 +168,13 @@ func TestAReceiptNamesWhoDidItAndWhatItMoved(t *testing.T) {
 	if correction.SourceRecord != nil || correction.SourceOccurredAt != nil {
 		t.Errorf("a correction cites no message, and names %+v at %v", correction.SourceRecord, correction.SourceOccurredAt)
 	}
-	if correction.ReasonKind == nil || *correction.ReasonKind != crmcontracts.ReceiptReasonKindRule {
+	if correction.ReasonKind == nil || *correction.ReasonKind != commonapi.ReceiptReasonKindRule {
 		t.Errorf("the sweep's correction says its reason is %v, want a rule", correction.ReasonKind)
 	}
 
 	decided := receiptByID(t, handled, card.UUID)
 	name := e.WsScalar(t, `SELECT display_name FROM app_user WHERE id = $1`, e.Rep1)
-	if decided.Actor == nil || decided.Actor.Type != crmcontracts.ReceiptActorTypeReceiptActorHuman ||
+	if decided.Actor == nil || decided.Actor.Type != commonapi.ReceiptActorTypeReceiptActorHuman ||
 		decided.Actor.Label.Key != "magic.by.member" || decided.Actor.Label.Values == nil ||
 		(*decided.Actor.Label.Values)["name"] != name {
 		t.Errorf("the card a member staged names %+v, want %q", decided.Actor, name)
@@ -182,7 +183,7 @@ func TestAReceiptNamesWhoDidItAndWhatItMoved(t *testing.T) {
 		t.Errorf("the applied card's close date reads %+v (found=%t), want it moved to %s", change, ok, moved.Format(time.DateOnly))
 	}
 	byAgent := receiptByID(t, handled, agentCard.UUID)
-	if byAgent.Actor == nil || byAgent.Actor.Type != crmcontracts.ReceiptActorTypeReceiptActorAgent ||
+	if byAgent.Actor == nil || byAgent.Actor.Type != commonapi.ReceiptActorTypeReceiptActorAgent ||
 		byAgent.Actor.Id != "agent:test" || byAgent.Actor.Label.Key != "magic.by.agent" ||
 		byAgent.Actor.OnBehalfOf == nil || ids.UUID(*byAgent.Actor.OnBehalfOf) != e.Rep1 {
 		t.Errorf("the card an agent staged names %+v, want the agent acting for the rep", byAgent.Actor)
@@ -223,8 +224,8 @@ func TestAVerdictReceiptNamesTheMessageItReadAndWhenItCame(t *testing.T) {
 			at == nil || !at.Equal(v.now) || at.Equal(receipt.OccurredAt) {
 			t.Errorf("%s names the source %+v at %v (acted %v), want the buyer's message at %v", receipt.Kind, receipt.SourceRecord, at, receipt.OccurredAt, v.now)
 		}
-		if precision, kind := receipt.SourceOccurredPrecision, receipt.ReasonKind; precision == nil || *precision != crmcontracts.OccurredPrecisionOccurredPrecisionInstant ||
-			kind == nil || *kind != crmcontracts.ReceiptReasonKindInference {
+		if precision, kind := receipt.SourceOccurredPrecision, receipt.ReasonKind; precision == nil || *precision != commonapi.OccurredPrecisionOccurredPrecisionInstant ||
+			kind == nil || *kind != commonapi.ReceiptReasonKindInference {
 			t.Errorf("%s gives its source precision %v and its reason kind %v, want an instant and an inference", receipt.Kind, precision, kind)
 		}
 	}
@@ -376,7 +377,7 @@ func verdictOnAMeeting(t *testing.T) (*dealVerdictEnv, time.Time) {
 }
 
 // verdictReceiptSources answers each verdict receipt's source date on Home.
-func verdictReceiptSources(t *testing.T, v *dealVerdictEnv) []crmcontracts.Receipt {
+func verdictReceiptSources(t *testing.T, v *dealVerdictEnv) []commonapi.Receipt {
 	t.Helper()
 	reader := v.As(v.Rep1, []ids.UUID{v.Team1}, integration.AdminPerms)
 	now := clocktest.Now(t)
@@ -384,7 +385,7 @@ func verdictReceiptSources(t *testing.T, v *dealVerdictEnv) []crmcontracts.Recei
 	if err != nil {
 		t.Fatal(err)
 	}
-	var out []crmcontracts.Receipt
+	var out []commonapi.Receipt
 	for _, receipt := range handled.Receipts {
 		if receipt.Subject != nil && ids.UUID(receipt.Subject.Id) == v.deal {
 			out = append(out, receipt)
@@ -404,7 +405,7 @@ func TestAReceiptKeepsTheDateOfTheMeetingItActedOn(t *testing.T) {
 	for _, receipt := range verdictReceiptSources(t, v) {
 		at, precision := receipt.SourceOccurredAt, receipt.SourceOccurredPrecision
 		if receipt.SourceRecord == nil || receipt.SourceRecord.Id.String() != v.note || at == nil || !at.Equal(v.now) ||
-			precision == nil || *precision != crmcontracts.OccurredPrecisionOccurredPrecisionInstant {
+			precision == nil || *precision != commonapi.OccurredPrecisionOccurredPrecisionInstant {
 			t.Errorf("%s names %+v at %v (%v), want the meeting at its first start %v, an instant",
 				receipt.Kind, receipt.SourceRecord, at, precision, v.now)
 		}
@@ -430,7 +431,7 @@ func TestAnOlderReceiptReadsTheMeetingsLiveDate(t *testing.T) {
 	for _, receipt := range verdictReceiptSources(t, v) {
 		at, precision := receipt.SourceOccurredAt, receipt.SourceOccurredPrecision
 		if at == nil || at.Format(time.DateOnly) != moved.Format(time.DateOnly) ||
-			precision == nil || *precision != crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+			precision == nil || *precision != commonapi.OccurredPrecisionOccurredPrecisionDay {
 			t.Errorf("%s dates its source %v (%v), want the meeting's live day %s", receipt.Kind, at, precision, moved.Format(time.DateOnly))
 		}
 	}

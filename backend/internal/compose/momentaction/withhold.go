@@ -17,7 +17,7 @@ package momentaction
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -31,21 +31,21 @@ import (
 // "no" are the same value in Go, and the miss fails open.
 // gates/momentactionvocabulary_test.go holds these keys equal to the enum, and
 // gates/frontendwriteverbs_test.go holds frontend/src/lib/writeverbs.ts equal to the map.
-var writesAnActivity = map[crmcontracts.ContactMomentActionKind]bool{
+var writesAnActivity = map[commonapi.ContactMomentActionKind]bool{
 	// The log form, under its own name and asked as a task. One POST, one grant.
-	crmcontracts.ContactMomentActionKindLogActivity:  true,
-	crmcontracts.ContactMomentActionKindCompleteTask: true,
+	commonapi.ContactMomentActionKindLogActivity:  true,
+	commonapi.ContactMomentActionKindCompleteTask: true,
 	// The composer's send writes the message as an activity, so it asks `activity.create`.
-	crmcontracts.ContactMomentActionKindDraftReply: true,
+	commonapi.ContactMomentActionKindDraftReply: true,
 	// Booking creates a meeting through POST /bookings.
-	crmcontracts.ContactMomentActionKindScheduleMeeting: true,
+	commonapi.ContactMomentActionKindScheduleMeeting: true,
 	// Reads. They navigate; they write nothing.
-	crmcontracts.ContactMomentActionKindOpenRecord:       false,
-	crmcontracts.ContactMomentActionKindOpenMeetingBrief: false,
-	crmcontracts.ContactMomentActionKindOpenResearch:     false,
-	crmcontracts.ContactMomentActionKindAskColleague:     false,
+	commonapi.ContactMomentActionKindOpenRecord:       false,
+	commonapi.ContactMomentActionKindOpenMeetingBrief: false,
+	commonapi.ContactMomentActionKindOpenResearch:     false,
+	commonapi.ContactMomentActionKindAskColleague:     false,
 	// A tel: link on the client; no request reaches the server.
-	crmcontracts.ContactMomentActionKindCall: false,
+	commonapi.ContactMomentActionKindCall: false,
 }
 
 // Withhold blocks every activity-writing verb on this card, saying why, for a
@@ -54,7 +54,7 @@ var writesAnActivity = map[crmcontracts.ContactMomentActionKind]bool{
 // The ladders derive their verbs from the page alone, knowing nothing of the
 // caller. The destination goes with the state: a blocked verb that still names
 // a surface is a button the client can still route on.
-func Withhold(ctx context.Context, language, record string, moment *crmcontracts.ContactMoment) {
+func Withhold(ctx context.Context, language, record string, moment *commonapi.ContactMoment) {
 	said := langcopy.For(language)
 	if moment.MayBeDone != nil {
 		withholdDone(ctx, said, record, moment)
@@ -63,7 +63,7 @@ func Withhold(ctx context.Context, language, record string, moment *crmcontracts
 		return
 	}
 	reason := writeRefusal(ctx, said, record, blockedWords.ActionRefused)
-	block := func(action *crmcontracts.ContactMomentAction) {
+	block := func(action *commonapi.ContactMomentAction) {
 		if !writesAnActivity[action.Kind] {
 			return
 		}
@@ -78,7 +78,7 @@ func Withhold(ctx context.Context, language, record string, moment *crmcontracts
 		// beneath it, not because of a grant. Relabelling it would answer a
 		// question the reader did not ask, about a control that was already
 		// unavailable.
-		if action.State == crmcontracts.ContactMomentActionStateBlocked {
+		if action.State == commonapi.ContactMomentActionStateBlocked {
 			return
 		}
 		blockAction(action, reason)
@@ -95,9 +95,9 @@ func Withhold(ctx context.Context, language, record string, moment *crmcontracts
 // withholdDone blocks Done on a may-be-done card for a reader who may not
 // write the promise it completes: a task is an activity update, a claim
 // settles under contact update. The endpoint still asks the row's own scope.
-func withholdDone(ctx context.Context, said langcopy.Spoken, record string, moment *crmcontracts.ContactMoment) {
+func withholdDone(ctx context.Context, said langcopy.Spoken, record string, moment *commonapi.ContactMoment) {
 	object, specific := "activity", blockedWords.Complete
-	if moment.MayBeDone.PromiseType == crmcontracts.ContactMomentMayBeDonePromiseTypeClaim {
+	if moment.MayBeDone.PromiseType == commonapi.ContactMomentMayBeDonePromiseTypeClaim {
 		object, specific = "contact", blockedWords.Settle
 	}
 	if auth.AllowsWrite(ctx, object, principal.ActionUpdate) {
@@ -106,8 +106,8 @@ func withholdDone(ctx context.Context, said langcopy.Spoken, record string, mome
 	blockAction(&moment.RecommendedAction, writeRefusal(ctx, said, record, specific))
 }
 
-func blockAction(action *crmcontracts.ContactMomentAction, reason string) {
-	action.State = crmcontracts.ContactMomentActionStateBlocked
+func blockAction(action *commonapi.ContactMomentAction, reason string) {
+	action.State = commonapi.ContactMomentActionStateBlocked
 	action.BlockedReason = &reason
 	action.Destination = nil
 }

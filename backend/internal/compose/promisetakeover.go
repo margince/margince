@@ -21,7 +21,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -52,7 +53,7 @@ func newPromiseTakeOverHandlers(pool *pgxpool.Pool) promiseTakeOverHandlers {
 }
 
 // TakeOverConversationClaim implements POST /claims/{id}/take-over.
-func (h promiseTakeOverHandlers) TakeOverConversationClaim(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h promiseTakeOverHandlers) TakeOverConversationClaim(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	out, err := h.TakeOver(r.Context(), ids.UUID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -64,15 +65,15 @@ func (h promiseTakeOverHandlers) TakeOverConversationClaim(w http.ResponseWriter
 // TakeOver makes the calling colleague the owner of the promise behind one
 // claim. The same colleague pressing again gets the first answer back and
 // nothing is written.
-func (h promiseTakeOverHandlers) TakeOver(ctx context.Context, claimID ids.UUID) (crmcontracts.PromiseTakeOver, error) {
+func (h promiseTakeOverHandlers) TakeOver(ctx context.Context, claimID ids.UUID) (contactsapi.PromiseTakeOver, error) {
 	taker, err := takingColleague(ctx)
 	if err != nil {
-		return crmcontracts.PromiseTakeOver{}, err
+		return contactsapi.PromiseTakeOver{}, err
 	}
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
-		return crmcontracts.PromiseTakeOver{}, err
+		return contactsapi.PromiseTakeOver{}, err
 	}
-	var out crmcontracts.PromiseTakeOver
+	var out contactsapi.PromiseTakeOver
 	err = database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		// The source lock comes before any row lock, the order a reading of
 		// the message takes them in (lockPromiseSources).
@@ -171,7 +172,7 @@ func takenOverAudience(ctx context.Context, tx pgx.Tx, source, taker ids.UUID) (
 	if err := tx.QueryRow(ctx, `SELECT audience FROM activity WHERE id = $1`, source).Scan(&audience); err != nil {
 		return nil, fmt.Errorf("compose: reading who may read the promise's source: %w", err)
 	}
-	if audience != string(crmcontracts.ActivityAudienceWorkspace) {
+	if audience != string(commonapi.ActivityAudienceWorkspace) {
 		return &taker, nil
 	}
 	return privateTo, nil
@@ -203,7 +204,7 @@ func refuseHeldPromise(promise contacts.PromiseToTake) error {
 		return fmt.Errorf("%s took this promise over on %s: %w", who, promise.TakenAt.Format(time.DateOnly), apperrors.ErrConflict)
 	case promise.Kind != claimKindOurs:
 		return fmt.Errorf("only a promise one of us made can be taken over: %w", apperrors.ErrConflict)
-	case promise.Status != string(crmcontracts.ConversationClaimStatusOpen):
+	case promise.Status != string(contactsapi.ConversationClaimStatusOpen):
 		return fmt.Errorf("this promise is already settled as %s: %w", promise.Status, apperrors.ErrConflict)
 	case promise.Task != nil || len(promise.Claims) == 0:
 		return fmt.Errorf("this promise is already somebody's task: %w", apperrors.ErrConflict)
@@ -260,11 +261,11 @@ func takenOverBy(promise contacts.PromiseToTake, taker ids.UUID) bool {
 	return promise.TakenBy != nil && *promise.TakenBy == taker && promise.Task != nil && promise.TakenAt != nil
 }
 
-func takenOver(promise contacts.PromiseToTake) (crmcontracts.PromiseTakeOver, error) {
+func takenOver(promise contacts.PromiseToTake) (contactsapi.PromiseTakeOver, error) {
 	if promise.TakenBy == nil || !takenOverBy(promise, *promise.TakenBy) {
-		return crmcontracts.PromiseTakeOver{}, errors.New("compose: a promise taken over carries no taker")
+		return contactsapi.PromiseTakeOver{}, errors.New("compose: a promise taken over carries no taker")
 	}
-	return crmcontracts.PromiseTakeOver{
+	return contactsapi.PromiseTakeOver{
 		ClaimId:        openapi_types.UUID(promise.Claim),
 		TaskActivityId: openapi_types.UUID(*promise.Task),
 		TakenByUserId:  openapi_types.UUID(*promise.TakenBy),

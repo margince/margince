@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -107,7 +107,7 @@ func normalizeLeadLinkedIn(ctx context.Context, tx pgx.Tx, row linkedInRepairRow
 	if err != nil {
 		return false, err
 	}
-	err = storekit.EmitEvent(ctx, tx, auditID, row.Owner, crmcontracts.PublicEventLeadUpdated{
+	err = storekit.EmitEvent(ctx, tx, auditID, row.Owner, eventsapi.PublicEventLeadUpdated{
 		ChangedFields: map[string]any{linkedinURLField: normalized},
 	})
 	return err == nil, err
@@ -145,7 +145,7 @@ func normalizeContactLinkedIn(ctx context.Context, tx pgx.Tx, row linkedInRepair
 	if err != nil {
 		return false, err
 	}
-	err = storekit.EmitEvent(ctx, tx, auditID, row.Owner, crmcontracts.PublicEventContactUpdated{
+	err = storekit.EmitEvent(ctx, tx, auditID, row.Owner, eventsapi.PublicEventContactUpdated{
 		ChangedFields: map[string]any{fieldSocialLinkedIn: normalized},
 	})
 	return err == nil, err

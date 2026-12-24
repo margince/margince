@@ -21,7 +21,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/approvalexpiry"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -386,17 +387,17 @@ func TestTheOfferRouteTellsANewOfferFromAnOpenOne(t *testing.T) {
 	grantHandoverRole(t, e, e.Rep1, e.Rep3)
 	company := e.SeedCompany(t, "Route Offer AG", &e.Rep1)
 	h := ownershipRequestHandlers{transfers: newOwnershipTransfers(e.Pool)}
-	body, err := json.Marshal(crmcontracts.OwnershipOfferInput{ToId: openapi_types.UUID(e.Rep3)})
+	body, err := json.Marshal(identityapi.OwnershipOfferInput{ToId: openapi_types.UUID(e.Rep3)})
 	if err != nil {
 		t.Fatalf("encoding the offer: %v", err)
 	}
-	post := func() (int, crmcontracts.OwnershipOffer) {
+	post := func() (int, identityapi.OwnershipOffer) {
 		req := httptest.NewRequest(http.MethodPost, "/v1/records/company/"+company.String()+"/ownership-offer",
 			strings.NewReader(string(body))).WithContext(giver(e))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
-		h.OfferOwnershipTransfer(rec, req, "company", crmcontracts.Id(company), crmcontracts.OfferOwnershipTransferParams{})
-		var out crmcontracts.OwnershipOffer
+		h.OfferOwnershipTransfer(rec, req, "company", commonapi.Id(company), identityapi.OfferOwnershipTransferParams{})
+		var out identityapi.OwnershipOffer
 		if rec.Code < 300 {
 			if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 				t.Fatalf("reading %q: %v", rec.Body.String(), err)

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -125,12 +125,12 @@ func TestTheAddressRepairLeavesAnAddressSomebodyTypedOnTheRecord(t *testing.T) {
 		id   ids.CompanyID
 		line *string
 	}{{retyped, &other}, {restored, &other}, {restored, &same}} {
-		if _, err := e.store.UpdateCompany(ctx, edit.id, UpdateCompanyInput{Address: &crmcontracts.Address{Line1: edit.line}}); err != nil {
+		if _, err := e.store.UpdateCompany(ctx, edit.id, UpdateCompanyInput{Address: &commonapi.Address{Line1: edit.line}}); err != nil {
 			t.Fatalf("editing the address: %v", err)
 		}
 	}
 	// A line typed on create has no profile text it was copied from.
-	created, err := e.store.CreateCompany(ctx, CreateCompanyInput{DisplayName: "Typed On Create GmbH", Source: "manual", Address: &crmcontracts.Address{Line1: &same}})
+	created, err := e.store.CreateCompany(ctx, CreateCompanyInput{DisplayName: "Typed On Create GmbH", Source: "manual", Address: &commonapi.Address{Line1: &same}})
 	if err != nil {
 		t.Fatalf("creating the company: %v", err)
 	}

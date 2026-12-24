@@ -29,7 +29,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/proposeroles"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -48,7 +49,7 @@ type IntroRequest struct {
 	// account the colleague has LinkedIn reach into.
 	ContactID *ids.ContactID
 	// Function narrows an ask with no contact to one function there.
-	Function *crmcontracts.LinkedInReachFunction
+	Function *commonapi.LinkedInReachFunction
 	// ViaUserID is the colleague being asked.
 	ViaUserID ids.UserID
 	// DealID is the deal it is for, or the zero value for the account as a
@@ -90,11 +91,11 @@ type introFacts struct {
 // under their own name, from their own mail client.
 func (s *Service) IntroRequestDraft(
 	ctx context.Context, lane Completer, rules draftvoice.RulesReader, companyID ids.CompanyID, req IntroRequest,
-) (crmcontracts.CompanyEmailDraft, error) {
+) (commonapi.CompanyEmailDraft, error) {
 	// It spends the workspace's model budget on prose the user sends under their
 	// own name, so passportless automatic work may not ask for it.
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.CompanyEmailDraft{}, err
+		return commonapi.CompanyEmailDraft{}, err
 	}
 	// The colleague being asked is never the reader asking. The routes this
 	// draft is written from rank everyone on our side who corresponds with the
@@ -107,7 +108,7 @@ func (s *Service) IntroRequestDraft(
 	// branch only answers whether the reader is also the colleague named.
 	if asker, ok := principal.Actor(ctx); ok &&
 		req.ViaUserID == ids.From[ids.UserKind](asker.UserID) {
-		return crmcontracts.CompanyEmailDraft{}, fmt.Errorf(
+		return commonapi.CompanyEmailDraft{}, fmt.Errorf(
 			"an introduction is asked of somebody else: %w",
 			apperrors.ErrInvalidArgument)
 	}
@@ -117,13 +118,13 @@ func (s *Service) IntroRequestDraft(
 	// lock that transaction holds. Coverage reads it the same way.
 	active, err := s.contacts.ActiveCompanyColumns(ctx)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, err
+		return commonapi.CompanyEmailDraft{}, err
 	}
 	if req.ContactID == nil {
 		return s.accountIntroDraft(ctx, companyID, active, req)
 	}
 	if req.Function != nil {
-		return crmcontracts.CompanyEmailDraft{}, fmt.Errorf(
+		return commonapi.CompanyEmailDraft{}, fmt.Errorf(
 			"a function narrows an ask with no contact named, and this one names a contact: %w",
 			apperrors.ErrInvalidArgument)
 	}
@@ -134,7 +135,7 @@ func (s *Service) IntroRequestDraft(
 		return err
 	})
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, err
+		return commonapi.CompanyEmailDraft{}, err
 	}
 	// The contact being introduced TO. The draft's whole material is what this
 	// product knows about them — their title, the account, how warm the
@@ -211,26 +212,26 @@ func (s *Service) introFactsFor(
 // sentence a reader would forward and be embarrassed by.
 func (s *Service) introRoute(
 	ctx context.Context, tx pgx.Tx, req IntroRequest,
-) (crmcontracts.Company360Route, error) {
+) (companiesapi.Company360Route, error) {
 	may, err := mayReadRoutes(ctx)
 	if err != nil {
-		return crmcontracts.Company360Route{}, err
+		return companiesapi.Company360Route{}, err
 	}
 	if !may {
 		// Without the activity grant a caller cannot learn who can reach this
 		// contact, and a draft naming a colleague would disclose exactly that.
-		return crmcontracts.Company360Route{}, apperrors.ErrPermissionDenied
+		return companiesapi.Company360Route{}, apperrors.ErrPermissionDenied
 	}
 	routes, err := contactRoutes(ctx, tx, []ids.UUID{req.ContactID.UUID}, s.now().UTC())
 	if err != nil {
-		return crmcontracts.Company360Route{}, err
+		return companiesapi.Company360Route{}, err
 	}
 	for _, route := range routes[req.ContactID.UUID].Top {
 		if ids.UUID(route.UserId) == req.ViaUserID.UUID {
 			return route, nil
 		}
 	}
-	return crmcontracts.Company360Route{}, apperrors.ErrNotFound
+	return companiesapi.Company360Route{}, apperrors.ErrNotFound
 }
 
 // colleagueGreetingName reads the name the colleague chose to be greeted by,
@@ -273,10 +274,10 @@ func (s *Service) introDealName(
 
 // wireIntroRequest turns the draft into the shape the composer reads.
 func wireIntroRequest(
-	draft introDraft, by crmcontracts.WrittenBy, facts introFacts,
-) crmcontracts.CompanyEmailDraft {
-	aiWritten := by == crmcontracts.WrittenByModel
-	out := crmcontracts.CompanyEmailDraft{
+	draft introDraft, by commonapi.WrittenBy, facts introFacts,
+) commonapi.CompanyEmailDraft {
+	aiWritten := by == commonapi.WrittenByModel
+	out := commonapi.CompanyEmailDraft{
 		Subject: draft.subject,
 		Body:    draft.body,
 		// No `to`. The reader sends this from their own mail client, and
@@ -296,14 +297,14 @@ func wireIntroRequest(
 // Deterministic on both paths, because they are facts about the route rather
 // than claims the model made: a reader checking why the draft says what it says
 // is owed the same answer whichever writer produced the prose.
-func introReasons(facts introFacts) []crmcontracts.AccountDraftReason {
-	out := []crmcontracts.AccountDraftReason{{
-		Kind:  crmcontracts.AccountDraftReasonKindRelationship,
+func introReasons(facts introFacts) []commonapi.AccountDraftReason {
+	out := []commonapi.AccountDraftReason{{
+		Kind:  commonapi.AccountDraftReasonKindRelationship,
 		Label: fmt.Sprintf("%s knows %s (%s)", facts.colleague, facts.contact, facts.band),
 	}}
 	if facts.deal != "" {
-		out = append(out, crmcontracts.AccountDraftReason{
-			Kind:  crmcontracts.AccountDraftReasonKindDeal,
+		out = append(out, commonapi.AccountDraftReason{
+			Kind:  commonapi.AccountDraftReasonKindDeal,
 			Label: facts.deal,
 		})
 	}

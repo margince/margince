@@ -18,7 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -523,7 +523,7 @@ func defaultOpenStages(t *testing.T, e *teamEnv) (ids.PipelineID, []ids.UUID) {
 		t.Fatal(err)
 	}
 	stages := slices.Clone(*p.Stages)
-	slices.SortFunc(stages, func(a, b crmcontracts.Stage) int { return a.Position - b.Position })
+	slices.SortFunc(stages, func(a, b commonapi.Stage) int { return a.Position - b.Position })
 	var open []ids.UUID
 	for _, st := range stages {
 		if st.Semantic == "open" {

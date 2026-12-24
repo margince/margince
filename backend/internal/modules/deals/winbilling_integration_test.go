@@ -25,7 +25,7 @@ func TestAWinRecordsWorkStartAndGeneratesTheContractLine(t *testing.T) {
 	for _, withLines := range []bool{false, true} {
 		t.Run(map[bool]string{false: "typed total", true: "existing lines"}[withLines], func(t *testing.T) {
 			e := setupReviewEnv(t)
-			e.store.startDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID, string) error { return nil }
+			e.store.startDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID) error { return nil }
 			id, _, _ := twoStagePipeline(t, e.configEnv)
 			ctx := e.productCtx()
 			amount := int64(360000)

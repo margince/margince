@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -253,7 +253,7 @@ func TestTheGuardAnswersOnTheSameWindowAsTheSend(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the guard: %v", err)
 	}
-	var entry *crmcontracts.ContactConsentGuardEntry
+	var entry *contactsapi.ContactConsentGuardEntry
 	for i := range guard.Entries {
 		if guard.Entries[i].PurposeKey == "business_correspondence" {
 			entry = &guard.Entries[i]
@@ -262,7 +262,7 @@ func TestTheGuardAnswersOnTheSameWindowAsTheSend(t *testing.T) {
 	if entry == nil {
 		t.Fatal("the guard has no business_correspondence entry — the fixture's purpose is not reaching it")
 	}
-	if entry.Verdict != crmcontracts.ContactConsentGuardEntryVerdictUnknown {
+	if entry.Verdict != contactsapi.ContactConsentGuardEntryVerdictUnknown {
 		t.Errorf("the guard reports %q for a 400-day-old inbound, want unknown; the send path refuses it, so the preview would promise a send that is then refused",
 			entry.Verdict)
 	}

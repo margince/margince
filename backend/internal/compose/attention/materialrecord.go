@@ -6,7 +6,7 @@ package attention
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -38,7 +38,7 @@ func (s *Service) MaterialAtRisk(ctx context.Context) ([]ids.UUID, error) {
 		return nil, err
 	}
 	items := renderEach(risky, riskItem)
-	day := crmcontracts.Attention{AsOf: s.now(), AtRisk: &items}
+	day := briefapi.Attention{AsOf: s.now(), AtRisk: &items}
 	money, err := s.priceTheDay(ctx, day)
 	if err != nil {
 		return nil, err

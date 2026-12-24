@@ -14,12 +14,12 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (s *standingEnv) typedTask(t *testing.T, taskType crmcontracts.TaskType, link activities.ActivityLinkInput) ids.UUID {
+func (s *standingEnv) typedTask(t *testing.T, taskType commonapi.TaskType, link activities.ActivityLinkInput) ids.UUID {
 	t.Helper()
 	subject := "Call Carol back about the delivery date"
 	logged, _, err := s.Activities.LogActivity(s.As(s.Rep1, []ids.UUID{s.Team1}, testworkspace.ActivityLifecyclePerms),
@@ -30,18 +30,18 @@ func (s *standingEnv) typedTask(t *testing.T, taskType crmcontracts.TaskType, li
 	return ids.UUID(logged.Id)
 }
 
-func (s *standingEnv) readTask(t *testing.T, row ids.UUID) crmcontracts.Activity {
+func (s *standingEnv) readTask(t *testing.T, row ids.UUID) commonapi.Activity {
 	t.Helper()
 	code, body := serve(s.reader(), t, func(w http.ResponseWriter, r *http.Request) {
-		s.replyHandlers().GetActivity(w, r, crmcontracts.Id(row))
+		s.replyHandlers().GetActivity(w, r, commonapi.Id(row))
 	})
 	if code != http.StatusOK {
 		t.Fatalf("GET /activities/{id} answered %d", code)
 	}
-	return readBody[crmcontracts.Activity](t, body)
+	return readBody[commonapi.Activity](t, body)
 }
 
-func (s *standingEnv) readTaskType(t *testing.T, row ids.UUID) crmcontracts.TaskType {
+func (s *standingEnv) readTaskType(t *testing.T, row ids.UUID) commonapi.TaskType {
 	t.Helper()
 	got := s.readTask(t, row).TaskType
 	if got == nil {
@@ -54,15 +54,15 @@ func TestATaskReadsTheTypeItWasGivenAndOnlyAMailTypeOffersEmail(t *testing.T) {
 	t.Parallel()
 	s := setupStanding(t)
 	for _, tc := range []struct {
-		taskType crmcontracts.TaskType
+		taskType commonapi.TaskType
 		offers   bool
 	}{
-		{crmcontracts.TaskTypeReply, true},
-		{crmcontracts.TaskTypeReachOut, true},
-		{crmcontracts.TaskTypeMeet, false},
-		{crmcontracts.TaskTypeReview, false},
-		{crmcontracts.TaskTypeDecide, false},
-		{crmcontracts.TaskTypeDo, false},
+		{commonapi.TaskTypeReply, true},
+		{commonapi.TaskTypeReachOut, true},
+		{commonapi.TaskTypeMeet, false},
+		{commonapi.TaskTypeReview, false},
+		{commonapi.TaskTypeDecide, false},
+		{commonapi.TaskTypeDo, false},
 	} {
 		t.Run(string(tc.taskType), func(t *testing.T) {
 			row := s.typedTask(t, tc.taskType, s.contactAt(t, "Carol "+string(tc.taskType), string(tc.taskType)+"@buyer.test"))
@@ -81,12 +81,12 @@ func TestAnUntypedTaskReadsTheTypeOfWhatMadeIt(t *testing.T) {
 	s := setupStanding(t)
 	for _, tc := range []struct {
 		name, origin, source string
-		want                 crmcontracts.TaskType
+		want                 commonapi.TaskType
 	}{
-		{"a task a rep wrote", "human", "", crmcontracts.TaskTypeReachOut},
-		{"an answer owed to a request", "system_remediation", "email_request", crmcontracts.TaskTypeReply},
-		{"a lead to qualify", "system_remediation", "lead_replied", crmcontracts.TaskTypeReview},
-		{"a notice the product filed", "system_notice", "", crmcontracts.TaskTypeDo},
+		{"a task a rep wrote", "human", "", commonapi.TaskTypeReachOut},
+		{"an answer owed to a request", "system_remediation", "email_request", commonapi.TaskTypeReply},
+		{"a lead to qualify", "system_remediation", "lead_replied", commonapi.TaskTypeReview},
+		{"a notice the product filed", "system_notice", "", commonapi.TaskTypeDo},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			row := s.writtenAbout(t, "task", s.contactAt(t, "Dana Vogt", ""))
@@ -103,8 +103,8 @@ func TestAPatchRetypesATaskAndATypeOnAnotherKindIsRefused(t *testing.T) {
 	t.Parallel()
 	s := setupStanding(t)
 	ctx := s.As(s.Rep1, []ids.UUID{s.Team1}, testworkspace.ActivityLifecyclePerms)
-	row := s.typedTask(t, crmcontracts.TaskTypeReachOut, s.contactAt(t, "Emil Roth", "emil@buyer.test"))
-	meet := crmcontracts.TaskTypeMeet
+	row := s.typedTask(t, commonapi.TaskTypeReachOut, s.contactAt(t, "Emil Roth", "emil@buyer.test"))
+	meet := commonapi.TaskTypeMeet
 	if _, err := s.Activities.UpdateActivity(ctx, ids.From[ids.ActivityKind](row), activities.UpdateActivityInput{TaskType: &meet}); err != nil {
 		t.Fatalf("retyping the task: %v", err)
 	}
@@ -124,15 +124,15 @@ func TestAReplyOrReachOutNamesTheWayItsConversationWent(t *testing.T) {
 	s := setupStanding(t)
 	for _, tc := range []struct {
 		name, sourceKind string
-		taskType         crmcontracts.TaskType
-		want             *crmcontracts.ActivityReplyChannel
+		taskType         commonapi.TaskType
+		want             *commonapi.ActivityReplyChannel
 	}{
-		{"a reply to a call", "call", crmcontracts.TaskTypeReply, new(crmcontracts.ActivityReplyChannelCall)},
-		{"a reply to a note", "note", crmcontracts.TaskTypeReply, nil},
-		{"a reply with no source", "", crmcontracts.TaskTypeReply, nil},
-		{"a reach out after a mail", "email", crmcontracts.TaskTypeReachOut, new(crmcontracts.ActivityReplyChannelEmail)},
-		{"a reach out after a call", "call", crmcontracts.TaskTypeReachOut, new(crmcontracts.ActivityReplyChannelCall)},
-		{"a meeting after a call", "call", crmcontracts.TaskTypeMeet, nil},
+		{"a reply to a call", "call", commonapi.TaskTypeReply, new(commonapi.ActivityReplyChannelCall)},
+		{"a reply to a note", "note", commonapi.TaskTypeReply, nil},
+		{"a reply with no source", "", commonapi.TaskTypeReply, nil},
+		{"a reach out after a mail", "email", commonapi.TaskTypeReachOut, new(commonapi.ActivityReplyChannelEmail)},
+		{"a reach out after a call", "call", commonapi.TaskTypeReachOut, new(commonapi.ActivityReplyChannelCall)},
+		{"a meeting after a call", "call", commonapi.TaskTypeMeet, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			contact := s.contactAt(t, "Ida Brandt", "")
@@ -156,16 +156,16 @@ func TestAReplyOrReachOutNamesTheWayItsConversationWent(t *testing.T) {
 func TestAReplyWithdrawsTheKindOfASourceTheReaderCannotSee(t *testing.T) {
 	t.Parallel()
 	s := setupStanding(t)
-	email := crmcontracts.ActivityReplyChannelEmail
+	email := commonapi.ActivityReplyChannelEmail
 	for _, tc := range []struct {
 		name, audience string
-		want           *crmcontracts.ActivityReplyChannel
+		want           *commonapi.ActivityReplyChannel
 	}{
 		{"a source in the reader's audience", "workspace", &email},
 		{"a source outside the reader's audience", "participants", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			row := s.typedTask(t, crmcontracts.TaskTypeReply, s.contactAt(t, "Ida Brandt", ""))
+			row := s.typedTask(t, commonapi.TaskTypeReply, s.contactAt(t, "Ida Brandt", ""))
 			source := s.message(t, "reply-source-"+tc.audience, tc.audience)
 			s.WsExec(t, `UPDATE activity SET source_activity_id = $2 WHERE id = $1`, row, source)
 			got := s.readTask(t, row).ReplyChannel

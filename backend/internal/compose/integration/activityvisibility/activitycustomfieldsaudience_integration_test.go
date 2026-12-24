@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	customfieldsmod "github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -58,7 +58,7 @@ func TestALimitedActivityWithholdsItsCustomFieldValues(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the colleague's read: %v, want the withheld row", err)
 	}
-	if *theirs.ContentState != crmcontracts.ActivityContentStateWithheld || theirs.AdditionalProperties[column] != nil {
+	if *theirs.ContentState != commonapi.ActivityContentStateWithheld || theirs.AdditionalProperties[column] != nil {
 		t.Errorf("the colleague's read = %+v, want content_state=withheld with no %s", theirs, column)
 	}
 

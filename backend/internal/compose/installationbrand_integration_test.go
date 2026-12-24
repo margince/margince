@@ -19,7 +19,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -55,7 +55,7 @@ func TestARepReadsTheInstallationsNameAndMarksAndNothingElse(t *testing.T) {
 	// Each URL is loaded as the rep, through the route it names: a URL the
 	// stream then refused would draw a broken image in every non-admin rail.
 	serve := contacts.NewHandlers(e.DB()).WithBlobstore(blob)
-	id := crmcontracts.Id(company.CompanyID.UUID)
+	id := commonapi.Id(company.CompanyID.UUID)
 	streamedMark(rep, t, func(recorder *httptest.ResponseRecorder, request *http.Request) {
 		serve.GetCompanyLogo(recorder, request, id)
 	}, *brand.LogoUrl)

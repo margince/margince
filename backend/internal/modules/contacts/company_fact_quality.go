@@ -26,7 +26,7 @@ import (
 	"regexp"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 var (
@@ -73,39 +73,39 @@ func emailShaped(v string) bool {
 // factSuspectReason reports why a fact's value contradicts its field, or an
 // empty string when it does not. Pure, so the rules are testable without a
 // database and readable as a list.
-func factSuspectReason(field crmcontracts.CompanyFactField, value string) string {
+func factSuspectReason(field companiesapi.CompanyFactField, value string) string {
 	v := strings.TrimSpace(value)
 	if v == "" {
 		return ""
 	}
 	switch field {
-	case crmcontracts.CompanyFactFieldLocation:
+	case companiesapi.CompanyFactFieldLocation:
 		// The one seen in the wild: a contact page's phone number filed as a
 		// location, because that page's menu offers both fields.
 		if phoneShaped(v) {
-			return string(crmcontracts.CompanyFactSuspectReasonCompanyFactSuspectReasonPhoneShapedLocation)
+			return string(companiesapi.CompanyFactSuspectReasonCompanyFactSuspectReasonPhoneShapedLocation)
 		}
-	case crmcontracts.CompanyFactFieldPhone:
+	case companiesapi.CompanyFactFieldPhone:
 		if !phoneShaped(v) {
-			return string(crmcontracts.CompanyFactSuspectReasonCompanyFactSuspectReasonNotAPhone)
+			return string(companiesapi.CompanyFactSuspectReasonCompanyFactSuspectReasonNotAPhone)
 		}
-	case crmcontracts.CompanyFactFieldFoundedYear:
+	case companiesapi.CompanyFactFieldFoundedYear:
 		if !yearShaped.MatchString(v) {
-			return string(crmcontracts.CompanyFactSuspectReasonCompanyFactSuspectReasonNotAYear)
+			return string(companiesapi.CompanyFactSuspectReasonCompanyFactSuspectReasonNotAYear)
 		}
-	case crmcontracts.CompanyFactFieldContactEmail:
+	case companiesapi.CompanyFactFieldContactEmail:
 		// Shape only, not deliverability: one @, something either side of it,
 		// and a dot INSIDE the domain. Anything stricter starts rejecting real
 		// addresses; anything looser accepts "@." as one.
 		if !emailShaped(v) {
-			return string(crmcontracts.CompanyFactSuspectReasonCompanyFactSuspectReasonNotAnEmail)
+			return string(companiesapi.CompanyFactSuspectReasonCompanyFactSuspectReasonNotAnEmail)
 		}
-	case crmcontracts.CompanyFactFieldEmployeeRange:
+	case companiesapi.CompanyFactFieldEmployeeRange:
 		// A register number IS digits, so digits alone cannot separate them.
 		// What separates them is what the value LEADS with: a headcount leads
 		// with its number or a qualifier, and "HRB 123456 B" leads with neither.
 		if !sizeShaped.MatchString(v) {
-			return string(crmcontracts.CompanyFactSuspectReasonCompanyFactSuspectReasonNotASize)
+			return string(companiesapi.CompanyFactSuspectReasonCompanyFactSuspectReasonNotASize)
 		}
 	}
 	return ""

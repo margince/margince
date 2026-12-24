@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -47,7 +48,7 @@ type publicBookingIntent struct {
 // The browser's random request key is a recovery capability; only its hash is stored.
 //
 //nolint:nilnil // Old callers without a key request no recovery capability.
-func publicBookingRequestIntent(r *http.Request, slug string, body crmcontracts.BookPublicMeetingJSONRequestBody) (*publicBookingIntent, error) {
+func publicBookingRequestIntent(r *http.Request, slug string, body publicapi.BookPublicMeetingJSONRequestBody) (*publicBookingIntent, error) {
 	key := r.Header.Get("Idempotency-Key")
 	if key == "" {
 		return nil, nil
@@ -65,7 +66,7 @@ func publicBookingRequestIntent(r *http.Request, slug string, body crmcontracts.
 }
 
 //nolint:nilnil // A missing intent is a fresh booking, not a missing public resource.
-func (s *Store) recoverPublicBooking(ctx context.Context, host ids.UserID, intent *publicBookingIntent) (*crmcontracts.MeetingInvitation, error) {
+func (s *Store) recoverPublicBooking(ctx context.Context, host ids.UserID, intent *publicBookingIntent) (*commonapi.MeetingInvitation, error) {
 	if intent == nil {
 		return nil, nil
 	}
@@ -142,8 +143,8 @@ func (h Handlers) answerPausedBooking(w http.ResponseWriter, r *http.Request, pa
 
 // pausedRetry is the booking a paused page already took for this request's
 // key, or nil. Nothing it finds wrong is answered: a paused page says nothing.
-func (h Handlers) pausedRetry(r *http.Request, w http.ResponseWriter, page BookingPage, slug string) (*crmcontracts.MeetingInvitation, *publicBookingIntent) {
-	var req crmcontracts.BookPublicMeetingJSONRequestBody
+func (h Handlers) pausedRetry(r *http.Request, w http.ResponseWriter, page BookingPage, slug string) (*commonapi.MeetingInvitation, *publicBookingIntent) {
+	var req publicapi.BookPublicMeetingJSONRequestBody
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, pausedBookingBodyLimit)).Decode(&req) != nil {
 		return nil, nil
 	}

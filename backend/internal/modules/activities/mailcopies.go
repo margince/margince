@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -136,7 +136,7 @@ func (s *Store) foldAdmittedMailCopyTx(ctx context.Context, tx pgx.Tx, duplicate
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, audit, duplicate.UUID, crmcontracts.PublicEventActivityArchived{})
+	return true, storekit.EmitEvent(ctx, tx, audit, duplicate.UUID, eventsapi.PublicEventActivityArchived{})
 }
 
 func mailCopiesShareSeat(ctx context.Context, tx pgx.Tx, kept, duplicate ids.ActivityID, keepStamp, copyStamp string, proved AddressProver) (bool, error) {
@@ -233,7 +233,7 @@ func carryMailAttachmentsTx(ctx context.Context, tx pgx.Tx, duplicate, kept ids.
 		if err != nil {
 			return err
 		}
-		if err := storekit.EmitEvent(ctx, tx, audit, file.id, crmcontracts.PublicEventAttachmentUpdated{ParentType: file.entityType, ParentId: openapi_types.UUID(parent)}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, audit, file.id, eventsapi.PublicEventAttachmentUpdated{ParentType: file.entityType, ParentId: openapi_types.UUID(parent)}); err != nil {
 			return fmt.Errorf("activities: announcing carried file: %w", err)
 		}
 	}

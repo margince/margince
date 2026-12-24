@@ -22,7 +22,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/companybrief"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -42,23 +43,23 @@ func TestCompanyAskAnswersFromTheModelAndReportsTheWriter(t *testing.T) {
 	lane := &countingLane{reply: `{"sentences":[{"text":"One open deal, in Discovery.","evidence":[{"entity_type":"deal","entity_id":"` + deal.String() + `"}]}]}`, names: map[string]string{deal.String(): "Fleet retrofit"}}
 	svc := briefService(e, lane, "routing-1")
 
-	answer, err := svc.Ask(e.As(e.Rep1, nil, briefReaderPerms), company, crmcontracts.CompanyQuestionWhatsOpen)
+	answer, err := svc.Ask(e.As(e.Rep1, nil, briefReaderPerms), company, companiesapi.CompanyQuestionWhatsOpen)
 	if err != nil {
 		t.Fatalf("ask: %v", err)
 	}
 	if lane.calls != 1 {
 		t.Errorf("model calls = %d, want 1", lane.calls)
 	}
-	if answer.Question != crmcontracts.CompanyQuestionWhatsOpen {
+	if answer.Question != companiesapi.CompanyQuestionWhatsOpen {
 		t.Errorf("question = %q, want the one that was asked", answer.Question)
 	}
-	if answer.GeneratedBy != crmcontracts.WrittenByModel {
+	if answer.GeneratedBy != commonapi.WrittenByModel {
 		t.Errorf("generated_by = %q, want model", answer.GeneratedBy)
 	}
 	if len(answer.Sentences) != 1 || answer.Sentences[0].Text != "One open deal, in Discovery." {
 		t.Fatalf("sentences = %+v, want the one the lane wrote", answer.Sentences)
 	}
-	if answer.Sentences[0].Evidence[0].EntityId != crmcontracts.Id(deal) {
+	if answer.Sentences[0].Evidence[0].EntityId != commonapi.Id(deal) {
 		t.Errorf("evidence = %+v, want the deal it was written from", answer.Sentences[0].Evidence)
 	}
 	// Nothing is cached: the question is asked once and read once, so no row
@@ -80,11 +81,11 @@ func TestCompanyAskFallsBackWhenTheReplyCitesNothingReal(t *testing.T) {
 	lane := &countingLane{reply: `{"sentences":[{"text":"A deal is closing.","evidence":[{"entity_type":"deal","entity_id":"` + ids.NewV7().String() + `"}]}]}`}
 	svc := briefService(e, lane, "routing-1")
 
-	answer, err := svc.Ask(e.As(e.Rep1, nil, briefReaderPerms), company, crmcontracts.CompanyQuestionMeetingPrep)
+	answer, err := svc.Ask(e.As(e.Rep1, nil, briefReaderPerms), company, companiesapi.CompanyQuestionMeetingPrep)
 	if err != nil {
 		t.Fatalf("ask: %v", err)
 	}
-	if answer.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if answer.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Errorf("generated_by = %q, want the deterministic floor after an ungrounded reply", answer.GeneratedBy)
 	}
 	for _, sentence := range answer.Sentences {
@@ -102,11 +103,11 @@ func TestCompanyAskServesTheFloorWithoutALane(t *testing.T) {
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	svc := briefService(e, nil, "")
 
-	answer, err := svc.Ask(e.As(e.Rep1, nil, briefReaderPerms), company, crmcontracts.CompanyQuestionMeetingPrep)
+	answer, err := svc.Ask(e.As(e.Rep1, nil, briefReaderPerms), company, companiesapi.CompanyQuestionMeetingPrep)
 	if err != nil {
 		t.Fatalf("ask: %v", err)
 	}
-	if answer.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if answer.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Errorf("generated_by = %q with no lane wired, want deterministic", answer.GeneratedBy)
 	}
 	if len(answer.Sentences) == 0 {
@@ -134,7 +135,7 @@ func TestCompanyAskHidesAnAccountOutOfRowScope(t *testing.T) {
 
 	teamScoped := briefReaderPerms
 	teamScoped.RowScope = principal.RowScopeTeam
-	_, err := svc.Ask(e.As(e.Rep1, []ids.UUID{e.Team1}, teamScoped), company, crmcontracts.CompanyQuestionWhatsOpen)
+	_, err := svc.Ask(e.As(e.Rep1, []ids.UUID{e.Team1}, teamScoped), company, companiesapi.CompanyQuestionWhatsOpen)
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("ask on an out-of-scope account → %v, want ErrNotFound", err)
 	}
@@ -152,7 +153,7 @@ func TestCompanyAskRefusesAnAgent(t *testing.T) {
 	lane := &countingLane{reply: `{"sentences":[]}`}
 	svc := briefService(e, lane, "routing-1")
 
-	_, err := svc.Ask(integration.AgentWithCompanyRead(e), company, crmcontracts.CompanyQuestionWhatsOpen)
+	_, err := svc.Ask(integration.AgentWithCompanyRead(e), company, companiesapi.CompanyQuestionWhatsOpen)
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("agent question → %v, want ErrPermissionDenied", err)
 	}
@@ -176,7 +177,7 @@ func TestCompanyAskTransportRefusesAnUnpreparedQuestion(t *testing.T) {
 		strings.NewReader(`{"question":"why_did_they_ghost_me"}`))
 	req.Header.Set("Content-Type", "application/json")
 	handlers.AskAboutCompany(rec,
-		req.WithContext(e.As(e.Rep1, nil, briefReaderPerms)), crmcontracts.Id(company.UUID))
+		req.WithContext(e.As(e.Rep1, nil, briefReaderPerms)), commonapi.Id(company.UUID))
 
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Errorf("status = %d for an unprepared question, want 422; body %s", rec.Code, rec.Body.String())

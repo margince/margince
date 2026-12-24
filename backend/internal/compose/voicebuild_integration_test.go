@@ -22,7 +22,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	voiceapi "github.com/margince/margince/backend/internal/contracts/voice"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -442,7 +442,7 @@ func voiceStarterLanguage(t *testing.T, language, explanation string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var evaluation crmcontracts.VoiceProfileEvaluation
+	var evaluation voiceapi.VoiceProfileEvaluation
 	if err := json.Unmarshal(raw, &evaluation); err != nil {
 		t.Fatal(err)
 	}

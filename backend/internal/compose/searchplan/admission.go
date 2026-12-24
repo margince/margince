@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -38,7 +38,7 @@ func Admit(plan Plan, question, vocabulary string) (Plan, error) {
 	}
 	if plan.Engine == EngineRecords || plan.Engine == EngineAnalytics {
 		var metadata struct {
-			Context crmcontracts.AnalyticsContext `json:"context"`
+			Context commonapi.AnalyticsContext `json:"context"`
 		}
 		if err := json.Unmarshal([]byte(vocabulary), &metadata); err != nil {
 			return plan, err
@@ -63,11 +63,11 @@ func admitWonCount(plan Plan, question, vocabulary string) error {
 	if plan.Engine != EngineReporting || !plan.Count {
 		return errors.New("won-deal counts must use the Sales won metric")
 	}
-	var selection crmcontracts.ReportingSelection
+	var selection commonapi.ReportingSelection
 	if err := DecodeArguments(plan.Arguments, &selection); err != nil {
 		return err
 	}
-	if len(selection.Metrics) != 1 || selection.Metrics[0] != crmcontracts.ReportingMetricIDBookingsWon {
+	if len(selection.Metrics) != 1 || selection.Metrics[0] != commonapi.ReportingMetricIDBookingsWon {
 		return errors.New("won-deal counts use bookings_won")
 	}
 	years := searchYearRange.FindStringSubmatch(question)
@@ -88,9 +88,9 @@ func admitWonCount(plan Plan, question, vocabulary string) error {
 	return nil
 }
 
-func searchWholeYears(interval crmcontracts.ReportingWindow, first, last int, vocabulary string) bool {
+func searchWholeYears(interval commonapi.ReportingWindow, first, last int, vocabulary string) bool {
 	var metadata struct {
-		Context crmcontracts.AnalyticsContext `json:"context"`
+		Context commonapi.AnalyticsContext `json:"context"`
 	}
 	if err := json.Unmarshal([]byte(vocabulary), &metadata); err != nil {
 		return false
@@ -212,7 +212,7 @@ func searchMinorOperand(raw json.RawMessage, currency string) (json.RawMessage, 
 }
 
 // SupportsMetric refuses values or counts the shared reporting reader withheld.
-func SupportsMetric(evaluation crmcontracts.ReportingEvaluation, count bool) bool {
+func SupportsMetric(evaluation commonapi.ReportingEvaluation, count bool) bool {
 	if len(evaluation.Metrics) != 1 {
 		return false
 	}

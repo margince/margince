@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -27,7 +28,7 @@ func TestOnboardingStateResponsePreservesResumeFields(t *testing.T) {
 	}
 
 	response := onboardingStateResponse(state)
-	if response.Path == nil || *response.Path != crmcontracts.OnboardingStatePathCreator {
+	if response.Path == nil || *response.Path != identityapi.OnboardingStatePathCreator {
 		t.Fatalf("path = %v, want creator", response.Path)
 	}
 	if response.Version == nil || *response.Version != 7 {
@@ -46,7 +47,7 @@ func TestOnboardingStateResponsePreservesResumeFields(t *testing.T) {
 
 func TestOnboardingDraftInputMapsEveryNamedField(t *testing.T) {
 	value := "grounded"
-	draft := onboardingDraftInput(crmcontracts.OnboardingCompanyDraft{
+	draft := onboardingDraftInput(commonapi.OnboardingCompanyDraft{
 		DisplayName: &value, OfferSummary: &value, Icp: &value,
 		ValueProposition: &value, Usp: &value, CustomerPains: &value,
 		DesiredOutcomes: &value, BuyingCenter: &value, BuyingIntents: &value,

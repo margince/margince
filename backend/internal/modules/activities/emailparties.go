@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/contactaddress"
@@ -27,13 +27,13 @@ import (
 // emptyParties is an empty list rather than a nil one: a viewer that sees no
 // `to` array cannot tell "nobody" from "the field was not sent", and the
 // difference decides whether it renders a recipient row at all.
-func emptyParties() []crmcontracts.EmailParty {
-	return []crmcontracts.EmailParty{}
+func emptyParties() []commonapi.EmailParty {
+	return []commonapi.EmailParty{}
 }
 
 type emailParties struct {
-	from, to, cc, bcc     []crmcontracts.EmailParty
-	organizers, attendees []crmcontracts.EmailParty
+	from, to, cc, bcc     []commonapi.EmailParty
+	organizers, attendees []commonapi.EmailParty
 }
 
 // readEmailParties reads the message's normalised recipients. They are stored
@@ -182,10 +182,10 @@ func receivedFromArmSQL(alias string) string {
 // exchange. That is the sender of a received message, and the recipients of a
 // sent one. The viewer's summary and every list's summary name it here alone.
 func rowCounterparty(
-	direction *crmcontracts.ActivityDirection, parties emailParties,
+	direction *commonapi.ActivityDirection, parties emailParties,
 ) (*string, *openapi_types.UUID) {
 	far := parties.to
-	if direction != nil && *direction == crmcontracts.ActivityDirectionInbound {
+	if direction != nil && *direction == commonapi.ActivityDirectionInbound {
 		far = parties.from
 	}
 	return counterpartyOf(far)
@@ -204,7 +204,7 @@ func rowCounterparty(
 //
 // A message whose participants all resolve to nothing gets no counterparty
 // rather than an invented stranger, and an unresolved address names no contact.
-func counterpartyOf(parties []crmcontracts.EmailParty) (*string, *openapi_types.UUID) {
+func counterpartyOf(parties []commonapi.EmailParty) (*string, *openapi_types.UUID) {
 	if len(parties) == 0 {
 		return nil, nil
 	}
@@ -233,7 +233,7 @@ func counterpartyOf(parties []crmcontracts.EmailParty) (*string, *openapi_types.
 // statement and capture's resolution both describe that human, and the
 // envelope draws them as one line. A bare address nobody resolved stays —
 // it is the only record of that party.
-func foldStatedDuplicates(parties []crmcontracts.EmailParty) []crmcontracts.EmailParty {
+func foldStatedDuplicates(parties []commonapi.EmailParty) []commonapi.EmailParty {
 	identified := make(map[string]bool, len(parties))
 	for _, p := range parties {
 		if (p.ContactId != nil || p.UserId != nil) && p.Address != "" {
@@ -284,7 +284,7 @@ func collectEmailParties(rows pgx.Rows, messages []ids.UUID) (map[ids.UUID]email
 		if address == "" {
 			address = contactEmail
 		}
-		party := crmcontracts.EmailParty{Address: address, DisplayName: fullName}
+		party := commonapi.EmailParty{Address: address, DisplayName: fullName}
 		if contactID != nil {
 			pid := openapi_types.UUID(*contactID)
 			party.ContactId = &pid

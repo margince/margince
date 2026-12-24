@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
@@ -46,10 +47,10 @@ func newMemberManager(db *database.DB) memberManager {
 	return memberManager{identityServiceFor(db).WithMemberGrantWithdrawal(chatlinks.WithdrawMemberGrantsTx).WithMemberWork(memberWork{newHandoverSeam(engine)})}
 }
 
-func (m memberManager) Preview(ctx context.Context, source ids.UUID, target *ids.UUID, merge bool) (crmcontracts.MemberRetirementPreview, error) {
+func (m memberManager) Preview(ctx context.Context, source ids.UUID, target *ids.UUID, merge bool) (identityapi.MemberRetirementPreview, error) {
 	actor, err := m.service.MemberAdministrator(ctx)
 	if err != nil {
-		return crmcontracts.MemberRetirementPreview{}, err
+		return identityapi.MemberRetirementPreview{}, err
 	}
 	return m.service.PreviewMemberRetirement(ctx, actor, ids.From[ids.UserKind](source), target, merge)
 }
@@ -63,22 +64,22 @@ func (m memberManager) Merge(ctx context.Context, source, target ids.UUID, token
 }
 
 // MergeMembers uses the confirmed tool command so HTTP and MCP share admission.
-func (s Server) MergeMembers(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.MergeMembersParams) {
+func (s Server) MergeMembers(w http.ResponseWriter, r *http.Request, id commonapi.Id, params identityapi.MergeMembersParams) {
 	serveToolCommand(w, r, s.toolRegistry.Invoke, "merge_members", reservedArgs{params.IdempotencyKey, params.XApprovalToken}, pathArgument{memberSourceArgument, id.String()})
 }
 
 // PreviewMemberRetirement exposes the same dependency preview as the agent tool,
 // its records linked on the origin the MCP door links them on.
-func (s Server) PreviewMemberRetirement(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.PreviewMemberRetirementParams) {
+func (s Server) PreviewMemberRetirement(w http.ResponseWriter, r *http.Request, id commonapi.Id, params identityapi.PreviewMemberRetirementParams) {
 	r = r.WithContext(agents.WithRecordLinks(r.Context(), s.mcpAllowedOrigin))
 	serveTool(w, r, s.toolRegistry.Invoke, "preview_member_retirement", struct {
-		SourceID crmcontracts.Id  `json:"source_id"`
-		TargetID *crmcontracts.Id `json:"to_user_id,omitempty"`
-		Mode     string           `json:"mode"`
+		SourceID commonapi.Id  `json:"source_id"`
+		TargetID *commonapi.Id `json:"to_user_id,omitempty"`
+		Mode     string        `json:"mode"`
 	}{id, params.ToUserId, retirementPreviewMode(params.Mode)})
 }
 
-func retirementPreviewMode(mode *crmcontracts.PreviewMemberRetirementParamsMode) string {
+func retirementPreviewMode(mode *identityapi.PreviewMemberRetirementParamsMode) string {
 	if mode != nil {
 		return string(*mode)
 	}

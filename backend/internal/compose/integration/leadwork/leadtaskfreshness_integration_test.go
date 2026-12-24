@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -33,7 +33,7 @@ func TestLeadAndAssignedTaskReadsKeepHistoricalAutomaticWorkOut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var tasks []crmcontracts.Activity
+	var tasks []commonapi.Activity
 	for _, manual := range []bool{false, true} {
 		actor := principal.SystemActing(e.Admin(), "system:signal_scan")
 		title := "Old automatic commitment"
@@ -47,7 +47,7 @@ func TestLeadAndAssignedTaskReadsKeepHistoricalAutomaticWorkOut(t *testing.T) {
 		}
 		tasks = append(tasks, task)
 	}
-	assertLead := func(t *testing.T, got crmcontracts.Lead) {
+	assertLead := func(t *testing.T, got commonapi.Lead) {
 		t.Helper()
 		if got.OpenTaskCount == nil || *got.OpenTaskCount != 1 || got.NextTaskSubject == nil || *got.NextTaskSubject != "My chosen follow-up" {
 			t.Fatalf("current lead work: %+v", got)

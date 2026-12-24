@@ -9,20 +9,21 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // Home's shape answers the same day as the queue: the same Focus, summary,
 // readings and counted candidates. Only the rows it carries differ.
 func TestHomesShapeAnswersTheSameDayWithOnlyItsMeetings(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		Planned: []crmcontracts.AttentionItem{
+		Planned: []briefapi.AttentionItem{
 			item("overdue", "task", withDue(rankInstant.Add(-time.Hour))),
 			item("later", "task", withDue(rankInstant.Add(3*time.Hour))),
 			item("soon", "task", withDue(rankInstant.Add(2*time.Minute))),
 		},
-		NeedsYou: []crmcontracts.AttentionItem{item("approve", "approval")},
+		NeedsYou: []briefapi.AttentionItem{item("approve", "approval")},
 		Meetings: lane(
 			item("standup", "meeting", withDue(rankInstant.Add(time.Hour))),
 			item("review", "meeting", withDue(rankInstant.Add(2*time.Hour))),
@@ -37,8 +38,8 @@ func TestHomesShapeAnswersTheSameDayWithOnlyItsMeetings(t *testing.T) {
 	if !reflect.DeepEqual(queue.Summary, home.Summary) || !reflect.DeepEqual(queue.Readings, home.Readings) {
 		t.Errorf("figures differ: queue %+v %+v, home %+v %+v", queue.Summary, queue.Readings, home.Summary, home.Readings)
 	}
-	considered := func(page crmcontracts.Worklist) map[crmcontracts.WorklistCountCategory]int {
-		out := map[crmcontracts.WorklistCountCategory]int{}
+	considered := func(page briefapi.Worklist) map[briefapi.WorklistCountCategory]int {
+		out := map[briefapi.WorklistCountCategory]int{}
 		for _, count := range page.Counts {
 			out[count.Category] = count.Considered
 		}
@@ -65,9 +66,9 @@ func TestHomesShapeAnswersTheSameDayWithOnlyItsMeetings(t *testing.T) {
 
 func TestTheSoonestLeadDeadlineIsTheEarliestUnlessTheTasksWereCut(t *testing.T) {
 	lead := func(id string, due time.Time) ranked {
-		return ranked{item: crmcontracts.WorklistItem{
-			Id: id, Source: sourceTask, Category: crmcontracts.WorklistItemCategoryTasks, DueAt: &due,
-			Subject: &crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectTypeLead},
+		return ranked{item: briefapi.WorklistItem{
+			Id: id, Source: sourceTask, Category: briefapi.WorklistItemCategoryTasks, DueAt: &due,
+			Subject: &commonapi.AttentionSubject{Type: commonapi.AttentionSubjectTypeLead},
 		}}
 	}
 	late, soon := lead("late", rankInstant.Add(9*time.Hour)), lead("soon", rankInstant.Add(time.Hour))
@@ -75,10 +76,10 @@ func TestTheSoonestLeadDeadlineIsTheEarliestUnlessTheTasksWereCut(t *testing.T) 
 	if got == nil || !got.Equal(*soon.item.DueAt) {
 		t.Errorf("the soonest of two leads is %v, want %v", got, soon.item.DueAt)
 	}
-	if got := soonestLeadDue([]ranked{late, soon}, map[crmcontracts.WorklistItemSource]bool{sourceTask: true}, nil); got != nil {
+	if got := soonestLeadDue([]ranked{late, soon}, map[briefapi.WorklistItemSource]bool{sourceTask: true}, nil); got != nil {
 		t.Errorf("a task lane read to its bound names %v; an unseen lead could be sooner", got)
 	}
-	unread := []crmcontracts.WorklistSourceUnavailable{{Source: string(sourceTask)}}
+	unread := []briefapi.WorklistSourceUnavailable{{Source: string(sourceTask)}}
 	if got := soonestLeadDue([]ranked{late, soon}, nil, unread); got != nil {
 		t.Errorf("an unread task lane names %v", got)
 	}

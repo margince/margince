@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -36,7 +36,7 @@ func auditLifecycle(ctx context.Context, tx pgx.Tx, verb, object string, id ids.
 	if object != channelConnectionObject {
 		return nil
 	}
-	event := crmcontracts.InternalEventChannelConnectionChanged{Change: channelConnectionChange(verb, before, after)}
+	event := eventsapi.InternalEventChannelConnectionChanged{Change: channelConnectionChange(verb, before, after)}
 	if err := storekit.EmitEvent(ctx, tx, auditID, id, event); err != nil {
 		return fmt.Errorf("capture: announcing the %s of %s %s: %w", verb, object, id, err)
 	}
@@ -45,24 +45,24 @@ func auditLifecycle(ctx context.Context, tx pgx.Tx, verb, object string, id ids.
 
 // channelConnectionChange names a write's change to a messaging account. A
 // status move reads as its own change, as when an owner switches a link off.
-func channelConnectionChange(verb string, before, after map[string]any) crmcontracts.InternalEventChannelConnectionChangedChange {
+func channelConnectionChange(verb string, before, after map[string]any) eventsapi.InternalEventChannelConnectionChangedChange {
 	switch verb {
 	case auditVerbCreate:
-		return crmcontracts.InternalEventChannelConnectionChangedChangeConnected
+		return eventsapi.InternalEventChannelConnectionChangedChangeConnected
 	case "archive":
-		return crmcontracts.InternalEventChannelConnectionChangedChangeDisconnected
+		return eventsapi.InternalEventChannelConnectionChangedChangeDisconnected
 	}
 	was, wasOK := before[columnStatus].(string)
 	is, isOK := after[columnStatus].(string)
 	switch {
 	case !wasOK || !isOK || was == is:
-		return crmcontracts.InternalEventChannelConnectionChangedChangeUpdated
+		return eventsapi.InternalEventChannelConnectionChangedChangeUpdated
 	case is == channelStatusConnected:
-		return crmcontracts.InternalEventChannelConnectionChangedChangeConnected
+		return eventsapi.InternalEventChannelConnectionChangedChangeConnected
 	case is == channelStatusDisconnected:
-		return crmcontracts.InternalEventChannelConnectionChangedChangeDisconnected
+		return eventsapi.InternalEventChannelConnectionChangedChangeDisconnected
 	default:
-		return crmcontracts.InternalEventChannelConnectionChangedChangeUpdated
+		return eventsapi.InternalEventChannelConnectionChangedChangeUpdated
 	}
 }
 

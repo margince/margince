@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	contracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -22,16 +22,16 @@ func TestEveryDonePhraseIsWrittenInEveryShippedLanguage(t *testing.T) {
 var spoken = []string{"en", "de", "vi"}
 
 // promised turns the card's recommended action into Done on a task or a claim.
-func promised(promise string) contracts.ContactMoment {
+func promised(promise string) commonapi.ContactMoment {
 	moment := card()
-	moment.MayBeDone = &contracts.ContactMomentMayBeDone{PromiseType: contracts.ContactMomentMayBeDonePromiseType(promise)}
-	moment.RecommendedAction.Kind = contracts.ContactMomentActionKindCompleteTask
+	moment.MayBeDone = &commonapi.ContactMomentMayBeDone{PromiseType: commonapi.ContactMomentMayBeDonePromiseType(promise)}
+	moment.RecommendedAction.Kind = commonapi.ContactMomentActionKindCompleteTask
 	return moment
 }
 
-func booked() contracts.ContactMoment {
+func booked() commonapi.ContactMoment {
 	booking := card()
-	booking.RecommendedAction.Kind = contracts.ContactMomentActionKindScheduleMeeting
+	booking.RecommendedAction.Kind = commonapi.ContactMomentActionKindScheduleMeeting
 	return booking
 }
 
@@ -47,12 +47,12 @@ func TestTheSeatAndARoleThatOnlyReadsEachHaveTheirSentenceOnEveryVerb(t *testing
 	} {
 		for _, language := range spoken {
 			want := langcopy.For(language).Say(reader.want)
-			for name, moment := range map[string]contracts.ContactMoment{
+			for name, moment := range map[string]commonapi.ContactMoment{
 				"log": card(), "book": booked(), "task done": promised("task"), "claim done": promised("claim"),
 			} {
 				Withhold(reader.ctx, language, "contact", &moment)
 				got := moment.RecommendedAction
-				if got.State != contracts.ContactMomentActionStateBlocked || got.BlockedReason == nil || *got.BlockedReason != want {
+				if got.State != commonapi.ContactMomentActionStateBlocked || got.BlockedReason == nil || *got.BlockedReason != want {
 					t.Errorf("%s, %s, %s: %+v, want blocked saying %q", language, reader.who, name, got, want)
 				}
 			}
@@ -63,7 +63,7 @@ func TestTheSeatAndARoleThatOnlyReadsEachHaveTheirSentenceOnEveryVerb(t *testing
 func TestARoleThatUpdatesTheRecordButWritesNoActivityHearsTheActionSentence(t *testing.T) {
 	for _, language := range spoken {
 		want := langcopy.For(language).Say(ActionRefused())
-		for name, moment := range map[string]contracts.ContactMoment{"log": card(), "book": booked()} {
+		for name, moment := range map[string]commonapi.ContactMoment{"log": card(), "book": booked()} {
 			for _, record := range []string{"contact", "company"} {
 				Withhold(customRole(), language, record, &moment)
 				if got := moment.RecommendedAction.BlockedReason; got == nil || *got != want {

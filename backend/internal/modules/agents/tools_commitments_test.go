@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -230,7 +230,7 @@ func TestADateOnlyPromiseIsRankedAndJudgedByItsPickedDate(t *testing.T) {
 	due := time.Date(2026, 11, 17, 7, 59, 59, 0, time.UTC)
 	promise := OpenCommitment{
 		TaskID: newTaskID(), DueAt: &due,
-		DueIntent: &crmcontracts.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"},
+		DueIntent: &commonapi.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"},
 	}
 	if got := promise.RankedDue(berlin); !got.Equal(time.Date(2026, 11, 17, 0, 0, 0, 0, berlin).Add(-time.Nanosecond)) {
 		t.Errorf("ranked at %v, want the end of the 16th in Berlin", got)

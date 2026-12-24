@@ -7,18 +7,19 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-func (h connectorHandlers) DismissConnectorSilence(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.DismissConnectorSilenceParams) {
+func (h connectorHandlers) DismissConnectorSilence(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params connectorsapi.DismissConnectorSilenceParams) {
 	if h.registry == nil {
 		httperr.NotImplemented(w, r, "DismissConnectorSilence")
 		return
 	}
-	var req crmcontracts.DismissCaptureSilenceRequest
+	var req connectorsapi.DismissCaptureSilenceRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

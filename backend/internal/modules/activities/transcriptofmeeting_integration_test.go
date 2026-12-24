@@ -17,7 +17,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -28,7 +29,7 @@ import (
 
 // transcriptOf logs a transcript on the create wire, as the Log form sends it.
 // It names the meeting it records and is filed on the customer and the deal.
-func transcriptOf(t *testing.T, e *sendEnv, meeting ids.ActivityID, customer, deal ids.UUID) (crmcontracts.Activity, error) {
+func transcriptOf(t *testing.T, e *sendEnv, meeting ids.ActivityID, customer, deal ids.UUID) (commonapi.Activity, error) {
 	t.Helper()
 	links := fmt.Sprintf(`[{"entity_type": "contact", "entity_id": %q}, {"entity_type": "deal", "entity_id": %q}]`, customer, deal)
 	return transcriptAs(meetingCtx(e), t, e, meeting, links, "")
@@ -36,19 +37,19 @@ func transcriptOf(t *testing.T, e *sendEnv, meeting ids.ActivityID, customer, de
 
 // transcriptAs is transcriptOf as the caller ctx, with these links and any
 // further create fields.
-func transcriptAs(ctx context.Context, t *testing.T, e *sendEnv, meeting ids.ActivityID, links, more string) (crmcontracts.Activity, error) {
+func transcriptAs(ctx context.Context, t *testing.T, e *sendEnv, meeting ids.ActivityID, links, more string) (commonapi.Activity, error) {
 	t.Helper()
 	wire := fmt.Sprintf(`{"kind": "meeting", "source": "manual", "source_system": "transcript",
 		"subject": "Review call", "body": "Buyer: we renew.\nRep: great.", "meeting_status": "held",
 		"occurred_at": %q, "occurred_precision": "instant", "records_meeting_id": %q, "links": %s %s}`,
 		clocktest.Now(t).Format(time.RFC3339), meeting, links, more)
-	var req crmcontracts.CreateActivityRequest
+	var req activitiesapi.CreateActivityRequest
 	if err := json.Unmarshal([]byte(wire), &req); err != nil {
 		t.Fatalf("decoding the create body: %v", err)
 	}
 	in, err := LogActivityInputFrom(req)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	in.LinksFromRequest = true
 	out, _, err := meetingStore(e).LogActivity(ctx, in)
@@ -106,7 +107,7 @@ func TestATranscriptOfABookedMeetingMarksThatMeetingHeldAndCountsOnce(t *testing
 	t.Parallel()
 	e := setupSend(t)
 	customer, deal := seedCustomer(t, e), e.seedDeal(t, "Renewal")
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	meeting := customerMeeting(t, e, customer, "Quarterly review", clocktest.Now(t).Add(-2*time.Hour), &booked)
 
 	transcript, err := transcriptOf(t, e, meeting, customer, deal)
@@ -123,14 +124,14 @@ func TestATranscriptOfABookedMeetingMarksThatMeetingHeldAndCountsOnce(t *testing
 	if err != nil {
 		t.Fatalf("reading the meeting: %v", err)
 	}
-	if got.MeetingStatus == nil || *got.MeetingStatus != crmcontracts.ActivityMeetingStatusHeld {
+	if got.MeetingStatus == nil || *got.MeetingStatus != commonapi.ActivityMeetingStatusHeld {
 		t.Errorf("the meeting reads %v, want held", got.MeetingStatus)
 	}
 	if len(linksOfKinds(got, []string{linkEntityDeal})) != 1 {
 		t.Errorf("the meeting is filed under %v, want the transcript's deal", got.Links)
 	}
 	now := clocktest.Now(t)
-	kind := string(crmcontracts.ActivityKindMeeting)
+	kind := string(commonapi.ActivityKindMeeting)
 	lane, _, err := meetingStore(e).ListActivities(meetingCtx(e), ListActivitiesInput{Kind: &kind, AwaitingOutcomeAsOf: &now})
 	if err != nil {
 		t.Fatalf("reading the outcome lane: %v", err)
@@ -147,7 +148,7 @@ func TestATranscriptCanRecordAHeldMeetingWithoutCountingItTwice(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	customer, deal := seedCustomer(t, e), e.seedDeal(t, "Renewal")
-	held := string(crmcontracts.ActivityMeetingStatusHeld)
+	held := string(commonapi.ActivityMeetingStatusHeld)
 	meeting := customerMeeting(t, e, customer, "Quarterly review", clocktest.Now(t).Add(-2*time.Hour), &held)
 	e.exec(t, `INSERT INTO activity_link (activity_id, entity_type, deal_id) VALUES ($1,'deal',$2)`, meeting.UUID, deal)
 	for range 2 {
@@ -168,23 +169,23 @@ func TestATranscriptCanRecordAHeldMeetingWithoutCountingItTwice(t *testing.T) {
 	handlers := Handlers{store: meetingStore(e)}
 	for _, query := range []struct {
 		name  string
-		kinds *[]crmcontracts.ListActivitiesParamsKind
+		kinds *[]activitiesapi.ListActivitiesParamsKind
 		want  int
 	}{
 		{"default tasks", nil, 0},
-		{"transcripts", new([]crmcontracts.ListActivitiesParamsKind{crmcontracts.ListActivitiesParamsKindMeeting}), 2},
-		{"transcripts and tasks", new([]crmcontracts.ListActivitiesParamsKind{crmcontracts.ListActivitiesParamsKindMeeting, crmcontracts.ListActivitiesParamsKindTask}), 2},
+		{"transcripts", new([]activitiesapi.ListActivitiesParamsKind{activitiesapi.ListActivitiesParamsKindMeeting}), 2},
+		{"transcripts and tasks", new([]activitiesapi.ListActivitiesParamsKind{activitiesapi.ListActivitiesParamsKindMeeting, activitiesapi.ListActivitiesParamsKindTask}), 2},
 	} {
 		t.Run(query.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			request := httptest.NewRequest(http.MethodGet, "/v1/activities", nil).WithContext(meetingCtx(e))
-			handlers.ListActivities(rec, request, crmcontracts.ListActivitiesParams{
+			handlers.ListActivities(rec, request, activitiesapi.ListActivitiesParams{
 				Kind: query.kinds, SourceActivityId: new(openapi_types.UUID(meeting.UUID)),
 			})
 			if rec.Code != http.StatusOK {
 				t.Fatalf("list status %d: %s", rec.Code, rec.Body.String())
 			}
-			var page crmcontracts.ActivityListResponse
+			var page commonapi.ActivityListResponse
 			if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 				t.Fatal(err)
 			}
@@ -201,7 +202,7 @@ func TestATranscriptsFollowUpCitesTheMeetingItRecords(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	customer, deal := seedCustomer(t, e), e.seedDeal(t, "Renewal")
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	meeting := customerMeeting(t, e, customer, "Quarterly review", clocktest.Now(t).Add(-2*time.Hour), &booked)
 	links := fmt.Sprintf(`[{"entity_type": "contact", "entity_id": %q}, {"entity_type": "deal", "entity_id": %q}]`, customer, deal)
 	if _, err := transcriptAs(meetingCtx(e), t, e, meeting, links, `, "follow_up_task": {"subject": "Send the quote"}`); err != nil {
@@ -253,11 +254,11 @@ func TestATranscriptOfALeadsMeetingIsFiledOnTheLead(t *testing.T) {
 		VALUES ($1, 'Lead buyer', 'new', 'manual', $2, $3)`, lead, "human:"+e.rep.String(), e.rep); err != nil {
 		t.Fatalf("seeding the lead: %v", err)
 	}
-	booked, start := string(crmcontracts.ActivityMeetingStatusBooked), clocktest.Now(t).Add(-2*time.Hour)
+	booked, start := string(commonapi.ActivityMeetingStatusBooked), clocktest.Now(t).Add(-2*time.Hour)
 	subject := "Discovery"
 	ctx := transcriptCtx(e, principal.RowScopeAll)
 	meeting, _, err := meetingStore(e).LogActivity(ctx, LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
 		MeetingStatus: &booked, Source: "manual", Links: []ActivityLinkInput{{EntityType: linkEntityLead, EntityID: lead}},
 	})
 	if err != nil {
@@ -275,7 +276,7 @@ func TestATranscriptOfALeadsMeetingIsFiledOnTheLead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if held.MeetingStatus == nil || *held.MeetingStatus != crmcontracts.ActivityMeetingStatusHeld {
+	if held.MeetingStatus == nil || *held.MeetingStatus != commonapi.ActivityMeetingStatusHeld {
 		t.Errorf("the lead's meeting reads %v, want held", held.MeetingStatus)
 	}
 	if len(linksOfKinds(held, []string{linkEntityLead})) != 1 {
@@ -289,7 +290,7 @@ func TestARetriedTranscriptOfAMeetingReplaysTheStoredTranscript(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	customer := seedCustomer(t, e)
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	meeting := customerMeeting(t, e, customer, "Quarterly review", clocktest.Now(t).Add(-2*time.Hour), &booked)
 	links := fmt.Sprintf(`[{"entity_type": "contact", "entity_id": %q}]`, customer)
 	const source = `, "source_id": "recording-7"`

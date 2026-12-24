@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -88,11 +88,11 @@ func messagingAccountOf(c capture.MessagingConcern) WorkspaceCapture {
 // messagingOf names the channel and cause of an account on the Messaging
 // accounts page, which lists Telegram bots beside the accounts chat seats file
 // through. Any other channel stays a capture issue, fixed in Diagnostics.
-func messagingOf(c capture.MessagingConcern) *crmcontracts.HomeSystemMessaging {
+func messagingOf(c capture.MessagingConcern) *briefapi.HomeSystemMessaging {
 	if c.Provider != capture.ProviderTelegram && !capture.IsChatSeatProvider(c.Provider) {
 		return nil
 	}
-	return &crmcontracts.HomeSystemMessaging{Provider: c.Provider, Concern: crmcontracts.HomeSystemMessagingConcern(c.Concern)}
+	return &briefapi.HomeSystemMessaging{Provider: c.Provider, Concern: briefapi.HomeSystemMessagingConcern(c.Concern)}
 }
 
 // OthersBooking lists the paused booking pages of other hosts.

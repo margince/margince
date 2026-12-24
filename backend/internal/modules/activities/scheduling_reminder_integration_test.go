@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -28,7 +28,7 @@ func (c *reminderCalendar) Inspect(context.Context, ids.UserID, string, string, 
 	return c.state, nil
 }
 
-func reminderFixture(t *testing.T) (*invitationFixture, crmcontracts.MeetingInvitation, *reminderCalendar) {
+func reminderFixture(t *testing.T) (*invitationFixture, commonapi.MeetingInvitation, *reminderCalendar) {
 	t.Helper()
 	f := newInvitationFixture(t)
 	profile, err := f.store.SchedulingProfile(f.ctx)

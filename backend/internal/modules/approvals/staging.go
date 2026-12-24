@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -439,7 +439,7 @@ func (s *Service) insertProposalInTx(ctx context.Context, tx pgx.Tx, in StageInp
 	if err != nil {
 		return ids.ApprovalID{}, err
 	}
-	requested := crmcontracts.PublicEventApprovalRequested{
+	requested := eventsapi.PublicEventApprovalRequested{
 		Kind:             in.Kind,
 		Summary:          requestedSummary(in),
 		TargetEntityType: in.TargetType,

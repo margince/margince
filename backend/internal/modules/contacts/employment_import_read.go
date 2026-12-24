@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -75,8 +75,8 @@ func readEmploymentEvidence(ctx context.Context, tx pgx.Tx, contact ids.ContactI
 }
 
 // PreviewEmploymentImport reads retained evidence and current outcomes without mutations.
-func (s *Store) PreviewEmploymentImport(ctx context.Context, contact ids.ContactID) (crmcontracts.EmploymentImportReport, error) {
-	out := crmcontracts.EmploymentImportReport{ContactId: openapi_types.UUID(contact.UUID), Items: []crmcontracts.EmploymentImportItem{}}
+func (s *Store) PreviewEmploymentImport(ctx context.Context, contact ids.ContactID) (contactsapi.EmploymentImportReport, error) {
+	out := contactsapi.EmploymentImportReport{ContactId: openapi_types.UUID(contact.UUID), Items: []contactsapi.EmploymentImportItem{}}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		args := []any{contact}
 		var warning *string
@@ -119,7 +119,7 @@ func (s *Store) PreviewEmploymentImport(ctx context.Context, contact ids.Contact
 	return out, err
 }
 
-func employmentImportItem(ctx context.Context, tx pgx.Tx, contact ids.ContactID, e employmentEvidence) (crmcontracts.EmploymentImportItem, error) {
+func employmentImportItem(ctx context.Context, tx pgx.Tx, contact ids.ContactID, e employmentEvidence) (contactsapi.EmploymentImportItem, error) {
 	out := employmentEvidenceItem(e)
 	args := []any{contact}
 	contactPos := len(args)
@@ -148,7 +148,7 @@ func employmentImportItem(ctx context.Context, tx pgx.Tx, contact ids.ContactID,
 	if state == employmentLinked && relationship == nil {
 		state = "pending"
 	}
-	out.State = crmcontracts.EmploymentImportItemState(state)
+	out.State = contactsapi.EmploymentImportItemState(state)
 	if company != nil {
 		if err := auth.HoldLiveAnchor(ctx, tx, companyEntity, *company); err != nil {
 			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
@@ -188,10 +188,10 @@ func employmentResearchState(ctx context.Context, tx pgx.Tx, company ids.UUID) (
 	return "awaiting_research_policy", nil
 }
 
-func employmentEvidenceItem(e employmentEvidence) crmcontracts.EmploymentImportItem {
-	out := crmcontracts.EmploymentImportItem{
+func employmentEvidenceItem(e employmentEvidence) contactsapi.EmploymentImportItem {
+	out := contactsapi.EmploymentImportItem{
 		Key: e.key, Provider: e.provider, CompanyName: e.CompanyName, Role: e.Role,
-		EmploymentStatus: crmcontracts.EmploymentImportItemEmploymentStatus(e.Status), State: "pending", RetrievedAt: &e.retrieved,
+		EmploymentStatus: contactsapi.EmploymentImportItemEmploymentStatus(e.Status), State: "pending", RetrievedAt: &e.retrieved,
 	}
 	if e.CompanyDomain != "" {
 		out.Domain = &e.CompanyDomain

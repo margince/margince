@@ -8,7 +8,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -22,7 +22,7 @@ func TestAHandlerSetWithNoPoolRefusesRatherThanSpends(t *testing.T) {
 	// backend/gates/enrichmentpool_test.go keeps the wiring from reaching
 	// here; this says what happens if one ever does.
 	err := integrationsHandlers{}.requireVisibleContact(
-		context.Background(), crmcontracts.Id{})
+		context.Background(), commonapi.Id{})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("a handler set that cannot check visibility answered %v, want "+
 			"permission denied — an authority check that cannot run must not pass", err)

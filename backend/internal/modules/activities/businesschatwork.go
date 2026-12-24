@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -220,7 +221,7 @@ func (s *Store) openBusinessChatTask(ctx context.Context, tx pgx.Tx, msg busines
 	}
 	subject := systemtext.Literal("task.reply_to_business_chat")
 	source := provenance.BusinessReplyTaskSource
-	taskType := crmcontracts.TaskTypeReply
+	taskType := commonapi.TaskTypeReply
 	_, _, err = s.LogActivityTx(ctx, tx, LogActivityInput{
 		Kind: "task", Subject: &subject, TaskType: &taskType, Origin: OriginSystemNotice,
 		SystemText:   &systemtext.Message{Subject: systemtext.Sentence("task.reply_to_business_chat")},
@@ -244,8 +245,8 @@ func moveBusinessChatEvidence(ctx context.Context, tx pgx.Tx, task businessChatT
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, task.ID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{SourceActivityId: new(openapi_types.UUID(message))},
+	return storekit.EmitEvent(ctx, tx, audit, task.ID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{SourceActivityId: new(openapi_types.UUID(message))},
 	})
 }
 

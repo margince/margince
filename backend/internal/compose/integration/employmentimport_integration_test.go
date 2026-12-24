@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -62,7 +62,7 @@ func TestEmploymentImportPreservesDistinctRolesAndReplays(t *testing.T) {
 			t.Fatalf("preview wrote a resolution: %+v", item)
 		}
 	}
-	report, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	report, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestEmploymentImportPreservesDistinctRolesAndReplays(t *testing.T) {
 	if linked != 3 {
 		t.Fatalf("linked=%d, report=%+v", linked, report)
 	}
-	again, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	again, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestEmploymentImportPreservesDistinctRolesAndReplays(t *testing.T) {
 	if _, err := store.ArchiveRelationship(e.Admin(), first, nil); err != nil {
 		t.Fatal(err)
 	}
-	after, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	after, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestEmploymentImportCreatesTrustedCompanyAndKeepsAmbiguity(t *testing.T) {
 	subject := seedMergeSubject(t, e, "New employer")
 	contact := ids.From[ids.ContactKind](subject)
 	employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_name":"Verified Co","company_domain":"verified-employer.example","job_title":"Lead"}`)}})
-	report, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	report, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func TestEmploymentImportHumanCorrectionSurvivesReplayAndRevert(t *testing.T) {
 	subject := seedMergeSubject(t, e, "Human correction")
 	contact := ids.From[ids.ContactKind](subject)
 	employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_name":"Correction Co","company_domain":"correction-employer.example","job_title":"Lead"}`)}})
-	report, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	report, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestEmploymentImportHumanCorrectionSurvivesReplayAndRevert(t *testing.T) {
 	if row.IsCurrentPrimary || row.EmploymentStatus == nil || *row.EmploymentStatus != "former" {
 		t.Fatal("correction stayed current")
 	}
-	if _, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{}); err != nil {
+	if _, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{}); err != nil {
 		t.Fatal(err)
 	}
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -216,11 +216,11 @@ func TestEmploymentImportMergeKeepsRolesAndMovesSupport(t *testing.T) {
 	claims := []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_name":"Merged Employer","company_domain":"merged-employer.example","job_title":"Lead"}`)}}
 	employmentPurchase(t, e, source, claims)
 	employmentPurchase(t, e, target, claims)
-	first, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](source), crmcontracts.EmploymentImportRequest{})
+	first, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](source), contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](target), crmcontracts.EmploymentImportRequest{})
+	second, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](target), contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -269,7 +269,7 @@ func TestEmploymentImportMergeKeepsRolesAndMovesSupport(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	replay, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](target), crmcontracts.EmploymentImportRequest{})
+	replay, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](target), contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,13 +286,13 @@ func TestEmploymentImportConcurrentContactsShareOneCompany(t *testing.T) {
 	for _, subject := range subjects {
 		employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_name":"Shared Employer","company_domain":"concurrent-employer.example","job_title":"Lead"}`)}})
 	}
-	reports := make(chan crmcontracts.EmploymentImportReport, 2)
+	reports := make(chan contactsapi.EmploymentImportReport, 2)
 	failures := make(chan error, 2)
 	start := make(chan struct{})
 	for _, subject := range subjects {
 		go func() {
 			<-start
-			report, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](subject), crmcontracts.EmploymentImportRequest{})
+			report, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](subject), contactsapi.EmploymentImportRequest{})
 			reports <- report
 			failures <- err
 		}()
@@ -346,7 +346,7 @@ func TestEmploymentImportRetractionWaitsForTheFinalProvider(t *testing.T) {
 	contact := ids.From[ids.ContactKind](subject)
 	claims := []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_name":"Supported Employer","company_domain":"supported-employer.example","job_title":"Lead"}`)}}
 	employmentPurchase(t, e, subject, claims)
-	first, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	first, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -359,7 +359,7 @@ func TestEmploymentImportRetractionWaitsForTheFinalProvider(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{}); err != nil {
+	if _, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{}); err != nil {
 		t.Fatal(err)
 	}
 	for index, vendor := range []string{"surfe", "second_provider"} {
@@ -406,7 +406,7 @@ func TestEmploymentImportEndsTheOlderUndatedRoleAtTheSameCompany(t *testing.T) {
 	}
 	employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(
 		`{"company_name":"Role Co","company_domain":"role-change.example","job_title":"Role B","started_at":"2026-05"}`)}})
-	report, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	report, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -440,14 +440,14 @@ func TestEmploymentImportSaysWhenItChangedNothingAndWhyALinkedRoleStays(t *testi
 	contact := ids.From[ids.ContactKind](subject)
 	employmentPurchase(t, e, subject, []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_name":"Linked Co","company_domain":"linked-evidence.example","job_title":"Lead"}`)}})
 
-	first, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	first, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if first.Changed == nil || !*first.Changed {
 		t.Fatalf("the first apply created an employment and said changed=%v", first.Changed)
 	}
-	again, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+	again, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -459,8 +459,8 @@ func TestEmploymentImportSaysWhenItChangedNothingAndWhyALinkedRoleStays(t *testi
 		t.Fatalf("the first apply linked %+v, want one linked item with an employment", first.Items)
 	}
 	item := first.Items[0]
-	for _, action := range []crmcontracts.EmploymentImportRequestAction{crmcontracts.EmploymentImportRequestActionDismiss, crmcontracts.EmploymentImportRequestActionResolve} {
-		_, err = store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{Action: &action, Key: &item.Key})
+	for _, action := range []contactsapi.EmploymentImportRequestAction{contactsapi.EmploymentImportRequestActionDismiss, contactsapi.EmploymentImportRequestActionResolve} {
+		_, err = store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{Action: &action, Key: &item.Key})
 		var skew *apperrors.VersionSkewError
 		if !errors.As(err, &skew) || !errors.Is(err, apperrors.ErrVersionSkew) {
 			t.Fatalf("%s of linked evidence answered %v, want a version-skew refusal with a message", action, err)

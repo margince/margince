@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 func TestACompanyWithNoDealsSendsEmptyListsNotNull(t *testing.T) {
 	open, won := splitWon(nil)
-	wire, err := json.Marshal(crmcontracts.Company360Deals{Data: open, Won: &won})
+	wire, err := json.Marshal(companiesapi.Company360Deals{Data: open, Won: &won})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +25,7 @@ func TestACompanyWithNoDealsSendsEmptyListsNotNull(t *testing.T) {
 }
 
 func TestWonDealsGoToTheWonListAndTheRestStayOpen(t *testing.T) {
-	open, won := splitWon([]crmcontracts.Company360Deal{
+	open, won := splitWon([]companiesapi.Company360Deal{
 		{Name: "Open", Status: "open"},
 		{Name: "Won", Status: "won"},
 	})

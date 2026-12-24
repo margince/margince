@@ -9,13 +9,14 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // taxedOffer drafts, sends and accepts a 19% offer of 238.20 net on the deal.
-func taxedOffer(t *testing.T, e *integration.Env, deal ids.UUID) crmcontracts.Offer {
+func taxedOffer(t *testing.T, e *integration.Env, deal ids.UUID) offersapi.Offer {
 	t.Helper()
 	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.OfferDeskPerms)
 	description, price, taxRate := "Retainer", int64(23820), "19.00"
@@ -85,7 +86,7 @@ func TestADealPricedFromATaxedAcceptedOfferReadsTheNetBasis(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the deal's commercial view: %v", err)
 	}
-	if commercial.AmountBasis == nil || *commercial.AmountBasis != crmcontracts.DealCommercialAmountBasisOfferNet {
-		t.Fatalf("amount basis = %v, want %q", commercial.AmountBasis, crmcontracts.DealCommercialAmountBasisOfferNet)
+	if commercial.AmountBasis == nil || *commercial.AmountBasis != dealsapi.DealCommercialAmountBasisOfferNet {
+		t.Fatalf("amount basis = %v, want %q", commercial.AmountBasis, dealsapi.DealCommercialAmountBasisOfferNet)
 	}
 }

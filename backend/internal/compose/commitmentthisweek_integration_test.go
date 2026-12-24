@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -127,7 +127,7 @@ func promiseForThisWeek(t *testing.T, workdays []int, away bool, lastDay int) {
 		t.Fatalf("task due %v for %s, want %v for the rep", due, assignee, want)
 	}
 	moment := contactmoments.MomentOf(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), t, contactmoments.PageAsOf(e, asOf), ids.From[ids.ContactKind](contact))
-	if moment.Rule != crmcontracts.ContactMomentRuleOverduePromise {
+	if moment.Rule != commonapi.ContactMomentRuleOverduePromise {
 		t.Fatalf("the late promise is not overdue on the contact: %s %q", moment.Rule, moment.Headline)
 	}
 }

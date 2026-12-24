@@ -17,7 +17,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
@@ -168,7 +168,7 @@ func TestARetryThatFixesTheVoiceIsServed(t *testing.T) {
 	if lane.calls != 2 {
 		t.Fatalf("the floor made %d model calls; a violation earns exactly one retry", lane.calls)
 	}
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Errorf("generated_by = %v, want the model: the floor degraded a served draft", by)
 	}
 	if !strings.Contains(draft.Body, "Phase 2 of the rollout is ready") {

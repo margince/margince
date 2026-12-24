@@ -11,17 +11,18 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func taskID(a crmcontracts.Activity) ids.ActivityID {
+func taskID(a commonapi.Activity) ids.ActivityID {
 	return ids.From[ids.ActivityKind](ids.UUID(a.Id))
 }
 
-func hasTime(a crmcontracts.Activity) bool { return a.DueHasTime != nil && *a.DueHasTime }
+func hasTime(a commonapi.Activity) bool { return a.DueHasTime != nil && *a.DueHasTime }
 
 // A task created with a time of day reminds at that time, through every door
 // that creates one: the task endpoint, a logged activity, and a follow-up. A
@@ -33,7 +34,7 @@ func TestATaskWithATimeRemindsAtThatTimeThroughEveryDoor(t *testing.T) {
 	ctx, store := e.as(principal.RowScopeAll), e.store(nil)
 	callback := time.Date(clocktest.Now(t).Year()+1, 3, 2, 14, 0, 0, 0, time.UTC)
 
-	viaTaskDoor, err := TaskInputFrom(crmcontracts.CreateTaskRequest{
+	viaTaskDoor, err := TaskInputFrom(commonapi.CreateTaskRequest{
 		Subject: "Call back", Source: "manual", DueAt: &callback, DueHasTime: new(true),
 	})
 	if err != nil {
@@ -66,7 +67,7 @@ func TestATaskWithATimeRemindsAtThatTimeThroughEveryDoor(t *testing.T) {
 
 	// The activity door: POST /activities, and the agent tools, whose
 	// create_task folds into this same request.
-	viaActivityDoor, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	viaActivityDoor, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "task", Subject: new("Call back"), Source: "manual", DueAt: &callback, DueHasTime: new(true),
 	})
 	if err != nil {
@@ -80,9 +81,9 @@ func TestATaskWithATimeRemindsAtThatTimeThroughEveryDoor(t *testing.T) {
 		t.Errorf("activity door: has time %v, reminder %v; want a reminder at %v", fromActivity.DueHasTime, fromActivity.RemindAt, callback)
 	}
 
-	logged, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	logged, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "call", Subject: new("Spoke to the buyer"), Source: "manual",
-		FollowUpTask: &crmcontracts.ActivityFollowUpTask{Subject: "Call back", DueAt: &callback, DueHasTime: new(true)},
+		FollowUpTask: &activitiesapi.ActivityFollowUpTask{Subject: "Call back", DueAt: &callback, DueHasTime: new(true)},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -131,7 +132,7 @@ func TestAReminderFollowsTheTaskTime(t *testing.T) {
 	e := setupSend(t)
 	ctx, store := e.as(principal.RowScopeAll), e.store(nil)
 	callback := time.Date(clocktest.Now(t).Year()+1, 10, 27, 14, 0, 0, 0, time.UTC)
-	newTask := func() crmcontracts.Activity {
+	newTask := func() commonapi.Activity {
 		t.Helper()
 		task, _, err := store.LogActivity(ctx, LogActivityInput{Kind: "task", Subject: new("Call back"), Source: "manual", DueAt: &callback, DueHasTime: true})
 		if err != nil {
@@ -139,7 +140,7 @@ func TestAReminderFollowsTheTaskTime(t *testing.T) {
 		}
 		return task
 	}
-	move := func(task crmcontracts.Activity, in UpdateActivityInput) crmcontracts.Activity {
+	move := func(task commonapi.Activity, in UpdateActivityInput) commonapi.Activity {
 		t.Helper()
 		out, err := store.UpdateActivity(ctx, taskID(task), in)
 		if err != nil {

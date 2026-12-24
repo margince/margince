@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -67,12 +67,12 @@ func (h Handlers) GetContactCaseSettings(w http.ResponseWriter, r *http.Request)
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ContactCaseSettings{Enabled: on, Locks: h.settingLocks(r.Context(), SharedMergeReviews)})
+	httperr.WriteJSON(w, http.StatusOK, contactsapi.ContactCaseSettings{Enabled: on, Locks: h.settingLocks(r.Context(), SharedMergeReviews)})
 }
 
 // UpdateContactCaseSettings implements PUT /dedupe/settings (admin, human only).
 func (h Handlers) UpdateContactCaseSettings(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.ContactCaseSettings
+	var req contactsapi.ContactCaseSettings
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

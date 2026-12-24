@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 func TestComparisonRequiresAdjacentCompletePeriods(t *testing.T) {
@@ -15,9 +16,9 @@ func TestComparisonRequiresAdjacentCompletePeriods(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	left := crmcontracts.ReportingEdition{Evaluation: crmcontracts.ReportingEvaluation{Context: crmcontracts.ReportingContext{DefinitionVersion: "1", Timezone: zone.String(), Currency: "EUR", PopulationFingerprint: "members", Interval: crmcontracts.ReportingWindow{StartAt: time.Date(2026, 3, 23, 0, 0, 0, 0, zone), EndAt: time.Date(2026, 3, 30, 0, 0, 0, 0, zone)}}}}
+	left := reportsapi.ReportingEdition{Evaluation: commonapi.ReportingEvaluation{Context: commonapi.ReportingContext{DefinitionVersion: "1", Timezone: zone.String(), Currency: "EUR", PopulationFingerprint: "members", Interval: commonapi.ReportingWindow{StartAt: time.Date(2026, 3, 23, 0, 0, 0, 0, zone), EndAt: time.Date(2026, 3, 30, 0, 0, 0, 0, zone)}}}}
 	right := left
-	right.Evaluation.Context.Interval = crmcontracts.ReportingWindow{StartAt: left.Evaluation.Context.Interval.EndAt, EndAt: time.Date(2026, 4, 6, 0, 0, 0, 0, zone)}
+	right.Evaluation.Context.Interval = commonapi.ReportingWindow{StartAt: left.Evaluation.Context.Interval.EndAt, EndAt: time.Date(2026, 4, 6, 0, 0, 0, 0, zone)}
 	if reason := comparisonReason(left, right); reason != "" {
 		t.Fatalf("adjacent complete DST weeks: %s", reason)
 	}
@@ -33,8 +34,8 @@ func TestComparisonRequiresAdjacentCompletePeriods(t *testing.T) {
 
 func TestComparisonDoesNotTurnStateOrTargetReadingsIntoPeriodDeltas(t *testing.T) {
 	before, after, target := 100.0, 150.0, 900.0
-	left := crmcontracts.ReportingEdition{Evaluation: crmcontracts.ReportingEvaluation{Metrics: []crmcontracts.ReportingMetric{{Id: "bookings_won", Value: &before, TargetActual: &target, Unit: "money", Coverage: crmcontracts.ReportingCoverage{Status: "ok"}}, {Id: "open_pipeline", Value: &before, Coverage: crmcontracts.ReportingCoverage{Status: "ok"}}}}}
-	right := crmcontracts.ReportingEdition{Evaluation: crmcontracts.ReportingEvaluation{Metrics: []crmcontracts.ReportingMetric{{Id: "bookings_won", Value: &after, Unit: "money", Coverage: crmcontracts.ReportingCoverage{Status: "ok"}}, {Id: "open_pipeline", Value: &after, Coverage: crmcontracts.ReportingCoverage{Status: "ok"}}}}}
+	left := reportsapi.ReportingEdition{Evaluation: commonapi.ReportingEvaluation{Metrics: []commonapi.ReportingMetric{{Id: "bookings_won", Value: &before, TargetActual: &target, Unit: "money", Coverage: commonapi.ReportingCoverage{Status: "ok"}}, {Id: "open_pipeline", Value: &before, Coverage: commonapi.ReportingCoverage{Status: "ok"}}}}}
+	right := reportsapi.ReportingEdition{Evaluation: commonapi.ReportingEvaluation{Metrics: []commonapi.ReportingMetric{{Id: "bookings_won", Value: &after, Unit: "money", Coverage: commonapi.ReportingCoverage{Status: "ok"}}, {Id: "open_pipeline", Value: &after, Coverage: commonapi.ReportingCoverage{Status: "ok"}}}}}
 	deltas := comparisonDeltas(left, right)
 	if len(deltas) != 1 || deltas[0].Absolute != 50 || deltas[0].Percentage == nil || *deltas[0].Percentage != 50 {
 		t.Fatalf("period deltas: %+v", deltas)
@@ -47,15 +48,15 @@ func TestComparisonDoesNotTurnStateOrTargetReadingsIntoPeriodDeltas(t *testing.T
 
 func TestComparisonIgnoresPresentationOrderButKeepsMetricSet(t *testing.T) {
 	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
-	left := crmcontracts.ReportingEdition{Evaluation: crmcontracts.ReportingEvaluation{Context: crmcontracts.ReportingContext{Timezone: "UTC", Currency: "EUR", DefinitionVersion: "1", Interval: crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)}}, Selection: crmcontracts.ReportingSelection{Metrics: []crmcontracts.ReportingMetricID{"bookings_won", "meetings_held"}, Blocks: []crmcontracts.ReportingBlockKind{"bookings_trend", "sdr_outcomes"}}}}
+	left := reportsapi.ReportingEdition{Evaluation: commonapi.ReportingEvaluation{Context: commonapi.ReportingContext{Timezone: "UTC", Currency: "EUR", DefinitionVersion: "1", Interval: commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)}}, Selection: commonapi.ReportingSelection{Metrics: []commonapi.ReportingMetricID{"bookings_won", "meetings_held"}, Blocks: []commonapi.ReportingBlockKind{"bookings_trend", "sdr_outcomes"}}}}
 	right := left
-	right.Evaluation.Context.Interval = crmcontracts.ReportingWindow{StartAt: start.AddDate(0, 1, 0), EndAt: start.AddDate(0, 2, 0)}
-	right.Evaluation.Selection.Metrics = []crmcontracts.ReportingMetricID{"meetings_held", "bookings_won"}
-	right.Evaluation.Selection.Blocks = []crmcontracts.ReportingBlockKind{"sdr_outcomes", "bookings_trend"}
+	right.Evaluation.Context.Interval = commonapi.ReportingWindow{StartAt: start.AddDate(0, 1, 0), EndAt: start.AddDate(0, 2, 0)}
+	right.Evaluation.Selection.Metrics = []commonapi.ReportingMetricID{"meetings_held", "bookings_won"}
+	right.Evaluation.Selection.Blocks = []commonapi.ReportingBlockKind{"sdr_outcomes", "bookings_trend"}
 	if reason := comparisonReason(left, right); reason != "" {
 		t.Fatalf("presentation order refused a comparable period: %s", reason)
 	}
-	right.Evaluation.Selection.Metrics = []crmcontracts.ReportingMetricID{"meetings_held"}
+	right.Evaluation.Selection.Metrics = []commonapi.ReportingMetricID{"meetings_held"}
 	if reason := comparisonReason(left, right); reason == "" {
 		t.Fatal("different metric sets were comparable")
 	}

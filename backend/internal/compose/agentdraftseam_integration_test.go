@@ -16,7 +16,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,13 +42,13 @@ func TestDraftEmailLeavesTheDraftForItsHumanAndNeverOverTheirs(t *testing.T) {
 	e := integration.Setup(t)
 	contactID := e.SeedContact(t, "Dana Buyer", nil)
 	address := openapi_types.Email("dana@example.test")
-	view := oneContactView{contact: crmcontracts.Contact{
+	view := oneContactView{contact: commonapi.Contact{
 		Id: openapi_types.UUID(contactID), FullName: "Dana Buyer", PrimaryEmail: &address,
 	}}
 	store := activities.NewStore(e.DB())
 	comms := commsAdapter{store: store, firstDrafts: &firstMessageEngines{contact: contactdraft.NewService(view, nil)}}
 	links := []agents.RecordLink{{EntityType: "contact", EntityID: contactID}}
-	anchor := activities.MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: contactID}
+	anchor := activities.MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: contactID}
 	human := e.As(e.Rep1, nil, integration.AdminPerms)
 
 	first, err := comms.DraftCompanyEmail(draftingAgentFor(t, e, e.Rep1), links, "follow up on the demo")

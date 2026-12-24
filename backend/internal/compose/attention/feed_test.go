@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -26,13 +27,13 @@ var readInstant = time.Date(2026, 8, 25, 9, 0, 0, 0, time.UTC)
 func fixedClock() time.Time { return readInstant }
 
 type stubApprovals struct {
-	rows []crmcontracts.Approval
+	rows []commonapi.Approval
 	// pending is what the queue HOLDS, which the lane's cap may be well below.
 	pending int
 	err     error
 }
 
-func (s stubApprovals) ListWire(context.Context, ApprovalQuery) ([]crmcontracts.Approval, bool, error) {
+func (s stubApprovals) ListWire(context.Context, ApprovalQuery) ([]commonapi.Approval, bool, error) {
 	return s.rows, s.pending <= len(s.rows), s.err
 }
 
@@ -235,8 +236,8 @@ func (s stubBriefing) Queue(context.Context, time.Time) ([]BriefEntry, bool, tim
 	return s.rows, s.ran || len(s.rows) > 0, s.asOf, s.err
 }
 
-func approval(summary string) crmcontracts.Approval {
-	return crmcontracts.Approval{
+func approval(summary string) commonapi.Approval {
+	return commonapi.Approval{
 		Id:      openapi_types.UUID(ids.NewV7()),
 		Kind:    "send_email",
 		Summary: &summary,
@@ -244,7 +245,7 @@ func approval(summary string) crmcontracts.Approval {
 }
 
 func TestADuplicateOutranksAnApprovalBecauseAMergeCannotBeUndone(t *testing.T) {
-	svc := NewService(stubApprovals{rows: []crmcontracts.Approval{approval("Send the Weber follow-up")}}, stubDuplicates{pairs: []DuplicatePair{{ID: ids.NewV7(), EntityType: "contact", Confidence: 0.9}}, open: 1}, &stubTasks{}, stubReceipts{}, stubBriefing{}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, fixedClock)
+	svc := NewService(stubApprovals{rows: []commonapi.Approval{approval("Send the Weber follow-up")}}, stubDuplicates{pairs: []DuplicatePair{{ID: ids.NewV7(), EntityType: "contact", Confidence: 0.9}}, open: 1}, &stubTasks{}, stubReceipts{}, stubBriefing{}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, fixedClock)
 	out, err := svc.Assemble(pageReader())
 	if err != nil {
 		t.Fatalf("assembling: %v", err)
@@ -306,7 +307,7 @@ func TestTheCountCoversStagedProposalsToo(t *testing.T) {
 	// The first version summed the true dedupe total with the LENGTH of the
 	// approvals page, so twenty pending decisions reported as nine — the lane's
 	// own cap, read back as if it were the queue.
-	staged := make([]crmcontracts.Approval, needsYouPage)
+	staged := make([]commonapi.Approval, needsYouPage)
 	for i := range staged {
 		staged[i] = approval("Send something")
 	}
@@ -437,7 +438,7 @@ func TestAFloodOfDuplicatesDoesNotBuryTheStagedDecisions(t *testing.T) {
 	for i := range pairs {
 		pairs[i] = DuplicatePair{ID: ids.NewV7(), EntityType: "company", Confidence: 0.9}
 	}
-	staged := make([]crmcontracts.Approval, needsYouPage)
+	staged := make([]commonapi.Approval, needsYouPage)
 	for i := range staged {
 		staged[i] = approval("Send the follow-up")
 	}
@@ -636,7 +637,7 @@ func TestABriefingItemOffersItsOwnThreeVerbs(t *testing.T) {
 		t.Fatalf("assembling: %v", err)
 	}
 	got := out.ThisMorning[0].Actions
-	want := []crmcontracts.AttentionItemActions{"act", "set_aside", "dismiss"}
+	want := []briefapi.AttentionItemActions{"act", "set_aside", "dismiss"}
 	if len(got) != len(want) {
 		t.Fatalf("actions = %v, want %v", got, want)
 	}

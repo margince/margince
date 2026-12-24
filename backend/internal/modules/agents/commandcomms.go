@@ -22,7 +22,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/ports/baselanguage"
@@ -73,7 +73,7 @@ type SendEmailCommand struct {
 	// ScheduledAt and ScheduledIntent are read by Guards alone: a reply on a
 	// project conversation may not be scheduled.
 	ScheduledAt     string
-	ScheduledIntent *crmcontracts.IntentTime
+	ScheduledIntent *commonapi.IntentTime
 }
 
 // NewSendEmailCall binds one mail reply to the resolver that answers for it,

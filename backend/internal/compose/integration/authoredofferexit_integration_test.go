@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -186,7 +186,7 @@ func (c *consentEnv) embeddedReviewMatchesTheGet(t *testing.T, refused refusedSe
 	if status := c.Call(t, "GET", "/v1/communication-reviews/"+refused.Details.ReviewID, nil, nil, &fetched); status != http.StatusOK {
 		t.Fatalf("reading the review → %d", status)
 	}
-	var embedded, got crmcontracts.CommunicationReview
+	var embedded, got commonapi.CommunicationReview
 	if err := json.Unmarshal(refused.Details.Review, &embedded); err != nil {
 		t.Fatal(err)
 	}

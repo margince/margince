@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -108,36 +108,36 @@ type taskSourcePolicy struct {
 	generatedDate  bool
 	// taskType is the work the source's tasks ask for, read by a task that
 	// was not typed when it was made (TaskTypeSQL).
-	taskType crmcontracts.TaskType
+	taskType commonapi.TaskType
 }
 
 var taskSourceFamilies = map[string]taskSourcePolicy{
-	provenance.BusinessReplyTaskSource: {currency: currentByItsWriter, undated: true, taskType: crmcontracts.TaskTypeReply},
+	provenance.BusinessReplyTaskSource: {currency: currentByItsWriter, undated: true, taskType: commonapi.TaskTypeReply},
 	// A follow-up the reader accepted from a suggestion is theirs to do even
 	// without a date, so it shows with their tasks.
 	provenance.AcceptedRecommendationSource: {currency: currentByItsWriter, undated: true},
-	provenance.CommitmentTaskSource:         {currency: currentByCommitment, undated: true, taskType: crmcontracts.TaskTypeReachOut},
-	provenance.EmailRequestSource:           {currency: currentByRequest, undated: true, taskType: crmcontracts.TaskTypeReply},
-	provenance.NoActivityReminderSource:     {currency: currentByItsWriter, dated: true, taskType: crmcontracts.TaskTypeReachOut},
+	provenance.CommitmentTaskSource:         {currency: currentByCommitment, undated: true, taskType: commonapi.TaskTypeReachOut},
+	provenance.EmailRequestSource:           {currency: currentByRequest, undated: true, taskType: commonapi.TaskTypeReply},
+	provenance.NoActivityReminderSource:     {currency: currentByItsWriter, dated: true, taskType: commonapi.TaskTypeReachOut},
 	provenance.WebsiteInquirySource:         {currency: currentByItsWriter, dated: true},
-	provenance.CheckInCadenceSource:         {currency: currentByItsWriter, dated: true, taskType: crmcontracts.TaskTypeReachOut},
-	provenance.LeadSLATaskSource:            {currency: currentByItsWriter, dated: true, taskType: crmcontracts.TaskTypeReachOut},
-	provenance.LeadQualifyTaskSource:        {currency: currentByItsWriter, taskType: crmcontracts.TaskTypeReview},
-	provenance.AssuranceTaskSource:          {currency: currentByItsWriter, undated: true, taskType: crmcontracts.TaskTypeReview},
-	provenance.AnalyticsDecisionSource:      {currency: currentByItsWriter, dated: true, taskType: crmcontracts.TaskTypeReview},
-	provenance.OvernightReconcileSource:     {currency: currentByItsWriter, dated: true, taskType: crmcontracts.TaskTypeReview},
+	provenance.CheckInCadenceSource:         {currency: currentByItsWriter, dated: true, taskType: commonapi.TaskTypeReachOut},
+	provenance.LeadSLATaskSource:            {currency: currentByItsWriter, dated: true, taskType: commonapi.TaskTypeReachOut},
+	provenance.LeadQualifyTaskSource:        {currency: currentByItsWriter, taskType: commonapi.TaskTypeReview},
+	provenance.AssuranceTaskSource:          {currency: currentByItsWriter, undated: true, taskType: commonapi.TaskTypeReview},
+	provenance.AnalyticsDecisionSource:      {currency: currentByItsWriter, dated: true, taskType: commonapi.TaskTypeReview},
+	provenance.OvernightReconcileSource:     {currency: currentByItsWriter, dated: true, taskType: commonapi.TaskTypeReview},
 	provenance.LeadRepliedSource: {
 		currency: currentByLeadEngagement, undated: true, generatedDate: true,
-		taskType: crmcontracts.TaskTypeReview,
+		taskType: commonapi.TaskTypeReview,
 	},
 	// A refused submission has no activity source; the owner decides its lifecycle.
 	provenance.LeadForContactSource: {
 		currency: currentByItsWriter, undated: true, generatedDate: true,
-		taskType: crmcontracts.TaskTypeReview,
+		taskType: commonapi.TaskTypeReview,
 	},
-	provenance.PrivacyRequestTaskSource: {currency: currentByItsWriter, dated: true, taskType: crmcontracts.TaskTypeDo},
-	provenance.FirstMeetingPrepSource:   {currency: humanAdoptionOnly, dated: true, taskType: crmcontracts.TaskTypeDo},
-	provenance.HolderReviewTaskSource:   {currency: currentByItsWriter, undated: true, taskType: crmcontracts.TaskTypeReview},
+	provenance.PrivacyRequestTaskSource: {currency: currentByItsWriter, dated: true, taskType: commonapi.TaskTypeDo},
+	provenance.FirstMeetingPrepSource:   {currency: humanAdoptionOnly, dated: true, taskType: commonapi.TaskTypeDo},
+	provenance.HolderReviewTaskSource:   {currency: currentByItsWriter, undated: true, taskType: commonapi.TaskTypeReview},
 }
 
 // TaskSourceFamilies lists native task sources for the census gate.
@@ -156,8 +156,8 @@ func TaskTypeSQL(alias string) string {
 	}
 	return "(CASE WHEN " + alias + ".kind <> 'task' THEN NULL ELSE coalesce(" + alias + ".task_type, CASE " +
 		alias + ".source_system " + strings.Join(sources, " ") + " END, CASE WHEN " +
-		relstrength.OriginIsEngagementSQL(alias) + " THEN '" + string(crmcontracts.TaskTypeReachOut) +
-		"' ELSE '" + string(crmcontracts.TaskTypeDo) + "' END) END)"
+		relstrength.OriginIsEngagementSQL(alias) + " THEN '" + string(commonapi.TaskTypeReachOut) +
+		"' ELSE '" + string(commonapi.TaskTypeDo) + "' END) END)"
 }
 
 // ReplyChannelSQL is the kind of the activity a reply or reach-out task
@@ -173,10 +173,10 @@ func ReplyChannelSQL(alias, sourceAudience string) string {
 	if sourceAudience != "" {
 		audience = " AND (" + sourceAudience + ")"
 	}
-	return "(CASE WHEN " + taskType + " IN ('" + string(crmcontracts.TaskTypeReply) + "', '" +
-		string(crmcontracts.TaskTypeReachOut) + "') THEN (SELECT s.kind FROM activity s WHERE s.id = " + alias + ".source_activity_id AND s.restricted_at IS NULL" + audience + " AND s.kind IN ('" +
-		string(crmcontracts.ActivityKindEmail) + "', '" + string(crmcontracts.ActivityKindCall) + "', '" +
-		string(crmcontracts.ActivityKindMessage) + "')) END)"
+	return "(CASE WHEN " + taskType + " IN ('" + string(commonapi.TaskTypeReply) + "', '" +
+		string(commonapi.TaskTypeReachOut) + "') THEN (SELECT s.kind FROM activity s WHERE s.id = " + alias + ".source_activity_id AND s.restricted_at IS NULL" + audience + " AND s.kind IN ('" +
+		string(commonapi.ActivityKindEmail) + "', '" + string(commonapi.ActivityKindCall) + "', '" +
+		string(commonapi.ActivityKindMessage) + "')) END)"
 }
 
 func automaticTaskSources() []string {

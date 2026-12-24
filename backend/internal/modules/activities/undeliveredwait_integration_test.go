@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -33,7 +33,7 @@ func (e *loadEnv) deliveredAs(t *testing.T, activity ids.UUID, status string, se
 }
 
 // moveOf is the History badge's move for one mail, as the thread view reads it.
-func moveOf(t *testing.T, e *loadEnv, activity ids.UUID) (crmcontracts.EmailSummaryMove, *crmcontracts.EmailDelivery) {
+func moveOf(t *testing.T, e *loadEnv, activity ids.UUID) (commonapi.EmailSummaryMove, *commonapi.EmailDelivery) {
 	t.Helper()
 	tx, err := e.owner.Begin(context.Background())
 	if err != nil {
@@ -80,9 +80,9 @@ func TestAMailThatWasNotDeliveredWaitsForNoReply(t *testing.T) {
 			}
 
 			move, _ := moveOf(t, e, mail)
-			want := crmcontracts.EmailSummaryMoveNone
+			want := commonapi.EmailSummaryMoveNone
 			if c.waits {
-				want = crmcontracts.EmailSummaryMoveWaitingForThem
+				want = commonapi.EmailSummaryMoveWaitingForThem
 			}
 			if move != want || awaited(t, s, e, mail) != c.waits {
 				t.Errorf("badge %q, on the lane %v; want %q and %v", move, awaited(t, s, e, mail), want, c.waits)
@@ -104,16 +104,16 @@ func TestADeliveredRepeatMakesTheFirstCopyWaitAgain(t *testing.T) {
 	repeat, _ := e.sentTo(t, e.customerAt(t, "customer"), "", 20*time.Hour)
 	again := e.deliveredAs(t, repeat, "pending", false, "", &first)
 
-	if move, delivery := moveOf(t, e, mail); move != crmcontracts.EmailSummaryMoveNone ||
-		delivery.State != crmcontracts.EmailDeliveryStateBounced {
+	if move, delivery := moveOf(t, e, mail); move != commonapi.EmailSummaryMoveNone ||
+		delivery.State != commonapi.EmailDeliveryStateBounced {
 		t.Fatalf("with the repeat on its way the first copy reads %q, %q; want none and bounced", move, delivery.State)
 	}
 	e.exec(t, `UPDATE comms_outbound SET status = 'sent', sent_at = now() WHERE id = $1`, again)
 	move, delivery := moveOf(t, e, mail)
-	if move != crmcontracts.EmailSummaryMoveWaitingForThem || !awaited(t, s, e, mail) {
+	if move != commonapi.EmailSummaryMoveWaitingForThem || !awaited(t, s, e, mail) {
 		t.Errorf("after the repeat arrived the first copy reads %q (on the lane %v); want it waiting", move, awaited(t, s, e, mail))
 	}
-	if delivery.State != crmcontracts.EmailDeliveryStateSent || delivery.DeliveredAt == nil || delivery.Reason != nil {
+	if delivery.State != commonapi.EmailDeliveryStateSent || delivery.DeliveredAt == nil || delivery.Reason != nil {
 		t.Errorf("after the repeat arrived the first copy's delivery is %+v; want sent, with the repeat's instant and no reason", delivery)
 	}
 }
@@ -152,7 +152,7 @@ func TestAHardBounceFromOneContactLeavesTheOtherWaiting(t *testing.T) {
 			t.Errorf("contact %s awaits nothing: %v, want %v", contact, nothing[mail], want)
 		}
 	}
-	if move, _ := moveOf(t, e, mail); move != crmcontracts.EmailSummaryMoveWaitingForThem {
+	if move, _ := moveOf(t, e, mail); move != commonapi.EmailSummaryMoveWaitingForThem {
 		t.Errorf("the mail reads %q, want it waiting on the contact it reached", move)
 	}
 }

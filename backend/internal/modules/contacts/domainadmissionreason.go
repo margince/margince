@@ -9,17 +9,17 @@ package contacts
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 type domainAdmissionReason struct {
 	Text       string
-	Code       crmcontracts.BlockedDomainReasonCode
-	SenderKind crmcontracts.BlockedDomainSenderKind
+	Code       commonapi.BlockedDomainReasonCode
+	SenderKind commonapi.BlockedDomainSenderKind
 }
 
 func statedAdmissionReason(text string) domainAdmissionReason {
-	return domainAdmissionReason{Text: text, Code: crmcontracts.BlockedDomainReasonCodeStated}
+	return domainAdmissionReason{Text: text, Code: commonapi.BlockedDomainReasonCodeStated}
 }
 
 // claimedDomainReason is the reason a contact's company claim records, read
@@ -40,36 +40,36 @@ func bulkSenderReason(senderKind string) string {
 	return bulkSenderReasonPrefix + senderKind + bulkSenderReasonSuffix
 }
 
-func bulkSenderKind(reason string) (crmcontracts.BlockedDomainSenderKind, bool) {
+func bulkSenderKind(reason string) (commonapi.BlockedDomainSenderKind, bool) {
 	rest, ok := strings.CutPrefix(reason, bulkSenderReasonPrefix)
 	if !ok {
 		return "", false
 	}
-	kind := crmcontracts.BlockedDomainSenderKind(strings.TrimSuffix(rest, bulkSenderReasonSuffix))
+	kind := commonapi.BlockedDomainSenderKind(strings.TrimSuffix(rest, bulkSenderReasonSuffix))
 	return kind, strings.HasSuffix(rest, bulkSenderReasonSuffix) && kind.Valid()
 }
 
 // reasonCodeOf names why a domain stands where it does, so a client words it in
 // the reader's language. Only a reason somebody wrote travels as their words.
-func reasonCodeOf(e BlockedDomain) (crmcontracts.BlockedDomainReasonCode, *string, *crmcontracts.BlockedDomainSenderKind) {
+func reasonCodeOf(e BlockedDomain) (commonapi.BlockedDomainReasonCode, *string, *commonapi.BlockedDomainSenderKind) {
 	if e.Admission == DomainUndecided {
 		switch e.Source {
 		case PendingUnevidenced, PendingStaleEvidence, PendingNearDuplicate, PendingForwardedIdentity, PendingVendorVerdict, PendingReservedDomain, PendingForeignSite:
-			return crmcontracts.BlockedDomainReasonCode(e.Source), nil, nil
+			return commonapi.BlockedDomainReasonCode(e.Source), nil, nil
 		}
-		return crmcontracts.BlockedDomainReasonCodeUnknown, nil, nil
+		return commonapi.BlockedDomainReasonCodeUnknown, nil, nil
 	}
 	if e.ReasonCode != "" {
-		code := crmcontracts.BlockedDomainReasonCode(e.ReasonCode)
+		code := commonapi.BlockedDomainReasonCode(e.ReasonCode)
 		if !code.Valid() {
-			return crmcontracts.BlockedDomainReasonCodeUnknown, nil, nil
+			return commonapi.BlockedDomainReasonCodeUnknown, nil, nil
 		}
-		if code == crmcontracts.BlockedDomainReasonCodeStated {
+		if code == commonapi.BlockedDomainReasonCodeStated {
 			note := e.Reason
 			return code, &note, nil
 		}
-		kind := crmcontracts.BlockedDomainSenderKind(e.SenderKind)
-		if code == crmcontracts.BlockedDomainReasonCodeBulkSender && kind.Valid() {
+		kind := commonapi.BlockedDomainSenderKind(e.SenderKind)
+		if code == commonapi.BlockedDomainReasonCodeBulkSender && kind.Valid() {
 			return code, nil, &kind
 		}
 		return code, nil, nil
@@ -77,22 +77,22 @@ func reasonCodeOf(e BlockedDomain) (crmcontracts.BlockedDomainReasonCode, *strin
 	switch e.Source {
 	case AdmissionSourceVerdict:
 		if kind, ok := bulkSenderKind(e.Reason); ok {
-			return crmcontracts.BlockedDomainReasonCodeBulkSender, nil, &kind
+			return commonapi.BlockedDomainReasonCodeBulkSender, nil, &kind
 		}
-		return crmcontracts.BlockedDomainReasonCodeBulkSender, nil, nil
+		return commonapi.BlockedDomainReasonCodeBulkSender, nil, nil
 	case AdmissionSourceHuman, AdmissionSourceAgent:
 		switch e.Reason {
 		case claimedDomainReason:
-			return crmcontracts.BlockedDomainReasonCodeCompanyCreated, nil, nil
+			return commonapi.BlockedDomainReasonCodeCompanyCreated, nil, nil
 		case keptDomainReason:
-			return crmcontracts.BlockedDomainReasonCodeKeptAsCompany, nil, nil
+			return commonapi.BlockedDomainReasonCodeKeptAsCompany, nil, nil
 		case "":
-			return crmcontracts.BlockedDomainReasonCodeUnknown, nil, nil
+			return commonapi.BlockedDomainReasonCodeUnknown, nil, nil
 		}
 		note := e.Reason
-		return crmcontracts.BlockedDomainReasonCodeStated, &note, nil
+		return commonapi.BlockedDomainReasonCodeStated, &note, nil
 	}
-	return crmcontracts.BlockedDomainReasonCodeUnknown, nil, nil
+	return commonapi.BlockedDomainReasonCodeUnknown, nil, nil
 }
 
 // An older writer advances admission_at without knowing the code columns.

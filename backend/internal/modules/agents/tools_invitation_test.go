@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -19,7 +20,7 @@ import (
 // fixedRoster answers the roster delivery would resolve, a true boundary here.
 type fixedRoster []connector.CalendarAttendee
 
-func (r fixedRoster) InvitationRoster(context.Context, crmcontracts.MeetingInvitationRequest) ([]connector.CalendarAttendee, error) {
+func (r fixedRoster) InvitationRoster(context.Context, activitiesapi.MeetingInvitationRequest) ([]connector.CalendarAttendee, error) {
 	return r, nil
 }
 
@@ -30,8 +31,8 @@ func TestTheStagedInvitationMarksEveryAddressNoVisibleRecordStandsBehind(t *test
 	contact := ids.NewV7()
 	start := time.Date(2026, 8, 3, 9, 0, 0, 0, time.UTC)
 	further := []openapi_types.Email{"stranger@elsewhere.test", "hidden@buyer.test", "rep@ours.test"}
-	in := crmcontracts.MeetingInvitationRequest{
-		ContactId: crmcontracts.Id(contact), AttendeeEmail: "buyer@buyer.test", AttendeeEmails: &further,
+	in := activitiesapi.MeetingInvitationRequest{
+		ContactId: commonapi.Id(contact), AttendeeEmail: "buyer@buyer.test", AttendeeEmails: &further,
 		Start: start, End: start.Add(30 * time.Minute), Subject: "Review",
 	}
 	roster := fixedRoster{

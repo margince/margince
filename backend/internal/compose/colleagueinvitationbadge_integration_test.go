@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -69,7 +69,7 @@ func TestInvitationsNeedNoWrittenReplyForAReaderWithoutTheActivityGrant(t *testi
 	perms.Objects = maps.Clone(perms.Objects)
 	delete(perms.Objects, "activity")
 	reader := o.e.As(o.owner, nil, perms)
-	var moves map[ids.UUID]crmcontracts.EmailSummaryMove
+	var moves map[ids.UUID]commonapi.EmailSummaryMove
 	if err := database.WithTx(reader, o.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		moves, err = activities.MailMovesFor(reader, tx, []ids.UUID{colleague, customer}, o.now)
@@ -78,7 +78,7 @@ func TestInvitationsNeedNoWrittenReplyForAReaderWithoutTheActivityGrant(t *testi
 		t.Fatalf("reading whose move each mail is without the activity grant: %v", err)
 	}
 	for _, id := range []ids.UUID{customer, colleague} {
-		if moves[id] == crmcontracts.EmailSummaryMoveNeedsReply {
+		if moves[id] == commonapi.EmailSummaryMoveNeedsReply {
 			t.Errorf("invitation %s asks for a written reply", id)
 		}
 	}

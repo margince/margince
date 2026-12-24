@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -51,7 +51,7 @@ func PreviewFieldLabel(lang textlang.Lang, field string) string {
 	return FieldLabel(lang, field)
 }
 
-func previewCodedValue(lang textlang.Lang, field string, value crmcontracts.ApprovalPreviewValue) crmcontracts.ApprovalPreviewValue {
+func previewCodedValue(lang textlang.Lang, field string, value commonapi.ApprovalPreviewValue) commonapi.ApprovalPreviewValue {
 	catalog := readingLanguage(lang)
 	key := field + "/" + value.Kind
 	label, ok := catalog.Coded[key+"/"+value.Text]

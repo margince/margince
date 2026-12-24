@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -46,7 +46,7 @@ func TestSchedulingRequestSurvivesAcknowledgementAndCreatesOneTask(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if summaries[id].Move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if summaries[id].Move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatal("acknowledgement settled the request")
 	}
 }
@@ -154,7 +154,7 @@ func TestAHistoricalRequestLeavesTheQueueAndStaysTakeableOnItsRecord(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if summaries[id].Move != crmcontracts.EmailSummaryMoveNone {
+	if summaries[id].Move != commonapi.EmailSummaryMoveNone {
 		t.Fatal("completed request remains actionable in email")
 	}
 }

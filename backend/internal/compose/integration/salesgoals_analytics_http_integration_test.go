@@ -14,7 +14,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -22,17 +23,17 @@ import (
 func publishGoals(t *testing.T, e *apptest.AppEnv, owner string, year int) {
 	t.Helper()
 	plan := fmt.Sprintf("/v1/analytics/sales-goals/%s/%d", owner, year)
-	origin := crmcontracts.SalesGoalDraftInputOrigin("manual")
-	_, saved := planWrite(t, e, "PUT", plan+"/draft", 0, crmcontracts.SalesGoalDraftInput{Months: evenMonths(), Reason: "Agreed in the yearly review", Origin: &origin})
-	if status, _ := planWrite(t, e, "POST", plan+"/publish", saved.Version, crmcontracts.SalesGoalPublishInput{Reason: "Agreed in the yearly review", ConfirmAgreed: true}); status != http.StatusOK {
+	origin := reportsapi.SalesGoalDraftInputOrigin("manual")
+	_, saved := planWrite(t, e, "PUT", plan+"/draft", 0, reportsapi.SalesGoalDraftInput{Months: evenMonths(), Reason: "Agreed in the yearly review", Origin: &origin})
+	if status, _ := planWrite(t, e, "POST", plan+"/publish", saved.Version, reportsapi.SalesGoalPublishInput{Reason: "Agreed in the yearly review", ConfirmAgreed: true}); status != http.StatusOK {
 		t.Fatalf("publishing the goals of %s → %d", owner, status)
 	}
 }
 
 // quarterSalesWon reads sales won this fiscal quarter for one scope.
-func quarterSalesWon(t *testing.T, e *apptest.AppEnv, kind, id string) crmcontracts.ReportingMetric {
+func quarterSalesWon(t *testing.T, e *apptest.AppEnv, kind, id string) commonapi.ReportingMetric {
 	t.Helper()
-	var evaluation crmcontracts.ReportingEvaluation
+	var evaluation commonapi.ReportingEvaluation
 	query := fmt.Sprintf("period=this_quarter&target_basis=fiscal_quarter&close_window=all_open&metrics=bookings_won&scope_kind=%s&scope_id=%s", kind, id)
 	mustCall(t, e, "GET", "/v1/analytics/evaluate?"+query, nil, http.StatusOK, &evaluation)
 	if len(evaluation.Metrics) != 1 {
@@ -57,7 +58,7 @@ func TestAnalyticsHoldsAQuarterAgainstThePublishedSalesGoals(t *testing.T) {
 	if got.Target == nil || int64(*got.Target) != 3*monthlyGoal {
 		t.Fatalf("the quarter target = %v, want three published months, %d", got.Target, 3*monthlyGoal)
 	}
-	if got.TargetSource == nil || *got.TargetSource != crmcontracts.ReportingMetricTargetSourceSalesGoals || got.TargetRevision != nil {
+	if got.TargetSource == nil || *got.TargetSource != commonapi.ReportingMetricTargetSourceSalesGoals || got.TargetRevision != nil {
 		t.Errorf("the quarter target names source %v and revision %v, want sales_goals and no revision", got.TargetSource, got.TargetRevision)
 	}
 
@@ -74,10 +75,10 @@ func TestAnalyticsHoldsAQuarterAgainstThePublishedSalesGoals(t *testing.T) {
 		"metric": "bookings_won", "scope": AnyMap{"kind": "team", "id": team}, "period_kind": "fiscal_quarter",
 		"period_start": fmt.Sprintf("%d-%02d-01", quarterStart.Year(), int(quarterStart.Month())), "value": 7 * monthlyGoal, "reason": "Set for the team",
 	}
-	var target crmcontracts.ReportingTarget
+	var target reportsapi.ReportingTarget
 	mustCall(t, e, http.MethodPost, "/v1/analytics/targets", explicit, http.StatusCreated, &target)
 	got = quarterSalesWon(t, e, "team", team)
-	if got.Target == nil || int64(*got.Target) != 7*monthlyGoal || got.TargetSource == nil || *got.TargetSource != crmcontracts.ReportingMetricTargetSourceTarget {
+	if got.Target == nil || int64(*got.Target) != 7*monthlyGoal || got.TargetSource == nil || *got.TargetSource != commonapi.ReportingMetricTargetSourceTarget {
 		t.Errorf("with a team target set, the quarter stands against %v from %v, want the target itself", got.Target, got.TargetSource)
 	}
 
@@ -86,7 +87,7 @@ func TestAnalyticsHoldsAQuarterAgainstThePublishedSalesGoals(t *testing.T) {
 		t.Errorf("the team target counts %v as allocated, want its seller's goals for the quarter", target.AllocatedValue)
 	}
 
-	var typed, planned crmcontracts.ReportingTargetList
+	var typed, planned reportsapi.ReportingTargetList
 	mustCall(t, e, "GET", "/v1/analytics/targets?plan_owned=false&limit=100", nil, http.StatusOK, &typed)
 	mustCall(t, e, "GET", "/v1/analytics/targets?plan_owned=true&limit=100", nil, http.StatusOK, &planned)
 	if len(typed.Data) != 1 || typed.Data[0].Id != target.Id || len(planned.Data) != 12 {
@@ -121,7 +122,7 @@ func TestASellerReadsNoTeamInProgress(t *testing.T) {
 	if status := seller.Call(t, "GET", "/v1/analytics/progress?"+query, nil, nil, nil); status != http.StatusNotFound {
 		t.Errorf("a seller reading their team's progress → %d, want 404", status)
 	}
-	var frame crmcontracts.AnalyticsContext
+	var frame commonapi.AnalyticsContext
 	mustCall(t, seller, "GET", "/v1/analytics/context", nil, http.StatusOK, &frame)
 	for _, scope := range frame.AllowedScopes {
 		if own := scope.Kind == "owner"; scope.Measurable == nil || *scope.Measurable != own {
@@ -136,12 +137,12 @@ func TestTheGoalRosterNamesADraftsYearlySum(t *testing.T) {
 	e.BootstrapWorkspace(t)
 	owner := signedInUser(t, e)
 	year := clocktest.Now(t).Year()
-	origin := crmcontracts.SalesGoalDraftInputOrigin("manual")
-	draft := crmcontracts.SalesGoalDraftInput{Months: evenMonths(), Reason: "Proposed for the yearly review", Origin: &origin}
+	origin := reportsapi.SalesGoalDraftInputOrigin("manual")
+	draft := reportsapi.SalesGoalDraftInput{Months: evenMonths(), Reason: "Proposed for the yearly review", Origin: &origin}
 	if status, _ := planWrite(t, e, "PUT", fmt.Sprintf("/v1/analytics/sales-goals/%s/%d/draft", owner, year), 0, draft); status != http.StatusOK {
 		t.Fatalf("saving the draft → %d", status)
 	}
-	var roster crmcontracts.SalesGoalRoster
+	var roster reportsapi.SalesGoalRoster
 	mustCall(t, e, "GET", fmt.Sprintf("/v1/analytics/sales-goals?year=%d", year), nil, http.StatusOK, &roster)
 	for _, row := range roster.Data {
 		if row.OwnerId.String() != owner {

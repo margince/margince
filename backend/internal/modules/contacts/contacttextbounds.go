@@ -9,7 +9,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -23,7 +24,7 @@ func typedWrite(ctx context.Context) bool {
 
 // checkCompanyEditText refuses a typed rename past the label limit and a changed
 // description past the column's. A stored value sent back unchanged is admitted.
-func checkCompanyEditText(ctx context.Context, current crmcontracts.Company, in UpdateCompanyInput) error {
+func checkCompanyEditText(ctx context.Context, current companiesapi.Company, in UpdateCompanyInput) error {
 	if in.DisplayName != nil && *in.DisplayName != current.DisplayName && typedWrite(ctx) {
 		if err := httperr.RequireWithin(companyNameColumn, *in.DisplayName, values.TextLabelCharacters); err != nil {
 			return err
@@ -105,7 +106,7 @@ func checkTypedContactNames(full string, first, last *string) error {
 	return nil
 }
 
-func checkChangedContactNames(current crmcontracts.Contact, in UpdateContactInput) error {
+func checkChangedContactNames(current commonapi.Contact, in UpdateContactInput) error {
 	for _, field := range []struct {
 		name          string
 		before, after *string

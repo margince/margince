@@ -22,7 +22,8 @@ package contactcontext
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
@@ -33,7 +34,7 @@ import (
 // company name, answers empty rather than the next-best guess: "used to
 // work at" is a different sentence from "works at", and a draft that gets it
 // wrong tells somebody about a job they have left.
-func CurrentEmployer(view crmcontracts.Contact360) string {
+func CurrentEmployer(view contactsapi.Contact360) string {
 	if view.Employments == nil || len(view.Employments.Data) == 0 {
 		return ""
 	}
@@ -50,7 +51,7 @@ func CurrentEmployer(view crmcontracts.Contact360) string {
 // missing because the reader lacks the grant is different from a section that
 // is empty, and a writer told the difference stays silent about the subject
 // instead of inferring around the gap.
-func OmittedNames(omitted []crmcontracts.Contact360SectionsOmitted) []string {
+func OmittedNames(omitted []contactsapi.Contact360SectionsOmitted) []string {
 	if len(omitted) == 0 {
 		return nil
 	}
@@ -67,7 +68,7 @@ func OmittedNames(omitted []crmcontracts.Contact360SectionsOmitted) []string {
 // Empty means the thing never happened, which is a fact the prose surfaces
 // state honestly — "we have never written to them" rather than a zero date that
 // reads as 1 January year one.
-func StampOf(at *time.Time, precision *crmcontracts.OccurredPrecision) string {
+func StampOf(at *time.Time, precision *commonapi.OccurredPrecision) string {
 	if at == nil {
 		return ""
 	}

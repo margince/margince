@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -21,7 +21,7 @@ func edgesTo(user ids.UUID, contacts int, n int) []ColleagueEdge {
 	return out
 }
 
-func findKind(risks []crmcontracts.DealCoverageRisk, kind string) *crmcontracts.DealCoverageRisk {
+func findKind(risks []dealsapi.DealCoverageRisk, kind string) *dealsapi.DealCoverageRisk {
 	for i := range risks {
 		if string(risks[i].Kind) == kind {
 			return &risks[i]

@@ -23,7 +23,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/extdelivery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -88,7 +89,7 @@ type extensionCore struct {
 // names no transport" — because the pairing rule asks whether a transport was
 // named, and a nil pointer answering differently from an empty string would be
 // two spellings of one record with two outcomes.
-func providerNamed(ref *crmcontracts.ProviderRef) string {
+func providerNamed(ref *commonapi.ProviderRef) string {
 	if ref == nil {
 		return ""
 	}
@@ -121,7 +122,7 @@ func (a extensionActivities) Create(ctx context.Context, in crm.CreateActivityRe
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
 		return crm.Activity{}, portRefusal(err)
 	}
-	request, transcodeErr := transcode[crmcontracts.CreateActivityRequest](in)
+	request, transcodeErr := transcode[activitiesapi.CreateActivityRequest](in)
 	err = transcodeErr
 	if err != nil {
 		return crm.Activity{}, fmt.Errorf("%w: %s", extension.ErrInvalid, err)

@@ -16,7 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailidentity"
@@ -70,7 +71,7 @@ func fillSignatureAddressTx(ctx context.Context, tx pgx.Tx, contactID ids.Contac
 
 // contactAddressArguments binds the contact address statements, in the order
 // addressColumnsSQL names the parts.
-func contactAddressArguments(contactID ids.ContactID, a crmcontracts.Address) []any {
+func contactAddressArguments(contactID ids.ContactID, a commonapi.Address) []any {
 	return []any{contactID, a.Line1, a.Line2, a.Region, a.PostalCode, a.City, a.Country}
 }
 
@@ -386,7 +387,7 @@ func fillCompanyStreetTx(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, auditID, companyID.UUID, crmcontracts.PublicEventCompanyUpdated{
+	return true, storekit.EmitEvent(ctx, tx, auditID, companyID.UUID, eventsapi.PublicEventCompanyUpdated{
 		ChangedFields: map[string]any{fieldAddress: auditFilledMarker, auditKeySource: enrichSource},
 	})
 }
@@ -447,7 +448,7 @@ func withdrawEmployerStreetTx(ctx context.Context, tx pgx.Tx, line string, conta
 		if err != nil {
 			return err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, company, crmcontracts.PublicEventCompanyUpdated{
+		if err := storekit.EmitEvent(ctx, tx, auditID, company, eventsapi.PublicEventCompanyUpdated{
 			ChangedFields: map[string]any{fieldAddress: nil, auditKeySource: fillRetractSource},
 		}); err != nil {
 			return err

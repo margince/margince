@@ -37,7 +37,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -112,10 +113,10 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 	}{
 		{
 			name:  "CreateDealRequest",
-			shape: reflect.TypeFor[crmcontracts.CreateDealRequest](),
+			shape: reflect.TypeFor[dealsapi.CreateDealRequest](),
 			call: func(t *testing.T, body []byte) error {
 				t.Helper()
-				var req crmcontracts.CreateDealRequest
+				var req dealsapi.CreateDealRequest
 				if err := json.Unmarshal(body, &req); err != nil {
 					t.Fatalf("probe body does not decode: %v", err)
 				}
@@ -128,10 +129,10 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 			// mapping is what keeps REST from answering a bare 404 for the
 			// identical mistake.
 			name:  "AdvanceDealRequest",
-			shape: reflect.TypeFor[crmcontracts.AdvanceDealRequest](),
+			shape: reflect.TypeFor[dealsapi.AdvanceDealRequest](),
 			call: func(t *testing.T, body []byte) error {
 				t.Helper()
-				var req crmcontracts.AdvanceDealRequest
+				var req dealsapi.AdvanceDealRequest
 				if err := json.Unmarshal(body, &req); err != nil {
 					t.Fatalf("probe body does not decode: %v", err)
 				}
@@ -141,10 +142,10 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 		},
 		{
 			name:  "MoveDealPipelineRequest",
-			shape: reflect.TypeFor[crmcontracts.MoveDealPipelineRequest](),
+			shape: reflect.TypeFor[dealsapi.MoveDealPipelineRequest](),
 			call: func(t *testing.T, body []byte) error {
 				t.Helper()
-				var req crmcontracts.MoveDealPipelineRequest
+				var req dealsapi.MoveDealPipelineRequest
 				if err := json.Unmarshal(body, &req); err != nil {
 					t.Fatalf("probe body does not decode: %v", err)
 				}
@@ -154,10 +155,10 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 		},
 		{
 			name:  "CreateStageRequest",
-			shape: reflect.TypeFor[crmcontracts.CreateStageRequest](),
+			shape: reflect.TypeFor[pipelinesapi.CreateStageRequest](),
 			call: func(t *testing.T, body []byte) error {
 				t.Helper()
-				var req crmcontracts.CreateStageRequest
+				var req pipelinesapi.CreateStageRequest
 				if err := json.Unmarshal(body, &req); err != nil {
 					t.Fatalf("probe body does not decode: %v", err)
 				}

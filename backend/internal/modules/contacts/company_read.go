@@ -20,7 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -35,11 +36,11 @@ import (
 // object grant first, then row visibility, then the row itself. The grant is
 // asked before the transaction as well as inside EnsureReadable, so a caller
 // holding none costs no connection.
-func (s *Store) GetCompany(ctx context.Context, id ids.CompanyID, archived storekit.ArchivedFilter) (crmcontracts.Company, error) {
+func (s *Store) GetCompany(ctx context.Context, id ids.CompanyID, archived storekit.ArchivedFilter) (companiesapi.Company, error) {
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
-	var out crmcontracts.Company
+	var out companiesapi.Company
 	err := s.tx(ctx, func(tx pgx.Tx) (err error) {
 		active, err := s.activeColumnsIn(ctx, tx, "company")
 		if err != nil {
@@ -62,7 +63,7 @@ func (s *Store) GetCompany(ctx context.Context, id ids.CompanyID, archived store
 // block undetectably against a lock the caller already holds.
 func (s *Store) GetCompanyTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID,
 	archived storekit.ArchivedFilter, active CustomColumns,
-) (crmcontracts.Company, error) {
+) (companiesapi.Company, error) {
 	return getCompanyInTx(s.withRollupAsOf(ctx), tx, id, archived, active.cols)
 }
 
@@ -70,13 +71,13 @@ func (s *Store) GetCompanyTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID,
 // caller-opened company reads.
 func getCompanyInTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID,
 	archived storekit.ArchivedFilter, active []fieldcatalog.Column,
-) (crmcontracts.Company, error) {
+) (companiesapi.Company, error) {
 	if err := auth.EnsureReadable(ctx, tx, "company", id.UUID); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	out, err := readCompany(ctx, tx, id, archived, active)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	// Sampled once for this read. The open-deal count and the pipeline total
 	// come from one rollup row read at this date. A response never pairs a
@@ -85,9 +86,9 @@ func getCompanyInTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID,
 	// The contact count, on the single read too, so the page a list row opens
 	// into agrees with the row. Attached here rather than in readCompany: a
 	// write's before-image has no use for it.
-	idx := map[openapi_types.UUID]*crmcontracts.Company{out.Id: &out}
+	idx := map[openapi_types.UUID]*companiesapi.Company{out.Id: &out}
 	if err := fillContactCounts(ctx, tx, idx, []ids.UUID{id.UUID}); err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("read company counts: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("read company counts: %w", err)
 	}
 	// STATE-4: open_deal_count and the computed fields share the list's gate.
 	// The gate is a pure permission check (no query). A caller without both
@@ -97,7 +98,7 @@ func getCompanyInTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID,
 	if pipelineCountsVisible(ctx) {
 		open, err := openPipelineRollup(ctx, tx, id, asOf)
 		if err != nil {
-			return crmcontracts.Company{}, fmt.Errorf("read open pipeline rollup: %w", err)
+			return companiesapi.Company{}, fmt.Errorf("read open pipeline rollup: %w", err)
 		}
 		out.OpenDealCount = &open.dealCount
 		rows := companyComputedFields(open)
@@ -108,30 +109,30 @@ func getCompanyInTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID,
 
 // readCompanyRow is one company row with its children, and what a before-image
 // or an internal check reads.
-func readCompanyRow(ctx context.Context, tx pgx.Tx, id ids.CompanyID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Company, error) {
+func readCompanyRow(ctx context.Context, tx pgx.Tx, id ids.CompanyID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (companiesapi.Company, error) {
 	q := `SELECT ` + companyColumns + storekit.SelectSuffix(active) + ` FROM company WHERE id = $1`
 	if archived == storekit.LiveOnly {
 		q += ` AND archived_at IS NULL`
 	}
 	o, err := scanCompany(tx.QueryRow(ctx, q, id), active, nil)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Company{}, apperrors.ErrNotFound
+		return companiesapi.Company{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
-	companies := []crmcontracts.Company{o}
+	companies := []companiesapi.Company{o}
 	if err := stampCompanyCapabilities(ctx, tx, companies); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := attachCompanyDomains(ctx, tx, companies); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := attachCompanyRelationshipTypes(ctx, tx, companies); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := attachCompanyPartners(ctx, tx, companies); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	return companies[0], nil
 }
@@ -147,12 +148,12 @@ func LastActivityDaySQL(company string) string {
 // any trailing expressions the caller's SELECT appended (the sorted
 // list's cursor key). A non-nil rung receives the dormancy column only the
 // list selects, which sits between the core and the custom columns.
-func scanCompany(row pgx.Row, active []fieldcatalog.Column, rung **string, extra ...any) (crmcontracts.Company, error) {
-	var o crmcontracts.Company
+func scanCompany(row pgx.Row, active []fieldcatalog.Column, rung **string, extra ...any) (companiesapi.Company, error) {
+	var o companiesapi.Company
 	var id ids.UUID
 	var ownerID, parentID, mergedInto *ids.UUID
 	var lifecycle string
-	var addr crmcontracts.Address
+	var addr commonapi.Address
 	var resolvedCountries []string
 	var logoObjectKey *string
 	var linkedinURL, email *string
@@ -185,12 +186,12 @@ func scanCompany(row pgx.Row, active []fieldcatalog.Column, rung **string, extra
 
 	o.Id = openapi_types.UUID(id)
 	o.OwnerId = uuidPtr(ownerID)
-	if v := crmcontracts.CompanyVisibility(visibility); v != "" {
+	if v := companiesapi.CompanyVisibility(visibility); v != "" {
 		o.Visibility = &v
 	}
 	o.ParentCompanyId = uuidPtr(parentID)
 	o.MergedIntoId = uuidPtr(mergedInto)
-	lc := crmcontracts.CompanyStatus(lifecycle)
+	lc := companiesapi.CompanyStatus(lifecycle)
 	o.Status = &lc
 	o.LogoUrl = LogoURL(id, logoObjectKey, LogoWide)
 	o.LinkedinUrl = linkedinURL
@@ -203,7 +204,7 @@ func scanCompany(row pgx.Row, active []fieldcatalog.Column, rung **string, extra
 	}
 	o.AddressCountryMismatch = addressCountryMismatch(addr.Country, resolvedCountries)
 	o.Version = &version
-	o.LastActivityPrecision = occurredday.ClockPrecision[crmcontracts.OccurredPrecision](o.LastActivityAt, lastActivityDay)
+	o.LastActivityPrecision = occurredday.ClockPrecision[commonapi.OccurredPrecision](o.LastActivityAt, lastActivityDay)
 	o.Author = sourceAuthorOf(authorID, authorSeatName, authorName, o.SourceSystem)
 	o.ImportedFrom = provenance.ImportedFrom(o.SourceSystem)
 	return o, nil

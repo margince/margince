@@ -10,7 +10,8 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -20,7 +21,7 @@ import (
 // RegenerateOffer mints the plain revision first, then asks offerDrafter for
 // grounded lines on it. When drafting fails the plain copy is the answer
 // (ai_generated=false), and the rail records it as degraded, not failed.
-func (s Server) RegenerateOffer(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RegenerateOfferParams) {
+func (s Server) RegenerateOffer(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.RegenerateOfferParams) {
 	ctx := r.Context()
 	priorID := ids.From[ids.OfferKind](ids.UUID(id))
 

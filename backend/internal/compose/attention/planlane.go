@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,7 +25,7 @@ type PlanWork struct {
 	OwnerID ids.UUID
 	Label   string
 	DueAt   time.Time
-	Subject *crmcontracts.AttentionSubject
+	Subject *commonapi.AttentionSubject
 }
 
 // WeeklyPlans supplies due commitments through the plan store’s read authority.
@@ -45,7 +46,7 @@ func (s *Service) WithWeeklyPlans(plans WeeklyPlans) *Service {
 
 // Plan work joins the same ranking used by the browser and the worklist tool.
 // The request copy carries it; the shared service never holds a reader's plan.
-func (s *Service) readingPlan(ctx context.Context, now time.Time) (*Service, *crmcontracts.WorklistSourceUnavailable) {
+func (s *Service) readingPlan(ctx context.Context, now time.Time) (*Service, *briefapi.WorklistSourceUnavailable) {
 	defer timeStage(ctx, "plan")()
 	scoped := *s
 	if s.weeklyPlans == nil || s.taskScope == TasksUnassigned {
@@ -64,15 +65,15 @@ func (s *Service) readingPlan(ctx context.Context, now time.Time) (*Service, *cr
 // readingTeamPlans reads the roster's plans in one read through the plan store's
 // own lead authority. A read that fails leaves the whole roster uncovered and
 // names the source unavailable, as a failed single read does.
-func (s *Service) readingTeamPlans(ctx context.Context, now time.Time) (*Service, *crmcontracts.WorklistSourceUnavailable) {
+func (s *Service) readingTeamPlans(ctx context.Context, now time.Time) (*Service, *briefapi.WorklistSourceUnavailable) {
 	scoped := *s
 	// Fails closed, as keepTeams does: without a roster there is no team to read for.
 	if s.teammates == nil {
-		return &scoped, planUnavailable(crmcontracts.WorklistSourceUnavailableReasonFailed)
+		return &scoped, planUnavailable(briefapi.WorklistSourceUnavailableReasonFailed)
 	}
 	roster, cut, err := s.degradableRoster(ctx)
 	if err != nil {
-		return &scoped, planUnavailable(crmcontracts.WorklistSourceUnavailableReasonFailed)
+		return &scoped, planUnavailable(briefapi.WorklistSourceUnavailableReasonFailed)
 	}
 	owners := make([]ids.UUID, 0, len(roster))
 	for _, member := range roster {
@@ -84,13 +85,13 @@ func (s *Service) readingTeamPlans(ctx context.Context, now time.Time) (*Service
 		plans, err = s.weeklyPlans.DuePlans(ctx, owners, now)
 		return err
 	})
-	coverage := crmcontracts.WorklistPlanCoverage{
-		Members: make([]crmcontracts.WorklistPlanCoverageMember, 0, len(roster)), Truncated: cut,
+	coverage := briefapi.WorklistPlanCoverage{
+		Members: make([]briefapi.WorklistPlanCoverageMember, 0, len(roster)), Truncated: cut,
 	}
 	for _, member := range roster {
 		work, read := plans[member.UserID]
 		read = read && refusal == nil
-		coverage.Members = append(coverage.Members, crmcontracts.WorklistPlanCoverageMember{
+		coverage.Members = append(coverage.Members, briefapi.WorklistPlanCoverageMember{
 			UserId: openapi_types.UUID(member.UserID), DisplayName: member.DisplayName, Read: read,
 		})
 		if read {
@@ -103,7 +104,7 @@ func (s *Service) readingTeamPlans(ctx context.Context, now time.Time) (*Service
 
 // duePlan is one owner's due commitments, read so a failure is named by the page
 // rather than aborting the snapshot every other source shares.
-func (s *Service) duePlan(ctx context.Context, budget time.Duration, owner ids.UUID, now time.Time) ([]PlanWork, *crmcontracts.WorklistSourceUnavailable) {
+func (s *Service) duePlan(ctx context.Context, budget time.Duration, owner ids.UUID, now time.Time) ([]PlanWork, *briefapi.WorklistSourceUnavailable) {
 	var entries []PlanWork
 	refusal := s.degradablePlanRead(ctx, budget, func(ctx context.Context) error {
 		var err error
@@ -116,19 +117,19 @@ func (s *Service) duePlan(ctx context.Context, budget time.Duration, owner ids.U
 // degradablePlanRead runs a plan read as a degradable lane and names why it gave
 // nothing. A refused grant reads as withheld, any other error as failed, and a
 // read that worked as nil.
-func (s *Service) degradablePlanRead(ctx context.Context, budget time.Duration, read func(context.Context) error) *crmcontracts.WorklistSourceUnavailable {
+func (s *Service) degradablePlanRead(ctx context.Context, budget time.Duration, read func(context.Context) error) *briefapi.WorklistSourceUnavailable {
 	err := s.degradable(ctx, sourceWeeklyCommitment, budget, read)
 	switch {
 	case errors.Is(err, apperrors.ErrPermissionDenied):
-		return planUnavailable(crmcontracts.WorklistSourceUnavailableReasonWithheld)
+		return planUnavailable(briefapi.WorklistSourceUnavailableReasonWithheld)
 	case err != nil:
-		return planUnavailable(crmcontracts.WorklistSourceUnavailableReasonFailed)
+		return planUnavailable(briefapi.WorklistSourceUnavailableReasonFailed)
 	}
 	return nil
 }
 
-func planUnavailable(reason crmcontracts.WorklistSourceUnavailableReason) *crmcontracts.WorklistSourceUnavailable {
-	return &crmcontracts.WorklistSourceUnavailable{Source: sourceWeeklyCommitment, Reason: reason}
+func planUnavailable(reason briefapi.WorklistSourceUnavailableReason) *briefapi.WorklistSourceUnavailable {
+	return &briefapi.WorklistSourceUnavailable{Source: sourceWeeklyCommitment, Reason: reason}
 }
 
 // planRowsOf ranks due commitments under the owner who wrote them, so the scope
@@ -137,11 +138,11 @@ func planRowsOf(entries []PlanWork, now time.Time) []ranked {
 	rows := make([]ranked, 0, len(entries))
 	for _, entry := range entries {
 		due := entry.DueAt
-		row := crmcontracts.WorklistItem{
+		row := briefapi.WorklistItem{
 			Id: entry.ID.String(), Source: sourceWeeklyCommitment, Category: "tasks",
 			Level: levelPromise, Title: &entry.Label, DueAt: &due, Subject: entry.Subject,
-			Consequence: "promise_breaks", Because: []crmcontracts.WorklistReason{},
-			Actions: []crmcontracts.WorklistItemActions{},
+			Consequence: "promise_breaks", Because: []briefapi.WorklistReason{},
+			Actions: []briefapi.WorklistItemActions{},
 		}
 		stampDeadline(&row, &due, now)
 		rows = append(rows, ranked{item: row, ownerRef: ownedBy(entry.OwnerID), deadlineAt: due, overdue: deadline.Passed(&due, now), occurredAt: now})

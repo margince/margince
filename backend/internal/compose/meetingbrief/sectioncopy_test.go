@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
@@ -34,7 +34,7 @@ func TestSectionCopyPreservesClaimsAndSources(t *testing.T) {
 		englishPlan := DeterministicPlanFor(in)
 		in.Language = language
 		localized := Deterministic(in)
-		for _, kind := range []crmcontracts.MeetingBriefSectionKind{crmcontracts.MeetingBriefSectionKindGoal, crmcontracts.MeetingBriefSectionKindDealState} {
+		for _, kind := range []activitiesapi.MeetingBriefSectionKind{activitiesapi.MeetingBriefSectionKindGoal, activitiesapi.MeetingBriefSectionKindDealState} {
 			before, after := sectionOf(t, english, kind), sectionOf(t, localized, kind)
 			if len(before.Sentences) != len(after.Sentences) || len(after.Sentences) == 0 {
 				t.Fatalf("%s changed coverage of %s", language, kind)

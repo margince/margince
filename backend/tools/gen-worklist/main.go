@@ -22,6 +22,7 @@ var (
 	localesDir   = flag.String("locales", "../frontend/src/i18n", "the directory holding the frontend locale tables")
 	outGoPath    = flag.String("out-go", "internal/compose/attention/kinds_gen.go", "generated engine table destination")
 	outTSPath    = flag.String("out-frontend", "../frontend/src/lib/worklistkinds.gen.ts", "generated frontend table destination")
+	contractsDir = flag.String("contracts", "internal/contracts", "the generated contract packages")
 )
 
 func main() {
@@ -39,7 +40,11 @@ func generate() error {
 	if err := checkTitles(c, *localesDir); err != nil {
 		return err
 	}
-	goTable, err := emitGo(c)
+	source, err := sourcePackage(*contractsDir)
+	if err != nil {
+		return err
+	}
+	goTable, err := emitGo(c, source)
 	if err != nil {
 		return err
 	}

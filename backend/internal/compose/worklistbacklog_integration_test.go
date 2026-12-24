@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -62,12 +62,12 @@ const (
 // was served, by category, failing on a row served twice.
 func walkedTasks(
 	ctx context.Context, t *testing.T, r reminderEnv, scope, filter string, owner ids.UUID,
-) (map[crmcontracts.WorklistItemCategory]int, crmcontracts.Worklist) {
+) (map[briefapi.WorklistItemCategory]int, briefapi.Worklist) {
 	t.Helper()
 	svc := newAttentionService(r.e.Pool, approvals.NewService(r.e.DB()), func() time.Time { return r.now })
 	seen := map[string]bool{}
-	got := map[crmcontracts.WorklistItemCategory]int{}
-	var first crmcontracts.Worklist
+	got := map[briefapi.WorklistItemCategory]int{}
+	var first briefapi.Worklist
 	cursor := ""
 	for page := 0; ; page++ {
 		if page > 50 {
@@ -81,7 +81,7 @@ func walkedTasks(
 			first = day
 		}
 		for _, row := range day.Queue {
-			if row.Source != crmcontracts.WorklistItemSourceTask {
+			if row.Source != briefapi.WorklistItemSourceTask {
 				continue
 			}
 			if seen[row.Id] {
@@ -97,7 +97,7 @@ func walkedTasks(
 	}
 }
 
-func totalOf(day crmcontracts.Worklist, category crmcontracts.WorklistCountCategory) (int, bool) {
+func totalOf(day briefapi.Worklist, category briefapi.WorklistCountCategory) (int, bool) {
 	for _, count := range day.Counts {
 		if count.Category == category && count.Total != nil {
 			return *count.Total, true

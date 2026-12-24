@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -101,7 +101,7 @@ func narrowingTrailTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, share
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, installation,
-		crmcontracts.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{historyNarrowingKey}})
+		eventsapi.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{historyNarrowingKey}})
 }
 
 // historyNarrowingTx is the progress of the request held stores, and false

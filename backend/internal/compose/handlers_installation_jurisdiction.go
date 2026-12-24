@@ -21,7 +21,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -47,7 +48,7 @@ func (h installationSettingsHandlers) GetInstallationJurisdiction(w http.Respons
 		httperr.NotImplemented(w, r, "GetInstallationJurisdiction")
 		return
 	}
-	var out crmcontracts.InstallationJurisdiction
+	var out identityapi.InstallationJurisdiction
 	err := h.readJurisdiction(r.Context(), func(ctx context.Context, tx pgx.Tx, code jurisdiction.Code) error {
 		var err error
 		out, err = assembleJurisdiction(ctx, tx, h.extensions, code)
@@ -112,17 +113,17 @@ func gatedCountry(ctx context.Context, tx pgx.Tx) (jurisdiction.Code, error) {
 }
 
 // assembleJurisdiction reads what a selection puts in force.
-func assembleJurisdiction(ctx context.Context, tx pgx.Tx, composed *Extensions, code jurisdiction.Code) (crmcontracts.InstallationJurisdiction, error) {
+func assembleJurisdiction(ctx context.Context, tx pgx.Tx, composed *Extensions, code jurisdiction.Code) (identityapi.InstallationJurisdiction, error) {
 	policy, err := privacy.ResolveFloorPolicy(ctx, tx, gatedCountry)
 	if err != nil {
-		return crmcontracts.InstallationJurisdiction{}, err
+		return identityapi.InstallationJurisdiction{}, err
 	}
 	units := jurisdictionUnits(composed)
-	out := crmcontracts.InstallationJurisdiction{
-		Available: []crmcontracts.JurisdictionUnit{},
+	out := identityapi.InstallationJurisdiction{
+		Available: []identityapi.JurisdictionUnit{},
 		Floor:     floorContract(privacy.StatutoryFloorPosture(policy)),
 		Deadlines: deadlinesFor(code),
-		Documents: []crmcontracts.JurisdictionDocument{},
+		Documents: []identityapi.JurisdictionDocument{},
 	}
 	for _, code := range compiledInCodes() {
 		out.Available = append(out.Available, units[jurisdiction.Code(code)])
@@ -138,9 +139,9 @@ func assembleJurisdiction(ctx context.Context, tx pgx.Tx, composed *Extensions, 
 	out.RetentionClasses = retentionClassesOf(code)
 	out.Messaging = messagingOf(code)
 	for _, d := range compliancedocs.For(code) {
-		out.Documents = append(out.Documents, crmcontracts.JurisdictionDocument{
+		out.Documents = append(out.Documents, identityapi.JurisdictionDocument{
 			Id: d.ID, Title: d.Title, Language: d.Language, MediaType: d.MediaType, SizeBytes: len(d.Body),
-			Audience: crmcontracts.JurisdictionDocumentAudience(d.Audience), Kind: crmcontracts.JurisdictionDocumentKind(d.Kind),
+			Audience: identityapi.JurisdictionDocumentAudience(d.Audience), Kind: identityapi.JurisdictionDocumentKind(d.Kind),
 		})
 	}
 	return out, nil
@@ -148,10 +149,10 @@ func assembleJurisdiction(ctx context.Context, tx pgx.Tx, composed *Extensions, 
 
 // jurisdictionUnits maps each compiled-in pack to the unit that ships it. A
 // core-registered pack has no unit and is listed under its code alone.
-func jurisdictionUnits(composed *Extensions) map[jurisdiction.Code]crmcontracts.JurisdictionUnit {
-	units := map[jurisdiction.Code]crmcontracts.JurisdictionUnit{}
+func jurisdictionUnits(composed *Extensions) map[jurisdiction.Code]identityapi.JurisdictionUnit {
+	units := map[jurisdiction.Code]identityapi.JurisdictionUnit{}
 	for _, p := range jurisdiction.Applicable() {
-		units[p.Code()] = crmcontracts.JurisdictionUnit{Code: string(p.Code())}
+		units[p.Code()] = identityapi.JurisdictionUnit{Code: string(p.Code())}
 	}
 	for _, e := range composed.Units() {
 		for _, p := range e.Jurisdictions {
@@ -160,7 +161,7 @@ func jurisdictionUnits(composed *Extensions) map[jurisdiction.Code]crmcontracts.
 	}
 	for code, unit := range units {
 		if floor, err := privacy.CorrespondenceFloorOf(code); err == nil && floor.Name != "" {
-			unit.CorrespondenceFloor = &crmcontracts.JurisdictionRetentionClass{
+			unit.CorrespondenceFloor = &commonapi.JurisdictionRetentionClass{
 				Name: string(floor.Name), Keep: floor.Keep.String(), FromYearEnd: floor.Anchor == jurisdiction.AnchorCalendarYearEnd,
 			}
 			units[code] = unit
@@ -169,18 +170,18 @@ func jurisdictionUnits(composed *Extensions) map[jurisdiction.Code]crmcontracts.
 	return units
 }
 
-func unitContract(code jurisdiction.Code, e extension.Extension) crmcontracts.JurisdictionUnit {
-	return crmcontracts.JurisdictionUnit{Code: string(code), UnitName: string(e.Name), UnitVersion: string(e.Version), Description: string(e.Description)}
+func unitContract(code jurisdiction.Code, e extension.Extension) identityapi.JurisdictionUnit {
+	return identityapi.JurisdictionUnit{Code: string(code), UnitName: string(e.Name), UnitVersion: string(e.Version), Description: string(e.Description)}
 }
 
-func retentionClassesOf(code jurisdiction.Code) *[]crmcontracts.JurisdictionRetentionClass {
-	classes := []crmcontracts.JurisdictionRetentionClass{}
+func retentionClassesOf(code jurisdiction.Code) *[]commonapi.JurisdictionRetentionClass {
+	classes := []commonapi.JurisdictionRetentionClass{}
 	pack, ok := jurisdiction.For(code)
 	if !ok || pack.Retention() == nil {
 		return &classes
 	}
 	for _, c := range pack.Retention().Classes() {
-		class := crmcontracts.JurisdictionRetentionClass{
+		class := commonapi.JurisdictionRetentionClass{
 			Name: string(c.Name), Keep: c.Keep.String(), FromYearEnd: c.Anchor == jurisdiction.AnchorCalendarYearEnd,
 		}
 		if c.Law != "" {
@@ -191,14 +192,14 @@ func retentionClassesOf(code jurisdiction.Code) *[]crmcontracts.JurisdictionRete
 	return &classes
 }
 
-func messagingOf(code jurisdiction.Code) *crmcontracts.JurisdictionMessagingRules {
+func messagingOf(code jurisdiction.Code) *identityapi.JurisdictionMessagingRules {
 	rules, ok := messagingrules.For(code)
 	if !ok {
 		return nil
 	}
-	out := &crmcontracts.JurisdictionMessagingRules{Version: rules.Version, Instruments: []crmcontracts.JurisdictionInstrument{}}
+	out := &identityapi.JurisdictionMessagingRules{Version: rules.Version, Instruments: []identityapi.JurisdictionInstrument{}}
 	for _, in := range rules.Instruments {
-		instrument := crmcontracts.JurisdictionInstrument{Name: in.Name}
+		instrument := identityapi.JurisdictionInstrument{Name: in.Name}
 		if !in.EffectiveFrom.IsZero() {
 			instrument.EffectiveFrom = &openapi_types.Date{Time: in.EffectiveFrom}
 		}
@@ -209,11 +210,11 @@ func messagingOf(code jurisdiction.Code) *crmcontracts.JurisdictionMessagingRule
 
 // deadlinesFor lists the deadline per kind the selection gives. It is the
 // lookup the request writers make: the pack's own, or the GDPR month.
-func deadlinesFor(code jurisdiction.Code) []crmcontracts.JurisdictionDeadline {
-	out := make([]crmcontracts.JurisdictionDeadline, 0, len(requestKinds))
+func deadlinesFor(code jurisdiction.Code) []identityapi.JurisdictionDeadline {
+	out := make([]identityapi.JurisdictionDeadline, 0, len(requestKinds))
 	for _, kind := range requestKinds {
 		deadline, rule := subjectrightsrules.Resolve(code, kind)
-		row := crmcontracts.JurisdictionDeadline{Kind: crmcontracts.JurisdictionDeadlineKind(kind), Rule: rule}
+		row := identityapi.JurisdictionDeadline{Kind: identityapi.JurisdictionDeadlineKind(kind), Rule: rule}
 		if deadline.Hours > 0 {
 			hours := deadline.Hours
 			row.Hours = &hours
@@ -226,8 +227,8 @@ func deadlinesFor(code jurisdiction.Code) []crmcontracts.JurisdictionDeadline {
 	return out
 }
 
-func floorContract(p privacy.FloorPosture) crmcontracts.RetentionFloorPolicy {
-	out := crmcontracts.RetentionFloorPolicy{Known: p.Known, FromYearEnd: p.FromYearEnd, Packs: p.Packs}
+func floorContract(p privacy.FloorPosture) identityapi.RetentionFloorPolicy {
+	out := identityapi.RetentionFloorPolicy{Known: p.Known, FromYearEnd: p.FromYearEnd, Packs: p.Packs}
 	if out.Packs == nil {
 		out.Packs = []string{}
 	}
@@ -236,7 +237,7 @@ func floorContract(p privacy.FloorPosture) crmcontracts.RetentionFloorPolicy {
 		out.Class, out.Keep = &class, &keep
 	}
 	if c := p.Carried; c != nil {
-		out.Carried = &crmcontracts.CarriedRetentionFloor{
+		out.Carried = &identityapi.CarriedRetentionFloor{
 			Class: c.Class, Keep: c.Keep.String(), FromYearEnd: c.FromYearEnd,
 			Before: c.Before.UTC(), BindsUntil: c.BindsUntil.UTC().Truncate(time.Second),
 		}

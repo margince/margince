@@ -6,7 +6,7 @@ package meetingbrief
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 // The same objection used to appear in deal state, risks AND talking points,
@@ -19,12 +19,12 @@ func TestNoClaimIsSaidTwiceAcrossTheBrief(t *testing.T) {
 		ClaimIn{ContactName: "Ana Roth", Kind: kindPriority, Body: "go-live before Q4", Status: statusOpen, SourceID: activityID},
 		ClaimIn{ContactName: "Ana Roth", Kind: kindDecision, Body: "pilot on two sites first", Status: "done", SourceID: activityID},
 	)
-	seen := map[string]crmcontracts.MeetingBriefSectionKind{}
+	seen := map[string]activitiesapi.MeetingBriefSectionKind{}
 	for _, section := range Deterministic(in) {
 		for _, line := range section.Sentences {
 			// The commitments ledger is complete by design and may repeat what
 			// the goal reads out of it.
-			if section.Kind == crmcontracts.MeetingBriefSectionKindCommitments {
+			if section.Kind == activitiesapi.MeetingBriefSectionKindCommitments {
 				continue
 			}
 			for _, body := range []string{"cure period", "go-live before Q4", "pilot on two sites", "security pack"} {
@@ -38,13 +38,13 @@ func TestNoClaimIsSaidTwiceAcrossTheBrief(t *testing.T) {
 			}
 		}
 	}
-	if seen["cure period"] != crmcontracts.MeetingBriefSectionKindTalkingPoints {
+	if seen["cure period"] != activitiesapi.MeetingBriefSectionKindTalkingPoints {
 		t.Errorf("an open objection's home is the talking points, got %s", seen["cure period"])
 	}
-	if seen["pilot on two sites"] != crmcontracts.MeetingBriefSectionKindDealState {
+	if seen["pilot on two sites"] != activitiesapi.MeetingBriefSectionKindDealState {
 		t.Errorf("a settled decision's home is deal state, got %s", seen["pilot on two sites"])
 	}
-	if seen["go-live before Q4"] != crmcontracts.MeetingBriefSectionKindTalkingPoints {
+	if seen["go-live before Q4"] != activitiesapi.MeetingBriefSectionKindTalkingPoints {
 		t.Errorf("a priority nobody else took is a talking point, got %s", seen["go-live before Q4"])
 	}
 }
@@ -72,7 +72,7 @@ func TestClaimsRankByWhatTheRecordSays(t *testing.T) {
 func TestATalkingPointSaysWhatToDoInTheRoom(t *testing.T) {
 	in := fullInput()
 	in.Commitments = []ClaimIn{{ContactName: "Ana Roth", StatedBy: "Ana Roth", Kind: kindDecisionProcess, Body: "legal reviews after the CFO signs off", Status: statusOpen, SourceID: activityID}}
-	points := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindTalkingPoints)
+	points := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindTalkingPoints)
 	if len(points.Sentences) != 1 || !contains(points.Sentences[0].Text, "Walk the next step of it in the room") {
 		t.Fatalf("talking points = %+v, want the move", points.Sentences)
 	}

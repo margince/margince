@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -245,7 +245,7 @@ var chatRecordQueries = map[string]string{
 // tier when it belongs to a channel's records, and never when it is in
 // chatIgnoredEvents.
 func chatTier(env events.Envelope) (string, map[string]any, bool) {
-	if (env.Type == "offer.updated" && crmcontracts.OfferSourceOnly(env.Payload)) || chatIgnoredEvents[env.Type] {
+	if (env.Type == "offer.updated" && eventsapi.OfferSourceOnly(env.Payload)) || chatIgnoredEvents[env.Type] {
 		return "", nil, false
 	}
 	if tier, ok := chatMilestones[env.Type]; ok {
@@ -259,7 +259,7 @@ func chatTier(env events.Envelope) (string, map[string]any, bool) {
 		}
 		return chatlinks.TierEverything, map[string]any{detailFields: fields}, true
 	case eventActivityCaptured:
-		var captured crmcontracts.PublicEventActivityCaptured
+		var captured eventsapi.PublicEventActivityCaptured
 		if err := json.Unmarshal(env.Payload, &captured); err != nil {
 			return "", nil, false
 		}

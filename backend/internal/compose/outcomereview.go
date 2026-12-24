@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -53,20 +53,20 @@ func NewOutcomeReviews(pool *pgxpool.Pool) *OutcomeReviews {
 // now, inside the transaction that then writes the review. A deal reopened and
 // re-closed while somebody had the form open answers 409 rather than filing
 // their account of one outcome against a different one.
-func (o *OutcomeReviews) Write(ctx context.Context, dealID ids.DealID, req crmcontracts.CreateOutcomeReviewRequest) (crmcontracts.OutcomeReview, error) {
+func (o *OutcomeReviews) Write(ctx context.Context, dealID ids.DealID, req dealsapi.CreateOutcomeReviewRequest) (dealsapi.OutcomeReview, error) {
 	// Both ids are REQUIRED and neither is a pointer, so an omitted key decodes
 	// to the zero UUID with no error at all. Unguarded, the zero occurrence
 	// would be compared against the deal's real one and answer "this deal has
 	// closed again since the review was started" — a confident, wrong
 	// explanation for a field the caller simply left out.
 	if err := httperr.RequireBodyID("closing_occurrence_id", ids.UUID(req.ClosingOccurrenceId)); err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	}
 	if err := httperr.RequireBodyID("submission_id", ids.UUID(req.SubmissionId)); err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	}
 
-	var out crmcontracts.OutcomeReview
+	var out dealsapi.OutcomeReview
 	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
 		occurrence, err := o.deals.HoldClosingOccurrenceTx(ctx, tx, dealID)
 		if err != nil {
@@ -92,15 +92,15 @@ func (o *OutcomeReviews) Write(ctx context.Context, dealID ids.DealID, req crmco
 		return err
 	})
 	if err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	}
 	return out, nil
 }
 
 // List answers every review written about one deal, including reviews of
 // earlier closings.
-func (o *OutcomeReviews) List(ctx context.Context, dealID ids.DealID) ([]crmcontracts.OutcomeReview, error) {
-	var out []crmcontracts.OutcomeReview
+func (o *OutcomeReviews) List(ctx context.Context, dealID ids.DealID) ([]dealsapi.OutcomeReview, error) {
+	var out []dealsapi.OutcomeReview
 	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
 		// Read whatever the deal carries, whether or not it is closed RIGHT
 		// NOW. A deal that was closed, reviewed and then reopened still has

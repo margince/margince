@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/project360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -186,7 +186,7 @@ func TestAHandoffWithoutTheDealGrantNamesTheOmittedList(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a caller without the deal grant was refused the handoff: %v", err)
 	}
-	want := []crmcontracts.Project360Section{crmcontracts.Project360SectionDeals}
+	want := []projectsapi.Project360Section{projectsapi.Project360SectionDeals}
 	if !slices.Equal(facts.SectionsOmitted, want) || len(facts.Deals) != 0 {
 		t.Errorf("omitted %v with deals %v, want %v named and no deals listed", facts.SectionsOmitted, facts.Deals, want)
 	}

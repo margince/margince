@@ -13,7 +13,8 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -37,7 +38,7 @@ func agentActing(e *Env, human, passport ids.UUID) context.Context {
 	return principal.WithActor(ctx, agent.Principal())
 }
 
-func phaseHistoryOf(t *testing.T, e *Env, id ids.ProjectID) []crmcontracts.Project360PhaseTransition {
+func phaseHistoryOf(t *testing.T, e *Env, id ids.ProjectID) []projectsapi.Project360PhaseTransition {
 	t.Helper()
 	page, err := project360Service(e, clocktest.Now(t).UTC()).Assemble(e.Admin(), id)
 	if err != nil {
@@ -74,7 +75,7 @@ func TestPhaseHistoryNamesTheAgentTheColleagueAndTheClient(t *testing.T) {
 	}
 	for i, row := range rows {
 		who := row.ChangedBy
-		if who == nil || who.ActorType != crmcontracts.PrincipalAttributionActorTypeAgent ||
+		if who == nil || who.ActorType != commonapi.PrincipalAttributionActorTypeAgent ||
 			who.OnBehalfOfName == nil || *who.OnBehalfOfName != "Ada Authority" ||
 			who.AgentClient == nil || *who.AgentClient != "Claude" ||
 			who.PassportId == nil || ids.UUID(*who.PassportId) != passport {
@@ -95,7 +96,7 @@ func TestPhaseHistoryNamesAHumanAndNeverInventsASystemMove(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows := phaseHistoryOf(t, e, p.ID)
-	if who := rows[1].ChangedBy; who == nil || who.ActorType != crmcontracts.PrincipalAttributionActorTypeHuman ||
+	if who := rows[1].ChangedBy; who == nil || who.ActorType != commonapi.PrincipalAttributionActorTypeHuman ||
 		who.ActorName == nil || who.OnBehalfOf != nil {
 		t.Errorf("a human move reads %+v, want a named human", who)
 	}
@@ -151,7 +152,7 @@ func TestPhaseHistoryNamesTheSystemOnlyForTheSystemPrincipal(t *testing.T) {
 		t.Fatalf("advance as the system: %v", err)
 	}
 	rows := phaseHistoryOf(t, e, p.ID)
-	if who := rows[1].ChangedBy; who == nil || who.ActorType != crmcontracts.PrincipalAttributionActorTypeSystem {
+	if who := rows[1].ChangedBy; who == nil || who.ActorType != commonapi.PrincipalAttributionActorTypeSystem {
 		t.Errorf("a system move reads %+v, want actor_type system", who)
 	}
 }

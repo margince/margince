@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -182,7 +182,7 @@ func writeEvidence[T any](
 			return fmt.Errorf("audit %s write: %w", w.entity, err)
 		}
 		if err := storekit.EmitEvent(ctx, tx, auditID, companyID.UUID,
-			crmcontracts.PublicEventCompanyUpdated{
+			eventsapi.PublicEventCompanyUpdated{
 				ChangedFields: map[string]any{w.changedKey: p.After()},
 			}); err != nil {
 			return fmt.Errorf("emit company.updated: %w", err)
@@ -270,7 +270,7 @@ func removeEvidenceRow[T any](
 		return fmt.Errorf("audit %s removal: %w", w.entity, err)
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, companyID.UUID,
-		crmcontracts.PublicEventCompanyUpdated{
+		eventsapi.PublicEventCompanyUpdated{
 			ChangedFields: map[string]any{w.changedKey: nil},
 		}); err != nil {
 		return fmt.Errorf("emit company.updated: %w", err)

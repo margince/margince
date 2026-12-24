@@ -14,19 +14,19 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/integration/importjobtest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 )
 
-func readImportFormat(t *testing.T, e *apptest.AppEnv, query string) crmcontracts.ImportFormat {
+func readImportFormat(t *testing.T, e *apptest.AppEnv, query string) importapi.ImportFormat {
 	t.Helper()
-	var f crmcontracts.ImportFormat
+	var f importapi.ImportFormat
 	if status := e.Call(t, http.MethodGet, "/v1/imports/format"+query, nil, nil, &f); status != http.StatusOK {
 		t.Fatalf("GET /v1/imports/format%s → %d, want 200", query, status)
 	}
 	return f
 }
 
-func formatColumn(f crmcontracts.ImportFormat, file, name string) *crmcontracts.ImportFormatColumn {
+func formatColumn(f importapi.ImportFormat, file, name string) *importapi.ImportFormatColumn {
 	for _, part := range f.Files {
 		if part.File != file {
 			continue

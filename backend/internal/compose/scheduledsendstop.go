@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
@@ -96,10 +96,10 @@ func stopOf(env events.Envelope) (purpose string, stop bool, err error) {
 		return "", false, nil
 	}
 	switch env.Type {
-	case string(crmcontracts.ConsentSuppressed):
+	case string(eventsapi.ConsentSuppressed):
 		return "", true, nil
-	case string(crmcontracts.ConsentChanged):
-		var changed crmcontracts.PublicEventConsentChanged
+	case string(eventsapi.ConsentChanged):
+		var changed eventsapi.PublicEventConsentChanged
 		if err := json.Unmarshal(env.Payload, &changed); err != nil {
 			return "", false, fmt.Errorf("scheduled send stop: reading consent.changed: %w", err)
 		}

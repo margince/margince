@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -19,7 +19,7 @@ func TestAnAccountAskNamesTheAccountAndTheFunctionAndNoContact(t *testing.T) {
 	draft := accountIntroFloor(accountIntroFacts{
 		colleague: "Sofia Brandt",
 		account:   "Acme GmbH",
-		function:  crmcontracts.LinkedInReachFunctionIt,
+		function:  commonapi.LinkedInReachFunctionIt,
 		lang:      textlang.English,
 	})
 	if draft.subject != "Could you introduce me to someone at Acme GmbH?" {
@@ -76,7 +76,7 @@ func TestEveryFunctionIsNamedInEveryLanguage(t *testing.T) {
 		t.Fatal("the contract no longer declares LinkedInReachFunction's enum where this test reads it")
 	}
 	for value := range strings.SplitSeq(string(enum[1]), ",") {
-		function := crmcontracts.LinkedInReachFunction(strings.TrimSpace(value))
+		function := commonapi.LinkedInReachFunction(strings.TrimSpace(value))
 		if _, ok := reachFunctionNames[function]; !ok {
 			t.Errorf("%s has no name for the ask to say", function)
 		}

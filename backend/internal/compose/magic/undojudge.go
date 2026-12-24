@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -41,7 +41,7 @@ type UndoJudge interface {
 	// a subject it does not serve without inventing a verdict for it. The
 	// reasons are compose/undoability's own vocabulary rather than a second set
 	// written here.
-	JudgeUndoPage(ctx context.Context, tx pgx.Tx, subjects []UndoSubject) (map[ids.UUID]*crmcontracts.MagicUndo, error)
+	JudgeUndoPage(ctx context.Context, tx pgx.Tx, subjects []UndoSubject) (map[ids.UUID]*commonapi.MagicUndo, error)
 }
 
 // UndoSubject is one entry a page asks about.
@@ -74,10 +74,10 @@ const unwiredUndoReason = "undo_not_evaluated"
 // happened and who did it, which is most of its value, and one unreadable entry
 // must not cost a rep the whole morning's receipt — the same reasoning fieldsOf
 // applies to an unreadable audit blob.
-func (s *Service) judgeUndoOn(ctx context.Context, tx pgx.Tx, lines []crmcontracts.MagicLine, entries []entry) error {
+func (s *Service) judgeUndoOn(ctx context.Context, tx pgx.Tx, lines []commonapi.MagicLine, entries []entry) error {
 	if s.undo == nil || len(lines) == 0 {
 		for i := range lines {
-			lines[i].Undo = refusedUndo(unwiredUndoReason)
+			lines[i].Undo = unwiredUndo()
 		}
 		return nil
 	}
@@ -94,7 +94,7 @@ func (s *Service) judgeUndoOn(ctx context.Context, tx pgx.Tx, lines []crmcontrac
 	for i := range lines {
 		answer, ok := answers[ids.UUID(lines[i].Id)]
 		if !ok {
-			lines[i].Undo = refusedUndo(unwiredUndoReason)
+			lines[i].Undo = unwiredUndo()
 			continue
 		}
 		lines[i].Undo = answer
@@ -105,7 +105,7 @@ func (s *Service) judgeUndoOn(ctx context.Context, tx pgx.Tx, lines []crmcontrac
 // entriesOf names what the page needs judged: the audit entry each line is
 // about, and the record type that entry sits on. That is the audited type, not
 // the line's: a placed child's line names its parent.
-func entriesOf(lines []crmcontracts.MagicLine, entries []entry) []UndoSubject {
+func entriesOf(lines []commonapi.MagicLine, entries []entry) []UndoSubject {
 	audited := make(map[ids.UUID]string, len(entries))
 	for _, e := range entries {
 		audited[e.ID] = e.EntityType
@@ -121,12 +121,9 @@ func entriesOf(lines []crmcontracts.MagicLine, entries []entry) []UndoSubject {
 	return out
 }
 
-// refusedUndo is the shape a client draws as a greyed control with a reason
+// unwiredUndo is the shape a client draws as a greyed control with a reason
 // beside it. The reason is always present, because a refusal without one is the
 // blank the contract's own comment says this field exists to replace.
-func refusedUndo(reason string) *crmcontracts.MagicUndo {
-	if reason == "" {
-		reason = unwiredUndoReason
-	}
-	return &crmcontracts.MagicUndo{Undoable: false, Reason: &reason}
+func unwiredUndo() *commonapi.MagicUndo {
+	return &commonapi.MagicUndo{Undoable: false, Reason: new(unwiredUndoReason)}
 }
