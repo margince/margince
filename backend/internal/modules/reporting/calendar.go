@@ -10,7 +10,8 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/reportperiod"
 )
@@ -27,20 +28,20 @@ func location(calendar Calendar) (*time.Location, error) {
 }
 
 // Interval resolves relative periods in the installation calendar.
-func Interval(selection crmcontracts.ReportingSelection, calendar Calendar, at time.Time) (crmcontracts.ReportingWindow, error) {
+func Interval(selection commonapi.ReportingSelection, calendar Calendar, at time.Time) (commonapi.ReportingWindow, error) {
 	return intervalWithin(selection, calendar, at, maxWindowMonths)
 }
 
 // IntervalFor is Interval for the evaluation running under ctx, which may be a
 // goal-year reading and then admits the longer window a goal year counts.
-func IntervalFor(ctx context.Context, selection crmcontracts.ReportingSelection, calendar Calendar, at time.Time) (crmcontracts.ReportingWindow, error) {
+func IntervalFor(ctx context.Context, selection commonapi.ReportingSelection, calendar Calendar, at time.Time) (commonapi.ReportingWindow, error) {
 	return intervalWithin(selection, calendar, at, windowMonthsFor(ctx))
 }
 
-func intervalWithin(selection crmcontracts.ReportingSelection, calendar Calendar, at time.Time, months int) (crmcontracts.ReportingWindow, error) {
+func intervalWithin(selection commonapi.ReportingSelection, calendar Calendar, at time.Time, months int) (commonapi.ReportingWindow, error) {
 	zone, err := location(calendar)
 	if err != nil {
-		return crmcontracts.ReportingWindow{}, err
+		return commonapi.ReportingWindow{}, err
 	}
 	day := at.In(zone)
 	start := time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, zone)
@@ -55,7 +56,7 @@ func intervalWithin(selection crmcontracts.ReportingSelection, calendar Calendar
 		// At Monday midnight the week holds no time yet. The answer says so
 		// with an empty interval rather than a made-up first second.
 		if !at.After(start) {
-			return crmcontracts.ReportingWindow{StartAt: start, EndAt: start}, nil
+			return commonapi.ReportingWindow{StartAt: start, EndAt: start}, nil
 		}
 	case "last_week":
 		monday := reportperiod.WeekStart(at, zone)
@@ -70,31 +71,31 @@ func intervalWithin(selection crmcontracts.ReportingSelection, calendar Calendar
 		start = end.AddDate(-1, 0, 0)
 	case reportingCustom:
 		if selection.Interval == nil {
-			return crmcontracts.ReportingWindow{}, intervalError{intervalMissing, "choose the reporting interval"}
+			return commonapi.ReportingWindow{}, intervalError{intervalMissing, "choose the reporting interval"}
 		}
 		start, end = selection.Interval.StartAt.In(zone), selection.Interval.EndAt.In(zone)
 	default:
-		return crmcontracts.ReportingWindow{}, invalid("choose a supported reporting period: this_week, last_week, this_month, last_month, this_quarter, last_quarter, last_year or custom")
+		return commonapi.ReportingWindow{}, invalid("choose a supported reporting period: this_week, last_week, this_month, last_month, this_quarter, last_quarter, last_year or custom")
 	}
 	return checkedInterval(start, end, at, months)
 }
 
 // checkedInterval refuses a window that is empty, longer than months or past
 // the cutoff, and stops one still running at the cutoff.
-func checkedInterval(start, end, at time.Time, months int) (crmcontracts.ReportingWindow, error) {
+func checkedInterval(start, end, at time.Time, months int) (commonapi.ReportingWindow, error) {
 	if !end.After(start) {
-		return crmcontracts.ReportingWindow{}, intervalError{intervalEndBeforeStart, "choose an end date after the start date"}
+		return commonapi.ReportingWindow{}, intervalError{intervalEndBeforeStart, "choose an end date after the start date"}
 	}
 	if end.After(start.AddDate(0, months, 0)) {
-		return crmcontracts.ReportingWindow{}, intervalError{intervalLongerThanAYear, "choose an interval of no more than " + monthsInWords(months)}
+		return commonapi.ReportingWindow{}, intervalError{intervalLongerThanAYear, "choose an interval of no more than " + monthsInWords(months)}
 	}
 	if !start.Before(at) {
-		return crmcontracts.ReportingWindow{}, intervalError{intervalAfterCutoff, "choose a start date before the reporting cutoff"}
+		return commonapi.ReportingWindow{}, intervalError{intervalAfterCutoff, "choose a start date before the reporting cutoff"}
 	}
 	if end.After(at) {
 		end = at
 	}
-	return crmcontracts.ReportingWindow{StartAt: start, EndAt: end}, nil
+	return commonapi.ReportingWindow{StartAt: start, EndAt: end}, nil
 }
 
 // monthsInWords words a longest interval; twelve months is the one a client sees.
@@ -119,13 +120,13 @@ func fiscalPeriodStart(grain reportperiod.Grain, day time.Time, fiscalStart int)
 
 // Horizon is the whole period a selection names. Interval stops at the
 // cutoff, so a current week, month or quarter runs on here to its own end.
-func Horizon(selection crmcontracts.ReportingSelection, calendar Calendar, interval crmcontracts.ReportingWindow) (crmcontracts.ReportingWindow, error) {
+func Horizon(selection commonapi.ReportingSelection, calendar Calendar, interval commonapi.ReportingWindow) (commonapi.ReportingWindow, error) {
 	zone, err := location(calendar)
 	if err != nil {
-		return crmcontracts.ReportingWindow{}, err
+		return commonapi.ReportingWindow{}, err
 	}
 	start := interval.StartAt.In(zone)
-	out := crmcontracts.ReportingWindow{StartAt: start, EndAt: interval.EndAt}
+	out := commonapi.ReportingWindow{StartAt: start, EndAt: interval.EndAt}
 	switch selection.Period {
 	case reportingThisWeek:
 		out.EndAt = start.AddDate(0, 0, 7)
@@ -142,10 +143,10 @@ func Horizon(selection crmcontracts.ReportingSelection, calendar Calendar, inter
 }
 
 // TargetWindow uses the complete containing period for target attainment.
-func TargetWindow(interval crmcontracts.ReportingWindow, basis string, calendar Calendar) (crmcontracts.ReportingWindow, error) {
+func TargetWindow(interval commonapi.ReportingWindow, basis string, calendar Calendar) (commonapi.ReportingWindow, error) {
 	zone, err := location(calendar)
 	if err != nil {
-		return crmcontracts.ReportingWindow{}, err
+		return commonapi.ReportingWindow{}, err
 	}
 	// The containing period holds the interval's last instant; an empty
 	// interval has none, so its start stands in.
@@ -162,13 +163,13 @@ func TargetWindow(interval crmcontracts.ReportingWindow, basis string, calendar 
 		start = quarterStart(day, calendar.FiscalStartMonth)
 		months = 3
 	default:
-		return crmcontracts.ReportingWindow{}, invalid("choose target_basis month or fiscal_quarter; it is required even when you read no target")
+		return commonapi.ReportingWindow{}, invalid("choose target_basis month or fiscal_quarter; it is required even when you read no target")
 	}
-	return crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, months, 0)}, nil
+	return commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, months, 0)}, nil
 }
 
 // NextDue resolves local run times across DST gaps and repeated hours.
-func NextDue(rule crmcontracts.ReportingScheduleInput, timezone string, after time.Time) (time.Time, error) {
+func NextDue(rule reportsapi.ReportingScheduleInput, timezone string, after time.Time) (time.Time, error) {
 	zone, err := time.LoadLocation(timezone)
 	if err != nil {
 		return time.Time{}, invalid("choose a valid reporting timezone")
@@ -192,7 +193,7 @@ func NextDue(rule crmcontracts.ReportingScheduleInput, timezone string, after ti
 	return time.Time{}, invalid("the schedule has no next run")
 }
 
-func scheduleMinutes(rule crmcontracts.ReportingScheduleInput) (int, error) {
+func scheduleMinutes(rule reportsapi.ReportingScheduleInput) (int, error) {
 	if rule.Day < 1 || (rule.Frequency == reportingWeekly && rule.Day > 7) || rule.Day > 31 {
 		return 0, refuse("day", "out_of_range", "choose a valid run day")
 	}
@@ -202,7 +203,7 @@ func scheduleMinutes(rule crmcontracts.ReportingScheduleInput) (int, error) {
 	return reportingClockMinutes(rule.LocalTime)
 }
 
-func scheduledDay(rule crmcontracts.ReportingScheduleInput, day time.Time) bool {
+func scheduledDay(rule reportsapi.ReportingScheduleInput, day time.Time) bool {
 	if rule.Frequency == reportingWeekly {
 		return (int(day.Weekday())+6)%7+1 == rule.Day
 	}

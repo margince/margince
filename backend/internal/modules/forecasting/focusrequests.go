@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -40,8 +40,8 @@ func (h Handlers) WithManagerRequests(read ManagerRequestsFunc) Handlers {
 // requestedDeals is the section of requested deals, empty rather than null.
 // With individual performance off a request would name a colleague's deal.
 // The section is then left empty, as the ranked list shows only the reader's own.
-func (h Handlers) requestedDeals(ctx context.Context, tx pgx.Tx, only *Scope) ([]crmcontracts.ForecastFocusRequested, error) {
-	out := []crmcontracts.ForecastFocusRequested{}
+func (h Handlers) requestedDeals(ctx context.Context, tx pgx.Tx, only *Scope) ([]reportsapi.ForecastFocusRequested, error) {
+	out := []reportsapi.ForecastFocusRequested{}
 	if allowed, bound := auth.IndividualPerformanceOf(ctx); h.managerRequests == nil || (bound && !allowed) {
 		return out, nil
 	}
@@ -54,13 +54,13 @@ func (h Handlers) requestedDeals(ctx context.Context, tx pgx.Tx, only *Scope) ([
 		return nil, err
 	}
 	for _, row := range rows {
-		wire := crmcontracts.ForecastFocusRequested{
+		wire := reportsapi.ForecastFocusRequested{
 			DealId: openapi_types.UUID(row.DealID), DealName: row.Name, RequestedAt: row.RequestedAt,
 			OwnerId: optionalUUID(row.OwnerID), RequestedBy: optionalUUID(row.RequestedBy),
-			Reasons: make([]crmcontracts.ForecastFocusRequestedReasons, 0, len(row.Reasons)),
+			Reasons: make([]reportsapi.ForecastFocusRequestedReasons, 0, len(row.Reasons)),
 		}
 		for _, reason := range row.Reasons {
-			wire.Reasons = append(wire.Reasons, crmcontracts.ForecastFocusRequestedReasons(reason))
+			wire.Reasons = append(wire.Reasons, reportsapi.ForecastFocusRequestedReasons(reason))
 		}
 		out = append(out, wire)
 	}

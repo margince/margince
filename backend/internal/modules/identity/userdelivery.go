@@ -19,7 +19,7 @@ import (
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -142,7 +142,7 @@ func (s *Service) SaveMyDelivery(ctx context.Context, in Delivery) (Delivery, er
 			return err
 		}
 		return storekit.EmitEvent(ctx, tx, auditID, human,
-			crmcontracts.PublicEventUserDeliveryChanged{
+			eventsapi.PublicEventUserDeliveryChanged{
 				ChangedFields: deliveryChanges(before, out),
 			})
 	})

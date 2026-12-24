@@ -6,42 +6,44 @@ package activities
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
 const hiddenMailDefaultLimit = MailHidePageMax
 
-func mailThreadContract(t MailThread) crmcontracts.MailHideThread {
-	out := crmcontracts.MailHideThread{
+func mailThreadContract(t MailThread) commonapi.MailHideThread {
+	out := commonapi.MailHideThread{
 		ThreadKey: t.ThreadKey, Messages: t.Messages, LastAt: t.LastAt, Subject: t.Subject,
 		Protected: t.Protected, HiddenAt: t.HiddenAt,
 	}
 	if t.ProtectedReason != "" {
-		out.ProtectedReason = new(crmcontracts.MailHideThreadProtectedReason(t.ProtectedReason))
+		out.ProtectedReason = new(commonapi.MailHideThreadProtectedReason(t.ProtectedReason))
 	}
 	return out
 }
 
-func mailThreadsContract(threads []MailThread) []crmcontracts.MailHideThread {
-	out := make([]crmcontracts.MailHideThread, 0, len(threads))
+func mailThreadsContract(threads []MailThread) []commonapi.MailHideThread {
+	out := make([]commonapi.MailHideThread, 0, len(threads))
 	for _, t := range threads {
 		out = append(out, mailThreadContract(t))
 	}
 	return out
 }
 
-func mailHideOutcomeContract(o MailHideOutcome) crmcontracts.MailHideOutcome {
+func mailHideOutcomeContract(o MailHideOutcome) commonapi.MailHideOutcome {
 	skipped := o.Skipped
 	if skipped == nil {
 		skipped = []string{}
 	}
-	return crmcontracts.MailHideOutcome{Changed: mailThreadsContract(o.Changed), Skipped: skipped}
+	return commonapi.MailHideOutcome{Changed: mailThreadsContract(o.Changed), Skipped: skipped}
 }
 
 // mailPage answers a page, with the key to read the next one when it is full.
-func mailPage(threads []MailThread, digest string, limit int) crmcontracts.MailHidePreview {
-	page := crmcontracts.MailHidePreview{Threads: mailThreadsContract(threads), Digest: digest}
+func mailPage(threads []MailThread, digest string, limit int) captureapi.MailHidePreview {
+	page := captureapi.MailHidePreview{Threads: mailThreadsContract(threads), Digest: digest}
 	if len(threads) == limit {
 		page.NextAfter = &threads[len(threads)-1].ThreadKey
 	}
@@ -50,7 +52,7 @@ func mailPage(threads []MailThread, digest string, limit int) crmcontracts.MailH
 
 // HideMailThread hides one thread from its open email.
 func (h Handlers) HideMailThread(w http.ResponseWriter, r *http.Request, threadKey string) {
-	var req crmcontracts.HideMailThreadJSONBody
+	var req activitiesapi.HideMailThreadJSONBody
 	// The body is optional: none is a hide with no reason.
 	if r.ContentLength != 0 && !httperr.Decode(w, r, &req) {
 		return
@@ -78,7 +80,7 @@ func (h Handlers) RestoreMailThread(w http.ResponseWriter, r *http.Request, thre
 }
 
 // ListHiddenMail pages the hidden threads the caller may restore.
-func (h Handlers) ListHiddenMail(w http.ResponseWriter, r *http.Request, params crmcontracts.ListHiddenMailParams) {
+func (h Handlers) ListHiddenMail(w http.ResponseWriter, r *http.Request, params captureapi.ListHiddenMailParams) {
 	limit, after := hiddenMailDefaultLimit, ""
 	if params.Limit != nil {
 		limit = *params.Limit
@@ -96,7 +98,7 @@ func (h Handlers) ListHiddenMail(w http.ResponseWriter, r *http.Request, params 
 
 // PreviewMailHide lists a page of threads a hide or restore would change.
 func (h Handlers) PreviewMailHide(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.PreviewMailHideJSONRequestBody
+	var req captureapi.PreviewMailHideJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -114,7 +116,7 @@ func (h Handlers) PreviewMailHide(w http.ResponseWriter, r *http.Request) {
 	if req.After != nil {
 		after = *req.After
 	}
-	threads, digest, err := h.store.PreviewMailHide(r.Context(), req.Action == crmcontracts.PreviewMailHideJSONBodyAction("restore"), sel, after, req.Limit)
+	threads, digest, err := h.store.PreviewMailHide(r.Context(), req.Action == captureapi.PreviewMailHideJSONBodyAction("restore"), sel, after, req.Limit)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -124,7 +126,7 @@ func (h Handlers) PreviewMailHide(w http.ResponseWriter, r *http.Request) {
 
 // ActivateMailHide changes the reviewed page.
 func (h Handlers) ActivateMailHide(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.ActivateMailHideJSONRequestBody
+	var req captureapi.ActivateMailHideJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -132,7 +134,7 @@ func (h Handlers) ActivateMailHide(w http.ResponseWriter, r *http.Request) {
 	if req.Reason != nil {
 		reason = *req.Reason
 	}
-	out, err := h.store.ActivateMailHide(r.Context(), req.Action == crmcontracts.ActivateMailHideJSONBodyAction("restore"), string(req.Scope), req.ThreadIds, req.Digest, reason)
+	out, err := h.store.ActivateMailHide(r.Context(), req.Action == captureapi.ActivateMailHideJSONBodyAction("restore"), string(req.Scope), req.ThreadIds, req.Digest, reason)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return

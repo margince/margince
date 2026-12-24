@@ -18,7 +18,7 @@ import (
 	"errors"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -42,7 +42,7 @@ func omittedFactors(gathered briefFacts, warmthReadable bool) []string {
 	if gathered.seatsReadable && warmthReadable {
 		return []string{}
 	}
-	return []string{string(crmcontracts.MorningBriefFactorsOmittedWarmth)}
+	return []string{string(briefapi.MorningBriefFactorsOmittedWarmth)}
 }
 
 // seatEvidenceBound resolves the seat edge's admission for the stakeholder

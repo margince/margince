@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestMailReadingKeepsValidNonActionsAndRetriesInvalidMeaning(t *testing.T) {
@@ -34,9 +34,9 @@ func TestMailReadingKeepsValidNonActionsAndRetriesInvalidMeaning(t *testing.T) {
 			message := captureCommitmentMessage(t, e, buyer, "pricing-meaning", "Pricing", tc.words, "outbound", extractClock.Add(-48*time.Hour))
 			party(t, message, "from", &e.Rep1, nil)
 			party(t, message, "to", nil, &buyer)
-			var meaning *crmcontracts.CommitmentMeaning
+			var meaning *commonapi.CommitmentMeaning
 			if tc.state != "" {
-				meaning = &crmcontracts.CommitmentMeaning{State: tc.state, Condition: tc.condition, DeadlinePrecision: tc.precision, DeadlineQuote: tc.deadline}
+				meaning = &commonapi.CommitmentMeaning{State: tc.state, Condition: tc.condition, DeadlinePrecision: tc.precision, DeadlineQuote: tc.deadline}
 			}
 			events := []map[string]any{{"kind": "commitment_made", "message_id": message.String(), "promiser_ref": "seat:" + e.Rep1.String(), "summary": "Send pricing", "quote": tc.words, "due_date": "", "confidence": 0.99, "commitment": meaning}}
 			if tc.state == "empty" {

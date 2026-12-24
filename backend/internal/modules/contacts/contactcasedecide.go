@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -75,27 +75,27 @@ var (
 
 // PreviewContactCaseMerge answers what MergeContactCase would do, and writes
 // nothing.
-func (s *Store) PreviewContactCaseMerge(ctx context.Context, contactID ids.UUID, d ContactCaseDecision) (crmcontracts.ContactCaseOutcome, error) {
+func (s *Store) PreviewContactCaseMerge(ctx context.Context, contactID ids.UUID, d ContactCaseDecision) (contactsapi.ContactCaseOutcome, error) {
 	return s.decideContactCase(ctx, contactID, d, false)
 }
 
 // MergeContactCase merges the selected members of a case into the survivor.
-func (s *Store) MergeContactCase(ctx context.Context, contactID ids.UUID, d ContactCaseDecision) (crmcontracts.ContactCaseOutcome, error) {
+func (s *Store) MergeContactCase(ctx context.Context, contactID ids.UUID, d ContactCaseDecision) (contactsapi.ContactCaseOutcome, error) {
 	return s.decideContactCase(ctx, contactID, d, true)
 }
 
-func (s *Store) decideContactCase(ctx context.Context, contactID ids.UUID, d ContactCaseDecision, commit bool) (crmcontracts.ContactCaseOutcome, error) {
+func (s *Store) decideContactCase(ctx context.Context, contactID ids.UUID, d ContactCaseDecision, commit bool) (contactsapi.ContactCaseOutcome, error) {
 	if err := auth.RequireActingForAHuman(ctx, "a duplicate case is merged"); err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
 	if err := auth.Require(ctx, contactEntity, principal.ActionUpdate); err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
 	selected, err := caseSelection(d)
 	if err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
-	var out crmcontracts.ContactCaseOutcome
+	var out contactsapi.ContactCaseOutcome
 	// errCasePreview is no lock cycle, so a preview's rollback is never run again.
 	err = s.txRetryingLockCycles(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, contactEntity)
@@ -114,7 +114,7 @@ func (s *Store) decideContactCase(ctx context.Context, contactID ids.UUID, d Con
 		return out, nil
 	}
 	if err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
 	out.Committed = true
 	return out, nil
@@ -147,35 +147,35 @@ func caseSelection(d ContactCaseDecision) ([]ids.UUID, error) {
 // changed revision.
 func (s *Store) decideContactCaseTx(ctx context.Context, tx pgx.Tx, contactID ids.UUID, d ContactCaseDecision,
 	selected []ids.UUID, active []fieldcatalog.Column,
-) (crmcontracts.ContactCaseOutcome, error) {
+) (contactsapi.ContactCaseOutcome, error) {
 	policy, err := s.sharedMergeReviewsForDecision(ctx, tx)
 	if err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
 	if err := s.lockMergingContacts(ctx, tx, selected); err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
 	c, err := readContactCase(ctx, tx, contactID)
 	if err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
 	if len(c.Members) == 0 {
-		return crmcontracts.ContactCaseOutcome{}, caseGone(ctx, tx, contactID)
+		return contactsapi.ContactCaseOutcome{}, caseGone(ctx, tx, contactID)
 	}
 	if err := checkCaseSelection(c, selected); err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
 	if c.revision(policy) != d.Revision {
-		return crmcontracts.ContactCaseOutcome{}, errCaseChanged
+		return contactsapi.ContactCaseOutcome{}, errCaseChanged
 	}
 	grantees := c.liveOwners(selected)
 	if !slices.Contains(grantees, d.OwnerID) {
-		return crmcontracts.ContactCaseOutcome{}, errCaseOwnerNotEligible
+		return contactsapi.ContactCaseOutcome{}, errCaseOwnerNotEligible
 	}
 	survivor, _ := c.member(d.SurvivorID)
 	ctx, mode, err := admitCaseDecision(ctx, tx, c, selected, survivor, d.OwnerID, policy)
 	if err != nil {
-		return crmcontracts.ContactCaseOutcome{}, err
+		return contactsapi.ContactCaseOutcome{}, err
 	}
 	return s.executeCaseMerge(ctx, tx, caseMergePlan{
 		c: c, selected: selected, survivor: survivor, owner: d.OwnerID, mode: mode, policy: policy, prefer: d.Prefer,
@@ -261,7 +261,7 @@ func checkCaseSelection(c contactCase, selected []ids.UUID) error {
 // context admits the selected contacts and their owners, and nothing else.
 func admitCaseDecision(ctx context.Context, tx pgx.Tx, c contactCase, selected []ids.UUID,
 	survivor caseMember, owner ids.UUID, policy bool,
-) (context.Context, crmcontracts.ContactCaseOutcomeMode, error) {
+) (context.Context, contactsapi.ContactCaseOutcomeMode, error) {
 	ordinary := true
 	writable := make([]bool, 0, len(selected))
 	for _, id := range selected {
@@ -280,11 +280,11 @@ func admitCaseDecision(ctx context.Context, tx pgx.Tx, c contactCase, selected [
 		ordinary = assignee == nil
 	}
 	if ordinary {
-		return ctx, crmcontracts.ContactCaseOutcomeModeOrdinary, nil
+		return ctx, contactsapi.ContactCaseOutcomeModeOrdinary, nil
 	}
 	if actor, ok := principal.Actor(ctx); ok && policy && c.actorOwnsAMember(actor, selected) {
 		admitted, err := auth.WithContactCaseAdmission(ctx, selected, c.liveOwners(selected))
-		return admitted, crmcontracts.ContactCaseOutcomeModeDelegated, err
+		return admitted, contactsapi.ContactCaseOutcomeModeDelegated, err
 	}
 	if len(selected) == 2 && writable[0] != writable[1] {
 		return admitCasePair(ctx, selected, writable, survivor, owner)
@@ -300,7 +300,7 @@ func admitCaseDecision(ctx context.Context, tx pgx.Tx, c contactCase, selected [
 // an open pair. The survivor must be the other end and keeps its owner, so
 // no handover runs.
 func admitCasePair(ctx context.Context, selected []ids.UUID, writable []bool, survivor caseMember, owner ids.UUID,
-) (context.Context, crmcontracts.ContactCaseOutcomeMode, error) {
+) (context.Context, contactsapi.ContactCaseOutcomeMode, error) {
 	kept := slices.Index(selected, survivor.ID)
 	if !MayMergePair(MergeWriters{Source: writable[1-kept], Target: writable[kept]}, true) {
 		return ctx, "", errMergeIntoYours
@@ -309,7 +309,7 @@ func admitCasePair(ctx context.Context, selected []ids.UUID, writable []bool, su
 		return ctx, "", errCasePairOwnerKept
 	}
 	admitted, err := auth.WithContactCaseAdmission(ctx, selected, []ids.UUID{owner})
-	return admitted, crmcontracts.ContactCaseOutcomeModePair, err
+	return admitted, contactsapi.ContactCaseOutcomeModePair, err
 }
 
 // caseMergePlan is a checked decision, ready to write.
@@ -318,7 +318,7 @@ type caseMergePlan struct {
 	selected []ids.UUID
 	survivor caseMember
 	owner    ids.UUID
-	mode     crmcontracts.ContactCaseOutcomeMode
+	mode     contactsapi.ContactCaseOutcomeMode
 	policy   bool
 	prefer   MergePreference
 }

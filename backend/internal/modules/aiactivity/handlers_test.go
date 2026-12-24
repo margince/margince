@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -72,7 +72,7 @@ func TestACallerWithNoUserIdentityIsRefusedRatherThanServedEmpty(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			reader := &stubReader{}
 			rec := httptest.NewRecorder()
-			NewHandlers(reader, clock()).GetMyAiActivity(rec, request(tc.ctx), crmcontracts.GetMyAiActivityParams{})
+			NewHandlers(reader, clock()).GetMyAiActivity(rec, request(tc.ctx), aiapi.GetMyAiActivityParams{})
 			if rec.Code != http.StatusUnauthorized {
 				t.Fatalf("status = %d, want 401 (body %s)", rec.Code, rec.Body.String())
 			}
@@ -89,7 +89,7 @@ func TestACallerWithNoUserIdentityIsRefusedRatherThanServedEmpty(t *testing.T) {
 func TestAnEmptyFeedIsArraysAndNotNulls(t *testing.T) {
 	user := ids.NewV7()
 	rec := httptest.NewRecorder()
-	NewHandlers(&stubReader{}, clock()).GetMyAiActivity(rec, request(asHuman(user)), crmcontracts.GetMyAiActivityParams{})
+	NewHandlers(&stubReader{}, clock()).GetMyAiActivity(rec, request(asHuman(user)), aiapi.GetMyAiActivityParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
 	}
@@ -111,7 +111,7 @@ func TestTodayIsMidnightInTheServersOwnLocation(t *testing.T) {
 	user := ids.NewV7()
 	reader := &stubReader{}
 	rec := httptest.NewRecorder()
-	NewHandlers(reader, clock()).GetMyAiActivity(rec, request(asHuman(user)), crmcontracts.GetMyAiActivityParams{})
+	NewHandlers(reader, clock()).GetMyAiActivity(rec, request(asHuman(user)), aiapi.GetMyAiActivityParams{})
 
 	want := time.Date(2026, 8, 21, 0, 0, 0, 0, fixedNow.Location())
 	if !reader.gotStartOfDay.Equal(want) {
@@ -128,7 +128,7 @@ func TestTheFeedIsAlwaysReadForTheAuthenticatedCaller(t *testing.T) {
 	me, someoneElse := ids.NewV7(), ids.NewV7()
 	reader := &stubReader{live: []Item{{ID: ids.NewV7(), Kind: "document_extract", State: "running"}}}
 	rec := httptest.NewRecorder()
-	NewHandlers(reader, clock()).GetMyAiActivity(rec, request(asHuman(me)), crmcontracts.GetMyAiActivityParams{})
+	NewHandlers(reader, clock()).GetMyAiActivity(rec, request(asHuman(me)), aiapi.GetMyAiActivityParams{})
 	if reader.gotUser == someoneElse || reader.gotUser != me {
 		t.Fatalf("read for %s, want %s", reader.gotUser, me)
 	}
@@ -149,7 +149,7 @@ func TestTheWireCarriesTheSubjectsIdentityExactlyWhenTheReadHasOne(t *testing.T)
 		{ID: ids.NewV7(), Kind: "morning_brief", State: "done"},
 	}}
 	rec := httptest.NewRecorder()
-	NewHandlers(reader, clock()).GetMyAiActivity(rec, request(asHuman(ids.NewV7())), crmcontracts.GetMyAiActivityParams{})
+	NewHandlers(reader, clock()).GetMyAiActivity(rec, request(asHuman(ids.NewV7())), aiapi.GetMyAiActivityParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
 	}
@@ -183,7 +183,7 @@ func TestTheWireCarriesTheSubjectsIdentityExactlyWhenTheReadHasOne(t *testing.T)
 func TestAnOmittedFilterAsksForEveryKind(t *testing.T) {
 	reader := &stubReader{}
 	rec := httptest.NewRecorder()
-	NewHandlers(reader, clock()).GetMyAiActivity(rec, request(asHuman(ids.NewV7())), crmcontracts.GetMyAiActivityParams{})
+	NewHandlers(reader, clock()).GetMyAiActivity(rec, request(asHuman(ids.NewV7())), aiapi.GetMyAiActivityParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
 	}
@@ -198,12 +198,12 @@ func TestAnOmittedFilterAsksForEveryKind(t *testing.T) {
 func TestANamedFilterReachesTheStore(t *testing.T) {
 	reader := &stubReader{}
 	rec := httptest.NewRecorder()
-	kinds := []crmcontracts.AiActivityKind{
-		crmcontracts.AiActivityKindMorningBrief,
-		crmcontracts.AiActivityKindDocumentExtract,
+	kinds := []aiapi.AiActivityKind{
+		aiapi.AiActivityKindMorningBrief,
+		aiapi.AiActivityKindDocumentExtract,
 	}
 	NewHandlers(reader, clock()).GetMyAiActivity(rec, request(asHuman(ids.NewV7())),
-		crmcontracts.GetMyAiActivityParams{Kinds: &kinds})
+		aiapi.GetMyAiActivityParams{Kinds: &kinds})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
 	}
@@ -222,15 +222,15 @@ func TestANamedFilterReachesTheStore(t *testing.T) {
 // filtered, and a zero is written rather than omitted: an absent total is
 // unknown, and a present zero is an AI at rest.
 func TestTheLiveTotalReachesTheWireWhateverTheFilter(t *testing.T) {
-	narrated := []crmcontracts.AiActivityKind{crmcontracts.AiActivityKindMorningBrief}
+	narrated := []aiapi.AiActivityKind{aiapi.AiActivityKindMorningBrief}
 	for _, tc := range []struct {
 		name   string
 		total  int
-		params crmcontracts.GetMyAiActivityParams
+		params aiapi.GetMyAiActivityParams
 	}{
-		{"every kind", 3, crmcontracts.GetMyAiActivityParams{}},
-		{"a named kind", 3, crmcontracts.GetMyAiActivityParams{Kinds: &narrated}},
-		{"nothing live", 0, crmcontracts.GetMyAiActivityParams{}},
+		{"every kind", 3, aiapi.GetMyAiActivityParams{}},
+		{"a named kind", 3, aiapi.GetMyAiActivityParams{Kinds: &narrated}},
+		{"nothing live", 0, aiapi.GetMyAiActivityParams{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -239,7 +239,7 @@ func TestTheLiveTotalReachesTheWireWhateverTheFilter(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
 			}
-			var body crmcontracts.AiActivity
+			var body aiapi.AiActivity
 			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 				t.Fatalf("decoding the body: %v", err)
 			}

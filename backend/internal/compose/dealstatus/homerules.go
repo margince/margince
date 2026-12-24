@@ -13,7 +13,7 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -56,7 +56,7 @@ type HomeEvidence struct {
 
 // DescribeForecast keeps the label and the sentence on the owner's day.
 // A held deal still shows its date but makes no request to change it.
-func (facts *HomeEvidence) DescribeForecast(row *crmcontracts.HomeDealRow, d deals.HomeDeal, now time.Time, ownerZone *time.Location, held bool) {
+func (facts *HomeEvidence) DescribeForecast(row *commonapi.HomeDealRow, d deals.HomeDeal, now time.Time, ownerZone *time.Location, held bool) {
 	if d.ForecastClose == nil {
 		return
 	}

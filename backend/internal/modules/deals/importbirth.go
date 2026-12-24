@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,7 +33,7 @@ type ImportTerminal struct {
 
 // importedWinReason says why an imported win has no agreement behind it: the
 // agreement lives in the system the file came from.
-var importedWinReason = string(crmcontracts.DealWonWithoutContractReasonImported)
+var importedWinReason = string(commonapi.DealWonWithoutContractReasonImported)
 
 // ImportDealTx births a deal for an import inside the caller's transaction.
 //
@@ -44,24 +44,24 @@ var importedWinReason = string(crmcontracts.DealWonWithoutContractReasonImported
 // still refuse a past close date on an open deal.
 func (s *Store) ImportDealTx(
 	ctx context.Context, tx pgx.Tx, in CreateDealInput, terminal *ImportTerminal, cols CustomColumns,
-) (crmcontracts.Deal, error) {
+) (commonapi.Deal, error) {
 	if !auth.DeclaredImporter(ctx) {
-		return crmcontracts.Deal{}, fmt.Errorf("only a declared importer may bring in a closed deal: %w", apperrors.ErrPermissionDenied)
+		return commonapi.Deal{}, fmt.Errorf("only a declared importer may bring in a closed deal: %w", apperrors.ErrPermissionDenied)
 	}
 	if err := auth.Require(ctx, "deal", principal.ActionCreate); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	if len(in.CustomFields) > 0 && len(cols.cols) == 0 {
-		return crmcontracts.Deal{}, ErrCustomFieldsNeedTheStoresOwnTransaction
+		return commonapi.Deal{}, ErrCustomFieldsNeedTheStoresOwnTransaction
 	}
 	born, err := s.readyDealCreate(ctx, in)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	birth := in
 	birthStage, err := s.RefuseImportBirth(ctx, tx, in, terminal, cols)
 	if err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	if terminal != nil {
 		born.pastCloseAllowed = true
@@ -144,12 +144,12 @@ func firstOpenStage(ctx context.Context, tx pgx.Tx, pipelineID ids.PipelineID) (
 // imported birth does. The live advance door has no such parameters.
 func (s *Store) ImportAdvanceDealTx(
 	ctx context.Context, tx pgx.Tx, id ids.DealID, in AdvanceDealInput, closedAt *time.Time, cols CustomColumns,
-) (crmcontracts.Deal, error) {
+) (commonapi.Deal, error) {
 	if !auth.DeclaredImporter(ctx) {
-		return crmcontracts.Deal{}, fmt.Errorf("only a declared importer may close a deal in the past: %w", apperrors.ErrPermissionDenied)
+		return commonapi.Deal{}, fmt.Errorf("only a declared importer may close a deal in the past: %w", apperrors.ErrPermissionDenied)
 	}
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	in.closedAt = closedAt
 	if in.WonWithoutContractReason == nil {

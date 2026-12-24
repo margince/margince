@@ -6,14 +6,14 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // withStagedDeal is a priced deal whose stage records a win probability.
-func withStagedDeal(amount CurrencyAmount, winProbability int) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) {
+func withStagedDeal(amount CurrencyAmount, winProbability int) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) {
 		minor, currency, prob := amount.Minor, amount.Currency, winProbability
-		i.Deal = &crmcontracts.AttentionDealFacts{
+		i.Deal = &briefapi.AttentionDealFacts{
 			AmountMinor: &minor, Currency: &currency, WinProbability: &prob,
 		}
 	}
@@ -30,7 +30,7 @@ func withStagedDeal(amount CurrencyAmount, winProbability int) func(*crmcontract
 // asserts the amount is untouched alongside: a projection that started
 // weighting would satisfy an assertion about the probability alone.
 func TestTheDealFactsCarryTheStagesWinProbability(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("yen", "deal_at_risk", withStagedDeal(fiveMillionYen, 40))),
 	}
@@ -62,7 +62,7 @@ func TestTheDealFactsCarryTheStagesWinProbability(t *testing.T) {
 // defaulted the missing case to 0 would tell a reader a deal is hopeless where
 // the lane simply never supplied the fact.
 func TestARowWithNoProbabilityInItsFactsSendsNoneRatherThanNought(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("yen", "deal_at_risk", withPricedDeal(fiveMillionYen))),
 	}

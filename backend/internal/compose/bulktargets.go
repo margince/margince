@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -77,12 +77,12 @@ type bulkStageMover interface {
 
 // bulkTargets builds the four record adapters over the stores the REST
 // handlers use; the Worklist's own adapter is bulkworklist.go's.
-func bulkTargets(contactsStore *contacts.Store, dealsStore *deals.Store) map[crmcontracts.BulkRecordType]bulkTarget {
-	return map[crmcontracts.BulkRecordType]bulkTarget{
-		crmcontracts.BulkRecordTypeContact: contactBulkTarget{store: contactsStore},
-		crmcontracts.BulkRecordTypeCompany: companyBulkTarget{store: contactsStore},
-		crmcontracts.BulkRecordTypeDeal:    dealBulkTarget{store: dealsStore},
-		crmcontracts.BulkRecordTypeLead:    leadBulkTarget{store: contactsStore},
+func bulkTargets(contactsStore *contacts.Store, dealsStore *deals.Store) map[bulkapi.BulkRecordType]bulkTarget {
+	return map[bulkapi.BulkRecordType]bulkTarget{
+		bulkapi.BulkRecordTypeContact: contactBulkTarget{store: contactsStore},
+		bulkapi.BulkRecordTypeCompany: companyBulkTarget{store: contactsStore},
+		bulkapi.BulkRecordTypeDeal:    dealBulkTarget{store: dealsStore},
+		bulkapi.BulkRecordTypeLead:    leadBulkTarget{store: contactsStore},
 	}
 }
 

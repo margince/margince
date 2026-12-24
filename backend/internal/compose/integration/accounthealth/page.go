@@ -12,13 +12,13 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ReadPage assembles a company page at the instant used to date its activity.
-func ReadPage(t *testing.T, e *integration.Env, company ids.CompanyID, now time.Time, decisions *approvals.Service) crmcontracts.Company360 {
+func ReadPage(t *testing.T, e *integration.Env, company ids.CompanyID, now time.Time, decisions *approvals.Service) companiesapi.Company360 {
 	t.Helper()
 	page, err := company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects,
 		decisions, func() time.Time { return now }).

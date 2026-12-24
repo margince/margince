@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
 	"github.com/margince/margince/backend/internal/compose/project360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -221,7 +221,7 @@ func TestHistoricalClaimBatchUndoStillRestoresItsRecord(t *testing.T) {
 		}
 		change := completeItems(promise)
 		return recordBulkOperation(ctx, tx, batch, change, bulkRun{
-			changed:  []crmcontracts.BulkSampleRow{{Id: promise.Id, Label: "A colleague will send the plan"}},
+			changed:  []bulkapi.BulkSampleRow{{Id: promise.Id, Label: "A colleague will send the plan"}},
 			outcomes: []bulkOutcome{{ID: promise.Id, Version: version}},
 		})
 	}); err != nil {

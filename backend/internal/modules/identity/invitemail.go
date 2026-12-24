@@ -16,7 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -143,13 +144,13 @@ func (s *Service) ResendInvite(ctx context.Context, actor Identity, userID ids.U
 // nothing after the commit can turn a created member into an error.
 func (h Handlers) writeInvitedMember(w http.ResponseWriter, member userRow, status int, queued bool) {
 	wire := wireUserWithRoles(member)
-	wire.InviteEmail = &crmcontracts.InviteEmailHandoff{Sendable: h.canSendPasswordLink(), Queued: queued}
+	wire.InviteEmail = &identityapi.InviteEmailHandoff{Sendable: h.canSendPasswordLink(), Queued: queued}
 	httperr.WriteJSON(w, status, wire)
 }
 
 // ResendUserInvite (POST /users/{id}/resend-invite) mails an invited member a
 // new set-password link, replacing any older one.
-func (h Handlers) ResendUserInvite(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ResendUserInviteParams) {
+func (h Handlers) ResendUserInvite(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ identityapi.ResendUserInviteParams) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return

@@ -20,7 +20,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -42,13 +42,13 @@ func TestABareYesAcceptsTheOfferTheServerRecorded(t *testing.T) {
 	human := env.As(env.Rep1, nil, integration.AdminPerms)
 	brain := &replyBrainStub{response: model.Response{Text: offeringReply}}
 	engine := &deepReadEngine{contacts: env.Contacts, brain: brain, runtime: ai.NewRunTransparency(env.DB())}
-	sendAs := func(who context.Context, message string, history ...crmcontracts.CompanySiteReadConversationTurn) *httptest.ResponseRecorder {
+	sendAs := func(who context.Context, message string, history ...companiesapi.CompanySiteReadConversationTurn) *httptest.ResponseRecorder {
 		t.Helper()
 		recorder := httptest.NewRecorder()
 		engine.messageCompanySiteRead(recorder, offerMessageRequest(who, t, read.ID.String(), message, history), openapi_types.UUID(read.ID))
 		return recorder
 	}
-	send := func(message string, history ...crmcontracts.CompanySiteReadConversationTurn) *httptest.ResponseRecorder {
+	send := func(message string, history ...companiesapi.CompanySiteReadConversationTurn) *httptest.ResponseRecorder {
 		t.Helper()
 		return sendAs(human, message, history...)
 	}
@@ -64,9 +64,9 @@ func TestABareYesAcceptsTheOfferTheServerRecorded(t *testing.T) {
 		t.Fatalf("the recorded offer has %d audit rows, want 1", n)
 	}
 
-	history := []crmcontracts.CompanySiteReadConversationTurn{
-		{Role: crmcontracts.CompanySiteReadConversationTurnRoleUser, Message: offeringQuestion},
-		{Role: crmcontracts.CompanySiteReadConversationTurnRoleAssistant, Message: offeringMessage},
+	history := []companiesapi.CompanySiteReadConversationTurn{
+		{Role: companiesapi.CompanySiteReadConversationTurnRoleUser, Message: offeringQuestion},
+		{Role: companiesapi.CompanySiteReadConversationTurnRoleAssistant, Message: offeringMessage},
 	}
 	brain.response = model.Response{Text: acceptingReply}
 	// An offer is made to one human: another administrator replaying the same
@@ -101,21 +101,21 @@ func TestABareYesAcceptsTheOfferTheServerRecorded(t *testing.T) {
 
 // proposedBy is the changes an answered message proposed; the message must
 // have been answered.
-func proposedBy(t *testing.T, recorder *httptest.ResponseRecorder) []crmcontracts.CompanySiteReadSuggestedChange {
+func proposedBy(t *testing.T, recorder *httptest.ResponseRecorder) []companiesapi.CompanySiteReadSuggestedChange {
 	t.Helper()
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("the message → %d %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.CompanySiteReadMessageReply
+	var reply companiesapi.CompanySiteReadMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode the reply: %v", err)
 	}
 	return reply.ProposedChanges
 }
 
-func offerMessageRequest(ctx context.Context, t *testing.T, readID, message string, history []crmcontracts.CompanySiteReadConversationTurn) *http.Request {
+func offerMessageRequest(ctx context.Context, t *testing.T, readID, message string, history []companiesapi.CompanySiteReadConversationTurn) *http.Request {
 	t.Helper()
-	body, err := json.Marshal(crmcontracts.CompanySiteReadMessageRequest{Message: message, History: &history})
+	body, err := json.Marshal(companiesapi.CompanySiteReadMessageRequest{Message: message, History: &history})
 	if err != nil {
 		t.Fatal(err)
 	}

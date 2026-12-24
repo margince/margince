@@ -15,7 +15,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 )
@@ -27,60 +28,60 @@ import (
 // the same instant. Read separately they would drift by however long the first
 // took, and an administrator comparing them would be told the difference is a
 // backlog.
-func readCaptureHealth(ctx context.Context, tx pgx.Tx, now time.Time) (crmcontracts.CaptureHealth, error) {
-	out := crmcontracts.CaptureHealth{GeneratedAt: now.UTC(), ConnectionConcerns: []crmcontracts.CaptureConnectionConcern{}}
+func readCaptureHealth(ctx context.Context, tx pgx.Tx, now time.Time) (identityapi.CaptureHealth, error) {
+	out := identityapi.CaptureHealth{GeneratedAt: now.UTC(), ConnectionConcerns: []identityapi.CaptureConnectionConcern{}}
 	concerns, err := capture.FleetConcernsTx(ctx, tx, now)
 	if err != nil {
-		return crmcontracts.CaptureHealth{}, err
+		return identityapi.CaptureHealth{}, err
 	}
-	shared := []crmcontracts.CaptureSharedMailboxConcern{}
+	shared := []identityapi.CaptureSharedMailboxConcern{}
 	for _, concern := range concerns {
 		v := concern.Connection
 		if concern.Shared || concern.UserID == nil {
-			shared = append(shared, crmcontracts.CaptureSharedMailboxConcern{
+			shared = append(shared, identityapi.CaptureSharedMailboxConcern{
 				ConnectionId: openapi_types.UUID(v.ID), Provider: v.Provider, AccountLabel: v.AccountLabel,
-				Concern: crmcontracts.CaptureConcernKind(v.Concern), Since: v.ConcernSince,
+				Concern: commonapi.CaptureConcernKind(v.Concern), Since: v.ConcernSince,
 				LastSuccessAt: v.LastSuccessAt, ErrorClass: v.LastErrorClass,
 			})
 			continue
 		}
-		out.ConnectionConcerns = append(out.ConnectionConcerns, crmcontracts.CaptureConnectionConcern{
+		out.ConnectionConcerns = append(out.ConnectionConcerns, identityapi.CaptureConnectionConcern{
 			UserId: openapi_types.UUID(*concern.UserID), DisplayName: concern.DisplayName, ConnectionId: openapi_types.UUID(v.ID),
-			Provider: v.Provider, AccountLabel: v.AccountLabel, Concern: crmcontracts.CaptureConcernKind(v.Concern),
+			Provider: v.Provider, AccountLabel: v.AccountLabel, Concern: commonapi.CaptureConcernKind(v.Concern),
 			Since: v.ConcernSince, LastSuccessAt: v.LastSuccessAt, ErrorClass: v.LastErrorClass,
 		})
 	}
 	out.SharedMailboxConcerns = &shared
 	mailboxes, err := capturehealth.MailboxHealth(ctx, tx, now)
 	if err != nil {
-		return crmcontracts.CaptureHealth{}, err
+		return identityapi.CaptureHealth{}, err
 	}
 	out.Mailboxes = mailboxes
 	owners, err := capturehealth.OwnerReviews(ctx, tx)
 	if err != nil {
-		return crmcontracts.CaptureHealth{}, err
+		return identityapi.CaptureHealth{}, err
 	}
 	out.OwnerReviews = &owners
 	classifier, err := capturehealth.ClassifierHealth(ctx, tx, now)
 	if err != nil {
-		return crmcontracts.CaptureHealth{}, err
+		return identityapi.CaptureHealth{}, err
 	}
 	out.Classifier = classifier
 	held, err := captureHeldMeetings(ctx, tx, now)
 	if err != nil {
-		return crmcontracts.CaptureHealth{}, err
+		return identityapi.CaptureHealth{}, err
 	}
 	out.HeldMeetings = held
 	sweeps, err := captureSweepHealth(ctx, tx)
 	if err != nil {
-		return crmcontracts.CaptureHealth{}, err
+		return identityapi.CaptureHealth{}, err
 	}
 	out.Sweeps = sweeps
 	categories, err := capture.ReadOperationalCategoriesTx(ctx, tx)
 	if err != nil {
-		return crmcontracts.CaptureHealth{}, err
+		return identityapi.CaptureHealth{}, err
 	}
-	out.Categories = &crmcontracts.CaptureHealthCategories{MachineThreads: categories.MachineThreads, UncertainThreads: categories.UncertainThreads, OwnerReviewMailboxes: categories.OwnerReviewMailboxes, UnreadMailboxes: categories.UnreadMailboxes}
+	out.Categories = &identityapi.CaptureHealthCategories{MachineThreads: categories.MachineThreads, UncertainThreads: categories.UncertainThreads, OwnerReviewMailboxes: categories.OwnerReviewMailboxes, UnreadMailboxes: categories.UnreadMailboxes}
 	return out, nil
 }
 
@@ -88,10 +89,10 @@ func readCaptureHealth(ctx context.Context, tx pgx.Tx, now time.Time) (crmcontra
 // pass's own selector and without its per-tick bound.
 func captureHeldMeetings(
 	ctx context.Context, tx pgx.Tx, now time.Time,
-) (crmcontracts.CaptureHeldMeetings, error) {
+) (identityapi.CaptureHeldMeetings, error) {
 	var (
 		args   []any
-		out    crmcontracts.CaptureHeldMeetings
+		out    identityapi.CaptureHeldMeetings
 		oldest *time.Time
 	)
 	arg := func(v any) int { args = append(args, v); return len(args) }
@@ -100,7 +101,7 @@ func captureHeldMeetings(
 		  FROM activity a
 		 WHERE ` + filedMeetingHeldClause("a", arg)
 	if err := tx.QueryRow(ctx, query, args...).Scan(&out.Count, &oldest); err != nil {
-		return crmcontracts.CaptureHeldMeetings{}, fmt.Errorf(
+		return identityapi.CaptureHeldMeetings{}, fmt.Errorf(
 			"compose: counting the filed meetings still held: %w", err)
 	}
 	out.OldestAgeSeconds = capturehealth.AgeSeconds(now, oldest)
@@ -115,15 +116,15 @@ var sweepJobKinds = map[capture.Sweep]string{
 }
 
 // captureSweepHealth reports every pass's latest receipt and last success.
-func captureSweepHealth(ctx context.Context, tx pgx.Tx) ([]crmcontracts.CaptureSweepHealth, error) {
+func captureSweepHealth(ctx context.Context, tx pgx.Tx) ([]identityapi.CaptureSweepHealth, error) {
 	states, err := capture.SweepStatesTx(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.CaptureSweepHealth, 0, len(states))
+	out := make([]identityapi.CaptureSweepHealth, 0, len(states))
 	for _, state := range states {
-		row := crmcontracts.CaptureSweepHealth{
-			Sweep:           crmcontracts.CaptureSweepHealthSweep(state.Sweep),
+		row := identityapi.CaptureSweepHealth{
+			Sweep:           identityapi.CaptureSweepHealthSweep(state.Sweep),
 			LastSucceededAt: capturehealth.UTCOrNil(state.LastSucceededAt),
 		}
 		if spec, ok := jobs.SpecFor(sweepJobKinds[state.Sweep]); ok && spec.Cadence.Fixed > 0 {
@@ -131,8 +132,8 @@ func captureSweepHealth(ctx context.Context, tx pgx.Tx) ([]crmcontracts.CaptureS
 			row.CadenceSeconds = &seconds
 		}
 		if last := state.Latest; last != nil {
-			run := crmcontracts.CaptureSweepRun{
-				Outcome:    crmcontracts.CaptureSweepRunOutcome(last.Outcome),
+			run := identityapi.CaptureSweepRun{
+				Outcome:    identityapi.CaptureSweepRunOutcome(last.Outcome),
 				FinishedAt: last.FinishedAt.UTC(),
 				Processed:  last.Processed,
 				CapHit:     last.CapHit,

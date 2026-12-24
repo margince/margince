@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -346,7 +346,7 @@ func (s *Store) restoreClosedProbability(
 		return fmt.Errorf("audit the restored probability: %w", err)
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, c.DealID.UUID,
-		crmcontracts.PublicEventDealUpdated{ChangedFields: patch.After()})
+		eventsapi.PublicEventDealUpdated{ChangedFields: patch.After()})
 }
 
 // decodeOptional reads one audit image value; an absent key leaves out nil.

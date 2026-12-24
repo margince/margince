@@ -25,7 +25,7 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -53,7 +53,7 @@ func validateCompanyReadOffers(offers []companyReadOffer, globalSources map[stri
 		return fmt.Errorf("compose: company read answer offers more than %d value", companyReadOfferLimit)
 	}
 	for _, offer := range offers {
-		if !crmcontracts.CompanySiteReadSuggestedChangeField(offer.Field).Valid() {
+		if !companiesapi.CompanySiteReadSuggestedChangeField(offer.Field).Valid() {
 			return fmt.Errorf("compose: company read answer offers unsupported field %q", clampToken(offer.Field))
 		}
 		if strings.TrimSpace(offer.Value) == "" {
@@ -144,7 +144,7 @@ func standingOffer(recorded *contacts.SiteReadOffer, history []model.Message, dr
 		return nil
 	}
 	last := history[len(history)-1]
-	if last.Role != string(crmcontracts.CompanySiteReadConversationTurnRoleAssistant) ||
+	if last.Role != string(companiesapi.CompanySiteReadConversationTurnRoleAssistant) ||
 		offerTurnDigest(last.Content) != recorded.TurnDigest {
 		return nil
 	}

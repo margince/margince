@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -43,25 +43,25 @@ var (
 
 // writerSeatVoice is the author the row's own columns name, before
 // withMessageVoices weighs it against the message's parties.
-func writerSeatVoice(seat *ids.UUID, name, email *string) *crmcontracts.ActivityVoice {
+func writerSeatVoice(seat *ids.UUID, name, email *string) *commonapi.ActivityVoice {
 	if seat == nil {
 		return nil
 	}
 	id := openapi_types.UUID(*seat)
-	author := &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, UserId: &id}
+	author := &commonapi.ActivityAuthor{Kind: commonapi.ActivityAuthorKindColleague, UserId: &id}
 	if name != nil && *name != "" {
 		author.DisplayName = name
 	}
 	if email != nil && *email != "" {
 		author.Address = email
 	}
-	return &crmcontracts.ActivityVoice{Author: author}
+	return &commonapi.ActivityVoice{Author: author}
 }
 
 // withMessageVoices fills `voice.author` on every readable row of a page.
 // A withheld row gets no voice: who wrote it is content.
 func withMessageVoices(
-	ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, parties map[ids.UUID]emailParties,
+	ctx context.Context, tx pgx.Tx, page []commonapi.Activity, parties map[ids.UUID]emailParties,
 ) error {
 	reader := ids.Nil
 	if actor, ok := principal.Actor(ctx); ok {
@@ -76,12 +76,12 @@ func withMessageVoices(
 		author := authorOf(page[i], parties[ids.UUID(page[i].Id)])
 		markReader(author, reader)
 		switch {
-		case author != nil && author.Kind == crmcontracts.ActivityAuthorKindUnresolved && author.Address != nil:
+		case author != nil && author.Kind == commonapi.ActivityAuthorKindUnresolved && author.Address != nil:
 			unresolved = append(unresolved, unresolvedAuthor{activity: ids.UUID(page[i].Id), author: author})
 		case chatSenderUnstated(page[i], author):
 			unstatedChats = append(unstatedChats, unresolvedAuthor{activity: ids.UUID(page[i].Id), author: author})
 		}
-		page[i].Voice = &crmcontracts.ActivityVoice{Author: author}
+		page[i].Voice = &commonapi.ActivityVoice{Author: author}
 	}
 	if err := resolveAuthorContacts(ctx, tx, unresolved); err != nil {
 		return err
@@ -91,7 +91,7 @@ func withMessageVoices(
 
 // pageParties reads the parties of the readable rows whose author is a party:
 // messages and meetings. A page of notes and tasks reads nothing.
-func pageParties(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) (map[ids.UUID]emailParties, error) {
+func pageParties(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) (map[ids.UUID]emailParties, error) {
 	var wanted []ids.UUID
 	for i := range page {
 		if voiceNamesSender(page[i].Kind) && contentReadable(page[i]) {
@@ -105,7 +105,7 @@ func pageParties(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) (
 }
 
 // markReader flags an author who is the signed-in caller.
-func markReader(author *crmcontracts.ActivityAuthor, reader ids.UUID) {
+func markReader(author *commonapi.ActivityAuthor, reader ids.UUID) {
 	if author != nil && author.UserId != nil && reader != ids.Nil && ids.UUID(*author.UserId) == reader {
 		author.IsReader = true
 	}
@@ -114,10 +114,10 @@ func markReader(author *crmcontracts.ActivityAuthor, reader ids.UUID) {
 // authorOf is the author the recorded facts name, or nil when none does. It
 // never infers a colleague from an address: only capture, which holds the
 // own-domain and DMARC checks, may record a seat as a mail's sender.
-func authorOf(a crmcontracts.Activity, parties emailParties) *crmcontracts.ActivityAuthor {
+func authorOf(a commonapi.Activity, parties emailParties) *commonapi.ActivityAuthor {
 	recorded := recordedWriter(a)
 	switch a.Kind {
-	case crmcontracts.ActivityKindEmail, crmcontracts.ActivityKindMessage:
+	case commonapi.ActivityKindEmail, commonapi.ActivityKindMessage:
 		if recorded != nil {
 			return recorded
 		}
@@ -125,7 +125,7 @@ func authorOf(a crmcontracts.Activity, parties emailParties) *crmcontracts.Activ
 			return partyAuthor(identifiedFirst(parties.from), machineSent(a))
 		}
 		return importedAuthor(a.Author)
-	case crmcontracts.ActivityKindMeeting:
+	case commonapi.ActivityKindMeeting:
 		if len(parties.organizers) > 0 {
 			return partyAuthor(identifiedFirst(parties.organizers), false)
 		}
@@ -133,7 +133,7 @@ func authorOf(a crmcontracts.Activity, parties emailParties) *crmcontracts.Activ
 			return recorded
 		}
 		return importedAuthor(a.Author)
-	case crmcontracts.ActivityKindNote, crmcontracts.ActivityKindCall, crmcontracts.ActivityKindTask:
+	case commonapi.ActivityKindNote, commonapi.ActivityKindCall, commonapi.ActivityKindTask:
 		if imported := importedAuthor(a.Author); imported != nil {
 			return imported
 		}
@@ -144,8 +144,8 @@ func authorOf(a crmcontracts.Activity, parties emailParties) *crmcontracts.Activ
 
 // recordedWriter is the writer seat the projection read off the row's own
 // columns (writerSeatVoice), copied so the page's voice owns its author.
-func recordedWriter(a crmcontracts.Activity) *crmcontracts.ActivityAuthor {
-	if a.Voice == nil || a.Voice.Author == nil || a.Voice.Author.Kind != crmcontracts.ActivityAuthorKindColleague {
+func recordedWriter(a commonapi.Activity) *commonapi.ActivityAuthor {
+	if a.Voice == nil || a.Voice.Author == nil || a.Voice.Author.Kind != commonapi.ActivityAuthorKindColleague {
 		return nil
 	}
 	author := *a.Voice.Author
@@ -153,13 +153,13 @@ func recordedWriter(a crmcontracts.Activity) *crmcontracts.ActivityAuthor {
 }
 
 // machineSent is capture's sending-system stamp, as automatic_kind carries it.
-func machineSent(a crmcontracts.Activity) bool {
-	return a.AutomaticKind != nil && *a.AutomaticKind == crmcontracts.ActivityAutomaticKindSendingSystem
+func machineSent(a commonapi.Activity) bool {
+	return a.AutomaticKind != nil && *a.AutomaticKind == commonapi.ActivityAutomaticKindSendingSystem
 }
 
 // identifiedFirst prefers a party a seat or contact identifies. Next comes one
 // that states an address, and last a row the reader can name nothing from.
-func identifiedFirst(parties []crmcontracts.EmailParty) crmcontracts.EmailParty {
+func identifiedFirst(parties []commonapi.EmailParty) commonapi.EmailParty {
 	for _, p := range parties {
 		if p.UserId != nil || p.ContactId != nil {
 			return p
@@ -175,35 +175,35 @@ func identifiedFirst(parties []crmcontracts.EmailParty) crmcontracts.EmailParty 
 
 // partyAuthor names one participant. A seat is a colleague; a sending system
 // stays a machine even when a contact was minted for its address.
-func partyAuthor(p crmcontracts.EmailParty, machine bool) *crmcontracts.ActivityAuthor {
-	author := &crmcontracts.ActivityAuthor{DisplayName: p.DisplayName, ContactId: p.ContactId, UserId: p.UserId}
+func partyAuthor(p commonapi.EmailParty, machine bool) *commonapi.ActivityAuthor {
+	author := &commonapi.ActivityAuthor{DisplayName: p.DisplayName, ContactId: p.ContactId, UserId: p.UserId}
 	if p.Address != "" {
 		address := p.Address
 		author.Address = &address
 	}
 	switch {
 	case p.UserId != nil:
-		author.Kind = crmcontracts.ActivityAuthorKindColleague
+		author.Kind = commonapi.ActivityAuthorKindColleague
 	case machine:
-		author.Kind = crmcontracts.ActivityAuthorKindMachine
+		author.Kind = commonapi.ActivityAuthorKindMachine
 	case p.ContactId != nil:
-		author.Kind = crmcontracts.ActivityAuthorKindContactRecord
+		author.Kind = commonapi.ActivityAuthorKindContactRecord
 	default:
-		author.Kind = crmcontracts.ActivityAuthorKindUnresolved
+		author.Kind = commonapi.ActivityAuthorKindUnresolved
 	}
 	return author
 }
 
 // importedAuthor is the author an importer named on the source record.
-func importedAuthor(source *crmcontracts.SourceAuthor) *crmcontracts.ActivityAuthor {
+func importedAuthor(source *commonapi.SourceAuthor) *commonapi.ActivityAuthor {
 	if source == nil {
 		return nil
 	}
 	name := source.DisplayName
-	author := &crmcontracts.ActivityAuthor{DisplayName: &name, Kind: crmcontracts.ActivityAuthorKindUnresolved}
+	author := &commonapi.ActivityAuthor{DisplayName: &name, Kind: commonapi.ActivityAuthorKindUnresolved}
 	if source.UserId != nil {
 		author.UserId = source.UserId
-		author.Kind = crmcontracts.ActivityAuthorKindColleague
+		author.Kind = commonapi.ActivityAuthorKindColleague
 	}
 	return author
 }
@@ -211,7 +211,7 @@ func importedAuthor(source *crmcontracts.SourceAuthor) *crmcontracts.ActivityAut
 // unresolvedAuthor is a sender stated only as an address, with its row.
 type unresolvedAuthor struct {
 	activity ids.UUID
-	author   *crmcontracts.ActivityAuthor
+	author   *commonapi.ActivityAuthor
 }
 
 // authorCandidate is one live contact that may be a row's sender, and whether
@@ -285,17 +285,17 @@ func resolveAuthorContacts(ctx context.Context, tx pgx.Tx, authors []unresolvedA
 
 // nameAuthorContact names the author by its one candidate contact, when the
 // reader may see it. Two candidates, or one out of sight, leave the address.
-func nameAuthorContact(author *crmcontracts.ActivityAuthor, candidates []authorCandidate) {
+func nameAuthorContact(author *commonapi.ActivityAuthor, candidates []authorCandidate) {
 	if len(candidates) != 1 || !candidates[0].Visible {
 		return
 	}
 	id := openapi_types.UUID(candidates[0].Contact)
-	author.ContactId, author.Kind = &id, crmcontracts.ActivityAuthorKindContactRecord
+	author.ContactId, author.Kind = &id, commonapi.ActivityAuthorKindContactRecord
 	if name := candidates[0].Name; name != nil && *name != "" {
 		author.DisplayName = name
 	}
 }
 
-func contentReadable(a crmcontracts.Activity) bool {
-	return a.ContentState == nil || *a.ContentState != crmcontracts.ActivityContentStateWithheld
+func contentReadable(a commonapi.Activity) bool {
+	return a.ContentState == nil || *a.ContentState != commonapi.ActivityContentStateWithheld
 }

@@ -12,7 +12,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/transcriptaudience"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 )
 
@@ -21,7 +22,7 @@ import (
 func TestOneSweepReachesEveryDriftedTranscript(t *testing.T) {
 	t.Parallel()
 	e := contactenv.Setup(t)
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	sweep := transcriptaudience.Sweep{Pool: e.Pool, Batch: 3}
 	transcripts := sweep.Batch + 1
 	for i := range transcripts {
@@ -33,7 +34,7 @@ func TestOneSweepReachesEveryDriftedTranscript(t *testing.T) {
 		}
 		wire := fmt.Sprintf(`{"kind": "meeting", "source": "manual", "source_system": "transcript",
 			"subject": "Review call", "body": "Buyer: we renew.", "records_meeting_id": %q}`, meeting.Id)
-		var req crmcontracts.CreateActivityRequest
+		var req activitiesapi.CreateActivityRequest
 		if err := json.Unmarshal([]byte(wire), &req); err != nil {
 			t.Fatalf("decoding the transcript: %v", err)
 		}

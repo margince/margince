@@ -10,7 +10,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -29,14 +30,14 @@ func TestALaterReplyOnThePromiseThreadToItsRecipientAsksDone(t *testing.T) {
 	if got.MayBeDone == nil {
 		t.Fatalf("our later reply on the promise's thread to its recipient asked nothing: %+v", got)
 	}
-	if got.MayBeDone.PromiseType != crmcontracts.ContactMomentMayBeDonePromiseTypeClaim ||
+	if got.MayBeDone.PromiseType != commonapi.ContactMomentMayBeDonePromiseTypeClaim ||
 		ids.UUID(got.MayBeDone.PromiseId) != ids.UUID(p.Claim.Id) || ids.UUID(got.MayBeDone.EmailActivityId) != reply {
 		t.Fatalf("may_be_done = %+v, want the claim and the reply behind it", got.MayBeDone)
 	}
 	if got.Headline != "This may be done: an email went to them on 2026-09-13" {
 		t.Fatalf("headline = %q", got.Headline)
 	}
-	if page.Claims == nil || len(*page.Claims) != 1 || (*page.Claims)[0].Status != crmcontracts.ConversationClaimStatusOpen {
+	if page.Claims == nil || len(*page.Claims) != 1 || (*page.Claims)[0].Status != contactsapi.ConversationClaimStatusOpen {
 		t.Fatalf("the question settled the promise by itself: %+v", page.Claims)
 	}
 }
@@ -56,7 +57,7 @@ func TestOnlyOurReplyOnThePromiseThreadToItsRecipientAsksDone(t *testing.T) {
 			if got.MayBeDone != nil {
 				t.Fatalf("%s raised Done?: %+v", name, got.MayBeDone)
 			}
-			if got.Rule != crmcontracts.ContactMomentRuleOpenPromise {
+			if got.Rule != commonapi.ContactMomentRuleOpenPromise {
 				t.Fatalf("the plain promise card is gone: rule %s", got.Rule)
 			}
 		})
@@ -105,13 +106,13 @@ func TestDoneIsNotAskedOfTheHolderOverAReplyTheyMayNotOpen(t *testing.T) {
 	}
 	reply := e.LogThreadMail(author, t, p.Contact, "thread-listing", p.Address, "outbound", p.SentAt.AddDate(0, 0, 2))
 	svc := contactmoments.PageAsOf(e, p.SentAt.AddDate(0, 0, 3))
-	if got := contactmoments.MomentOf(holder, t, svc, p.Contact); got.Rule != crmcontracts.ContactMomentRuleOpenPromise || got.MayBeDone == nil {
+	if got := contactmoments.MomentOf(holder, t, svc, p.Contact); got.Rule != commonapi.ContactMomentRuleOpenPromise || got.MayBeDone == nil {
 		t.Fatalf("the holder's card is %s asking %+v, want the promise card asking Done", got.Rule, got.MayBeDone)
 	}
 	if _, err := e.Activities.SetAudience(author, ids.From[ids.ActivityKind](reply), activities.SetAudienceInput{Audience: "participants"}); err != nil {
 		t.Fatalf("limiting the reply to its participants: %v", err)
 	}
-	if got := contactmoments.MomentOf(holder, t, svc, p.Contact); got.Rule != crmcontracts.ContactMomentRuleOpenPromise || got.MayBeDone != nil {
+	if got := contactmoments.MomentOf(holder, t, svc, p.Contact); got.Rule != commonapi.ContactMomentRuleOpenPromise || got.MayBeDone != nil {
 		t.Fatalf("the holder's card is %s asking %+v, want the promise card asking nothing", got.Rule, got.MayBeDone)
 	}
 }

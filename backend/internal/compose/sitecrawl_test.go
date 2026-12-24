@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/webread"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -252,7 +252,7 @@ func TestCrawlContinuesAfterOnePageRequestTimesOut(t *testing.T) {
 	}
 	var timedOutUnreadable, laterPageRead bool
 	for _, skip := range crawl.Skipped {
-		if skip.URL == seedURL+"/impressum" && skip.Reason == crmcontracts.SiteReadSkipReasonSiteReadSkipReasonUnreadable {
+		if skip.URL == seedURL+"/impressum" && skip.Reason == companiesapi.SiteReadSkipReasonSiteReadSkipReasonUnreadable {
 			timedOutUnreadable = true
 		}
 	}
@@ -302,9 +302,9 @@ func TestCrawlProbesLocalizedCompanyPagesWithoutNavigation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]crmcontracts.SiteReadPageKind{
-		seedURL + "/en/terms-of-service": crmcontracts.SiteReadPageKindImpressum,
-		seedURL + "/en/about":            crmcontracts.SiteReadPageKindAbout,
+	want := map[string]companiesapi.SiteReadPageKind{
+		seedURL + "/en/terms-of-service": companiesapi.SiteReadPageKindImpressum,
+		seedURL + "/en/about":            companiesapi.SiteReadPageKindAbout,
 	}
 	for _, page := range crawl.Pages {
 		delete(want, page.URL)
@@ -332,12 +332,12 @@ func TestCrawlStopsAtThePageCapAndRecordsWhatWasCut(t *testing.T) {
 	if len(crawl.Pages) != maxPages {
 		t.Fatalf("fetched %d pages, want the cap %d", len(crawl.Pages), maxPages)
 	}
-	if crawl.Stopped == nil || *crawl.Stopped != crmcontracts.SiteReadReportStoppedReasonSiteReadReportStoppedReasonPageCap {
+	if crawl.Stopped == nil || *crawl.Stopped != companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonPageCap {
 		t.Fatalf("Stopped = %v, want page_cap", crawl.Stopped)
 	}
 	var capSkips int
 	for _, skip := range crawl.Skipped {
-		if skip.Reason == crmcontracts.SiteReadSkipReasonSiteReadSkipReasonPageCap {
+		if skip.Reason == companiesapi.SiteReadSkipReasonSiteReadSkipReasonPageCap {
 			capSkips++
 		}
 	}
@@ -362,12 +362,12 @@ func TestCrawlStopsAtTheByteCap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if crawl.Stopped == nil || *crawl.Stopped != crmcontracts.SiteReadReportStoppedReasonSiteReadReportStoppedReasonByteCap {
+	if crawl.Stopped == nil || *crawl.Stopped != companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonByteCap {
 		t.Fatalf("Stopped = %v, want byte_cap", crawl.Stopped)
 	}
 	var found bool
 	for _, skip := range crawl.Skipped {
-		if skip.URL == seedURL+"/never-reached" && skip.Reason == crmcontracts.SiteReadSkipReasonSiteReadSkipReasonByteCap {
+		if skip.URL == seedURL+"/never-reached" && skip.Reason == companiesapi.SiteReadSkipReasonSiteReadSkipReasonByteCap {
 			found = true
 		}
 	}
@@ -384,7 +384,7 @@ func TestCrawlRecordsARobotsRefusalAsASkip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := crawlSkip{URL: seedURL + "/impressum", Reason: crmcontracts.SiteReadSkipReasonSiteReadSkipReasonRobots}
+	want := crawlSkip{URL: seedURL + "/impressum", Reason: companiesapi.SiteReadSkipReasonSiteReadSkipReasonRobots}
 	var found bool
 	for _, skip := range crawl.Skipped {
 		if skip == want {
@@ -415,7 +415,7 @@ func TestCrawlNeverFollowsAnOffDomainLink(t *testing.T) {
 	}
 	var offDomainRecorded, subdomainFetched bool
 	for _, skip := range crawl.Skipped {
-		if skip.URL == hostileTarget && skip.Reason == crmcontracts.SiteReadSkipReasonSiteReadSkipReasonOffDomain {
+		if skip.URL == hostileTarget && skip.Reason == companiesapi.SiteReadSkipReasonSiteReadSkipReasonOffDomain {
 			offDomainRecorded = true
 		}
 	}
@@ -474,17 +474,17 @@ func TestCrawlClassifiesPageKinds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	kinds := map[string]crmcontracts.SiteReadPageKind{}
+	kinds := map[string]companiesapi.SiteReadPageKind{}
 	for _, page := range crawl.Pages {
 		kinds[page.URL] = page.Kind
 	}
-	want := map[string]crmcontracts.SiteReadPageKind{
-		seedURL:                crmcontracts.SiteReadPageKindHome,
-		seedURL + "/impressum": crmcontracts.SiteReadPageKindImpressum,
-		seedURL + "/team":      crmcontracts.SiteReadPageKindTeam,
-		seedURL + "/kontakt":   crmcontracts.SiteReadPageKindContact,
-		seedURL + "/services":  crmcontracts.SiteReadPageKindServices,
-		seedURL + "/karriere":  crmcontracts.SiteReadPageKindOther,
+	want := map[string]companiesapi.SiteReadPageKind{
+		seedURL:                companiesapi.SiteReadPageKindHome,
+		seedURL + "/impressum": companiesapi.SiteReadPageKindImpressum,
+		seedURL + "/team":      companiesapi.SiteReadPageKindTeam,
+		seedURL + "/kontakt":   companiesapi.SiteReadPageKindContact,
+		seedURL + "/services":  companiesapi.SiteReadPageKindServices,
+		seedURL + "/karriere":  companiesapi.SiteReadPageKindOther,
 	}
 	if !reflect.DeepEqual(kinds, want) {
 		t.Fatalf("kinds = %v, want %v", kinds, want)
@@ -506,7 +506,7 @@ func TestCrawlerProbesImpressumHTML(t *testing.T) {
 	}
 	found := false
 	for _, page := range crawl.Pages {
-		if page.URL == seedURL+path && page.Kind == crmcontracts.SiteReadPageKindImpressum {
+		if page.URL == seedURL+path && page.Kind == companiesapi.SiteReadPageKindImpressum {
 			found = true
 		}
 	}
@@ -627,7 +627,7 @@ func TestCrawlReadsOneLanguagePerDocumentAndBoundsTheLegalCensus(t *testing.T) {
 	}
 	var legal int
 	for _, page := range crawl.Pages {
-		if page.Kind == crmcontracts.SiteReadPageKindImpressum {
+		if page.Kind == companiesapi.SiteReadPageKindImpressum {
 			legal++
 		}
 	}
@@ -745,7 +745,7 @@ func TestCrawlStopsWhenTheClockRunsOut(t *testing.T) {
 	if len(crawl.Pages) != 1 {
 		t.Fatalf("fetched %d pages after the deadline, want only the seed", len(crawl.Pages))
 	}
-	if crawl.Stopped == nil || *crawl.Stopped != crmcontracts.SiteReadReportStoppedReasonSiteReadReportStoppedReasonDeadline {
+	if crawl.Stopped == nil || *crawl.Stopped != companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonDeadline {
 		t.Fatalf("Stopped = %v, want deadline", crawl.Stopped)
 	}
 }

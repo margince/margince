@@ -221,5 +221,13 @@ type LoopRecoveryMeasure struct {
 	TerminalRepeated bool `json:"terminal_repeated"`
 }
 
+// How a run of a site with a correction turn ended, as its record counts it.
+// CorrectionGaveUp means a reply was refused and no later reply fixed it.
+const (
+	CorrectionNone      = "none"
+	CorrectionCorrected = "corrected"
+	CorrectionGaveUp    = "gave_up"
+)
+
 // RefusalRecoveryBand starts a candidate after a fixture-owned failed tool call.
 const RefusalRecoveryBand = "refusal_recovery"

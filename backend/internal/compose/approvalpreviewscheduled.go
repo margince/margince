@@ -9,12 +9,12 @@ import (
 	"errors"
 	"strconv"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-func (r approvalPreviewReader) scheduledApprovalPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) scheduledApprovalPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	raw, err := json.Marshal(approval.ProposedChange)
 	if err != nil {
@@ -87,7 +87,7 @@ func (r approvalPreviewReader) heldApprovalMessage(ctx context.Context, raw json
 	return message, sender, nil
 }
 
-func scheduledDecisionDetails(out *crmcontracts.ApprovalPreview) {
+func scheduledDecisionDetails(out *commonapi.ApprovalPreview) {
 	out.Effects = &[]string{"rearm_held_message"}
 	*out.Details = append(*out.Details, previewDetail("retry_delay_minutes", strconv.FormatFloat(heldRetryDelay.Minutes(), 'f', -1, 64)))
 }

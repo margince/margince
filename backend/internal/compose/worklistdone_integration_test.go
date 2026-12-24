@@ -21,7 +21,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -39,7 +41,7 @@ func TestADealAtRiskMarkedDoneLeavesTheReadersDayOnly(t *testing.T) {
 	perms.RowScope = principal.RowScopeTeam
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
 	lead := e.As(e.Rep2, []ids.UUID{e.Team1}, perms)
-	rowOf := func(t *testing.T, ctx context.Context, deal ids.UUID) *crmcontracts.WorklistItem {
+	rowOf := func(t *testing.T, ctx context.Context, deal ids.UUID) *briefapi.WorklistItem {
 		t.Helper()
 		day, err := svc.Worklist(ctx, "team", "", ids.UUID{}, 100, "")
 		if err != nil {
@@ -96,7 +98,7 @@ func TestADealAtRiskMarkedDoneLeavesTheReadersDayOnly(t *testing.T) {
 	if row := rowOf(t, rep, e.booked); row == nil || row.Move == nil {
 		t.Fatal("the Worklist row draws no move before Not now, so this proves nothing")
 	}
-	body, err := json.Marshal(crmcontracts.DismissDealMoveRequest{Fingerprint: *card.Next.Fingerprint})
+	body, err := json.Marshal(dealsapi.DismissDealMoveRequest{Fingerprint: *card.Next.Fingerprint})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +106,7 @@ func TestADealAtRiskMarkedDoneLeavesTheReadersDayOnly(t *testing.T) {
 	path := "/v1/deals/" + e.booked.String() + "/move/dismiss"
 	dealstatus.NewHandlers(cards).DismissDealMove(rec,
 		httptest.NewRequest(http.MethodPost, path, bytes.NewReader(body)).WithContext(rep),
-		crmcontracts.Id(e.booked))
+		commonapi.Id(e.booked))
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("POST %s answered %d: %s", path, rec.Code, rec.Body.String())
 	}

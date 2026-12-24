@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -199,8 +199,8 @@ func holderReviewTaskInput(held HeldConversation, at time.Time) LogActivityInput
 	source, key, assignee := HolderReviewTaskSource, held.key(), ids.From[ids.UserKind](held.Holder)
 	in := LogActivityInput{
 		SystemText: &systemtext.Message{Subject: systemtext.Sentence("task.review_held_mail")},
-		Kind:       string(crmcontracts.ActivityKindTask), Subject: &subject, OccurredAt: &at, AssigneeID: &assignee,
-		TaskType:     new(crmcontracts.TaskTypeReview),
+		Kind:       string(commonapi.ActivityKindTask), Subject: &subject, OccurredAt: &at, AssigneeID: &assignee,
+		TaskType:     new(commonapi.TaskTypeReview),
 		SourceSystem: &source, SourceID: &key, SourceActivityID: &held.Newest,
 		Links:  []ActivityLinkInput{{EntityType: linkEntityDeal, EntityID: held.Deal}},
 		Source: provenance.RecordSourceAutomation, Origin: OriginSystemRemediation,
@@ -322,7 +322,7 @@ func AnsweredThroughTx(ctx context.Context, tx pgx.Tx, held HeldConversation) (t
 
 // refuseUnansweredHolderReview keeps a question about who may read a
 // conversation from being marked done by anything but its answers.
-func refuseUnansweredHolderReview(current crmcontracts.Activity, in UpdateActivityInput) error {
+func refuseUnansweredHolderReview(current commonapi.Activity, in UpdateActivityInput) error {
 	if in.IsDone == nil || !*in.IsDone || in.answersHolderReview {
 		return nil
 	}

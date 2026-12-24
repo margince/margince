@@ -13,7 +13,7 @@ package contacts
 // platform→contracts edge for a struct literal.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -52,7 +52,7 @@ func sourceAuthorSeatNameSQL(table string) string {
 // A row with an id that resolves to nothing keeps the id: the reader still
 // learns that an identified member wrote it, and rendering it unattributed
 // would be a stronger claim than the data supports.
-func sourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *crmcontracts.SourceAuthor {
+func sourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *commonapi.SourceAuthor {
 	name := ""
 	switch {
 	case seatName != nil && *seatName != "":
@@ -63,7 +63,7 @@ func sourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *c
 	if id == nil && name == "" {
 		return nil
 	}
-	return &crmcontracts.SourceAuthor{
+	return &commonapi.SourceAuthor{
 		UserId:      uuidPtr(id),
 		DisplayName: name,
 		Via:         provenance.DisplayVia(sourceSystem),

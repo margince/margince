@@ -6,7 +6,7 @@ package agents
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -15,32 +15,32 @@ import (
 // reaches Handle rather than stopping at the state refusal.
 type stubImports struct{}
 
-func (stubImports) ProfileSource(context.Context, string, string) (crmcontracts.ImportSourceProfile, error) {
-	return crmcontracts.ImportSourceProfile{}, nil
+func (stubImports) ProfileSource(context.Context, string, string) (importapi.ImportSourceProfile, error) {
+	return importapi.ImportSourceProfile{}, nil
 }
 
 func (stubImports) DiscardSource(context.Context, string) error { return nil }
 
-func (stubImports) StageRun(context.Context, crmcontracts.CreateImportRunRequest) (crmcontracts.ImportRun, error) {
-	return crmcontracts.ImportRun{Status: awaitingApproval}, nil
+func (stubImports) StageRun(context.Context, importapi.CreateImportRunRequest) (importapi.ImportRun, error) {
+	return importapi.ImportRun{Status: awaitingApproval}, nil
 }
 
-func (stubImports) ReadRun(context.Context, ids.UUID) (crmcontracts.ImportRun, error) {
-	return crmcontracts.ImportRun{Status: awaitingApproval}, nil
+func (stubImports) ReadRun(context.Context, ids.UUID) (importapi.ImportRun, error) {
+	return importapi.ImportRun{Status: awaitingApproval}, nil
 }
 
-func (stubImports) ReadReport(context.Context, ids.UUID) (crmcontracts.ImportRun, *crmcontracts.ImportRunReport, error) {
-	return crmcontracts.ImportRun{Status: awaitingApproval}, &crmcontracts.ImportRunReport{}, nil
+func (stubImports) ReadReport(context.Context, ids.UUID) (importapi.ImportRun, *importapi.ImportRunReport, error) {
+	return importapi.ImportRun{Status: awaitingApproval}, &importapi.ImportRunReport{}, nil
 }
 
-func (stubImports) DescribeFormat(context.Context, string) (crmcontracts.ImportFormat, error) {
-	return crmcontracts.ImportFormat{}, nil
+func (stubImports) DescribeFormat(context.Context, string) (importapi.ImportFormat, error) {
+	return importapi.ImportFormat{}, nil
 }
 
-func (stubImports) ProfileFiles(context.Context, []ImportFile) (crmcontracts.ImportSourceProfile, error) {
-	return crmcontracts.ImportSourceProfile{}, nil
+func (stubImports) ProfileFiles(context.Context, []ImportFile) (importapi.ImportSourceProfile, error) {
+	return importapi.ImportSourceProfile{}, nil
 }
 
-func (stubImports) Commit(context.Context, ids.UUID) (crmcontracts.ImportRun, error) {
-	return crmcontracts.ImportRun{Status: "running"}, nil
+func (stubImports) Commit(context.Context, ids.UUID) (importapi.ImportRun, error) {
+	return importapi.ImportRun{Status: "running"}, nil
 }

@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -459,7 +459,7 @@ func archiveAbsorbedEcho(ctx context.Context, tx pgx.Tx, survivorID, echoID ids.
 		return fmt.Errorf("activities: auditing the absorbed echo: %w", err)
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, echoID.UUID,
-		crmcontracts.PublicEventActivityArchived{}); err != nil {
+		eventsapi.PublicEventActivityArchived{}); err != nil {
 		return fmt.Errorf("activities: emitting the absorbed echo's archive: %w", err)
 	}
 	return nil

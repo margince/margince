@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -192,7 +192,7 @@ func TestTheMarksAndTheRevertAgree(t *testing.T) {
 	for _, vendor := range []string{"surfe", "second_provider"} {
 		applyPurchase(t, e, subject, vendor, history)
 		if _, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](subject),
-			crmcontracts.EmploymentImportRequest{}); err != nil {
+			contactsapi.EmploymentImportRequest{}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -370,7 +370,7 @@ func TestRevertingTwoBoughtCurrentEmployersPromotesTheOneTypedIn(t *testing.T) {
 	applyPurchase(t, e, subject, "surfe", []provider.Claim{{Key: provider.ClaimJobHistory, Value: []byte(
 		`[{"company_name":"Side Employer","company_domain":"side-employer.example","job_title":"Advisor","employment_status":"current"}]`)}})
 	if _, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](subject),
-		crmcontracts.EmploymentImportRequest{}); err != nil {
+		contactsapi.EmploymentImportRequest{}); err != nil {
 		t.Fatal(err)
 	}
 	var boughtCurrent int

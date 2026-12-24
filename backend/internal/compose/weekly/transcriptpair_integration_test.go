@@ -13,7 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -26,9 +27,9 @@ func TestAMeetingAndItsTranscriptCountOnceInTheWeek(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
 	now := clocktest.Now(t).UTC()
-	booked, subject, start := string(crmcontracts.ActivityMeetingStatusBooked), "Quarterly review", now.Add(-time.Hour)
+	booked, subject, start := string(commonapi.ActivityMeetingStatusBooked), "Quarterly review", now.Add(-time.Hour)
 	meeting, _, err := e.Activities.LogActivity(e.repCtx, activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
 		MeetingStatus: &booked, Source: "manual",
 	})
 	if err != nil {
@@ -37,7 +38,7 @@ func TestAMeetingAndItsTranscriptCountOnceInTheWeek(t *testing.T) {
 	wire := fmt.Sprintf(`{"kind": "meeting", "source": "manual", "source_system": "transcript",
 		"subject": "Review call", "body": "Buyer: we renew.", "meeting_status": "held",
 		"records_meeting_id": %q, "follow_up_task": {"subject": "Send the quote"}}`, meeting.Id)
-	var req crmcontracts.CreateActivityRequest
+	var req activitiesapi.CreateActivityRequest
 	if err := json.Unmarshal([]byte(wire), &req); err != nil {
 		t.Fatal(err)
 	}
@@ -85,14 +86,14 @@ func TestAMeetingAnsweringATaskWithNoSourceSystemCountsInTheWeek(t *testing.T) {
 	now := clocktest.Now(t).UTC()
 	taskSubject, notes, start := "Call the buyer", "Buyer wants a demo.", now.Add(-time.Hour)
 	task, _, err := e.Activities.LogActivity(e.repCtx, activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindTask), Subject: &taskSubject, Source: "manual",
+		Kind: string(commonapi.ActivityKindTask), Subject: &taskSubject, Source: "manual",
 	})
 	if err != nil {
 		t.Fatalf("logging the task: %v", err)
 	}
 	answered := ids.UUID(task.Id)
 	meeting, _, err := e.Activities.LogActivity(e.repCtx, activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Body: &notes, OccurredAt: &start,
+		Kind: string(commonapi.ActivityKindMeeting), Body: &notes, OccurredAt: &start,
 		SourceActivityID: &answered, Source: "manual",
 	})
 	if err != nil {

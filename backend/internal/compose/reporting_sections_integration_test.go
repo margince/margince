@@ -12,7 +12,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/commissions"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -43,10 +44,10 @@ func sectionsWriter(e *forecastEnv) context.Context {
 
 // sectionsEvaluation reads the metrics over a window that holds every write of
 // the test, evaluated at the instant the service clock answers.
-func sectionsEvaluation(ctx context.Context, t *testing.T, service *reporting.Service, start time.Time, scope crmcontracts.ReportingScope, metrics ...crmcontracts.ReportingMetricID) crmcontracts.ReportingEvaluation {
+func sectionsEvaluation(ctx context.Context, t *testing.T, service *reporting.Service, start time.Time, scope commonapi.ReportingScope, metrics ...commonapi.ReportingMetricID) commonapi.ReportingEvaluation {
 	t.Helper()
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 0, 3)}
-	selection := crmcontracts.ReportingSelection{Scope: scope, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []crmcontracts.ReportingBlockKind{"breakdown", "metric_reading"}}
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 0, 3)}
+	selection := commonapi.ReportingSelection{Scope: scope, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []commonapi.ReportingBlockKind{"breakdown", "metric_reading"}}
 	result, err := service.Evaluate(ctx, selection)
 	if err != nil {
 		t.Fatalf("evaluating %v: %v", metrics, err)
@@ -54,7 +55,7 @@ func sectionsEvaluation(ctx context.Context, t *testing.T, service *reporting.Se
 	return result
 }
 
-func sectionsReading(t *testing.T, result crmcontracts.ReportingEvaluation, id crmcontracts.ReportingMetricID) crmcontracts.ReportingMetric {
+func sectionsReading(t *testing.T, result commonapi.ReportingEvaluation, id commonapi.ReportingMetricID) commonapi.ReportingMetric {
 	t.Helper()
 	for _, metric := range result.Metrics {
 		if metric.Id == id {
@@ -62,10 +63,10 @@ func sectionsReading(t *testing.T, result crmcontracts.ReportingEvaluation, id c
 		}
 	}
 	t.Fatalf("%s was not read", id)
-	return crmcontracts.ReportingMetric{}
+	return commonapi.ReportingMetric{}
 }
 
-func sectionsValue(t *testing.T, result crmcontracts.ReportingEvaluation, id crmcontracts.ReportingMetricID) float64 {
+func sectionsValue(t *testing.T, result commonapi.ReportingEvaluation, id commonapi.ReportingMetricID) float64 {
 	t.Helper()
 	metric := sectionsReading(t, result, id)
 	if metric.Value == nil {
@@ -76,7 +77,7 @@ func sectionsValue(t *testing.T, result crmcontracts.ReportingEvaluation, id crm
 
 // sectionsBreakdown answers a metric's breakdown chart as group key to value
 // and group key to label.
-func sectionsBreakdown(t *testing.T, result crmcontracts.ReportingEvaluation, id crmcontracts.ReportingMetricID) (map[string]float64, map[string]string) {
+func sectionsBreakdown(t *testing.T, result commonapi.ReportingEvaluation, id commonapi.ReportingMetricID) (map[string]float64, map[string]string) {
 	t.Helper()
 	values, labels := map[string]float64{}, map[string]string{}
 	for _, chart := range result.Charts {
@@ -95,7 +96,7 @@ func sectionsBreakdown(t *testing.T, result crmcontracts.ReportingEvaluation, id
 	return nil, nil
 }
 
-func sectionsEvidence(ctx context.Context, t *testing.T, service *reporting.Service, result crmcontracts.ReportingEvaluation, id crmcontracts.ReportingMetricID, contextID, group string) []crmcontracts.ReportingEvidenceRow {
+func sectionsEvidence(ctx context.Context, t *testing.T, service *reporting.Service, result commonapi.ReportingEvaluation, id commonapi.ReportingMetricID, contextID, group string) []reportsapi.ReportingEvidenceRow {
 	t.Helper()
 	evidence, err := service.Evidence(ctx, result.Selection, id, contextID, group, nil, nil, 100, reporting.EvidenceExpectation{Key: result.EvaluationKey, At: result.Context.EvaluatedAt, FrameworkRevision: result.Context.FrameworkRevision})
 	if err != nil {
@@ -160,7 +161,7 @@ func TestReportingLeadSectionCountsThroughTheLeadWriters(t *testing.T) {
 	evaluated := time.Now().UTC().Add(48 * time.Hour)
 	service := newReportingService(e.Pool, func() time.Time { return evaluated })
 	admin := sectionsReader(e, e.Rep1, []ids.UUID{e.Team1}, principal.RowScopeAll)
-	workspace := crmcontracts.ReportingScope{Kind: "workspace"}
+	workspace := commonapi.ReportingScope{Kind: "workspace"}
 	result := sectionsEvaluation(admin, t, service, start, workspace, "leads_created", "lead_status_moves", "leads_promoted", "lead_first_response")
 	if got := sectionsValue(t, result, "leads_created"); got != 6 {
 		t.Fatalf("six leads came in, read %v", got)
@@ -188,7 +189,7 @@ func TestReportingLeadSectionCountsThroughTheLeadWriters(t *testing.T) {
 	// lead. Leads are workspace-readable, so own row scope narrows nothing and a
 	// workspace request reads every lead, as the lead list shows them.
 	rep3 := sectionsReader(e, e.Rep3, []ids.UUID{e.Team2}, principal.RowScopeOwn)
-	own := sectionsEvaluation(rep3, t, service, start, crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}, "leads_created", "lead_status_moves")
+	own := sectionsEvaluation(rep3, t, service, start, commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}, "leads_created", "lead_status_moves")
 	if sectionsValue(t, own, "leads_created") != 1 || sectionsValue(t, own, "lead_status_moves") != 0 {
 		t.Fatalf("Rep3 reads leads beyond their own: %+v", own.Metrics)
 	}
@@ -219,7 +220,7 @@ func TestAMarkedColleagueTestLeadIsLeftOutOfLeadsCreatedAndTheWeeklyScorecard(t 
 
 	reader := sectionsReader(e, e.Rep1, []ids.UUID{e.Team1}, principal.RowScopeAll)
 	service := newReportingService(e.Pool, func() time.Time { return clocktest.Now(t).Add(48 * time.Hour) })
-	result := sectionsEvaluation(reader, t, service, start, crmcontracts.ReportingScope{Kind: "workspace"}, "leads_created")
+	result := sectionsEvaluation(reader, t, service, start, commonapi.ReportingScope{Kind: "workspace"}, "leads_created")
 	if got := sectionsValue(t, result, "leads_created"); got != 1 {
 		t.Errorf("leads created = %v, want the one real lead", got)
 	}
@@ -260,7 +261,7 @@ func TestReportingPartnerSectionReadsThroughTheModuleWriters(t *testing.T) {
 	if _, _, err := activities.NewStore(InstallationDB(e.Pool)).LogActivity(writer, activities.LogActivityInput{Kind: "note", Subject: &subject, Source: "manual", Links: []activities.ActivityLinkInput{{EntityType: "company", EntityID: alpha}}}); err != nil {
 		t.Fatalf("logging an activity with Alpha: %v", err)
 	}
-	deal := func(name string, owner, company ids.UUID, attribution string, amount int64) crmcontracts.Deal {
+	deal := func(name string, owner, company ids.UUID, attribution string, amount int64) commonapi.Deal {
 		ownerID, partnerID, currency := ids.From[ids.UserKind](owner), ids.From[ids.CompanyKind](company), "EUR"
 		created, err := dealsStore.CreateDeal(writer, deals.CreateDealInput{Name: name, AmountMinor: &amount, Currency: &currency, PipelineID: ids.From[ids.PipelineKind](e.pipeline), StageID: ids.From[ids.StageKind](e.stages[20]), OwnerID: &ownerID, Source: "manual", PartnerCompanyID: &partnerID, PartnerAttribution: &attribution})
 		if err != nil {
@@ -278,7 +279,7 @@ func TestReportingPartnerSectionReadsThroughTheModuleWriters(t *testing.T) {
 		t.Fatalf("winning: %v", err)
 	}
 	for _, accrual := range []struct {
-		deal    crmcontracts.Deal
+		deal    commonapi.Deal
 		partner ids.UUID
 		basis   int64
 	}{{sourced, alpha, 20000}, {gammaDeal, gamma, 7000}} {
@@ -290,7 +291,7 @@ func TestReportingPartnerSectionReadsThroughTheModuleWriters(t *testing.T) {
 	evaluated := time.Now().UTC().Add(time.Hour)
 	service := newReportingService(e.Pool, func() time.Time { return evaluated })
 	admin := sectionsReader(e, e.Rep1, []ids.UUID{e.Team1}, principal.RowScopeAll)
-	result := sectionsEvaluation(admin, t, service, start, crmcontracts.ReportingScope{Kind: "workspace"}, "partner_pipeline", "partner_won", "partner_commission", "partner_activity")
+	result := sectionsEvaluation(admin, t, service, start, commonapi.ReportingScope{Kind: "workspace"}, "partner_pipeline", "partner_won", "partner_commission", "partner_activity")
 	pipeline, labels := sectionsBreakdown(t, result, "partner_pipeline")
 	alphaKey, gammaKey := "partner:"+alpha.String(), "partner:"+gamma.String()
 	if sectionsValue(t, result, "partner_pipeline") != 33000 || pipeline[alphaKey+":sourced"] != 20000 || pipeline[alphaKey+":influenced"] != 6000 || pipeline[gammaKey+":sourced"] != 7000 || labels[alphaKey+":sourced"] != "Alpha · Sourced" {
@@ -319,7 +320,7 @@ func TestReportingPartnerSectionReadsThroughTheModuleWriters(t *testing.T) {
 	// Owner scope narrows Rep3 to their own deals, entries and partners. Companies
 	// are workspace-readable, so Alpha's name shows on Rep3's own deal with it.
 	rep3 := sectionsReader(e, e.Rep3, []ids.UUID{e.Team2}, principal.RowScopeOwn)
-	rep3Scope := crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}
+	rep3Scope := commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep3)}
 	own := sectionsEvaluation(rep3, t, service, start, rep3Scope, "partner_pipeline", "partner_commission", "partner_activity")
 	ownPipeline, ownLabels := sectionsBreakdown(t, own, "partner_pipeline")
 	if sectionsValue(t, own, "partner_pipeline") != 8000 || ownPipeline[gammaKey+":sourced"] != 7000 || ownPipeline[alphaKey+":influenced"] != 1000 || ownLabels[alphaKey+":influenced"] != "Alpha · Influenced" {

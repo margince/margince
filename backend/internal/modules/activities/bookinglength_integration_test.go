@@ -16,7 +16,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -66,7 +67,7 @@ func TestOfferedLengthsReachAvailabilityAndTheActualReservation(t *testing.T) {
 			}
 			handler := (Handlers{store: f.store}).WithPublicBooking(booker, acceptingConsent{})
 			available := httptest.NewRecorder()
-			handler.GetPublicAvailability(available, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx), *profile.Slug, crmcontracts.GetPublicAvailabilityParams{From: monday(9), To: monday(17), L: &test.requested})
+			handler.GetPublicAvailability(available, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx), *profile.Slug, publicapi.GetPublicAvailabilityParams{From: monday(9), To: monday(17), L: &test.requested})
 			var slots struct {
 				Slots []slot `json:"slots"`
 			}
@@ -77,7 +78,7 @@ func TestOfferedLengthsReachAvailabilityAndTheActualReservation(t *testing.T) {
 			if slot.End.Sub(slot.Start) != time.Duration(test.want)*time.Minute {
 				t.Fatalf("slot length=%v", slot.End.Sub(slot.Start))
 			}
-			body := crmcontracts.BookPublicMeetingJSONRequestBody{Start: slot.Start, End: slot.End}
+			body := publicapi.BookPublicMeetingJSONRequestBody{Start: slot.Start, End: slot.End}
 			body.Booker.Name, body.Booker.Email = "Guest", "guest@example.test"
 			body.Consent.PolicyVersion, body.Consent.Wording = "2026-07", new("I agree to booking contact")
 			payload, err := json.Marshal(body)
@@ -87,7 +88,7 @@ func TestOfferedLengthsReachAvailabilityAndTheActualReservation(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/book", bytes.NewReader(payload)).WithContext(f.ctx)
 			request.Header.Set("Idempotency-Key", "2943cb96-b3c5-4445-8685-20d6fe8bb026")
 			response := httptest.NewRecorder()
-			handler.BookPublicMeeting(response, request, *profile.Slug, crmcontracts.BookPublicMeetingParams{L: &test.requested})
+			handler.BookPublicMeeting(response, request, *profile.Slug, publicapi.BookPublicMeetingParams{L: &test.requested})
 			if response.Code != http.StatusCreated {
 				t.Fatalf("reservation: %d %s", response.Code, response.Body.String())
 			}
@@ -118,13 +119,13 @@ func TestTheMainLinkOffersEveryLengthAndAPausedOrProposalPageNone(t *testing.T) 
 	}
 	for _, requested := range []*int{nil, new(45), new(47)} {
 		reply := httptest.NewRecorder()
-		handlers.GetPublicSchedulingProfile(reply, httptest.NewRequest(http.MethodGet, "/profile", nil).WithContext(f.ctx), *profile.Slug, crmcontracts.GetPublicSchedulingProfileParams{L: requested})
-		var guest crmcontracts.PublicSchedulingProfile
+		handlers.GetPublicSchedulingProfile(reply, httptest.NewRequest(http.MethodGet, "/profile", nil).WithContext(f.ctx), *profile.Slug, publicapi.GetPublicSchedulingProfileParams{L: requested})
+		var guest publicapi.PublicSchedulingProfile
 		if err := json.Unmarshal(reply.Body.Bytes(), &guest); err != nil || guest.OfferedLengths == nil || !slices.Equal(*guest.OfferedLengths, []int{30, 45, 15}) {
 			t.Fatalf("l=%v: %d %s, want lengths [30 45 15]", requested, reply.Code, reply.Body.String())
 		}
 	}
-	link, err := f.store.CreateProposal(f.ctx, crmcontracts.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: "Walkthrough", DurationMinutes: 60})
+	link, err := f.store.CreateProposal(f.ctx, activitiesapi.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: "Walkthrough", DurationMinutes: 60})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +150,7 @@ func TestALengthRemovedAfterThePageLoadedIsRefusedAndNeverBookedAsTheDefault(t *
 	}
 	handler := (Handlers{store: f.store}).WithPublicBooking(existingLengthBooker{contact: ids.UUID(f.request.ContactId), host: new(ids.UserID), fills: new(int)}, acceptingConsent{})
 	shown := httptest.NewRecorder()
-	handler.GetPublicAvailability(shown, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx), *profile.Slug, crmcontracts.GetPublicAvailabilityParams{From: monday(9), To: monday(17), L: new(45)})
+	handler.GetPublicAvailability(shown, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx), *profile.Slug, publicapi.GetPublicAvailabilityParams{From: monday(9), To: monday(17), L: new(45)})
 	var slots struct {
 		Slots []slot `json:"slots"`
 	}
@@ -164,7 +165,7 @@ func TestALengthRemovedAfterThePageLoadedIsRefusedAndNeverBookedAsTheDefault(t *
 	// The guest still holds a 45-minute time; the default, 30, starts at the same minute.
 	start := slots.Slots[0].Start
 	for key, end := range map[string]time.Time{"7c0d5e0a-3b1f-4c55-9d2e-6a1b8f4e2c10": start.Add(45 * time.Minute), "b3e1a9d4-58c2-4f0e-a7b6-2d9c4e1f8a37": start.Add(30 * time.Minute)} {
-		body := crmcontracts.BookPublicMeetingJSONRequestBody{Start: start, End: end}
+		body := publicapi.BookPublicMeetingJSONRequestBody{Start: start, End: end}
 		body.Booker.Name, body.Booker.Email = "Guest", "guest@example.test"
 		body.Consent.PolicyVersion, body.Consent.Wording = "2026-07", new("I agree to booking contact")
 		payload, err := json.Marshal(body)
@@ -174,13 +175,13 @@ func TestALengthRemovedAfterThePageLoadedIsRefusedAndNeverBookedAsTheDefault(t *
 		request := httptest.NewRequest(http.MethodPost, "/book", bytes.NewReader(payload)).WithContext(f.ctx)
 		request.Header.Set("Idempotency-Key", key)
 		booked := httptest.NewRecorder()
-		handler.BookPublicMeeting(booked, request, *profile.Slug, crmcontracts.BookPublicMeetingParams{L: new(45)})
+		handler.BookPublicMeeting(booked, request, *profile.Slug, publicapi.BookPublicMeetingParams{L: new(45)})
 		if booked.Code != http.StatusUnprocessableEntity || !strings.Contains(booked.Body.String(), "length_not_offered") {
 			t.Fatalf("booking %v under a removed 45-minute length: %d %s", end.Sub(start), booked.Code, booked.Body.String())
 		}
 	}
 	times := httptest.NewRecorder()
-	handler.GetPublicAvailability(times, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx), *profile.Slug, crmcontracts.GetPublicAvailabilityParams{From: monday(9), To: monday(17), L: new(45)})
+	handler.GetPublicAvailability(times, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx), *profile.Slug, publicapi.GetPublicAvailabilityParams{From: monday(9), To: monday(17), L: new(45)})
 	if times.Code != http.StatusUnprocessableEntity || !strings.Contains(times.Body.String(), "length_not_offered") {
 		t.Fatalf("times for a removed length: %d %s", times.Code, times.Body.String())
 	}

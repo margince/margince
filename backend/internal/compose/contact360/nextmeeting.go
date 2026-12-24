@@ -24,14 +24,15 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 // nextMeetingSection reads the soonest booked meeting and who is in it.
-func (s *Service) nextMeetingSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, now time.Time, opts AssembleOptions, out *crmcontracts.Contact360) error {
+func (s *Service) nextMeetingSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, now time.Time, opts AssembleOptions, out *contactsapi.Contact360) error {
 	if err := requireRead(ctx, "activity"); err != nil {
 		return err
 	}
@@ -49,7 +50,7 @@ func (s *Service) nextMeetingSection(ctx context.Context, tx pgx.Tx, contactID i
 		return err
 	}
 
-	var meeting crmcontracts.Contact360NextMeeting
+	var meeting commonapi.Contact360NextMeeting
 	var activityID ids.UUID
 	var subject *string
 	var dealID *ids.UUID

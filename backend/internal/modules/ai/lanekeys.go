@@ -4,7 +4,7 @@
 package ai
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/config"
 )
 
@@ -20,15 +20,15 @@ import (
 // one the router will reach. The lane is named as the router names it, so a
 // reader can line this up against a health rung. A vendor that takes no key, or whose key is sent
 // only when set, builds without one and never appears here.
-func lanesNeedingAKey(cfg RoutingConfig, keys config.Lookup) []crmcontracts.AiLaneNeedingAKey {
+func lanesNeedingAKey(cfg RoutingConfig, keys config.Lookup) []aiapi.AiLaneNeedingAKey {
 	// Empty rather than nil: the contract declares an array, and a nil slice
 	// would serve `null` to a reader that cannot iterate it.
-	out := make([]crmcontracts.AiLaneNeedingAKey, 0)
+	out := make([]aiapi.AiLaneNeedingAKey, 0)
 	add := func(lane, provider, model string, err error) {
 		if !isKeyFault(err) {
 			return
 		}
-		out = append(out, crmcontracts.AiLaneNeedingAKey{
+		out = append(out, aiapi.AiLaneNeedingAKey{
 			Lane: lane, Provider: provider, Model: &model, KeyEnv: cloudKeyEnv[provider],
 		})
 	}

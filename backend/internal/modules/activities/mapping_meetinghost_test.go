@@ -18,15 +18,15 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestLogActivityInputCarriesAMeetingsHost(t *testing.T) {
 	host := openapi_types.UUID(ids.NewV7())
 
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:       crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting,
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:       activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting,
 		HostUserId: &host,
 		Source:     "manual",
 	})
@@ -41,8 +41,8 @@ func TestLogActivityInputCarriesAMeetingsHost(t *testing.T) {
 func TestLogActivityInputRefusesAHostOnAMail(t *testing.T) {
 	host := openapi_types.UUID(ids.NewV7())
 
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:       crmcontracts.CreateActivityRequestKindCreateActivityRequestKindEmail,
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:       activitiesapi.CreateActivityRequestKindCreateActivityRequestKindEmail,
 		HostUserId: &host,
 		Source:     "manual",
 	})
@@ -60,8 +60,8 @@ func TestLogActivityInputRefusesAHostOnAMail(t *testing.T) {
 // nothing at all — the fallback is what turns that into the acting human, and
 // a mapping that invented a zero id here would write a host nobody is.
 func TestLogActivityInputLeavesAnUnnamedHostToTheStore(t *testing.T) {
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:   crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting,
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:   activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting,
 		Source: "manual",
 	})
 	if err != nil {

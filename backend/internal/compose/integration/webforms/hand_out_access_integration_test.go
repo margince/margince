@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 )
@@ -29,18 +29,18 @@ func (f claimFixture) give(t *testing.T, seat *apptest.AppEnv, owner string) kev
 }
 
 // bell is a seat's own notification centre, as the bell reads it.
-func bell(t *testing.T, seat *apptest.AppEnv) []crmcontracts.NotificationItem {
+func bell(t *testing.T, seat *apptest.AppEnv) []noticesapi.NotificationItem {
 	t.Helper()
 	return bellOf(t, seat, notices.KindWebsiteLead)
 }
 
-func bellOf(t *testing.T, seat *apptest.AppEnv, kind string) []crmcontracts.NotificationItem {
+func bellOf(t *testing.T, seat *apptest.AppEnv, kind string) []noticesapi.NotificationItem {
 	t.Helper()
-	var page crmcontracts.NotificationPage
+	var page noticesapi.NotificationPage
 	if status := seat.Call(t, "GET", "/v1/notices", nil, nil, &page); status != http.StatusOK {
 		t.Fatalf("reading the bell: %d", status)
 	}
-	var leads []crmcontracts.NotificationItem
+	var leads []noticesapi.NotificationItem
 	for _, item := range page.Items {
 		if item.Kind == kind {
 			leads = append(leads, item)
@@ -49,7 +49,7 @@ func bellOf(t *testing.T, seat *apptest.AppEnv, kind string) []crmcontracts.Noti
 	return leads
 }
 
-func one(t *testing.T, seat *apptest.AppEnv) crmcontracts.NotificationItem {
+func one(t *testing.T, seat *apptest.AppEnv) noticesapi.NotificationItem {
 	t.Helper()
 	lines := bell(t, seat)
 	if len(lines) != 1 {
@@ -58,7 +58,7 @@ func one(t *testing.T, seat *apptest.AppEnv) crmcontracts.NotificationItem {
 	return lines[0]
 }
 
-func assignable(item crmcontracts.NotificationItem) bool {
+func assignable(item noticesapi.NotificationItem) bool {
 	return item.Assignable != nil && *item.Assignable
 }
 

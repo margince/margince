@@ -30,7 +30,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/dueday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -50,8 +51,8 @@ const CommitmentTaskConfidence = 0.85
 
 // The claim kinds a commitment is filed under.
 const (
-	claimKindOurs   = string(crmcontracts.ConversationClaimKindCommitmentOurs)
-	claimKindTheirs = string(crmcontracts.ConversationClaimKindCommitmentTheirs)
+	claimKindOurs   = string(contactsapi.ConversationClaimKindCommitmentOurs)
+	claimKindTheirs = string(contactsapi.ConversationClaimKindCommitmentTheirs)
 )
 
 // commitmentIdentityLocator is the payload key the staging identity is drawn
@@ -187,9 +188,9 @@ func (d *CommitmentDispatcher) DispatchTx(
 		}
 		evidence = append(evidence, openapi_types.UUID(message))
 	}
-	decision := crmcontracts.CommitmentAdmission{Locator: c.Locator, Summary: c.Summary, SourceQuote: c.Quote, Outcome: string(outcome), CurrentWork: !outcome.withheld(), RuleVersion: activities.CommitmentAdmissionVersion, EvidenceIds: evidence, EvaluatedAt: c.AsOf}
+	decision := commonapi.CommitmentAdmission{Locator: c.Locator, Summary: c.Summary, SourceQuote: c.Quote, Outcome: string(outcome), CurrentWork: !outcome.withheld(), RuleVersion: activities.CommitmentAdmissionVersion, EvidenceIds: evidence, EvaluatedAt: c.AsOf}
 	if c.Meaning != nil {
-		decision.Meaning = new(crmcontracts.CommitmentMeaning(*c.Meaning))
+		decision.Meaning = new(commonapi.CommitmentMeaning(*c.Meaning))
 	}
 	if c.AdmissionSourceID != nil {
 		decision.RenewedBy = new(openapi_types.UUID(*c.AdmissionSourceID))
@@ -336,7 +337,7 @@ func (d *CommitmentDispatcher) createOurCommitment(ctx context.Context, tx pgx.T
 // member responsible for the conversation to chase it; the id is that request.
 func (d *CommitmentDispatcher) watchCommitment(ctx context.Context, tx pgx.Tx, c Commitment, reason activities.CommitmentAdmissionReason, bundleID ids.UUID) (CommitmentOutcome, ids.UUID, error) {
 	claim, created, err := d.fileClaim(extractorContext(ctx, c.Extractor), tx, c, *c.Theirs, claimKindTheirs, reason)
-	if err != nil || claim.Status != crmcontracts.ConversationClaimStatusOpen {
+	if err != nil || claim.Status != contactsapi.ConversationClaimStatusOpen {
 		return CommitmentRemembered, ids.UUID{}, err
 	}
 	if !created {
@@ -370,10 +371,10 @@ func (d *CommitmentDispatcher) retainWithheld(ctx context.Context, tx pgx.Tx, c 
 	}
 	if contact != nil {
 		claim, created, err := d.fileClaim(filing, tx, c, *contact, kind, reason)
-		if err != nil || claim.Status == crmcontracts.ConversationClaimStatusDismissed {
+		if err != nil || claim.Status == contactsapi.ConversationClaimStatusDismissed {
 			return CommitmentRemembered, ids.UUID{}, err
 		}
-		if !created && !recorded && claim.Status == crmcontracts.ConversationClaimStatusOpen {
+		if !created && !recorded && claim.Status == contactsapi.ConversationClaimStatusOpen {
 			return CommitmentRetained, ids.UUID{}, nil
 		}
 	}
@@ -428,7 +429,7 @@ func (d *CommitmentDispatcher) offeredBefore(ctx context.Context, tx pgx.Tx, c C
 // and reports whether this call created it.
 func (d *CommitmentDispatcher) fileClaim(
 	ctx context.Context, tx pgx.Tx, c Commitment, contact ids.ContactID, kind string, reason activities.CommitmentAdmissionReason,
-) (crmcontracts.ConversationClaim, bool, error) {
+) (contactsapi.ConversationClaim, bool, error) {
 	in := contacts.ClaimInput{
 		ContactID: contact, Kind: kind, Body: c.Summary, ActivityID: c.SourceActivityID,
 		Quote: c.Quote, Source: c.Extractor, Locator: c.Locator,
@@ -438,7 +439,7 @@ func (d *CommitmentDispatcher) fileClaim(
 	if c.DueDate != "" {
 		due, err := dueday.EndOf(ctx, tx, c.DueDate, c.DueZone)
 		if err != nil {
-			return crmcontracts.ConversationClaim{}, false, err
+			return contactsapi.ConversationClaim{}, false, err
 		}
 		in.DueAt = &due
 	}

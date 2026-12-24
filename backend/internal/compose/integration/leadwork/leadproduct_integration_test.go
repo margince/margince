@@ -14,7 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/webformlead"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -32,7 +32,7 @@ func seedProduct(t *testing.T, e *contactenv.Env, name string) ids.UUID {
 	return id
 }
 
-func productOf(lead crmcontracts.Lead) *ids.UUID {
+func productOf(lead commonapi.Lead) *ids.UUID {
 	if lead.ProductId == nil {
 		return nil
 	}

@@ -13,7 +13,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -33,7 +35,7 @@ func TestAReviewQuestionNamesItsCatalogKeyWhileItReadsAsShipped(t *testing.T) {
 	if template.LabelKey == nil || *template.LabelKey != "reviewTemplates.builtin.win_review" {
 		t.Fatalf("the built-in win review names key %v", template.LabelKey)
 	}
-	keyOf := func(questions []crmcontracts.ReviewQuestion, key string) *string {
+	keyOf := func(questions []commonapi.ReviewQuestion, key string) *string {
 		for _, q := range questions {
 			if q.Key == key {
 				return q.LabelKey
@@ -47,15 +49,15 @@ func TestAReviewQuestionNamesItsCatalogKeyWhileItReadsAsShipped(t *testing.T) {
 	}
 
 	// Only the shipped questions: another test in this package adds its own.
-	var shipped []crmcontracts.ReviewQuestion
+	var shipped []commonapi.ReviewQuestion
 	for _, q := range template.Questions {
 		if q.LabelKey != nil {
 			shipped = append(shipped, q)
 		}
 	}
-	saveCompetitorsAs := func(version crmcontracts.RowVersion, label string) crmcontracts.ActivityReviewTemplate {
+	saveCompetitorsAs := func(version commonapi.RowVersion, label string) activitiesapi.ActivityReviewTemplate {
 		t.Helper()
-		edited := make([]crmcontracts.ReviewQuestion, 0, len(shipped))
+		edited := make([]commonapi.ReviewQuestion, 0, len(shipped))
 		for _, q := range shipped {
 			if q.Key == "competitors" {
 				q.Label = label
@@ -63,7 +65,7 @@ func TestAReviewQuestionNamesItsCatalogKeyWhileItReadsAsShipped(t *testing.T) {
 			edited = append(edited, q)
 		}
 		updated, err := e.Activities.UpdateReviewTemplate(ctx, ids.UUID(template.Id),
-			crmcontracts.UpdateActivityReviewTemplateRequest{Version: version, Questions: &edited})
+			activitiesapi.UpdateActivityReviewTemplateRequest{Version: version, Questions: &edited})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -82,7 +84,7 @@ func TestAReviewQuestionNamesItsCatalogKeyWhileItReadsAsShipped(t *testing.T) {
 	}
 
 	deal, closing := closedDeal(t, e, "Keyed review")
-	review, err := compose.NewOutcomeReviews(e.Pool).Write(ctx, deal, crmcontracts.CreateOutcomeReviewRequest{
+	review, err := compose.NewOutcomeReviews(e.Pool).Write(ctx, deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(closing), SubmissionId: openapi_types.UUID(ids.NewV7()),
 		Answers: map[string]string{"why_we_won": "Fit"},
 	})
@@ -94,7 +96,7 @@ func TestAReviewQuestionNamesItsCatalogKeyWhileItReadsAsShipped(t *testing.T) {
 	}
 }
 
-func wonReviewTemplate(ctx context.Context, t *testing.T, e *Env) crmcontracts.ActivityReviewTemplate {
+func wonReviewTemplate(ctx context.Context, t *testing.T, e *Env) activitiesapi.ActivityReviewTemplate {
 	t.Helper()
 	templates, err := e.Activities.ListReviewTemplates(ctx)
 	if err != nil {
@@ -106,7 +108,7 @@ func wonReviewTemplate(ctx context.Context, t *testing.T, e *Env) crmcontracts.A
 		}
 	}
 	t.Fatal("the shipped win review is gone")
-	return crmcontracts.ActivityReviewTemplate{}
+	return activitiesapi.ActivityReviewTemplate{}
 }
 
 // The template table outlives the reset, so the seeded questions are put back.

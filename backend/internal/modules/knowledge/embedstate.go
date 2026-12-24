@@ -6,7 +6,7 @@ package knowledge
 import (
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 )
 
 // ingestRunning is the status an attempt that has begun leaves on its document.
@@ -47,13 +47,13 @@ type passageCoverage struct {
 
 // state reads the coverage under the binding named by identity. An empty
 // identity is the unbound lane /me reports as no reindex surface.
-func (c passageCoverage) state(identity string) crmcontracts.KnowledgeEmbedState {
+func (c passageCoverage) state(identity string) knowledgeapi.KnowledgeEmbedState {
 	if identity == "" {
-		return crmcontracts.KnowledgeEmbedStateNoEmbeddingModel
+		return knowledgeapi.KnowledgeEmbedStateNoEmbeddingModel
 	}
 	stale := slices.ContainsFunc(c.identities, func(stored string) bool { return stored != identity })
 	if c.reindexing || c.inFlight || c.embedded < c.total || stale {
-		return crmcontracts.KnowledgeEmbedStateIndexing
+		return knowledgeapi.KnowledgeEmbedStateIndexing
 	}
-	return crmcontracts.KnowledgeEmbedStateComplete
+	return knowledgeapi.KnowledgeEmbedStateComplete
 }

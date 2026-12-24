@@ -397,8 +397,10 @@ var taskGrades = map[CertKey]CertGrade{
 	{Task: "growth_fit", Provider: "openai_compatible", Model: "openai/gpt-6-luna", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":null,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
 	// records/growth_fit/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json
 	{Task: "growth_fit", Provider: "openai_compatible", Model: "qwen/qwen3.8-27b", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"deepinfra\"],\"ignore\":null,\"quantizations\":[\"bf16\"],\"sort\":\"\",\"require_parameters\":null,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
+	// records/home_review/gemini_gemini-3.8-flash_cloud_frontier.json
+	{Task: "home_review", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "current"},
 	// records/mail_assessment/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "mail_assessment", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
+	{Task: "mail_assessment", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/mail_assessment/gemini_gemini-4-hydrogen_cloud_frontier.json
 	{Task: "mail_assessment", Provider: "gemini", Model: "gemini-4-hydrogen", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/nl_search/anthropic_claude-haiku-5-5_cloud_frontier.json

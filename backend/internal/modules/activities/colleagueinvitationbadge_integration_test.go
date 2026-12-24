@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -35,7 +35,7 @@ func mailFrom(t *testing.T, e *loadEnv, address string, invitation bool) ids.UUI
 
 // badgeAndWorklist reads the History badge and the Worklist for one message,
 // both knowing domain as our own.
-func badgeAndWorklist(t *testing.T, e *loadEnv, id ids.UUID, domain string) (crmcontracts.EmailSummaryMove, bool) {
+func badgeAndWorklist(t *testing.T, e *loadEnv, id ids.UUID, domain string) (commonapi.EmailSummaryMove, bool) {
 	t.Helper()
 	at := requestInstant.Add(time.Hour)
 	store := storeKnowing(e, domain)
@@ -62,7 +62,7 @@ func TestTheBadgeAndTheWorklistAgreeAColleaguesUnstampedInvitationIsNotOwed(t *t
 	domain := "ours.test"
 	invitation := mailFrom(t, e, "colleague@"+domain, true)
 	move, onWorklist := badgeAndWorklist(t, e, invitation, domain)
-	if move != crmcontracts.EmailSummaryMoveNone || onWorklist {
+	if move != commonapi.EmailSummaryMoveNone || onWorklist {
 		t.Errorf("a colleague's unstamped invitation: badge %q, Worklist %v; want none and off the Worklist", move, onWorklist)
 	}
 	if cited, settlement := openOnRequestReads(t, e, invitation, "colleague@"+domain, domain); cited || settlement {
@@ -100,7 +100,7 @@ func TestAnOutsideInvitationIsNotOwedOnTheBadgeOrWorklist(t *testing.T) {
 	domain := "ours.test"
 	invitation := mailFrom(t, e, "buyer@customer.test", true)
 	move, onWorklist := badgeAndWorklist(t, e, invitation, domain)
-	if move != crmcontracts.EmailSummaryMoveNone || onWorklist {
+	if move != commonapi.EmailSummaryMoveNone || onWorklist {
 		t.Errorf("a customer's invitation: badge %q, Worklist %v; want neither", move, onWorklist)
 	}
 	if cited, settlement := openOnRequestReads(t, e, invitation, "buyer@customer.test", domain); cited || settlement {
@@ -116,7 +116,7 @@ func TestAColleaguesPlainMailKeepsItsBadge(t *testing.T) {
 	domain := "ours.test"
 	plain := mailFrom(t, e, "colleague@"+domain, false)
 	move, onWorklist := badgeAndWorklist(t, e, plain, domain)
-	if move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Errorf("a colleague's plain mail asking us reads %q on the badge, want needs_reply", move)
 	}
 	if onWorklist {

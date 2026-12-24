@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -90,10 +90,10 @@ func (*Store) LockHeldTx(ctx context.Context, tx pgx.Tx, move HeldMove) error {
 }
 
 // ScheduledSendWire is one message as the scheduled list renders it.
-func (s *Store) ScheduledSendWire(ctx context.Context, id ids.UUID) (crmcontracts.ScheduledSend, error) {
+func (s *Store) ScheduledSendWire(ctx context.Context, id ids.UUID) (commonapi.ScheduledSend, error) {
 	row, err := s.GetScheduledSend(ctx, id)
 	if err != nil {
-		return crmcontracts.ScheduledSend{}, err
+		return commonapi.ScheduledSend{}, err
 	}
 	return ScheduledSendResponse(row), nil
 }

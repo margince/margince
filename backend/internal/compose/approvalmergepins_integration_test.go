@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -78,7 +78,7 @@ func TestMergeRechecksBothApprovedRecordsInsideTheNativeWrite(t *testing.T) {
 					t.Fatalf("native merge scope unavailable: %v", err)
 				}
 				reader := newApprovalPreviewReader(e.DB())
-				if err := reader.populateMerge(ctx, recordMergePreviewRequest{RecordType: string(kind), SourceID: source.ID, TargetID: survivor.ID}, scope, &crmcontracts.ApprovalPreview{}); err != nil {
+				if err := reader.populateMerge(ctx, recordMergePreviewRequest{RecordType: string(kind), SourceID: source.ID, TargetID: survivor.ID}, scope, &commonapi.ApprovalPreview{}); err != nil {
 					t.Fatalf("merge scope cannot be displayed: %v; fields=%+v", err, scope.Fields)
 				}
 				if _, err := svc.Decide(ctx, approval, true, nil); err != nil {

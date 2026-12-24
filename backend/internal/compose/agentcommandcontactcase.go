@@ -8,7 +8,7 @@ import (
 
 	chi "github.com/go-chi/chi/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -38,12 +38,12 @@ func contactCaseCall(deps restCommandDeps, r *http.Request, body []byte, preview
 	if err != nil {
 		return nil, apperrors.ErrNotFound
 	}
-	in, err := commandBody[crmcontracts.ContactCaseDecisionRequest](body)
+	in, err := commandBody[contactsapi.ContactCaseDecisionRequest](body)
 	if err != nil {
 		return nil, err
 	}
 	// Which values to keep is a human choice; an agent's merge keeps the survivor's.
-	if in.Prefer != nil && *in.Prefer != (crmcontracts.ContactCasePreference{}) {
+	if in.Prefer != nil && *in.Prefer != (contactsapi.ContactCasePreference{}) {
 		return nil, httperr.Validation("prefer", "prefer_needs_a_human", "only a human can choose which values to keep")
 	}
 	survivorID := ids.UUID(in.SurvivorId)

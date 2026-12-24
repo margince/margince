@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -349,7 +349,7 @@ func dismissOpenedSuggestion(ctx context.Context, tx pgx.Tx, deal ids.DealID) er
 	if err != nil {
 		return fmt.Errorf("deals: auditing the dismissal: %w", err)
 	}
-	if err := storekit.EmitPipelinePayload(ctx, tx, auditID, crmcontracts.InternalEventDealSuggestionDismissed{}); err != nil {
+	if err := storekit.EmitPipelinePayload(ctx, tx, auditID, eventsapi.InternalEventDealSuggestionDismissed{}); err != nil {
 		return fmt.Errorf("deals: emitting the dismissal: %w", err)
 	}
 	return nil

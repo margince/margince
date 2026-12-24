@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -69,7 +69,7 @@ func inactiveApprovalKind(kind string) bool {
 
 func assertApprovalContextCovered(t *testing.T, reader approvalPreviewReader, kind string) {
 	t.Helper()
-	preview, err := reader.read(context.Background(), crmcontracts.Approval{Kind: kind, Status: crmcontracts.ApprovalStatusPending})
+	preview, err := reader.read(context.Background(), commonapi.Approval{Kind: kind, Status: commonapi.ApprovalStatusPending})
 	if err != nil {
 		t.Fatalf("%s missing-context projection: %v", kind, err)
 	}
@@ -115,7 +115,7 @@ func TestEveryStageableExtensionVerbHasReviewContext(t *testing.T) {
 }
 
 func TestAnUnknownApprovalKindRequiresSupportedContext(t *testing.T) {
-	preview, err := (approvalPreviewReader{}).read(context.Background(), crmcontracts.Approval{Kind: "new_unsupported_operation", Status: crmcontracts.ApprovalStatusPending})
+	preview, err := (approvalPreviewReader{}).read(context.Background(), commonapi.Approval{Kind: "new_unsupported_operation", Status: commonapi.ApprovalStatusPending})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestEveryApprovalKindIsPreviewedAsThePrincipalThatRunsIt(t *testing.T) {
 			asked = true
 			return ctx, true, apperrors.ErrPermissionDenied
 		}
-		preview, _, err := (approvalPreviewReader{}).readAs(context.Background(), crmcontracts.Approval{Kind: kind, Status: crmcontracts.ApprovalStatusPending}, revoked)
+		preview, _, err := (approvalPreviewReader{}).readAs(context.Background(), commonapi.Approval{Kind: kind, Status: commonapi.ApprovalStatusPending}, revoked)
 		if err != nil {
 			t.Fatalf("%s: %v", kind, err)
 		}

@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/approvalsubject"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -39,7 +40,7 @@ type HeldHolder struct {
 	AskTo   ids.UUID
 	StandIn bool
 	// Request is the stage of the caller's own request, and AskedAt its date.
-	Request  crmcontracts.EmailHolderRequest
+	Request  activitiesapi.EmailHolderRequest
 	AskedAt  *time.Time
 	Declined bool
 }
@@ -52,7 +53,7 @@ type WithheldMail struct {
 	Withheld bool
 	Holders  []HeldHolder
 	// Filed is where the email is filed, which a request may name.
-	Filed []crmcontracts.ActivityLink
+	Filed []commonapi.ActivityLink
 }
 
 // WithheldMailTx reads the holders of an email the caller may discover. A
@@ -62,10 +63,10 @@ func WithheldMailTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (Withheld
 	if err != nil {
 		return WithheldMail{}, err
 	}
-	if activity.Kind != crmcontracts.ActivityKindEmail {
+	if activity.Kind != commonapi.ActivityKindEmail {
 		return WithheldMail{}, apperrors.ErrNotFound
 	}
-	if activity.ContentState == nil || *activity.ContentState != crmcontracts.ActivityContentStateWithheld {
+	if activity.ContentState == nil || *activity.ContentState != commonapi.ActivityContentStateWithheld {
 		return WithheldMail{}, nil
 	}
 	mail := WithheldMail{Withheld: true}
@@ -84,7 +85,7 @@ func readHeldHolders(ctx context.Context, tx pgx.Tx, message ids.UUID) ([]HeldHo
 	caller := readerOrNobody(ctx)
 	out := make([]HeldHolder, 0, len(holders))
 	for _, held := range holders {
-		view := HeldHolder{Holder: held, Request: crmcontracts.EmailHolderRequestNone}
+		view := HeldHolder{Holder: held, Request: activitiesapi.EmailHolderRequestNone}
 		if held.Seat == nil {
 			if view.Name, err = sharedMailboxAddress(ctx, tx, held.Mailbox); err != nil {
 				return nil, err
@@ -174,7 +175,7 @@ func readRequestState(ctx context.Context, tx pgx.Tx, view *HeldHolder, caller i
 			return fmt.Errorf("activities: reading a request to share a conversation: %w", err)
 		}
 		if status == "rejected" {
-			view.Declined, view.Request = true, crmcontracts.EmailHolderRequestDeclined
+			view.Declined, view.Request = true, activitiesapi.EmailHolderRequestDeclined
 			return nil
 		}
 		if status != "pending" || !live || view.AskedAt != nil {
@@ -185,33 +186,33 @@ func readRequestState(ctx context.Context, tx pgx.Tx, view *HeldHolder, caller i
 			return fmt.Errorf("activities: decoding a request to share a conversation: %w", err)
 		}
 		if at, asked := ask.AskedAt(caller); asked {
-			view.Request, view.AskedAt = crmcontracts.EmailHolderRequestAsked, &at
+			view.Request, view.AskedAt = activitiesapi.EmailHolderRequestAsked, &at
 		}
 	}
 	return rows.Err()
 }
 
 // HolderViews is what the email read says of each holder to this caller.
-func HolderViews(ctx context.Context, held []HeldHolder) []crmcontracts.EmailHolder {
+func HolderViews(ctx context.Context, held []HeldHolder) []activitiesapi.EmailHolder {
 	mayAsk := false
 	if actor, ok := principal.Actor(ctx); ok && actor.Type == principal.PrincipalHuman {
 		mayAsk = actor.SeatType.CanMutate() && mayUpdateActivities(ctx)
 	}
-	out := make([]crmcontracts.EmailHolder, 0, len(held))
+	out := make([]activitiesapi.EmailHolder, 0, len(held))
 	for _, h := range held {
-		view := crmcontracts.EmailHolder{
-			Kind: crmcontracts.EmailHolderKindMember, Name: h.Name, Left: h.Left,
-			AskGoesTo: crmcontracts.EmailHolderAskGoesToNobody, Request: h.Request, AskedAt: h.AskedAt,
+		view := activitiesapi.EmailHolder{
+			Kind: activitiesapi.EmailHolderKindMember, Name: h.Name, Left: h.Left,
+			AskGoesTo: activitiesapi.EmailHolderAskGoesToNobody, Request: h.Request, AskedAt: h.AskedAt,
 		}
 		switch {
 		case h.Seat == nil:
-			view.Kind = crmcontracts.EmailHolderKindSharedMailbox
+			view.Kind = activitiesapi.EmailHolderKindSharedMailbox
 		case h.StandIn:
-			view.AskGoesTo = crmcontracts.EmailHolderAskGoesToStandIn
+			view.AskGoesTo = activitiesapi.EmailHolderAskGoesToStandIn
 		case !h.AskTo.IsZero():
-			view.AskGoesTo = crmcontracts.EmailHolderAskGoesToHolder
+			view.AskGoesTo = activitiesapi.EmailHolderAskGoesToHolder
 		}
-		view.CanAsk = mayAsk && !h.AskTo.IsZero() && h.Request == crmcontracts.EmailHolderRequestNone
+		view.CanAsk = mayAsk && !h.AskTo.IsZero() && h.Request == activitiesapi.EmailHolderRequestNone
 		out = append(out, view)
 	}
 	return out

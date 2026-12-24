@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
@@ -58,7 +58,7 @@ func TestGoogleEmptyOccupancyReachesTheComposedBookingPolicy(t *testing.T) {
 	store := e.Activities.WithClock(func() time.Time { return now }).WithSchedulingCalendar(newSchedulingCalendar(e.Pool, registry)).WithWorkingHours(func(context.Context, ids.UserID) (activities.WorkingHours, error) {
 		return activities.WorkingHours{StartMinute: 540, EndMinute: 1020, Days: []int{1, 2, 3, 4, 5}, Location: time.UTC}, nil
 	})
-	if _, err := store.SaveSchedulingProfile(e.Admin(), crmcontracts.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 0, HorizonDays: 30, BufferMinutes: 15, Title: "Discussion"}); err != nil {
+	if _, err := store.SaveSchedulingProfile(e.Admin(), activitiesapi.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 0, HorizonDays: 30, BufferMinutes: 15, Title: "Discussion"}); err != nil {
 		t.Fatal(err)
 	}
 	slots, _, err := store.ReliableAvailability(e.Admin(), ids.From[ids.UserKind](e.AdminUser), now.Add(3*time.Hour), now.Add(6*time.Hour), 30*time.Minute)

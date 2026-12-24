@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -49,7 +49,7 @@ func measureFirstResponse(t *testing.T, e *integration.Env) {
 	 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`)
 }
 
-func ownQueue(ctx context.Context, t *testing.T, e *integration.Env) crmcontracts.Worklist {
+func ownQueue(ctx context.Context, t *testing.T, e *integration.Env) briefapi.Worklist {
 	t.Helper()
 	svc := newAttentionService(e.Pool, approvals.NewService(e.DB()), time.Now)
 	page, err := svc.Worklist(ctx, "mine", "", ids.Nil, 50, "")
@@ -77,7 +77,7 @@ func seedLeadTask(t *testing.T, e *integration.Env) {
 	}
 }
 
-func taskTitles(page crmcontracts.Worklist) []string {
+func taskTitles(page briefapi.Worklist) []string {
 	var titles []string
 	for _, row := range page.Queue {
 		if row.Source == "task" && row.Title != nil {

@@ -11,7 +11,8 @@ package activities
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -168,7 +169,7 @@ func refuseKindProviderMismatch(kind, provider string) error {
 // pathID asserts a contract path id as entity K's id — the widening
 // point between the wire and the typed store surface (the route already
 // names the entity, so the assertion lives here, not in the store).
-func pathID[K ids.EntityKind](id crmcontracts.Id) ids.ID[K] {
+func pathID[K ids.EntityKind](id commonapi.Id) ids.ID[K] {
 	return ids.From[K](ids.UUID(id))
 }
 
@@ -186,7 +187,7 @@ func idArg[K ids.EntityKind](u *openapi_types.UUID) *ids.ID[K] {
 // transports go through it — the HTTP handler and the datasource seam's
 // Update — so an activity patch cannot mean one thing over REST and another
 // over the tool surface, which is the whole point of the seam.
-func activityUpdateInput(req crmcontracts.UpdateActivityRequest, ifVersion *int64) UpdateActivityInput {
+func activityUpdateInput(req activitiesapi.UpdateActivityRequest, ifVersion *int64) UpdateActivityInput {
 	return UpdateActivityInput{
 		FollowUpTask: req.FollowUpTask,
 		DealFiling:   req.DealFiling,
@@ -222,7 +223,7 @@ func activityUpdateInput(req crmcontracts.UpdateActivityRequest, ifVersion *int6
 // callOutcomeArg unwraps the contract's enum. A null is not a value here: it
 // arrives in the patch's Clear list (httperr.ClearedFields) and clears the
 // outcome, while a field left out changes nothing.
-func callOutcomeArg(outcome *crmcontracts.UpdateActivityRequestCallOutcome) *string {
+func callOutcomeArg(outcome *activitiesapi.UpdateActivityRequestCallOutcome) *string {
 	if outcome == nil || *outcome == "" {
 		return nil
 	}
@@ -231,7 +232,7 @@ func callOutcomeArg(outcome *crmcontracts.UpdateActivityRequestCallOutcome) *str
 }
 
 // meetingStatusArg unwraps the contract's enum into the store's plain string.
-func meetingStatusArg(status *crmcontracts.UpdateActivityRequestMeetingStatus) *string {
+func meetingStatusArg(status *activitiesapi.UpdateActivityRequestMeetingStatus) *string {
 	if status == nil {
 		return nil
 	}
@@ -244,7 +245,7 @@ func meetingStatusArg(status *crmcontracts.UpdateActivityRequestMeetingStatus) *
 // core write to LogActivityTx and must map it the way the HTTP handler does —
 // a second mapping written beside this one would be a second set of rules
 // about the reserved import namespace, and the two would drift.
-func LogActivityInputFrom(req crmcontracts.CreateActivityRequest) (LogActivityInput, error) {
+func LogActivityInputFrom(req activitiesapi.CreateActivityRequest) (LogActivityInput, error) {
 	return logActivityInput(req, provenanceAdmission{})
 }
 
@@ -256,16 +257,16 @@ func LogActivityInputFrom(req crmcontracts.CreateActivityRequest) (LogActivityIn
 // compose/extcore.go keep the client door, so an agent or an extension holding
 // its human's grants cannot reach this one —
 // activities/provider_reminderidentity_test.go pins that at the provider seam.
-func LogActivityInputFromImporter(req crmcontracts.CreateActivityRequest) (LogActivityInput, error) {
+func LogActivityInputFromImporter(req activitiesapi.CreateActivityRequest) (LogActivityInput, error) {
 	return logActivityInput(req, provenanceAdmission{importer: true})
 }
 
 // The system-only door changes admission, while the ordinary mapper keeps all other checks.
-func logActivityInputAllowingTaskIdentity(req crmcontracts.CreateActivityRequest) (LogActivityInput, error) {
+func logActivityInputAllowingTaskIdentity(req activitiesapi.CreateActivityRequest) (LogActivityInput, error) {
 	return logActivityInput(req, provenanceAdmission{engineTask: true})
 }
 
-func logActivityInput(req crmcontracts.CreateActivityRequest, adm provenanceAdmission) (LogActivityInput, error) {
+func logActivityInput(req activitiesapi.CreateActivityRequest, adm provenanceAdmission) (LogActivityInput, error) {
 	if err := checkKind(string(req.Kind)); err != nil {
 		return LogActivityInput{}, err
 	}
@@ -312,19 +313,8 @@ func logActivityInput(req crmcontracts.CreateActivityRequest, adm provenanceAdmi
 	if err := refuseKindProviderMismatch(in.Kind, in.ChannelProvider); err != nil {
 		return LogActivityInput{}, err
 	}
-	if in.SourceSystem != nil && *in.SourceSystem == transcriptSourceSystem {
-		if in.Kind != string(crmcontracts.ActivityKindCall) && in.Kind != string(crmcontracts.ActivityKindMeeting) {
-			return LogActivityInput{}, &TranscriptKindError{Kind: in.Kind}
-		}
-		var body string
-		if in.Body != nil {
-			body = *in.Body
-		}
-		normalized, err := normalizeTranscript(body)
-		if err != nil {
-			return LogActivityInput{}, err
-		}
-		in.Body = &normalized
+	if err := normalizeTranscriptBody(&in); err != nil {
+		return LogActivityInput{}, err
 	}
 	if err := importedProvenanceFrom(req, &in); err != nil {
 		return LogActivityInput{}, err
@@ -335,16 +325,8 @@ func logActivityInput(req crmcontracts.CreateActivityRequest, adm provenanceAdmi
 	in.CustomFields = req.AdditionalProperties
 	// The task create's own rule, held on this door too: a task is its subject.
 	// Last, so a refusal of a field the caller sent wins over a missing subject.
-	if in.Kind == string(crmcontracts.CreateActivityRequestKindCreateActivityRequestKindTask) {
-		var raw string
-		if in.Subject != nil {
-			raw = *in.Subject
-		}
-		subject, err := taskSubject(raw)
-		if err != nil {
-			return LogActivityInput{}, err
-		}
-		in.Subject = &subject
+	if err := requireTaskSubject(&in); err != nil {
+		return LogActivityInput{}, err
 	}
 	if err := CheckEntryHasContent(in.Kind, in.Subject, in.Body, in.CallOutcome); err != nil {
 		return LogActivityInput{}, err
@@ -357,25 +339,18 @@ func logActivityInput(req crmcontracts.CreateActivityRequest, adm provenanceAdmi
 // belongs to a task, a host to a meeting. The meeting status and
 // duration rules are the pieces of CheckKindFields, asked where they were.
 // Every branch here means "the caller said nothing, so leave it alone".
-func optionalFieldsFrom(req crmcontracts.CreateActivityRequest, in *LogActivityInput) error {
+func optionalFieldsFrom(req activitiesapi.CreateActivityRequest, in *LogActivityInput) error {
 	if err := followUpFieldsFrom(req, in); err != nil {
 		return err
 	}
 	if req.RequestActivityId != nil {
-		if string(req.Kind) != string(crmcontracts.ActivityKindTask) {
+		if string(req.Kind) != string(commonapi.ActivityKindTask) {
 			return &RequestAcceptanceFieldError{Field: "request_activity_id", Message: "Only a task can accept a request."}
 		}
 		id := ids.UUID(*req.RequestActivityId)
 		in.RequestActivityID = &id
 	}
-	// The caller states the transport; the kind does not name one.
-	if req.ChannelProvider != nil {
-		in.ChannelProvider = *req.ChannelProvider
-	}
-	if req.Direction != nil {
-		d := string(*req.Direction)
-		in.Direction = &d
-	}
+	addressingFrom(req, in)
 	if req.OccurredPrecision != nil {
 		in.OccurredPrecision = string(*req.OccurredPrecision)
 	}
@@ -411,39 +386,13 @@ func optionalFieldsFrom(req crmcontracts.CreateActivityRequest, in *LogActivityI
 	// meeting nobody here hosted" on the create wire — that state exists on the
 	// row for imports whose calendar named no owner, and a human logging a
 	// meeting they were at is the case this path serves.
-	if req.HostUserId != nil {
-		if in.Kind != string(crmcontracts.ActivityKindMeeting) {
-			return &KindFieldError{Field: "host_user_id", Only: "a meeting"}
-		}
-		in.HostUserID = idArg[ids.UserKind](req.HostUserId)
-	}
-	if req.AttendeeUserIds != nil {
-		if in.Kind != KindMeeting && in.Kind != string(crmcontracts.ActivityKindCall) {
-			return &KindFieldError{Field: fieldAttendeeUserIDs, Only: onlyMeetingOrCall}
-		}
-		for _, attendee := range *req.AttendeeUserIds {
-			in.AttendeeUserIDs = append(in.AttendeeUserIDs, ids.From[ids.UserKind](ids.UUID(attendee)))
-		}
-	}
-	if req.SenderContactId != nil {
-		sender := ids.UUID(*req.SenderContactId)
-		in.SenderContactID = &sender
-	}
-	if req.Links != nil {
-		for _, link := range *req.Links {
-			in.Links = append(in.Links, ActivityLinkInput{
-				EntityType: string(link.EntityType),
-				EntityID:   ids.UUID(link.EntityId),
-			})
-		}
-	}
-	return nil
+	return meetingAttendeesFrom(req, in)
 }
 
 // importedProvenanceFrom takes what an importer keeps with a record it carried
 // across. That is the source system's own copy, how long it took, and the
 // message's own identity and addresses. Its kind is judged by the rule CheckKindFields holds.
-func importedProvenanceFrom(req crmcontracts.CreateActivityRequest, in *LogActivityInput) error {
+func importedProvenanceFrom(req activitiesapi.CreateActivityRequest, in *LogActivityInput) error {
 	if err := refuseReservedRaw(req.Raw); err != nil {
 		return err
 	}
@@ -456,14 +405,14 @@ func importedProvenanceFrom(req crmcontracts.CreateActivityRequest, in *LogActiv
 }
 
 // linkInputOf reads one contract link as the store's, nil for none.
-func linkInputOf(link *crmcontracts.ActivityLink) *ActivityLinkInput {
+func linkInputOf(link *commonapi.ActivityLink) *ActivityLinkInput {
 	if link == nil {
 		return nil
 	}
 	return &ActivityLinkInput{EntityType: string(link.EntityType), EntityID: ids.UUID(link.EntityId)}
 }
 
-func canceledByArg(value *crmcontracts.UpdateActivityRequestMeetingCanceledBy) *string {
+func canceledByArg(value *activitiesapi.UpdateActivityRequestMeetingCanceledBy) *string {
 	if value == nil {
 		return nil
 	}

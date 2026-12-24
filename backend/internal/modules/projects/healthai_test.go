@@ -7,26 +7,26 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 )
 
 func TestTheHealthJobWritesOnlyWhatNobodyHasSaidSinceTheLastActivity(t *testing.T) {
 	t.Parallel()
 	activity := time.Date(2026, 10, 1, 9, 0, 0, 0, time.UTC)
 	before, after := activity.Add(-time.Hour), activity.Add(time.Hour)
-	reading := func(state crmcontracts.ProjectHealthState, source string) *crmcontracts.ProjectHealthAssessment {
-		return &crmcontracts.ProjectHealthAssessment{State: state, Source: &source}
+	reading := func(state projectsapi.ProjectHealthState, source string) *projectsapi.ProjectHealthAssessment {
+		return &projectsapi.ProjectHealthAssessment{State: state, Source: &source}
 	}
 	const (
-		onTrack  = crmcontracts.ProjectHealthStateOnTrack
-		atRisk   = crmcontracts.ProjectHealthStateAtRisk
-		offTrack = crmcontracts.ProjectHealthStateOffTrack
+		onTrack  = projectsapi.ProjectHealthStateOnTrack
+		atRisk   = projectsapi.ProjectHealthStateAtRisk
+		offTrack = projectsapi.ProjectHealthStateOffTrack
 	)
 	for _, tc := range []struct {
 		name       string
-		current    *crmcontracts.ProjectHealthAssessment
+		current    *projectsapi.ProjectHealthAssessment
 		userSaidAt *time.Time
-		proposed   crmcontracts.ProjectHealthState
+		proposed   projectsapi.ProjectHealthState
 		want       AIHealthOutcome
 	}{
 		{"nobody judged it and it is in trouble", nil, nil, atRisk, AIHealthWritten},

@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -110,7 +110,7 @@ func removeEnrolment(ctx context.Context, tx pgx.Tx, by, target ids.UserID) (str
 	if err != nil {
 		return "", err
 	}
-	return *ref, storekit.EmitEvent(ctx, tx, auditID, target.UUID, crmcontracts.PublicEventUserMfaRemoved{
+	return *ref, storekit.EmitEvent(ctx, tx, auditID, target.UUID, eventsapi.PublicEventUserMfaRemoved{
 		UserId:        openapi_types.UUID(target.UUID),
 		By:            openapi_types.UUID(by.UUID),
 		SessionsEnded: ended,

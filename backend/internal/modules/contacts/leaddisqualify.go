@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -51,14 +52,14 @@ func ensureDisqualifyReasonIfNamed(ctx context.Context, tx pgx.Tx, reasonID *ids
 // this transaction.
 func (s *Store) DisqualifyLead(
 	ctx context.Context, id ids.LeadID, in DisqualifyLeadInput, opts ...WriteOption,
-) (crmcontracts.Lead, error) {
+) (commonapi.Lead, error) {
 	options := collectWriteOptions(opts)
 	if err := auth.Require(ctx, entityLead, principal.ActionDelete); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	return s.leadWrite(ctx, id,
-		func(tx pgx.Tx, active []fieldcatalog.Column) (crmcontracts.Lead, error) {
-			var out crmcontracts.Lead
+		func(tx pgx.Tx, active []fieldcatalog.Column) (commonapi.Lead, error) {
+			var out commonapi.Lead
 			// A retired lead answers itself and writes nothing, before any
 			// version check: a retry carries the version the first one moved past.
 			// The lock first, so an overlapping disqualify reads this one's commit.
@@ -113,7 +114,7 @@ func (s *Store) DisqualifyLead(
 			if err != nil {
 				return out, err
 			}
-			if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventLeadDisqualified{}); err != nil {
+			if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventLeadDisqualified{}); err != nil {
 				return out, err
 			}
 			return readLead(ctx, tx, id, storekit.IncludeArchived, active)

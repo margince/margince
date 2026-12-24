@@ -23,7 +23,9 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
@@ -42,21 +44,21 @@ func refusalCode(t *testing.T, rec *httptest.ResponseRecorder) string {
 
 func TestEveryBackfillOpRefusesACalendarConnection(t *testing.T) {
 	h := backfillHandlers{registry: capture.NewRegistry(nil, nil, liveAuthority{}, nil)}
-	for _, calendar := range []crmcontracts.CaptureProvider{
-		crmcontracts.CaptureProviderGcal, crmcontracts.CaptureProviderGraphcal,
+	for _, calendar := range []commonapi.CaptureProvider{
+		commonapi.CaptureProviderGcal, commonapi.CaptureProviderGraphcal,
 	} {
 		ops := map[string]func(http.ResponseWriter, *http.Request){
 			"preview": func(w http.ResponseWriter, r *http.Request) {
-				h.PreviewConnectorBackfill(w, r, calendar, crmcontracts.PreviewConnectorBackfillParams{})
+				h.PreviewConnectorBackfill(w, r, calendar, captureapi.PreviewConnectorBackfillParams{})
 			},
 			"start": func(w http.ResponseWriter, r *http.Request) {
-				h.StartConnectorBackfill(w, r, calendar, crmcontracts.StartConnectorBackfillParams{})
+				h.StartConnectorBackfill(w, r, calendar, captureapi.StartConnectorBackfillParams{})
 			},
 			"status": func(w http.ResponseWriter, r *http.Request) {
-				h.GetConnectorBackfillStatus(w, r, calendar, crmcontracts.GetConnectorBackfillStatusParams{})
+				h.GetConnectorBackfillStatus(w, r, calendar, captureapi.GetConnectorBackfillStatusParams{})
 			},
 			"cancel": func(w http.ResponseWriter, r *http.Request) {
-				h.CancelConnectorBackfill(w, r, calendar, crmcontracts.CancelConnectorBackfillParams{})
+				h.CancelConnectorBackfill(w, r, calendar, captureapi.CancelConnectorBackfillParams{})
 			},
 		}
 		for op, invoke := range ops {
@@ -93,7 +95,7 @@ func TestABackfillOpOnAMailboxPassesTheKindCheck(t *testing.T) {
 		strings.NewReader("not json")).WithContext(humanCtx())
 	req.Header.Set("Content-Type", "application/json")
 
-	h.PreviewConnectorBackfill(rec, req, crmcontracts.CaptureProviderImap, crmcontracts.PreviewConnectorBackfillParams{})
+	h.PreviewConnectorBackfill(rec, req, commonapi.CaptureProviderImap, captureapi.PreviewConnectorBackfillParams{})
 
 	if got := refusalCode(t, rec); got != "window_required" {
 		t.Errorf("imap preview refused with %q, want window_required — imap is the self-hostable "+
@@ -108,7 +110,7 @@ func TestSettingAMailPostureRefusesACalendarConnection(t *testing.T) {
 		strings.NewReader(`{"posture":"classified"}`)).WithContext(humanCtx())
 	req.Header.Set("Content-Type", "application/json")
 
-	h.SetConnectorMailPosture(rec, req, crmcontracts.CaptureProviderGcal, crmcontracts.SetConnectorMailPostureParams{})
+	h.SetConnectorMailPosture(rec, req, commonapi.CaptureProviderGcal, connectorsapi.SetConnectorMailPostureParams{})
 
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, want 422 — a calendar brings in no mail to take a posture towards", rec.Code)

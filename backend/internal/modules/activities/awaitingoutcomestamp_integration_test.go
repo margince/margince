@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,7 +23,7 @@ import (
 func customerMeeting(t *testing.T, e *sendEnv, customer ids.UUID, subject string, start time.Time, status *string) ids.ActivityID {
 	t.Helper()
 	out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &start,
 		MeetingStatus: status, Source: "manual",
 		Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
 	})
@@ -57,7 +57,7 @@ func TestTheActivityReadStampsWhichMeetingsAwaitAnOutcome(t *testing.T) {
 	answered := customerMeeting(t, e, customer, "Held yesterday", now.AddDate(0, 0, -1), &held)
 	want := map[ids.ActivityID]bool{monthOld: true, captured: true, ahead: false, answered: false}
 
-	kind := string(crmcontracts.ActivityKindMeeting)
+	kind := string(commonapi.ActivityKindMeeting)
 	page, _, err := meetingStore(e).ListActivities(meetingCtx(e), ListActivitiesInput{Kind: &kind})
 	if err != nil {
 		t.Fatalf("listing the meetings: %v", err)
@@ -96,17 +96,17 @@ func TestTheOutcomeFilterKeepsWhatTheStampMarks(t *testing.T) {
 	customerMeeting(t, e, customer, "Ahead, booked", now.AddDate(0, 0, 3), &booked)
 	internal := "Stand-up, no customer"
 	if _, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &internal, OccurredAt: new(now.Add(-time.Hour)), Source: "manual",
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &internal, OccurredAt: new(now.Add(-time.Hour)), Source: "manual",
 	}); err != nil {
 		t.Fatalf("logging the stand-up: %v", err)
 	}
 
-	kind := string(crmcontracts.ActivityKindMeeting)
+	kind := string(commonapi.ActivityKindMeeting)
 	all, _, err := meetingStore(e).ListActivities(meetingCtx(e), ListActivitiesInput{Kind: &kind})
 	if err != nil {
 		t.Fatalf("listing every meeting: %v", err)
 	}
-	stamped := map[crmcontracts.Id]bool{}
+	stamped := map[commonapi.Id]bool{}
 	for _, row := range all {
 		if row.AwaitingOutcome != nil && *row.AwaitingOutcome {
 			stamped[row.Id] = true
@@ -133,7 +133,7 @@ func TestAnOutcomeWaitsForTheMeetingToStart(t *testing.T) {
 	booked := "booked"
 	ahead := customerMeeting(t, e, customer, "Booked for tomorrow", clocktest.Now(t).AddDate(0, 0, 1), &booked)
 
-	noShow := string(crmcontracts.ActivityMeetingStatusNoShow)
+	noShow := string(commonapi.ActivityMeetingStatusNoShow)
 	_, err := meetingStore(e).UpdateActivity(meetingCtx(e), ahead, UpdateActivityInput{MeetingStatus: &noShow})
 	var early *MeetingNotTakenPlaceError
 	if !errors.As(err, &early) {
@@ -143,7 +143,7 @@ func TestAnOutcomeWaitsForTheMeetingToStart(t *testing.T) {
 		t.Errorf("the refusal names %s/%s, want meeting_status/%s", field, code, codeInFuture)
 	}
 
-	canceled := string(crmcontracts.ActivityMeetingStatusCanceled)
+	canceled := string(commonapi.ActivityMeetingStatusCanceled)
 	out, err := meetingStore(e).UpdateActivity(meetingCtx(e), ahead, UpdateActivityInput{MeetingStatus: &canceled})
 	if err != nil {
 		t.Fatalf("canceling tomorrow's meeting: %v", err)
@@ -162,7 +162,7 @@ func TestAMeetingMovedIntoThePastCanBeHeldInOnePatch(t *testing.T) {
 	booked := "booked"
 	ahead := customerMeeting(t, e, customer, "Booked for tomorrow", clocktest.Now(t).AddDate(0, 0, 1), &booked)
 
-	held := string(crmcontracts.ActivityMeetingStatusHeld)
+	held := string(commonapi.ActivityMeetingStatusHeld)
 	out, err := meetingStore(e).UpdateActivity(meetingCtx(e), ahead, UpdateActivityInput{
 		MeetingStatus: &held, OccurredAt: new(clocktest.Now(t).Add(-time.Hour)),
 	})
@@ -183,13 +183,13 @@ func TestMovingAHeldMeetingAheadIsRefused(t *testing.T) {
 	noon := clocktest.Now(t).UTC().Truncate(24 * time.Hour).Add(12 * time.Hour)
 	store := meetingStore(e).WithClock(func() time.Time { return noon }).
 		WithRecordZone(func(context.Context, pgx.Tx) (*time.Location, error) { return time.UTC, nil })
-	held, subject := string(crmcontracts.ActivityMeetingStatusHeld), "Held an hour ago"
+	held, subject := string(commonapi.ActivityMeetingStatusHeld), "Held an hour ago"
 	for name, patch := range map[string]UpdateActivityInput{
 		"a start tomorrow":    {OccurredAt: new(noon.AddDate(0, 0, 1))},
 		"today, with no time": {OccurredPrecision: new(PrecisionDay)},
 	} {
 		met, _, err := store.LogActivity(meetingCtx(e), LogActivityInput{
-			Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: new(noon.Add(-time.Hour)),
+			Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: new(noon.Add(-time.Hour)),
 			MeetingStatus: &held, Source: "manual", Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
 		})
 		if err != nil {
@@ -237,7 +237,7 @@ func TestADateOnlyMeetingIsOwedOnceItsLocalDateIsOver(t *testing.T) {
 	customer := seedCustomer(t, e)
 	local := now.In(zone)
 	today := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
-	booked, held := "booked", string(crmcontracts.ActivityMeetingStatusHeld)
+	booked, held := "booked", string(commonapi.ActivityMeetingStatusHeld)
 	for _, c := range []struct {
 		subject string
 		date    time.Time
@@ -247,7 +247,7 @@ func TestADateOnlyMeetingIsOwedOnceItsLocalDateIsOver(t *testing.T) {
 		{"Dated yesterday in Auckland", today.AddDate(0, 0, -1), true},
 	} {
 		logged, _, err := store.LogActivity(meetingCtx(e), LogActivityInput{
-			Kind: string(crmcontracts.ActivityKindMeeting), Subject: &c.subject, OccurredAt: &c.date,
+			Kind: string(commonapi.ActivityKindMeeting), Subject: &c.subject, OccurredAt: &c.date,
 			OccurredPrecision: PrecisionDay, MeetingStatus: &booked, Source: "manual",
 			Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
 		})
@@ -288,11 +288,11 @@ func TestLoggingAnOutcomeWaitsForTheMeetingToStart(t *testing.T) {
 	e := setupSend(t)
 	customer := seedCustomer(t, e)
 	tomorrow := clocktest.Now(t).AddDate(0, 0, 1)
-	held := string(crmcontracts.ActivityMeetingStatusHeld)
+	held := string(commonapi.ActivityMeetingStatusHeld)
 	logged := func(status, sourceID string) error {
 		subject, system := "Booked for tomorrow", "crm-sync"
 		_, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-			Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &tomorrow,
+			Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &tomorrow,
 			MeetingStatus: &status, Source: "manual", SourceSystem: &system, SourceID: &sourceID,
 			Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
 		})

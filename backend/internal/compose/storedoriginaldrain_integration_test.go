@@ -37,8 +37,9 @@ func liveHeap() uint64 {
 // A batch's peak live heap must not scale with batch × payload. The settle hook
 // samples the live heap as each candidate's turn comes; an offer that carried
 // every payload would have all of them reachable at the first sample.
+//
+//testdb:serial HeapAlloc includes every other test in this process.
 func TestTheDrainHoldsOneStoredOriginalAtATime(t *testing.T) {
-	t.Parallel()
 	e := integration.Setup(t)
 	const (
 		candidates  = 12

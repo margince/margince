@@ -16,7 +16,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // readingsOf states the day's four outcome figures over the set `considered`
@@ -50,11 +51,11 @@ import (
 func readingsOf(
 	considered, drawn []ranked,
 	view string,
-	bounds map[crmcontracts.WorklistItemSource]bool,
-	unread []crmcontracts.WorklistSourceUnavailable,
-) crmcontracts.WorklistReadings {
+	bounds map[briefapi.WorklistItemSource]bool,
+	unread []briefapi.WorklistSourceUnavailable,
+) briefapi.WorklistReadings {
 	unpriced := unpricedDeals(considered)
-	out := crmcontracts.WorklistReadings{UnpricedDeals: &unpriced}
+	out := briefapi.WorklistReadings{UnpricedDeals: &unpriced}
 	// A priced deal is one the estate could state a comparable figure for. An
 	// unpriced one is LEFT OUT rather than added as zero: a deal nobody recorded
 	// an amount for is not a deal worth nothing, and counting it as nothing
@@ -82,7 +83,7 @@ func readingsOf(
 			out.Prospecting++
 		}
 		switch row.item.Category {
-		case crmcontracts.WorklistItemCategoryCustomerWaiting:
+		case briefapi.WorklistItemCategoryCustomerWaiting:
 			out.BuyerReplies++
 		case categoryDecisions:
 			// Counted from `considered`, which is held before the fold, so a
@@ -96,7 +97,7 @@ func readingsOf(
 				continue
 			}
 			out.Review++
-		case crmcontracts.WorklistItemCategoryDealsAtRisk:
+		case briefapi.WorklistItemCategoryDealsAtRisk:
 			if !row.hasExpected {
 				continue
 			}
@@ -165,23 +166,23 @@ func readingsOf(
 // weighed. A task lane read to its bound, or not read, may hold one due sooner,
 // so then there is no answer.
 func soonestLeadDue(
-	considered []ranked, bounds map[crmcontracts.WorklistItemSource]bool, unread []crmcontracts.WorklistSourceUnavailable,
+	considered []ranked, bounds map[briefapi.WorklistItemSource]bool, unread []briefapi.WorklistSourceUnavailable,
 ) *time.Time {
 	for source, bounded := range bounds {
-		if bounded && categoryOfSource(source) == crmcontracts.WorklistItemCategoryTasks {
+		if bounded && categoryOfSource(source) == briefapi.WorklistItemCategoryTasks {
 			return nil
 		}
 	}
 	for _, missing := range unread {
-		if categoryOfSource(crmcontracts.WorklistItemSource(missing.Source)) == crmcontracts.WorklistItemCategoryTasks {
+		if categoryOfSource(briefapi.WorklistItemSource(missing.Source)) == briefapi.WorklistItemCategoryTasks {
 			return nil
 		}
 	}
 	var soonest *time.Time
 	for _, row := range considered {
 		task := row.item
-		if task.Source != sourceTask || task.Category != crmcontracts.WorklistItemCategoryTasks || task.Subject == nil ||
-			task.Subject.Type != crmcontracts.AttentionSubjectTypeLead || task.DueAt == nil {
+		if task.Source != sourceTask || task.Category != briefapi.WorklistItemCategoryTasks || task.Subject == nil ||
+			task.Subject.Type != commonapi.AttentionSubjectTypeLead || task.DueAt == nil {
 			continue
 		}
 		if soonest == nil || task.DueAt.Compare(*soonest) < 0 {
@@ -193,7 +194,7 @@ func soonestLeadDue(
 
 // hidesRows is whether any unread source is a lane. A side read that failed
 // leaves no row missing, so it cannot make a queue figure a floor.
-func hidesRows(unread []crmcontracts.WorklistSourceUnavailable) bool {
+func hidesRows(unread []briefapi.WorklistSourceUnavailable) bool {
 	for _, source := range unread {
 		if source.ContributesRows == nil || *source.ContributesRows {
 			return true
@@ -205,7 +206,7 @@ func hidesRows(unread []crmcontracts.WorklistSourceUnavailable) bool {
 func unpricedDeals(rows []ranked) int {
 	priced := map[openapi_types.UUID]bool{}
 	for _, row := range rows {
-		if row.item.Category != crmcontracts.WorklistItemCategoryDealsAtRisk || row.item.Subject == nil {
+		if row.item.Category != briefapi.WorklistItemCategoryDealsAtRisk || row.item.Subject == nil {
 			continue
 		}
 		id := row.item.Subject.Id
@@ -230,16 +231,16 @@ func unpricedDeals(rows []ranked) int {
 // A contact case carries no verb and still counts. Its lane raises it only for
 // the owners of its members, and each settles it in the case's own review. So
 // it waits on this reader, as a stale approval does.
-func readerSettles(item crmcontracts.WorklistItem) bool {
-	return item.Source == crmcontracts.WorklistItemSourceApproval || item.ContactCase != nil || len(item.Actions) > 0
+func readerSettles(item briefapi.WorklistItem) bool {
+	return item.Source == briefapi.WorklistItemSourceApproval || item.ContactCase != nil || len(item.Actions) > 0
 }
 
 // withDecisionsTotal states the review figure as the decisions category's exact
 // total where one is stated, so Home and the Worklist strip read one number.
 // Without one, the count over the rows read stands, under the strip's floor.
-func withDecisionsTotal(readings crmcontracts.WorklistReadings, counts []crmcontracts.WorklistCount) crmcontracts.WorklistReadings {
+func withDecisionsTotal(readings briefapi.WorklistReadings, counts []briefapi.WorklistCount) briefapi.WorklistReadings {
 	for _, count := range counts {
-		if count.Category == crmcontracts.WorklistCountCategory(categoryDecisions) && count.Total != nil {
+		if count.Category == briefapi.WorklistCountCategory(categoryDecisions) && count.Total != nil {
 			readings.Review = *count.Total
 		}
 	}

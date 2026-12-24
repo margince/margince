@@ -18,7 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -201,7 +201,7 @@ func TestTheContactTimelineCarriesActivityCustomFieldValues(t *testing.T) {
 	}
 	withheldRows := 0
 	for _, row := range page.Activities.Data {
-		withheld := row.ContentState != nil && *row.ContentState == crmcontracts.ActivityContentStateWithheld
+		withheld := row.ContentState != nil && *row.ContentState == commonapi.ActivityContentStateWithheld
 		if withheld {
 			withheldRows++
 		}

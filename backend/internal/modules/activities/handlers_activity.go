@@ -6,7 +6,8 @@ package activities
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -14,7 +15,39 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params crmcontracts.ListActivitiesParams) {
+// ListActivities implements GET /activities.
+func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params activitiesapi.ListActivitiesParams) {
+	in, err := listActivitiesInput(r, params)
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	activities, page, err := h.store.ListActivities(r.Context(), in)
+	if err != nil {
+		writeStoreErr(w, r, err)
+		return
+	}
+	out := commonapi.ActivityListResponse{Data: activities, Page: pageInfo(page)}
+	if h.listCalendar != nil {
+		calendar, owed, err := h.listCalendar(r.Context(), datasource.ActivityListScope{
+			Kinds:    in.Kinds,
+			Windowed: in.OccurredAfter != nil || in.OccurredBefore != nil,
+			Narrowed: in.EntityID != nil || in.AssigneeID != nil || in.WithinProjectID != nil,
+		})
+		if err != nil {
+			httperr.Write(w, r, err)
+			return
+		}
+		if owed {
+			out.Calendar = &calendar
+		}
+	}
+	httperr.WriteJSON(w, http.StatusOK, out)
+}
+
+// listActivitiesInput reads the list's query parameters into the store's
+// input. An entity filter names both its type and its id, or neither.
+func listActivitiesInput(r *http.Request, params activitiesapi.ListActivitiesParams) (ListActivitiesInput, error) {
 	in := ListActivitiesInput{
 		Cursor:           params.Cursor,
 		Limit:            params.Limit,
@@ -47,8 +80,7 @@ func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params 
 	}
 	if err := httperr.RequirePair("entity_type", params.EntityType,
 		"entity_id", params.EntityId); err != nil {
-		httperr.Write(w, r, err)
-		return
+		return ListActivitiesInput{}, err
 	}
 	if params.EntityType != nil && params.EntityId != nil {
 		et := string(*params.EntityType)
@@ -63,32 +95,12 @@ func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params 
 	in.CollapseSeatCopies = params.CollapseCopies != nil && *params.CollapseCopies
 	// A switch for one human screen: an agent asking for it is served the ordinary list.
 	in.IncludeHidden = hiddenMailAsked(r.Context(), params.IncludeHidden)
-
-	activities, page, err := h.store.ListActivities(r.Context(), in)
-	if err != nil {
-		writeStoreErr(w, r, err)
-		return
-	}
-	out := crmcontracts.ActivityListResponse{Data: activities, Page: pageInfo(page)}
-	if h.listCalendar != nil {
-		calendar, owed, err := h.listCalendar(r.Context(), datasource.ActivityListScope{
-			Kinds:    in.Kinds,
-			Windowed: in.OccurredAfter != nil || in.OccurredBefore != nil,
-			Narrowed: in.EntityID != nil || in.AssigneeID != nil || in.WithinProjectID != nil,
-		})
-		if err != nil {
-			httperr.Write(w, r, err)
-			return
-		}
-		if owed {
-			out.Calendar = &calendar
-		}
-	}
-	httperr.WriteJSON(w, http.StatusOK, out)
+	return in, nil
 }
 
-func (h Handlers) LogActivity(w http.ResponseWriter, r *http.Request, _ crmcontracts.LogActivityParams) {
-	var req crmcontracts.CreateActivityRequest
+// LogActivity implements POST /activities.
+func (h Handlers) LogActivity(w http.ResponseWriter, r *http.Request, _ activitiesapi.LogActivityParams) {
+	var req activitiesapi.CreateActivityRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -126,7 +138,8 @@ func (h Handlers) LogActivity(w http.ResponseWriter, r *http.Request, _ crmcontr
 	httperr.WriteJSON(w, status, activity)
 }
 
-func (h Handlers) GetActivity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// GetActivity implements GET /activities/{id}.
+func (h Handlers) GetActivity(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	activity, err := h.store.GetActivity(r.Context(), pathID[ids.ActivityKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -136,7 +149,7 @@ func (h Handlers) GetActivity(w http.ResponseWriter, r *http.Request, id crmcont
 }
 
 // ListLatestInbound serves a record page what it leads its Next bar with.
-func (h Handlers) ListLatestInbound(w http.ResponseWriter, r *http.Request, params crmcontracts.ListLatestInboundParams) {
+func (h Handlers) ListLatestInbound(w http.ResponseWriter, r *http.Request, params activitiesapi.ListLatestInboundParams) {
 	list, err := h.store.LatestInbound(r.Context(), string(params.EntityType), ids.UUID(params.EntityId))
 	if err != nil {
 		writeStoreErr(w, r, err)

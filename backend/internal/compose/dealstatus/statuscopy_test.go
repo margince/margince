@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
@@ -26,7 +27,7 @@ func TestStatusCopyCatalog(t *testing.T) {
 }
 
 func TestADealAboveTheMedianSingleThreadedAndStuckHasThreeManagerReasons(t *testing.T) {
-	exchange := act(crmcontracts.ActivityKindEmail, testNow)
+	exchange := act(commonapi.ActivityKindEmail, testNow)
 	reasons := managerReasons(facts{lastExchange: &exchange}, ManagerStanding{AboveMedian: true, Stuck: true, StuckStage: "Proposal"}, 1)
 	if len(reasons) != 3 {
 		t.Fatalf("a deal above the median, single-threaded and stuck has %d manager reasons, want 3", len(reasons))
@@ -34,12 +35,12 @@ func TestADealAboveTheMedianSingleThreadedAndStuckHasThreeManagerReasons(t *test
 }
 
 func TestStatusLanguageKeepsTheSameActionAndDismissal(t *testing.T) {
-	last := act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -10))
+	last := act(commonapi.ActivityKindEmail, testNow.AddDate(0, 0, -10))
 	request := inboundMail(testNow.AddDate(0, 0, -3))
 	owed := request
-	owed.EmailSummary = &crmcontracts.EmailSummary{Move: crmcontracts.EmailSummaryMoveNeedsReply}
+	owed.EmailSummary = &commonapi.EmailSummary{Move: commonapi.EmailSummaryMoveNeedsReply}
 	reminded := request
-	reminded.EmailSummary = &crmcontracts.EmailSummary{RequestHasReminder: new(true)}
+	reminded.EmailSummary = &commonapi.EmailSummary{RequestHasReminder: new(true)}
 	unnamed := request
 	unnamed.Subject = nil
 	reminderID := openapi_types.UUID(ids.NewV7())
@@ -47,21 +48,21 @@ func TestStatusLanguageKeepsTheSameActionAndDismissal(t *testing.T) {
 	roleOnly := seat(roleChampion, "Hidden Name")
 	roleOnly.Attachable = false
 	closed := openDeal()
-	closed.Status = crmcontracts.DealStatusWon
+	closed.Status = commonapi.DealStatusWon
 	for name, f := range map[string]facts{
 		"empty":             {deal: openDeal(), now: testNow, loc: time.UTC},
-		"quiet":             {deal: openDeal(), now: testNow, loc: time.UTC, timeline: []crmcontracts.Activity{last}},
-		"named meeting":     {deal: openDeal(), now: testNow, loc: time.UTC, timeline: []crmcontracts.Activity{last}, seats: []Seat{seat(roleChampion, "Original Name")}},
+		"quiet":             {deal: openDeal(), now: testNow, loc: time.UTC, timeline: []commonapi.Activity{last}},
+		"named meeting":     {deal: openDeal(), now: testNow, loc: time.UTC, timeline: []commonapi.Activity{last}, seats: []Seat{seat(roleChampion, "Original Name")}},
 		"opening":           {deal: openDeal(), now: testNow, loc: time.UTC, seats: []Seat{seat(roleEconomicBuyer, "Original Name")}},
 		"task":              {deal: openDeal(), now: testNow, loc: time.UTC, openTasks: []activities.OpenTask{{ID: ids.NewV7(), Subject: "Original task"}}},
 		"booked":            {deal: openDeal(), now: testNow, loc: time.UTC, nextMeeting: booked(testNow.AddDate(0, 0, 2))},
 		"far meeting":       {deal: openDeal(), now: testNow, loc: time.UTC, nextMeeting: booked(testNow.AddDate(0, 0, 30))},
-		"request review":    {deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{request}},
-		"reply owed":        {deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{owed}},
-		"reminder":          {deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{reminded}},
-		"unnamed request":   {deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{unnamed}},
-		"replied":           {deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []crmcontracts.Activity{replied}},
-		"role-only meeting": {deal: openDeal(), now: testNow, loc: time.UTC, timeline: []crmcontracts.Activity{last}, seats: []Seat{roleOnly}},
+		"request review":    {deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{request}},
+		"reply owed":        {deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{owed}},
+		"reminder":          {deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{reminded}},
+		"unnamed request":   {deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{unnamed}},
+		"replied":           {deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []commonapi.Activity{replied}},
+		"role-only meeting": {deal: openDeal(), now: testNow, loc: time.UTC, timeline: []commonapi.Activity{last}, seats: []Seat{roleOnly}},
 		"closed":            {deal: closed, now: testNow, loc: time.UTC},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -101,7 +102,7 @@ func TestStatusLanguageKeepsTheSameActionAndDismissal(t *testing.T) {
 	}
 }
 
-func actionLinks(move crmcontracts.DealStatusCardMove) map[string]any {
+func actionLinks(move dealsapi.DealStatusCardMove) map[string]any {
 	if move.Arguments == nil {
 		return nil
 	}

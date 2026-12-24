@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -24,7 +25,7 @@ func TestAReportNameLimitCountsCharactersNotBytes(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
 	create := func(name string) error {
-		_, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{
+		_, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{
 			Name: name, Audience: "private", Selection: f.selection(),
 		})
 		return err
@@ -48,8 +49,8 @@ func TestATargetReasonLimitCountsCharactersNotBytes(t *testing.T) {
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	ctx := reportingActor(e)
 	create := func(month time.Month, reason string) error {
-		_, err := service.CreateTarget(ctx, crmcontracts.ReportingTargetInput{
-			Metric: "bookings_won", Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)},
+		_, err := service.CreateTarget(ctx, reportsapi.ReportingTargetInput{
+			Metric: "bookings_won", Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)},
 			PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, month, 1, 0, 0, 0, 0, time.UTC)},
 			Value: 1000, Reason: reason,
 		})

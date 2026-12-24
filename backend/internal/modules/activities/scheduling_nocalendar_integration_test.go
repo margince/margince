@@ -14,7 +14,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -60,7 +61,7 @@ func reliableStatus(f *invitationFixture, store *Store) (int, string) {
 	reliable := true
 	rec := httptest.NewRecorder()
 	Handlers{store: store}.GetAvailability(rec, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx),
-		crmcontracts.GetAvailabilityParams{From: monday(8), To: monday(18), Reliable: &reliable})
+		activitiesapi.GetAvailabilityParams{From: monday(8), To: monday(18), Reliable: &reliable})
 	return rec.Code, rec.Body.String()
 }
 
@@ -71,7 +72,7 @@ func TestReliableAvailabilityOfAnotherUsersCalendarStaysForbidden(t *testing.T) 
 	reliable := true
 	rec := httptest.NewRecorder()
 	Handlers{store: f.store}.GetAvailability(rec, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx),
-		crmcontracts.GetAvailabilityParams{From: monday(8), To: monday(18), Reliable: &reliable, HostUserId: &other})
+		activitiesapi.GetAvailabilityParams{From: monday(8), To: monday(18), Reliable: &reliable, HostUserId: &other})
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("a colleague's calendar answered %d %s, want 403", rec.Code, rec.Body.String())
 	}
@@ -82,7 +83,7 @@ func TestReliableAvailabilityOfAnotherUsersCalendarStaysForbidden(t *testing.T) 
 func TestProposalAvailabilityOfAHostWithoutACalendarAnswersNotFound(t *testing.T) {
 	t.Parallel()
 	f := newInvitationFixture(t)
-	link, err := f.store.CreateProposal(f.ctx, crmcontracts.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: f.request.Subject, DurationMinutes: 30})
+	link, err := f.store.CreateProposal(f.ctx, activitiesapi.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: f.request.Subject, DurationMinutes: 30})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +94,7 @@ func TestProposalAvailabilityOfAHostWithoutACalendarAnswersNotFound(t *testing.T
 	}
 	rec := httptest.NewRecorder()
 	Handlers{store: f.store}.GetPublicProposalAvailability(rec, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx),
-		strings.Split(link.URL, "proposal-")[1], crmcontracts.GetPublicProposalAvailabilityParams{From: monday(8), To: monday(18)})
+		strings.Split(link.URL, "proposal-")[1], publicapi.GetPublicProposalAvailabilityParams{From: monday(8), To: monday(18)})
 	body := strings.ToLower(rec.Body.String())
 	if rec.Code != http.StatusNotFound || strings.Contains(body, "calendar") || strings.Contains(body, "provider") {
 		t.Fatalf("the guest was answered %d %s, want a 404 that never names the calendar", rec.Code, rec.Body.String())

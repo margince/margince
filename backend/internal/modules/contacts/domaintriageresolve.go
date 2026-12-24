@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
@@ -300,7 +300,7 @@ func (s *Store) adoptOrCreateTriagedCompany(ctx context.Context, tx pgx.Tx, in R
 		return ResolveDomainTriageResult{}, err
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, companyID.UUID,
-		crmcontracts.PublicEventCompanyCreated{DisplayName: &displayName}); err != nil {
+		eventsapi.PublicEventCompanyCreated{DisplayName: &displayName}); err != nil {
 		return ResolveDomainTriageResult{}, err
 	}
 	// A near-match creates anyway — triage is resolving a question a human

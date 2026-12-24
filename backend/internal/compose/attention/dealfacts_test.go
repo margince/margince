@@ -15,7 +15,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -30,12 +31,12 @@ func (s *stubDealFacts) Figures(_ context.Context, dealIDs []ids.UUID, _ *time.L
 	return s.figures, s.err
 }
 
-func briefRow(dealID ids.UUID) crmcontracts.AttentionItem {
-	return crmcontracts.AttentionItem{
+func briefRow(dealID ids.UUID) briefapi.AttentionItem {
+	return briefapi.AttentionItem{
 		Id:      dealID.String(),
 		Source:  "brief_item",
-		Actions: []crmcontracts.AttentionItemActions{},
-		Subject: &crmcontracts.AttentionSubject{
+		Actions: []briefapi.AttentionItemActions{},
+		Subject: &commonapi.AttentionSubject{
 			Type: subjectDeal,
 			Id:   openapi_types.UUID(dealID),
 		},
@@ -51,7 +52,7 @@ func TestABriefRowGainsItsDealsFigures(t *testing.T) {
 	svc := (&Service{}).WithDealFacts(&stubDealFacts{figures: map[ids.UUID]DealFigures{
 		dealID: {AmountMinor: &amount, Currency: "EUR", ExpectedCloseDate: &closes},
 	}})
-	day := crmcontracts.Attention{AsOf: rankInstant, ThisMorning: []crmcontracts.AttentionItem{briefRow(dealID)}}
+	day := briefapi.Attention{AsOf: rankInstant, ThisMorning: []briefapi.AttentionItem{briefRow(dealID)}}
 
 	if err := svc.nameTheMoney(context.Background(), &day); err != nil {
 		t.Fatalf("naming the money: %v", err)
@@ -81,7 +82,7 @@ func TestABriefRowGainsItsDealsFigures(t *testing.T) {
 func TestAnUnresolvedDealLeavesTheRowUnchanged(t *testing.T) {
 	dealID := ids.NewV7()
 	svc := (&Service{}).WithDealFacts(&stubDealFacts{figures: map[ids.UUID]DealFigures{}})
-	day := crmcontracts.Attention{AsOf: rankInstant, ThisMorning: []crmcontracts.AttentionItem{briefRow(dealID)}}
+	day := briefapi.Attention{AsOf: rankInstant, ThisMorning: []briefapi.AttentionItem{briefRow(dealID)}}
 
 	if err := svc.nameTheMoney(context.Background(), &day); err != nil {
 		t.Fatalf("an unresolved deal failed the whole read: %v", err)
@@ -104,8 +105,8 @@ func TestARowThatAlreadyHasFiguresIsNotAskedAbout(t *testing.T) {
 	existing := int64(42_00)
 	stub := &stubDealFacts{figures: map[ids.UUID]DealFigures{}}
 	row := briefRow(dealID)
-	row.Deal = &crmcontracts.AttentionDealFacts{AmountMinor: &existing}
-	day := crmcontracts.Attention{AsOf: rankInstant, ThisMorning: []crmcontracts.AttentionItem{row}}
+	row.Deal = &briefapi.AttentionDealFacts{AmountMinor: &existing}
+	day := briefapi.Attention{AsOf: rankInstant, ThisMorning: []briefapi.AttentionItem{row}}
 
 	if err := (&Service{}).WithDealFacts(stub).nameTheMoney(context.Background(), &day); err != nil {
 		t.Fatalf("naming the money: %v", err)
@@ -124,7 +125,7 @@ func TestARowThatAlreadyHasFiguresIsNotAskedAbout(t *testing.T) {
 func TestOneDealNamedTwiceIsAskedAboutOnce(t *testing.T) {
 	dealID := ids.NewV7()
 	stub := &stubDealFacts{figures: map[ids.UUID]DealFigures{}}
-	day := crmcontracts.Attention{AsOf: rankInstant, ThisMorning: []crmcontracts.AttentionItem{
+	day := briefapi.Attention{AsOf: rankInstant, ThisMorning: []briefapi.AttentionItem{
 		briefRow(dealID), briefRow(dealID),
 	}}
 
@@ -140,7 +141,7 @@ func TestOneDealNamedTwiceIsAskedAboutOnce(t *testing.T) {
 // Unbound, the pass does nothing and says so by not failing: the seam is
 // optional, and a feed without it sends rows the way it always did.
 func TestAnUnboundReaderLeavesEveryRowAlone(t *testing.T) {
-	day := crmcontracts.Attention{AsOf: rankInstant, ThisMorning: []crmcontracts.AttentionItem{
+	day := briefapi.Attention{AsOf: rankInstant, ThisMorning: []briefapi.AttentionItem{
 		briefRow(ids.NewV7()),
 	}}
 
@@ -162,7 +163,7 @@ func TestABriefRowCarriesTheDealsOverdueVerdict(t *testing.T) {
 	svc := (&Service{}).WithDealFacts(&stubDealFacts{figures: map[ids.UUID]DealFigures{
 		dealID: {ExpectedCloseDate: &closes, CloseOverdue: true},
 	}})
-	day := crmcontracts.Attention{AsOf: rankInstant, ThisMorning: []crmcontracts.AttentionItem{briefRow(dealID)}}
+	day := briefapi.Attention{AsOf: rankInstant, ThisMorning: []briefapi.AttentionItem{briefRow(dealID)}}
 
 	if err := svc.nameTheMoney(context.Background(), &day); err != nil {
 		t.Fatalf("naming the money: %v", err)
@@ -183,7 +184,7 @@ func TestABriefRowCarriesAFutureCloseDateAsNotOverdue(t *testing.T) {
 	svc := (&Service{}).WithDealFacts(&stubDealFacts{figures: map[ids.UUID]DealFigures{
 		dealID: {ExpectedCloseDate: &closes, CloseOverdue: false},
 	}})
-	day := crmcontracts.Attention{AsOf: rankInstant, ThisMorning: []crmcontracts.AttentionItem{briefRow(dealID)}}
+	day := briefapi.Attention{AsOf: rankInstant, ThisMorning: []briefapi.AttentionItem{briefRow(dealID)}}
 
 	if err := svc.nameTheMoney(context.Background(), &day); err != nil {
 		t.Fatalf("naming the money: %v", err)

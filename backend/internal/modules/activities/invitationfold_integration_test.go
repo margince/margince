@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -62,13 +62,13 @@ func (e *loadEnv) linkContact(t *testing.T, activity, contact ids.UUID) {
 		VALUES ($1, $2, 'contact', $3)`, ids.NewV7(), activity, contact)
 }
 
-func (e *loadEnv) history(t *testing.T, in ListActivitiesInput) map[ids.UUID]crmcontracts.Activity {
+func (e *loadEnv) history(t *testing.T, in ListActivitiesInput) map[ids.UUID]commonapi.Activity {
 	t.Helper()
 	rows, _, err := handledStore(e).ListActivities(e.followUpReader(), in)
 	if err != nil {
 		t.Fatalf("listing the history: %v", err)
 	}
-	out := map[ids.UUID]crmcontracts.Activity{}
+	out := map[ids.UUID]commonapi.Activity{}
 	for _, row := range rows {
 		out[ids.UUID(row.Id)] = row
 	}
@@ -95,7 +95,7 @@ func TestEveryInvitationMailOfAMeetingFoldsOntoItInHistory(t *testing.T) {
 		}
 	}
 	meeting, ok := rows[h.meeting]
-	want := crmcontracts.MeetingInvitationSummary{Invited: 3, Accepted: 1, Declined: 1}
+	want := commonapi.MeetingInvitationSummary{Invited: 3, Accepted: 1, Declined: 1}
 	if !ok || meeting.Invitation == nil || *meeting.Invitation != want {
 		t.Errorf("the meeting reads invitation %+v (shown %v), want %+v", meeting.Invitation, ok, want)
 	}

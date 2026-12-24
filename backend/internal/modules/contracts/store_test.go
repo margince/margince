@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/contractterm"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -66,10 +67,10 @@ func TestUnderContractUsesOneAsOfParameter(t *testing.T) {
 // The kernel spells the term states without the generated contract. Each
 // spelling must be one the contract's enum declares, and every one it declares.
 func TestTermStatesAreTheContractsEnum(t *testing.T) {
-	kernel := map[string]crmcontracts.ContractTermState{
-		contractterm.TermNotStarted: crmcontracts.ContractTermStateNotStarted,
-		contractterm.TermInForce:    crmcontracts.ContractTermStateInForce,
-		contractterm.TermEnded:      crmcontracts.ContractTermStateEnded,
+	kernel := map[string]commonapi.ContractTermState{
+		contractterm.TermNotStarted: commonapi.ContractTermStateNotStarted,
+		contractterm.TermInForce:    commonapi.ContractTermStateInForce,
+		contractterm.TermEnded:      commonapi.ContractTermStateEnded,
 	}
 	for spelled, declared := range kernel {
 		if string(declared) != spelled || !declared.Valid() {
@@ -102,7 +103,7 @@ func TestPatchBuilderCarriesEveryRequestField(t *testing.T) {
 // An empty patch body changes nothing and must not manufacture a write — a
 // version bump on a no-op would invalidate every other client's If-Match.
 func TestAnEmptyPatchSetsNothing(t *testing.T) {
-	patch, err := contractPatch(sampleContract(), crmcontracts.UpdateContractRequest{}, nil)
+	patch, err := contractPatch(sampleContract(), contractsapi.UpdateContractRequest{}, nil)
 	if err != nil {
 		t.Fatalf("building the patch: %v", err)
 	}
@@ -132,7 +133,7 @@ func TestTheAssertedTransitionsAreNotPatchable(t *testing.T) {
 // sampleContract is a fully-populated agreement: every patchable column set,
 // so a nil prior value in the test above means the mapping missed a column
 // rather than the fixture being thin.
-func sampleContract() crmcontracts.Contract {
+func sampleContract() commonapi.Contract {
 	number := "MSA-2024-01"
 	value := int64(12000000)
 	currency := "EUR"
@@ -142,12 +143,12 @@ func sampleContract() crmcontracts.Contract {
 	day := openapi_types.Date{Time: time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)}
 	autoRenew := true
 
-	return crmcontracts.Contract{
+	return commonapi.Contract{
 		Title:            "Master agreement",
 		ContractNumber:   &number,
 		ValueMinor:       &value,
 		Currency:         &currency,
-		ValueBasis:       crmcontracts.ContractValueBasis(BasisTotal),
+		ValueBasis:       commonapi.ContractValueBasis(BasisTotal),
 		NoticePeriodDays: &notice,
 		DealId:           &dealID,
 		ProjectId:        &projectID,
@@ -161,19 +162,19 @@ func sampleContract() crmcontracts.Contract {
 
 // fullUpdateRequest populates every settable field of the patch schema, so a
 // field the builder forgets shows up as a missing assignment.
-func fullUpdateRequest() crmcontracts.UpdateContractRequest {
+func fullUpdateRequest() contractsapi.UpdateContractRequest {
 	number := "MSA-2024-02"
 	title := "Renamed agreement"
 	value := int64(9900000)
 	currency := "EUR"
 	notice := 120
 	autoRenew := true
-	basis := crmcontracts.UpdateContractRequestValueBasis(BasisAnnualized)
+	basis := contractsapi.UpdateContractRequestValueBasis(BasisAnnualized)
 	dealID := openapi_types.UUID(ids.New[ids.DealKind]().UUID)
 	projectID := openapi_types.UUID(ids.New[ids.ProjectKind]().UUID)
 	day := openapi_types.Date{Time: time.Date(2027, 1, 31, 0, 0, 0, 0, time.UTC)}
 
-	return crmcontracts.UpdateContractRequest{
+	return contractsapi.UpdateContractRequest{
 		DealId: &dealID, ProjectId: &projectID, ContractNumber: &number,
 		Title: &title, ValueMinor: &value, Currency: &currency, ValueBasis: &basis,
 		StartsOn: &day, EndsOn: &day, RenewalOn: &day, SignedOn: &day,
@@ -189,7 +190,7 @@ func fullUpdateRequest() crmcontracts.UpdateContractRequest {
 // Both arrived as a nil pointer, so twelve nullable columns could not be
 // emptied and the request answered 200 with the old value still stored.
 func TestANullClearsAContractFieldAndRefusesTheOnesItCannot(t *testing.T) {
-	cleared, err := contractPatch(sampleContract(), crmcontracts.UpdateContractRequest{},
+	cleared, err := contractPatch(sampleContract(), contractsapi.UpdateContractRequest{},
 		[]string{"contract_number", "signed_on", "payment_term_days"})
 	if err != nil {
 		t.Fatalf("clearing three nullable fields: %v", err)
@@ -207,7 +208,7 @@ func TestANullClearsAContractFieldAndRefusesTheOnesItCannot(t *testing.T) {
 
 	// title is NOT NULL: the column cannot hold the absence, so the refusal
 	// names the field rather than letting the write reach the constraint.
-	_, err = contractPatch(sampleContract(), crmcontracts.UpdateContractRequest{}, []string{"title"})
+	_, err = contractPatch(sampleContract(), contractsapi.UpdateContractRequest{}, []string{"title"})
 	notClearable, ok := errors.AsType[*storekit.NotClearableError](err)
 	if !ok {
 		t.Fatalf("clearing title → %v, want NotClearableError", err)

@@ -29,7 +29,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/contact360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -53,7 +54,7 @@ type (
 // composite read is injected rather than imported so this package composes one
 // seam instead of re-deriving a dozen gated reads.
 type Assembler interface {
-	AssembleScoped(ctx context.Context, contactID ids.ContactID, opts contact360.AssembleOptions) (crmcontracts.Contact360, error)
+	AssembleScoped(ctx context.Context, contactID ids.ContactID, opts contact360.AssembleOptions) (contactsapi.Contact360, error)
 }
 
 // Service writes and caches the brief.
@@ -80,9 +81,9 @@ func (s *Service) WithEmailSummaries(reader briefevidence.Reader) *Service {
 
 // enrich attaches the canonical email row behind every citation, in one read,
 // after any save.
-func (s *Service) enrich(ctx context.Context, out crmcontracts.ContactBrief) (crmcontracts.ContactBrief, error) {
+func (s *Service) enrich(ctx context.Context, out contactsapi.ContactBrief) (contactsapi.ContactBrief, error) {
 	if err := briefevidence.Attach(ctx, s.emailRows, briefevidence.FromSentences(out.Sentences)); err != nil {
-		return crmcontracts.ContactBrief{}, err
+		return contactsapi.ContactBrief{}, err
 	}
 	return out, nil
 }
@@ -107,45 +108,46 @@ const storedVersion = 1
 
 // stored is the cached payload's shape.
 type stored struct {
-	Fingerprint string                 `json:"-"`
-	Version     int                    `json:"version"`
-	GeneratedAt time.Time              `json:"generated_at"`
-	GeneratedBy crmcontracts.WrittenBy `json:"generated_by"`
-	Sentences   []Sentence             `json:"sentences"`
+	Fingerprint string              `json:"-"`
+	Version     int                 `json:"version"`
+	GeneratedAt time.Time           `json:"generated_at"`
+	GeneratedBy commonapi.WrittenBy `json:"generated_by"`
+	Sentences   []Sentence          `json:"sentences"`
 }
 
 // Get serves the brief, regenerating when the cache no longer matches.
 // force skips the cache entirely — the explicit refresh.
-func (s *Service) Get(ctx context.Context, contactID ids.ContactID, force bool) (crmcontracts.ContactBrief, error) {
+func (s *Service) Get(ctx context.Context, contactID ids.ContactID, force bool) (contactsapi.ContactBrief, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.ContactBrief{}, err
+		return contactsapi.ContactBrief{}, err
 	}
 	userID, err := actingUser(ctx)
 	if err != nil {
-		return crmcontracts.ContactBrief{}, err
+		return contactsapi.ContactBrief{}, err
 	}
 	// The gates that matter run HERE, in the caller's own composite read: a
 	// brief can only be written from what this caller may see, and a contact
 	// they cannot read refuses before any cache is consulted.
 	view, err := s.view.AssembleScoped(ctx, contactID, contact360.AssembleOptions{WrittenByHumanOnly: true})
 	if err != nil {
-		return crmcontracts.ContactBrief{}, err
+		return contactsapi.ContactBrief{}, err
 	}
 	in, err := ReadInput(ctx, s.pool, view, s.now().UTC())
 	if err != nil {
-		return crmcontracts.ContactBrief{}, err
+		return contactsapi.ContactBrief{}, err
 	}
 	lang := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
 	if err != nil {
-		return crmcontracts.ContactBrief{}, err
+		return contactsapi.ContactBrief{}, err
 	}
 
 	cached, found, err := s.cached(ctx, userID, contactID, fingerprint)
 	if err != nil {
-		return crmcontracts.ContactBrief{}, err
+		return contactsapi.ContactBrief{}, err
 	}
-	if found && !force && cached.Version == storedVersion && cached.Fingerprint == fingerprint {
+	fresh := found && cached.writtenFrom(fingerprint)
+	if fresh && !force {
 		return s.enrich(ctx, cached.wire(contactID))
 	}
 
@@ -153,7 +155,7 @@ func (s *Service) Get(ctx context.Context, contactID ids.ContactID, force bool) 
 	// the name the product shows for them everywhere else.
 	lane, withheld := ai.ReadLane(ctx, s.lane)
 	sentences, by, laneFailed := Write(ai.WithSubject(ctx, contactID.Ref(), in.Name), lane, contactID.String(), in, lang)
-	if laneFailed && found && cached.Version == storedVersion && cached.Fingerprint == fingerprint {
+	if laneFailed && fresh {
 		// A forced rewrite that failed keeps the model's brief for these facts.
 		return s.enrich(ctx, cached.wire(contactID))
 	}
@@ -168,13 +170,18 @@ func (s *Service) Get(ctx context.Context, contactID ids.ContactID, force bool) 
 		return s.enrich(ctx, written.wire(contactID))
 	}
 	if err := s.save(ctx, userID, contactID, written); err != nil {
-		return crmcontracts.ContactBrief{}, err
+		return contactsapi.ContactBrief{}, err
 	}
 	return s.enrich(ctx, written.wire(contactID))
 }
 
-func (b stored) wire(contactID ids.ContactID) crmcontracts.ContactBrief {
-	return crmcontracts.ContactBrief{
+// writtenFrom is whether the stored brief is in the current shape and was written from these facts.
+func (b stored) writtenFrom(fingerprint string) bool {
+	return b.Version == storedVersion && b.Fingerprint == fingerprint
+}
+
+func (b stored) wire(contactID ids.ContactID) contactsapi.ContactBrief {
+	return contactsapi.ContactBrief{
 		ContactId:   openapi_types.UUID(contactID.UUID),
 		GeneratedAt: b.GeneratedAt,
 		GeneratedBy: b.GeneratedBy,
@@ -190,13 +197,13 @@ func (b stored) wire(contactID ids.ContactID) crmcontracts.ContactBrief {
 // nothing to check it against, which is the one thing the grounding rule exists
 // to prevent. A sentence is kept only when it cited something and every
 // citation parsed.
-func wireSentences(in []Sentence) []crmcontracts.CompanyBriefSentence {
-	out := make([]crmcontracts.CompanyBriefSentence, 0, len(in))
+func wireSentences(in []Sentence) []commonapi.CompanyBriefSentence {
+	out := make([]commonapi.CompanyBriefSentence, 0, len(in))
 	for _, sentence := range in {
 		if len(sentence.Evidence) == 0 {
 			continue
 		}
-		evidence := make([]crmcontracts.CompanyBriefEvidence, 0, len(sentence.Evidence))
+		evidence := make([]commonapi.CompanyBriefEvidence, 0, len(sentence.Evidence))
 		malformed := false
 		for _, cited := range sentence.Evidence {
 			parsed, err := ids.Parse(cited.EntityID)
@@ -204,17 +211,17 @@ func wireSentences(in []Sentence) []crmcontracts.CompanyBriefSentence {
 				malformed = true
 				break
 			}
-			evidence = append(evidence, crmcontracts.CompanyBriefEvidence{
+			evidence = append(evidence, commonapi.CompanyBriefEvidence{
 				EntityId:   openapi_types.UUID(parsed),
-				EntityType: crmcontracts.CompanyBriefEvidenceEntityType(cited.EntityType),
+				EntityType: commonapi.CompanyBriefEvidenceEntityType(cited.EntityType),
 			})
 		}
 		if malformed {
 			continue
 		}
-		wired := crmcontracts.CompanyBriefSentence{Text: sentence.Text, Evidence: evidence}
+		wired := commonapi.CompanyBriefSentence{Text: sentence.Text, Evidence: evidence}
 		if sentence.Nature != "" {
-			nature := crmcontracts.CompanyBriefSentenceNature(sentence.Nature)
+			nature := commonapi.CompanyBriefSentenceNature(sentence.Nature)
 			wired.Nature = &nature
 		}
 		out = append(out, wired)
@@ -233,7 +240,7 @@ func (s *Service) cached(
 	}
 	out := stored{
 		Fingerprint: row.Fingerprint, GeneratedAt: row.GeneratedAt,
-		GeneratedBy: crmcontracts.WrittenBy(row.GeneratedBy),
+		GeneratedBy: commonapi.WrittenBy(row.GeneratedBy),
 	}
 	// The WHOLE envelope, version included: unmarshalling into the sentence
 	// list alone leaves Version at zero, the version check can never pass, and

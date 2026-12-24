@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -62,7 +63,7 @@ func redactReportingSource(ctx context.Context, tx pgx.Tx, kind string, sources 
 	if err != nil {
 		return err
 	}
-	editions, err := pgx.CollectRows(rows, pgx.RowTo[crmcontracts.ReportingEdition])
+	editions, err := pgx.CollectRows(rows, pgx.RowTo[reportsapi.ReportingEdition])
 	if err != nil {
 		return err
 	}
@@ -92,7 +93,7 @@ func redactReportingSource(ctx context.Context, tx pgx.Tx, kind string, sources 
 	return nil
 }
 
-func clearedReportingEdition(edition crmcontracts.ReportingEdition) crmcontracts.ReportingEdition {
+func clearedReportingEdition(edition reportsapi.ReportingEdition) reportsapi.ReportingEdition {
 	edition.Redacted = true
 	edition.Withheld = true
 	edition.Name = "Redacted report"
@@ -101,9 +102,9 @@ func clearedReportingEdition(edition crmcontracts.ReportingEdition) crmcontracts
 	edition.Evaluation.Context.PopulationFingerprint = ""
 	edition.Evaluation.Context.Scope.Label = nil
 	edition.Evaluation.Selection.Scope.Label = nil
-	edition.Evaluation.Charts = []crmcontracts.ReportingChart{}
+	edition.Evaluation.Charts = []commonapi.ReportingChart{}
 	for i, metric := range edition.Evaluation.Metrics {
-		edition.Evaluation.Metrics[i] = crmcontracts.ReportingMetric{Id: metric.Id, Unit: metric.Unit, Version: metric.Version, Evidence: crmcontracts.ReportingEvidenceRef{Metric: metric.Id, ContextId: metric.Evidence.ContextId}, Coverage: crmcontracts.ReportingCoverage{Status: "partial", Withheld: true}}
+		edition.Evaluation.Metrics[i] = commonapi.ReportingMetric{Id: metric.Id, Unit: metric.Unit, Version: metric.Version, Evidence: commonapi.ReportingEvidenceRef{Metric: metric.Id, ContextId: metric.Evidence.ContextId}, Coverage: commonapi.ReportingCoverage{Status: "partial", Withheld: true}}
 	}
 	return edition
 }
@@ -113,7 +114,7 @@ func (*RetentionService) eraseReportEdition(ctx context.Context, tx pgx.Tx, id i
 		return err
 	}
 	p := storekit.Placeholders([]ids.UUID{id})
-	var edition crmcontracts.ReportingEdition
+	var edition reportsapi.ReportingEdition
 	if err := tx.QueryRow(ctx, "SELECT manifest FROM report_edition WHERE id="+p+" FOR UPDATE", id).Scan(&edition); err != nil {
 		return err
 	}
@@ -121,7 +122,7 @@ func (*RetentionService) eraseReportEdition(ctx context.Context, tx pgx.Tx, id i
 	expired := true
 	edition.Expired = &expired
 	edition.Name = "Expired report edition"
-	edition.Evaluation.Metrics = []crmcontracts.ReportingMetric{}
+	edition.Evaluation.Metrics = []commonapi.ReportingMetric{}
 	if _, err := tx.Exec(ctx, "DELETE FROM report_edition_contribution WHERE edition_id="+p, id); err != nil {
 		return err
 	}

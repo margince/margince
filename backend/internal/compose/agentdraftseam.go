@@ -21,7 +21,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/accountdraft"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -53,23 +54,23 @@ type firstMessage struct {
 func firstMessageOf(links []agents.RecordLink) (firstMessage, error) {
 	var out firstMessage
 	for _, link := range links {
-		switch crmcontracts.MailDraftAnchorType(link.EntityType) {
-		case crmcontracts.MailDraftAnchorTypeContact, crmcontracts.MailDraftAnchorTypeLead:
+		switch activitiesapi.MailDraftAnchorType(link.EntityType) {
+		case activitiesapi.MailDraftAnchorTypeContact, activitiesapi.MailDraftAnchorTypeLead:
 			if !out.recipient.ID.IsZero() {
 				return firstMessage{}, badFirstMessage("links name more than one contact or lead; a draft is written to one recipient")
 			}
-			out.recipient = activities.MailDraftAnchor{Type: crmcontracts.MailDraftAnchorType(link.EntityType), ID: link.EntityID}
-		case crmcontracts.MailDraftAnchorTypeCompany:
+			out.recipient = activities.MailDraftAnchor{Type: activitiesapi.MailDraftAnchorType(link.EntityType), ID: link.EntityID}
+		case activitiesapi.MailDraftAnchorTypeCompany:
 			if !out.company.IsZero() {
 				return firstMessage{}, badFirstMessage("links name more than one company; name the one the recipient works at")
 			}
 			out.company = link.EntityID
-		case crmcontracts.MailDraftAnchorTypeDeal:
+		case activitiesapi.MailDraftAnchorTypeDeal:
 			if !out.deal.IsZero() {
 				return firstMessage{}, badFirstMessage("links name more than one deal; a draft is about one")
 			}
 			out.deal = link.EntityID
-		case crmcontracts.MailDraftAnchorTypeProject:
+		case activitiesapi.MailDraftAnchorTypeProject:
 			if out.project != nil {
 				return firstMessage{}, badFirstMessage("links name more than one project; a draft is about one")
 			}
@@ -92,7 +93,7 @@ func firstMessageOf(links []agents.RecordLink) (firstMessage, error) {
 // lead's draft reads the lead alone, and a contact's reads a deal only through
 // the company it belongs to.
 func (m firstMessage) refuseUnreadContext() error {
-	if m.recipient.Type == crmcontracts.MailDraftAnchorTypeLead {
+	if m.recipient.Type == activitiesapi.MailDraftAnchorTypeLead {
 		if !m.company.IsZero() || !m.deal.IsZero() || m.project != nil {
 			return badFirstMessage("a draft to a lead is written from the lead alone; " +
 				"remove the company, deal or project link, or write to a contact instead")
@@ -114,9 +115,9 @@ func badFirstMessage(reason string) error {
 // when a company is named beside the contact, and the contact's otherwise.
 func (e *firstMessageEngines) draft(
 	ctx context.Context, m firstMessage, intent string,
-) (crmcontracts.CompanyEmailDraft, []datasource.EntityRef, error) {
+) (commonapi.CompanyEmailDraft, []datasource.EntityRef, error) {
 	switch {
-	case m.recipient.Type == crmcontracts.MailDraftAnchorTypeLead:
+	case m.recipient.Type == activitiesapi.MailDraftAnchorTypeLead:
 		return e.lead.Draft(ctx, ids.From[ids.LeadKind](m.recipient.ID), leaddraft.Request{Intent: intent})
 	case !m.company.IsZero():
 		req := accountdraft.Request{ContactID: m.recipient.ID.String(), ProjectID: m.project, Intent: intent}
@@ -198,12 +199,12 @@ func groundsOf(grounding []datasource.EntityRef) []datasource.EntityRef {
 func draftAnchorsOf(grounds []datasource.EntityRef) []activities.MailDraftAnchor {
 	out := make([]activities.MailDraftAnchor, 0, len(grounds))
 	for _, ground := range grounds {
-		out = append(out, activities.MailDraftAnchor{Type: crmcontracts.MailDraftAnchorType(ground.Type), ID: ground.ID})
+		out = append(out, activities.MailDraftAnchor{Type: activitiesapi.MailDraftAnchorType(ground.Type), ID: ground.ID})
 	}
 	return out
 }
 
-func firstDraftOf(drafted crmcontracts.CompanyEmailDraft) agents.FirstDraft {
+func firstDraftOf(drafted commonapi.CompanyEmailDraft) agents.FirstDraft {
 	out := agents.FirstDraft{Subject: drafted.Subject, Body: drafted.Body}
 	if drafted.To != nil {
 		for _, address := range *drafted.To {

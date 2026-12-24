@@ -6,11 +6,11 @@ package meetingbrief
 import (
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
-const kindMeeting = string(crmcontracts.ActivityKindMeeting)
+const kindMeeting = string(commonapi.ActivityKindMeeting)
 
 // kindAndDay is the same in every language: the kind, then the day.
 const kindAndDay = "%s, %s"
@@ -38,7 +38,7 @@ func (said briefCopy) activityName(row citedActivity) string {
 // citationKind is the kind word the rest of the brief uses, capitalised to
 // lead a label.
 func (said briefCopy) citationKind(kind string) string {
-	phrase, ok := activityWords[crmcontracts.ActivityKind(kind)]
+	phrase, ok := activityWords[commonapi.ActivityKind(kind)]
 	if !ok {
 		return said.Say(unknownKindWord)
 	}

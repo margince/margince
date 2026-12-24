@@ -12,7 +12,9 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
@@ -26,11 +28,11 @@ const (
 // DealMoves checks the same deterministic rules as the record, over batched current facts.
 // An absent deal has no verified action to offer; it cannot supply work on its own.
 type DealMoves interface {
-	CurrentMoves(ctx context.Context, dealIDs []ids.UUID) (map[ids.UUID]crmcontracts.DealStatusCardMove, error)
+	CurrentMoves(ctx context.Context, dealIDs []ids.UUID) (map[ids.UUID]dealsapi.DealStatusCardMove, error)
 }
 
 // A waiting message has a more specific step than the deal as a whole.
-func (s *Service) readingDealMoves(ctx context.Context, queue []crmcontracts.WorklistItem) *crmcontracts.WorklistSourceUnavailable {
+func (s *Service) readingDealMoves(ctx context.Context, queue []briefapi.WorklistItem) *briefapi.WorklistSourceUnavailable {
 	defer timeStage(ctx, "deal_moves")()
 	if s.dealMoves == nil {
 		return nil
@@ -48,20 +50,20 @@ func (s *Service) readingDealMoves(ctx context.Context, queue []crmcontracts.Wor
 	if len(wanted) == 0 {
 		return nil
 	}
-	var moves map[ids.UUID]crmcontracts.DealStatusCardMove
+	var moves map[ids.UUID]dealsapi.DealStatusCardMove
 	err := s.degradable(ctx, sourceDealAdvice, laneBudget, func(ctx context.Context) error {
 		var err error
 		moves, err = s.dealMoves.CurrentMoves(ctx, wanted)
 		return err
 	})
 	if err != nil {
-		reason := crmcontracts.WorklistSourceUnavailableReasonFailed
+		reason := briefapi.WorklistSourceUnavailableReasonFailed
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			reason = crmcontracts.WorklistSourceUnavailableReasonWithheld
+			reason = briefapi.WorklistSourceUnavailableReasonWithheld
 		}
 		rowless := false
-		note := &crmcontracts.WorklistSourceUnavailable{Source: sourceDealAdvice, Reason: reason, ContributesRows: &rowless}
-		if reason == crmcontracts.WorklistSourceUnavailableReasonFailed {
+		note := &briefapi.WorklistSourceUnavailable{Source: sourceDealAdvice, Reason: reason, ContributesRows: &rowless}
+		if reason == briefapi.WorklistSourceUnavailableReasonFailed {
 			slog.Log(ctx, laneFailureLevel(ctx), "current deal advice could not be checked", "error", err)
 		}
 		return note
@@ -82,7 +84,7 @@ func (s *Service) readingDealMoves(ctx context.Context, queue []crmcontracts.Wor
 
 // needsDealMove answers which deal a row is about, where the row is about a
 // deal and carries no step of its own.
-func needsDealMove(item crmcontracts.WorklistItem) (ids.UUID, bool) {
+func needsDealMove(item briefapi.WorklistItem) (ids.UUID, bool) {
 	if (item.Source != sourceBriefItem && item.Source != sourceAtRisk) ||
 		item.Move != nil || item.Subject == nil || item.Subject.Type != subjectDeal {
 		return ids.UUID{}, false
@@ -111,13 +113,13 @@ func needsDealMove(item crmcontracts.WorklistItem) (ids.UUID, bool) {
 //
 // Held by: TestAnUnansweredMailReachesTheRowAsAReply and
 // TestAMeetingFollowUpReachesTheRowAsAFreshMessage (dealmoves_test.go)
-func worklistMoveOf(decided crmcontracts.DealStatusCardMove) *crmcontracts.WorklistMove {
+func worklistMoveOf(decided dealsapi.DealStatusCardMove) *commonapi.WorklistMove {
 	if reply := decided.FollowUpMove; reply != nil && reply.Basis != nil && decided.BlockedReason == nil &&
-		reply.Action == crmcontracts.WorklistMoveActionDraftReply && reply.Blocker == nil && reply.BlockedReason == nil {
+		reply.Action == commonapi.WorklistMoveActionDraftReply && reply.Blocker == nil && reply.BlockedReason == nil {
 		return reply
 	}
-	out := &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveAction(decided.Action), Basis: decided.Basis, MailCoverage: decided.MailCoverage, Recommendation: decided.Recommendation}
-	if out.Action == crmcontracts.WorklistMoveActionBringInManager {
+	out := &commonapi.WorklistMove{Action: commonapi.WorklistMoveAction(decided.Action), Basis: decided.Basis, MailCoverage: decided.MailCoverage, Recommendation: decided.Recommendation}
+	if out.Action == commonapi.WorklistMoveActionBringInManager {
 		out.Reason = &decided.Reason
 	}
 	if decided.Arguments == nil {
@@ -125,14 +127,14 @@ func worklistMoveOf(decided crmcontracts.DealStatusCardMove) *crmcontracts.Workl
 	}
 	args := *decided.Arguments
 	out.Arguments = &args
-	if _, addressed := args["links"]; addressed && out.Action == crmcontracts.WorklistMoveActionDraftEmail {
+	if _, addressed := args["links"]; addressed && out.Action == commonapi.WorklistMoveActionDraftEmail {
 		return out
 	}
 	if id, ok := NamedActivityArgument(args); ok {
 		named := openapi_types.UUID(id)
 		out.ActivityId = &named
-		if out.Action == crmcontracts.WorklistMoveActionDraftEmail {
-			out.Action = crmcontracts.WorklistMoveActionDraftReply
+		if out.Action == commonapi.WorklistMoveActionDraftEmail {
+			out.Action = commonapi.WorklistMoveActionDraftReply
 		}
 	}
 	return out

@@ -18,7 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -241,7 +241,7 @@ func logLatestActivity(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSell
 	dealIDs := ownedOpenDealIDs(ctx, t, m, uid)
 	now := clocktest.Now(t)
 	one, three := 1, 3
-	mail := string(crmcontracts.ActivityKindEmail)
+	mail := string(commonapi.ActivityKindEmail)
 	reads := []struct {
 		name  string
 		input activities.ListActivitiesInput

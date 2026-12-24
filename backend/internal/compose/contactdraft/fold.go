@@ -16,7 +16,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/contactcontext"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
@@ -26,7 +27,7 @@ import (
 )
 
 // FromView folds the caller's 360 into the draft's input.
-func FromView(view crmcontracts.Contact360, req Request) Input {
+func FromView(view contactsapi.Contact360, req Request) Input {
 	titles, _, _ := recipientNames(view.Contact)
 	in := Input{
 		Intent:          strings.TrimSpace(req.Intent),
@@ -56,8 +57,8 @@ func FromView(view crmcontracts.Contact360, req Request) Input {
 // at worst reads a correspondence as a first touch — the conservative end, and
 // the one that assumes no history rather than inventing some.
 // logged carries the newest logged touch read past the timeline page.
-func ConversationState(view crmcontracts.Contact360, now time.Time, zone *time.Location, logged ...crmcontracts.Activity) convstate.State {
-	var activities []crmcontracts.Activity
+func ConversationState(view contactsapi.Contact360, now time.Time, zone *time.Location, logged ...commonapi.Activity) convstate.State {
+	var activities []commonapi.Activity
 	if view.Activities != nil {
 		activities = view.Activities.Data
 	}
@@ -68,14 +69,14 @@ func ConversationState(view crmcontracts.Contact360, now time.Time, zone *time.L
 
 // languageEvidence is what the language of this contact's correspondence is
 // read from; see draftcore.LanguageEvidence for the order.
-func languageEvidence(view crmcontracts.Contact360, now time.Time, zone *time.Location) []string {
+func languageEvidence(view contactsapi.Contact360, now time.Time, zone *time.Location) []string {
 	if view.Activities == nil {
 		return nil
 	}
 	return draftcore.LanguageEvidenceOf(view.Activities.Data, now, zone)
 }
 
-func recipientOf(view crmcontracts.Contact360) RecipientIn {
+func recipientOf(view contactsapi.Contact360) RecipientIn {
 	contact := view.Contact
 	_, first, last := recipientNames(contact)
 	out := RecipientIn{
@@ -103,11 +104,11 @@ func recipientOf(view crmcontracts.Contact360) RecipientIn {
 
 // currentEmployer names where this contact works now. The 360 sorts the
 // current-primary employment to index zero, so the first row is the answer.
-func currentEmployer(view crmcontracts.Contact360) string {
+func currentEmployer(view contactsapi.Contact360) string {
 	return contactcontext.CurrentEmployer(view)
 }
 
-func foldCommercial(in *Input, view crmcontracts.Contact360) {
+func foldCommercial(in *Input, view contactsapi.Contact360) {
 	if view.Commercial == nil {
 		return
 	}
@@ -138,7 +139,7 @@ func foldCommercial(in *Input, view crmcontracts.Contact360) {
 // the ones this contact holds a seat on or that their employer carries. A
 // project outside that section is left unfolded, and the service refuses
 // the request; the scoped read has already refused one the caller may not see.
-func foldProject(in *Input, view crmcontracts.Contact360, projectID *ids.ProjectID) {
+func foldProject(in *Input, view contactsapi.Contact360, projectID *ids.ProjectID) {
 	if projectID == nil || view.Projects == nil {
 		return
 	}
@@ -172,7 +173,7 @@ const isoDate = "2006-01-02"
 // foldClaims keeps the claims a message can honestly refer to. A dismissed
 // claim is one a human said was never true, and writing an email from it would
 // resurrect it in front of the customer.
-func foldClaims(in *Input, view crmcontracts.Contact360, now time.Time) {
+func foldClaims(in *Input, view contactsapi.Contact360, now time.Time) {
 	if view.Claims == nil {
 		return
 	}
@@ -185,7 +186,7 @@ func foldClaims(in *Input, view crmcontracts.Contact360, now time.Time) {
 		if len(in.Claims) == draftInputClaims {
 			break
 		}
-		if claim.Status == crmcontracts.ConversationClaimStatusDismissed {
+		if claim.Status == contactsapi.ConversationClaimStatusDismissed {
 			continue
 		}
 		folded := ClaimIn{
@@ -212,11 +213,11 @@ func foldClaims(in *Input, view crmcontracts.Contact360, now time.Time) {
 //
 // A due date exactly equal to now is not yet overdue. The boundary favours the
 // side that says less.
-func isOverdueOurs(claim crmcontracts.ConversationClaim, now time.Time) bool {
-	if claim.Kind != crmcontracts.ConversationClaimKindCommitmentOurs {
+func isOverdueOurs(claim contactsapi.ConversationClaim, now time.Time) bool {
+	if claim.Kind != contactsapi.ConversationClaimKindCommitmentOurs {
 		return false
 	}
-	if claim.Status != crmcontracts.ConversationClaimStatusOpen {
+	if claim.Status != contactsapi.ConversationClaimStatusOpen {
 		return false
 	}
 	return deadline.Passed(claim.DueAt, now)
@@ -228,8 +229,8 @@ func isOverdueOurs(claim crmcontracts.ConversationClaim, now time.Time) bool {
 // Stable, so the newest-first ordering the rest of the ranking depends on
 // survives underneath. Only the hoist is a reordering; nothing is dropped, and
 // a record with no overdue promise of ours comes back exactly as it went in.
-func hoistOverdueOurs(claims []crmcontracts.ConversationClaim, now time.Time) []crmcontracts.ConversationClaim {
-	out := make([]crmcontracts.ConversationClaim, 0, len(claims))
+func hoistOverdueOurs(claims []contactsapi.ConversationClaim, now time.Time) []contactsapi.ConversationClaim {
+	out := make([]contactsapi.ConversationClaim, 0, len(claims))
 	for _, claim := range claims {
 		if isOverdueOurs(claim, now) {
 			out = append(out, claim)
@@ -258,7 +259,7 @@ func hoistOverdueOurs(claims []crmcontracts.ConversationClaim, now time.Time) []
 // The alternative was a second copy of the loop in the lead's fold, which is
 // how the bound and the newest-inbound rule would come to disagree between two
 // drafts of the same conversation.
-func FoldRecent(activities []crmcontracts.Activity, now time.Time, zone *time.Location) []ActIn {
+func FoldRecent(activities []commonapi.Activity, now time.Time, zone *time.Location) []ActIn {
 	var out []ActIn
 	readInbound := false
 	for _, turn := range draftcore.Conversation(activities, nil, now, zone, DraftInputActivities) {
@@ -272,7 +273,7 @@ func FoldRecent(activities []crmcontracts.Activity, now time.Time, zone *time.Lo
 		switch {
 		case turn.Logged:
 			folded.Record = turn.Text
-		case turn.Kind != crmcontracts.ActivityKindEmail:
+		case turn.Kind != commonapi.ActivityKindEmail:
 		case folded.Inbound:
 			// Only the newest inbound counts: a second one invites the draft to
 			// answer two conversations at once. The flag is set even when the
@@ -293,7 +294,7 @@ func FoldRecent(activities []crmcontracts.Activity, now time.Time, zone *time.Lo
 
 // omittedNames renders the withheld sections as plain strings for the writer.
 // The contract types them as an enum; the draft only needs the names.
-func omittedNames(omitted []crmcontracts.Contact360SectionsOmitted) []string {
+func omittedNames(omitted []contactsapi.Contact360SectionsOmitted) []string {
 	return contactcontext.OmittedNames(omitted)
 }
 
@@ -326,7 +327,7 @@ func (in Input) Booked() bool { return in.Meeting != nil }
 // meeting whose participant list does not include this contact is somebody
 // else's: naming it to them discloses a meeting they were not invited to,
 // which is the privacy line this grounding sits closest to.
-func foldMeeting(in *Input, view crmcontracts.Contact360, now time.Time) {
+func foldMeeting(in *Input, view contactsapi.Contact360, now time.Time) {
 	meeting := view.NextMeeting
 	if meeting == nil || !meetingAhead(*meeting, now) {
 		return
@@ -347,7 +348,7 @@ func foldMeeting(in *Input, view crmcontracts.Contact360, now time.Time) {
 // An absent participant list answers NO. The list is the evidence, and a
 // meeting that carries none has not shown that they are on it - assuming they
 // are is exactly the disclosure this guard exists to prevent.
-func attends(meeting *crmcontracts.Contact360NextMeeting, contactID openapi_types.UUID) bool {
+func attends(meeting *commonapi.Contact360NextMeeting, contactID openapi_types.UUID) bool {
 	if meeting.Participants == nil {
 		return false
 	}
@@ -361,7 +362,7 @@ func attends(meeting *crmcontracts.Contact360NextMeeting, contactID openapi_type
 
 // meetingAhead says the next meeting has not happened yet. A day meeting has
 // no hour: the 360 kept it only while its date runs in the installation zone.
-func meetingAhead(meeting crmcontracts.Contact360NextMeeting, now time.Time) bool {
+func meetingAhead(meeting commonapi.Contact360NextMeeting, now time.Time) bool {
 	if occurredday.IsDay(meeting.OccurredPrecision) {
 		return true
 	}

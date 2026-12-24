@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -96,8 +96,8 @@ func TestAnInvitationDoesNotCompeteWithItsBookedMeeting(t *testing.T) {
 		ConfirmedRequest: true,
 		Engaged:          true,
 		MeetingBookedAt:  &start,
-		EmailSummary: &crmcontracts.EmailSummary{CalendarInvitation: &crmcontracts.EmailCalendarInvitation{
-			Response: crmcontracts.EmailCalendarInvitationResponseNeedsAction,
+		EmailSummary: &commonapi.EmailSummary{CalendarInvitation: &commonapi.EmailCalendarInvitation{
+			Response: commonapi.EmailCalendarInvitationResponseNeedsAction,
 		}},
 	}
 
@@ -106,13 +106,13 @@ func TestAnInvitationDoesNotCompeteWithItsBookedMeeting(t *testing.T) {
 	if row.item.Level == levelWaiting {
 		t.Fatalf("an invitation claims level %d above its meeting", row.item.Level)
 	}
-	if row.item.Move == nil || row.item.Move.Action != crmcontracts.WorklistMoveActionNone {
+	if row.item.Move == nil || row.item.Move.Action != commonapi.WorklistMoveActionNone {
 		t.Fatalf("an invitation's move is %+v, want none: it is answered, not replied to", row.item.Move)
 	}
 
 	answered := waiting
-	answered.EmailSummary = &crmcontracts.EmailSummary{CalendarInvitation: &crmcontracts.EmailCalendarInvitation{
-		Response: crmcontracts.EmailCalendarInvitationResponseAccepted,
+	answered.EmailSummary = &commonapi.EmailSummary{CalendarInvitation: &commonapi.EmailCalendarInvitation{
+		Response: commonapi.EmailCalendarInvitationResponseAccepted,
 	}}
 	if classifyWaiting(answered, rankInstant).item.Level == levelWaiting {
 		t.Fatal("an answered invitation still claims the live-wait band over its booked meeting")
@@ -121,19 +121,19 @@ func TestAnInvitationDoesNotCompeteWithItsBookedMeeting(t *testing.T) {
 
 // A meeting change is seen, not replied to; only a proposed time may be.
 func TestAMeetingChangeDraftsNoReplyUnlessATimeIsProposed(t *testing.T) {
-	for kind, want := range map[crmcontracts.EmailCalendarChangeKind]crmcontracts.WorklistMoveAction{
-		crmcontracts.EmailCalendarChangeKindUpdated:  crmcontracts.WorklistMoveActionNone,
-		crmcontracts.EmailCalendarChangeKindCanceled: crmcontracts.WorklistMoveActionNone,
-		crmcontracts.EmailCalendarChangeKindAnswered: crmcontracts.WorklistMoveActionNone,
-		crmcontracts.EmailCalendarChangeKindProposed: crmcontracts.WorklistMoveActionDraftReply,
+	for kind, want := range map[commonapi.EmailCalendarChangeKind]commonapi.WorklistMoveAction{
+		commonapi.EmailCalendarChangeKindUpdated:  commonapi.WorklistMoveActionNone,
+		commonapi.EmailCalendarChangeKindCanceled: commonapi.WorklistMoveActionNone,
+		commonapi.EmailCalendarChangeKindAnswered: commonapi.WorklistMoveActionNone,
+		commonapi.EmailCalendarChangeKindProposed: commonapi.WorklistMoveActionDraftReply,
 	} {
 		waiting := WaitingCustomer{
 			ActivityID:       ids.MustParse("01a05500-0000-7000-8000-0000000000d4"),
 			Subject:          "Canceled event: Kickoff",
 			Since:            rankInstant.Add(-time.Hour),
 			ConfirmedRequest: true,
-			EmailSummary: &crmcontracts.EmailSummary{
-				CalendarChange: &crmcontracts.EmailCalendarChange{Kind: kind},
+			EmailSummary: &commonapi.EmailSummary{
+				CalendarChange: &commonapi.EmailCalendarChange{Kind: kind},
 			},
 		}
 		row := classifyWaiting(waiting, rankInstant)

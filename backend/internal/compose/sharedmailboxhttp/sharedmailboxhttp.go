@@ -14,7 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,7 +27,7 @@ type Handlers struct {
 	Registry *capture.Registry
 	// ProbeIMAP runs the login check every IMAP connect runs, answering a
 	// refusal on w.
-	ProbeIMAP func(context.Context, http.ResponseWriter, *http.Request, *crmcontracts.ImapCredentials) (connector.Auth, bool)
+	ProbeIMAP func(context.Context, http.ResponseWriter, *http.Request, *connectorsapi.ImapCredentials) (connector.Auth, bool)
 	// Scopes are the scopes a provider's descriptor declares.
 	Scopes func(provider string) []principal.Scope
 }
@@ -43,7 +43,7 @@ func (h Handlers) List(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.SharedMailboxList{Items: make([]crmcontracts.SharedMailbox, 0, len(boxes))}
+	out := connectorsapi.SharedMailboxList{Items: make([]connectorsapi.SharedMailbox, 0, len(boxes))}
 	for _, box := range boxes {
 		out.Items = append(out.Items, sharedMailboxOnWire(box))
 	}
@@ -61,14 +61,14 @@ func (h Handlers) ListReplyable(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.ReplyableSharedMailboxList{Items: make([]crmcontracts.ReplyableSharedMailbox, 0, len(boxes))}
+	out := connectorsapi.ReplyableSharedMailboxList{Items: make([]connectorsapi.ReplyableSharedMailbox, 0, len(boxes))}
 	for _, box := range boxes {
 		address := ""
 		if box.AccountLabel != nil {
 			address = *box.AccountLabel
 		}
-		out.Items = append(out.Items, crmcontracts.ReplyableSharedMailbox{
-			Id: openapi_types.UUID(box.ID), Provider: crmcontracts.ReplyableSharedMailboxProvider(box.Provider), Address: address,
+		out.Items = append(out.Items, connectorsapi.ReplyableSharedMailbox{
+			Id: openapi_types.UUID(box.ID), Provider: connectorsapi.ReplyableSharedMailboxProvider(box.Provider), Address: address,
 		})
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
@@ -87,7 +87,7 @@ func (h Handlers) Connect(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.ConnectSharedMailboxRequest
+	var req connectorsapi.ConnectSharedMailboxRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -123,9 +123,9 @@ func (h Handlers) Connect(w http.ResponseWriter, r *http.Request) {
 // sharedCredential reads the credentials member of the provider a shared
 // connect names. IMAP is checked here; graph and gmail are probed by
 // ConnectShared, after the bundle is built.
-func (h Handlers) sharedCredential(w http.ResponseWriter, r *http.Request, req crmcontracts.ConnectSharedMailboxRequest) (connector.Auth, bool) {
+func (h Handlers) sharedCredential(w http.ResponseWriter, r *http.Request, req connectorsapi.ConnectSharedMailboxRequest) (connector.Auth, bool) {
 	switch req.Provider {
-	case crmcontracts.ConnectSharedMailboxRequestProviderImap:
+	case connectorsapi.ConnectSharedMailboxRequestProviderImap:
 		// A shared mailbox belongs to no member, so no one's mail may go out
 		// from it, and its credential must never carry the send scope.
 		if req.Imap != nil && req.Imap.Smtp != nil {
@@ -136,9 +136,9 @@ func (h Handlers) sharedCredential(w http.ResponseWriter, r *http.Request, req c
 			return nil, false
 		}
 		return h.ProbeIMAP(r.Context(), w, r, req.Imap)
-	case crmcontracts.ConnectSharedMailboxRequestProviderGraph:
+	case connectorsapi.ConnectSharedMailboxRequestProviderGraph:
 		return graphBundle(w, r, string(req.Address), req.Graph)
-	case crmcontracts.ConnectSharedMailboxRequestProviderGmail:
+	case connectorsapi.ConnectSharedMailboxRequestProviderGmail:
 		return h.gmailBundle(w, r, string(req.Address), req.Gmail)
 	}
 	httperr.Write(w, r, &httperr.DetailedError{
@@ -155,7 +155,7 @@ func (h Handlers) Update(w http.ResponseWriter, r *http.Request, id openapi_type
 		httperr.NotImplemented(w, r, "UpdateSharedMailbox")
 		return
 	}
-	var req crmcontracts.UpdateSharedMailboxRequest
+	var req connectorsapi.UpdateSharedMailboxRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -204,11 +204,11 @@ func (h Handlers) writeSharedMailbox(w http.ResponseWriter, r *http.Request, id 
 	httperr.WriteJSON(w, http.StatusOK, sharedMailboxOnWire(box))
 }
 
-func sharedMailboxOnWire(v capture.SharedMailboxView) crmcontracts.SharedMailbox {
-	out := crmcontracts.SharedMailbox{
-		Id: openapi_types.UUID(v.ID), Provider: crmcontracts.SharedMailboxProvider(v.Provider), Address: v.Address,
-		ReaderTeamId: openapi_types.UUID(v.ReaderTeam), MailVisibility: crmcontracts.SharedMailboxMailVisibility(v.Posture),
-		Status: crmcontracts.SharedMailboxStatus(v.Status), ConnectedAt: v.ConnectedAt, ReplyEnabled: v.ReplyEnabled,
+func sharedMailboxOnWire(v capture.SharedMailboxView) connectorsapi.SharedMailbox {
+	out := connectorsapi.SharedMailbox{
+		Id: openapi_types.UUID(v.ID), Provider: connectorsapi.SharedMailboxProvider(v.Provider), Address: v.Address,
+		ReaderTeamId: openapi_types.UUID(v.ReaderTeam), MailVisibility: connectorsapi.SharedMailboxMailVisibility(v.Posture),
+		Status: connectorsapi.SharedMailboxStatus(v.Status), ConnectedAt: v.ConnectedAt, ReplyEnabled: v.ReplyEnabled,
 	}
 	if v.ConnectedBy != nil {
 		by := openapi_types.UUID(*v.ConnectedBy)

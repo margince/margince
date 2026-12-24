@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -93,11 +93,11 @@ func emitOwnerChanged(ctx context.Context, tx pgx.Tx, auditID ids.UUID, recordTy
 	changed := map[string]any{"owner_id": me}
 	switch recordType {
 	case entityContact:
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventContactUpdated{ChangedFields: changed})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventContactUpdated{ChangedFields: changed})
 	case entityCompany:
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventCompanyUpdated{ChangedFields: changed})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventCompanyUpdated{ChangedFields: changed})
 	case entityLead:
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventLeadUpdated{ChangedFields: changed})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventLeadUpdated{ChangedFields: changed})
 	}
 	return fmt.Errorf("contacts: no updated event for record type %q", recordType)
 }

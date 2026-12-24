@@ -8,15 +8,15 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func hideRuleContract(r capture.HideRule) crmcontracts.HideRule {
-	return crmcontracts.HideRule{
-		Id: openapi_types.UUID(r.ID), Scope: crmcontracts.HideRuleScope(r.Scope), Value: r.Value, CreatedAt: r.CreatedAt,
+func hideRuleContract(r capture.HideRule) captureapi.HideRule {
+	return captureapi.HideRule{
+		Id: openapi_types.UUID(r.ID), Scope: captureapi.HideRuleScope(r.Scope), Value: r.Value, CreatedAt: r.CreatedAt,
 	}
 }
 
@@ -27,7 +27,7 @@ func (h captureSenderHandlers) ListHideRules(w http.ResponseWriter, r *http.Requ
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.HideRuleList{Data: make([]crmcontracts.HideRule, 0, len(rules))}
+	out := captureapi.HideRuleList{Data: make([]captureapi.HideRule, 0, len(rules))}
 	for _, rule := range rules {
 		out.Data = append(out.Data, hideRuleContract(rule))
 	}
@@ -36,7 +36,7 @@ func (h captureSenderHandlers) ListHideRules(w http.ResponseWriter, r *http.Requ
 
 // CreateHideRule makes one standing rule for the caller's mailbox.
 func (h captureSenderHandlers) CreateHideRule(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateHideRuleJSONRequestBody
+	var req captureapi.CreateHideRuleJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -172,7 +172,7 @@ func TestAMaskedReaderGetsNoNumberOfAnOffer(t *testing.T) {
 	if err != nil || len(listed) != 1 {
 		t.Fatalf("the masked list read %d offers (%v)", len(listed), err)
 	}
-	for name, read := range map[string]crmcontracts.Offer{"single": single, "list": listed[0]} {
+	for name, read := range map[string]offersapi.Offer{"single": single, "list": listed[0]} {
 		if read.MoneyWithheld == nil || !*read.MoneyWithheld || *read.NetMinor != 0 || *read.GrossMinor != 0 ||
 			*read.TaxMinor != 0 || read.ArrMinor != nil || read.NetTcvMinor != nil || len(*read.LineItems) != 0 {
 			t.Fatalf("the masked %s read carries money: %+v", name, read)

@@ -7,12 +7,12 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestOnlyCurrentCommercialContextOffersADecision(t *testing.T) {
 	for _, state := range []string{"ready", "stale", "incomplete", "unavailable"} {
-		item := approvalItem(crmcontracts.Approval{Kind: "advance_deal", Preview: &crmcontracts.ApprovalPreview{Version: 1, State: state}}, nil)
+		item := approvalItem(commonapi.Approval{Kind: "advance_deal", Preview: &commonapi.ApprovalPreview{Version: 1, State: state}}, nil)
 		if got := slices.Contains(item.Actions, "decide"); got != (state == "ready") {
 			t.Errorf("%s offers a decision: %v", state, got)
 		}
@@ -23,10 +23,10 @@ func TestOnlyCurrentCommercialContextOffersADecision(t *testing.T) {
 // the proposed values as a list, not as the joined key=value line.
 func TestTheApprovalRowAndReceiptCarryTheSummaryParts(t *testing.T) {
 	summary := "Update record deal: name=Acme, Inc."
-	parts := &crmcontracts.ApprovalSummaryParts{
-		Sentence: "Update record deal", Fields: []crmcontracts.ApprovalSummaryField{{Field: "name", Value: "Acme, Inc."}},
+	parts := &commonapi.ApprovalSummaryParts{
+		Sentence: "Update record deal", Fields: []commonapi.ApprovalSummaryField{{Field: "name", Value: "Acme, Inc."}},
 	}
-	row := approvalItem(crmcontracts.Approval{Kind: "update_record", Summary: &summary, SummaryParts: parts}, nil)
+	row := approvalItem(commonapi.Approval{Kind: "update_record", Summary: &summary, SummaryParts: parts}, nil)
 	if row.SummaryParts != parts || row.Title == nil || *row.Title != summary {
 		t.Errorf("approval row carries title %v and parts %+v, want the summary and its parts", row.Title, row.SummaryParts)
 	}

@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -27,8 +27,8 @@ import (
 
 // endAttemptsOnReplyTx closes the planned attempts of the buyers and records an
 // inbound buyer mail is filed on.
-func (s *Store) endAttemptsOnReplyTx(ctx context.Context, tx pgx.Tx, mail crmcontracts.Activity) {
-	if mail.Kind != crmcontracts.ActivityKindEmail && mail.Kind != crmcontracts.ActivityKindMessage {
+func (s *Store) endAttemptsOnReplyTx(ctx context.Context, tx pgx.Tx, mail commonapi.Activity) {
+	if mail.Kind != commonapi.ActivityKindEmail && mail.Kind != commonapi.ActivityKindMessage {
 		return
 	}
 	savepoint, err := tx.Begin(ctx)

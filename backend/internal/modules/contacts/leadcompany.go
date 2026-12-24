@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -30,17 +31,17 @@ const leadCompanyIDColumn = "company_id"
 
 // LinkLeadCompany links a lead to a company and changes nothing else. Someone is
 // a lead or a contact, so the contact at that company comes only from promotion.
-func (s *Store) LinkLeadCompany(ctx context.Context, id ids.LeadID, companyID ids.CompanyID) (crmcontracts.Lead, error) {
+func (s *Store) LinkLeadCompany(ctx context.Context, id ids.LeadID, companyID ids.CompanyID) (commonapi.Lead, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if err := auth.Require(ctx, companyEntity, principal.ActionRead); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if err := httperr.RequireBodyID(leadCompanyIDColumn, companyID.UUID); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
-	var out crmcontracts.Lead
+	var out commonapi.Lead
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, "lead")
 		if err != nil {
@@ -53,39 +54,39 @@ func (s *Store) LinkLeadCompany(ctx context.Context, id ids.LeadID, companyID id
 }
 
 func linkLeadCompanyTx(ctx context.Context, tx pgx.Tx, id ids.LeadID, companyID ids.CompanyID, active []fieldcatalog.Column,
-) (crmcontracts.Lead, error) {
+) (commonapi.Lead, error) {
 	// Asked before any lock, so a company the caller cannot open is never locked for them.
 	visible, err := auth.VisibleTo(ctx, tx, companyEntity, companyID.UUID)
 	if err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if !visible {
-		return crmcontracts.Lead{}, apperrors.ErrNotFound
+		return commonapi.Lead{}, apperrors.ErrNotFound
 	}
 	// The name lock, then the company, then the lead: a company merge's order.
 	// The name lock keeps a second company of the matched name out until commit.
 	if err := lockCompanyNameWrites(ctx, tx); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if err := ensureLinkableCompany(ctx, tx, companyID); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	lead, lock, err := linkableLead(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	linked, err := leadLinkedCompany(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if linked != nil && *linked == companyID {
 		return readLead(ctx, tx, id, storekit.LiveOnly, active)
 	}
 	if err := ensureCurrentMatch(ctx, tx, lead, companyID); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if err := writeLeadCompanyLink(ctx, tx, lock, id, linked, companyID); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	return readLead(ctx, tx, id, storekit.LiveOnly, active)
 }
@@ -93,7 +94,7 @@ func linkLeadCompanyTx(ctx context.Context, tx pgx.Tx, id ids.LeadID, companyID 
 // ensureCurrentMatch refuses a company that is not the lead's match as the
 // locked lead reads now. A stale offer, a second company of the same name or
 // an id the offer never named are all refused by name.
-func ensureCurrentMatch(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, companyID ids.CompanyID) error {
+func ensureCurrentMatch(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, companyID ids.CompanyID) error {
 	match, err := leadCompanyMatch(ctx, tx, lead)
 	if err != nil {
 		return err
@@ -108,23 +109,23 @@ func ensureCurrentMatch(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, 
 // linkableLead locks and reads the lead a link is about. It refuses a lead the
 // caller may not change, one that is closed, one its privacy notice holds, and
 // one with neither name nor email.
-func linkableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID) (crmcontracts.Lead, storekit.RowLock, error) {
+func linkableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID) (commonapi.Lead, storekit.RowLock, error) {
 	if err := auth.EnsureWritable(ctx, tx, "lead", id.UUID); err != nil {
-		return crmcontracts.Lead{}, storekit.RowLock{}, err
+		return commonapi.Lead{}, storekit.RowLock{}, err
 	}
 	lock, err := storekit.LockRow(ctx, tx, "lead", id.UUID, storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.Lead{}, storekit.RowLock{}, err
+		return commonapi.Lead{}, storekit.RowLock{}, err
 	}
 	lead, err := readLead(ctx, tx, id, storekit.LiveOnly, nil)
 	if err != nil {
-		return crmcontracts.Lead{}, storekit.RowLock{}, err
+		return commonapi.Lead{}, storekit.RowLock{}, err
 	}
 	if err := refuseWebsiteLeadNotYetTold(ctx, tx, id.UUID); err != nil {
-		return crmcontracts.Lead{}, storekit.RowLock{}, err
+		return commonapi.Lead{}, storekit.RowLock{}, err
 	}
 	if leadIdentityName(lead) == "" {
-		return crmcontracts.Lead{}, storekit.RowLock{}, &PromoteNeedsIdentityError{}
+		return commonapi.Lead{}, storekit.RowLock{}, &PromoteNeedsIdentityError{}
 	}
 	return lead, lock, nil
 }
@@ -155,7 +156,7 @@ func writeLeadCompanyLink(ctx context.Context, tx pgx.Tx, lock storekit.RowLock,
 	if err != nil {
 		return fmt.Errorf("audit the lead's company link: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventLeadUpdated{ChangedFields: p.After()}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventLeadUpdated{ChangedFields: p.After()}); err != nil {
 		return fmt.Errorf("emit lead.updated for the company link: %w", err)
 	}
 	return nil
@@ -177,7 +178,7 @@ func leadLinkedCompany(ctx context.Context, tx pgx.Tx, id ids.LeadID) (*ids.Comp
 
 // carryLeadIndustry writes the lead's typed industry to its linked company when that has
 // none. A company the promoter may not change keeps its value and does not stop the promotion.
-func (s *Store) carryLeadIndustry(ctx context.Context, tx pgx.Tx, company *ids.CompanyID, industry *crmcontracts.LeadIndustry) error {
+func (s *Store) carryLeadIndustry(ctx context.Context, tx pgx.Tx, company *ids.CompanyID, industry *commonapi.LeadIndustry) error {
 	code, err := leadIndustryCarry(ctx, tx, company, industry)
 	if err != nil || code == nil {
 		return err
@@ -188,7 +189,7 @@ func (s *Store) carryLeadIndustry(ctx context.Context, tx pgx.Tx, company *ids.C
 
 // leadIndustryCarry is the code a promotion writes to the lead's linked company, or nil.
 // The promotion already holds that company's row lock (lockLeadForContact), taken before the lead's.
-func leadIndustryCarry(ctx context.Context, tx pgx.Tx, company *ids.CompanyID, industry *crmcontracts.LeadIndustry,
+func leadIndustryCarry(ctx context.Context, tx pgx.Tx, company *ids.CompanyID, industry *commonapi.LeadIndustry,
 ) (*string, error) {
 	if company == nil || industry == nil || !auth.ReadGranted(ctx, companyEntity) ||
 		!auth.Allows(ctx, companyEntity, principal.ActionUpdate) {
@@ -218,23 +219,23 @@ func leadIndustryCarry(ctx context.Context, tx pgx.Tx, company *ids.CompanyID, i
 // company match it offers.
 func (s *Store) readLeadOffered(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.ArchivedFilter,
 	active []fieldcatalog.Column,
-) (crmcontracts.Lead, error) {
+) (commonapi.Lead, error) {
 	lead, err := readLead(ctx, tx, id, archived, active)
 	if err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if err := attachCompanyMatch(ctx, tx, &lead); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
-	rows := []crmcontracts.Lead{lead}
+	rows := []commonapi.Lead{lead}
 	if err := s.reviewPage(ctx, tx, rows); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	return rows[0], nil
 }
 
 // attachCompanyMatch offers the lead's company match while the lead links none.
-func attachCompanyMatch(ctx context.Context, tx pgx.Tx, lead *crmcontracts.Lead) error {
+func attachCompanyMatch(ctx context.Context, tx pgx.Tx, lead *commonapi.Lead) error {
 	if lead.ArchivedAt != nil {
 		return nil
 	}
@@ -248,7 +249,7 @@ func attachCompanyMatch(ctx context.Context, tx pgx.Tx, lead *crmcontracts.Lead)
 
 // leadCompanyMatch is the company claiming the lead's domain, else the one its name names.
 // The offer and the link both ask it, so the link confirms what the offer showed.
-func leadCompanyMatch(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead) (*crmcontracts.LeadCompanyMatch, error) {
+func leadCompanyMatch(ctx context.Context, tx pgx.Tx, lead commonapi.Lead) (*commonapi.LeadCompanyMatch, error) {
 	match, err := domainCompanyMatch(ctx, tx, leadDomain(lead.CandidateCompanyKey))
 	if err != nil || match != nil {
 		return match, err
@@ -271,7 +272,7 @@ func leadDomain(key *string) string {
 
 // domainCompanyMatch is the live company the reader can open that claims domain, never the
 // installation's own. uq_company_domain lets one company at most hold a live domain.
-func domainCompanyMatch(ctx context.Context, tx pgx.Tx, domain string) (*crmcontracts.LeadCompanyMatch, error) {
+func domainCompanyMatch(ctx context.Context, tx pgx.Tx, domain string) (*commonapi.LeadCompanyMatch, error) {
 	if domain == "" {
 		return nil, nil //nolint:nilnil // a lead with no domain names no company by one
 	}
@@ -283,13 +284,13 @@ func domainCompanyMatch(ctx context.Context, tx pgx.Tx, domain string) (*crmcont
 	if err != nil || len(matches) == 0 {
 		return nil, err
 	}
-	matches[0].MatchedBy = crmcontracts.LeadCompanyMatchMatchedByDomain
+	matches[0].MatchedBy = commonapi.LeadCompanyMatchMatchedByDomain
 	return &matches[0], nil
 }
 
 // uniqueCompanyMatch is the one live company the reader can open whose folded
 // name equals companyName, or nil when none or more than one does.
-func uniqueCompanyMatch(ctx context.Context, tx pgx.Tx, companyName string) (*crmcontracts.LeadCompanyMatch, error) {
+func uniqueCompanyMatch(ctx context.Context, tx pgx.Tx, companyName string) (*commonapi.LeadCompanyMatch, error) {
 	if strings.TrimSpace(companyName) == "" {
 		return nil, nil //nolint:nilnil // no name means no match to offer, not a failure
 	}
@@ -298,14 +299,14 @@ func uniqueCompanyMatch(ctx context.Context, tx pgx.Tx, companyName string) (*cr
 	if err != nil || len(matches) != 1 {
 		return nil, err
 	}
-	matches[0].MatchedBy = crmcontracts.LeadCompanyMatchMatchedByName
+	matches[0].MatchedBy = commonapi.LeadCompanyMatchMatchedByName
 	return &matches[0], nil
 }
 
 // liveVisibleCompanies is up to two live companies the reader can open that
 // meet where, whose one bind is operand. A reader without company read opens none.
 func liveVisibleCompanies[T ids.CompanyID | string](ctx context.Context, tx pgx.Tx, where string, operand T,
-) ([]crmcontracts.LeadCompanyMatch, error) {
+) ([]commonapi.LeadCompanyMatch, error) {
 	if !auth.ReadGranted(ctx, companyEntity) {
 		return nil, nil
 	}
@@ -327,9 +328,9 @@ func liveVisibleCompanies[T ids.CompanyID | string](ctx context.Context, tx pgx.
 		return nil, fmt.Errorf("look for the company a lead names: %w", err)
 	}
 	defer rows.Close()
-	var matches []crmcontracts.LeadCompanyMatch
+	var matches []commonapi.LeadCompanyMatch
 	for rows.Next() {
-		var match crmcontracts.LeadCompanyMatch
+		var match commonapi.LeadCompanyMatch
 		if err := rows.Scan(&match.Id, &match.Name); err != nil {
 			return nil, fmt.Errorf("read the company a lead names: %w", err)
 		}
@@ -396,7 +397,7 @@ func namesCompany(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, name,
 
 // withholdUnreadableCompanies blanks company_id and company_facts on every lead whose
 // company the caller cannot open, as withholdUnreadableSourceContacts does for the contact.
-func withholdUnreadableCompanies(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func withholdUnreadableCompanies(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	var companyIDs []ids.UUID
 	for _, l := range leads {
 		if l.CompanyId != nil {

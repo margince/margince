@@ -8,16 +8,17 @@ import (
 	"errors"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (r approvalPreviewReader) bookingPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) bookingPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
-	in, err := commercialRequest[crmcontracts.BookMeetingJSONRequestBody](approval)
+	in, err := commercialRequest[activitiesapi.BookMeetingJSONRequestBody](approval)
 	if previewUnavailable(err) {
 		return out, nil
 	}
@@ -64,7 +65,7 @@ func (r approvalPreviewReader) bookingPreview(ctx context.Context, approval crmc
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func bookingPreviewHost(approval crmcontracts.Approval, in crmcontracts.BookMeetingJSONRequestBody) (ids.UUID, error) {
+func bookingPreviewHost(approval commonapi.Approval, in activitiesapi.BookMeetingJSONRequestBody) (ids.UUID, error) {
 	if in.HostUserId != nil {
 		return ids.UUID(*in.HostUserId), nil
 	}
@@ -76,7 +77,7 @@ func bookingPreviewHost(approval crmcontracts.Approval, in crmcontracts.BookMeet
 	return ids.Nil, apperrors.ErrInvalidArgument
 }
 
-func bookingPreviewCommand(in crmcontracts.BookMeetingJSONRequestBody, host ids.UUID) agents.BookMeetingCommand {
+func bookingPreviewCommand(in activitiesapi.BookMeetingJSONRequestBody, host ids.UUID) agents.BookMeetingCommand {
 	out := agents.BookMeetingCommand{HostUserID: &host, Start: in.Start, End: in.End, Subject: activities.DefaultMeetingSubject}
 	if in.Subject != nil && *in.Subject != "" {
 		out.Subject = *in.Subject
@@ -87,7 +88,7 @@ func bookingPreviewCommand(in crmcontracts.BookMeetingJSONRequestBody, host ids.
 	return out
 }
 
-func (r approvalPreviewReader) bookingPreviewLinks(ctx context.Context, requested []agents.RecordLink) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) bookingPreviewLinks(ctx context.Context, requested []agents.RecordLink) ([]commonapi.ApprovalPreviewDetail, error) {
 	unique, err := agents.UniqueRecordLinks(requested)
 	if err != nil {
 		return nil, err
@@ -103,8 +104,8 @@ func (r approvalPreviewReader) bookingPreviewLinks(ctx context.Context, requeste
 	return r.previewLinkedRecords(ctx, links)
 }
 
-func bookingDetails(in crmcontracts.BookMeetingJSONRequestBody, command agents.BookMeetingCommand, hostValue crmcontracts.ApprovalPreviewValue, linked []crmcontracts.ApprovalPreviewDetail) []crmcontracts.ApprovalPreviewDetail {
-	details := []crmcontracts.ApprovalPreviewDetail{
+func bookingDetails(in activitiesapi.BookMeetingJSONRequestBody, command agents.BookMeetingCommand, hostValue commonapi.ApprovalPreviewValue, linked []commonapi.ApprovalPreviewDetail) []commonapi.ApprovalPreviewDetail {
+	details := []commonapi.ApprovalPreviewDetail{
 		previewDetail(activityTargetSubject, command.Subject),
 		previewDetail("meeting_start", in.Start.Format(time.RFC3339Nano)),
 		previewDetail("meeting_end", in.End.Format(time.RFC3339Nano)),
@@ -119,7 +120,7 @@ func bookingDetails(in crmcontracts.BookMeetingJSONRequestBody, command agents.B
 	return details
 }
 
-func (r approvalPreviewReader) requireBookingPreviewTarget(ctx context.Context, approval crmcontracts.Approval, command agents.BookMeetingCommand) error {
+func (r approvalPreviewReader) requireBookingPreviewTarget(ctx context.Context, approval commonapi.Approval, command agents.BookMeetingCommand) error {
 	call := agents.NewBookMeetingCall(r.records, nil, command)
 	if err := call.Guards(ctx); err != nil {
 		var invalid *agents.BadArgsError

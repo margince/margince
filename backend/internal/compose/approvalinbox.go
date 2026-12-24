@@ -24,7 +24,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -165,7 +165,7 @@ func decisionReason(reason string) *string {
 // withPayload carries the staged change and the evidence it was formed on. The
 // listing leaves both behind rather than repeating every proposal's whole
 // document into a transcript later prompts of the same run carry.
-func stagedActionFrom(a crmcontracts.Approval, withPayload bool) agents.StagedApproval {
+func stagedActionFrom(a commonapi.Approval, withPayload bool) agents.StagedApproval {
 	out := agents.StagedApproval{
 		StagedActionID: ids.UUID(a.Id),
 		Kind:           a.Kind,
@@ -224,7 +224,7 @@ func stagedPayload(change *map[string]any) json.RawMessage {
 
 // stagedEvidence carries what each claim was read out of. Evidence is the half
 // that lets a contact check a proposal instead of taking its word.
-func stagedEvidence(evidence *[]crmcontracts.ApprovalEvidence) []agents.StagedEvidence {
+func stagedEvidence(evidence *[]commonapi.ApprovalEvidence) []agents.StagedEvidence {
 	if evidence == nil {
 		return nil
 	}
@@ -291,7 +291,7 @@ func (i approvalInbox) gateCandidate(ctx context.Context, staged *agents.StagedA
 		staged.ProposedChange = withoutCandidate(change)
 		return nil
 	}
-	if offer && staged.Status == string(crmcontracts.ApprovalStatusPending) {
+	if offer && staged.Status == string(commonapi.ApprovalStatusPending) {
 		staged.MergeCandidate = &agents.MergeAlternative{ContactID: candidate, ContactName: name}
 	}
 	return nil

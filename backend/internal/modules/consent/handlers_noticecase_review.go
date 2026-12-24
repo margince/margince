@@ -6,13 +6,14 @@ package consent
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListNoticeCaseReviews keeps source work separate from the published duty-only contract.
-func (h Handlers) ListNoticeCaseReviews(w http.ResponseWriter, r *http.Request, params crmcontracts.ListNoticeCaseReviewsParams) {
+func (h Handlers) ListNoticeCaseReviews(w http.ResponseWriter, r *http.Request, params complianceapi.ListNoticeCaseReviewsParams) {
 	var states []NoticeState
 	if params.State != nil {
 		for _, state := range *params.State {
@@ -35,7 +36,7 @@ func (h Handlers) ListNoticeCaseReviews(w http.ResponseWriter, r *http.Request, 
 }
 
 // GetNoticeCaseReview exposes the evidence without asserting a duty for an unknown source.
-func (h Handlers) GetNoticeCaseReview(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetNoticeCaseReview(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	found, err := h.store.GetNoticeCaseReview(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeConsentErr(w, r, err)
@@ -45,8 +46,8 @@ func (h Handlers) GetNoticeCaseReview(w http.ResponseWriter, r *http.Request, id
 }
 
 // AssignNoticeCaseReview lets a review be claimed without inventing a legal deadline.
-func (h Handlers) AssignNoticeCaseReview(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AssignNoticeCase
+func (h Handlers) AssignNoticeCaseReview(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req complianceapi.AssignNoticeCase
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

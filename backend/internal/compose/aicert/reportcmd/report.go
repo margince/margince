@@ -71,6 +71,9 @@ func renderReadiness(census aicert.Census, stamps map[string]string, perScenario
 		if recovery := record.Recovery; recovery != nil {
 			writeRow("RECOVERY RECORD %s/%s @ %s: first recovery step %s; mechanical completion %s; refusal observed %d/%d; repaired %d; repeated terminal %d\n", record.Task, record.ServedModel, record.RanAt, aicert.ReliabilityCell(recovery.FirstStepCorrect, recovery.Runs), aicert.ReliabilityCell(recovery.Completed, recovery.Runs), recovery.RunsWithRefusal, recovery.Runs, recovery.RecoveredRuns, recovery.TerminalRepeatedRuns)
 		}
+		if c := record.Corrections; c != nil {
+			writeRow("CORRECTION RECORD %s/%s @ %s: %s\n", record.Task, record.ServedModel, record.RanAt, correctionLine(*c))
+		}
 	}
 	for _, line := range legend(rows, census.Sites, unclaimed, contextOwed) {
 		writeRow("%s\n", line)
@@ -85,6 +88,16 @@ func renderReadiness(census aicert.Census, stamps map[string]string, perScenario
 		return fmt.Sprintf("aicert: formatting the readiness report: %v\n", writeErr)
 	}
 	return buf.String()
+}
+
+// correctionLine says how often a reply needed the correction turn and how
+// those runs ended. It speaks only for the runs that recorded an outcome.
+func correctionLine(c aicert.CorrectionTally) string {
+	line := fmt.Sprintf("correction needed %d/%d; corrected %d; gave up %d", c.Needed, c.Runs, c.Corrected, c.GaveUp)
+	if c.Needed == 0 {
+		line += "; no measured run recorded the correction prompt, so for these runs only the scripted tests cover it"
+	}
+	return line
 }
 
 // cells renders one row's columns, one per reportColumns entry. An absent row

@@ -9,16 +9,17 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestFocusDoesNotFillAQuietDayWithMaintenance(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:        rankInstant,
 		NoticeCases: lane(item("future-privacy", "notice_case", withDue(rankInstant.Add(20*24*time.Hour)))),
-		NeedsYou:    []crmcontracts.AttentionItem{item("hygiene", "approval", withKind("capture_counterparty"))},
-		Planned:     []crmcontracts.AttentionItem{item("future-task", "task", withDue(rankInstant.Add(24*time.Hour)))},
+		NeedsYou:    []briefapi.AttentionItem{item("hygiene", "approval", withKind("capture_counterparty"))},
+		Planned:     []briefapi.AttentionItem{item("future-task", "task", withDue(rankInstant.Add(24*time.Hour)))},
 	}
 	out := (&Service{}).worklistFrom(context.Background(), day, "all", "", 25, waitingRead{}, worklistCursor{}, nil)
 	if out.Focus == nil || len(out.Focus.Items) != 0 || out.Focus.Total != 0 {
@@ -30,9 +31,9 @@ func TestFocusDoesNotFillAQuietDayWithMaintenance(t *testing.T) {
 }
 
 func TestFocusSelectsBeforePaginationAndQueueFiltering(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:        rankInstant,
-		Planned:     []crmcontracts.AttentionItem{item("due", "task", withDue(rankInstant.Add(-time.Hour)))},
+		Planned:     []briefapi.AttentionItem{item("due", "task", withDue(rankInstant.Add(-time.Hour)))},
 		NoticeCases: lane(item("legal", "notice_case", withDue(rankInstant.Add(24*time.Hour)))),
 	}
 	for _, filter := range []string{"all", "tasks", "decisions"} {
@@ -47,7 +48,7 @@ func TestFocusSelectsBeforePaginationAndQueueFiltering(t *testing.T) {
 }
 
 func TestFocusPreservesRankingAndReportsUrgentOverflowWithoutAPageCursor(t *testing.T) {
-	day := crmcontracts.Attention{AsOf: rankInstant}
+	day := briefapi.Attention{AsOf: rankInstant}
 	for i := range 8 {
 		day.Planned = append(day.Planned, item(string(rune('a'+i)), "task", withDue(rankInstant.Add(-time.Duration(i+1)*time.Hour))))
 	}
@@ -63,9 +64,9 @@ func TestFocusPreservesRankingAndReportsUrgentOverflowWithoutAPageCursor(t *test
 }
 
 func TestFocusUsesOrdinaryRankingWhileTheQueueKeepsPins(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		Planned: []crmcontracts.AttentionItem{
+		Planned: []briefapi.AttentionItem{
 			item("later", "task", withDue(rankInstant.Add(-time.Hour))),
 			item("earlier", "task", withDue(rankInstant.Add(-2*time.Hour))),
 		},
@@ -117,8 +118,8 @@ func TestFocusDistinguishesMeetingPreparationFromSchedule(t *testing.T) {
 
 func TestFocusKeepsPromisesDueLaterToday(t *testing.T) {
 	// These two lanes already read through the installation's end of today.
-	day := crmcontracts.Attention{AsOf: rankInstant, Commitments: lane(item("promise", "conversation_claim", withDue(rankInstant.Add(time.Hour))))}
-	svc := &Service{planRows: []ranked{{item: crmcontracts.WorklistItem{Id: "plan", Source: sourceWeeklyCommitment, Level: levelPromise}, ownerRef: ownedBy(ids.NewV7()), deadlineAt: rankInstant.Add(time.Hour)}}}
+	day := briefapi.Attention{AsOf: rankInstant, Commitments: lane(item("promise", "conversation_claim", withDue(rankInstant.Add(time.Hour))))}
+	svc := &Service{planRows: []ranked{{item: briefapi.WorklistItem{Id: "plan", Source: sourceWeeklyCommitment, Level: levelPromise}, ownerRef: ownedBy(ids.NewV7()), deadlineAt: rankInstant.Add(time.Hour)}}}
 	out := svc.worklistFrom(context.Background(), day, "all", "all", 25, waitingRead{}, worklistCursor{}, nil)
 	if out.Focus == nil || len(out.Focus.Items) != 2 {
 		t.Fatalf("today's promises disappeared: %+v", out.Focus)
@@ -126,7 +127,7 @@ func TestFocusKeepsPromisesDueLaterToday(t *testing.T) {
 }
 
 func TestFocusLeavesInformationalNoticesInUpdatesEvenWhenPinned(t *testing.T) {
-	day := crmcontracts.Attention{AsOf: rankInstant, Notices: lane(item("notice", "notice", withDetail("The deal changed stage")))}
+	day := briefapi.Attention{AsOf: rankInstant, Notices: lane(item("notice", "notice", withDetail("The deal changed stage")))}
 	svc := &Service{}
 	out := svc.worklistFrom(context.Background(), day, "all", "all", 25, waitingRead{}, worklistCursor{}, nil)
 	if len(out.Queue) != 1 || out.Focus == nil || len(out.Focus.Items) != 0 {
@@ -144,7 +145,7 @@ func TestFocusDoesNotSubtractAnEntireBatchFromUrgentObligations(t *testing.T) {
 	routine := candidate("routine", levelRoutine)
 	batch := candidate("group", levelPromise)
 	batch.item.Source = "batch"
-	batch.item.Batch = &crmcontracts.WorklistBatch{Count: 10}
+	batch.item.Batch = &briefapi.WorklistBatch{Count: 10}
 	focus := focusOf([]ranked{batch}, []ranked{urgent, routine}, rankInstant, ids.UUID{})
 	if focus.UrgentRemaining != 1 {
 		t.Fatalf("batch count erased an urgent obligation: %+v", focus)
@@ -152,12 +153,12 @@ func TestFocusDoesNotSubtractAnEntireBatchFromUrgentObligations(t *testing.T) {
 }
 
 func TestFocusPrioritizesOnlyAVerifiedAccountTerminationDecision(t *testing.T) {
-	owner := crmcontracts.Approval{Id: [16]byte{1}}.Id
+	owner := commonapi.Approval{Id: [16]byte{1}}.Id
 	for _, state := range []string{"ready", "stale", "incomplete", "unavailable"} {
 		t.Run(state, func(t *testing.T) {
-			approval := crmcontracts.Approval{
+			approval := commonapi.Approval{
 				Kind: "lifecycle_change", Summary: new("Review account termination"), RequestedDeciderId: &owner,
-				Preview: &crmcontracts.ApprovalPreview{Version: 1, State: state, Changes: []crmcontracts.ApprovalPreviewChange{{Field: "status", After: crmcontracts.ApprovalPreviewValue{Kind: "enum", Text: "former_customer"}}}},
+				Preview: &commonapi.ApprovalPreview{Version: 1, State: state, Changes: []commonapi.ApprovalPreviewChange{{Field: "status", After: commonapi.ApprovalPreviewValue{Kind: "enum", Text: "former_customer"}}}},
 			}
 			termination := approvalItem(approval, nil)
 			row := classifyDecision(termination, rankInstant)
@@ -179,9 +180,9 @@ func TestFocusPrioritizesOnlyAVerifiedAccountTerminationDecision(t *testing.T) {
 }
 
 func TestFocusRequiresTerminationResponsibilityAndAnAvailableDecision(t *testing.T) {
-	for _, approval := range []crmcontracts.Approval{
-		{Kind: "lifecycle_change", Preview: &crmcontracts.ApprovalPreview{Version: 1, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{{Field: "status", After: crmcontracts.ApprovalPreviewValue{Kind: "enum", Text: "former_customer"}}}}},
-		{Kind: "lifecycle_change", RequestedDeciderId: new(crmcontracts.Approval{}.Id)},
+	for _, approval := range []commonapi.Approval{
+		{Kind: "lifecycle_change", Preview: &commonapi.ApprovalPreview{Version: 1, State: "ready", Changes: []commonapi.ApprovalPreviewChange{{Field: "status", After: commonapi.ApprovalPreviewValue{Kind: "enum", Text: "former_customer"}}}}},
+		{Kind: "lifecycle_change", RequestedDeciderId: new(commonapi.Approval{}.Id)},
 	} {
 		if focusEligible(classifyDecision(approvalItem(approval, nil), rankInstant), rankInstant) {
 			t.Fatal("a termination without responsibility or verified evidence entered focus")
@@ -194,12 +195,12 @@ func TestTerminationFocusKeepsPreviewConflictsAndOtherTransitionsInReview(t *tes
 		target  string
 		blocked bool
 	}{{"customer", false}, {"former_customer", true}} {
-		approval := crmcontracts.Approval{
-			Kind: "lifecycle_change", RequestedDeciderId: new(crmcontracts.Approval{Id: [16]byte{1}}.Id),
-			Preview: &crmcontracts.ApprovalPreview{Version: 1, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{{Field: "status", After: crmcontracts.ApprovalPreviewValue{Kind: "enum", Text: test.target}}}},
+		approval := commonapi.Approval{
+			Kind: "lifecycle_change", RequestedDeciderId: new(commonapi.Approval{Id: [16]byte{1}}.Id),
+			Preview: &commonapi.ApprovalPreview{Version: 1, State: "ready", Changes: []commonapi.ApprovalPreviewChange{{Field: "status", After: commonapi.ApprovalPreviewValue{Kind: "enum", Text: test.target}}}},
 		}
 		if test.blocked {
-			approval.Preview.Conflicts = &[]crmcontracts.ApprovalPreviewConflict{{BlocksApproval: true}}
+			approval.Preview.Conflicts = &[]commonapi.ApprovalPreviewConflict{{BlocksApproval: true}}
 		}
 		row := classifyDecision(approvalItem(approval, nil), rankInstant)
 		if focusEligible(row, rankInstant) {
@@ -218,7 +219,7 @@ func TestFocusLeavesSystemHealthToItsOwnView(t *testing.T) {
 		}
 		checked++
 		row := ranked{
-			item:       crmcontracts.WorklistItem{Id: string(source), Source: source},
+			item:       briefapi.WorklistItem{Id: string(source), Source: source},
 			deadlineAt: rankInstant.Add(-time.Hour),
 			overdue:    true,
 		}
@@ -232,7 +233,7 @@ func TestFocusLeavesSystemHealthToItsOwnView(t *testing.T) {
 }
 
 func TestFocusCountsEveryEligibleCardPerCategoryBeforeTheCut(t *testing.T) {
-	day := crmcontracts.Attention{AsOf: rankInstant}
+	day := briefapi.Attention{AsOf: rankInstant}
 	for i := range 7 {
 		day.Planned = append(day.Planned, item(string(rune('a'+i)), "task", withDue(rankInstant.Add(-time.Duration(i+1)*time.Hour))))
 	}
@@ -244,9 +245,9 @@ func TestFocusCountsEveryEligibleCardPerCategoryBeforeTheCut(t *testing.T) {
 	if out.Focus == nil || len(out.Focus.Items) != focusLimit || out.Focus.Total != 9 || out.Focus.ByCategory == nil {
 		t.Fatalf("focus did not count past its cut: %+v", out.Focus)
 	}
-	want := []crmcontracts.WorklistFocusCount{
-		{Category: crmcontracts.WorklistFocusCountCategorySystem, Total: 2},
-		{Category: crmcontracts.WorklistFocusCountCategoryTasks, Total: 7},
+	want := []briefapi.WorklistFocusCount{
+		{Category: briefapi.WorklistFocusCountCategorySystem, Total: 2},
+		{Category: briefapi.WorklistFocusCountCategoryTasks, Total: 7},
 	}
 	if !slices.Equal(*out.Focus.ByCategory, want) {
 		t.Fatalf("per-category totals = %+v, want %+v", *out.Focus.ByCategory, want)
@@ -265,7 +266,7 @@ func TestFocusCountsEveryEligibleCardPerCategoryBeforeTheCut(t *testing.T) {
 func TestEveryItemCategoryIsAFocusCountCategory(t *testing.T) {
 	t.Parallel()
 	for _, category := range contractEnum(t, "WorklistItemCategory") {
-		if !crmcontracts.WorklistFocusCountCategory(category).Valid() {
+		if !briefapi.WorklistFocusCountCategory(category).Valid() {
 			t.Errorf("%q is a WorklistItem.category that WorklistFocusCount.category does not declare", category)
 		}
 	}

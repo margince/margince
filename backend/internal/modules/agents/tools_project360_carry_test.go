@@ -6,16 +6,16 @@ package agents
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // An assistant reads both date readings a screen does. So it can tell an
 // agreement that has not started from one that has run out.
 func TestProject360CarriesAContractsTermState(t *testing.T) {
-	status := crmcontracts.ContractStatusActive
+	status := commonapi.ContractStatusActive
 	outOfContract := false
-	notStarted := crmcontracts.ContractTermStateNotStarted
-	got := project360Contracts([]crmcontracts.Contract{{
+	notStarted := commonapi.ContractTermStateNotStarted
+	got := project360Contracts([]commonapi.Contract{{
 		Title: "Starts next month", Status: &status,
 		UnderContract: &outOfContract, TermState: &notStarted,
 	}})
@@ -30,9 +30,9 @@ func TestProject360CarriesAContractsTermState(t *testing.T) {
 // A timeline row tells the agent which side wrote it, as compose's writer side
 // answers. A colleague's mail can arrive inbound and still be ours.
 func TestProject360CarriesTheSideThatWroteARow(t *testing.T) {
-	inbound := crmcontracts.ActivityDirectionInbound
-	got := project360Activities([]crmcontracts.Activity{{Kind: crmcontracts.ActivityKindEmail, Direction: &inbound}},
-		func(crmcontracts.Activity) string { return string(crmcontracts.ActivityDirectionOutbound) })
+	inbound := commonapi.ActivityDirectionInbound
+	got := project360Activities([]commonapi.Activity{{Kind: commonapi.ActivityKindEmail, Direction: &inbound}},
+		func(commonapi.Activity) string { return string(commonapi.ActivityDirectionOutbound) })
 	if len(got) != 1 || got[0].Direction != "outbound" {
 		t.Errorf("carried %+v, want the writer side outbound rather than the transport's inbound", got)
 	}

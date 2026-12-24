@@ -15,7 +15,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -39,7 +40,7 @@ func TestWebsiteInquiryWorklistShowsAcceptedWorkBeforeItsDeadline(t *testing.T) 
 			if err := compose.NewWorkflowEngine(e.DB()).HandleEvent(t.Context(), event); err != nil {
 				t.Fatal(err)
 			}
-			var task crmcontracts.Activity
+			var task commonapi.Activity
 			var taskID ids.UUID
 			if err := e.Owner.QueryRow(t.Context(), `SELECT id FROM activity WHERE kind='task' AND source_system=@system`, pgx.NamedArgs{"system": provenance.WebsiteInquirySource}).Scan(&taskID); err != nil {
 				t.Fatal(err)
@@ -50,12 +51,12 @@ func TestWebsiteInquiryWorklistShowsAcceptedWorkBeforeItsDeadline(t *testing.T) 
 			if task.DueAt == nil || task.Version == nil {
 				t.Fatal("inquiry task has no deadline or version")
 			}
-			var future crmcontracts.Activity
+			var future commonapi.Activity
 			if status := e.Call(t, "POST", "/v1/activities", integration.AnyMap{"kind": "task", "subject": "Unrelated future work", "occurred_at": task.CreatedAt, "due_at": task.DueAt, "assignee_id": task.AssigneeId, "source": "manual"}, nil, &future); status != http.StatusCreated {
 				t.Fatalf("unrelated task: %d", status)
 			}
 			path := "/v1/worklist?scope=all&view=today"
-			var selected crmcontracts.Worklist
+			var selected briefapi.Worklist
 			if status := e.Call(t, "GET", path+"&filter=website_inquiries", nil, nil, &selected); status != http.StatusOK {
 				t.Fatalf("website inquiry filter: %d", status)
 			}
@@ -65,7 +66,7 @@ func TestWebsiteInquiryWorklistShowsAcceptedWorkBeforeItsDeadline(t *testing.T) 
 			if !task.DueAt.After(selected.AsOf) {
 				t.Fatalf("fixture does not exercise work before its deadline: due=%s as_of=%s", task.DueAt, selected.AsOf)
 			}
-			var today crmcontracts.Worklist
+			var today briefapi.Worklist
 			if status := e.Call(t, "GET", path, nil, nil, &today); status != http.StatusOK {
 				t.Fatalf("today: %d", status)
 			}
@@ -76,7 +77,7 @@ func TestWebsiteInquiryWorklistShowsAcceptedWorkBeforeItsDeadline(t *testing.T) 
 			if !visible {
 				t.Fatalf("accepted inquiry is hidden until its deadline: %+v", today.Queue)
 			}
-			var upcoming crmcontracts.Worklist
+			var upcoming briefapi.Worklist
 			if status := e.Call(t, "GET", path+"&filter=upcoming", nil, nil, &upcoming); status != http.StatusOK {
 				t.Fatalf("upcoming: %d", status)
 			}
@@ -97,7 +98,7 @@ func TestWebsiteInquiryWorklistShowsAcceptedWorkBeforeItsDeadline(t *testing.T) 
 			if status := e.Call(t, "PATCH", "/v1/activities/"+taskID.String(), integration.AnyMap{"is_done": true}, map[string]string{"If-Match": strconv.FormatInt(int64(*task.Version), 10)}, nil); status != http.StatusOK {
 				t.Fatalf("mark handled: %d", status)
 			}
-			selected = crmcontracts.Worklist{}
+			selected = briefapi.Worklist{}
 			if status := e.Call(t, "GET", path+"&filter=website_inquiries", nil, nil, &selected); status != http.StatusOK || len(selected.Queue) != 0 {
 				t.Fatalf("handled inquiry remains open: %d %+v", status, selected.Queue)
 			}
@@ -113,7 +114,7 @@ func TestWebsiteInquiryWithoutPlanOpensTheLead(t *testing.T) {
 		t.Fatalf("submission: %d", answer.Status)
 	}
 	var page struct {
-		Data []crmcontracts.Lead `json:"data"`
+		Data []commonapi.Lead `json:"data"`
 	}
 	if status := e.Call(t, "GET", "/v1/leads?lead_flow=inbound", nil, nil, &page); status != http.StatusOK || len(page.Data) != 1 {
 		t.Fatalf("inbound: %d %+v", status, page)
@@ -123,7 +124,7 @@ func TestWebsiteInquiryWithoutPlanOpensTheLead(t *testing.T) {
 		t.Fatal("inquiry missing reply or direction")
 	}
 	for scope, want := range map[string]int{"mine": 1, "all": 1, "unassigned": 0} {
-		var work crmcontracts.Worklist
+		var work briefapi.Worklist
 		if status := e.Call(t, "GET", "/v1/worklist?scope="+scope+"&view=today&filter=website_inquiries", nil, nil, &work); status != http.StatusOK || len(work.Queue) != want || want == 1 && (work.Queue[0].Source != "lead_response" || work.Queue[0].Subject == nil || work.Queue[0].Subject.Id.String() != lead.Id.String()) {
 			t.Fatalf("%s worklist: %d %+v", scope, status, work)
 		}
@@ -140,9 +141,9 @@ func TestRepeatInquiryReturnsToFrontOfInbound(t *testing.T) {
 			t.Fatalf("submission: %d", res.Status)
 		}
 	}
-	page := func(query string) crmcontracts.LeadListResponse {
+	page := func(query string) commonapi.LeadListResponse {
 		t.Helper()
-		var rows crmcontracts.LeadListResponse
+		var rows commonapi.LeadListResponse
 		if status := e.Call(t, "GET", "/v1/leads?lead_flow=inbound&limit=1"+query, nil, nil, &rows); status != http.StatusOK || len(rows.Data) != 1 {
 			t.Fatalf("inbound: %d %+v", status, rows)
 		}
@@ -176,16 +177,16 @@ func TestRepeatInquiryReturnsToFrontOfInbound(t *testing.T) {
 	if second.Data[0].Id != other.Id || second.Page.HasMore || second.Data[0].LastInboundAt == nil || !second.Data[0].LastInboundAt.Equal(*other.LastInboundAt) {
 		t.Fatal("cursor repeated or skipped an inquiry")
 	}
-	var mine crmcontracts.LeadListResponse
+	var mine commonapi.LeadListResponse
 	path := "/v1/leads?limit=1&owner_id=" + adminID(t, e)
 	if status := e.Call(t, "GET", path, nil, nil, &mine); status != http.StatusOK || len(mine.Data) != 1 || mine.Data[0].Id != latest.Id || mine.Page.NextCursor == nil {
 		t.Fatalf("personal queue: %d %+v", status, mine)
 	}
-	var next crmcontracts.LeadListResponse
+	var next commonapi.LeadListResponse
 	if status := e.Call(t, "GET", path+"&cursor="+url.QueryEscape(*mine.Page.NextCursor), nil, nil, &next); status != http.StatusOK || len(next.Data) != 1 || next.Data[0].Id != other.Id {
 		t.Fatalf("personal continuation: %d %+v", status, next)
 	}
-	var work crmcontracts.Worklist
+	var work briefapi.Worklist
 	if status := e.Call(t, "GET", "/v1/worklist?scope=mine&view=today&filter=website_inquiries", nil, nil, &work); status != http.StatusOK || len(work.Queue) != 2 || work.Queue[0].Id != latest.Id.String() {
 		t.Fatalf("worklist: %d %+v", status, work)
 	}

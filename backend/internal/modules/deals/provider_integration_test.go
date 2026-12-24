@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -159,7 +160,7 @@ func TestTheSeamCarriesADealFromCreateToItsNextStage(t *testing.T) {
 	deal := e.create(t, datasource.EntityDeal, `{"name":"Fleet renewal","pipeline_id":"`+pipelineID.String()+
 		`","stage_id":"`+from.String()+`"}`)
 	e.update(t, deal, `{"name":"Fleet renewal 2027"}`)
-	if got := readAs[crmcontracts.Deal](t, e, deal); got.Name != "Fleet renewal 2027" {
+	if got := readAs[commonapi.Deal](t, e, deal); got.Name != "Fleet renewal 2027" {
 		t.Errorf("the deal read back named %q, want the patched name", got.Name)
 	}
 	if rows := e.search(t, datasource.EntityDeal, map[string]string{"stage_id": from.String()}); !listsRef(rows, deal) {
@@ -168,7 +169,7 @@ func TestTheSeamCarriesADealFromCreateToItsNextStage(t *testing.T) {
 	if _, err := e.provider.AdvanceDeal(e.passport(), datasource.AdvanceDealInput{DealID: deal.ID, ToStageID: to.UUID}); err != nil {
 		t.Fatalf("advancing the deal: %v", err)
 	}
-	if got := readAs[crmcontracts.Deal](t, e, deal); got.StageId == nil || ids.UUID(*got.StageId) != to.UUID {
+	if got := readAs[commonapi.Deal](t, e, deal); got.StageId == nil || ids.UUID(*got.StageId) != to.UUID {
 		t.Errorf("the deal sits in stage %v after the advance, want %v", got.StageId, to.UUID)
 	}
 	e.archiveThroughTheSeam(t, deal)
@@ -184,7 +185,7 @@ func TestTheSeamCarriesAProductFromCreateToArchive(t *testing.T) {
 	product := e.create(t, datasource.EntityProduct,
 		`{"name":"Support seat","currency":"EUR","unit_price_minor":4900,"billing_model":"one_time"}`)
 	e.update(t, product, `{"unit_price_minor":5900,"billing_model":"not_specified"}`)
-	got := readAs[crmcontracts.Product](t, e, product)
+	got := readAs[offersapi.Product](t, e, product)
 	if got.UnitPriceMinor != 5900 || got.BillingModel != nil {
 		t.Errorf("the product read back at %d billed %v, want 5900 and no classification", got.UnitPriceMinor, got.BillingModel)
 	}
@@ -199,7 +200,7 @@ func TestTheSeamCarriesAProductFromCreateToArchive(t *testing.T) {
 	if !listsRef(e.search(t, datasource.EntityProduct, map[string]string{"include_archived": "true"}), product) {
 		t.Error("the archived product is missing even when archived rows are asked for")
 	}
-	if got := readAs[crmcontracts.Product](t, e, product); got.Name != "Support seat" {
+	if got := readAs[offersapi.Product](t, e, product); got.Name != "Support seat" {
 		t.Errorf("the archived product read back as %q, want it still readable", got.Name)
 	}
 }
@@ -210,7 +211,7 @@ func TestTheSeamCarriesAnOfferTemplateFromCreateToArchive(t *testing.T) {
 	template := e.create(t, datasource.EntityOfferTemplate,
 		`{"name":"Standard","locale":"en-GB","is_default":true,"layout":{"footer":"v1"}}`)
 	e.update(t, template, `{"name":"Standard v2","locale":"en-GB","is_default":false,"layout":{"footer":"v2"}}`)
-	got := readAs[crmcontracts.OfferTemplate](t, e, template)
+	got := readAs[offersapi.OfferTemplate](t, e, template)
 	if got.Name != "Standard v2" || got.Layout["footer"] != "v2" || got.IsDefault {
 		t.Errorf("the template read back as %q with layout %v, want the full replace", got.Name, got.Layout)
 	}
@@ -235,7 +236,7 @@ func TestTheSeamCarriesAnOfferAndItsLines(t *testing.T) {
 	offer := e.create(t, datasource.EntityOffer, `{"deal_id":"`+dealID.String()+`","currency":"EUR",
 		"line_items":[{"description":"Setup","quantity":1,"unit_price_minor":10000}]}`)
 	e.update(t, offer, `{"intro_text":"As discussed on Monday."}`)
-	if got := readAs[crmcontracts.Offer](t, e, offer); got.IntroText == nil || *got.IntroText != "As discussed on Monday." {
+	if got := readAs[offersapi.Offer](t, e, offer); got.IntroText == nil || *got.IntroText != "As discussed on Monday." {
 		t.Errorf("the offer's intro read back as %v, want the patched text", got.IntroText)
 	}
 	if !listsRef(e.search(t, datasource.EntityOffer, map[string]string{"deal_id": dealID.String()}), offer) {
@@ -261,7 +262,7 @@ func TestTheSeamCarriesAnOfferAndItsLines(t *testing.T) {
 	}
 	e.archiveThroughTheSeam(t, offer)
 	e.refusesASecondArchive(t, offer)
-	if got := readAs[crmcontracts.Offer](t, e, offer); got.ArchivedAt == nil {
+	if got := readAs[offersapi.Offer](t, e, offer); got.ArchivedAt == nil {
 		t.Error("the archived offer reads back with no archived_at")
 	}
 }

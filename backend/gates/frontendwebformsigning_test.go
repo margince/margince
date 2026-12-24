@@ -13,7 +13,7 @@ import (
 	"regexp"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 	"github.com/margince/margince/backend/pkg/extension"
@@ -59,7 +59,7 @@ func TestTheSetupDialogMintsTheSecretsTheServerMints(t *testing.T) {
 		minted[sender] = true
 	}
 	for _, sender := range senders {
-		if !crmcontracts.WebFormSender(sender).Valid() {
+		if !webformsapi.WebFormSender(sender).Valid() {
 			t.Errorf("the dialog offers %q, which the contract does not name", sender)
 		}
 		if want := webforms.MintsSecret(sender, nil); minted[sender] != want {

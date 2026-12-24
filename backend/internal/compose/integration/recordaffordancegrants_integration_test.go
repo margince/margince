@@ -16,7 +16,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -222,10 +222,10 @@ func TestArchivedLeadsAndProjectsOfferNoEdit(t *testing.T) {
 	}
 	requireWritable(t, gotProject.Writable, false)
 	err = database.WithTx(owner, e.Pool, func(tx pgx.Tx) error {
-		rows := []crmcontracts.Lead{gotLead}
+		rows := []commonapi.Lead{gotLead}
 		raw, err := auth.StampWritable(owner, tx, objLead, rows,
-			func(l crmcontracts.Lead) ids.UUID { return ids.UUID(l.Id) },
-			func(l *crmcontracts.Lead, may bool) { l.Writable = &may })
+			func(l commonapi.Lead) ids.UUID { return ids.UUID(l.Id) },
+			func(l *commonapi.Lead, may bool) { l.Writable = &may })
 		if err != nil {
 			return err
 		}
@@ -264,12 +264,12 @@ func TestRecordAffordanceStampsReadAuthorityOnce(t *testing.T) {
 	for _, tc := range cases {
 		ctx := asTeam1Member(e, e.Rep1, recordAffordancePerms(tc.grants))
 		err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-			dealPage := []crmcontracts.Deal{{Id: openapi_types.UUID(own)}, {Id: openapi_types.UUID(shared.deal.UUID)}}
+			dealPage := []commonapi.Deal{{Id: openapi_types.UUID(own)}, {Id: openapi_types.UUID(shared.deal.UUID)}}
 			metered, meter := database.WithStatementMeter(ctx)
 			if _, err := auth.StampRecordAffordances(metered, tx, auth.DealArchive, dealPage,
-				func(d crmcontracts.Deal) ids.UUID { return ids.UUID(d.Id) },
-				func(d *crmcontracts.Deal, may bool) { d.Writable = &may },
-				func(d *crmcontracts.Deal, may bool) { d.Archivable = &may }); err != nil {
+				func(d commonapi.Deal) ids.UUID { return ids.UUID(d.Id) },
+				func(d *commonapi.Deal, may bool) { d.Writable = &may },
+				func(d *commonapi.Deal, may bool) { d.Archivable = &may }); err != nil {
 				return err
 			}
 			if cost := meter.Cost(); cost.Statements != tc.deal || cost.Failed != 0 {
@@ -279,11 +279,11 @@ func TestRecordAffordanceStampsReadAuthorityOnce(t *testing.T) {
 				expectedRecordActions{writable: tc.grants.update, archivable: tc.ownArchivable})
 			requireRecordAffordances(t, dealPage[1].Writable, dealPage[1].Archivable,
 				expectedRecordActions{writable: tc.grants.update, archivable: tc.sharedArchives})
-			leadPage := []crmcontracts.Lead{{Id: openapi_types.UUID(ownLead.UUID)}, {Id: openapi_types.UUID(shared.lead.UUID)}}
+			leadPage := []commonapi.Lead{{Id: openapi_types.UUID(ownLead.UUID)}, {Id: openapi_types.UUID(shared.lead.UUID)}}
 			metered, meter = database.WithStatementMeter(ctx)
 			if _, err := auth.StampWritable(metered, tx, objLead, leadPage,
-				func(l crmcontracts.Lead) ids.UUID { return ids.UUID(l.Id) },
-				func(l *crmcontracts.Lead, may bool) { l.Writable = &may }); err != nil {
+				func(l commonapi.Lead) ids.UUID { return ids.UUID(l.Id) },
+				func(l *commonapi.Lead, may bool) { l.Writable = &may }); err != nil {
 				return err
 			}
 			if cost := meter.Cost(); cost.Statements != tc.lead || cost.Failed != 0 {

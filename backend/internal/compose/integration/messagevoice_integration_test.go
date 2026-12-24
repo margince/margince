@@ -17,7 +17,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/companybrief"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -60,7 +62,7 @@ func captureVoiceFixture(t *testing.T) voiceFixture {
 	return f
 }
 
-func (f voiceFixture) row(t *testing.T, contact ids.UUID, reader ids.UUID) (crmcontracts.Contact360, crmcontracts.Activity) {
+func (f voiceFixture) row(t *testing.T, contact ids.UUID, reader ids.UUID) (contactsapi.Contact360, commonapi.Activity) {
 	t.Helper()
 	view, err := viewfixture.Contact(&f.e.Env).Assemble(f.e.As(reader, []ids.UUID{f.e.Team1}, AccountRepPerms), ids.From[ids.ContactKind](contact))
 	if err != nil {
@@ -74,17 +76,17 @@ func (f voiceFixture) row(t *testing.T, contact ids.UUID, reader ids.UUID) (crmc
 		}
 	}
 	t.Fatalf("the captured mail is not on the contact's page")
-	return view, crmcontracts.Activity{}
+	return view, commonapi.Activity{}
 }
 
-func voiceRole(a crmcontracts.Activity) crmcontracts.ActivityVoiceContactRole {
+func voiceRole(a commonapi.Activity) commonapi.ActivityVoiceContactRole {
 	if a.Voice == nil || a.Voice.ContactRole == nil {
 		return ""
 	}
 	return *a.Voice.ContactRole
 }
 
-func authorContact(a crmcontracts.Activity) *openapi_types.UUID {
+func authorContact(a commonapi.Activity) *openapi_types.UUID {
 	if a.Voice == nil || a.Voice.Author == nil {
 		return nil
 	}
@@ -100,13 +102,13 @@ func TestACopiedContactsPageNamesTheTrueAuthor(t *testing.T) {
 	if got := authorContact(row); got == nil || ids.UUID(*got) != f.p {
 		t.Fatalf("author = %+v, want the contact who wrote it", row.Voice)
 	}
-	if got := voiceRole(row); got != crmcontracts.ActivityVoiceContactRoleCc {
+	if got := voiceRole(row); got != commonapi.ActivityVoiceContactRoleCc {
 		t.Errorf("contact_role = %q, want cc", got)
 	}
-	if listed := listedRow(t, f, f.readerSeat); listed.EmailSummary == nil || listed.EmailSummary.Move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if listed := listedRow(t, f, f.readerSeat); listed.EmailSummary == nil || listed.EmailSummary.Move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatalf("the fixture mail's own move is %+v, want needs_reply so the copied page has one to drop", listed.EmailSummary)
 	}
-	if row.EmailSummary == nil || row.EmailSummary.Move != crmcontracts.EmailSummaryMoveNone {
+	if row.EmailSummary == nil || row.EmailSummary.Move != commonapi.EmailSummaryMoveNone {
 		t.Errorf("move = %+v, want none: a copied contact is owed no reply", row.EmailSummary)
 	}
 	speaker := briefSpeakerOf(t, contactbrief.FromView(view), row.Id)
@@ -120,7 +122,7 @@ func TestTheSendersOwnPageSaysTheyWroteIt(t *testing.T) {
 	t.Parallel()
 	f := captureVoiceFixture(t)
 	view, row := f.row(t, f.p, f.readerSeat)
-	if got := voiceRole(row); got != crmcontracts.ActivityVoiceContactRoleAuthor {
+	if got := voiceRole(row); got != commonapi.ActivityVoiceContactRoleAuthor {
 		t.Fatalf("contact_role = %q, want author", got)
 	}
 	if listed := listedRow(t, f, f.readerSeat); row.EmailSummary == nil || listed.EmailSummary == nil ||
@@ -138,7 +140,7 @@ func TestAToRecipientIsAnAddressee(t *testing.T) {
 	f := captureVoiceFixture(t)
 	_, sender := f.row(t, f.p, f.readerSeat)
 	_, row := f.row(t, f.to, f.readerSeat)
-	if got := voiceRole(row); got != crmcontracts.ActivityVoiceContactRoleAddressee {
+	if got := voiceRole(row); got != commonapi.ActivityVoiceContactRoleAddressee {
 		t.Fatalf("contact_role = %q, want addressee", got)
 	}
 	if got := authorContact(row); got == nil || ids.UUID(*got) != f.p {
@@ -168,7 +170,7 @@ func TestAColleaguesMailIsTheColleaguesNotTheReaders(t *testing.T) {
 	}
 
 	view, row = f.row(t, p, e.Rep2)
-	if row.Voice == nil || row.Voice.Author == nil || row.Voice.Author.Kind != crmcontracts.ActivityAuthorKindColleague ||
+	if row.Voice == nil || row.Voice.Author == nil || row.Voice.Author.Kind != commonapi.ActivityAuthorKindColleague ||
 		row.Voice.Author.IsReader {
 		t.Fatalf("author for another seat = %+v, want the colleague who sent it", row.Voice)
 	}
@@ -215,7 +217,7 @@ func TestEverySurfaceNamesTheSameAuthor(t *testing.T) {
 
 	reader := f.e.As(f.readerSeat, []ids.UUID{f.e.Team1}, AccountRepPerms)
 	entity, entityID := "contact", f.p
-	var listed []crmcontracts.Activity
+	var listed []commonapi.Activity
 	if err := database.WithTx(reader, f.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		listed, _, err = activities.ListActivitiesTx(reader, tx, activities.ListActivitiesInput{EntityType: &entity, EntityID: &entityID})
@@ -223,7 +225,7 @@ func TestEverySurfaceNamesTheSameAuthor(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("listing the activities: %v", err)
 	}
-	var fromList *crmcontracts.Activity
+	var fromList *commonapi.Activity
 	for i := range listed {
 		if ids.UUID(listed[i].Id) == f.mail {
 			fromList = &listed[i]
@@ -239,8 +241,8 @@ func TestEverySurfaceNamesTheSameAuthor(t *testing.T) {
 		t.Errorf("a list row says contact_role %q, which only a contact page can say", *fromList.Voice.ContactRole)
 	}
 
-	company := companybrief.FromView(crmcontracts.Company360{
-		Activities: &crmcontracts.ActivityListResponse{Data: listed},
+	company := companybrief.FromView(companiesapi.Company360{
+		Activities: &commonapi.ActivityListResponse{Data: listed},
 	})
 	for _, act := range company.Recent {
 		if act.ID != f.mail.String() {
@@ -287,7 +289,7 @@ func TestAPartyIsNamedOnlyAsFarAsTheReaderMaySee(t *testing.T) {
 	}
 	perms.Objects = objects
 	reader := f.e.As(f.readerSeat, []ids.UUID{f.e.Team1}, perms)
-	var listed []crmcontracts.Activity
+	var listed []commonapi.Activity
 	if err := database.WithTx(reader, f.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		listed, _, err = activities.ListActivitiesTx(reader, tx, activities.ListActivitiesInput{})
@@ -303,7 +305,7 @@ func TestAPartyIsNamedOnlyAsFarAsTheReaderMaySee(t *testing.T) {
 			t.Fatalf("the mail carries no author: %+v", a.Voice)
 		}
 		author := a.Voice.Author
-		if author.ContactId != nil || author.Kind == crmcontracts.ActivityAuthorKindContactRecord {
+		if author.ContactId != nil || author.Kind == commonapi.ActivityAuthorKindContactRecord {
 			t.Errorf("author = %+v, want the stated sender only", author)
 		}
 		if author.DisplayName != nil && *author.DisplayName == f.pName {
@@ -318,10 +320,10 @@ func TestAPartyIsNamedOnlyAsFarAsTheReaderMaySee(t *testing.T) {
 }
 
 // listedRow is the captured mail as the plain activity list returns it.
-func listedRow(t *testing.T, f voiceFixture, seat ids.UUID) crmcontracts.Activity {
+func listedRow(t *testing.T, f voiceFixture, seat ids.UUID) commonapi.Activity {
 	t.Helper()
 	reader := f.e.As(seat, []ids.UUID{f.e.Team1}, AccountRepPerms)
-	var listed []crmcontracts.Activity
+	var listed []commonapi.Activity
 	if err := database.WithTx(reader, f.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		listed, _, err = activities.ListActivitiesTx(reader, tx, activities.ListActivitiesInput{})
@@ -335,7 +337,7 @@ func listedRow(t *testing.T, f voiceFixture, seat ids.UUID) crmcontracts.Activit
 		}
 	}
 	t.Fatal("the mail is not in the list")
-	return crmcontracts.Activity{}
+	return commonapi.Activity{}
 }
 
 func briefSpeakerOf(t *testing.T, in contactbrief.Input, id openapi_types.UUID) *contactbrief.Speaker {
@@ -395,11 +397,11 @@ func TestAHiddenSenderIsNeverNamedAsAVisibleNamesake(t *testing.T) {
 }
 
 // listedAuthorOn is the author one row carries on a contact's activity list.
-func listedAuthorOn(t *testing.T, e *Env, seat, contact, activityID ids.UUID) *crmcontracts.ActivityAuthor {
+func listedAuthorOn(t *testing.T, e *Env, seat, contact, activityID ids.UUID) *commonapi.ActivityAuthor {
 	t.Helper()
 	reader := e.As(seat, []ids.UUID{e.Team1}, AccountRepPerms)
 	entity := "contact"
-	var listed []crmcontracts.Activity
+	var listed []commonapi.Activity
 	if err := database.WithTx(reader, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		listed, _, err = activities.ListActivitiesTx(reader, tx, activities.ListActivitiesInput{EntityType: &entity, EntityID: &contact})

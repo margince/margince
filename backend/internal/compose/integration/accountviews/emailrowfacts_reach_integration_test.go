@@ -11,7 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -36,7 +36,7 @@ func TestEmailAudienceReachSkipsOneStatementForNonTeamPages(t *testing.T) {
 		if len(rows) != 1 || rows[0].EmailSummary == nil {
 			t.Fatalf("timeline=%+v", rows)
 		}
-		want := crmcontracts.EmailAccessStatus(audience)
+		want := commonapi.EmailAccessStatus(audience)
 		if got := rows[0].EmailSummary.DisplayStatus; got != want {
 			t.Fatalf("audience %s: badge=%s", audience, got)
 		}
@@ -61,7 +61,7 @@ func TestMixedEmailAudienceBadgesMatchPresentation(t *testing.T) {
 	author := onFullSeat(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms))
 	colleague := onFullSeat(e.As(e.Rep2, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms))
 	contact := e.SeedContact(t, "Mixed audiences contact", &e.Rep1)
-	want := map[ids.UUID]crmcontracts.EmailAccessStatus{}
+	want := map[ids.UUID]commonapi.EmailAccessStatus{}
 	for _, audience := range []string{"workspace", "participants", "selected"} {
 		id := logEmailActivity(author, t, e, contact, audience+" message", "Recorded content")
 		input := activities.SetAudienceInput{Audience: audience}
@@ -71,7 +71,7 @@ func TestMixedEmailAudienceBadgesMatchPresentation(t *testing.T) {
 		if _, err := e.Activities.SetAudience(author, id, input); err != nil {
 			t.Fatal(err)
 		}
-		want[id.UUID] = crmcontracts.EmailAccessStatus(audience)
+		want[id.UUID] = commonapi.EmailAccessStatus(audience)
 	}
 	for readerIndex, reader := range []context.Context{author, colleague} {
 		rows, _ := audienceTimeline(reader, t, e, contact)
@@ -84,8 +84,8 @@ func TestMixedEmailAudienceBadgesMatchPresentation(t *testing.T) {
 				t.Fatal(err)
 			}
 			expected := want[ids.UUID(row.Id)]
-			if readerIndex == 1 && expected != crmcontracts.EmailAccessStatusWorkspace {
-				expected = crmcontracts.EmailAccessStatusWithheld
+			if readerIndex == 1 && expected != commonapi.EmailAccessStatusWorkspace {
+				expected = commonapi.EmailAccessStatusWithheld
 			}
 			if presentation.Access.DisplayStatus != expected {
 				t.Fatalf("reader %d badge=%s, want %s", readerIndex, presentation.Access.DisplayStatus, expected)
@@ -93,14 +93,14 @@ func TestMixedEmailAudienceBadgesMatchPresentation(t *testing.T) {
 			if row.EmailSummary == nil || row.EmailSummary.DisplayStatus != presentation.Access.DisplayStatus {
 				t.Fatalf("row=%+v presentation=%+v", row.EmailSummary, presentation.Access)
 			}
-			if presentation.Access.DisplayStatus == crmcontracts.EmailAccessStatusWithheld && row.EmailSummary.Subject != nil {
+			if presentation.Access.DisplayStatus == commonapi.EmailAccessStatusWithheld && row.EmailSummary.Subject != nil {
 				t.Fatal("withheld summary exposes a subject")
 			}
 		}
 	}
 }
 
-func audienceTimeline(reader context.Context, t *testing.T, e *integration.Env, contact ids.UUID) ([]crmcontracts.Activity, int64) {
+func audienceTimeline(reader context.Context, t *testing.T, e *integration.Env, contact ids.UUID) ([]commonapi.Activity, int64) {
 	t.Helper()
 	ctx, meter := database.WithStatementMeter(reader)
 	rows, _, err := e.Activities.ListActivities(ctx, activities.ListActivitiesInput{

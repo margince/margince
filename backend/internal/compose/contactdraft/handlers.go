@@ -11,7 +11,8 @@ import (
 	"net/http"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,7 +30,7 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // DraftContactEmail implements POST /contacts/{id}/draft-email.
-func (h Handlers) DraftContactEmail(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DraftContactEmail(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	req, ok := decodeRequest(w, r)
 	if !ok {
 		return
@@ -49,7 +50,7 @@ func decodeRequest(w http.ResponseWriter, r *http.Request) (Request, bool) {
 	if r.ContentLength == 0 {
 		return Request{}, true
 	}
-	var body crmcontracts.DraftContactEmailJSONRequestBody
+	var body contactsapi.DraftContactEmailJSONRequestBody
 	if !httperr.Decode(w, r, &body) {
 		return Request{}, false
 	}

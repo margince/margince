@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -52,7 +52,7 @@ func TestATeamWhoseGoalTheReaderMayNotReadShowsNoStandingAndNoList(t *testing.T)
 	readable := map[ids.UUID]bool{}
 	open, closed := ids.NewV7(), ids.NewV7()
 	readable[open] = true
-	h := Handlers{goalReadable: func(_ context.Context, _ pgx.Tx, scope crmcontracts.ReportingScope) (bool, error) {
+	h := Handlers{goalReadable: func(_ context.Context, _ pgx.Tx, scope commonapi.ReportingScope) (bool, error) {
 		return readable[ids.UUID(*scope.Id)], nil
 	}}
 	got, err := h.readableGoals(t.Context(), nil, FocusRead{Teams: []TeamFocus{

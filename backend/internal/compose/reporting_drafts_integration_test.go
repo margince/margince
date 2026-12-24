@@ -12,7 +12,8 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -22,14 +23,14 @@ import (
 // but may not edit it.
 type draftsFixture struct {
 	*reportingBusinessFixture
-	report crmcontracts.ReportingReport
+	report reportsapi.ReportingReport
 	reader context.Context
 }
 
 func reportWithReader(t *testing.T) draftsFixture {
 	t.Helper()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{
 		Name: "Weekly review", Audience: "workspace", Selection: f.selection(),
 	})
 	if err != nil {
@@ -50,13 +51,13 @@ func reportWithReader(t *testing.T) draftsFixture {
 
 // shorter is the fixture's selection without its last chart, so a revision
 // that holds it can be told from one that does not.
-func (f draftsFixture) shorter() crmcontracts.ReportingSelection {
+func (f draftsFixture) shorter() commonapi.ReportingSelection {
 	selection := f.selection()
 	selection.Blocks = selection.Blocks[:len(selection.Blocks)-1]
 	return selection
 }
 
-func blocksOf(t *testing.T, report crmcontracts.ReportingReport, err error) []crmcontracts.ReportingBlockKind {
+func blocksOf(t *testing.T, report reportsapi.ReportingReport, err error) []commonapi.ReportingBlockKind {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +72,7 @@ func TestADraftStaysWithItsEditorsUntilPublished(t *testing.T) {
 	f := reportWithReader(t)
 	id := ids.UUID(f.report.Id)
 	drafted, err := f.service.SaveReportDraft(f.human, id, f.report.Version,
-		crmcontracts.ReportingReportDraftInput{Selection: f.shorter()})
+		reportsapi.ReportingReportDraftInput{Selection: f.shorter()})
 	if err != nil {
 		t.Fatalf("saving a draft: %v", err)
 	}
@@ -93,7 +94,7 @@ func TestADraftStaysWithItsEditorsUntilPublished(t *testing.T) {
 	if _, err := f.service.EvaluateReport(f.human, id, &draft); err != nil {
 		t.Errorf("the editor cannot preview their draft: %v", err)
 	}
-	if _, err := f.service.UpdateReport(f.human, id, drafted.Version, crmcontracts.ReportingReportInput{
+	if _, err := f.service.UpdateReport(f.human, id, drafted.Version, reportsapi.ReportingReportInput{
 		Name: "Weekly review", Audience: "workspace", Selection: f.selection(),
 	}); !errors.Is(err, apperrors.ErrInvalidArgument) {
 		t.Errorf("a direct publish over an open draft answered %v, want a refusal", err)
@@ -118,7 +119,7 @@ func TestDiscardingADraftLeavesThePublishedRevision(t *testing.T) {
 	f := reportWithReader(t)
 	id := ids.UUID(f.report.Id)
 	drafted, err := f.service.SaveReportDraft(f.human, id, f.report.Version,
-		crmcontracts.ReportingReportDraftInput{Selection: f.shorter()})
+		reportsapi.ReportingReportDraftInput{Selection: f.shorter()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +145,7 @@ func TestRestoringAnEarlierRevisionPublishesACopyOfIt(t *testing.T) {
 	t.Parallel()
 	f := reportWithReader(t)
 	id := ids.UUID(f.report.Id)
-	revised, err := f.service.UpdateReport(f.human, id, f.report.Version, crmcontracts.ReportingReportInput{
+	revised, err := f.service.UpdateReport(f.human, id, f.report.Version, reportsapi.ReportingReportInput{
 		Name: "Weekly review", Audience: "workspace", Selection: f.shorter(),
 	})
 	if err != nil {
@@ -198,8 +199,8 @@ func TestPublishingADraftChecksItUnderThePublisher(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
 	teamScope := f.selection()
-	teamScope.Scope = crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team1)}
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{
+	teamScope.Scope = commonapi.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team1)}
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{
 		Name: "Team review", Audience: "team", AudienceTeamId: ptrUUID(f.env.Team1), Selection: teamScope,
 	})
 	if err != nil {
@@ -207,9 +208,9 @@ func TestPublishingADraftChecksItUnderThePublisher(t *testing.T) {
 	}
 	id := ids.UUID(report.Id)
 	elsewhere := f.selection()
-	elsewhere.Scope = crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team2)}
+	elsewhere.Scope = commonapi.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team2)}
 	drafted, err := f.service.SaveReportDraft(f.human, id, report.Version,
-		crmcontracts.ReportingReportDraftInput{Selection: elsewhere})
+		reportsapi.ReportingReportDraftInput{Selection: elsewhere})
 	if err != nil {
 		t.Fatalf("the author could not draft a team scope they may measure: %v", err)
 	}
@@ -244,12 +245,12 @@ func TestReplacingADraftAuditsTheChartsItHeldAndHolds(t *testing.T) {
 	f := reportWithReader(t)
 	id := ids.UUID(f.report.Id)
 	first, err := f.service.SaveReportDraft(f.human, id, f.report.Version,
-		crmcontracts.ReportingReportDraftInput{Selection: f.shorter()})
+		reportsapi.ReportingReportDraftInput{Selection: f.shorter()})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.service.SaveReportDraft(f.human, id, first.Version,
-		crmcontracts.ReportingReportDraftInput{Selection: f.selection()}); err != nil {
+		reportsapi.ReportingReportDraftInput{Selection: f.selection()}); err != nil {
 		t.Fatal(err)
 	}
 	var before, after []string

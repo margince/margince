@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -64,7 +65,7 @@ func (s *Store) AcceptAppliedChange(ctx context.Context, dealID ids.DealID, chan
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, dealID.UUID, crmcontracts.PublicEventDealUpdated{ChangedFields: after})
+		return storekit.EmitEvent(ctx, tx, auditID, dealID.UUID, eventsapi.PublicEventDealUpdated{ChangedFields: after})
 	})
 }
 
@@ -81,11 +82,11 @@ func stampChangeAccepted(ctx context.Context, tx pgx.Tx, dealID ids.DealID, chan
 	return nil
 }
 
-func readAppliedChangeReview(ctx context.Context, tx pgx.Tx, dealID ids.DealID, changeID ids.UUID) (crmcontracts.AppliedDealChangeReview, error) {
+func readAppliedChangeReview(ctx context.Context, tx pgx.Tx, dealID ids.DealID, changeID ids.UUID) (commonapi.AppliedDealChangeReview, error) {
 	key := AppliedChangeKey{DealID: dealID, ChangeID: changeID}
 	reviews, err := readAppliedChangeReviews(ctx, tx, []AppliedChangeKey{key})
 	if err != nil {
-		return crmcontracts.AppliedDealChangeReview{}, err
+		return commonapi.AppliedDealChangeReview{}, err
 	}
 	review, ok := reviews[key]
 	if !ok {
@@ -95,11 +96,11 @@ func readAppliedChangeReview(ctx context.Context, tx pgx.Tx, dealID ids.DealID, 
 }
 
 // AppliedChangeReview shares the batch reader's scope and current-state checks.
-func (s *Store) AppliedChangeReview(ctx context.Context, dealID ids.DealID, changeID ids.UUID) (crmcontracts.AppliedDealChangeReview, error) {
+func (s *Store) AppliedChangeReview(ctx context.Context, dealID ids.DealID, changeID ids.UUID) (commonapi.AppliedDealChangeReview, error) {
 	key := AppliedChangeKey{DealID: dealID, ChangeID: changeID}
 	reviews, err := s.AppliedChangeReviews(ctx, []AppliedChangeKey{key})
 	if err != nil {
-		return crmcontracts.AppliedDealChangeReview{}, err
+		return commonapi.AppliedDealChangeReview{}, err
 	}
 	review, ok := reviews[key]
 	if !ok {

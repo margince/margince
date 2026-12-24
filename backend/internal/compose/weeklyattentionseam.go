@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -36,7 +36,7 @@ var _ weekly.TeamAttention = WeeklyAttention{}
 // the team's standing calls.
 func (WeeklyAttention) TeamExceptions(
 	ctx context.Context, tx pgx.Tx, teamID ids.UUID, members []ids.UUID, limit int,
-) ([]crmcontracts.InputCheck, error) {
+) ([]commonapi.InputCheck, error) {
 	found, err := TeamAssuranceExceptions(ctx, tx, teamID, members, limit)
 	if err != nil {
 		return nil, err

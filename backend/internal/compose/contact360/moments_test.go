@@ -12,7 +12,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -27,19 +28,19 @@ func at(daysAgo int) time.Time { return now.AddDate(0, 0, -daysAgo) }
 func ahead(hours int) time.Time { return now.Add(time.Duration(hours) * time.Hour) }
 
 // timelineOf builds the timeline section the rules read.
-func timelineOf(rows ...crmcontracts.Activity) *struct {
-	Data []crmcontracts.Activity `json:"data"`
-	Page crmcontracts.PageInfo   `json:"page"`
+func timelineOf(rows ...commonapi.Activity) *struct {
+	Data []commonapi.Activity `json:"data"`
+	Page commonapi.PageInfo   `json:"page"`
 } {
 	return &struct {
-		Data []crmcontracts.Activity `json:"data"`
-		Page crmcontracts.PageInfo   `json:"page"`
+		Data []commonapi.Activity `json:"data"`
+		Page commonapi.PageInfo   `json:"page"`
 	}{Data: rows}
 }
 
 // meeting builds the next-meeting section at a given distance from now.
-func meeting(startsAt time.Time) *crmcontracts.Contact360NextMeeting {
-	return &crmcontracts.Contact360NextMeeting{
+func meeting(startsAt time.Time) *commonapi.Contact360NextMeeting {
+	return &commonapi.Contact360NextMeeting{
 		ActivityId: openapi_types.UUID{},
 		StartsAt:   startsAt,
 		Subject:    new("Expansion review"),
@@ -52,14 +53,14 @@ func TestTheLadderSelectsExactlyOneMoment(t *testing.T) {
 	// Three rungs could fire at once: a meeting is close, they replied after a
 	// long gap, and a promise is overdue.
 	replied := at(1)
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		NextMeeting:       meeting(ahead(24)),
 		LastInboundAt:     &replied,
 		LastLiveInboundAt: &replied,
 		LastOutboundAt:    new(at(40)),
-		Claims: &[]crmcontracts.ConversationClaim{{
-			Kind:             crmcontracts.ConversationClaimKindCommitmentOurs,
-			Status:           crmcontracts.ConversationClaimStatusOpen,
+		Claims: &[]contactsapi.ConversationClaim{{
+			Kind:             contactsapi.ConversationClaimKindCommitmentOurs,
+			Status:           contactsapi.ConversationClaimStatusOpen,
 			Body:             "Send the revised ROI model",
 			DueAt:            new(at(5)),
 			SourceActivityId: openapi_types.UUID{},
@@ -67,7 +68,7 @@ func TestTheLadderSelectsExactlyOneMoment(t *testing.T) {
 		}},
 	}
 	got := readerAttending(momentCopyFor("en"), page).deriveMoment(readerCtx(), now, page)
-	if got.Rule != crmcontracts.ContactMomentRuleMeetingPrep {
+	if got.Rule != commonapi.ContactMomentRuleMeetingPrep {
 		t.Fatalf("meeting prep outranks every rung below it, got %q", got.Rule)
 	}
 }
@@ -76,14 +77,14 @@ func TestTheLadderSelectsExactlyOneMoment(t *testing.T) {
 // rung below it must then win.
 func TestAMeetingTheReaderDoesNotAttendDoesNotWin(t *testing.T) {
 	replied := at(1)
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		NextMeeting:       meeting(ahead(24)),
 		LastInboundAt:     &replied,
 		LastLiveInboundAt: &replied,
 		LastOutboundAt:    new(at(40)),
 	}
 	got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-	if got.Rule != crmcontracts.ContactMomentRuleReEngaged {
+	if got.Rule != commonapi.ContactMomentRuleReEngaged {
 		t.Fatalf("a colleague's meeting should not beat a fresh reply, got %q", got.Rule)
 	}
 }
@@ -91,17 +92,17 @@ func TestAMeetingTheReaderDoesNotAttendDoesNotWin(t *testing.T) {
 // An answered conversation owes nothing. The gone-quiet rung reads direction
 // rather than "last touch", because last touch cannot tell the two apart.
 func TestAnAnsweredConversationIsNotGoneQuiet(t *testing.T) {
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		LastOutboundAt:    new(at(30)),
 		LastInboundAt:     new(at(2)),
 		LastLiveInboundAt: new(at(2)),
 		Activities:        timelineOf(),
 		Network: &struct {
-			Colleagues []crmcontracts.ContactNetworkColleague `json:"colleagues"`
+			Colleagues []commonapi.ContactNetworkColleague `json:"colleagues"`
 		}{},
 	}
 	got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-	if got.Rule == crmcontracts.ContactMomentRuleGoneQuiet {
+	if got.Rule == commonapi.ContactMomentRuleGoneQuiet {
 		t.Fatal("they answered after our last message; silence is not the story")
 	}
 }
@@ -110,19 +111,19 @@ func TestAnAnsweredConversationIsNotGoneQuiet(t *testing.T) {
 // the moment must name the rule that produced it — a reader who disagrees with
 // a verdict has to be able to see what produced it.
 func TestGoneQuietNamesTheRuleItFiredOn(t *testing.T) {
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		LastOutboundAt:    new(at(9)),
 		LastInboundAt:     new(at(16)),
 		LastLiveInboundAt: new(at(16)),
 	}
 	got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-	if got.Rule != crmcontracts.ContactMomentRuleGoneQuiet {
+	if got.Rule != commonapi.ContactMomentRuleGoneQuiet {
 		t.Fatalf("nine days unanswered past a seven-day rule is gone quiet, got %q", got.Rule)
 	}
 	if got.WhyNow == "" || got.RecommendedAction.Destination == nil {
 		t.Fatal("the moment must state its rule and name where its action goes")
 	}
-	if got.RecommendedAction.Destination.Surface != crmcontracts.ContactMomentDestinationSurfaceComposer {
+	if got.RecommendedAction.Destination.Surface != commonapi.ContactMomentDestinationSurfaceComposer {
 		t.Fatalf("drafting a follow-up opens the composer, got %q", got.RecommendedAction.Destination.Surface)
 	}
 }
@@ -187,28 +188,28 @@ func TestEveryOfferedActionEitherGoesSomewhereOrSaysWhyItCannot(t *testing.T) {
 // destination is not the bar: this list is, and it is a hand-kept mirror of
 // that switch — a surface added there belongs here, and until it is, offering
 // it fails rather than shipping another quiet nothing.
-var dispatchedByTheContactPage = map[crmcontracts.ContactMomentDestinationSurface]bool{
+var dispatchedByTheContactPage = map[commonapi.ContactMomentDestinationSurface]bool{
 	"booking": true,
-	crmcontracts.ContactMomentDestinationSurfaceComposer:      true,
-	crmcontracts.ContactMomentDestinationSurfaceResearch:      true,
-	crmcontracts.ContactMomentDestinationSurfaceMeetingBrief:  true,
-	crmcontracts.ContactMomentDestinationSurfaceRecord:        true,
-	crmcontracts.ContactMomentDestinationSurfaceActivityLog:   true,
-	crmcontracts.ContactMomentDestinationSurfacePrivacyNotice: true,
-	crmcontracts.ContactMomentDestinationSurfaceTask:          true,
-	crmcontracts.ContactMomentDestinationSurfaceMeetingList:   true,
+	commonapi.ContactMomentDestinationSurfaceComposer:      true,
+	commonapi.ContactMomentDestinationSurfaceResearch:      true,
+	commonapi.ContactMomentDestinationSurfaceMeetingBrief:  true,
+	commonapi.ContactMomentDestinationSurfaceRecord:        true,
+	commonapi.ContactMomentDestinationSurfaceActivityLog:   true,
+	commonapi.ContactMomentDestinationSurfacePrivacyNotice: true,
+	commonapi.ContactMomentDestinationSurfaceTask:          true,
+	commonapi.ContactMomentDestinationSurfaceMeetingList:   true,
 }
 
 // assertActionsAreHonest holds the rule for one moment: available means
 // reachable, blocked means explained.
-func assertActionsAreHonest(t *testing.T, moment crmcontracts.ContactMoment) {
+func assertActionsAreHonest(t *testing.T, moment commonapi.ContactMoment) {
 	t.Helper()
-	actions := []crmcontracts.ContactMomentAction{moment.RecommendedAction}
+	actions := []commonapi.ContactMomentAction{moment.RecommendedAction}
 	if moment.SecondaryActions != nil {
 		actions = append(actions, *moment.SecondaryActions...)
 	}
 	for _, action := range actions {
-		if action.State == crmcontracts.ContactMomentActionStateBlocked {
+		if action.State == commonapi.ContactMomentActionStateBlocked {
 			if action.BlockedReason == nil || *action.BlockedReason == "" {
 				t.Errorf("%s: %q is blocked and gives no reason, so its tooltip is empty",
 					moment.Rule, action.Label)
@@ -218,7 +219,7 @@ func assertActionsAreHonest(t *testing.T, moment crmcontracts.ContactMoment) {
 		// Done on a may-be-done card opens nothing: the page completes the
 		// promise that may_be_done names.
 		if action.Destination == nil && moment.MayBeDone != nil &&
-			action.Kind == crmcontracts.ContactMomentActionKindCompleteTask {
+			action.Kind == commonapi.ContactMomentActionKindCompleteTask {
 			continue
 		}
 		if action.Destination == nil {
@@ -234,7 +235,7 @@ func assertActionsAreHonest(t *testing.T, moment crmcontracts.ContactMoment) {
 		// A record surface navigates on the entity id and on nothing else, so
 		// one without an id is a destination that goes nowhere — the same dead
 		// button wearing a destination.
-		if action.Destination.Surface == crmcontracts.ContactMomentDestinationSurfaceRecord &&
+		if action.Destination.Surface == commonapi.ContactMomentDestinationSurfaceRecord &&
 			action.Destination.EntityId == nil {
 			t.Errorf("%s: %q points at a record with no entity id, so the client cannot navigate",
 				moment.Rule, action.Label)
@@ -245,14 +246,14 @@ func assertActionsAreHonest(t *testing.T, moment crmcontracts.ContactMoment) {
 // Rung 10 always answers. "Nothing needs you today" is a result the reader came
 // for, and an empty card fails to give it.
 func TestAQuietRecordStillGetsAnAnswer(t *testing.T) {
-	page := &crmcontracts.Contact360{
-		Activities: timelineOf(crmcontracts.Activity{Id: openapi_types.UUID{}, Kind: "email", OccurredAt: at(3)}),
+	page := &contactsapi.Contact360{
+		Activities: timelineOf(commonapi.Activity{Id: openapi_types.UUID{}, Kind: "email", OccurredAt: at(3)}),
 		Network: &struct {
-			Colleagues []crmcontracts.ContactNetworkColleague `json:"colleagues"`
-		}{Colleagues: []crmcontracts.ContactNetworkColleague{{}}},
+			Colleagues []commonapi.ContactNetworkColleague `json:"colleagues"`
+		}{Colleagues: []commonapi.ContactNetworkColleague{{}}},
 	}
 	got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-	if got.Rule != crmcontracts.ContactMomentRuleNothingNeeded {
+	if got.Rule != commonapi.ContactMomentRuleNothingNeeded {
 		t.Fatalf("a record with nothing pending gets the quiet success state, got %q", got.Rule)
 	}
 }
@@ -260,22 +261,22 @@ func TestAQuietRecordStillGetsAnAnswer(t *testing.T) {
 // A section the caller may not read contributes no moment. Absent is not the
 // same as empty, and only one of them is a fact about the relationship.
 func TestAWithheldSectionDoesNotProduceAThinRelationshipClaim(t *testing.T) {
-	page := &crmcontracts.Contact360{}
+	page := &contactsapi.Contact360{}
 	got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-	if got.Rule == crmcontracts.ContactMomentRuleThinRelationship {
+	if got.Rule == commonapi.ContactMomentRuleThinRelationship {
 		t.Fatal("activities and network were withheld, not empty; the page must not call the relationship thin")
 	}
 }
 
 func TestAnEmptyRelationshipDoesNotInventEvidence(t *testing.T) {
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		Activities: timelineOf(),
 		Network: &struct {
-			Colleagues []crmcontracts.ContactNetworkColleague `json:"colleagues"`
-		}{Colleagues: []crmcontracts.ContactNetworkColleague{}},
+			Colleagues []commonapi.ContactNetworkColleague `json:"colleagues"`
+		}{Colleagues: []commonapi.ContactNetworkColleague{}},
 	}
 	got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-	if got.Rule != crmcontracts.ContactMomentRuleThinRelationship || got.Headline != "No interactions recorded" {
+	if got.Rule != commonapi.ContactMomentRuleThinRelationship || got.Headline != "No interactions recorded" {
 		t.Fatalf("empty relationship: %+v", got)
 	}
 	if len(got.Evidence) != 0 {
@@ -290,11 +291,11 @@ func TestAnEmptyRelationshipDoesNotInventEvidence(t *testing.T) {
 // moves. A fingerprint that ignored the evidence would silence the page about
 // the very thing that just changed.
 func TestTheFingerprintChangesWhenTheEvidenceMoves(t *testing.T) {
-	first := fingerprintOf([]crmcontracts.ContactMomentEvidence{{
-		Type: crmcontracts.ContactMomentEvidenceTypeActivity, ObservedAt: new(at(9)),
+	first := fingerprintOf([]commonapi.ContactMomentEvidence{{
+		Type: commonapi.ContactMomentEvidenceTypeActivity, ObservedAt: new(at(9)),
 	}})
-	later := fingerprintOf([]crmcontracts.ContactMomentEvidence{{
-		Type: crmcontracts.ContactMomentEvidenceTypeActivity, ObservedAt: new(at(2)),
+	later := fingerprintOf([]commonapi.ContactMomentEvidence{{
+		Type: commonapi.ContactMomentEvidenceTypeActivity, ObservedAt: new(at(2)),
 	}})
 	if first == later {
 		t.Fatal("a newer message must re-arm a dismissed moment")
@@ -306,11 +307,11 @@ func TestTheFingerprintChangesWhenTheEvidenceMoves(t *testing.T) {
 func TestTheFingerprintIgnoresProse(t *testing.T) {
 	observed := at(9)
 	id := openapi_types.UUID{}
-	first := fingerprintOf([]crmcontracts.ContactMomentEvidence{{
-		Type: crmcontracts.ContactMomentEvidenceTypeActivity, Id: &id, Label: "Their last message", ObservedAt: &observed,
+	first := fingerprintOf([]commonapi.ContactMomentEvidence{{
+		Type: commonapi.ContactMomentEvidenceTypeActivity, Id: &id, Label: "Their last message", ObservedAt: &observed,
 	}})
-	reworded := fingerprintOf([]crmcontracts.ContactMomentEvidence{{
-		Type: crmcontracts.ContactMomentEvidenceTypeActivity, Id: &id, Label: "The message they sent", ObservedAt: &observed,
+	reworded := fingerprintOf([]commonapi.ContactMomentEvidence{{
+		Type: commonapi.ContactMomentEvidenceTypeActivity, Id: &id, Label: "The message they sent", ObservedAt: &observed,
 	}})
 	if first != reworded {
 		t.Fatal("the same evidence under a different label is the same evidence")
@@ -327,24 +328,24 @@ func TestTheFingerprintIgnoresProse(t *testing.T) {
 // something the evidence does not carry — arriving through the record page
 // instead of through a draft.
 func TestARuleDoesNotClaimAbsenceForASectionItCouldNotRead(t *testing.T) {
-	deal := &crmcontracts.Contact360Commercial{Deal: &crmcontracts.Contact360CommercialDeal{
+	deal := &contactsapi.Contact360Commercial{Deal: &contactsapi.Contact360CommercialDeal{
 		DealId: openapi_types.UUID(ids.NewV7()), Title: "Dispatch integration",
 	}}
 
 	// An open deal with no visible schedule. Allowed to look, the page says
 	// nothing is scheduled; forbidden to look, it must not.
-	visible := &crmcontracts.Contact360{Commercial: deal}
-	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, visible).Rule; got != crmcontracts.ContactMomentRuleMissingNextStep {
+	visible := &contactsapi.Contact360{Commercial: deal}
+	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, visible).Rule; got != commonapi.ContactMomentRuleMissingNextStep {
 		t.Fatalf("with the schedule readable and empty, the gap IS the finding, got %q", got)
 	}
 
-	withheldSchedule := &crmcontracts.Contact360{
+	withheldSchedule := &contactsapi.Contact360{
 		Commercial: deal,
-		SectionsOmitted: []crmcontracts.Contact360SectionsOmitted{
-			crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedNextMeeting,
+		SectionsOmitted: []contactsapi.Contact360SectionsOmitted{
+			contactsapi.Contact360SectionsOmittedContact360SectionsOmittedNextMeeting,
 		},
 	}
-	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, withheldSchedule).Rule; got == crmcontracts.ContactMomentRuleMissingNextStep {
+	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, withheldSchedule).Rule; got == commonapi.ContactMomentRuleMissingNextStep {
 		t.Error("the schedule was withheld, so 'nothing is scheduled' is not something this page knows")
 	}
 }
@@ -352,14 +353,14 @@ func TestARuleDoesNotClaimAbsenceForASectionItCouldNotRead(t *testing.T) {
 // And the quiet fall-through says so too, rather than reporting a withheld
 // timeline as a clean bill of health.
 func TestNothingNeededAdmitsWhenItCouldNotSeeEverything(t *testing.T) {
-	full := momentCopyFor("en").deriveMoment(readerCtx(), now, &crmcontracts.Contact360{})
-	if full.Rule != crmcontracts.ContactMomentRuleNothingNeeded {
+	full := momentCopyFor("en").deriveMoment(readerCtx(), now, &contactsapi.Contact360{})
+	if full.Rule != commonapi.ContactMomentRuleNothingNeeded {
 		t.Fatalf("an empty readable page is the quiet state, got %q", full.Rule)
 	}
 
-	partial := momentCopyFor("en").deriveMoment(readerCtx(), now, &crmcontracts.Contact360{
-		SectionsOmitted: []crmcontracts.Contact360SectionsOmitted{
-			crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedActivities,
+	partial := momentCopyFor("en").deriveMoment(readerCtx(), now, &contactsapi.Contact360{
+		SectionsOmitted: []contactsapi.Contact360SectionsOmitted{
+			contactsapi.Contact360SectionsOmittedContact360SectionsOmittedActivities,
 		},
 	})
 	if partial.WhyNow == full.WhyNow {
@@ -376,20 +377,20 @@ func TestNothingNeededAdmitsWhenItCouldNotSeeEverything(t *testing.T) {
 // for the whole action vocabulary; what this pins is the JOIN — that the rung
 // this page opens on really does mint a verb that pass has to reach.
 func TestTheQuietRungMintsAVerbTheWithholdingCovers(t *testing.T) {
-	quiet := momentCopyFor("en").nothingNeededMoment(readerCtx(), now, &crmcontracts.Contact360{})
-	if quiet.RecommendedAction.Kind != crmcontracts.ContactMomentActionKindLogActivity {
+	quiet := momentCopyFor("en").nothingNeededMoment(readerCtx(), now, &contactsapi.Contact360{})
+	if quiet.RecommendedAction.Kind != commonapi.ContactMomentActionKindLogActivity {
 		t.Fatalf("the quiet moment's action is %q, want log_activity — this test needs that rung", quiet.RecommendedAction.Kind)
 	}
 
 	reader := quiet
 	momentaction.Withhold(as(map[string]principal.ObjectGrant{"contact": {Read: true}}), "en", "contact", &reader)
-	if reader.RecommendedAction.State != crmcontracts.ContactMomentActionStateBlocked {
+	if reader.RecommendedAction.State != commonapi.ContactMomentActionStateBlocked {
 		t.Errorf("state = %q for a caller without activity.create, want blocked", reader.RecommendedAction.State)
 	}
 
 	writer := quiet
 	momentaction.Withhold(as(map[string]principal.ObjectGrant{"contact": {Read: true}, "activity": {Create: true}}), "en", "contact", &writer)
-	if writer.RecommendedAction.State != crmcontracts.ContactMomentActionStateAvailable || writer.RecommendedAction.Destination == nil {
+	if writer.RecommendedAction.State != commonapi.ContactMomentActionStateAvailable || writer.RecommendedAction.Destination == nil {
 		t.Errorf("a caller holding activity.create got %q with destination %v, want the action untouched", writer.RecommendedAction.State, writer.RecommendedAction.Destination)
 	}
 }
@@ -407,18 +408,18 @@ func TestAnOpenUndatedTaskIsTheMoment(t *testing.T) {
 	// hour the suite happens to run. Two hours past 22:00 is tomorrow, and the
 	// sentence flips to "Due tomorrow."
 	filed := now.Add(-48 * time.Hour)
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		NextSteps: &struct {
-			Data []crmcontracts.Activity `json:"data"`
-			Page crmcontracts.PageInfo   `json:"page"`
-		}{Data: []crmcontracts.Activity{
+			Data []commonapi.Activity `json:"data"`
+			Page commonapi.PageInfo   `json:"page"`
+		}{Data: []commonapi.Activity{
 			{Id: openapi_types.UUID(ids.NewV7()), Kind: "task", Subject: new("Send the MCP whitepaper"), OccurredAt: filed},
 			{Id: openapi_types.UUID(ids.NewV7()), Kind: "task", Subject: new("Book the workshop room"), OccurredAt: now.Add(-2 * time.Hour)},
 		}},
 	}
 
 	moment := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-	if moment.Rule != crmcontracts.ContactMomentRuleOpenPromise {
+	if moment.Rule != commonapi.ContactMomentRuleOpenPromise {
 		t.Fatalf("rule = %q, want open_promise — an open task is owed, dated or not", moment.Rule)
 	}
 	if moment.Headline != "You owe them: Send the MCP whitepaper" {
@@ -451,7 +452,7 @@ func TestAnOpenUndatedTaskIsTheMoment(t *testing.T) {
 	// Done tasks never reach the section, so a page whose section is empty is
 	// the quiet state — and only then may the card say nothing is owed.
 	page.NextSteps.Data = nil
-	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, page).Rule; got != crmcontracts.ContactMomentRuleNothingNeeded {
+	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, page).Rule; got != commonapi.ContactMomentRuleNothingNeeded {
 		t.Errorf("with no open task, rule = %q, want nothing_needed", got)
 	}
 }
@@ -462,15 +463,15 @@ func TestAnOpenUndatedTaskIsTheMoment(t *testing.T) {
 // is a rule about where a fact was recorded rather than about what the reader
 // should do next.
 func TestAnOverdueTaskOutranksASilence(t *testing.T) {
-	quiet := func() *crmcontracts.Contact360 {
-		return &crmcontracts.Contact360{
+	quiet := func() *contactsapi.Contact360 {
+		return &contactsapi.Contact360{
 			LastOutboundAt:    new(now.Add(-9 * 24 * time.Hour)),
 			LastInboundAt:     new(now.Add(-16 * 24 * time.Hour)),
 			LastLiveInboundAt: new(now.Add(-16 * 24 * time.Hour)),
 		}
 	}
-	task := func(due time.Time) []crmcontracts.Activity {
-		return []crmcontracts.Activity{{
+	task := func(due time.Time) []commonapi.Activity {
+		return []commonapi.Activity{{
 			Id: openapi_types.UUID(ids.NewV7()), Kind: "task",
 			Subject: new("Send the signed contract"), OccurredAt: now.Add(-72 * time.Hour), DueAt: new(due),
 		}}
@@ -478,17 +479,17 @@ func TestAnOverdueTaskOutranksASilence(t *testing.T) {
 
 	// The silence alone is the moment, so the two cases below are a change of
 	// rung rather than a page that only ever had one answer.
-	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, quiet()).Rule; got != crmcontracts.ContactMomentRuleGoneQuiet {
+	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, quiet()).Rule; got != commonapi.ContactMomentRuleGoneQuiet {
 		t.Fatalf("with no task, rule = %q, want gone_quiet — this test needs the silence to fire", got)
 	}
 
 	late := quiet()
 	late.NextSteps = &struct {
-		Data []crmcontracts.Activity `json:"data"`
-		Page crmcontracts.PageInfo   `json:"page"`
+		Data []commonapi.Activity `json:"data"`
+		Page commonapi.PageInfo   `json:"page"`
 	}{Data: task(now.Add(-30 * time.Hour))}
 	moment := momentCopyFor("en").deriveMoment(readerCtx(), now, late)
-	if moment.Rule != crmcontracts.ContactMomentRuleOverduePromise {
+	if moment.Rule != commonapi.ContactMomentRuleOverduePromise {
 		t.Errorf("rule = %q, want overdue_promise — a promise we are late on outranks their silence, "+
 			"and one rung covers both places a promise is written down", moment.Rule)
 	}
@@ -502,10 +503,10 @@ func TestAnOverdueTaskOutranksASilence(t *testing.T) {
 	// Not yet due, so the silence keeps the card and the promise waits below it.
 	ahead := quiet()
 	ahead.NextSteps = &struct {
-		Data []crmcontracts.Activity `json:"data"`
-		Page crmcontracts.PageInfo   `json:"page"`
+		Data []commonapi.Activity `json:"data"`
+		Page commonapi.PageInfo   `json:"page"`
 	}{Data: task(now.Add(48 * time.Hour))}
-	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, ahead).Rule; got != crmcontracts.ContactMomentRuleGoneQuiet {
+	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, ahead).Rule; got != commonapi.ContactMomentRuleGoneQuiet {
 		t.Errorf("rule = %q for a promise still ahead of its date, want gone_quiet", got)
 	}
 }
@@ -523,15 +524,15 @@ func readerCtx() context.Context {
 // earlier dismissal suppress the new card, hiding the promise at the moment
 // it became the reader's to deliver.
 func TestReassigningAPromiseRearmsItsDismissal(t *testing.T) {
-	task := crmcontracts.Activity{
+	task := commonapi.Activity{
 		Id: openapi_types.UUID(ids.NewV7()), Kind: "task",
 		Subject: new("Send the signed contract"), OccurredAt: now.Add(-24 * time.Hour),
 	}
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		NextSteps: &struct {
-			Data []crmcontracts.Activity `json:"data"`
-			Page crmcontracts.PageInfo   `json:"page"`
-		}{Data: []crmcontracts.Activity{task}},
+			Data []commonapi.Activity `json:"data"`
+			Page commonapi.PageInfo   `json:"page"`
+		}{Data: []commonapi.Activity{task}},
 	}
 
 	ours := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
@@ -553,21 +554,21 @@ func TestReassigningAPromiseRearmsItsDismissal(t *testing.T) {
 // one, and which source recorded it says nothing about that.
 func TestTheLatestOverduePromiseWinsWhicheverSourceHoldsIt(t *testing.T) {
 	claimDue := now.Add(-10 * 24 * time.Hour)
-	overdueClaim := []crmcontracts.ConversationClaim{{
-		Kind:             crmcontracts.ConversationClaimKindCommitmentOurs,
-		Status:           crmcontracts.ConversationClaimStatusOpen,
+	overdueClaim := []contactsapi.ConversationClaim{{
+		Kind:             contactsapi.ConversationClaimKindCommitmentOurs,
+		Status:           contactsapi.ConversationClaimStatusOpen,
 		Body:             "Send the revised quote",
 		SourceQuote:      "Ich schicke dir das Angebot bis Freitag.",
 		SourceActivityId: openapi_types.UUID(ids.NewV7()),
 		DueAt:            &claimDue,
 	}}
-	pageWith := func(taskDue time.Time) *crmcontracts.Contact360 {
-		return &crmcontracts.Contact360{
+	pageWith := func(taskDue time.Time) *contactsapi.Contact360 {
+		return &contactsapi.Contact360{
 			Claims: &overdueClaim,
 			NextSteps: &struct {
-				Data []crmcontracts.Activity `json:"data"`
-				Page crmcontracts.PageInfo   `json:"page"`
-			}{Data: []crmcontracts.Activity{{
+				Data []commonapi.Activity `json:"data"`
+				Page commonapi.PageInfo   `json:"page"`
+			}{Data: []commonapi.Activity{{
 				Id: openapi_types.UUID(ids.NewV7()), Kind: "task",
 				Subject: new("Send the signed contract"), OccurredAt: now.Add(-72 * time.Hour),
 				DueAt: &taskDue,
@@ -577,7 +578,7 @@ func TestTheLatestOverduePromiseWinsWhicheverSourceHoldsIt(t *testing.T) {
 
 	// The task is the more recent deadline, so it leads.
 	recent := momentCopyFor("en").deriveMoment(readerCtx(), now, pageWith(now.Add(-2*24*time.Hour)))
-	if recent.Rule != crmcontracts.ContactMomentRuleOverduePromise {
+	if recent.Rule != commonapi.ContactMomentRuleOverduePromise {
 		t.Fatalf("rule = %q, want overdue_promise", recent.Rule)
 	}
 	if recent.Headline != "You owe them: Send the signed contract" {
@@ -604,25 +605,25 @@ func TestTheRungLooksPastTheOldestOverduePromise(t *testing.T) {
 		at := now.Add(-time.Duration(days) * 24 * time.Hour)
 		return &at
 	}
-	claims := []crmcontracts.ConversationClaim{
+	claims := []contactsapi.ConversationClaim{
 		{
-			Kind: crmcontracts.ConversationClaimKindCommitmentOurs, Status: crmcontracts.ConversationClaimStatusOpen,
+			Kind: contactsapi.ConversationClaimKindCommitmentOurs, Status: contactsapi.ConversationClaimStatusOpen,
 			Body: "Send the ancient quote", SourceQuote: "Bis Montag.",
 			SourceActivityId: openapi_types.UUID(ids.NewV7()), DueAt: claimDue(10),
 		},
 		{
-			Kind: crmcontracts.ConversationClaimKindCommitmentOurs, Status: crmcontracts.ConversationClaimStatusOpen,
+			Kind: contactsapi.ConversationClaimKindCommitmentOurs, Status: contactsapi.ConversationClaimStatusOpen,
 			Body: "Send yesterday's quote", SourceQuote: "Bis gestern.",
 			SourceActivityId: openapi_types.UUID(ids.NewV7()), DueAt: claimDue(1),
 		},
 	}
 	taskDue := now.Add(-5 * 24 * time.Hour)
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		Claims: &claims,
 		NextSteps: &struct {
-			Data []crmcontracts.Activity `json:"data"`
-			Page crmcontracts.PageInfo   `json:"page"`
-		}{Data: []crmcontracts.Activity{{
+			Data []commonapi.Activity `json:"data"`
+			Page commonapi.PageInfo   `json:"page"`
+		}{Data: []commonapi.Activity{{
 			Id: openapi_types.UUID(ids.NewV7()), Kind: "task",
 			Subject: new("Send the signed contract"), OccurredAt: now.Add(-72 * time.Hour),
 			DueAt: &taskDue,
@@ -637,7 +638,7 @@ func TestTheRungLooksPastTheOldestOverduePromise(t *testing.T) {
 
 	// Among several overdue TASKS the same rule holds.
 	recent := now.Add(-2 * time.Hour)
-	page.NextSteps.Data = append(page.NextSteps.Data, crmcontracts.Activity{
+	page.NextSteps.Data = append(page.NextSteps.Data, commonapi.Activity{
 		Id: openapi_types.UUID(ids.NewV7()), Kind: "task",
 		Subject: new("Send this morning's file"), OccurredAt: now.Add(-24 * time.Hour),
 		DueAt: &recent,
@@ -652,11 +653,11 @@ func TestTheRungLooksPastTheOldestOverduePromise(t *testing.T) {
 // reader had put away would come back on deploy.
 func TestTheLateTaskCardKeepsItsDismissalKey(t *testing.T) {
 	due := now.Add(-24 * time.Hour)
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		NextSteps: &struct {
-			Data []crmcontracts.Activity `json:"data"`
-			Page crmcontracts.PageInfo   `json:"page"`
-		}{Data: []crmcontracts.Activity{{
+			Data []commonapi.Activity `json:"data"`
+			Page commonapi.PageInfo   `json:"page"`
+		}{Data: []commonapi.Activity{{
 			Id: openapi_types.UUID(ids.NewV7()), Kind: "task",
 			Subject: new("Send the signed contract"), OccurredAt: now.Add(-72 * time.Hour), DueAt: &due,
 		}}},
@@ -667,7 +668,7 @@ func TestTheLateTaskCardKeepsItsDismissalKey(t *testing.T) {
 		t.Errorf("claim key = %q, want moment:overdue_task — dismissals are looked up by exact "+
 			"key, so renaming it un-dismisses every task a reader already put away", moment.ClaimKey)
 	}
-	if moment.Rule != crmcontracts.ContactMomentRuleOverduePromise {
+	if moment.Rule != commonapi.ContactMomentRuleOverduePromise {
 		t.Errorf("rule = %q, want overdue_promise — one rung covers both sources", moment.Rule)
 	}
 }
@@ -680,10 +681,10 @@ func TestTheLateTaskCardKeepsItsDismissalKey(t *testing.T) {
 func TestAnUpcomingCommitmentIsTheMomentWithNoTaskFiled(t *testing.T) {
 	due := now.Add(3 * 24 * time.Hour)
 	said := now.Add(-48 * time.Hour)
-	page := &crmcontracts.Contact360{
-		Claims: &[]crmcontracts.ConversationClaim{{
-			Kind:             crmcontracts.ConversationClaimKindCommitmentOurs,
-			Status:           crmcontracts.ConversationClaimStatusOpen,
+	page := &contactsapi.Contact360{
+		Claims: &[]contactsapi.ConversationClaim{{
+			Kind:             contactsapi.ConversationClaimKindCommitmentOurs,
+			Status:           contactsapi.ConversationClaimStatusOpen,
 			Body:             "Send the security questionnaire",
 			SourceQuote:      "Ich schicke Ihnen den Fragebogen diese Woche.",
 			SourceActivityId: openapi_types.UUID(ids.NewV7()),
@@ -694,7 +695,7 @@ func TestAnUpcomingCommitmentIsTheMomentWithNoTaskFiled(t *testing.T) {
 
 	moment := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
 
-	if moment.Rule != crmcontracts.ContactMomentRuleOpenPromise {
+	if moment.Rule != commonapi.ContactMomentRuleOpenPromise {
 		t.Fatalf("rule = %q, want open_promise; a commitment nobody typed as a task is still owed", moment.Rule)
 	}
 	if moment.Headline != "Your team owes them: Send the security questionnaire" {
@@ -714,13 +715,13 @@ func TestAnUpcomingCommitmentIsTheMomentWithNoTaskFiled(t *testing.T) {
 // shown next.
 func TestTheNearestUpcomingPromiseWinsWhicheverSourceHoldsIt(t *testing.T) {
 	said := now.Add(-48 * time.Hour)
-	pageWith := func(claimDays, taskDays int) *crmcontracts.Contact360 {
+	pageWith := func(claimDays, taskDays int) *contactsapi.Contact360 {
 		claimDue := now.Add(time.Duration(claimDays) * 24 * time.Hour)
 		taskDue := now.Add(time.Duration(taskDays) * 24 * time.Hour)
-		return &crmcontracts.Contact360{
-			Claims: &[]crmcontracts.ConversationClaim{{
-				Kind:             crmcontracts.ConversationClaimKindCommitmentOurs,
-				Status:           crmcontracts.ConversationClaimStatusOpen,
+		return &contactsapi.Contact360{
+			Claims: &[]contactsapi.ConversationClaim{{
+				Kind:             contactsapi.ConversationClaimKindCommitmentOurs,
+				Status:           contactsapi.ConversationClaimStatusOpen,
 				Body:             "Send the questionnaire",
 				SourceQuote:      "Diese Woche.",
 				SourceActivityId: openapi_types.UUID(ids.NewV7()),
@@ -728,9 +729,9 @@ func TestTheNearestUpcomingPromiseWinsWhicheverSourceHoldsIt(t *testing.T) {
 				OccurredAt:       &said,
 			}},
 			NextSteps: &struct {
-				Data []crmcontracts.Activity `json:"data"`
-				Page crmcontracts.PageInfo   `json:"page"`
-			}{Data: []crmcontracts.Activity{{
+				Data []commonapi.Activity `json:"data"`
+				Page commonapi.PageInfo   `json:"page"`
+			}{Data: []commonapi.Activity{{
 				Id: openapi_types.UUID(ids.NewV7()), Kind: "task",
 				Subject: new("Book the workshop"), OccurredAt: said, DueAt: &taskDue,
 			}}},
@@ -756,11 +757,11 @@ func TestTwoPromisesFromOneMessageDismissApart(t *testing.T) {
 	said := now.Add(-24 * time.Hour)
 	source := openapi_types.UUID(ids.NewV7())
 	due := now.Add(48 * time.Hour)
-	claim := func(body string) crmcontracts.ConversationClaim {
-		return crmcontracts.ConversationClaim{
+	claim := func(body string) contactsapi.ConversationClaim {
+		return contactsapi.ConversationClaim{
 			Id:               openapi_types.UUID(ids.NewV7()),
-			Kind:             crmcontracts.ConversationClaimKindCommitmentOurs,
-			Status:           crmcontracts.ConversationClaimStatusOpen,
+			Kind:             contactsapi.ConversationClaimKindCommitmentOurs,
+			Status:           contactsapi.ConversationClaimStatusOpen,
 			Body:             body,
 			SourceQuote:      "Ich schicke Ihnen die Unterlagen.",
 			SourceActivityId: source,
@@ -792,12 +793,12 @@ func TestTwoPromisesFromOneMessageDismissApart(t *testing.T) {
 func TestDismissingOnePromiseShowsTheNext(t *testing.T) {
 	said := now.Add(-24 * time.Hour)
 	source := openapi_types.UUID(ids.NewV7())
-	claim := func(body string, dueInDays int) crmcontracts.ConversationClaim {
+	claim := func(body string, dueInDays int) contactsapi.ConversationClaim {
 		due := now.Add(time.Duration(dueInDays) * 24 * time.Hour)
-		return crmcontracts.ConversationClaim{
+		return contactsapi.ConversationClaim{
 			Id:               openapi_types.UUID(ids.NewV7()),
-			Kind:             crmcontracts.ConversationClaimKindCommitmentOurs,
-			Status:           crmcontracts.ConversationClaimStatusOpen,
+			Kind:             contactsapi.ConversationClaimKindCommitmentOurs,
+			Status:           contactsapi.ConversationClaimStatusOpen,
 			Body:             body,
 			SourceQuote:      "Ich schicke Ihnen beides.",
 			SourceActivityId: source,
@@ -805,8 +806,8 @@ func TestDismissingOnePromiseShowsTheNext(t *testing.T) {
 			OccurredAt:       &said,
 		}
 	}
-	page := &crmcontracts.Contact360{
-		Claims: &[]crmcontracts.ConversationClaim{claim("Send the NDA", 2), claim("Send the quote", 5)},
+	page := &contactsapi.Contact360{
+		Claims: &[]contactsapi.ConversationClaim{claim("Send the NDA", 2), claim("Send the quote", 5)},
 	}
 
 	first := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
@@ -815,10 +816,10 @@ func TestDismissingOnePromiseShowsTheNext(t *testing.T) {
 	}
 
 	// The reader puts that one away. The second promise is untouched.
-	next := momentCopyFor("en").deriveMomentPast(readerCtx(), now, page, func(m crmcontracts.ContactMoment) bool {
+	next := momentCopyFor("en").deriveMomentPast(readerCtx(), now, page, func(m commonapi.ContactMoment) bool {
 		return m.ClaimKey == first.ClaimKey
 	}, asAssembled)
-	if next.Rule == crmcontracts.ContactMomentRuleNothingNeeded {
+	if next.Rule == commonapi.ContactMomentRuleNothingNeeded {
 		t.Fatal("dismissing one promise reported the contact as needing nothing, " +
 			"while a second promise is still open")
 	}
@@ -832,11 +833,11 @@ func TestDismissingOnePromiseShowsTheNext(t *testing.T) {
 func TestDismissingEveryPromiseReachesTheQuietState(t *testing.T) {
 	said := now.Add(-24 * time.Hour)
 	due := now.Add(48 * time.Hour)
-	page := &crmcontracts.Contact360{
-		Claims: &[]crmcontracts.ConversationClaim{{
+	page := &contactsapi.Contact360{
+		Claims: &[]contactsapi.ConversationClaim{{
 			Id:               openapi_types.UUID(ids.NewV7()),
-			Kind:             crmcontracts.ConversationClaimKindCommitmentOurs,
-			Status:           crmcontracts.ConversationClaimStatusOpen,
+			Kind:             contactsapi.ConversationClaimKindCommitmentOurs,
+			Status:           contactsapi.ConversationClaimStatusOpen,
 			Body:             "Send the NDA",
 			SourceQuote:      "Ich schicke die NDA.",
 			SourceActivityId: openapi_types.UUID(ids.NewV7()),
@@ -844,8 +845,8 @@ func TestDismissingEveryPromiseReachesTheQuietState(t *testing.T) {
 			OccurredAt:       &said,
 		}},
 	}
-	got := momentCopyFor("en").deriveMomentPast(readerCtx(), now, page, func(crmcontracts.ContactMoment) bool { return true }, asAssembled)
-	if got.Rule != crmcontracts.ContactMomentRuleNothingNeeded {
+	got := momentCopyFor("en").deriveMomentPast(readerCtx(), now, page, func(commonapi.ContactMoment) bool { return true }, asAssembled)
+	if got.Rule != commonapi.ContactMomentRuleNothingNeeded {
 		t.Errorf("rule = %q, want nothing_needed once every card is dismissed", got.Rule)
 	}
 }
@@ -863,7 +864,7 @@ func TestDismissingEveryPromiseReachesTheQuietState(t *testing.T) {
 // their traffic is invisible to the rule by construction, which is the whole
 // reason the old sentence could not be true.
 func TestTheReEngagementRungAttributesTheSilenceToUs(t *testing.T) {
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		LastOutboundAt:    new(at(60)),
 		LastInboundAt:     new(at(1)),
 		LastLiveInboundAt: new(at(1)),
@@ -871,7 +872,7 @@ func TestTheReEngagementRungAttributesTheSilenceToUs(t *testing.T) {
 
 	got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
 
-	if got.Rule != crmcontracts.ContactMomentRuleReEngaged {
+	if got.Rule != commonapi.ContactMomentRuleReEngaged {
 		t.Fatalf("rule = %q, want re_engaged", got.Rule)
 	}
 	if want := "They wrote back 59 days after your team’s last message"; got.Headline != want {
@@ -902,51 +903,51 @@ func TestTheReEngagementRungAttributesTheSilenceToUs(t *testing.T) {
 // Email an import brought in as history is not a reply. Only mail written live
 // raises the re-engaged suggestion; the engagement date still shows it.
 func TestImportedInboundDoesNotRaiseTheReEngagedSuggestion(t *testing.T) {
-	imported := &crmcontracts.Contact360{
+	imported := &contactsapi.Contact360{
 		LastOutboundAt: new(at(60)),
 		LastInboundAt:  new(at(3)),
 	}
-	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, imported); got.Rule == crmcontracts.ContactMomentRuleReEngaged {
+	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, imported); got.Rule == commonapi.ContactMomentRuleReEngaged {
 		t.Fatalf("an imported inbound raised %q", got.Rule)
 	}
-	live := &crmcontracts.Contact360{
+	live := &contactsapi.Contact360{
 		LastOutboundAt:    new(at(60)),
 		LastInboundAt:     new(at(3)),
 		LastLiveInboundAt: new(at(3)),
 	}
-	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, live); got.Rule != crmcontracts.ContactMomentRuleReEngaged {
+	if got := momentCopyFor("en").deriveMoment(readerCtx(), now, live); got.Rule != commonapi.ContactMomentRuleReEngaged {
 		t.Fatalf("a live inbound gave %q, want re_engaged", got.Rule)
 	}
 }
 
-func momentPages() map[string]*crmcontracts.Contact360 {
-	return map[string]*crmcontracts.Contact360{
-		"meeting prep":   {NextMeeting: &crmcontracts.Contact360NextMeeting{StartsAt: ahead(24)}},
+func momentPages() map[string]*contactsapi.Contact360 {
+	return map[string]*contactsapi.Contact360{
+		"meeting prep":   {NextMeeting: &commonapi.Contact360NextMeeting{StartsAt: ahead(24)}},
 		"gone quiet":     {LastOutboundAt: new(at(9)), LastInboundAt: new(at(16)), LastLiveInboundAt: new(at(16))},
 		"awaiting reply": {LastOutboundAt: new(at(2)), LastInboundAt: new(at(5)), LastLiveInboundAt: new(at(5))},
 		"thin relationship": {
 			Activities: timelineOf(),
 			Network: &struct {
-				Colleagues []crmcontracts.ContactNetworkColleague `json:"colleagues"`
+				Colleagues []commonapi.ContactNetworkColleague `json:"colleagues"`
 			}{},
 		},
 		"role change": {
-			RelationshipChanges: &[]crmcontracts.ContactRelationshipChange{{
-				Kind: crmcontracts.ContactRelationshipChangeKind(relstrength.ChangeRepliedAfterGap),
+			RelationshipChanges: &[]contactsapi.ContactRelationshipChange{{
+				Kind: contactsapi.ContactRelationshipChangeKind(relstrength.ChangeRepliedAfterGap),
 				At:   at(2),
 			}},
-			Commercial: &crmcontracts.Contact360Commercial{Deal: &crmcontracts.Contact360CommercialDeal{
+			Commercial: &contactsapi.Contact360Commercial{Deal: &contactsapi.Contact360CommercialDeal{
 				DealId: openapi_types.UUID(ids.NewV7()), Title: "Dispatch integration",
 			}},
 		},
 		"role change, no deal": {
-			RelationshipChanges: &[]crmcontracts.ContactRelationshipChange{{
-				Kind: crmcontracts.ContactRelationshipChangeKind(relstrength.ChangeRepliedAfterGap),
+			RelationshipChanges: &[]contactsapi.ContactRelationshipChange{{
+				Kind: contactsapi.ContactRelationshipChangeKind(relstrength.ChangeRepliedAfterGap),
 				At:   at(2),
 			}},
 		},
 		"missing next step": {
-			Commercial: &crmcontracts.Contact360Commercial{Deal: &crmcontracts.Contact360CommercialDeal{
+			Commercial: &contactsapi.Contact360Commercial{Deal: &contactsapi.Contact360CommercialDeal{
 				DealId: openapi_types.UUID(ids.NewV7()), Title: "Dispatch integration",
 			}},
 		},
@@ -956,9 +957,9 @@ func momentPages() map[string]*crmcontracts.Contact360 {
 			LastLiveInboundAt: new(at(3)),
 		},
 		"overdue promise": {
-			Claims: &[]crmcontracts.ConversationClaim{{
-				Kind:             crmcontracts.ConversationClaimKindCommitmentOurs,
-				Status:           crmcontracts.ConversationClaimStatusOpen,
+			Claims: &[]contactsapi.ConversationClaim{{
+				Kind:             contactsapi.ConversationClaimKindCommitmentOurs,
+				Status:           contactsapi.ConversationClaimStatusOpen,
 				Body:             "Send the revised dispatch quote",
 				SourceQuote:      "Ich schicke dir das Angebot bis Freitag.",
 				SourceActivityId: openapi_types.UUID(ids.NewV7()),
@@ -967,18 +968,18 @@ func momentPages() map[string]*crmcontracts.Contact360 {
 		},
 		"open promise": {
 			NextSteps: &struct {
-				Data []crmcontracts.Activity `json:"data"`
-				Page crmcontracts.PageInfo   `json:"page"`
-			}{Data: []crmcontracts.Activity{{
+				Data []commonapi.Activity `json:"data"`
+				Page commonapi.PageInfo   `json:"page"`
+			}{Data: []commonapi.Activity{{
 				Id: openapi_types.UUID(ids.NewV7()), Kind: "task",
 				Subject: new("Send the MCP whitepaper"), OccurredAt: at(1),
 			}}},
 		},
 		"overdue task": {
 			NextSteps: &struct {
-				Data []crmcontracts.Activity `json:"data"`
-				Page crmcontracts.PageInfo   `json:"page"`
-			}{Data: []crmcontracts.Activity{{
+				Data []commonapi.Activity `json:"data"`
+				Page commonapi.PageInfo   `json:"page"`
+			}{Data: []commonapi.Activity{{
 				Id: openapi_types.UUID(ids.NewV7()), Kind: "task",
 				Subject: new("Send the signed contract"), OccurredAt: at(72), DueAt: new(at(30)),
 			}}},

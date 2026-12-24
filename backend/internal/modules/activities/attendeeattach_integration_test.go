@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -38,7 +39,7 @@ func (e *sendEnv) asDealOwner() context.Context {
 func (e *sendEnv) logWithLinks(ctx context.Context, t *testing.T, kind string, links []ActivityLinkInput) error {
 	t.Helper()
 	subject := "Attendee " + kind
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Kind: crmcontracts.CreateActivityRequestKind(kind), Subject: &subject, Source: "manual"})
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Kind: activitiesapi.CreateActivityRequestKind(kind), Subject: &subject, Source: "manual"})
 	if err != nil {
 		t.Fatalf("LogActivityInputFrom: %v", err)
 	}
@@ -127,7 +128,7 @@ func TestAnAttendeeOfACallOnAnAttachableDealNeedsOnlySight(t *testing.T) {
 		contact := e.seedColleagueContact(t, "Bound contact", "workspace")
 		in := LogActivityInput{Kind: "call", Links: []ActivityLinkInput{deal(owned), {EntityType: "contact", EntityID: contact}}}
 		err := e.store(nil).tx(ctx, func(tx pgx.Tx) error {
-			return attachImportedIdentityLinks(ctx, tx, crmcontracts.Activity{}, in)
+			return attachImportedIdentityLinks(ctx, tx, commonapi.Activity{}, in)
 		})
 		if !isAttachRefusal(err) {
 			t.Fatalf("binding a colleague's contact to an existing call → %v, want an attach authority refusal", err)

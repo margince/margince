@@ -14,7 +14,9 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 )
 
 func (a *outcomeApp) leadMeeting(lead string, more AnyMap) AnyMap {
@@ -29,7 +31,7 @@ func (a *outcomeApp) leadMeeting(lead string, more AnyMap) AnyMap {
 func (a *outcomeApp) dealCount() int {
 	a.t.Helper()
 	var page struct {
-		Data []crmcontracts.Deal `json:"data"`
+		Data []commonapi.Deal `json:"data"`
 	}
 	if status := a.e.Call(a.t, "GET", "/v1/deals?limit=100", nil, nil, &page); status != http.StatusOK {
 		a.t.Fatalf("GET /v1/deals = %d, want 200", status)
@@ -37,9 +39,9 @@ func (a *outcomeApp) dealCount() int {
 	return len(page.Data)
 }
 
-func (a *outcomeApp) homeRead() crmcontracts.HomeDeals {
+func (a *outcomeApp) homeRead() briefapi.HomeDeals {
 	a.t.Helper()
-	var home crmcontracts.HomeDeals
+	var home briefapi.HomeDeals
 	if status := a.e.Call(a.t, "GET", "/v1/home/deals", nil, nil, &home); status != http.StatusOK {
 		a.t.Fatalf("GET /v1/home/deals = %d, want 200", status)
 	}
@@ -74,14 +76,14 @@ func TestABookedMeetingOnALeadOpensOneContactWithOneDealAndTheLeadLeavesLeads(t 
 	if got := a.dealCount(); got != dealsBefore+1 {
 		t.Fatalf("%d deals after the press and its retry, want %d", got, dealsBefore+1)
 	}
-	if firstOut.Lead == nil || firstOut.Lead.Status != crmcontracts.LeadStatusPromoted {
+	if firstOut.Lead == nil || firstOut.Lead.Status != commonapi.LeadStatusPromoted {
 		t.Fatalf("the lead is %+v, want promoted", firstOut.Lead)
 	}
-	var deal crmcontracts.Deal
+	var deal commonapi.Deal
 	if status := a.e.Call(t, "GET", "/v1/deals/"+firstOut.Opened.DealId.String(), nil, nil, &deal); status != http.StatusOK {
 		t.Fatalf("GET the new deal = %d, want 200", status)
 	}
-	var contact crmcontracts.Contact
+	var contact commonapi.Contact
 	if status := a.e.Call(t, "GET", "/v1/contacts/"+firstOut.Opened.ContactId.String(), nil, nil, &contact); status != http.StatusOK {
 		t.Fatalf("GET the new contact = %d, want 200", status)
 	}
@@ -111,10 +113,10 @@ func TestTheUndoOfAMeetingThatOpenedADealChangesNothing(t *testing.T) {
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
 	out := a.mustOutcome(a.leadMeeting(lead, AnyMap{"open_deal": true}))
 	undone := a.undo(out.Receipt)
-	if undone.Status != crmcontracts.CallOutcomeResultStatusNothingToUndo {
+	if undone.Status != briefapi.CallOutcomeResultStatusNothingToUndo {
 		t.Fatalf("the undo answered %s, want nothing_to_undo", undone.Status)
 	}
-	var deal crmcontracts.Deal
+	var deal commonapi.Deal
 	if status := a.e.Call(t, "GET", "/v1/deals/"+out.Opened.DealId.String(), nil, nil, &deal); status != http.StatusOK {
 		t.Errorf("GET the deal after the undo = %d, want 200", status)
 	}
@@ -125,7 +127,7 @@ func TestABookedMeetingOnALeadWithoutTheChoiceOpensNoDealAndKeepsTheLead(t *test
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
 	out := a.mustOutcome(a.leadMeeting(lead, nil))
-	if out.Opened != nil || out.Lead == nil || out.Lead.Status == crmcontracts.LeadStatusPromoted {
+	if out.Opened != nil || out.Lead == nil || out.Lead.Status == commonapi.LeadStatusPromoted {
 		t.Fatalf("the answer is %+v, want the lead still open and no deal", out)
 	}
 }
@@ -156,9 +158,9 @@ func TestALeadClosedAsNotInterestedLeavesTheLeadsSection(t *testing.T) {
 	}
 }
 
-func (a *outcomeApp) leadNow(id string) crmcontracts.Lead {
+func (a *outcomeApp) leadNow(id string) commonapi.Lead {
 	a.t.Helper()
-	var lead crmcontracts.Lead
+	var lead commonapi.Lead
 	if status := a.e.Call(a.t, "GET", "/v1/leads/"+id, nil, nil, &lead); status != http.StatusOK {
 		a.t.Fatalf("GET lead = %d, want 200", status)
 	}
@@ -186,7 +188,7 @@ func (a *outcomeApp) noInterestReasonID() string {
 	a.t.Helper()
 	const label = "No interest"
 	var list struct {
-		Data []crmcontracts.LeadDisqualifyReason `json:"data"`
+		Data []leadsapi.LeadDisqualifyReason `json:"data"`
 	}
 	if status := a.e.Call(a.t, "GET", "/v1/lead-disqualify-reasons", nil, nil, &list); status != http.StatusOK {
 		a.t.Fatalf("GET /v1/lead-disqualify-reasons = %d, want 200", status)

@@ -6,7 +6,7 @@ package costestimate
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -22,10 +22,10 @@ func (y SharedYields) BackfillYields(ctx context.Context, mailbox capture.Mailbo
 
 // ApplyTo writes the estimate onto a backfill preview's wire fields, so a
 // member's preview and a shared mailbox's preview show the same cost.
-func (c BackfillCost) ApplyTo(preview *crmcontracts.BackfillPreview) {
+func (c BackfillCost) ApplyTo(preview *commonapi.BackfillPreview) {
 	tokens := int(c.InputTokens)
 	preview.EstimatedAiTokens = &tokens
-	quality := crmcontracts.BackfillPreviewEstimateQuality(c.Quality)
+	quality := commonapi.BackfillPreviewEstimateQuality(c.Quality)
 	preview.EstimateQuality = &quality
 	// Nothing priced leaves the cost absent: a silent 0 is the worst number a
 	// consent surface can show. A local $0 prices with HasCost set.
@@ -37,13 +37,13 @@ func (c BackfillCost) ApplyTo(preview *crmcontracts.BackfillPreview) {
 }
 
 // FolderCounts names each folder a preview counted; nil when it counted none.
-func FolderCounts(in []connector.FolderCount) *[]crmcontracts.BackfillFolderCount {
+func FolderCounts(in []connector.FolderCount) *[]commonapi.BackfillFolderCount {
 	if len(in) == 0 {
 		return nil
 	}
-	out := make([]crmcontracts.BackfillFolderCount, 0, len(in))
+	out := make([]commonapi.BackfillFolderCount, 0, len(in))
 	for _, f := range in {
-		out = append(out, crmcontracts.BackfillFolderCount{Name: f.Name, Count: f.Count})
+		out = append(out, commonapi.BackfillFolderCount{Name: f.Name, Count: f.Count})
 	}
 	return &out
 }

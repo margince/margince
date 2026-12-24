@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -27,7 +27,7 @@ import (
 const maxNamedSeats = 100
 
 // NameSeats serves GET /users/names.
-func (h Handlers) NameSeats(w http.ResponseWriter, r *http.Request, params crmcontracts.NameSeatsParams) {
+func (h Handlers) NameSeats(w http.ResponseWriter, r *http.Request, params identityapi.NameSeatsParams) {
 	if len(params.Id) > maxNamedSeats {
 		httperr.Write(w, r, httperr.Validation("id", "too_many",
 			fmt.Sprintf("name at most %d colleagues per request", maxNamedSeats)))
@@ -50,18 +50,18 @@ func (h Handlers) NameSeats(w http.ResponseWriter, r *http.Request, params crmco
 	}
 	// Walked in the order asked rather than ranged over the map: Go randomises
 	// map order, so ranging would answer one request two ways.
-	data := make([]crmcontracts.SeatName, 0, len(named))
+	data := make([]identityapi.SeatName, 0, len(named))
 	for _, id := range asked {
 		face, resolved := named[ids.UUID(id)]
 		if !resolved {
 			continue
 		}
-		data = append(data, crmcontracts.SeatName{
+		data = append(data, identityapi.SeatName{
 			Id: id, DisplayName: face.name, AvatarUrl: AvatarURL(ids.UUID(id), face.avatarKey),
 			Departed: departed[ids.UUID(id)],
 		})
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.SeatNameListResponse{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, identityapi.SeatNameListResponse{Data: data})
 }
 
 // distinctSeats keeps the caller's order and drops repeats, so a page that names

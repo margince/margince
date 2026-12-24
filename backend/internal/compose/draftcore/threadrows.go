@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,10 +20,10 @@ import (
 // longer than a page, the addressee's newest mail follows it. Their own words
 // then still decide the language of a long thread. limit is the first page's
 // size.
-func ThreadRows(ctx context.Context, store *activities.Store, anchor crmcontracts.Activity,
+func ThreadRows(ctx context.Context, store *activities.Store, anchor commonapi.Activity,
 	delivery activities.ReplyAddressee, now time.Time, limit int,
-) ([]crmcontracts.Activity, error) {
-	kind, anchorID := string(crmcontracts.ActivityKindEmail), ids.UUID(anchor.Id)
+) ([]commonapi.Activity, error) {
+	kind, anchorID := string(commonapi.ActivityKindEmail), ids.UUID(anchor.Id)
 	// A thread key is read from headers its sender writes, so it can name another
 	// correspondence; ConversationOf keeps only rows shared with the anchor's correspondent.
 	in := activities.ListActivitiesInput{
@@ -47,7 +47,7 @@ func ThreadRows(ctx context.Context, store *activities.Store, anchor crmcontract
 			return nil, err
 		}
 		for _, row := range older {
-			if !slices.ContainsFunc(rows, func(seen crmcontracts.Activity) bool { return seen.Id == row.Id }) {
+			if !slices.ContainsFunc(rows, func(seen commonapi.Activity) bool { return seen.Id == row.Id }) {
 				rows = append(rows, row)
 			}
 		}

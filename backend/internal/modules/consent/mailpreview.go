@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -36,7 +37,7 @@ type ControllerMailPreview struct {
 }
 
 // PreviewControllerMail serves GET /contacts/{id}/consent/mail-preview.
-func (h Handlers) PreviewControllerMail(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.PreviewControllerMailParams) {
+func (h Handlers) PreviewControllerMail(w http.ResponseWriter, r *http.Request, id commonapi.Id, params complianceapi.PreviewControllerMailParams) {
 	language := ""
 	if params.Language != nil {
 		language = string(*params.Language)
@@ -125,15 +126,15 @@ func (s *Store) previewControllerMailTx(ctx context.Context, tx pgx.Tx, contactI
 	}, nil
 }
 
-func wireControllerMailPreview(p ControllerMailPreview) crmcontracts.ControllerMailPreview {
-	languages := make([]crmcontracts.MailLanguage, 0, len(mailcopy.Languages()))
+func wireControllerMailPreview(p ControllerMailPreview) complianceapi.ControllerMailPreview {
+	languages := make([]commonapi.MailLanguage, 0, len(mailcopy.Languages()))
 	for _, language := range mailcopy.Languages() {
-		languages = append(languages, crmcontracts.MailLanguage(language))
+		languages = append(languages, commonapi.MailLanguage(language))
 	}
-	out := crmcontracts.ControllerMailPreview{
-		Kind:            crmcontracts.ControllerMailPreviewKind(p.Kind),
-		Language:        crmcontracts.MailLanguage(p.Language),
-		DefaultLanguage: crmcontracts.MailLanguage(p.DefaultLanguage),
+	out := complianceapi.ControllerMailPreview{
+		Kind:            complianceapi.ControllerMailPreviewKind(p.Kind),
+		Language:        commonapi.MailLanguage(p.Language),
+		DefaultLanguage: commonapi.MailLanguage(p.DefaultLanguage),
 		Languages:       languages,
 		ToAddress:       p.To,
 		Subject:         p.Subject,

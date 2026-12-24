@@ -13,7 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -44,7 +44,7 @@ func TestTheProgressSummaryIsWrittenInTheLanguageOfItsFigures(t *testing.T) {
 		if _, err := e.Owner.Exec(t.Context(), `UPDATE app_user SET locale = $1 WHERE id = $2`, saved, owner); err != nil {
 			t.Fatal(err)
 		}
-		var summary crmcontracts.SalesAssessment
+		var summary reportsapi.SalesAssessment
 		mustCall(t, e, "POST", "/v1/analytics/progress/summary", AnyMap{"period": "year", "year": year}, http.StatusOK, &summary)
 		if !step.kept && !strings.Contains(lane.systems[len(lane.systems)-1], promptlang.Rule(step.written)) {
 			t.Fatalf("saved %q: the model was told %q, want it to write %q", step.saved, lane.systems[len(lane.systems)-1], step.written)

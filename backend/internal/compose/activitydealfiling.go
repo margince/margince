@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -29,14 +30,14 @@ func NewActivityDealFiling(db *database.DB) ActivityDealFiling {
 }
 
 // Resolve answers the one company the records stand on and its open deals.
-func (f ActivityDealFiling) Resolve(ctx context.Context, tx pgx.Tx, records []activities.ActivityLinkInput) (crmcontracts.ActivityDealFilingOptions, error) {
-	out := crmcontracts.ActivityDealFilingOptions{}
+func (f ActivityDealFiling) Resolve(ctx context.Context, tx pgx.Tx, records []activities.ActivityLinkInput) (activitiesapi.ActivityDealFilingOptions, error) {
+	out := activitiesapi.ActivityDealFilingOptions{}
 	companies, err := f.CompaniesOfRecords(ctx, tx, records)
 	if err != nil || len(companies) != 1 {
 		return out, err
 	}
 	company := companies[0]
-	out.CompanyId = new(crmcontracts.Id(company))
+	out.CompanyId = new(commonapi.Id(company))
 	if !auth.ReadGranted(ctx, "deal") {
 		return out, nil
 	}
@@ -56,7 +57,7 @@ func (f ActivityDealFiling) Resolve(ctx context.Context, tx pgx.Tx, records []ac
 		return out, nil
 	}
 	// The link writer locks the deal before checking attach permission.
-	out.SuggestedDealId = new(crmcontracts.Id(candidates[0]))
+	out.SuggestedDealId = new(commonapi.Id(candidates[0]))
 	return out, nil
 }
 

@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -142,9 +142,9 @@ func (s *Store) promoteCandidate(ctx context.Context, tx pgx.Tx, id ids.LeadID) 
 
 // leadPromotionTarget is the contact a promotion of this lead lands on, or zero
 // for a new one. An approval pins it, so the candidate and the pin agree.
-func (s *Store) leadPromotionTarget(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead) (ids.ContactID, error) {
+func (s *Store) leadPromotionTarget(ctx context.Context, tx pgx.Tx, lead commonapi.Lead) (ids.ContactID, error) {
 	var none ids.ContactID
-	if lead.Status == crmcontracts.LeadStatusPromoted || lead.ArchivedAt != nil || leadIdentityName(lead) == "" {
+	if lead.Status == commonapi.LeadStatusPromoted || lead.ArchivedAt != nil || leadIdentityName(lead) == "" {
 		return none, nil
 	}
 	match, err := s.previewTarget(ctx, tx, lead)

@@ -9,7 +9,8 @@ package contacts
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,11 +21,12 @@ func (h Handlers) ListLeadDisqualifyReasons(w http.ResponseWriter, r *http.Reque
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.LeadDisqualifyReasonListResponse{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, leadsapi.LeadDisqualifyReasonListResponse{Data: out})
 }
 
-func (h Handlers) CreateLeadDisqualifyReason(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateLeadDisqualifyReasonParams) {
-	var req crmcontracts.CreateLeadDisqualifyReasonRequest
+// CreateLeadDisqualifyReason implements POST /lead-disqualify-reasons.
+func (h Handlers) CreateLeadDisqualifyReason(w http.ResponseWriter, r *http.Request, _ leadsapi.CreateLeadDisqualifyReasonParams) {
+	var req leadsapi.CreateLeadDisqualifyReasonRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -41,8 +43,9 @@ func (h Handlers) CreateLeadDisqualifyReason(w http.ResponseWriter, r *http.Requ
 	httperr.WriteJSON(w, http.StatusCreated, out)
 }
 
-func (h Handlers) UpdateLeadDisqualifyReason(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateLeadDisqualifyReasonParams) {
-	var req crmcontracts.UpdateLeadDisqualifyReasonRequest
+// UpdateLeadDisqualifyReason implements PATCH /lead-disqualify-reasons/{id}.
+func (h Handlers) UpdateLeadDisqualifyReason(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ leadsapi.UpdateLeadDisqualifyReasonParams) {
+	var req leadsapi.UpdateLeadDisqualifyReasonRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -55,7 +58,8 @@ func (h Handlers) UpdateLeadDisqualifyReason(w http.ResponseWriter, r *http.Requ
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h Handlers) DeleteLeadDisqualifyReason(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// DeleteLeadDisqualifyReason implements DELETE /lead-disqualify-reasons/{id}.
+func (h Handlers) DeleteLeadDisqualifyReason(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.DeleteLeadDisqualifyReason(r.Context(), ids.UUID(id)); err != nil {
 		writeStoreErr(w, r, err)
 		return

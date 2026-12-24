@@ -6,7 +6,8 @@ package contacts
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,9 +23,9 @@ import (
 // published — so without this the fact list could only ever hold what a machine
 // happened to find.
 func (h Handlers) CreateCompanyFact(w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, _ crmcontracts.CreateCompanyFactParams,
+	id commonapi.Id, _ companiesapi.CreateCompanyFactParams,
 ) {
-	var req crmcontracts.CreateCompanyFactRequest
+	var req companiesapi.CreateCompanyFactRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -47,8 +48,8 @@ func (h Handlers) CreateCompanyFact(w http.ResponseWriter, r *http.Request,
 // 204 rather than the removed row: the row is gone, and answering with a body
 // describing it would invite a reader to believe it is still there.
 func (h Handlers) DeleteCompanyFact(w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, factKey crmcontracts.FactKey,
-	_ crmcontracts.DeleteCompanyFactParams,
+	id commonapi.Id, factKey commonapi.FactKey,
+	_ companiesapi.DeleteCompanyFactParams,
 ) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {

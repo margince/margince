@@ -5,7 +5,7 @@ package compose
 
 import (
 	"github.com/margince/margince/backend/internal/compose/metriccopy"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
@@ -38,7 +38,7 @@ var (
 
 // reportingMetricName names a metric in the language of names. An edition keeps no
 // name, so a metric retired since it was captured says so.
-func reportingMetricName(names langcopy.Spoken, metric crmcontracts.ReportingMetricID) string {
+func reportingMetricName(names langcopy.Spoken, metric commonapi.ReportingMetricID) string {
 	name, ok := reportingMetricNames[metric]
 	if !ok {
 		name = reportingLabelWords.MetricRetired

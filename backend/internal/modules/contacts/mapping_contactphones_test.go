@@ -17,11 +17,11 @@ package contacts
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 func TestContactUpdateInputCarriesTheNumbersItIsGiven(t *testing.T) {
-	var req crmcontracts.UpdateContactRequest
+	var req contactsapi.UpdateContactRequest
 	decodeInto(t, `{"phones":[
 		{"phone":"+49 30 111111","phone_type":"work","is_primary":true,"position":0},
 		{"phone":"+49 170 222222","phone_type":"mobile"}
@@ -50,13 +50,13 @@ func TestContactUpdateInputCarriesTheNumbersItIsGiven(t *testing.T) {
 // Absent and empty are DIFFERENT answers, the same way they are for addresses:
 // nil leaves the numbers alone, an empty set removes them.
 func TestAnAbsentPhoneListIsNotAnEmptyOne(t *testing.T) {
-	var absent crmcontracts.UpdateContactRequest
+	var absent contactsapi.UpdateContactRequest
 	decodeInto(t, `{"full_name":"Ada Lovelace"}`, &absent)
 	if got := contactUpdateInput(absent, nil).Phones; got != nil {
 		t.Errorf("a patch that said nothing about numbers carried %v", got)
 	}
 
-	var cleared crmcontracts.UpdateContactRequest
+	var cleared contactsapi.UpdateContactRequest
 	decodeInto(t, `{"phones":[]}`, &cleared)
 	if got := contactUpdateInput(cleared, nil).Phones; got == nil {
 		t.Error("a patch clearing every number carried nil, which the store reads " +
@@ -69,14 +69,14 @@ func TestAnAbsentPhoneListIsNotAnEmptyOne(t *testing.T) {
 func TestCreateAndUpdateMapANumberTheSameWay(t *testing.T) {
 	const body = `{"phones":[{"phone":"+49 170 222222","phone_type":"mobile"}]}`
 
-	var create crmcontracts.CreateContactRequest
+	var create contactsapi.CreateContactRequest
 	decodeInto(t, `{"full_name":"Ada Lovelace","source":"manual",`+body[1:], &create)
 	made, err := ContactCreationInput(create)
 	if err != nil {
 		t.Fatalf("mapping the create: %v", err)
 	}
 
-	var update crmcontracts.UpdateContactRequest
+	var update contactsapi.UpdateContactRequest
 	decodeInto(t, body, &update)
 	patched := contactUpdateInput(update, nil)
 

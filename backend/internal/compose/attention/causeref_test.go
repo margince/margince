@@ -31,7 +31,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -45,7 +46,7 @@ var causeShaped = regexp.MustCompile(`\b[a-z][a-z0-9_]*:[^\s]`)
 // renderedFields are the strings a client puts on screen. `cause_ref` is
 // deliberately absent from this list — it is the identity, and carrying it is
 // the whole point.
-func renderedFields(item crmcontracts.AttentionItem) map[string]*string {
+func renderedFields(item briefapi.AttentionItem) map[string]*string {
 	return map[string]*string{
 		"title":       item.Title,
 		"detail":      item.Detail,
@@ -53,10 +54,10 @@ func renderedFields(item crmcontracts.AttentionItem) map[string]*string {
 	}
 }
 
-func causeRefRenderers(t *testing.T) map[string]crmcontracts.AttentionItem {
+func causeRefRenderers(t *testing.T) map[string]briefapi.AttentionItem {
 	t.Helper()
 	at := time.Date(2026, 8, 25, 9, 0, 0, 0, time.UTC)
-	return map[string]crmcontracts.AttentionItem{
+	return map[string]briefapi.AttentionItem{
 		"capture_health": captureItem(CaptureConcern{
 			ConnectionID: ids.NewV7(),
 			Kind:         "disconnected",
@@ -282,7 +283,7 @@ func TestTheIdentityPatternSeesRealCausesAndSparesRealProse(t *testing.T) {
 func TestAContactDecisionsDetailCarriesNoMarkerWords(t *testing.T) {
 	change := map[string]any{"email": "noreply@newsletter.example"}
 	summary := "Is noreply@newsletter.example a contact worth keeping?"
-	approval := crmcontracts.Approval{
+	approval := commonapi.Approval{
 		Id:             openapi_types.UUID(ids.NewV7()),
 		Kind:           "capture_counterparty",
 		Summary:        &summary,

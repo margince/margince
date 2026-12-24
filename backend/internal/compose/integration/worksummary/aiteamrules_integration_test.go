@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -44,14 +44,14 @@ func TestTeamRulesAreWrittenByAdminOnlyAuditedOnceAndGuardedAgainstAStaleSave(t 
 	if err != nil || empty.Text != "" || empty.UpdatedAt != nil {
 		t.Fatalf("a rep reads the rules, and none are saved yet: %+v %v", empty, err)
 	}
-	if _, err := store.ReplaceTeamRules(rep, crmcontracts.AiTeamRulesChange{Text: "Never quote a discount."}); !errors.Is(err, apperrors.ErrPermissionDenied) {
+	if _, err := store.ReplaceTeamRules(rep, aiapi.AiTeamRulesChange{Text: "Never quote a discount."}); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a rep's save must be refused, got %v", err)
 	}
 	if rows := teamRulesAuditRows(e, t); rows != 0 {
 		t.Fatalf("a refused save wrote %d audit rows", rows)
 	}
 
-	first, err := store.ReplaceTeamRules(admin, crmcontracts.AiTeamRulesChange{Text: "  Never quote a discount.  "})
+	first, err := store.ReplaceTeamRules(admin, aiapi.AiTeamRulesChange{Text: "  Never quote a discount.  "})
 	if err != nil || first.Text != "Never quote a discount." || first.UpdatedAt == nil {
 		t.Fatalf("admin save: %+v %v", first, err)
 	}
@@ -59,14 +59,14 @@ func TestTeamRulesAreWrittenByAdminOnlyAuditedOnceAndGuardedAgainstAStaleSave(t 
 		t.Fatalf("one save wrote %d audit rows, want 1", rows)
 	}
 
-	if _, err := store.ReplaceTeamRules(admin, crmcontracts.AiTeamRulesChange{Text: "Another text."}); !errors.Is(err, apperrors.ErrVersionSkew) {
+	if _, err := store.ReplaceTeamRules(admin, aiapi.AiTeamRulesChange{Text: "Another text."}); !errors.Is(err, apperrors.ErrVersionSkew) {
 		t.Fatalf("a save by an editor who read no saved version must be refused as stale, got %v", err)
 	}
-	same, err := store.ReplaceTeamRules(admin, crmcontracts.AiTeamRulesChange{Text: first.Text, ExpectedUpdatedAt: first.UpdatedAt})
+	same, err := store.ReplaceTeamRules(admin, aiapi.AiTeamRulesChange{Text: first.Text, ExpectedUpdatedAt: first.UpdatedAt})
 	if err != nil || teamRulesAuditRows(e, t) != 1 || !same.UpdatedAt.Equal(*first.UpdatedAt) {
 		t.Fatalf("resaving the same text must change nothing: %+v %v", same, err)
 	}
-	second, err := store.ReplaceTeamRules(admin, crmcontracts.AiTeamRulesChange{Text: "Say Sie, never du.", ExpectedUpdatedAt: first.UpdatedAt})
+	second, err := store.ReplaceTeamRules(admin, aiapi.AiTeamRulesChange{Text: "Say Sie, never du.", ExpectedUpdatedAt: first.UpdatedAt})
 	if err != nil || second.Text != "Say Sie, never du." {
 		t.Fatalf("a save of the version the editor read: %+v %v", second, err)
 	}
@@ -74,7 +74,7 @@ func TestTeamRulesAreWrittenByAdminOnlyAuditedOnceAndGuardedAgainstAStaleSave(t 
 		t.Fatalf("two changes wrote %d audit rows, want 2", rows)
 	}
 
-	tooLong := crmcontracts.AiTeamRulesChange{Text: strings.Repeat("ä", ai.MaxTeamRulesRunes+1), ExpectedUpdatedAt: second.UpdatedAt}
+	tooLong := aiapi.AiTeamRulesChange{Text: strings.Repeat("ä", ai.MaxTeamRulesRunes+1), ExpectedUpdatedAt: second.UpdatedAt}
 	var invalid settings.InvalidValue
 	if _, err := store.ReplaceTeamRules(admin, tooLong); !errors.As(err, &invalid) {
 		t.Fatalf("%d characters must be refused as an invalid value, got %v", ai.MaxTeamRulesRunes+1, err)
@@ -88,7 +88,7 @@ func TestTeamRulesAreWrittenByAdminOnlyAuditedOnceAndGuardedAgainstAStaleSave(t 
 func TestADraftLoadsTheTeamRulesWithoutHoldingTheirGrant(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
-	if _, err := teamRulesStore(e).ReplaceTeamRules(e.Admin(), crmcontracts.AiTeamRulesChange{Text: "Never quote a discount."}); err != nil {
+	if _, err := teamRulesStore(e).ReplaceTeamRules(e.Admin(), aiapi.AiTeamRulesChange{Text: "Never quote a discount."}); err != nil {
 		t.Fatal(err)
 	}
 	voices := ai.NewVoiceStore(e.DB())

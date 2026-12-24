@@ -9,7 +9,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 const (
@@ -58,7 +59,7 @@ func fullInput() Input {
 	}
 }
 
-func sectionOf(t *testing.T, sections []Section, kind crmcontracts.MeetingBriefSectionKind) Section {
+func sectionOf(t *testing.T, sections []Section, kind activitiesapi.MeetingBriefSectionKind) Section {
 	t.Helper()
 	for _, section := range sections {
 		if section.Kind == kind {
@@ -73,15 +74,15 @@ func sectionOf(t *testing.T, sections []Section, kind crmcontracts.MeetingBriefS
 // because burying the ask is the canonical prep failure, and company context is
 // last because it is background.
 func TestSectionsAreWrittenInTheSpecsFixedOrder(t *testing.T) {
-	want := []crmcontracts.MeetingBriefSectionKind{
-		crmcontracts.MeetingBriefSectionKindHeader,
-		crmcontracts.MeetingBriefSectionKindGoal,
-		crmcontracts.MeetingBriefSectionKindWhatChanged,
-		crmcontracts.MeetingBriefSectionKindAttendees,
-		crmcontracts.MeetingBriefSectionKindCommitments,
-		crmcontracts.MeetingBriefSectionKindDealState,
-		crmcontracts.MeetingBriefSectionKindTalkingPoints,
-		crmcontracts.MeetingBriefSectionKindCompanyContext,
+	want := []activitiesapi.MeetingBriefSectionKind{
+		activitiesapi.MeetingBriefSectionKindHeader,
+		activitiesapi.MeetingBriefSectionKindGoal,
+		activitiesapi.MeetingBriefSectionKindWhatChanged,
+		activitiesapi.MeetingBriefSectionKindAttendees,
+		activitiesapi.MeetingBriefSectionKindCommitments,
+		activitiesapi.MeetingBriefSectionKindDealState,
+		activitiesapi.MeetingBriefSectionKindTalkingPoints,
+		activitiesapi.MeetingBriefSectionKindCompanyContext,
 	}
 	got := Deterministic(fullInput())
 	if len(got) != len(want) {
@@ -120,7 +121,7 @@ func TestAnOverduePromiseIsTheGoalOnceAndTheNextOneIsTheWatchOut(t *testing.T) {
 		Status: statusOpen, SourceID: activityID, DueAt: new(at(9)),
 	})
 	sections := Deterministic(in)
-	goal := sectionOf(t, sections, crmcontracts.MeetingBriefSectionKindGoal)
+	goal := sectionOf(t, sections, activitiesapi.MeetingBriefSectionKindGoal)
 	if len(goal.Sentences) != 1 || !strings.Contains(goal.Sentences[0].Text, "overdue since 08/08/2026: send the security pack") {
 		t.Fatalf("goal = %+v, want the older overdue promise, dated", goal.Sentences)
 	}
@@ -130,16 +131,16 @@ func TestAnOverduePromiseIsTheGoalOnceAndTheNextOneIsTheWatchOut(t *testing.T) {
 	}
 	for _, section := range sections {
 		// The ledger lists every promise by design; no READING repeats the goal.
-		if section.Kind == crmcontracts.MeetingBriefSectionKindCommitments {
+		if section.Kind == activitiesapi.MeetingBriefSectionKindCommitments {
 			continue
 		}
 		for _, line := range section.Sentences {
-			if section.Kind != crmcontracts.MeetingBriefSectionKindGoal && strings.Contains(line.Text, "send the security pack") {
+			if section.Kind != activitiesapi.MeetingBriefSectionKindGoal && strings.Contains(line.Text, "send the security pack") {
 				t.Errorf("%s repeats the goal's promise: %q", section.Kind, line.Text)
 			}
 		}
 	}
-	ledger := sectionOf(t, sections, crmcontracts.MeetingBriefSectionKindCommitments)
+	ledger := sectionOf(t, sections, activitiesapi.MeetingBriefSectionKindCommitments)
 	if len(ledger.Sentences) != 2 {
 		t.Fatalf("the ledger lists %d promises, want both — it is complete even when the goal names one", len(ledger.Sentences))
 	}
@@ -153,7 +154,7 @@ func TestAFirstTimeAttendeeIsFlaggedInTheProse(t *testing.T) {
 	in := fullInput()
 	in.Attendees[0].LastTouch = nil
 	in.Attendees[0].FirstTime = true
-	attendees := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindAttendees)
+	attendees := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindAttendees)
 	if len(attendees.Sentences) != 1 {
 		t.Fatalf("got %d attendee lines, want one", len(attendees.Sentences))
 	}
@@ -173,7 +174,7 @@ func TestTheGoalIsTheOpenQuestionWhenNothingOfOursIsOverdue(t *testing.T) {
 		ContactName: "Ana Roth", StatedBy: "Ana Roth", Kind: kindOpenQuestion, Body: "who signs the DPA",
 		Status: statusOpen, SourceID: activityID,
 	})
-	goal := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindGoal)
+	goal := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindGoal)
 	if len(goal.Sentences) != 1 {
 		t.Fatalf("got %d goal sentences, want the one ask", len(goal.Sentences))
 	}
@@ -186,10 +187,10 @@ func TestTheGoalIsTheOpenQuestionWhenNothingOfOursIsOverdue(t *testing.T) {
 // A dismissed claim is one a human said was never true. Resurrecting it in prep
 // would put the correction in front of the contact it was wrong about.
 func TestADismissedClaimNeverReachesTheBrief(t *testing.T) {
-	folded := foldClaims("Ana Roth", []crmcontracts.ConversationClaim{{
-		Kind:   crmcontracts.ConversationClaimKindCommitmentTheirs,
+	folded := foldClaims("Ana Roth", []contactsapi.ConversationClaim{{
+		Kind:   contactsapi.ConversationClaimKindCommitmentTheirs,
 		Body:   "they will introduce us to procurement",
-		Status: crmcontracts.ConversationClaimStatusDismissed,
+		Status: contactsapi.ConversationClaimStatusDismissed,
 	}})
 	if len(folded) != 0 {
 		t.Fatalf("a dismissed claim reached the brief: %+v", folded)
@@ -201,7 +202,7 @@ func TestADismissedClaimNeverReachesTheBrief(t *testing.T) {
 // minItems promises a renderer.
 func TestASentenceWithAnUnparseableCitationIsDroppedWholeWithItsSection(t *testing.T) {
 	got := wireSections([]Section{{
-		Kind:      crmcontracts.MeetingBriefSectionKindGoal,
+		Kind:      activitiesapi.MeetingBriefSectionKindGoal,
 		Sentences: []Sentence{{Text: "Close it out.", Evidence: []Evidence{{EntityType: citeDeal, EntityID: "not-an-id"}}}},
 	}})
 	if len(got) != 0 {
@@ -212,7 +213,7 @@ func TestASentenceWithAnUnparseableCitationIsDroppedWholeWithItsSection(t *testi
 // Days, not a timestamp: the reader is deciding whether to open with an
 // apology, and a date makes them do the arithmetic.
 func TestTheHeaderSaysHowManyDaysTheRoomHasBeenQuiet(t *testing.T) {
-	header := sectionOf(t, Deterministic(fullInput()), crmcontracts.MeetingBriefSectionKindHeader)
+	header := sectionOf(t, Deterministic(fullInput()), activitiesapi.MeetingBriefSectionKindHeader)
 	last := header.Sentences[len(header.Sentences)-1].Text
 	if last != "Last touch was 6 days ago." {
 		t.Errorf("last-touch line is %q, want the day count", last)
@@ -223,7 +224,7 @@ func TestTheHeaderSaysHowManyDaysTheRoomHasBeenQuiet(t *testing.T) {
 // to still renders its header rather than blanking.
 func TestAColdRoomStillGetsAHeader(t *testing.T) {
 	in := Input{ActivityID: meetingID, Subject: "Intro call", StartsAt: at(12), Now: at(10), Zone: time.UTC}
-	header := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindHeader)
+	header := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindHeader)
 	if len(header.Sentences) != 2 {
 		t.Fatalf("got %d header sentences, want the meeting line and the quiet line", len(header.Sentences))
 	}
@@ -251,7 +252,7 @@ func TestADeliveryMeetingWithNoOpenDealStillLeadsWithAGoal(t *testing.T) {
 	// The section the package calls the antidote to "the canonical prep
 	// failure" used to fall silent exactly here, because its last fallback was
 	// the deal's next stage and a delivery meeting has no deal.
-	goal := sectionOf(t, Deterministic(deliveryInput()), crmcontracts.MeetingBriefSectionKindGoal)
+	goal := sectionOf(t, Deterministic(deliveryInput()), activitiesapi.MeetingBriefSectionKindGoal)
 	if len(goal.Sentences) == 0 {
 		t.Fatal("a delivery meeting got no goal; the section exists to prevent exactly that")
 	}
@@ -264,7 +265,7 @@ func TestADeliveryMeetingWithNoOpenDealStillLeadsWithAGoal(t *testing.T) {
 }
 
 func TestTheHeaderNamesTheEngagementAndItsKey(t *testing.T) {
-	header := sectionOf(t, Deterministic(deliveryInput()), crmcontracts.MeetingBriefSectionKindHeader)
+	header := sectionOf(t, Deterministic(deliveryInput()), activitiesapi.MeetingBriefSectionKindHeader)
 	var found string
 	for _, sentence := range header.Sentences {
 		if strings.Contains(sentence.Text, "ERP rollout") {
@@ -284,7 +285,7 @@ func TestAProjectWithNoTargetDateClaimsNoDeadline(t *testing.T) {
 	// A deadline nobody set is the invented context the grounding rule forbids.
 	in := deliveryInput()
 	in.Project.TargetEndDate = nil
-	goal := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindGoal)
+	goal := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindGoal)
 	if strings.Contains(goal.Sentences[0].Text, "target") {
 		t.Errorf("goal = %q, want no target named when the record carries none", goal.Sentences[0].Text)
 	}
@@ -296,8 +297,8 @@ func TestAMeetingWithNoProjectSaysNothingAboutOne(t *testing.T) {
 	// Counted, not string-matched. An assertion that only rejects the fixture's
 	// own project name would pass against an unconditional zero-value line —
 	// a bare "." in the header — or a project fabricated under another name.
-	unprojected := sectionOf(t, Deterministic(fullInput()), crmcontracts.MeetingBriefSectionKindHeader)
-	projected := sectionOf(t, Deterministic(deliveryInput()), crmcontracts.MeetingBriefSectionKindHeader)
+	unprojected := sectionOf(t, Deterministic(fullInput()), activitiesapi.MeetingBriefSectionKindHeader)
+	projected := sectionOf(t, Deterministic(deliveryInput()), activitiesapi.MeetingBriefSectionKindHeader)
 	// The delivery fixture drops the deal and adds a project, so the two
 	// headers carry the same number of lines: meeting, one record line, last
 	// touch. Any EXTRA line on the unprojected one is a project line it should
@@ -318,7 +319,7 @@ func TestTheLastSectionSaysWhenThisRoomLastMet(t *testing.T) {
 	in.PriorMeetings = []PriorMeetingIn{
 		{ID: activityID, Subject: "Kickoff", StartsAt: instantOn(3)},
 	}
-	section := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindCompanyContext)
+	section := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindCompanyContext)
 	if len(section.Sentences) != 1 {
 		t.Fatalf("prior meetings = %d sentences, want 1", len(section.Sentences))
 	}
@@ -337,7 +338,7 @@ func TestAFirstMeetingWithARoomInventsNoHistory(t *testing.T) {
 	in := fullInput()
 	in.PriorMeetings = nil
 	for _, section := range Deterministic(in) {
-		if section.Kind == crmcontracts.MeetingBriefSectionKindCompanyContext &&
+		if section.Kind == activitiesapi.MeetingBriefSectionKindCompanyContext &&
 			len(section.Sentences) > 0 {
 			t.Errorf("a first meeting got history: %q", section.Sentences[0].Text)
 		}
@@ -349,7 +350,7 @@ func TestEveryPriorMeetingCitesTheMeetingItNames(t *testing.T) {
 	// carry the record rather than only describing it.
 	in := fullInput()
 	in.PriorMeetings = []PriorMeetingIn{{ID: activityID, Subject: "Kickoff", StartsAt: instantOn(3)}}
-	section := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindCompanyContext)
+	section := sectionOf(t, Deterministic(in), activitiesapi.MeetingBriefSectionKindCompanyContext)
 	cited := section.Sentences[0].Evidence
 	if len(cited) != 1 || cited[0].EntityID != activityID || cited[0].EntityType != citeActivity {
 		t.Errorf("evidence = %+v, want the earlier meeting's own activity", cited)
@@ -377,7 +378,7 @@ func TestAnAttendeeWithNoRecordedContactReadsAsAFirstMeeting(t *testing.T) {
 	var line string
 	var lineSb394 strings.Builder
 	for _, section := range Deterministic(in) {
-		if section.Kind != crmcontracts.MeetingBriefSectionKindAttendees {
+		if section.Kind != activitiesapi.MeetingBriefSectionKindAttendees {
 			continue
 		}
 		var lineSb397 strings.Builder

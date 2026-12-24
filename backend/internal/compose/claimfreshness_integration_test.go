@@ -12,7 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -49,7 +51,7 @@ func TestPreviouslyAdmittedClaimsNeedCurrentSourceOrHumanAdoption(t *testing.T) 
 					actor = e.Admin()
 				}
 				claim := e.RecordClaim(actor, t, contacts.ClaimInput{ContactID: contact, Kind: kind, Body: quote, ActivityID: sourceID.UUID, Quote: quote, DueAt: &old, Source: "manual", Locator: "account-plan"})
-				decision := crmcontracts.CommitmentAdmission{Locator: "account-plan", Summary: quote, SourceQuote: quote, CurrentWork: true, RuleVersion: activities.CommitmentAdmissionVersion, EvidenceIds: []crmcontracts.Id{source.Id}, EvaluatedAt: old, Meaning: &crmcontracts.CommitmentMeaning{State: "open", DeadlinePrecision: "none"}}
+				decision := commonapi.CommitmentAdmission{Locator: "account-plan", Summary: quote, SourceQuote: quote, CurrentWork: true, RuleVersion: activities.CommitmentAdmissionVersion, EvidenceIds: []commonapi.Id{source.Id}, EvaluatedAt: old, Meaning: &commonapi.CommitmentMeaning{State: "open", DeadlinePrecision: "none"}}
 				if state == "renewed" {
 					renewed, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{Kind: "meeting", Body: &quote, OccurredAt: &now, MeetingStatus: new("held"), Source: "manual"})
 					if err != nil {
@@ -106,7 +108,7 @@ func TestPreviouslyAdmittedClaimsNeedCurrentSourceOrHumanAdoption(t *testing.T) 
 	}
 }
 
-func adoptHistoricalClaimTask(t *testing.T, e *integration.Env, claim crmcontracts.ConversationClaim, source ids.ActivityID, state string) {
+func adoptHistoricalClaimTask(t *testing.T, e *integration.Env, claim contactsapi.ConversationClaim, source ids.ActivityID, state string) {
 	t.Helper()
 	actor := principal.SystemActing(e.Admin(), "system:signal_scan")
 	assignee := ids.From[ids.UserKind](e.AdminUser)
@@ -163,7 +165,7 @@ func TestAutomaticCommitmentPinFollowsAssigneeAcrossViews(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, page := range []crmcontracts.Worklist{mine, selected} {
+			for _, page := range []briefapi.Worklist{mine, selected} {
 				found := false
 				for _, row := range page.Queue {
 					if row.Id == task.Id.String() {

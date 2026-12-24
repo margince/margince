@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -84,7 +84,7 @@ func TestARefusedAIWorkReadIsNamedAsWithheld(t *testing.T) {
 	if out.AiWorkHealth != nil {
 		t.Fatalf("ai_work_health = %v, want the lane withheld", out.AiWorkHealth)
 	}
-	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, crmcontracts.AttentionLanesOmitted("ai_work_health")) {
+	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, briefapi.AttentionLanesOmitted("ai_work_health")) {
 		t.Fatal("a refused ai_work_health read was not named in lanes_omitted")
 	}
 }

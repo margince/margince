@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,22 +23,22 @@ type countingRooms struct {
 	reads   int
 }
 
-func (r *countingRooms) GetRoom(context.Context, ids.DealRoomID) (crmcontracts.DealRoom, error) {
+func (r *countingRooms) GetRoom(context.Context, ids.DealRoomID) (dealsapi.DealRoom, error) {
 	r.reads++
-	return crmcontracts.DealRoom{}, r.roomErr
+	return dealsapi.DealRoom{}, r.roomErr
 }
 
-func (r *countingRooms) ListParticipants(context.Context, ids.DealRoomID, bool) ([]crmcontracts.DealRoomParticipant, error) {
-	r.reads++
-	return nil, nil
-}
-
-func (r *countingRooms) ListDocuments(context.Context, ids.DealRoomID) ([]crmcontracts.DealRoomDocument, error) {
+func (r *countingRooms) ListParticipants(context.Context, ids.DealRoomID, bool) ([]dealsapi.DealRoomParticipant, error) {
 	r.reads++
 	return nil, nil
 }
 
-func (r *countingRooms) ListThreads(context.Context, ids.DealRoomID, *ids.UUID) ([]crmcontracts.DealRoomThread, error) {
+func (r *countingRooms) ListDocuments(context.Context, ids.DealRoomID) ([]dealsapi.DealRoomDocument, error) {
+	r.reads++
+	return nil, nil
+}
+
+func (r *countingRooms) ListThreads(context.Context, ids.DealRoomID, *ids.UUID) ([]commonapi.DealRoomThread, error) {
 	r.reads++
 	return nil, nil
 }

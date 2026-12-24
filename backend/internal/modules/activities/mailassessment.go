@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -114,7 +115,7 @@ func (s *Store) CorrectMailWork(ctx context.Context, id ids.UUID, key MailDecisi
 		next.Origin = "delegate"
 	}
 	if work != nil {
-		if !crmcontracts.SetMailAttentionRequestCategory(*work).Valid() || *work == "clear" {
+		if !activitiesapi.SetMailAttentionRequestCategory(*work).Valid() || *work == "clear" {
 			return apperrors.ErrInvalidArgument
 		}
 		next.Work = *work
@@ -125,7 +126,7 @@ func (s *Store) CorrectMailWork(ctx context.Context, id ids.UUID, key MailDecisi
 
 // SaveMailPrediction admits only current evidence and never overrides a correction.
 func (s *Store) SaveMailPrediction(ctx context.Context, id ids.UUID, key MailDecisionKey, p MailAssessment) error {
-	if p.Origin != mailMachine || !crmcontracts.MailAttentionCategory(p.Work).Valid() || p.Confidence < 0 || p.Confidence > 100 {
+	if p.Origin != mailMachine || !activitiesapi.MailAttentionCategory(p.Work).Valid() || p.Confidence < 0 || p.Confidence > 100 {
 		return apperrors.ErrInvalidArgument
 	}
 	switch p.Reason {
@@ -215,7 +216,7 @@ func writeMailWorkTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, curren
 	if err != nil {
 		return err
 	}
-	return storekit.EmitPipelinePayload(ctx, tx, audit, crmcontracts.InternalEventMailAttentionChanged{})
+	return storekit.EmitPipelinePayload(ctx, tx, audit, eventsapi.InternalEventMailAttentionChanged{})
 }
 
 func mailAssessmentReader(ctx context.Context) (ids.UUID, error) {

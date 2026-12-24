@@ -14,7 +14,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -29,7 +30,7 @@ func (h Handlers) IssuePassport(w http.ResponseWriter, r *http.Request) {
 		httperr.Unauthorized(w, r, "passports are minted by a signed-in human, not an agent")
 		return
 	}
-	var req crmcontracts.IssuePassportRequest
+	var req identityapi.IssuePassportRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -64,7 +65,7 @@ func (h Handlers) IssuePassport(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, archivedRoleRefusal(err))
 		return
 	}
-	httperr.WriteJSON(w, http.StatusCreated, crmcontracts.IssuePassportResponse{
+	httperr.WriteJSON(w, http.StatusCreated, identityapi.IssuePassportResponse{
 		PassportId: openapi_types.UUID(issued.ID.UUID),
 		Token:      issued.Token,
 		Scopes:     issued.Scopes,
@@ -96,7 +97,7 @@ func (h Handlers) ListPassports(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now()
 	usage := h.liveUsage(r.Context(), rows, identity.Roles, now)
-	data := make([]crmcontracts.PassportSummary, 0, len(rows))
+	data := make([]identityapi.PassportSummary, 0, len(rows))
 	for _, p := range rows {
 		summary := passportSummary(p)
 		if u, ok := usage[p.UsageSubject()]; ok && p.live(now) {
@@ -112,9 +113,9 @@ func (h Handlers) ListPassports(w http.ResponseWriter, r *http.Request) {
 	// api_base_url may be this request's own Host, which a shared cache must not replay.
 	w.Header().Set("Cache-Control", "no-store")
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data           []crmcontracts.PassportSummary `json:"data"`
-		APIBaseURL     string                         `json:"api_base_url"`
-		ReachableAreas []crmcontracts.WorkArea        `json:"reachable_areas"`
+		Data           []identityapi.PassportSummary `json:"data"`
+		APIBaseURL     string                        `json:"api_base_url"`
+		ReachableAreas []identityapi.WorkArea        `json:"reachable_areas"`
 	}{Data: data, APIBaseURL: apiBase, ReachableAreas: h.reachable(r.Context())})
 }
 
@@ -124,9 +125,9 @@ func (h Handlers) ListPassports(w http.ResponseWriter, r *http.Request) {
 // OMITTED rather than null, and a connection with no recorded provenance omits
 // that too instead of naming a zero uuid — and each is worth stating as its own
 // case rather than proving through a database.
-func passportSummary(p PassportRow) crmcontracts.PassportSummary {
+func passportSummary(p PassportRow) identityapi.PassportSummary {
 	grantedBy := openapi_types.UUID(p.GrantedBy.UUID)
-	summary := crmcontracts.PassportSummary{
+	summary := identityapi.PassportSummary{
 		Id:         openapi_types.UUID(p.ID.UUID),
 		Scopes:     p.Scopes,
 		Areas:      areasToWire(p.Areas),
@@ -146,7 +147,7 @@ func passportSummary(p PassportRow) crmcontracts.PassportSummary {
 	if c == nil {
 		return summary
 	}
-	summary.Connection = &crmcontracts.PassportConnection{
+	summary.Connection = &identityapi.PassportConnection{
 		ClientId:    c.ClientID,
 		ClientName:  c.ClientName,
 		ConnectedAt: c.ConnectedAt,
@@ -156,7 +157,7 @@ func passportSummary(p PassportRow) crmcontracts.PassportSummary {
 }
 
 // RevokePassport implements (DELETE /passports/{id}): the kill switch.
-func (h Handlers) RevokePassport(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RevokePassport(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	identity, ok := identityFrom(r.Context())
 	if !ok {
 		httperr.Unauthorized(w, r, "passports are revoked by a signed-in human")
@@ -170,7 +171,7 @@ func (h Handlers) RevokePassport(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // ReleasePassportAppBinding implements (DELETE /passports/{id}/app-binding).
-func (h Handlers) ReleasePassportAppBinding(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ReleasePassportAppBinding(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	identity, ok := identityFrom(r.Context())
 	if !ok {
 		httperr.Unauthorized(w, r, "an app binding is released by a signed-in human")

@@ -39,7 +39,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -80,7 +80,7 @@ func (s *Store) HideCapturedNoiseTx(ctx context.Context, tx pgx.Tx, activityIDs 
 			return 0, fmt.Errorf("activities: auditing the noise hide: %w", err)
 		}
 		// The same event a human archiving would raise, one per message.
-		if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventActivityArchived{}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventActivityArchived{}); err != nil {
 			return 0, fmt.Errorf("activities: announcing the noise hide: %w", err)
 		}
 	}

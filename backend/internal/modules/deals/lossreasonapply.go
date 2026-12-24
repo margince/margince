@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -179,7 +179,7 @@ func writeMappedLossReason(ctx context.Context, tx pgx.Tx, row lossMappingCandid
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, auditID, row.id, crmcontracts.PublicEventDealUpdated{ChangedFields: after})
+	return true, storekit.EmitEvent(ctx, tx, auditID, row.id, eventsapi.PublicEventDealUpdated{ChangedFields: after})
 }
 
 // CountLossMappingCandidates counts, up to limit+1, the lost deals the caller

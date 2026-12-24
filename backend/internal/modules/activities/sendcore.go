@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -33,7 +33,7 @@ import (
 // only in the origin they arrive with (ADR-0087 §1); every invariant below
 // the resolution — the authorization order, the consent gate, deliverability,
 // identity minting, single-transaction staging — is reached by both.
-func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailInput, gate ConsentGate, stager DeliveryStager) (crmcontracts.Activity, error) {
+func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailInput, gate ConsentGate, stager DeliveryStager) (commonapi.Activity, error) {
 	// A replacement files its typed addresses in the transaction that accepts
 	// it, so a refused one leaves no contact. A plain send files them first.
 	replacing := !in.Replaces.IsZero()
@@ -43,11 +43,11 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 	}
 	prepared, err := preparer.PrepareSend(ctx, origin, in, gate, stager)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var sent crmcontracts.Activity
+	var sent commonapi.Activity
 	if err := s.txQueuedForThread(ctx, origin.anchor, func(tx pgx.Tx) error {
-		sent = crmcontracts.Activity{}
+		sent = commonapi.Activity{}
 		if err := s.replaceScheduledTx(ctx, tx, in.Replaces); err != nil {
 			return err
 		}
@@ -62,7 +62,7 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 		sent, err = s.SendPreparedTx(ctx, tx, origin, prepared, stager)
 		return err
 	}); err != nil {
-		return crmcontracts.Activity{}, s.answerRefusal(ctx, origin, in, stager, err, !replacing)
+		return commonapi.Activity{}, s.answerRefusal(ctx, origin, in, stager, err, !replacing)
 	}
 	return sent, nil
 }
@@ -262,7 +262,7 @@ func withTemplateMarkup(safeHTML, body string, sign SignOff) string {
 // (ADR-0104 §3). An immediate send passes a transaction it opened itself, so
 // both paths produce byte-identical writes and DRAFT-AC-N-7's invariant — one
 // activity, one delivery, one job, or none of them — holds for both.
-func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin, p PreparedSend, stager DeliveryStager) (crmcontracts.Activity, error) {
+func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin, p PreparedSend, stager DeliveryStager) (commonapi.Activity, error) {
 	// A reply's anchor is re-read under a lock FIRST, because everything below
 	// derives from it: threading() does not filter archived rows, so an anchor
 	// archived since preparation would otherwise be threaded onto silently.
@@ -270,10 +270,10 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	// after the consent gate — the caller learns the row-scope answer about the
 	// record they named before anything answers about anybody else.
 	if err := origin.holdReplyAnchor(ctx, tx); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := s.lockFollowUpTx(ctx, tx, origin.anchor.UUID, p.in); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// An account-started send names its own addressees, so each must
 	// belong to someone this sender can read (ADR-0087 §2). It runs
@@ -282,17 +282,17 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	// stranger withheld consent by watching which of two refusals a
 	// typed address produces.
 	if err := s.resolveRecipients(ctx, tx, origin, p.in.Recipients); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	chain, err := origin.threading(ctx, tx, p.messageID, *maskedText(&p.in.Subject))
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// A second tab must see the exact anchor even if this conversation
 	// had no provider thread key. A different topic needs a new message.
 	if p.in.FollowUpGuard != nil {
 		if chain.splitFrom != "" {
-			return crmcontracts.Activity{}, &changedFollowUp{topic: true}
+			return commonapi.Activity{}, &changedFollowUp{topic: true}
 		}
 		chain.answers = origin.anchor.UUID
 	}
@@ -301,14 +301,14 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	record.followUpGuard = p.in.FollowUpGuard
 	sent, _, err := logActivityInTx(ctx, tx, record)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := stager.StageTx(ctx, tx, p.message.delivery(ids.UUID(sent.Id), chain, origin)); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	sentID := ids.From[ids.ActivityKind](ids.UUID(sent.Id))
 	if err := fileSentUploadsTx(ctx, tx, sentID, p.message.files, categoryEmailAttachment); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// in.Body, not message.body: the judgment is about the text the HUMAN
 	// approved, and the two differ once a footer is applied. The reason
@@ -318,10 +318,10 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	// where the footer is applied relative to this call, and moving the
 	// transaction boundary does not make it wrong.
 	if err := s.recordDraftOutcome(ctx, tx, p.in.DraftRef, p.in.Body); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := discardComposedDraftTx(ctx, tx, p.in.MailDraftID, origin); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if len(p.message.files) == 0 {
 		return sent, nil

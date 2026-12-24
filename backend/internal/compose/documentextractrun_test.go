@@ -24,7 +24,7 @@ import (
 
 	"github.com/go-pdf/fpdf"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -37,7 +37,7 @@ type fakeReadStore struct {
 	claimedAt time.Time
 	beginErr  error
 	openErr   error
-	meta      crmcontracts.Attachment
+	meta      commonapi.Attachment
 	body      string
 	// question is what the claimed reading asks; empty asks for the deal facts.
 	question string
@@ -76,15 +76,15 @@ func (f *fakeReadStore) ReleaseExtractionRead(context.Context, ids.UUID, time.Ti
 
 func (f *fakeReadStore) OpenAttachmentToRead(
 	context.Context, ids.UUID,
-) (crmcontracts.Attachment, io.ReadCloser, error) {
+) (commonapi.Attachment, io.ReadCloser, error) {
 	if f.openErr != nil {
-		return crmcontracts.Attachment{}, nil, f.openErr
+		return commonapi.Attachment{}, nil, f.openErr
 	}
 	return f.meta, io.NopCloser(strings.NewReader(f.body)), nil
 }
 
-func textAttachment(mime string) crmcontracts.Attachment {
-	return crmcontracts.Attachment{Filename: "order-form.txt", ContentType: &mime}
+func textAttachment(mime string) commonapi.Attachment {
+	return commonapi.Attachment{Filename: "order-form.txt", ContentType: &mime}
 }
 
 func runReading(t *testing.T, store *fakeReadStore, brain documentCompleter) error {
@@ -315,9 +315,9 @@ func invoicePDFBytes(t *testing.T, lines ...string) string {
 	return out.String()
 }
 
-func pdfAttachment() crmcontracts.Attachment {
+func pdfAttachment() commonapi.Attachment {
 	mime := documentPDFMIME
-	return crmcontracts.Attachment{Filename: "order-confirmation.pdf", ContentType: &mime}
+	return commonapi.Attachment{Filename: "order-confirmation.pdf", ContentType: &mime}
 }
 
 func TestAPDFOnAWireWithNoDocumentLaneIsReadAsItsOwnText(t *testing.T) {
@@ -499,7 +499,7 @@ func TestAPDFLongerThanOneReadingIsRefusedRatherThanTruncated(t *testing.T) {
 func TestAContentTypeCarryingParametersStillNamesItsLane(t *testing.T) {
 	withParams := "application/pdf; charset=binary"
 	store := &fakeReadStore{
-		meta: crmcontracts.Attachment{Filename: "order.pdf", ContentType: &withParams},
+		meta: commonapi.Attachment{Filename: "order.pdf", ContentType: &withParams},
 		body: invoicePDFBytes(t, "ORDER FORM", "Contract value: EUR 148,500.00"),
 	}
 	brain := scriptedBrain{

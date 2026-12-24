@@ -18,19 +18,20 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // decline posts body to the decline route as ctx's principal.
-func decline(ctx context.Context, t *testing.T, e *testworkspace.TwoTeams, mail ids.UUID, body string) (int, crmcontracts.ActivityDealDecline) {
+func decline(ctx context.Context, t *testing.T, e *testworkspace.TwoTeams, mail ids.UUID, body string) (int, activitiesapi.ActivityDealDecline) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/activities/"+mail.String()+"/deal-decline", strings.NewReader(body))
-	activities.NewHandlers(e.DB()).DeclineActivityDeal(rec, req.WithContext(ctx), crmcontracts.Id(mail))
-	var out crmcontracts.ActivityDealDecline
+	activities.NewHandlers(e.DB()).DeclineActivityDeal(rec, req.WithContext(ctx), commonapi.Id(mail))
+	var out activitiesapi.ActivityDealDecline
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("reading the decline's answer: %v", err)

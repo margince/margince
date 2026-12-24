@@ -18,7 +18,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -29,17 +31,17 @@ import (
 
 // handLogged posts one mail through POST /activities, filed under the contact on a thread both mails
 // share. The log form sends no thread, and no answer arm can then match the pair.
-func (o *owedEnv) handLogged(t *testing.T, contact ids.UUID, direction crmcontracts.CreateActivityRequestDirection,
-	thread string, at time.Time, precision crmcontracts.OccurredPrecision,
+func (o *owedEnv) handLogged(t *testing.T, contact ids.UUID, direction activitiesapi.CreateActivityRequestDirection,
+	thread string, at time.Time, precision commonapi.OccurredPrecision,
 ) ids.UUID {
 	t.Helper()
 	subject := "Samples for the trial"
 	links := []struct {
-		EntityId   openapi_types.UUID                                `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
-		EntityType crmcontracts.CreateActivityRequestLinksEntityType `json:"entity_type"`
-	}{{EntityId: openapi_types.UUID(contact), EntityType: crmcontracts.CreateActivityRequestLinksEntityTypeContact}}
-	status, row := postActivity(o.reader(), t, o.e, crmcontracts.CreateActivityRequest{
-		Kind: crmcontracts.CreateActivityRequestKindCreateActivityRequestKindEmail, Source: "manual", Direction: &direction,
+		EntityId   openapi_types.UUID                                 `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
+		EntityType activitiesapi.CreateActivityRequestLinksEntityType `json:"entity_type"`
+	}{{EntityId: openapi_types.UUID(contact), EntityType: activitiesapi.CreateActivityRequestLinksEntityTypeContact}}
+	status, row := postActivity(o.reader(), t, o.e, activitiesapi.CreateActivityRequest{
+		Kind: activitiesapi.CreateActivityRequestKindCreateActivityRequestKindEmail, Source: "manual", Direction: &direction,
 		Subject: &subject, OccurredAt: &at, OccurredPrecision: &precision, ThreadKey: &thread, Links: &links,
 	})
 	if status != http.StatusCreated {
@@ -65,13 +67,13 @@ func (o *owedEnv) contactWriting(t *testing.T, address string) ids.UUID {
 // what every surface must then read.
 type handTie struct {
 	name      string
-	precision crmcontracts.OccurredPrecision
+	precision commonapi.OccurredPrecision
 	replyLast bool
 	owed      bool
 }
 
 func handTies() []handTie {
-	day, instant := crmcontracts.OccurredPrecisionOccurredPrecisionDay, crmcontracts.OccurredPrecisionOccurredPrecisionInstant
+	day, instant := commonapi.OccurredPrecisionOccurredPrecisionDay, commonapi.OccurredPrecisionOccurredPrecisionInstant
 	return []handTie{
 		{"by their date, the reply logged last", day, true, false},
 		{"by their date, the reply logged first", day, false, false},
@@ -81,11 +83,11 @@ func handTies() []handTie {
 }
 
 // whoseMove is the move every surface must read off the tie.
-func (c handTie) whoseMove() crmcontracts.LastExchangeWhoseMove {
+func (c handTie) whoseMove() activitiesapi.LastExchangeWhoseMove {
 	if c.owed {
-		return crmcontracts.LastExchangeWhoseMoveUs
+		return activitiesapi.LastExchangeWhoseMoveUs
 	}
-	return crmcontracts.LastExchangeWhoseMoveThem
+	return activitiesapi.LastExchangeWhoseMoveThem
 }
 
 // logTie files the tie at the stored instant of at under a new account, and
@@ -96,17 +98,17 @@ func (o *owedEnv) logTie(t *testing.T, c handTie, at time.Time) (ids.CompanyID, 
 	company := o.accountOf(t, "Tie "+c.name, address)
 	contact := o.contactWriting(t, address)
 	at = at.Truncate(time.Second)
-	if c.precision == crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+	if c.precision == commonapi.OccurredPrecisionOccurredPrecisionDay {
 		at = occurredday.Anchor(at)
 	}
 	thread := "tie-" + ids.NewV7().String()
 	reply := func() {
-		o.handLogged(t, contact, crmcontracts.CreateActivityRequestDirectionOutbound, thread, at, c.precision)
+		o.handLogged(t, contact, activitiesapi.CreateActivityRequestDirectionOutbound, thread, at, c.precision)
 	}
 	if !c.replyLast {
 		reply()
 	}
-	asked := o.handLogged(t, contact, crmcontracts.CreateActivityRequestDirectionInbound, thread, at, c.precision)
+	asked := o.handLogged(t, contact, activitiesapi.CreateActivityRequestDirectionInbound, thread, at, c.precision)
 	if c.replyLast {
 		reply()
 	}
@@ -114,7 +116,7 @@ func (o *owedEnv) logTie(t *testing.T, c handTie, at time.Time) (ids.CompanyID, 
 }
 
 // movedBy is whose move the record's last exchange leaves, empty when it names none.
-func movedBy(latest crmcontracts.LatestInboundList) crmcontracts.LastExchangeWhoseMove {
+func movedBy(latest activitiesapi.LatestInboundList) activitiesapi.LastExchangeWhoseMove {
 	if latest.LastExchange == nil {
 		return ""
 	}
@@ -141,7 +143,7 @@ func TestAHandLoggedTieIsAnsweredOnlyWhenADayIsLogged(t *testing.T) {
 			if listed != c.owed {
 				t.Errorf("the Next bar lists their mail = %v, want %v", listed, c.owed)
 			}
-			if _, _, engagement := o.whoseMove(t, company); (engagement == crmcontracts.ContactEngagementWaiting) != c.owed {
+			if _, _, engagement := o.whoseMove(t, company); (engagement == companiesapi.ContactEngagementWaiting) != c.owed {
 				t.Errorf("the Contacts tab reads %q, want waiting = %v", engagement, c.owed)
 			}
 			if got := movedBy(latest); got != c.whoseMove() {
@@ -176,20 +178,20 @@ func TestAHandLoggedTieLeavesTheStripTheSameMove(t *testing.T) {
 
 // tieRow is one row of a tie, in the order it is logged.
 type tieRow struct {
-	direction crmcontracts.CreateActivityRequestDirection
-	precision crmcontracts.OccurredPrecision
+	direction activitiesapi.CreateActivityRequestDirection
+	precision commonapi.OccurredPrecision
 }
 
 // At one stored instant our day entry answers their instant, and our instant does not. So a page reads our side
 // of a tie as its day entry and theirs as its instant, whichever was logged last.
 func TestATieOfThreeReadsAsTheRowsThatDecideIt(t *testing.T) {
 	t.Parallel()
-	day, instant := crmcontracts.OccurredPrecisionOccurredPrecisionDay, crmcontracts.OccurredPrecisionOccurredPrecisionInstant
-	in, out := crmcontracts.CreateActivityRequestDirectionInbound, crmcontracts.CreateActivityRequestDirectionOutbound
+	day, instant := commonapi.OccurredPrecisionOccurredPrecisionDay, commonapi.OccurredPrecisionOccurredPrecisionInstant
+	in, out := activitiesapi.CreateActivityRequestDirectionInbound, activitiesapi.CreateActivityRequestDirectionOutbound
 	for _, c := range []struct {
 		name              string
 		rows              []tieRow
-		inbound, outbound crmcontracts.OccurredPrecision
+		inbound, outbound commonapi.OccurredPrecision
 		answered          bool
 	}{
 		{"our day entry beside our instant", []tieRow{{in, instant}, {out, day}, {out, instant}}, instant, day, true},
@@ -211,14 +213,14 @@ func TestATieOfThreeReadsAsTheRowsThatDecideIt(t *testing.T) {
 			if got := view.LastOutboundPrecision; got == nil || *got != c.outbound {
 				t.Errorf("the contact page reads our side as %s, want %s", stated(got), c.outbound)
 			}
-			awaiting := view.Moment != nil && view.Moment.Rule == crmcontracts.ContactMomentRuleAwaitingReply
+			awaiting := view.Moment != nil && view.Moment.Rule == commonapi.ContactMomentRuleAwaitingReply
 			if awaiting != c.answered {
 				t.Errorf("the contact page waits on their reply = %v, want %v", awaiting, c.answered)
 			}
 			if !c.answered {
 				return
 			}
-			if _, _, engagement := o.whoseMove(t, company); engagement != crmcontracts.ContactEngagementAnswered {
+			if _, _, engagement := o.whoseMove(t, company); engagement != companiesapi.ContactEngagementAnswered {
 				t.Errorf("the Contacts tab reads %q, want answered", engagement)
 			}
 		})
@@ -226,7 +228,7 @@ func TestATieOfThreeReadsAsTheRowsThatDecideIt(t *testing.T) {
 }
 
 // stated is a precision the page may leave out, "none" when it does.
-func stated(precision *crmcontracts.OccurredPrecision) string {
+func stated(precision *commonapi.OccurredPrecision) string {
 	if precision == nil {
 		return "none"
 	}

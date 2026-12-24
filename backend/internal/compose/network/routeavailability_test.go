@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/introductions"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,19 +21,19 @@ var someContact = ids.From[ids.ContactKind](ids.UUID(uuidFor(9)))
 
 // routesToStamp is two routes through the SAME colleague — one direct, one
 // through a contact — which is the pair the whole keying rule is about.
-func routesToStamp() []crmcontracts.ContactGraphRouteCandidate {
+func routesToStamp() []contactsapi.ContactGraphRouteCandidate {
 	through := openapi_types.UUID(uuidFor(3))
-	return []crmcontracts.ContactGraphRouteCandidate{
+	return []contactsapi.ContactGraphRouteCandidate{
 		{
 			RouteId:      "direct:1",
 			ViaUserId:    openapi_types.UUID(uuidFor(1)),
-			Availability: crmcontracts.ContactGraphRouteAvailabilityAvailable,
+			Availability: contactsapi.ContactGraphRouteAvailabilityAvailable,
 		},
 		{
 			RouteId:          "through:1:3",
 			ViaUserId:        openapi_types.UUID(uuidFor(1)),
 			ThroughContactId: &through,
-			Availability:     crmcontracts.ContactGraphRouteAvailabilityAvailable,
+			Availability:     contactsapi.ContactGraphRouteAvailabilityAvailable,
 		},
 	}
 }
@@ -55,7 +55,7 @@ func TestAnOpenAskMarksItsOwnRoute(t *testing.T) {
 	routes := routesToStamp()
 	stampAvailability(routes, map[introductions.RouteKey]introductions.RouteState{directKey(1): introductions.RouteOpen})
 
-	if got := routes[0].Availability; got != crmcontracts.ContactGraphRouteAvailabilityAlreadyRequested {
+	if got := routes[0].Availability; got != contactsapi.ContactGraphRouteAvailabilityAlreadyRequested {
 		t.Errorf("the route with a live ask reads %q; want already_requested", got)
 	}
 }
@@ -67,7 +67,7 @@ func TestAnOpenDirectAskLeavesTheIndirectRouteFree(t *testing.T) {
 	routes := routesToStamp()
 	stampAvailability(routes, map[introductions.RouteKey]introductions.RouteState{directKey(1): introductions.RouteOpen})
 
-	if got := routes[1].Availability; got != crmcontracts.ContactGraphRouteAvailabilityAvailable {
+	if got := routes[1].Availability; got != contactsapi.ContactGraphRouteAvailabilityAvailable {
 		t.Errorf("the indirect route through the same colleague reads %q; "+
 			"the duplicate guard would have accepted it", got)
 	}
@@ -79,10 +79,10 @@ func TestAnOpenIndirectAskLeavesTheDirectRouteFree(t *testing.T) {
 	routes := routesToStamp()
 	stampAvailability(routes, map[introductions.RouteKey]introductions.RouteState{throughKey(1, 3): introductions.RouteOpen})
 
-	if got := routes[1].Availability; got != crmcontracts.ContactGraphRouteAvailabilityAlreadyRequested {
+	if got := routes[1].Availability; got != contactsapi.ContactGraphRouteAvailabilityAlreadyRequested {
 		t.Errorf("the indirect route with a live ask reads %q; want already_requested", got)
 	}
-	if got := routes[0].Availability; got != crmcontracts.ContactGraphRouteAvailabilityAvailable {
+	if got := routes[0].Availability; got != contactsapi.ContactGraphRouteAvailabilityAvailable {
 		t.Errorf("the direct route reads %q; the ask was on the indirect one", got)
 	}
 }
@@ -93,7 +93,7 @@ func TestARefusalIsShownAsDeclined(t *testing.T) {
 	routes := routesToStamp()
 	stampAvailability(routes, map[introductions.RouteKey]introductions.RouteState{directKey(1): introductions.RouteRefused})
 
-	if got := routes[0].Availability; got != crmcontracts.ContactGraphRouteAvailabilityDeclined {
+	if got := routes[0].Availability; got != contactsapi.ContactGraphRouteAvailabilityDeclined {
 		t.Errorf("a previously refused route reads %q; want declined", got)
 	}
 }
@@ -104,7 +104,7 @@ func TestAnUntouchedRouteStaysAvailable(t *testing.T) {
 	stampAvailability(routes, map[introductions.RouteKey]introductions.RouteState{directKey(7): introductions.RouteOpen})
 
 	for i, route := range routes {
-		if route.Availability != crmcontracts.ContactGraphRouteAvailabilityAvailable {
+		if route.Availability != contactsapi.ContactGraphRouteAvailabilityAvailable {
 			t.Errorf("route %d reads %q with no ask against it; want available", i, route.Availability)
 		}
 	}
@@ -120,9 +120,9 @@ func (s askedStub) RouteStates(context.Context, ids.ContactID) (map[introduction
 	return s.states, s.err
 }
 
-func graphWithRoutes() *crmcontracts.ContactGraph {
+func graphWithRoutes() *contactsapi.ContactGraph {
 	routes := routesToStamp()
-	return &crmcontracts.ContactGraph{Routes: &routes}
+	return &contactsapi.ContactGraph{Routes: &routes}
 }
 
 // The reader's answer reaches the payload. Without this the seam could be
@@ -137,7 +137,7 @@ func TestTheReadersAnswerReachesTheGraph(t *testing.T) {
 	if err := reads.markAskedRoutes(context.Background(), someContact, out); err != nil {
 		t.Fatalf("markAskedRoutes: %v", err)
 	}
-	if got := (*out.Routes)[0].Availability; got != crmcontracts.ContactGraphRouteAvailabilityAlreadyRequested {
+	if got := (*out.Routes)[0].Availability; got != contactsapi.ContactGraphRouteAvailabilityAlreadyRequested {
 		t.Errorf("the route reads %q; the reader said an ask was live on it", got)
 	}
 }
@@ -152,7 +152,7 @@ func TestADeniedReaderLeavesTheGraphStanding(t *testing.T) {
 	if err := reads.markAskedRoutes(context.Background(), someContact, out); err != nil {
 		t.Fatalf("a denial failed the graph read: %v", err)
 	}
-	if got := (*out.Routes)[0].Availability; got != crmcontracts.ContactGraphRouteAvailabilityAvailable {
+	if got := (*out.Routes)[0].Availability; got != contactsapi.ContactGraphRouteAvailabilityAvailable {
 		t.Errorf("a denied reader left the route reading %q; want available", got)
 	}
 }
@@ -187,7 +187,7 @@ func TestNoReaderLeavesEveryRouteAsTheGraphMadeIt(t *testing.T) {
 	if err := (Reads{}).markAskedRoutes(context.Background(), someContact, out); err != nil {
 		t.Fatalf("an unwired reader failed the read: %v", err)
 	}
-	if got := (*out.Routes)[0].Availability; got != crmcontracts.ContactGraphRouteAvailabilityAvailable {
+	if got := (*out.Routes)[0].Availability; got != contactsapi.ContactGraphRouteAvailabilityAvailable {
 		t.Errorf("route reads %q with no reader wired; want available", got)
 	}
 }

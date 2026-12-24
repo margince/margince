@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -130,7 +130,7 @@ func TestTheKindVocabularyIsExactlyTheColumns(t *testing.T) {
 // An update naming no field writes nothing, so no audit row claims a
 // transition that never happened.
 func TestAnEmptyCriterionEditWritesNothing(t *testing.T) {
-	current := crmcontracts.StageExitCriterion{Label: "Buyer confirmed", Required: true}
+	current := pipelinesapi.StageExitCriterion{Label: "Buyer confirmed", Required: true}
 	if patch := criterionUpdatePatch(current, UpdateCriterionInput{}); !patch.Empty() {
 		t.Errorf("an edit naming nothing produced a patch touching %v", patch.After())
 	}
@@ -140,7 +140,7 @@ func TestAnEmptyCriterionEditWritesNothing(t *testing.T) {
 // the same nil pointer, so SetHint is what tells them apart.
 func TestOmittingAHintLeavesItAndClearingItRemovesIt(t *testing.T) {
 	hint := "ask for it in writing"
-	current := crmcontracts.StageExitCriterion{Hint: &hint}
+	current := pipelinesapi.StageExitCriterion{Hint: &hint}
 
 	if patch := criterionUpdatePatch(current, UpdateCriterionInput{}); !patch.Empty() {
 		t.Error("an edit that never mentioned the hint changed it")

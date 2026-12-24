@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 const upsertPartnerRoute = "PUT /v1/companies/{id}/partner"
@@ -57,7 +57,7 @@ func TestTheAgentPartnerSetUpCannotCarryATier(t *testing.T) {
 		if strings.Contains(string(spec.InputSchema), `"`+field+`"`) {
 			t.Errorf("set_up_partner takes %q; a program set up by an agent starts with none of the commercial terms", field)
 		}
-		if reflectHasJSONField(reflect.TypeFor[crmcontracts.SetUpPartnerRequest](), field) {
+		if reflectHasJSONField(reflect.TypeFor[companiesapi.SetUpPartnerRequest](), field) {
 			t.Errorf("SetUpPartnerRequest declares %q", field)
 		}
 	}

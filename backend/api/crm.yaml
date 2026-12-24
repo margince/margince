@@ -9977,6 +9977,7 @@ paths:
             `copies`. Off by default, so an export or sync client still reads every row. With
             `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer
             whose meeting is on the same page set is folded onto that meeting's `invitation`.
+            Hidden mail is never folded onto a meeting.
         - name: include_hidden
           x-agent-hidden: true
           in: query
@@ -55956,6 +55957,7 @@ components:
 
     # ---- pagination envelope ----
     HiddenRecords:
+      x-shared-model: true
       type: object
       description: >-
         What the caller's row scope withheld from one list on a record page, so a short list
@@ -57345,10 +57347,9 @@ components:
           enum: [created, updated, needs_review, proposed, skipped]
           x-extensible-enum: true
           # Pins the generated Go constant names. Unpinned, the generator names
-          # these bare whenever nothing else in api_gen.go happens to claim the
-          # word — and `Created` is already declared by publicevents_gen.go in
-          # this same package, so the package stops compiling the moment an
-          # unrelated schema shifts that coincidence.
+          # these bare whenever nothing else in its package claims the word, so a
+          # bare `Created` stops the package compiling the moment an unrelated
+          # schema in it claims the word too.
           x-enum-varnames:
             [
               VCardImportResultOutcomeCreated,
@@ -67720,6 +67721,7 @@ components:
       additionalProperties: false
 
     OptionTranslations:
+      x-shared-model: true
       type: object
       description: |
         Each picklist option's name in further UI languages, keyed by the option as stored. The
@@ -69033,6 +69035,14 @@ components:
             The other copies this row stands for, each readable by the caller through
             `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they
             agree on Message-ID, sender, subject, body, direction and the second they occurred.
+            A hidden copy and a visible one never join. On a row with `mail_hidden`, that read
+            answers 404 for every copy until the thread is restored.
+        mail_hidden:
+          type: boolean
+          readOnly: true
+          description: >-
+            True on an email hidden as not relevant. Set only on a list asked with
+            `include_hidden`; absent otherwise.
         offers_email:
           type: boolean
           description: >-
@@ -77941,6 +77951,7 @@ components:
         archived_at: { type: [string, 'null'], format: date-time }
 
     RecordReference:
+      x-shared-model: true
       type: object
       required: [id, name, archived]
       properties:
@@ -80817,6 +80828,7 @@ components:
             on the same terms as `logo_url`. A client without one draws the wide mark.
 
     CoreFeature:
+      x-shared-model: true
       type: string
       enum: [home, contacts, companies, leads, deals, projects, filters, analytics]
       x-extensible-enum: true

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/contactaddress"
@@ -23,14 +23,14 @@ import (
 // EmailTarget is the record an email about a written-about row goes to, and
 // why it is refused when it is.
 type EmailTarget struct {
-	EntityType crmcontracts.ActivityEmailTargetEntityType
+	EntityType commonapi.ActivityEmailTargetEntityType
 	EntityID   ids.UUID
 	// Address fills To. Empty for a company, whose composer asks which of its
 	// contacts the mail is for, and for a refused target.
 	Address string
 	// Name greets a lead, which has no contact record to read a name from.
 	Name    string
-	Refusal crmcontracts.ActivityEmailTargetRefusal
+	Refusal commonapi.ActivityEmailTargetRefusal
 }
 
 // offered says whether the target takes a draft.
@@ -65,11 +65,11 @@ type emailCandidates struct {
 //
 // Leads, companies and deals are weighed for a task only. A call, meeting or
 // note is written about its contact, and its rule is unchanged.
-func pickEmailTarget(kind crmcontracts.ActivityKind, found emailCandidates) (EmailTarget, bool) {
+func pickEmailTarget(kind commonapi.ActivityKind, found emailCandidates) (EmailTarget, bool) {
 	if len(found.contacts) == 1 {
 		return contactTarget(found.contacts[0]), true
 	}
-	if kind != crmcontracts.ActivityKindTask {
+	if kind != commonapi.ActivityKindTask {
 		return EmailTarget{}, false
 	}
 	var live, closed []emailCandidate
@@ -83,9 +83,9 @@ func pickEmailTarget(kind crmcontracts.ActivityKind, found emailCandidates) (Ema
 	switch {
 	case len(live) == 1:
 		lead := live[0]
-		target := EmailTarget{EntityType: crmcontracts.ActivityEmailTargetEntityTypeLead, EntityID: lead.id, Address: lead.address, Name: lead.name}
+		target := EmailTarget{EntityType: commonapi.ActivityEmailTargetEntityTypeLead, EntityID: lead.id, Address: lead.address, Name: lead.name}
 		if lead.address == "" {
-			target.Refusal = crmcontracts.ActivityEmailTargetRefusalNoAddress
+			target.Refusal = commonapi.ActivityEmailTargetRefusalNoAddress
 		}
 		return target, true
 	case len(live) > 1:
@@ -94,8 +94,8 @@ func pickEmailTarget(kind crmcontracts.ActivityKind, found emailCandidates) (Ema
 		return companyTarget(found.companies[0]), true
 	case len(found.companies) == 0 && len(closed) == 1:
 		return EmailTarget{
-			EntityType: crmcontracts.ActivityEmailTargetEntityTypeLead, EntityID: closed[0].id,
-			Refusal: crmcontracts.ActivityEmailTargetRefusalLeadClosed,
+			EntityType: commonapi.ActivityEmailTargetEntityTypeLead, EntityID: closed[0].id,
+			Refusal: commonapi.ActivityEmailTargetRefusalLeadClosed,
 		}, true
 	}
 	return inferredTarget(found)
@@ -120,18 +120,18 @@ func inferredTarget(found emailCandidates) (EmailTarget, bool) {
 }
 
 func contactTarget(contact emailCandidate) EmailTarget {
-	target := EmailTarget{EntityType: crmcontracts.ActivityEmailTargetEntityTypeContact, EntityID: contact.id, Address: contact.address}
+	target := EmailTarget{EntityType: commonapi.ActivityEmailTargetEntityTypeContact, EntityID: contact.id, Address: contact.address}
 	switch {
 	case contact.closed:
-		target.Address, target.Refusal = "", crmcontracts.ActivityEmailTargetRefusalArchived
+		target.Address, target.Refusal = "", commonapi.ActivityEmailTargetRefusalArchived
 	case contact.address == "":
-		target.Refusal = crmcontracts.ActivityEmailTargetRefusalNoAddress
+		target.Refusal = commonapi.ActivityEmailTargetRefusalNoAddress
 	}
 	return target
 }
 
 func companyTarget(company emailCandidate) EmailTarget {
-	return EmailTarget{EntityType: crmcontracts.ActivityEmailTargetEntityTypeCompany, EntityID: company.id}
+	return EmailTarget{EntityType: commonapi.ActivityEmailTargetEntityTypeCompany, EntityID: company.id}
 }
 
 // leadCandidatesSQL reads the leads a task is filed under, under the lead scope.

@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/approvalsubject"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -118,7 +118,7 @@ func EraseUntoldLeadTx(ctx context.Context, tx pgx.Tx, in UntoldLead) error {
 	}
 	reason := untoldLeadReason
 	if err := storekit.EmitEventForEntity(ctx, tx, auditID, "lead", in.LeadID.UUID,
-		retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &reason)); err != nil {
+		retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &reason)); err != nil {
 		return err
 	}
 	return tombstoneCollateralScrubs(ctx, tx, "activity", notices, untoldLeadReason, causeUntoldLead)

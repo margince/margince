@@ -6,19 +6,19 @@ package compose
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/ports/authz"
 )
 
-func (r approvalPreviewReader) mergeGrantDetails(ctx context.Context, scope contacts.MergeSurvivorship) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{}
+func (r approvalPreviewReader) mergeGrantDetails(ctx context.Context, scope contacts.MergeSurvivorship) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, grant := range scope.Grants {
 		subject, err := r.referenceValue(ctx, grant.SubjectType+"_id", grant.SubjectID.String())
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "merge_grant_subject", Value: subject}, mergeIdentityDetail("merge_grant_source", grant.Source.Access, grant.SourceID))
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: "merge_grant_subject", Value: subject}, mergeIdentityDetail("merge_grant_source", grant.Source.Access, grant.SourceID))
 		before := authz.RecordGrantState{}
 		if grant.Before != nil {
 			before = *grant.Before

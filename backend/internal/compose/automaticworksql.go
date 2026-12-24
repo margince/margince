@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/auditattribution"
@@ -73,12 +74,12 @@ SELECT '%[8]s', COALESCE(mv.holder, ap.requested_decider_id), made.at,
   LEFT JOIN LATERAL (%[13]s) mv ON true
  WHERE NOT ap.decided_by_system AND made.at >= $%[9]d AND made.at < $%[10]d`,
 		arg(activities.CommitmentTaskSource),
-		crmcontracts.AutomaticWorkKindNamePromiseTask, crmcontracts.AutomaticWorkKindNameReplyReminder,
+		identityapi.AutomaticWorkKindNamePromiseTask, identityapi.AutomaticWorkKindNameReplyReminder,
 		taskMovedSQL(),
 		machineCreatedSQL("activity", "a"),
 		firstMoveSQL("activity", "a", "assignee_id", unscrubbed),
 		arg([]string{activities.CommitmentTaskSource, activities.EmailRequestTaskSource}),
-		crmcontracts.AutomaticWorkKindNameApprovalRequest,
+		identityapi.AutomaticWorkKindNameApprovalRequest,
 		fromPos, toPos,
 		storekit.AuditForAUser("last_archive"),
 		machineCreatedSQL("approval", "ap"),
@@ -89,7 +90,7 @@ SELECT '%[8]s', COALESCE(mv.holder, ap.requested_decider_id), made.at,
 // an item whose colleague no longer exists.
 type automaticWorkRow struct {
 	colleague *ids.UUID
-	kind      crmcontracts.AutomaticWorkKindName
+	kind      identityapi.AutomaticWorkKindName
 	day       time.Time
 	outcome   string
 	count     int
@@ -123,7 +124,7 @@ func readWaitingNotMine(ctx context.Context, tx pgx.Tx, from, to time.Time) (map
 		 WHERE l.actor_type = 'human' AND l.entity_type = 'activity' AND l.action = 'update'
 		   AND l.after->>'disposition' = $2 AND l.occurred_at >= $3 AND l.occurred_at < $4
 		 GROUP BY u.id`,
-		principal.HumanIDPrefix, string(crmcontracts.NotMine), from, to)
+		principal.HumanIDPrefix, string(eventsapi.NotMine), from, to)
 	if err != nil {
 		return nil, fmt.Errorf("automatic work: reading the Not mine marks: %w", err)
 	}
@@ -142,7 +143,7 @@ func readWaitingNotMine(ctx context.Context, tx pgx.Tx, from, to time.Time) (map
 type automaticWorkSeat struct {
 	id     ids.UUID
 	name   string
-	status crmcontracts.AutomaticWorkColleagueStatus
+	status identityapi.AutomaticWorkColleagueStatus
 }
 
 // readAutomaticWorkSeats reads the active colleagues, plus any other seat in
@@ -162,10 +163,10 @@ func readAutomaticWorkSeats(ctx context.Context, tx pgx.Tx, named []ids.UUID) ([
 	})
 }
 
-func readAutomaticWorkSummary(ctx context.Context, tx pgx.Tx, now time.Time) (crmcontracts.AutomaticWorkCounts, int, time.Time, error) {
+func readAutomaticWorkSummary(ctx context.Context, tx pgx.Tx, now time.Time) (identityapi.AutomaticWorkCounts, int, time.Time, error) {
 	_, from, _, err := automaticWorkWindow(ctx, tx, now, automaticWorkDefaultDays)
 	if err != nil {
-		return crmcontracts.AutomaticWorkCounts{}, 0, from, err
+		return identityapi.AutomaticWorkCounts{}, 0, from, err
 	}
 	var args []any
 	arg := func(value any) int { args = append(args, value); return len(args) }
@@ -173,15 +174,15 @@ func readAutomaticWorkSummary(ctx context.Context, tx pgx.Tx, now time.Time) (cr
  LEFT JOIN app_user u ON u.id=item.colleague AND NOT u.is_agent GROUP BY 1,2,3 ORDER BY 1,2,3`
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
-		return crmcontracts.AutomaticWorkCounts{}, 0, from, err
+		return identityapi.AutomaticWorkCounts{}, 0, from, err
 	}
 	defer rows.Close()
 	type groupKey struct {
 		colleague ids.UUID
-		kind      crmcontracts.AutomaticWorkKindName
+		kind      identityapi.AutomaticWorkKindName
 	}
-	grouped := map[groupKey]crmcontracts.AutomaticWorkCounts{}
-	total := crmcontracts.AutomaticWorkCounts{}
+	grouped := map[groupKey]identityapi.AutomaticWorkCounts{}
+	total := identityapi.AutomaticWorkCounts{}
 	for rows.Next() {
 		var key groupKey
 		var colleague *ids.UUID

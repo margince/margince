@@ -15,7 +15,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -77,7 +78,7 @@ func TestAMailboxNeedingItsOwnerIsWatched(t *testing.T) {
 			if line.Consequence == nil || *line.Consequence != tc.consequence {
 				t.Errorf("consequence = %v, want %q", line.Consequence, tc.consequence)
 			}
-			if line.Lane != crmcontracts.MagicLineLaneMagicLaneWatching {
+			if line.Lane != commonapi.MagicLineLaneMagicLaneWatching {
 				t.Errorf("lane = %q, want watching", line.Lane)
 			}
 			if line.Entity == nil || line.Entity.Type != "capture_connection" {
@@ -156,7 +157,7 @@ func TestAWithheldSourceIsNamedRatherThanEmpty(t *testing.T) {
 	if refused.Source != sourceCaptureHealth {
 		t.Errorf("source = %q, want %q", refused.Source, sourceCaptureHealth)
 	}
-	if refused.Reason != crmcontracts.WorklistSourceUnavailableReasonWithheld {
+	if refused.Reason != briefapi.WorklistSourceUnavailableReasonWithheld {
 		t.Errorf("reason = %q, want withheld", refused.Reason)
 	}
 	if len(lines) != 0 {

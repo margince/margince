@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -87,8 +87,8 @@ func TestContactChildBatchUsesOneExchangeForFourReads(t *testing.T) {
 		if one != 1 {
 			t.Fatal("transaction did not answer")
 		}
-		rows := []crmcontracts.Contact{{Id: openapi_types.UUID(id.UUID)}, {Id: openapi_types.UUID(empty.UUID)}}
-		idx := map[openapi_types.UUID]*crmcontracts.Contact{rows[0].Id: &rows[0], rows[1].Id: &rows[1]}
+		rows := []commonapi.Contact{{Id: openapi_types.UUID(id.UUID)}, {Id: openapi_types.UUID(empty.UUID)}}
+		idx := map[openapi_types.UUID]*commonapi.Contact{rows[0].Id: &rows[0], rows[1].Id: &rows[1]}
 		metered, meter := database.WithStatementMeter(ctx)
 		if err := attachContactChannels(metered, tx, idx, []ids.UUID{id.UUID, empty.UUID}); err != nil {
 			return err
@@ -122,11 +122,11 @@ func TestContactChildBatchKeepsChildrenWithTheirOwnContact(t *testing.T) {
 	t.Parallel()
 	e, ctx, id, empty := childBatchFixture(t)
 	other := secondChildContact(ctx, t, e)
-	rows := []crmcontracts.Contact{
+	rows := []commonapi.Contact{
 		{Id: openapi_types.UUID(other.UUID)}, {Id: openapi_types.UUID(id.UUID)}, {Id: openapi_types.UUID(empty.UUID)},
 	}
 	err := e.store.tx(ctx, func(tx pgx.Tx) error {
-		idx := map[openapi_types.UUID]*crmcontracts.Contact{}
+		idx := map[openapi_types.UUID]*commonapi.Contact{}
 		for i := range rows {
 			idx[rows[i].Id] = &rows[i]
 		}
@@ -252,7 +252,7 @@ func TestContactChildBatchStaysBehindVisibilityAndReadGrant(t *testing.T) {
 	}
 }
 
-func assertChildBatchValues(t *testing.T, row crmcontracts.Contact) {
+func assertChildBatchValues(t *testing.T, row commonapi.Contact) {
 	t.Helper()
 	if row.Emails == nil || len(*row.Emails) != 2 || row.PrimaryEmail == nil {
 		t.Fatal("missing email rows or primary email")
@@ -288,7 +288,7 @@ func assertChildBatchValues(t *testing.T, row crmcontracts.Contact) {
 	}
 }
 
-func assertChildBatchEmpty(t *testing.T, row crmcontracts.Contact) {
+func assertChildBatchEmpty(t *testing.T, row commonapi.Contact) {
 	t.Helper()
 	if row.Emails != nil || row.Phones != nil || row.Social != nil || row.LinkedinUrl != nil ||
 		row.PrimaryEmail != nil || row.Reachability != nil {

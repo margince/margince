@@ -15,14 +15,15 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func homeDealsFor(t *testing.T, e *integration.Env, perms principal.Permissions) crmcontracts.HomeDeals {
+func homeDealsFor(t *testing.T, e *integration.Env, perms principal.Permissions) briefapi.HomeDeals {
 	t.Helper()
 	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return clocktest.Now(t) })
 	out, err := svc.HomeDeals(e.As(e.Rep1, []ids.UUID{e.Team1}, perms))
@@ -32,8 +33,8 @@ func homeDealsFor(t *testing.T, e *integration.Env, perms principal.Permissions)
 	return out
 }
 
-func homeRowsOf(out crmcontracts.HomeDeals) map[ids.UUID]crmcontracts.HomeDealRow {
-	rows := map[ids.UUID]crmcontracts.HomeDealRow{}
+func homeRowsOf(out briefapi.HomeDeals) map[ids.UUID]commonapi.HomeDealRow {
+	rows := map[ids.UUID]commonapi.HomeDealRow{}
 	for _, r := range out.Deals {
 		rows[ids.UUID(r.Id)] = r
 	}
@@ -193,7 +194,7 @@ func TestHomeDealsKeepsADecisionAboutTheReadersDealInOtherWork(t *testing.T) {
 	out := homeDealsFor(t, e, integration.AccountRepPerms)
 	var titles []string
 	for _, item := range out.OtherWork {
-		if item.Source == crmcontracts.WorklistItemSourceApproval && item.Title != nil {
+		if item.Source == briefapi.WorklistItemSourceApproval && item.Title != nil {
 			titles = append(titles, *item.Title)
 		}
 	}

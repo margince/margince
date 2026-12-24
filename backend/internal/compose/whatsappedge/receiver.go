@@ -19,7 +19,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/chatedge"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -83,8 +83,8 @@ func (r *Receiver) Challenge(ctx context.Context, query url.Values) (string, ids
 // only; numbers that share an app verify together. A body that no secret signs
 // is refused, and is decoded only to count the refusal on the numbers it names.
 // A named number that the delivery's secret does not cover counts it too.
-func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (crmcontracts.WhatsAppWebhookReceipt, error) {
-	var none crmcontracts.WhatsAppWebhookReceipt
+func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (connectorsapi.WhatsAppWebhookReceipt, error) {
+	var none connectorsapi.WhatsAppWebhookReceipt
 	endpoints, err := r.Endpoints.LiveEndpoints(ctx)
 	if err != nil {
 		return none, fmt.Errorf("%w: %w", capture.ErrWhatsAppEventsUnavailable, err)
@@ -135,7 +135,7 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 	if statusErr != nil {
 		return none, fmt.Errorf("%w: %w", capture.ErrWhatsAppEventsUnavailable, statusErr)
 	}
-	return crmcontracts.WhatsAppWebhookReceipt{
+	return connectorsapi.WhatsAppWebhookReceipt{
 		Stored:  stored,
 		Skipped: len(statuses) + foreign + dropped + len(split.Errors) + len(split.UnhandledFields),
 	}, nil

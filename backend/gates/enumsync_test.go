@@ -17,12 +17,10 @@ import (
 	"go/ast"
 	"go/token"
 	"maps"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
 	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -349,15 +347,8 @@ var requestEnumBindings = []struct{ typeName, col string }{
 func goConstSet(t *testing.T, pkgDir, typeName string) []string {
 	t.Helper()
 	var vals []string
-	entries, err := gatekit.ReadDir(pkgDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
-			continue
-		}
-		file, err := gatekit.ParseFile(filepath.Join(pkgDir, e.Name()), 0)
+	for _, path := range goFilesIn(t, pkgDir) {
+		file, err := gatekit.ParseFile(path, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

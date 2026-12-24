@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -94,7 +94,7 @@ func (s *Store) CorrectHeldWording(ctx context.Context, intent ids.UUID, in comm
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, audit, intent, crmcontracts.InternalEventScheduledWordingCorrected{Version: version})
+		return storekit.EmitEvent(ctx, tx, audit, intent, eventsapi.InternalEventScheduledWordingCorrected{Version: version})
 	})
 	return version, err
 }

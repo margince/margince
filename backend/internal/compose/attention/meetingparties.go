@@ -12,7 +12,8 @@ import (
 	"errors"
 	"log/slog"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,24 +23,24 @@ import (
 // absent from the answer; a caller who may not read contacts or companies at
 // all is refused with apperrors.ErrPermissionDenied.
 type ContactEmployers interface {
-	CurrentEmployers(ctx context.Context, contactIDs []ids.UUID) (map[ids.UUID]crmcontracts.ContactEmployer, error)
+	CurrentEmployers(ctx context.Context, contactIDs []ids.UUID) (map[ids.UUID]commonapi.ContactEmployer, error)
 }
 
 // The calendar that synced first can belong to an invited colleague.
-func applyOrganizers(rows []crmcontracts.WorklistItem, organizers map[ids.UUID]ids.UUID) {
+func applyOrganizers(rows []briefapi.WorklistItem, organizers map[ids.UUID]ids.UUID) {
 	for i := range rows {
 		if !isMeetingRow(rows[i]) || rows[i].Subject == nil {
 			continue
 		}
 		if organizer, known := organizers[ids.UUID(rows[i].Subject.Id)]; known {
-			rows[i].Host = &crmcontracts.WorklistOwner{
-				Kind: crmcontracts.WorklistOwnerKindWorklistOwnerUser, Id: idPtr(organizer),
+			rows[i].Host = &briefapi.WorklistOwner{
+				Kind: briefapi.WorklistOwnerKindWorklistOwnerUser, Id: idPtr(organizer),
 			}
 		}
 	}
 }
 
-func applyRooms(rows []crmcontracts.WorklistItem, rooms map[ids.UUID]crmcontracts.WorklistMeetingRoom) {
+func applyRooms(rows []briefapi.WorklistItem, rooms map[ids.UUID]briefapi.WorklistMeetingRoom) {
 	for i := range rows {
 		if rows[i].Source != sourceMeeting || rows[i].Subject == nil {
 			continue
@@ -53,16 +54,16 @@ func applyRooms(rows []crmcontracts.WorklistItem, rooms map[ids.UUID]crmcontract
 // hostOnTheWire is the seat a meeting row's meeting came off, with its name
 // still to resolve; nil where no calendar claims the meeting. It reads the same
 // host id the row's owner is drawn from.
-func hostOnTheWire(item crmcontracts.AttentionItem) *crmcontracts.WorklistOwner {
+func hostOnTheWire(item briefapi.AttentionItem) *briefapi.WorklistOwner {
 	host := hostOf(item)
 	if host.IsZero() {
 		return nil
 	}
-	return &crmcontracts.WorklistOwner{Kind: crmcontracts.WorklistOwnerKindWorklistOwnerUser, Id: idPtr(host)}
+	return &briefapi.WorklistOwner{Kind: briefapi.WorklistOwnerKindWorklistOwnerUser, Id: idPtr(host)}
 }
 
 // isMeetingRow reports whether a row is about a meeting, before or after it.
-func isMeetingRow(row crmcontracts.WorklistItem) bool {
+func isMeetingRow(row briefapi.WorklistItem) bool {
 	return row.Source == sourceMeeting || row.Source == sourceMeetingOutcome
 }
 
@@ -71,8 +72,8 @@ func isMeetingRow(row crmcontracts.WorklistItem) bool {
 // each card can name the account. The employer only decorates a row, so a
 // failed read leaves the rows unchanged and says so instead of failing the page.
 func (s *Service) nameTheEmployers(
-	ctx context.Context, rows []crmcontracts.WorklistItem,
-) *crmcontracts.WorklistSourceUnavailable {
+	ctx context.Context, rows []briefapi.WorklistItem,
+) *briefapi.WorklistSourceUnavailable {
 	if s.employers == nil {
 		return nil
 	}
@@ -89,7 +90,7 @@ func (s *Service) nameTheEmployers(
 	if len(wanted) == 0 {
 		return nil
 	}
-	var employers map[ids.UUID]crmcontracts.ContactEmployer
+	var employers map[ids.UUID]commonapi.ContactEmployer
 	err := s.degradable(ctx, sourceContactEmployers, laneBudget, func(ctx context.Context) error {
 		var err error
 		employers, err = s.employers.CurrentEmployers(ctx, wanted)
@@ -98,11 +99,11 @@ func (s *Service) nameTheEmployers(
 	// A refusal is withheld: the row still names its contact, and no account.
 	if err != nil {
 		rowless := false
-		note := &crmcontracts.WorklistSourceUnavailable{
-			Source: sourceContactEmployers, Reason: crmcontracts.WorklistSourceUnavailableReasonWithheld, ContributesRows: &rowless,
+		note := &briefapi.WorklistSourceUnavailable{
+			Source: sourceContactEmployers, Reason: briefapi.WorklistSourceUnavailableReasonWithheld, ContributesRows: &rowless,
 		}
 		if !errors.Is(err, apperrors.ErrPermissionDenied) {
-			note.Reason = crmcontracts.WorklistSourceUnavailableReasonFailed
+			note.Reason = briefapi.WorklistSourceUnavailableReasonFailed
 			slog.Log(ctx, laneFailureLevel(ctx), "the contacts' employers could not be read", "error", err)
 		}
 		return note
@@ -119,8 +120,8 @@ func (s *Service) nameTheEmployers(
 
 // namedContacts lists the contacts a row names: its own, then a follow-up's
 // recipients. Each is the row's own value, so setting a field sets it on the row.
-func namedContacts(row crmcontracts.WorklistItem) []*crmcontracts.WorklistContactFacts {
-	var named []*crmcontracts.WorklistContactFacts
+func namedContacts(row briefapi.WorklistItem) []*briefapi.WorklistContactFacts {
+	var named []*briefapi.WorklistContactFacts
 	if row.Contact != nil {
 		named = append(named, row.Contact)
 	}

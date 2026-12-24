@@ -26,7 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	"github.com/margince/margince/backend/internal/compose/suggestionlanes"
 	"github.com/margince/margince/backend/internal/compose/workmeetings"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -174,7 +174,7 @@ func TestTheReadsThatReuseGenericPlansBindNoPartialIndexPredicate(t *testing.T) 
 			if _, err := contact360.LastTouchFor(ctx, tx, []ids.ContactID{ids.From[ids.ContactKind](contact)}, contact360.AssembleOptions{AsOf: at}); err != nil {
 				return err
 			}
-			return activities.WithCommitmentAdmissions(ctx, tx, []crmcontracts.Activity{mail})
+			return activities.WithCommitmentAdmissions(ctx, tx, []commonapi.Activity{mail})
 		})
 	}); err != nil {
 		t.Fatalf("running the reads: %v", err)

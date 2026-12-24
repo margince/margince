@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -38,7 +38,7 @@ func TestTheSearchCheckPassesOnlyOnARecentFullSweepOfTheIndexInUse(t *testing.T)
 			t.Fatalf("moving the marker: %v", err)
 		}
 	}
-	expect := func(step, code string, condition crmcontracts.HealthSourceCondition) {
+	expect := func(step, code string, condition identityapi.HealthSourceCondition) {
 		t.Helper()
 		source := searchHealthSource(t, e)
 		if source.Code != code || source.Condition != condition {
@@ -49,11 +49,11 @@ func TestTheSearchCheckPassesOnlyOnARecentFullSweepOfTheIndexInUse(t *testing.T)
 	sweep(search.DriftRecent)
 	expect("after a recent-only sweep", "search_unverified", "unknown")
 	sweep(search.DriftFull)
-	expect("after a full sweep", "search_checked", crmcontracts.HealthSourceConditionClear)
+	expect("after a full sweep", "search_checked", identityapi.HealthSourceConditionClear)
 	marker(`index_checked_at = now() - interval '49 hours', updated_at = now() - interval '60 hours'`)
 	expect("after the check grew old", "search_unverified", "unknown")
 	sweep(search.DriftFull)
-	expect("after the next full sweep", "search_checked", crmcontracts.HealthSourceConditionClear)
+	expect("after the next full sweep", "search_checked", identityapi.HealthSourceConditionClear)
 	marker(`updated_at = clock_timestamp()`)
 	expect("after a reindex released the marker", "search_unverified", "unknown")
 	sweep(search.DriftFull)
@@ -61,9 +61,9 @@ func TestTheSearchCheckPassesOnlyOnARecentFullSweepOfTheIndexInUse(t *testing.T)
 	expect("under another identity", "search_reindex", "waiting_human")
 }
 
-func searchHealthSource(t *testing.T, e *apptest.AppEnv) crmcontracts.HealthSource {
+func searchHealthSource(t *testing.T, e *apptest.AppEnv) identityapi.HealthSource {
 	t.Helper()
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("summary: %d", status)
 	}
@@ -73,7 +73,7 @@ func searchHealthSource(t *testing.T, e *apptest.AppEnv) crmcontracts.HealthSour
 		}
 	}
 	t.Fatal("search source missing")
-	return crmcontracts.HealthSource{}
+	return identityapi.HealthSource{}
 }
 
 // embedderCuttingIn runs cut before its first model call, as something that

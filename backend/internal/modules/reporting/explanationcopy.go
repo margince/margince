@@ -4,12 +4,12 @@
 package reporting
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
 // ExplanationCopy preserves the recorded language, with English for older editions.
-func ExplanationCopy(frame crmcontracts.ReportingContext) langcopy.Spoken {
+func ExplanationCopy(frame commonapi.ReportingContext) langcopy.Spoken {
 	language := "en"
 	if frame.ProseLanguage != nil {
 		language = *frame.ProseLanguage

@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -36,7 +36,7 @@ const noteTwinObject = "activity_note_twin"
 // A dry run also names the records of its own upload that a note links. It
 // uses the ref each answers with, because they have no id yet. The commit passes none.
 func noteTwinKey(runID migration.RunID, in activities.LogActivityInput, pending []string) string {
-	if in.Kind != string(crmcontracts.ActivityKindNote) || in.OccurredAt == nil {
+	if in.Kind != string(commonapi.ActivityKindNote) || in.OccurredAt == nil {
 		return ""
 	}
 	links := make([]string, 0, len(in.Links))

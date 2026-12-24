@@ -21,7 +21,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -95,7 +96,7 @@ func TestAColleagueTakesOverAPromiseNobodyWasAskedToKeep(t *testing.T) {
 		t.Errorf("the answer names %v %v as the taker, want Priya Raman", out.TakenByUserId, out.TakenByName)
 	}
 
-	var claims []crmcontracts.ConversationClaim
+	var claims []contactsapi.ConversationClaim
 	if err := database.WithTx(f.priya, f.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		claims, err = f.e.Contacts.ClaimsForContact(f.priya, tx, ids.From[ids.ContactKind](f.contact), nil, 10)
@@ -148,7 +149,7 @@ func TestAPromiseTakenOverTwiceIsStillOneTask(t *testing.T) {
 
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/v1/claims/"+f.claim.String()+"/take-over", nil).WithContext(colleague)
-	f.h.TakeOverConversationClaim(response, request, crmcontracts.Id(f.claim))
+	f.h.TakeOverConversationClaim(response, request, commonapi.Id(f.claim))
 	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), "Priya Raman") {
 		t.Errorf("the second colleague's request answered %d %s, want 409 naming Priya Raman", response.Code, response.Body.String())
 	}
@@ -354,7 +355,7 @@ func TestAPromiseAnAgentRecordedIsOpenOnItsContact(t *testing.T) {
 	}
 	isOpen := func() bool {
 		t.Helper()
-		var open []crmcontracts.ConversationClaim
+		var open []contactsapi.ConversationClaim
 		if err := database.WithTx(f.priya, f.e.Pool, func(tx pgx.Tx) error {
 			var err error
 			open, err = f.h.claims.OpenCommitmentsForContact(f.priya, tx, ids.From[ids.ContactKind](f.contact), nil, 50)
@@ -362,7 +363,7 @@ func TestAPromiseAnAgentRecordedIsOpenOnItsContact(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		return slices.ContainsFunc(open, func(c crmcontracts.ConversationClaim) bool { return c.Id == claim.Id })
+		return slices.ContainsFunc(open, func(c contactsapi.ConversationClaim) bool { return c.Id == claim.Id })
 	}
 	if !isOpen() {
 		t.Error("the promise its agent recorded is missing from the contact's open commitments")

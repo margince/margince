@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -114,11 +115,11 @@ func sellerReadsTheCarrier(ctx context.Context, arg func(any) int) (string, erro
 }
 
 // ListDocuments returns a room's documents in group-then-position order.
-func (s *Store) ListDocuments(ctx context.Context, roomID ids.DealRoomID) ([]crmcontracts.DealRoomDocument, storekit.Page, error) {
+func (s *Store) ListDocuments(ctx context.Context, roomID ids.DealRoomID) ([]dealsapi.DealRoomDocument, storekit.Page, error) {
 	if err := requireRoomRead(ctx); err != nil {
 		return nil, storekit.Page{}, err
 	}
-	var out []crmcontracts.DealRoomDocument
+	var out []dealsapi.DealRoomDocument
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// Reading the room first IS the scope gate, exactly as for tasks.
 		if _, err := readRoom(ctx, tx, roomID); err != nil {
@@ -133,7 +134,7 @@ func (s *Store) ListDocuments(ctx context.Context, roomID ids.DealRoomID) ([]crm
 	return out, storekit.Page{}, err
 }
 
-func documentRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) ([]crmcontracts.DealRoomDocument, error) {
+func documentRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) ([]dealsapi.DealRoomDocument, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	readable, err := sellerReadsTheCarrier(ctx, arg)
@@ -153,7 +154,7 @@ func documentRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) ([]crmc
 		return nil, fmt.Errorf("list deal room documents: %w", err)
 	}
 	defer rows.Close()
-	var out []crmcontracts.DealRoomDocument
+	var out []dealsapi.DealRoomDocument
 	for rows.Next() {
 		doc, err := scanDocument(rows)
 		if err != nil {
@@ -169,23 +170,23 @@ func documentRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) ([]crmc
 
 // readDocument returns one live document in a room; a document of another
 // room is absent rather than refused.
-func readDocument(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id ids.DealRoomDocumentID) (crmcontracts.DealRoomDocument, error) {
+func readDocument(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id ids.DealRoomDocumentID) (dealsapi.DealRoomDocument, error) {
 	return readDocumentIn(ctx, tx, roomID, id, " AND d.archived_at IS NULL")
 }
 
 // readArchivedDocument reads the entry whether or not it was taken out. A
 // removal answers with it, read from the row because the trigger wrote the version.
-func readArchivedDocument(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id ids.DealRoomDocumentID) (crmcontracts.DealRoomDocument, error) {
+func readArchivedDocument(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id ids.DealRoomDocumentID) (dealsapi.DealRoomDocument, error) {
 	return readDocumentIn(ctx, tx, roomID, id, "")
 }
 
-func readDocumentIn(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id ids.DealRoomDocumentID, liveOnly string) (crmcontracts.DealRoomDocument, error) {
+func readDocumentIn(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id ids.DealRoomDocumentID, liveOnly string) (dealsapi.DealRoomDocument, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	roomPos, docPos := arg(roomID), arg(id)
 	readable, err := sellerReadsTheCarrier(ctx, arg)
 	if err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
 	row := tx.QueryRow(ctx, storekit.SQLf(
 		`SELECT %s FROM %s WHERE d.room_id = $%d AND d.id = $%d%s%s`,
@@ -193,14 +194,14 @@ func readDocumentIn(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id id
 	), args...)
 	doc, err := scanDocument(row)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.DealRoomDocument{}, apperrors.ErrNotFound
+		return dealsapi.DealRoomDocument{}, apperrors.ErrNotFound
 	}
 	return doc, err
 }
 
-func scanDocument(row rowScanner) (crmcontracts.DealRoomDocument, error) {
+func scanDocument(row rowScanner) (dealsapi.DealRoomDocument, error) {
 	var (
-		out        crmcontracts.DealRoomDocument
+		out        dealsapi.DealRoomDocument
 		group      string
 		filename   string
 		archivedAt *time.Time
@@ -209,9 +210,9 @@ func scanDocument(row rowScanner) (crmcontracts.DealRoomDocument, error) {
 	if err := row.Scan(&out.Id, &out.RoomId, &out.AttachmentId, &group, &out.Title, &out.Position,
 		&filename, &out.ContentType, &out.ByteSize, &out.ReachesBuyer,
 		&out.Source, &capturedBy, &out.Version, &out.CreatedAt, &out.UpdatedAt, &archivedAt); err != nil {
-		return crmcontracts.DealRoomDocument{}, fmt.Errorf("scan deal room document: %w", err)
+		return dealsapi.DealRoomDocument{}, fmt.Errorf("scan deal room document: %w", err)
 	}
-	out.GroupKey = crmcontracts.DealRoomDocumentGroup(group)
+	out.GroupKey = commonapi.DealRoomDocumentGroup(group)
 	out.Filename = &filename
 	out.CapturedBy = &capturedBy
 	out.ArchivedAt = archivedAt

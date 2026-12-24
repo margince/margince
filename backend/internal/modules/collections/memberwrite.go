@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -264,10 +264,10 @@ func recordMemberChange(
 	// the event names none. The list is on the audit row it links to.
 	if action == memberAdded {
 		return auditID, storekit.EmitEventForEntity(ctx, tx, auditID, change.EntityType, change.EntityID,
-			crmcontracts.PublicEventListMemberAdded{Reason: change.Reason})
+			eventsapi.PublicEventListMemberAdded{Reason: change.Reason})
 	}
 	return auditID, storekit.EmitEventForEntity(ctx, tx, auditID, change.EntityType, change.EntityID,
-		crmcontracts.PublicEventListMemberRemoved{Reason: change.Reason})
+		eventsapi.PublicEventListMemberRemoved{Reason: change.Reason})
 }
 
 func recordMemberEvent(

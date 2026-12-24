@@ -16,7 +16,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -230,7 +231,7 @@ func TestAFormsHandlingPlanComesBeforeItsTeamOnHome(t *testing.T) {
 	if _, err := f.admin.Owner.Exec(t.Context(), `UPDATE web_form SET handling_automation_id = (SELECT id FROM automation LIMIT 1), handling_cutover_at = now() WHERE id = $1`, f.form.ID); err != nil {
 		t.Fatal(err)
 	}
-	var home crmcontracts.HomeDeals
+	var home briefapi.HomeDeals
 	if status := f.mia.Call(t, "GET", "/v1/home/deals", nil, nil, &home); status != http.StatusOK {
 		t.Fatalf("home: %d", status)
 	}
@@ -268,7 +269,7 @@ func TestOnlyAFreshPostIsNewsToItsNewOwner(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			f := setupClaimTeam(t)
-			var saved crmcontracts.WebForm
+			var saved webformsapi.WebForm
 			change := integration.AnyMap{"claim_team_id": nil, "owner_id": f.miaID, "notify_owner": true}
 			if status := f.admin.Call(t, "PATCH", "/v1/web-forms/"+f.form.ID, change, map[string]string{"If-Match": strconv.FormatInt(f.form.Version, 10)}, &saved); status != http.StatusOK {
 				t.Fatalf("give the form one owner: %d", status)
@@ -305,16 +306,16 @@ func TestATeamsNewLeadIsOnEachMembersHomeAndWorklistUntilSomebodyHasIt(t *testin
 func (f claimFixture) wantListed(t *testing.T, when, lead string, want map[*apptest.AppEnv]bool) {
 	t.Helper()
 	for seat, listed := range want {
-		var home crmcontracts.HomeDeals
+		var home briefapi.HomeDeals
 		if status := seat.Call(t, "GET", "/v1/home/deals", nil, nil, &home); status != http.StatusOK {
 			t.Fatalf("%s: home: %d", when, status)
 		}
-		onHome := slices.ContainsFunc(home.Leads.Rows, func(row crmcontracts.HomeLeadRow) bool { return row.Id.String() == lead })
-		var work crmcontracts.Worklist
+		onHome := slices.ContainsFunc(home.Leads.Rows, func(row briefapi.HomeLeadRow) bool { return row.Id.String() == lead })
+		var work briefapi.Worklist
 		if status := seat.Call(t, "GET", "/v1/worklist?scope=mine&view=today&filter=website_inquiries", nil, nil, &work); status != http.StatusOK {
 			t.Fatalf("%s: worklist: %d", when, status)
 		}
-		onWorklist := slices.ContainsFunc(work.Queue, func(row crmcontracts.WorklistItem) bool { return row.Id == lead })
+		onWorklist := slices.ContainsFunc(work.Queue, func(row briefapi.WorklistItem) bool { return row.Id == lead })
 		if onHome != listed || onWorklist != listed {
 			t.Errorf("%s: home %v, worklist %v, want %v for %s", when, onHome, onWorklist, listed, apptest.SessionUserID(t, seat))
 		}

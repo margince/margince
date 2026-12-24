@@ -16,7 +16,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -47,25 +47,25 @@ func TestABulkArchiveTakesTheOwnersContactsAndCompanies(t *testing.T) {
 	e := integration.Setup(t)
 	rep := ownerRep(e, e.Rep1)
 	for _, tc := range []struct {
-		kind  crmcontracts.BulkRecordType
+		kind  bulkapi.BulkRecordType
 		table string
 		seed  func(owner ids.UUID) ids.UUID
 	}{
-		{crmcontracts.BulkRecordTypeContact, "contact", func(owner ids.UUID) ids.UUID {
+		{bulkapi.BulkRecordTypeContact, "contact", func(owner ids.UUID) ids.UUID {
 			return e.SeedContact(t, "Contact "+ids.NewV7().String()[24:], &owner)
 		}},
-		{crmcontracts.BulkRecordTypeCompany, "company", func(owner ids.UUID) ids.UUID {
+		{bulkapi.BulkRecordTypeCompany, "company", func(owner ids.UUID) ids.UUID {
 			return e.SeedCompany(t, "Company "+ids.NewV7().String()[24:], &owner)
 		}},
 	} {
 		t.Run(string(tc.kind), func(t *testing.T) {
 			mine, theirs := tc.seed(e.Rep1), tc.seed(e.Rep2)
-			item := func(id ids.UUID) crmcontracts.BulkItem {
-				return crmcontracts.BulkItem{Id: openapi_types.UUID(id), Version: 1}
+			item := func(id ids.UUID) bulkapi.BulkItem {
+				return bulkapi.BulkItem{Id: openapi_types.UUID(id), Version: 1}
 			}
 			out, err := bulkEngineFor(e).Execute(rep, bulkChange{
-				recordType: tc.kind, verb: crmcontracts.BulkVerbArchive,
-				items: []crmcontracts.BulkItem{item(mine), item(theirs)},
+				recordType: tc.kind, verb: bulkapi.BulkVerbArchive,
+				items: []bulkapi.BulkItem{item(mine), item(theirs)},
 			})
 			if err != nil {
 				t.Fatalf("the owner's bulk archive was refused whole: %v", err)

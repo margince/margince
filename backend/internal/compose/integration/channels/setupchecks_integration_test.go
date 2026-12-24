@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/lastseen"
 	"github.com/margince/margince/backend/internal/platform/redistest"
 )
@@ -50,7 +50,7 @@ func (c *telegramEnv) anonymous(t *testing.T, method, path string, body []byte) 
 
 func (c *telegramEnv) verifiedNumbers(t *testing.T) map[string]bool {
 	t.Helper()
-	var list crmcontracts.WhatsAppConnectionListResponse
+	var list connectorsapi.WhatsAppConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &list); status != http.StatusOK {
 		t.Fatalf("listing the numbers → %d, want 200", status)
 	}
@@ -83,7 +83,7 @@ func TestMetasVerificationTicksOnlyTheNumberWhoseTokenItSent(t *testing.T) {
 
 func (c *telegramEnv) zaloReached(t *testing.T) bool {
 	t.Helper()
-	var list crmcontracts.ZaloOAConnectionListResponse
+	var list connectorsapi.ZaloOAConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK {
 		t.Fatalf("listing the Official Accounts → %d, want 200", status)
 	}

@@ -16,7 +16,7 @@ package accountdraft
 
 import (
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
 )
@@ -115,14 +115,14 @@ func deterministicOpener(in Input) string {
 // line either writer produced. It cannot cite what it did not read.
 func deterministicReasons(in Input) []Reason {
 	reasons := []Reason{{
-		Kind:       crmcontracts.AccountDraftReasonKindRecipient,
+		Kind:       commonapi.AccountDraftReasonKindRecipient,
 		Label:      in.Recipient.Name,
 		EntityType: "contact",
 		EntityID:   in.Recipient.ID,
 	}}
 	if in.Commitment != nil {
 		reasons = append(reasons, Reason{
-			Kind:       crmcontracts.AccountDraftReasonKindCommitment,
+			Kind:       commonapi.AccountDraftReasonKindCommitment,
 			Label:      in.Commitment.Name,
 			EntityType: "activity",
 			EntityID:   in.Commitment.ID,
@@ -130,7 +130,7 @@ func deterministicReasons(in Input) []Reason {
 	}
 	if in.Deal != nil {
 		reasons = append(reasons, Reason{
-			Kind:       crmcontracts.AccountDraftReasonKindDeal,
+			Kind:       commonapi.AccountDraftReasonKindDeal,
 			Label:      in.Deal.Name,
 			EntityType: "deal",
 			EntityID:   in.Deal.ID,
@@ -138,7 +138,7 @@ func deterministicReasons(in Input) []Reason {
 	}
 	if mail, ok := draftcore.ThreadMail(in.Recent); ok && in.Commitment == nil && in.Deal == nil {
 		reasons = append(reasons, Reason{
-			Kind:       crmcontracts.AccountDraftReasonKindConversation,
+			Kind:       commonapi.AccountDraftReasonKindConversation,
 			Label:      mail.Subject,
 			EntityType: "activity",
 			EntityID:   mail.ID,

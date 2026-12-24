@@ -28,7 +28,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/providerwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -102,7 +103,7 @@ func completeOneRun(t *testing.T, e *Env, contactID ids.UUID) string {
 // these tests exist to deny.
 //
 //nolint:unparam // the provider is what each case is about; a helper that
-func sectionFor(t *testing.T, page crmcontracts.Contact360, name string) crmcontracts.ContactProviderProfile {
+func sectionFor(t *testing.T, page contactsapi.Contact360, name string) contactsapi.ContactProviderProfile {
 	t.Helper()
 	if page.ProviderProfiles == nil {
 		t.Fatal("the contact page carries no provider sections at all")
@@ -113,7 +114,7 @@ func sectionFor(t *testing.T, page crmcontracts.Contact360, name string) crmcont
 		}
 	}
 	t.Fatalf("the contact page carries no section for %q", name)
-	return crmcontracts.ContactProviderProfile{}
+	return contactsapi.ContactProviderProfile{}
 }
 
 // connectProvider puts the singleton connection into the connected state the
@@ -408,8 +409,8 @@ func TestASkippedRunShowsItsReasonOnTheContactPageAndTheRunEndpoint(t *testing.T
 	}
 	onEndpoint := providerwire.Run(endpoint)
 
-	for door, run := range map[string]*crmcontracts.ProviderRun{"contact page": onPage, "run endpoint": &onEndpoint} {
-		if run == nil || run.SkipReason == nil || *run.SkipReason != crmcontracts.ProviderRunSkipReasonAlreadyFresh {
+	for door, run := range map[string]*commonapi.ProviderRun{"contact page": onPage, "run endpoint": &onEndpoint} {
+		if run == nil || run.SkipReason == nil || *run.SkipReason != commonapi.ProviderRunSkipReasonAlreadyFresh {
 			t.Errorf("%s: run = %+v, want skip_reason already_fresh", door, run)
 			continue
 		}

@@ -10,7 +10,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -18,11 +18,11 @@ import (
 func TestAContactEditWithNoFreshIdentityRefusesOnlyAnUnmatchedConversion(t *testing.T) {
 	name := "Taylor Example"
 	in := UpdateContactInput{FullName: &name}
-	if err := admitEditLeadHolders(t.Context(), nil, ids.ContactID{}, crmcontracts.Contact{}, &in); err != nil {
+	if err := admitEditLeadHolders(t.Context(), nil, ids.ContactID{}, commonapi.Contact{}, &in); err != nil {
 		t.Fatalf("a name-only edit with no conversion: %v", err)
 	}
 	in.ConvertLeadIDs = []ids.LeadID{ids.New[ids.LeadKind]()}
-	err := admitEditLeadHolders(t.Context(), nil, ids.ContactID{}, crmcontracts.Contact{}, &in)
+	err := admitEditLeadHolders(t.Context(), nil, ids.ContactID{}, commonapi.Contact{}, &in)
 	fault, ok := httperr.Classify(err)
 	if !ok || fault.Status != http.StatusUnprocessableEntity || len(fault.Fields) != 1 ||
 		fault.Fields[0].Field != fieldConvertLeadIDs || fault.Fields[0].Code != "reference_not_found" {

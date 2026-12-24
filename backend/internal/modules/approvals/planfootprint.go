@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/approvalplan"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,11 +21,11 @@ import (
 type PlanSight struct {
 	// Footprint builds the plan as a pending read does and keeps what it
 	// touched; nil when the build proves nothing a reader could clear.
-	Footprint func(context.Context, crmcontracts.Approval) (*approvalplan.Footprint, error)
+	Footprint func(context.Context, commonapi.Approval) (*approvalplan.Footprint, error)
 	// Clears answers, for each approval, whether the caller opens every record
 	// and sees every field its footprint names. A nil footprint is one no
 	// writer stored. A page asks in one call, so each record type is read one time.
-	Clears func(context.Context, []crmcontracts.Approval, []*approvalplan.Footprint) ([]bool, error)
+	Clears func(context.Context, []commonapi.Approval, []*approvalplan.Footprint) ([]bool, error)
 }
 
 // WithPlanSight connects decided and expired approvals to the readers of the
@@ -109,16 +109,16 @@ func (s *Service) encodedFootprint(ctx context.Context, a row, edited json.RawMe
 
 // pastPlansHidden answers, for each approval no longer pending, whether its
 // plan stays behind for the caller. One Clears call checks the whole page.
-func (s *Service) pastPlansHidden(ctx context.Context, rows []crmcontracts.Approval, subjects []row) ([]bool, error) {
+func (s *Service) pastPlansHidden(ctx context.Context, rows []commonapi.Approval, subjects []row) ([]bool, error) {
 	hidden := make([]bool, len(rows))
 	if s.planSight.Clears == nil {
 		return hidden, nil
 	}
-	var asked []crmcontracts.Approval
+	var asked []commonapi.Approval
 	var footprints []*approvalplan.Footprint
 	var at []int
 	for i := range rows {
-		if rows[i].Status == crmcontracts.ApprovalStatusPending {
+		if rows[i].Status == commonapi.ApprovalStatusPending {
 			continue
 		}
 		footprint, err := s.pastFootprint(ctx, subjects[i])
@@ -165,6 +165,6 @@ func (s *Service) pastFootprint(ctx context.Context, subject row) (*approvalplan
 
 // withheldPlan is the preview a reader gets for a past plan hidden from them.
 // Every surface then words it as it words a pending one.
-func withheldPlan() *crmcontracts.ApprovalPreview {
-	return &crmcontracts.ApprovalPreview{Version: 1, State: PreviewNeedsWiderSight, Changes: []crmcontracts.ApprovalPreviewChange{}}
+func withheldPlan() *commonapi.ApprovalPreview {
+	return &commonapi.ApprovalPreview{Version: 1, State: PreviewNeedsWiderSight, Changes: []commonapi.ApprovalPreviewChange{}}
 }

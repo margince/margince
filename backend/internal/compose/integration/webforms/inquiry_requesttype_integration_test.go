@@ -18,7 +18,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,13 +38,13 @@ func TestInquiryWorklistUsesValidatedSubmittedTypesAndTheSavedChoice(t *testing.
 	if status := e.Call(t, "PATCH", "/v1/automations/"+policy.Id.String(), integration.AnyMap{"params": params}, inquiryVersion(t, policy), &policy); status != http.StatusOK {
 		t.Fatalf("choose request type: %d", status)
 	}
-	seen := map[crmcontracts.Id]bool{}
+	seen := map[commonapi.Id]bool{}
 	for _, value := range []string{"Quote", "Support", "Not an allowed value"} {
 		answer := browserPost(t, e, form.FormKey, url.Values{"email": {"request-type@visitor.example"}, "message": {"A question"}, "_mrg_id": {ids.NewV7().String()}, field: {value}}, siteOrigin)
 		if answer.Status != http.StatusAccepted {
 			t.Fatalf("submission: %d", answer.Status)
 		}
-		var source crmcontracts.ActivityListResponse
+		var source commonapi.ActivityListResponse
 		if status := e.Call(t, "GET", "/v1/activities?website_form_id="+form.ID+"&limit=1", nil, nil, &source); status != http.StatusOK || len(source.Data) != 1 {
 			t.Fatalf("accepted source: %d %+v", status, source)
 		}
@@ -64,7 +65,7 @@ func TestInquiryWorklistUsesValidatedSubmittedTypesAndTheSavedChoice(t *testing.
 	if status := e.Call(t, "PATCH", "/v1/automations/"+policy.Id.String(), integration.AnyMap{"params": params}, inquiryVersion(t, policy), nil); status != http.StatusOK {
 		t.Fatalf("change future request type: %d", status)
 	}
-	var work crmcontracts.Worklist
+	var work briefapi.Worklist
 	if status := e.Call(t, "GET", "/v1/worklist?scope=all&view=today&filter=website_inquiries", nil, nil, &work); status != http.StatusOK || len(work.Queue) != 3 {
 		t.Fatalf("website worklist: %d %+v", status, work.Queue)
 	}
@@ -75,7 +76,7 @@ func TestInquiryWorklistUsesValidatedSubmittedTypesAndTheSavedChoice(t *testing.
 		if facts == nil || facts.SourceActivityId == nil || facts.ReceivedAt == nil || facts.AssignmentReason == nil || *facts.AssignmentReason != "coordinator_review" {
 			t.Fatalf("missing saved handling facts: %+v", row)
 		}
-		var note crmcontracts.Activity
+		var note commonapi.Activity
 		if status := e.Call(t, "GET", "/v1/activities/"+facts.SourceActivityId.String(), nil, nil, &note); status != http.StatusOK || !facts.ReceivedAt.Equal(note.CreatedAt) {
 			t.Fatalf("receipt time was not read from the accepted source: %d %+v", status, facts)
 		}
@@ -99,7 +100,7 @@ func TestInquiryWorklistUsesValidatedSubmittedTypesAndTheSavedChoice(t *testing.
 	}
 }
 
-func inquiryEventByID(t *testing.T, e *apptest.AppEnv, id crmcontracts.Id, kind string) kevents.Envelope {
+func inquiryEventByID(t *testing.T, e *apptest.AppEnv, id commonapi.Id, kind string) kevents.Envelope {
 	t.Helper()
 	var raw json.RawMessage
 	if err := e.Owner.QueryRow(t.Context(), `SELECT envelope FROM event_outbox WHERE envelope->>'type'=@kind AND envelope->'entity'->>'id'=@id`, pgx.NamedArgs{"kind": kind, "id": id.String()}).Scan(&raw); err != nil {
@@ -123,7 +124,7 @@ func TestInquiryWorklistShowsHandlingWithoutSettingsAccessAndWithholdsPrivateRec
 	if status := colleague.Call(t, "GET", "/v1/automations/"+f.saved.Automation.Id.String(), nil, nil, nil); status != http.StatusForbidden {
 		t.Fatalf("automation settings should be refused: %d", status)
 	}
-	var before crmcontracts.Worklist
+	var before briefapi.Worklist
 	if status := colleague.Call(t, "GET", "/v1/worklist?view=today&filter=website_inquiries", nil, nil, &before); status != http.StatusOK || len(before.Queue) != 1 {
 		t.Fatalf("colleague inquiry: %d %+v", status, before.Queue)
 	}
@@ -137,7 +138,7 @@ func TestInquiryWorklistShowsHandlingWithoutSettingsAccessAndWithholdsPrivateRec
 	if status := f.e.Call(t, "PATCH", "/v1/activities/"+f.note.Id.String()+"/audience", integration.AnyMap{"audience": "selected", "members": []integration.AnyMap{{"subject_type": "user", "subject_id": apptest.SessionUserID(t, f.e)}}}, map[string]string{"If-Match": strconv.FormatInt(int64(*f.note.Version), 10)}, nil); status != http.StatusOK {
 		t.Fatalf("restrict source audience: %d", status)
 	}
-	var after crmcontracts.Worklist
+	var after briefapi.Worklist
 	if status := colleague.Call(t, "GET", "/v1/worklist?view=today&filter=website_inquiries", nil, nil, &after); status != http.StatusOK {
 		t.Fatalf("private receipt worklist: %d", status)
 	}

@@ -15,7 +15,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -30,7 +31,7 @@ type Handlers struct {
 	// settings holds the installation switch; nil answers 501 on its route.
 	settings *config.Config
 	// locks reports the settings a boot source sets on the switch's response.
-	locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock
+	locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock
 }
 
 func NewHandlers(svc *Service) Handlers { return Handlers{svc: svc} }
@@ -61,11 +62,12 @@ func (h Handlers) WithLateEffects(apply func(*Service)) Handlers {
 // pathID asserts a contract path id as entity K's id — the widening
 // point between the wire and the typed service surface (the route already
 // names the entity, so the assertion lives here, not in the service).
-func pathID[K ids.EntityKind](id crmcontracts.Id) ids.ID[K] {
+func pathID[K ids.EntityKind](id commonapi.Id) ids.ID[K] {
 	return ids.From[K](ids.UUID(id))
 }
 
-func (h Handlers) ListApprovals(w http.ResponseWriter, r *http.Request, params crmcontracts.ListApprovalsParams) {
+// ListApprovals implements GET /approvals.
+func (h Handlers) ListApprovals(w http.ResponseWriter, r *http.Request, params approvalsapi.ListApprovalsParams) {
 	in, invalid := listInput(params)
 	if invalid != nil {
 		httperr.Write(w, r, invalid)
@@ -76,7 +78,7 @@ func (h Handlers) ListApprovals(w http.ResponseWriter, r *http.Request, params c
 		writeErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ApprovalListResponse{
+	httperr.WriteJSON(w, http.StatusOK, approvalsapi.ApprovalListResponse{
 		Data: data,
 		Page: pageInfo(page),
 	})
@@ -89,7 +91,7 @@ func (h Handlers) CountPendingApprovals(w http.ResponseWriter, r *http.Request) 
 		writeErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ApprovalPendingCount{
+	httperr.WriteJSON(w, http.StatusOK, approvalsapi.ApprovalPendingCount{
 		Count:        count.Count,
 		NextExpiryAt: count.NextExpiry,
 		AsOf:         count.AsOf,
@@ -98,8 +100,8 @@ func (h Handlers) CountPendingApprovals(w http.ResponseWriter, r *http.Request) 
 
 // pageInfo puts the store's page on the wire. next_cursor is omitted rather
 // than sent empty: an empty token is not a page a caller could ask for.
-func pageInfo(p storekit.Page) crmcontracts.PageInfo {
-	info := crmcontracts.PageInfo{HasMore: p.HasMore}
+func pageInfo(p storekit.Page) commonapi.PageInfo {
+	info := commonapi.PageInfo{HasMore: p.HasMore}
 	if p.NextCursor != "" {
 		info.NextCursor = &p.NextCursor
 	}
@@ -109,7 +111,7 @@ func pageInfo(p storekit.Page) crmcontracts.PageInfo {
 // listInput binds the inbox query parameters. It refuses a record filter that
 // names nothing a client could have meant. That is half of the target pair (a
 // type alone matches every record of that type), a malformed target, or both.
-func listInput(params crmcontracts.ListApprovalsParams) (ListInput, *httperr.DetailedError) {
+func listInput(params approvalsapi.ListApprovalsParams) (ListInput, *httperr.DetailedError) {
 	in := ListInput{Kind: params.Kind}
 	if params.IncludeMuted != nil {
 		in.IncludeMuted = *params.IncludeMuted
@@ -172,7 +174,8 @@ func parseTargets(items []string) ([]ids.Ref, *httperr.DetailedError) {
 	return targets, nil
 }
 
-func (h Handlers) GetApproval(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// GetApproval implements GET /approvals/{id}.
+func (h Handlers) GetApproval(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	a, err := h.svc.GetWire(r.Context(), pathID[ids.ApprovalKind](id))
 	if err != nil {
 		writeErr(w, r, err)
@@ -181,15 +184,16 @@ func (h Handlers) GetApproval(w http.ResponseWriter, r *http.Request, id crmcont
 	httperr.WriteJSON(w, http.StatusOK, a)
 }
 
-func (h Handlers) ApproveApproval(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ApproveApprovalParams) {
-	var req crmcontracts.ApproveRequest
+// ApproveApproval implements POST /approvals/{id}/approve.
+func (h Handlers) ApproveApproval(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ approvalsapi.ApproveApprovalParams) {
+	var req approvalsapi.ApproveRequest
 	if r.Body != nil && r.ContentLength != 0 {
 		if !httperr.Decode(w, r, &req) {
 			return
 		}
 	}
 	approvalID := pathID[ids.ApprovalKind](id)
-	var a crmcontracts.Approval
+	var a commonapi.Approval
 	var err error
 	if req.EditedPayload != nil {
 		edited, marshalErr := json.Marshal(*req.EditedPayload)
@@ -209,7 +213,8 @@ func (h Handlers) ApproveApproval(w http.ResponseWriter, r *http.Request, id crm
 	httperr.WriteJSON(w, http.StatusOK, a)
 }
 
-func (h Handlers) RejectApproval(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// RejectApproval implements POST /approvals/{id}/reject.
+func (h Handlers) RejectApproval(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	var req struct {
 		Reason *string `json:"reason"`
 	}
@@ -229,8 +234,8 @@ func (h Handlers) RejectApproval(w http.ResponseWriter, r *http.Request, id crmc
 // ApproveApprovalBundle decides every still-pending member of one bundle at
 // once. Each member is decided on its own terms, so the response is per member.
 // AcknowledgeApprovalFailure takes the caller's failed decision off their Worklist.
-func (h Handlers) AcknowledgeApprovalFailure(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AcknowledgeApprovalFailureJSONRequestBody
+func (h Handlers) AcknowledgeApprovalFailure(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req approvalsapi.AcknowledgeApprovalFailureJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -247,18 +252,19 @@ func (h Handlers) AcknowledgeApprovalFailure(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h Handlers) ApproveApprovalBundle(w http.ResponseWriter, r *http.Request, bundleID crmcontracts.BundleId) {
+// ApproveApprovalBundle implements POST /approval-bundles/{bundle_id}/approve.
+func (h Handlers) ApproveApprovalBundle(w http.ResponseWriter, r *http.Request, bundleID commonapi.BundleId) {
 	h.decideBundle(w, r, bundleID, true)
 }
 
 // RejectApprovalBundle is the rejecting half, on the same terms: a rejection is
 // a decision, so it demands the same authority and is recorded the same way.
-func (h Handlers) RejectApprovalBundle(w http.ResponseWriter, r *http.Request, bundleID crmcontracts.BundleId) {
+func (h Handlers) RejectApprovalBundle(w http.ResponseWriter, r *http.Request, bundleID commonapi.BundleId) {
 	h.decideBundle(w, r, bundleID, false)
 }
 
-func (h Handlers) decideBundle(w http.ResponseWriter, r *http.Request, bundleID crmcontracts.BundleId, approve bool) {
-	var req crmcontracts.ApprovalBundleDecisionRequest
+func (h Handlers) decideBundle(w http.ResponseWriter, r *http.Request, bundleID commonapi.BundleId, approve bool) {
+	var req approvalsapi.ApprovalBundleDecisionRequest
 	// httperr.Decode, not a bare json decode: this body has exactly one member,
 	// and the field a client is most likely to send anyway is `edited_payload`
 	// — an edit is a judgment about ONE proposed change and there is no such
@@ -272,7 +278,7 @@ func (h Handlers) decideBundle(w http.ResponseWriter, r *http.Request, bundleID 
 		writeErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ApprovalBundleDecision{BundleId: bundleID, Data: data})
+	httperr.WriteJSON(w, http.StatusOK, approvalsapi.ApprovalBundleDecision{BundleId: bundleID, Data: data})
 }
 
 func writeErr(w http.ResponseWriter, r *http.Request, err error) {
@@ -293,16 +299,16 @@ func writeErr(w http.ResponseWriter, r *http.Request, err error) {
 
 // wire maps the store row onto the contract shape; effectiveStatus folds
 // lazy expiry in so a stale pending row never reads as approvable.
-func wire(ctx context.Context, a row, now time.Time) crmcontracts.Approval {
+func wire(ctx context.Context, a row, now time.Time) commonapi.Approval {
 	if a.effectiveStatus(now) == StatusExpired && payloadClearedOnExpiry[a.Kind] {
 		// Past its window the sweep has not reached yet: the row already holds
 		// the card, and no reader is shown it.
 		a.Summary, a.SummaryParts, a.ProposedChange, a.Evidence = nil, nil, nil, nil
 	}
-	out := crmcontracts.Approval{
+	out := commonapi.Approval{
 		Id:         openapi_types.UUID(a.ID.UUID),
 		Kind:       a.Kind,
-		Status:     crmcontracts.ApprovalStatus(a.effectiveStatus(now)),
+		Status:     commonapi.ApprovalStatus(a.effectiveStatus(now)),
 		ProposedBy: a.ProposedBy,
 		CreatedAt:  a.CreatedAt,
 		DiffHash:   &a.DiffHash,
@@ -312,19 +318,7 @@ func wire(ctx context.Context, a row, now time.Time) crmcontracts.Approval {
 	}
 	out.SummaryParts = readSummaryParts(a.SummaryParts)
 	out.Why = readWhy(ctx, a.SummaryParts)
-	sentence := ""
-	if out.SummaryParts != nil {
-		sentence = out.SummaryParts.Sentence
-	} else if a.Summary != nil {
-		sentence = *a.Summary
-	}
-	metadata := SummarySystemText(a.SummaryParts)
-	if metadata != nil {
-		subject, _ := metadata.Displays(sentence, "", systemtext.Locale(ctx))
-		if subject != nil {
-			out.SystemDisplay = &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(systemtext.Locale(ctx)), Subject: subject, SubjectBySystem: new(systemtext.SubjectBySystem(subject, nil))}
-		}
-	}
+	out.SystemDisplay = wireSystemDisplay(ctx, a, out.SummaryParts)
 	if recipient := requestedDecider(a); !recipient.IsZero() {
 		out.RequestedDeciderId = new(openapi_types.UUID(recipient))
 	}
@@ -340,17 +334,7 @@ func wire(ctx context.Context, a row, now time.Time) crmcontracts.Approval {
 		v := openapi_types.UUID(*a.BundleID)
 		out.BundleId = &v
 	}
-	if a.TargetType != nil {
-		out.TargetEntityType = a.TargetType
-	}
-	out.TargetLabel = a.TargetLabel
-	if a.TargetVersion != nil {
-		out.TargetVersion = new(int(*a.TargetVersion))
-	}
-	if a.TargetID != nil {
-		v := openapi_types.UUID(*a.TargetID)
-		out.TargetEntityId = &v
-	}
+	wireTarget(a, &out)
 	if len(a.ProposedChange) > 0 {
 		// diffhash's decode, not a plain Unmarshal: a reader shown an amount
 		// rounded to the nearest float64 would be shown a change nobody proposed,
@@ -374,6 +358,41 @@ func wire(ctx context.Context, a row, now time.Time) crmcontracts.Approval {
 		out.AwaitingAgent = new(true)
 	}
 	return out
+}
+
+// wireSystemDisplay is the caption in the reader's locale for a summary the
+// system wrote, nil when no caption applies.
+func wireSystemDisplay(ctx context.Context, a row, parts *commonapi.ApprovalSummaryParts) *commonapi.SystemDisplay {
+	sentence := ""
+	if parts != nil {
+		sentence = parts.Sentence
+	} else if a.Summary != nil {
+		sentence = *a.Summary
+	}
+	metadata := SummarySystemText(a.SummaryParts)
+	if metadata == nil {
+		return nil
+	}
+	subject, _ := metadata.Displays(sentence, "", systemtext.Locale(ctx))
+	if subject == nil {
+		return nil
+	}
+	return &commonapi.SystemDisplay{Locale: commonapi.SystemDisplayLocale(systemtext.Locale(ctx)), Subject: subject, SubjectBySystem: new(systemtext.SubjectBySystem(subject, nil))}
+}
+
+// wireTarget copies the record the approval acts on into the contract shape.
+func wireTarget(a row, out *commonapi.Approval) {
+	if a.TargetType != nil {
+		out.TargetEntityType = a.TargetType
+	}
+	out.TargetLabel = a.TargetLabel
+	if a.TargetVersion != nil {
+		out.TargetVersion = new(int(*a.TargetVersion))
+	}
+	if a.TargetID != nil {
+		v := openapi_types.UUID(*a.TargetID)
+		out.TargetEntityId = &v
+	}
 }
 
 // unredeemedAgentStaging is an approved agent staging that has neither run nor
@@ -403,7 +422,7 @@ func awaitsAgent(a row, now time.Time) bool {
 // a human can check a proposal, and half a citation invites confirming against
 // material that was never actually read. The proposal itself still reads, and
 // its missing evidence is what says "do not confirm this on the citation".
-func wireEvidence(raw json.RawMessage) *[]crmcontracts.ApprovalEvidence {
+func wireEvidence(raw json.RawMessage) *[]commonapi.ApprovalEvidence {
 	if len(raw) == 0 {
 		return nil
 	}
@@ -411,11 +430,11 @@ func wireEvidence(raw json.RawMessage) *[]crmcontracts.ApprovalEvidence {
 	if err := json.Unmarshal(raw, &stored); err != nil {
 		return nil
 	}
-	out := make([]crmcontracts.ApprovalEvidence, 0, len(stored))
+	out := make([]commonapi.ApprovalEvidence, 0, len(stored))
 	for _, e := range stored {
-		item := crmcontracts.ApprovalEvidence{EvidenceSnippet: e.Snippet}
+		item := commonapi.ApprovalEvidence{EvidenceSnippet: e.Snippet}
 		if e.SourceType != nil {
-			t := crmcontracts.ApprovalEvidenceSourceType(*e.SourceType)
+			t := commonapi.ApprovalEvidenceSourceType(*e.SourceType)
 			item.SourceType = &t
 		}
 		if e.SourceID != nil {

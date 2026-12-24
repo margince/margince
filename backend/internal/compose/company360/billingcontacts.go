@@ -14,7 +14,8 @@ package company360
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -45,14 +46,14 @@ func (a *assembly) readBillingContacts() error {
 // because the finance card renders the identical list from the identical read,
 // and two spellings of one projection would be two answers to "who gets the
 // invoice" — the half that drifted being the one a reader acts on.
-func BillingContactPayload(rows []contacts.BillingContact) []crmcontracts.BillingContact {
-	out := make([]crmcontracts.BillingContact, 0, len(rows))
+func BillingContactPayload(rows []contacts.BillingContact) []companiesapi.BillingContact {
+	out := make([]companiesapi.BillingContact, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, crmcontracts.BillingContact{
+		out = append(out, companiesapi.BillingContact{
 			RelationshipId: openapi_types.UUID(r.RelationshipID),
 			ContactId:      openapi_types.UUID(r.ContactID.UUID),
 			FullName:       r.FullName,
-			Role:           crmcontracts.BillingContactRole(r.Role),
+			Role:           commonapi.BillingContactRole(r.Role),
 			Title:          r.Title,
 			Email:          r.Email,
 		})

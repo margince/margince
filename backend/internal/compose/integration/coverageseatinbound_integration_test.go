@@ -16,7 +16,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -75,16 +76,16 @@ func TestCoverageForLeavesTheSeatDatesToTheCoveragePage(t *testing.T) {
 // readDealCoverage drives the real coverage handler as a reader holding perms.
 func readDealCoverage(
 	t *testing.T, e *Env, perms principal.Permissions, dealID ids.DealID,
-) crmcontracts.DealCoverage {
+) dealsapi.DealCoverage {
 	t.Helper()
 	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/deals/"+dealID.String()+"/coverage", nil).WithContext(ctx)
-	compose.NewContactGraphReads(e.Pool, e.DB()).GetDealCoverage(rec, req, crmcontracts.Id(dealID.UUID))
+	compose.NewContactGraphReads(e.Pool, e.DB()).GetDealCoverage(rec, req, commonapi.Id(dealID.UUID))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("the coverage page answered %d: %s", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.DealCoverage
+	var out dealsapi.DealCoverage
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decoding the coverage page: %v", err)
 	}

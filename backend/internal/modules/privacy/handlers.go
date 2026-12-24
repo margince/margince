@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -26,7 +27,7 @@ import (
 type Handlers struct {
 	// locks reports the settings a boot source sets on each settings response;
 	// nil leaves the field out.
-	locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock
+	locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock
 	// db binds the installation's workspace itself (ADR-0091 §9 step 3).
 	db       *database.DB
 	policies *PolicyStore
@@ -111,7 +112,7 @@ func (h Handlers) WithCountry(country CountryReader) Handlers {
 }
 
 // ListAuditLog implements (GET /audit-log).
-func (h Handlers) ListAuditLog(w http.ResponseWriter, r *http.Request, params crmcontracts.ListAuditLogParams) {
+func (h Handlers) ListAuditLog(w http.ResponseWriter, r *http.Request, params complianceapi.ListAuditLogParams) {
 	f := AuditFilter{
 		Actor:      params.Actor,
 		EntityType: params.EntityType,
@@ -137,7 +138,7 @@ func (h Handlers) ListAuditLog(w http.ResponseWriter, r *http.Request, params cr
 	}
 	labelAuditPage(r.Context(), h.labels, page.Entries)
 
-	data := make([]crmcontracts.AuditLogEntry, 0, len(page.Entries))
+	data := make([]complianceapi.AuditLogEntry, 0, len(page.Entries))
 	for _, e := range page.Entries {
 		entry, err := auditEntryToWire(e)
 		if err != nil {
@@ -147,24 +148,24 @@ func (h Handlers) ListAuditLog(w http.ResponseWriter, r *http.Request, params cr
 		data = append(data, entry)
 	}
 	resp := struct {
-		Data []crmcontracts.AuditLogEntry `json:"data"`
-		Page crmcontracts.PageInfo        `json:"page"`
-	}{Data: data, Page: crmcontracts.PageInfo{HasMore: page.HasMore}}
+		Data []complianceapi.AuditLogEntry `json:"data"`
+		Page commonapi.PageInfo            `json:"page"`
+	}{Data: data, Page: commonapi.PageInfo{HasMore: page.HasMore}}
 	if page.NextCursor != "" {
 		resp.Page.NextCursor = &page.NextCursor
 	}
 	httperr.WriteJSON(w, http.StatusOK, resp)
 }
 
-func auditEntryToWire(e AuditEntry) (crmcontracts.AuditLogEntry, error) {
-	out := crmcontracts.AuditLogEntry{
+func auditEntryToWire(e AuditEntry) (complianceapi.AuditLogEntry, error) {
+	out := complianceapi.AuditLogEntry{
 		Id:                openapi_types.UUID(e.ID),
-		ActorType:         crmcontracts.AuditLogEntryActorType(e.ActorType),
+		ActorType:         complianceapi.AuditLogEntryActorType(e.ActorType),
 		ActorId:           e.ActorID,
 		ActorName:         e.ActorName,
 		OnBehalfOfName:    e.OnBehalfOfName,
 		AgentClient:       e.AgentClient,
-		Action:            crmcontracts.AuditAction(e.Action),
+		Action:            complianceapi.AuditAction(e.Action),
 		EntityType:        e.EntityType,
 		EntityLabel:       e.EntityLabel,
 		AuthorizationRule: e.AuthorizationRule,
@@ -190,13 +191,13 @@ func auditEntryToWire(e AuditEntry) (crmcontracts.AuditLogEntry, error) {
 	}
 	var err error
 	if out.Before, err = decodeJSONObject(e.Before); err != nil {
-		return crmcontracts.AuditLogEntry{}, err
+		return complianceapi.AuditLogEntry{}, err
 	}
 	if out.After, err = decodeJSONObject(e.After); err != nil {
-		return crmcontracts.AuditLogEntry{}, err
+		return complianceapi.AuditLogEntry{}, err
 	}
 	if out.Evidence, err = decodeJSONObject(e.Evidence); err != nil {
-		return crmcontracts.AuditLogEntry{}, err
+		return complianceapi.AuditLogEntry{}, err
 	}
 	return out, nil
 }

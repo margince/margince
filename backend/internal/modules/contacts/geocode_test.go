@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // A transient failure must NOT settle the address.
@@ -137,17 +137,17 @@ func TestACreateWithAnAddressAsksWhereItIs(t *testing.T) {
 	country := "DE"
 	for _, tc := range []struct {
 		name    string
-		address *crmcontracts.Address
+		address *commonapi.Address
 		want    bool
 	}{
-		{"a street and a city", &crmcontracts.Address{Line1: &line1, City: &city}, true},
-		{"a city alone", &crmcontracts.Address{City: &city}, true},
+		{"a street and a city", &commonapi.Address{Line1: &line1, City: &city}, true},
+		{"a city alone", &commonapi.Address{City: &city}, true},
 		// A country is not somewhere a distance can be measured from, and
 		// asking about one spends fifteen seconds of a rate the whole
 		// installation shares to learn nothing.
-		{"a country alone", &crmcontracts.Address{Country: &country}, false},
+		{"a country alone", &commonapi.Address{Country: &country}, false},
 		{"no address at all", nil, false},
-		{"an address carrying nothing", &crmcontracts.Address{}, false},
+		{"an address carrying nothing", &commonapi.Address{}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := namesAPlace(tc.address); got != tc.want {

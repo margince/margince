@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -33,21 +34,21 @@ import (
 // MergeCompany merges company source→target and returns the
 // survivor. The company half additionally re-homes the hierarchy (A's
 // children become B's) and the deal/partner attributions.
-func (s *Store) MergeCompany(ctx context.Context, sourceID, targetID ids.CompanyID, ifVersion *int64) (crmcontracts.Company, error) {
+func (s *Store) MergeCompany(ctx context.Context, sourceID, targetID ids.CompanyID, ifVersion *int64) (companiesapi.Company, error) {
 	// Same rule, same reason as MergeContact: an omitted target_id is not caught
 	// by the self-merge check and would answer not-found for a survivor the
 	// caller never named.
 	if err := httperr.RequireBodyID(targetIDField, targetID.UUID); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := auth.Require(ctx, "company", principal.ActionUpdate); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if sourceID == targetID {
-		return crmcontracts.Company{}, &recordmerge.MergeSelfError{}
+		return companiesapi.Company{}, &recordmerge.MergeSelfError{}
 	}
 
-	var out crmcontracts.Company
+	var out companiesapi.Company
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, "company")
 		if err != nil {
@@ -69,78 +70,78 @@ func (s *Store) MergeCompany(ctx context.Context, sourceID, targetID ids.Company
 // a candidate claiming a merge that never happened (#1970).
 func (s *Store) mergeCompanyTx(
 	ctx context.Context, tx pgx.Tx, sourceID, targetID ids.CompanyID, ifVersion *int64, active []fieldcatalog.Column,
-) (crmcontracts.Company, error) {
+) (companiesapi.Company, error) {
 	// A merge fills the survivor's legal_name from the record it retires
 	// (fillCompanySurvivorship), so it is a name writer like any other and owes
 	// the same two things: the name lock BEFORE any company row lock,
 	// and a re-check afterwards. Taking it here rather than beside the fill
 	// is what keeps the order — LockPair is next.
 	if err := lockCompanyNameWrites(ctx, tx); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	// The pair lock keeps BOTH endpoints held to commit: without it a
 	// concurrent merge(target→elsewhere) archives the survivor
 	// mid-merge and the relinked children point at a dead record.
 	if err := screenPairMerge(ctx, tx, "company", sourceID.UUID, targetID.UUID); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	_, tgtLock, err := storekit.LockPair(ctx, tx, "company", sourceID.UUID, targetID.UUID)
 	err = recordmerge.MissingIsConflict(err)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if ctx, err = admitDuplicatePairMerge(ctx, tx, entityCompany, sourceID.UUID, targetID.UUID); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	src, tgt, err := recordmerge.Pair(ctx, tx, "company", sourceID, targetID, ifVersion, readCompanyMergeState)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := refuseLiveIntoEndedPartner(ctx, tx, sourceID.UUID, targetID.UUID); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := companyMergeAllowed(ctx, tx, sourceID, targetID); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := s.refuseMergeWithDependents(ctx, tx, extdecl.Company, sourceID.UUID); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	employersBefore, err := primaryEmployersOf(ctx, tx, sourceID)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if s.companyReferenceCarrier != nil {
 		if err := s.companyReferenceCarrier(ctx, tx, sourceID.UUID, targetID.UUID); err != nil {
-			return crmcontracts.Company{}, err
+			return companiesapi.Company{}, err
 		}
 	}
 	targetIsPartner, err := relinkCompanyAssociations(ctx, tx, s.extensions.Reach(), sourceID, targetID)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := s.carryGrantsTx(ctx, tx, "company", sourceID.UUID, targetID.UUID); err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("carry the merged-away company's grants: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("carry the merged-away company's grants: %w", err)
 	}
 	if err := s.carrySignalResolutionsTx(ctx, tx, "company", sourceID.UUID, targetID.UUID); err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("carry the signals resolved to the merged-away company: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("carry the signals resolved to the merged-away company: %w", err)
 	}
 	if err := recordmerge.ArchiveMergedAway(ctx, tx, "company", sourceID.UUID, targetID.UUID); err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("retire merged-away company: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("retire merged-away company: %w", err)
 	}
 	filled, err := fillCompanySurvivorship(ctx, tx, src, tgt, targetIsPartner, tgtLock)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	out, err := finalizeCompanyMerge(ctx, tx, sourceID, targetID, filled, active)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if err := fileMergedEmployerTwins(ctx, tx, employersBefore, by, s.consumerMailMatcher); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	// A survivor that just inherited the retired record's legal name can now
 	// be the twin of a THIRD company, and resolving one duplicate is no
@@ -156,7 +157,7 @@ func (s *Store) mergeCompanyTx(
 	// the first unfiled rival.
 	if _, renamed := filled[fieldLegalName]; renamed {
 		if err := recheckCompanyNameForDuplicates(ctx, tx, targetID, by); err != nil {
-			return crmcontracts.Company{}, err
+			return companiesapi.Company{}, err
 		}
 	}
 	return out, nil
@@ -201,7 +202,7 @@ func relinkCompanyAssociations(ctx context.Context, tx pgx.Tx, reached sweepreac
 // half-state the enforced invariant exists to make impossible.
 //
 //gate:parent-version-door
-func fillCompanySurvivorship(ctx context.Context, tx pgx.Tx, src, tgt crmcontracts.Company, targetIsPartner bool, tgtLock storekit.RowLock) (map[string]any, error) {
+func fillCompanySurvivorship(ctx context.Context, tx pgx.Tx, src, tgt companiesapi.Company, targetIsPartner bool, tgtLock storekit.RowLock) (map[string]any, error) {
 	p := buildCompanySurvivorshipPatch(tgt, src)
 	if targetIsPartner {
 		if _, err := ensureCompanyRelationshipType(ctx, tx, ids.CompanyID{UUID: ids.UUID(tgt.Id)},
@@ -230,29 +231,29 @@ func fillCompanySurvivorship(ctx context.Context, tx pgx.Tx, src, tgt crmcontrac
 // finalizeCompanyMerge retires the merged-away company and records the merge on the
 // write shape — audit row plus company.merged event in the one
 // transaction — then returns the reloaded survivor.
-func finalizeCompanyMerge(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.CompanyID, filled map[string]any, active []fieldcatalog.Column) (crmcontracts.Company, error) {
+func finalizeCompanyMerge(ctx context.Context, tx pgx.Tx, sourceID, targetID ids.CompanyID, filled map[string]any, active []fieldcatalog.Column) (companiesapi.Company, error) {
 	auditID, err := storekit.Audit(ctx, tx, "merge", "company", sourceID.UUID,
 		map[string]any{auditKeyMergedInto: nil},
 		map[string]any{auditKeyMergedInto: targetID, auditKeyFilled: filledColumns(filled)})
 	if err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("audit company merge: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("audit company merge: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, sourceID.UUID, crmcontracts.PublicEventCompanyMerged{
+	if err := storekit.EmitEvent(ctx, tx, auditID, sourceID.UUID, eventsapi.PublicEventCompanyMerged{
 		MergedFromId: openapi_types.UUID(sourceID.UUID),
 		MergedIntoId: openapi_types.UUID(targetID.UUID),
 	}); err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("emit company.merged: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("emit company.merged: %w", err)
 	}
 	before := map[string]any{auditKeyMergedFrom: nil}
 	after := map[string]any{auditKeyMergedFrom: sourceID.UUID}
 	maps.Copy(before, heldNothing(filled))
 	maps.Copy(after, filled)
 	if _, err := storekit.Audit(ctx, tx, "merge", "company", targetID.UUID, before, after); err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("audit company merge on the survivor: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("audit company merge on the survivor: %w", err)
 	}
 	out, err := readCompany(ctx, tx, targetID, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("read surviving company: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("read surviving company: %w", err)
 	}
 	return out, nil
 }
@@ -346,17 +347,17 @@ func absorbCompanyReferences(ctx context.Context, tx pgx.Tx, reached sweepreach.
 // readCompanyMergeState loads one end of a company merge: a live row
 // returns itself; an archived one returns its redirect pointer (nil when
 // it was plain-archived, not merged).
-func readCompanyMergeState(ctx context.Context, tx pgx.Tx, id ids.CompanyID) (crmcontracts.Company, *ids.UUID, error) {
+func readCompanyMergeState(ctx context.Context, tx pgx.Tx, id ids.CompanyID) (companiesapi.Company, *ids.UUID, error) {
 	// A merge-state read feeds the resolution decision, never the wire —
 	// core columns suffice.
 	o, err := readCompanyRow(ctx, tx, id, storekit.IncludeArchived, nil)
 	if err != nil {
-		return crmcontracts.Company{}, nil, err
+		return companiesapi.Company{}, nil, err
 	}
 	if o.ArchivedAt == nil {
 		return o, nil, nil
 	}
-	return crmcontracts.Company{}, (*ids.UUID)(o.MergedIntoId), apperrors.ErrNotFound
+	return companiesapi.Company{}, (*ids.UUID)(o.MergedIntoId), apperrors.ErrNotFound
 }
 
 // liveProjectEdge is the ONE spelling of "this company carries live work".

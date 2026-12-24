@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -183,7 +183,7 @@ func TestProjectLastActivity_CountsOnlyDirectlyLinkedActivities(t *testing.T) {
 
 // derefVersion reads a row version for a failure message; a nil one is reported
 // as zero, which no live row ever carries.
-func derefVersion(v *crmcontracts.RowVersion) int64 {
+func derefVersion(v *commonapi.RowVersion) int64 {
 	if v == nil {
 		return 0
 	}

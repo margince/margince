@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -247,7 +247,7 @@ func lossCode(t *testing.T, e *configEnv, deal ids.DealID) (code, basis *string)
 
 // legacyNote finds one note on the legacy list. The lane database is shared by
 // the package's tests, so the list holds other tests' notes too.
-func legacyNote(t *testing.T, e *configEnv, text string) crmcontracts.LegacyLossReason {
+func legacyNote(t *testing.T, e *configEnv, text string) dealsapi.LegacyLossReason {
 	t.Helper()
 	listed, err := e.store.ListLegacyLossReasons(e.asLossAdmin(), MaxLegacyLossReasons)
 	if err != nil {
@@ -259,12 +259,12 @@ func legacyNote(t *testing.T, e *configEnv, text string) crmcontracts.LegacyLoss
 		}
 	}
 	t.Fatalf("the legacy list does not hold %q: %+v", text, listed.Data)
-	return crmcontracts.LegacyLossReason{}
+	return dealsapi.LegacyLossReason{}
 }
 
 // applyMappings runs the apply step a row at a time over the one decision a
 // test made, as its current version.
-func applyMappings(t *testing.T, e *configEnv, decided crmcontracts.LossReasonMapping) int {
+func applyMappings(t *testing.T, e *configEnv, decided dealsapi.LossReasonMapping) int {
 	t.Helper()
 	ctx := e.asLossAdmin()
 	reviewed := map[ids.UUID]int64{ids.UUID(decided.Id): decided.Version}

@@ -13,13 +13,13 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListAgentClients implements (GET /installation/agent-clients).
-func (h Handlers) ListAgentClients(w http.ResponseWriter, r *http.Request, params crmcontracts.ListAgentClientsParams) {
+func (h Handlers) ListAgentClients(w http.ResponseWriter, r *http.Request, params identityapi.ListAgentClientsParams) {
 	actor, ok := identityFrom(r.Context())
 	if !ok {
 		httperr.Unauthorized(w, r, "MCP clients are managed by a signed-in human")
@@ -42,21 +42,21 @@ func (h Handlers) ListAgentClients(w http.ResponseWriter, r *http.Request, param
 		httperr.Write(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.AgentClient, 0, len(clients))
+	data := make([]identityapi.AgentClient, 0, len(clients))
 	for _, c := range clients {
 		data = append(data, wireAgentClient(c))
 	}
 	effective := state.effective()
 	w.Header().Set("Cache-Control", "private, no-store")
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AgentClientListResponse{
+	httperr.WriteJSON(w, http.StatusOK, identityapi.AgentClientListResponse{
 		Data:        data,
 		Page:        pageInfo(page),
 		ClientCheck: clientCheck,
-		Registration: crmcontracts.AgentClientRegistration{
-			Dynamic: crmcontracts.AgentClientMethod{
+		Registration: identityapi.AgentClientRegistration{
+			Dynamic: identityapi.AgentClientMethod{
 				Enabled: effective.Dynamic, Setting: state.switches.Dynamic, DeploymentAllows: state.deployment.Dynamic,
 			},
-			MetadataDocument: crmcontracts.AgentClientMethod{
+			MetadataDocument: identityapi.AgentClientMethod{
 				Enabled: effective.MetadataDocument, Setting: state.switches.MetadataDocument,
 				DeploymentAllows: state.deployment.MetadataDocument,
 			},
@@ -71,7 +71,7 @@ func (h Handlers) RegisterAgentClient(w http.ResponseWriter, r *http.Request) {
 		httperr.Unauthorized(w, r, "MCP clients are registered by a signed-in human")
 		return
 	}
-	var req crmcontracts.RegisterAgentClientRequest
+	var req identityapi.RegisterAgentClientRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -82,7 +82,7 @@ func (h Handlers) RegisterAgentClient(w http.ResponseWriter, r *http.Request) {
 		writeAgentClientError(w, r, err)
 		return
 	}
-	body := crmcontracts.RegisteredAgentClient{
+	body := identityapi.RegisteredAgentClient{
 		Client:       wireAgentClient(client),
 		Scopes:       agentClientScopes(),
 		ClientSecret: secret,
@@ -145,7 +145,7 @@ func (h Handlers) RotateAgentClientSecret(w http.ResponseWriter, r *http.Request
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AgentClientSecret{ClientSecret: secret, Scopes: agentClientScopes()})
+	httperr.WriteJSON(w, http.StatusOK, identityapi.AgentClientSecret{ClientSecret: secret, Scopes: agentClientScopes()})
 }
 
 func writeAgentClientError(w http.ResponseWriter, r *http.Request, err error) {
@@ -156,13 +156,13 @@ func writeAgentClientError(w http.ResponseWriter, r *http.Request, err error) {
 	httperr.Write(w, r, err)
 }
 
-func wireAgentClient(c AgentClient) crmcontracts.AgentClient {
-	return crmcontracts.AgentClient{
+func wireAgentClient(c AgentClient) identityapi.AgentClient {
+	return identityapi.AgentClient{
 		Id:             openapi_types.UUID(c.ID),
 		ClientId:       c.ClientID,
 		ClientName:     c.ClientName,
 		RedirectUris:   c.RedirectURIs,
-		RegisteredBy:   crmcontracts.AgentClientRegisteredBy(c.RegisteredBy),
+		RegisteredBy:   identityapi.AgentClientRegisteredBy(c.RegisteredBy),
 		Confidential:   c.Confidential,
 		Disabled:       c.Disabled,
 		CreatedAt:      c.CreatedAt,

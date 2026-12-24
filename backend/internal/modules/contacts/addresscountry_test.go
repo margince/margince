@@ -7,11 +7,11 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
-func countryOf(value string) *crmcontracts.Address {
-	return &crmcontracts.Address{Country: &value}
+func countryOf(value string) *commonapi.Address {
+	return &commonapi.Address{Country: &value}
 }
 
 // The contract declares an address country as an alpha-2 code, so the store
@@ -36,7 +36,7 @@ func TestACountryCodeIsStoredUpperCase(t *testing.T) {
 
 func TestAnAddressWithoutACountryPassesUntouched(t *testing.T) {
 	city := "Leipzig"
-	in := &crmcontracts.Address{City: &city}
+	in := &commonapi.Address{City: &city}
 	got, err := checkedAddress(in)
 	if err != nil || got != in {
 		t.Fatalf("an address with no country: got %v / %v, want it back unchanged", got, err)

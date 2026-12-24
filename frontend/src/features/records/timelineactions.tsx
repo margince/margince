@@ -1,12 +1,6 @@
 // The per-row action cluster the 360 timelines mount in each entry's action
 // slot, and the audience control behind it.
 //
-// Lifted out of compose.tsx, which is 3,459 lines and was answering two
-// unrelated questions: how a contact writes a message, and what a reader may do
-// to one already on a timeline. The writes go through the shared audience
-// service, which is where the thread decision was already spelled a second
-// time.
-//
 // An EMAIL's audience is not changed from here. It is changed in the drawer,
 // which loads the access block and is told by the server which write it may
 // perform — so the row no longer guesses that from `captured_by`.
@@ -55,6 +49,7 @@ import {
 } from "./dealdecline";
 import { MoveButton } from "./movebutton";
 import { ProjectFilingAction } from "./projectfiling";
+import { RestoreMailAction } from "./restoremailaction";
 
 type Activity = components["schemas"]["Activity"];
 type ActivityAudience = components["schemas"]["ActivityAudience"];
@@ -144,6 +139,10 @@ export function TimelineActions(props: RowVerbProps) {
   const phone = usePhoneViewport();
   const touch = useCoarsePointer();
   const compact = phone || touch;
+  // Every other verb reads the message, which the server refuses while hidden.
+  if (activity.mail_hidden) {
+    return <RestoreMailAction activity={activity} />;
+  }
   return (
     <>
       <HandSentDelivery

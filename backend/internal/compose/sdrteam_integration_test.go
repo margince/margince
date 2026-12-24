@@ -16,7 +16,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -38,11 +39,11 @@ type sdrTeamFixture struct {
 
 func newSdrTeamFixture(t *testing.T) *sdrTeamFixture {
 	t.Helper()
-	return newSdrTeamFixtureFor(t, crmcontracts.ReportingFrameworkInputTemplateSdr)
+	return newSdrTeamFixtureFor(t, commonapi.ReportingFrameworkInputTemplateSdr)
 }
 
 // newSdrTeamFixtureFor is that team under the framework template given.
-func newSdrTeamFixtureFor(t *testing.T, template crmcontracts.ReportingFrameworkInputTemplate) *sdrTeamFixture {
+func newSdrTeamFixtureFor(t *testing.T, template commonapi.ReportingFrameworkInputTemplate) *sdrTeamFixture {
 	t.Helper()
 	f := &sdrTeamFixture{sdrFixture: newSdrFixture(t, template), now: clocktest.Now(t).UTC()}
 	f.at = reportperiod.WeekStart(f.now, time.UTC).AddDate(0, 0, -6).Add(9 * time.Hour)
@@ -94,15 +95,15 @@ func (f *sdrTeamFixture) reason(t *testing.T, appliesTo string) *ids.UUID {
 	return &id
 }
 
-func (f *sdrTeamFixture) review(ctx context.Context, t *testing.T, kind crmcontracts.GetSdrTeamReviewParamsScopeKind, scope *ids.UUID) crmcontracts.SdrTeamReview {
+func (f *sdrTeamFixture) review(ctx context.Context, t *testing.T, kind reportsapi.GetSdrTeamReviewParamsScopeKind, scope *ids.UUID) reportsapi.SdrTeamReview {
 	t.Helper()
-	period := crmcontracts.GetSdrTeamReviewParamsPeriodLastWeek
-	var out crmcontracts.SdrTeamReview
+	period := reportsapi.GetSdrTeamReviewParamsPeriodLastWeek
+	var out reportsapi.SdrTeamReview
 	body := sdrServe(ctx, t, f.e, func(h sdrSummaryHandlers, w http.ResponseWriter, r *http.Request) {
 		if f.memberRows > 0 {
 			h.memberRows = f.memberRows
 		}
-		h.GetSdrTeamReview(w, r, crmcontracts.GetSdrTeamReviewParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(scope), Period: &period})
+		h.GetSdrTeamReview(w, r, reportsapi.GetSdrTeamReviewParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(scope), Period: &period})
 	}, f.now)
 	if err := json.Unmarshal(body, &out); err != nil {
 		t.Fatal(err)
@@ -154,12 +155,12 @@ func TestSdrTeamReviewSeparatesOutcomesFromRoundsAndCountsSharedWorkOnce(t *test
 	f.at = f.at.Add(time.Hour)
 	f.holdMeeting(t)
 
-	got := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
-	if got.Workflow != crmcontracts.SdrTeamReviewWorkflowHandoff || got.Handoffs == nil || got.Meetings == nil || got.Withheld {
+	got := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	if got.Workflow != reportsapi.SdrTeamReviewWorkflowHandoff || got.Handoffs == nil || got.Meetings == nil || got.Withheld {
 		t.Fatalf("an SDR framework reviews handoffs and meetings: %+v", got)
 	}
 	handoffs := *got.Handoffs
-	if want := (crmcontracts.SdrHandoffOutcomes{Submitted: 4, Accepted: 1, Rejected: 1, Recycled: 1}); handoffs.Outcomes != want {
+	if want := (reportsapi.SdrHandoffOutcomes{Submitted: 4, Accepted: 1, Rejected: 1, Recycled: 1}); handoffs.Outcomes != want {
 		t.Errorf("outcomes = %+v, want %+v: a return and a rejection are two events, and the resubmitted prospect is one acceptance", handoffs.Outcomes, want)
 	}
 	cohort := handoffs.Cohort
@@ -172,7 +173,7 @@ func TestSdrTeamReviewSeparatesOutcomesFromRoundsAndCountsSharedWorkOnce(t *test
 	if got.Meetings.Held != 1 || got.SmallSampleBelow != sdrTeamSmallSample {
 		t.Errorf("the shared meeting counts once for the team: %+v", got.Meetings)
 	}
-	rows := map[ids.UUID]crmcontracts.SdrTeamMember{}
+	rows := map[ids.UUID]reportsapi.SdrTeamMember{}
 	for _, row := range got.Members {
 		rows[ids.UUID(row.Id)] = row
 	}
@@ -202,7 +203,7 @@ func TestSdrTeamReviewWithIndividualPerformanceOffKeepsTeamTotalsOnly(t *testing
 	}
 	e.showIndividualPerformance(t, false)
 
-	got := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	got := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
 	if got.Withheld || got.WithheldReason != nil || got.Handoffs == nil || got.Handoffs.Outcomes.Submitted != 2 {
 		t.Fatalf("two colleagues' work is a team total the manager may read: %+v", got)
 	}
@@ -210,8 +211,8 @@ func TestSdrTeamReviewWithIndividualPerformanceOffKeepsTeamTotalsOnly(t *testing
 		t.Fatalf("no row names a member while individual performance is off: %+v", got.Members)
 	}
 	// To Rep1 the same total minus their own is the second SDR's figure.
-	mine := f.review(f.as(e.Rep1), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
-	if !mine.Withheld || mine.Handoffs != nil || mine.Meetings != nil || len(mine.Members) != 0 || mine.Workflow != crmcontracts.SdrTeamReviewWorkflowHandoff {
+	mine := f.review(f.as(e.Rep1), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	if !mine.Withheld || mine.Handoffs != nil || mine.Meetings != nil || len(mine.Members) != 0 || mine.Workflow != reportsapi.SdrTeamReviewWorkflowHandoff {
 		t.Fatalf("a total one colleague makes up is withheld: %+v", mine)
 	}
 	// The review says why in the words a chart withheld by the same floor uses.
@@ -228,7 +229,7 @@ func TestSdrTeamReviewCountsAnUnattributedEventForNoMember(t *testing.T) {
 	if _, err := e.owner.Exec(context.Background(), `UPDATE sdr_handoff_event SET submitter_id_at_change=NULL WHERE handoff_id=$1`, legacy); err != nil {
 		t.Fatal(err)
 	}
-	team := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	team := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
 	if team.Handoffs == nil || team.Handoffs.Outcomes.Submitted != 0 || team.Handoffs.Unattributed != 0 {
 		t.Fatalf("a team neither claims an event that names no submitter nor learns how many the company holds: %+v", team.Handoffs)
 	}
@@ -237,7 +238,7 @@ func TestSdrTeamReviewCountsAnUnattributedEventForNoMember(t *testing.T) {
 			t.Fatalf("an unattributed event is no member's history: %+v", row)
 		}
 	}
-	company := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindWorkspace, nil)
+	company := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindWorkspace, nil)
 	if company.Handoffs == nil || company.Handoffs.Outcomes.Submitted != 1 || company.Handoffs.Unattributed != 1 {
 		t.Fatalf("the whole company counts it: %+v", company.Handoffs)
 	}
@@ -257,7 +258,7 @@ func TestSdrTeamReviewCreditsADealAcceptedTwiceOnce(t *testing.T) {
 	f.decide(t, first, contacts.HandoffDecision{Status: contacts.HandoffAccepted, DealID: &dealID})
 	f.decide(t, second, contacts.HandoffDecision{Status: contacts.HandoffAccepted, DealID: &dealID})
 
-	got := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	got := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
 	if got.Handoffs == nil || got.Handoffs.Outcomes.Accepted != 1 || got.Handoffs.Cohort.Accepted != 2 {
 		t.Fatalf("one deal is one accepted opportunity, though both rounds ended accepted: %+v", got.Handoffs)
 	}
@@ -299,7 +300,7 @@ func TestSdrTeamReviewJudgesEachRoundFigureByItsOwnSeats(t *testing.T) {
 	f.decide(t, late, contacts.HandoffDecision{Status: contacts.HandoffRejected, ReasonID: f.reason(t, contacts.HandoffRejected)})
 	e.showIndividualPerformance(t, false)
 
-	got := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	got := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
 	if !got.Withheld || got.Handoffs != nil {
 		t.Fatalf("the rounds still waiting are one colleague's, so the review is withheld: %+v", got.Handoffs)
 	}
@@ -317,7 +318,7 @@ func TestSdrTeamReviewJudgesWaitingAndReturnedApart(t *testing.T) {
 	f.decide(t, returned, contacts.HandoffDecision{Status: contacts.HandoffRecycled, ReasonID: f.reason(t, contacts.HandoffRecycled)})
 	e.showIndividualPerformance(t, false)
 
-	got := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	got := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
 	if !got.Withheld || got.Handoffs != nil {
 		t.Fatalf("waiting and returned are each one colleague's count, so the review is withheld: %+v", got.Handoffs)
 	}
@@ -345,7 +346,7 @@ func TestSdrTeamReviewJudgesUnassignedAndBlockedApart(t *testing.T) {
 				t.Fatal(err)
 			}
 			e.showIndividualPerformance(t, false)
-			got := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+			got := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
 			if !got.Withheld || got.Handoffs != nil {
 				t.Fatalf("the %s count is one colleague's, so the review is withheld: %+v", tc.name, got.Handoffs)
 			}
@@ -365,8 +366,8 @@ func TestSdrTeamReviewFollowsTodaysTeamForAMemberWhoLeft(t *testing.T) {
 	if _, err := e.owner.Exec(context.Background(), `DELETE FROM team_membership WHERE team_id=$1 AND user_id=$2`, e.Team1, e.Rep1); err != nil {
 		t.Fatal(err)
 	}
-	got := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
-	if got.MembershipBasis != crmcontracts.SdrTeamReviewMembershipBasisCurrent {
+	got := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	if got.MembershipBasis != reportsapi.SdrTeamReviewMembershipBasisCurrent {
 		t.Fatalf("the answer must say whose membership it follows: %q", got.MembershipBasis)
 	}
 	if got.Handoffs == nil || got.Handoffs.Outcomes.Submitted != 1 {
@@ -387,7 +388,7 @@ func TestSdrTeamReviewReadsOnlyAPageOfMembers(t *testing.T) {
 	e := f.e
 	f.submitAs(t, f.second, "Second SDR's")
 	f.memberRows = 1
-	got := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
+	got := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &e.Team1)
 	if len(got.Members) != 1 || !got.MembersTruncated || got.Members[0].Label != "Rep" {
 		t.Fatalf("one row, the first by name, and a sign that more exist: %+v", got.Members)
 	}
@@ -401,10 +402,10 @@ func TestSdrTeamReviewReadsOnlyAPageOfMembers(t *testing.T) {
 func TestSdrTeamReviewReadsMyTeamsAsTheDefault(t *testing.T) {
 	t.Parallel()
 	f := newSdrTeamFixture(t)
-	mine := f.review(f.as(f.manager), t, crmcontracts.GetSdrTeamReviewParamsScopeKindManagedTeams, nil)
-	var fallback crmcontracts.SdrTeamReview
+	mine := f.review(f.as(f.manager), t, reportsapi.GetSdrTeamReviewParamsScopeKindManagedTeams, nil)
+	var fallback reportsapi.SdrTeamReview
 	body := sdrServe(f.as(f.manager), t, f.e, func(h sdrSummaryHandlers, w http.ResponseWriter, r *http.Request) {
-		h.GetSdrTeamReview(w, r, crmcontracts.GetSdrTeamReviewParams{})
+		h.GetSdrTeamReview(w, r, reportsapi.GetSdrTeamReviewParams{})
 	}, f.now)
 	if err := json.Unmarshal(body, &fallback); err != nil {
 		t.Fatal(err)
@@ -426,7 +427,7 @@ func TestSdrTeamReviewGivesNoMeetingsToASeatThatMayNotReadActivities(t *testing.
 	actor, _ := principal.Actor(reader)
 	actor.Permissions.Objects = maps.Clone(actor.Permissions.Objects)
 	delete(actor.Permissions.Objects, "activity")
-	got := f.review(principal.WithActor(reader, actor), t, crmcontracts.GetSdrTeamReviewParamsScopeKindTeam, &f.e.Team1)
+	got := f.review(principal.WithActor(reader, actor), t, reportsapi.GetSdrTeamReviewParamsScopeKindTeam, &f.e.Team1)
 	if got.Meetings != nil || len(got.Members) == 0 {
 		t.Fatalf("no team meeting count, and member rows still listed: %+v", got)
 	}
@@ -446,14 +447,14 @@ func TestSdrSummaryWithIndividualPerformanceOffRefusesATotalOneColleagueMakesUp(
 	e := f.e
 	f.submitAs(t, f.second, "Second SDR's")
 	h := newSdrSummaryHandlers(InstallationDB(e.Pool), func() time.Time { return f.now })
-	kind := crmcontracts.GetSdrSummaryParamsScopeKindTeam
+	kind := reportsapi.GetSdrSummaryParamsScopeKindTeam
 	read := func() *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
 		h.GetSdrSummary(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.as(e.Rep1)),
-			crmcontracts.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(&e.Team1)})
+			reportsapi.GetSdrSummaryParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(&e.Team1)})
 		return w
 	}
-	var shown crmcontracts.SdrSummary
+	var shown reportsapi.SdrSummary
 	if w := read(); w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &shown) != nil || shown.Handoffs == nil || shown.Handoffs.Waiting != 1 {
 		t.Fatalf("with the switch on the team summary = %d %s, want 200 counting the one waiting handoff", w.Code, w.Body.String())
 	}
