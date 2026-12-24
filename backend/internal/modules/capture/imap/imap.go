@@ -150,7 +150,10 @@ type syncState struct {
 	// container an IMAP message has — the server tells us nothing about where
 	// else a copy might live. A pull selects exactly one, so it is per-pull like
 	// the attestation above.
-	mailbox  string
+	mailbox string
+	// conn is the session's connection, whose budget a streamed body is given
+	// back to.
+	conn     net.Conn
 	contacts map[string]struct{}
 }
 
@@ -316,7 +319,7 @@ func (c *Connector) AccountLabel(auth connector.Auth) (string, error) {
 // data items to the end so the streamed literal is fully consumed (or
 // discarded, past the cap) before the next message — leaving it half-read
 // would desync the connection.
-func readMessageBodyUID(msg *imapclient.FetchMessageData) ([]byte, uint32, time.Time, error) {
+func readMessageBodyUID(msg *imapclient.FetchMessageData, conn net.Conn) ([]byte, uint32, time.Time, error) {
 	var raw []byte
 	var readErr error
 	var uid uint32
@@ -336,7 +339,14 @@ func readMessageBodyUID(msg *imapclient.FetchMessageData) ([]byte, uint32, time.
 			if it.Literal == nil || found {
 				continue
 			}
-			raw, readErr = readCapped(it.Literal)
+			body := streamedBody{Reader: it.Literal, conn: conn}
+			raw, readErr = readCapped(body)
+			if errors.Is(readErr, errMessageTooLarge) {
+				// The rest of a skipped message is no reply the parser holds either.
+				if _, err := io.Copy(io.Discard, body); err != nil {
+					readErr = err
+				}
+			}
 			found = true
 		}
 	}

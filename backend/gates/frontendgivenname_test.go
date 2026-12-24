@@ -6,7 +6,7 @@
 package gates
 
 // The brief's greeting and a drafted message must name a colleague by the same
-// word. So each TypeScript list of titles and Vietnamese family names mirrors
+// word. So each TypeScript list of titles, surname particles and family names mirrors
 // its Go one. This compares both directions: an entry on one side only fails.
 
 import (
@@ -34,9 +34,12 @@ func TestTheFrontendFamilyNameListMatchesTheGoOne(t *testing.T) {
 func TestTheFrontendNameTitleListsMatchTheGoOnes(t *testing.T) {
 	t.Parallel()
 	for constant, inGo := range map[string][]string{
-		"NAME_TITLES":     draftfloor.NameTitles(),
-		"UNDOTTED_TITLES": draftfloor.UndottedTitles(),
-		"DEGREE_PARTS":    draftfloor.DegreeParts(),
+		"NAME_TITLES":       draftfloor.NameTitles(),
+		"LATER_TITLES":      draftfloor.LaterTitles(),
+		"UNDOTTED_TITLES":   draftfloor.UndottedTitles(),
+		"ADDRESS_FORMS":     draftfloor.AddressForms(),
+		"DEGREE_PARTS":      draftfloor.DegreeParts(),
+		"SURNAME_PARTICLES": draftfloor.SurnameParticles(),
 	} {
 		t.Run(constant, func(t *testing.T) {
 			t.Parallel()

@@ -337,6 +337,7 @@ var tableOwners = map[string]string{
 	"capture_backfill_creation":        "internal/modules/capture",
 	"workspace_email_domain":           "internal/modules/capture",
 	"capture_sender_override":          "internal/modules/capture",
+	"capture_hide_rule":                "internal/modules/capture",
 	"capture_exclusion":                "internal/modules/capture",
 	"capture_owner_identity":           "internal/modules/capture",
 	"capture_alias_sighting":           "internal/modules/capture",
@@ -425,8 +426,9 @@ var tableOwners = map[string]string{
 	// The AI-activity projection. Derived read-model state written by exactly
 	// one consumer, so it carries no audit or outbox row of its own — the
 	// events that FEED it carry the write shape at their own writers.
-	"ai_task_instruction": "internal/modules/ai",
-	"ai_task_run":         "internal/modules/aiactivity",
+	"ai_task_instruction":      "internal/modules/ai",
+	"ai_workspace_instruction": "internal/modules/ai",
+	"ai_task_run":              "internal/modules/aiactivity",
 	// automation (the deterministic trigger-and-action catalog)
 	"workflow_run":            "internal/modules/automation",
 	"notice":                  "internal/modules/notices",

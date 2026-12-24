@@ -1282,6 +1282,9 @@ public.ai_call.latency_ms bigint NOT NULL gen=- def=0
 public.ai_call.logical_call_id uuid NOT NULL gen=- def=-
 public.ai_call.model_id text NOT NULL gen=- def=''::text
 public.ai_call.occurred_at timestamp with time zone NOT NULL gen=- def=now()
+public.ai_call.override_hash text NOT NULL gen=- def=''::text
+public.ai_call.override_reason text NOT NULL gen=- def=''::text
+public.ai_call.override_unit text NOT NULL gen=- def=''::text
 public.ai_call.provider text NOT NULL gen=- def=''::text
 public.ai_call.reasoning_tokens bigint NOT NULL gen=- def=0
 public.ai_call.served_identity_source text NOT NULL gen=- def='configured'::text
@@ -1290,8 +1293,8 @@ public.ai_call.served_provider text NOT NULL gen=- def=''::text
 public.ai_call.subject_id uuid gen=- def=-
 public.ai_call.subject_type text gen=- def=-
 public.ai_call.task text NOT NULL gen=- def=-
-public.ai_call.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.ai_call FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 20000, "task": 20000, "tier": 20000, "model_id": 20000, "provider": 20000, "extension": 500, "config_hash": 20000, "served_model": 20000, "subject_type": 20000, "attempt_reason": 2000, "context_scopes": 20000, "error_sentinel": 20000, "decision_choice": 20000, "served_provider": 20000, "context_fingerprint": 20000, "served_identity_source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"attempt_reason":2000,"config_hash":20000,"context_fingerprint":20000,"context_scopes":20000,"decision_choice":20000,"error_sentinel":20000,"extension":500,"kind":20000,"model_id":20000,"provider":20000,"served_identity_source":20000,"served_model":20000,"served_provider":20000,"subject_type":20000,"task":20000,"tier":20000}')
-public.ai_call.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.ai_call FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "task": 20000, "tier": 20000, "model_id": 20000, "provider": 20000, "extension": 500, "config_hash": 20000, "served_model": 20000, "subject_type": 20000, "attempt_reason": 2000, "context_scopes": 20000, "error_sentinel": 20000, "decision_choice": 20000, "served_provider": 20000, "context_fingerprint": 20000, "served_identity_source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"attempt_reason":2000,"config_hash":20000,"context_fingerprint":20000,"context_scopes":20000,"decision_choice":20000,"error_sentinel":20000,"extension":500,"kind":20000,"model_id":20000,"provider":20000,"served_identity_source":20000,"served_model":20000,"served_provider":20000,"subject_type":20000,"task":20000,"tier":20000}')
+public.ai_call.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.ai_call FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 20000, "task": 20000, "tier": 20000, "model_id": 20000, "provider": 20000, "extension": 500, "config_hash": 20000, "served_model": 20000, "subject_type": 20000, "override_hash": 500, "override_unit": 500, "attempt_reason": 2000, "context_scopes": 20000, "error_sentinel": 20000, "decision_choice": 20000, "override_reason": 2000, "served_provider": 20000, "context_fingerprint": 20000, "served_identity_source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"attempt_reason":2000,"config_hash":20000,"context_fingerprint":20000,"context_scopes":20000,"decision_choice":20000,"error_sentinel":20000,"extension":500,"kind":20000,"model_id":20000,"override_hash":500,"override_reason":2000,"override_unit":500,"provider":20000,"served_identity_source":20000,"served_model":20000,"served_provider":20000,"subject_type":20000,"task":20000,"tier":20000}')
+public.ai_call.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.ai_call FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "task": 20000, "tier": 20000, "model_id": 20000, "provider": 20000, "extension": 500, "config_hash": 20000, "served_model": 20000, "subject_type": 20000, "override_hash": 500, "override_unit": 500, "attempt_reason": 2000, "context_scopes": 20000, "error_sentinel": 20000, "decision_choice": 20000, "override_reason": 2000, "served_provider": 20000, "context_fingerprint": 20000, "served_identity_source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"attempt_reason":2000,"config_hash":20000,"context_fingerprint":20000,"context_scopes":20000,"decision_choice":20000,"error_sentinel":20000,"extension":500,"kind":20000,"model_id":20000,"override_hash":500,"override_reason":2000,"override_unit":500,"provider":20000,"served_identity_source":20000,"served_model":20000,"served_provider":20000,"subject_type":20000,"task":20000,"tier":20000}')
 public.ai_call.tier text NOT NULL gen=- def=''::text
 public.ai_call.tokens_in bigint NOT NULL gen=- def=0
 public.ai_call.tokens_out bigint NOT NULL gen=- def=0
@@ -1472,6 +1475,18 @@ public.ai_usage.tier text NOT NULL gen=- def=-
 public.ai_usage.tokens_in bigint NOT NULL gen=- def=0
 public.ai_usage.tokens_out bigint NOT NULL gen=- def=0
 public.ai_usage_pkey CREATE UNIQUE INDEX ai_usage_pkey ON public.ai_usage USING btree (day, task, tier)
+public.ai_workspace_instruction acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.ai_workspace_instruction.ai_workspace_instruction_instruction_check CHECK ((length(instruction) <= 600))
+public.ai_workspace_instruction.ai_workspace_instruction_kinds_check CHECK (((jsonb_typeof(kinds) = 'object'::text) AND (octet_length((kinds)::text) <= 2048)))
+public.ai_workspace_instruction.ai_workspace_instruction_pkey PRIMARY KEY (task)
+public.ai_workspace_instruction.ai_workspace_instruction_task_check CHECK (((length(task) >= 1) AND (length(task) <= 80)))
+public.ai_workspace_instruction.instruction text NOT NULL gen=- def=-
+public.ai_workspace_instruction.kinds jsonb NOT NULL gen=- def='{}'::jsonb
+public.ai_workspace_instruction.task text NOT NULL gen=- def=-
+public.ai_workspace_instruction.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.ai_workspace_instruction FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"task": 120, "instruction": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"instruction":2000,"task":120}')
+public.ai_workspace_instruction.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.ai_workspace_instruction FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"task": 120, "instruction": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"instruction":2000,"task":120}')
+public.ai_workspace_instruction.updated_at timestamp with time zone NOT NULL gen=- def=now()
+public.ai_workspace_instruction_pkey CREATE UNIQUE INDEX ai_workspace_instruction_pkey ON public.ai_workspace_instruction USING btree (task)
 public.analytics_share acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.analytics_share.analytics_share_created_by_fkey FOREIGN KEY (created_by) REFERENCES app_user(id) ON DELETE CASCADE
 public.analytics_share.analytics_share_expires_after_creation CHECK ((expires_at > created_at))
@@ -2742,6 +2757,22 @@ public.capture_freemail_domain.kind text NOT NULL gen=- def=-
 public.capture_freemail_domain.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_freemail_domain FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 20000, "domain": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"kind":20000}')
 public.capture_freemail_domain.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_freemail_domain FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "domain": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"kind":20000}')
 public.capture_freemail_domain_pkey CREATE UNIQUE INDEX capture_freemail_domain_pkey ON public.capture_freemail_domain USING btree (id)
+public.capture_hide_rule acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.capture_hide_rule.capture_hide_rule_pkey PRIMARY KEY (id)
+public.capture_hide_rule.capture_hide_rule_scope_check CHECK ((scope = ANY (ARRAY['sender'::text, 'domain'::text])))
+public.capture_hide_rule.capture_hide_rule_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.capture_hide_rule.capture_hide_rule_user_id_scope_value_key UNIQUE (user_id, scope, value)
+public.capture_hide_rule.capture_hide_rule_value_check CHECK (((value = lower(btrim(value))) AND ((length(value) >= 3) AND (length(value) <= 320))))
+public.capture_hide_rule.captured_by text gen=- def=-
+public.capture_hide_rule.created_at timestamp with time zone NOT NULL gen=- def=now()
+public.capture_hide_rule.id uuid NOT NULL gen=- def=uuidv7()
+public.capture_hide_rule.scope text NOT NULL gen=- def=-
+public.capture_hide_rule.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_hide_rule FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"scope": 120, "value": 20000, "captured_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"scope":120,"value":20000}')
+public.capture_hide_rule.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_hide_rule FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"scope": 120, "value": 20000, "captured_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"scope":120,"value":20000}')
+public.capture_hide_rule.user_id uuid NOT NULL gen=- def=-
+public.capture_hide_rule.value text NOT NULL gen=- def=-
+public.capture_hide_rule_pkey CREATE UNIQUE INDEX capture_hide_rule_pkey ON public.capture_hide_rule USING btree (id)
+public.capture_hide_rule_user_id_scope_value_key CREATE UNIQUE INDEX capture_hide_rule_user_id_scope_value_key ON public.capture_hide_rule USING btree (user_id, scope, value)
 public.capture_import acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_import.activity_id uuid NOT NULL gen=- def=-
 public.capture_import.bcc_only boolean gen=- def=-

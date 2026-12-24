@@ -24746,6 +24746,84 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /capture/hide-rules:
+    get:
+      tags: [Capture]
+      operationId: listHideRules
+      summary: Your standing rules that hide later mail from a sender or a domain.
+      description: |
+        The rules you made, oldest first. A seat keeps at most 200, and all of them are listed. Lift a
+        rule with `deleteHideRule`.
+      x-agent-access: human-only
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: Your rules.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HideRuleList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Capture]
+      operationId: createHideRule
+      summary: Hide later mail from one sender or one domain as not relevant.
+      description: |
+        A message that arrives later in your own mailbox from the sender, or from any address of the
+        domain, is hidden as `hideMailThread` hides a thread. A thread a colleague filed to a record, or
+        whose sender was marked as business, is left alone. Mail stored before the rule is not changed;
+        `previewMailHide` covers it. Asking for a rule you already have answers that rule. The change is
+        recorded in the audit trail.
+      x-agent-access: human-only
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scope, value]
+              properties:
+                scope: { type: string, enum: [sender, domain] }
+                value: { type: string, maxLength: 320, description: 'One sender address, or one mail domain.' }
+      responses:
+        '200':
+          description: The rule, new or already there.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HideRule' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /capture/hide-rules/{rule_id}:
+    parameters:
+      - name: rule_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+        x-names-record: false
+    delete:
+      tags: [Capture]
+      operationId: deleteHideRule
+      summary: Lift one of your standing hide rules.
+      description: |
+        Later mail from the sender or domain is no longer hidden. Mail the rule already hid stays hidden
+        until it is restored. The change is recorded in the audit trail.
+      x-archives: false
+      x-agent-access: human-only
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '204': { description: The rule is lifted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /capture/held-threads:
     get:
       tags: [Capture]
@@ -29193,6 +29271,65 @@ paths:
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '409':
           description: The configuration changed; reload before saving.
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /ai/task-instructions/{task}:
+    parameters:
+      - name: task
+        in: path
+        required: true
+        description: The AI task the workspace instructions are for. Only `mail_assessment` takes them.
+        schema: { type: string, maxLength: 80 }
+    get:
+      tags: [AI]
+      operationId: getAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge every member's mail
+      summary: The workspace's own decision instructions for a task (ai_routing read).
+      description: |
+        The layer between the core rules and each member's own instructions. A workspace that
+        has saved none gets empty text and no kinds, which is not an error. `configuration`
+        names what the task runs under with this layer alone: `core` when nothing is added,
+        otherwise a fingerprint that changes with every change of text or kinds.
+      responses:
+        '200':
+          description: The workspace instructions and the configuration they make.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    put:
+      tags: [AI]
+      operationId: saveAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge every member's mail
+      summary: Write or clear the workspace's decision instructions for a task (ai_routing update).
+      description: |
+        Applies to every member's own mailbox, before that member's own instructions, so the
+        member's words win on the same point. The core rules, the answer format and the
+        safety rules stay fixed: the text is read as data about the readers' preferences.
+        A member's configuration changes with it, so a reviewed re-run made before the change
+        cannot be activated after it.
+
+        Empty text and no kinds clear the instructions. Each change is recorded with who
+        and when. A save that changes nothing writes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveMyAiTaskInstructionRequest' }
+      responses:
+        '200':
+          description: The workspace instructions as stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /ai/task-overrides:
@@ -42392,8 +42529,9 @@ paths:
         which ("Maria Sofia Meier"). This is the word a colleague's greeting uses
         instead. Empty or null clears it, and the greeting falls back to the
         given name of the display name, titles skipped: the last word after a
-        Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), else the
-        first word.
+        Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), a surname
+        alone whole ("Dr. van Dijk" is greeted as "van Dijk"), else the first
+        word.
 
         The first sign-in through a login provider fills it from the provider's
         given name, but only while it is empty, so a value saved here is never
@@ -51298,6 +51436,22 @@ components:
         changed: { type: array, items: { $ref: '#/components/schemas/MailHideThread' } }
         skipped: { type: array, description: Protected threads left alone., items: { type: string } }
 
+    HideRule:
+      type: object
+      description: One standing rule that hides later mail from a sender or a domain.
+      required: [id, scope, value, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        scope: { type: string, enum: [sender, domain], x-extensible-enum: true }
+        value: { type: string, description: The folded sender address or mail domain. }
+        created_at: { type: string, format: date-time }
+
+    HideRuleList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/HideRule' } }
+
     ThreadAudienceBatchOutcome:
       type: object
       description: What a batch decision reached, thread by thread.
@@ -53340,6 +53494,14 @@ components:
         prompt_version: { type: string }
         provider_params: { type: object, additionalProperties: true, description: 'The provider parameters this configuration pinned.' }
 
+    AiCallSiteOverride:
+      type: object
+      description: 'The unit override of a site that was in force when the call was made. It lets a bad answer trace to the text that was sent.'
+      required: [unit, hash, reason]
+      properties:
+        unit: { type: string, description: 'The unit that declared the override.' }
+        hash: { type: string, description: 'The content hash of the mode, system text and answer schema patch that were in force.' }
+        reason: { type: string, description: 'Why the unit changes the site, as it declared.' }
     AiCallAttempt:
       type: object
       description: One attempt (terminal or not) within a logical call.
@@ -53383,6 +53545,9 @@ components:
                 The hash alone tells a reader that two calls shared a
                 configuration, and nothing about what it was, which is the
                 question a diagnostics reader is actually asking.
+            site_override:
+              allOf: [{ $ref: '#/components/schemas/AiCallSiteOverride' }]
+              description: 'Present only when a unit override changed the site this call went to.'
             context_scopes: { type: array, items: { type: string }, description: 'Company-context scopes injected into the request.' }
             context_fingerprint: { type: string }
             attempts:
@@ -77605,7 +77770,8 @@ components:
           description: >
             The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said.
             Read through one rule on both sides: this when set, else the given name of
-            `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
+            `display_name`, titles skipped (the last word after a Vietnamese family name, a surname alone
+            whole, else the first word). Present on the caller's own seat; absent on the roster.
         timezone:
           type: string
           description: >
