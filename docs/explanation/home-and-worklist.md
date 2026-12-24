@@ -77,7 +77,7 @@ leads that do not wait for us, then sent mail. A deal behind a task or an owed m
 The [review loop](../../backend/internal/modules/agents/runner/home.go) saves half the output for the answer, with thinking included. The model can open one record on its first turn. With three turns and enough output left, it can then give an answer and correct it.
 A failed refresh leaves the last readable review and its time in place. The run keeps a reason without private model text.
 
-The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
+The validator checks the whole lead explanation before it cuts the text to fit around the next step. The [review draft](../../backend/internal/shared/homereview/correction.go) asks the model to fix only the items that failed a check. Home keeps the other items in place and checks the whole answer again. If the fix fails, Home can keep the work it could check and mark the review partial. A `wait` on the reader's own task becomes
 `routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.
 
 ## How a row is ranked

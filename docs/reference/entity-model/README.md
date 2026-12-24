@@ -30,9 +30,9 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 376 |
-| Columns | 4613 |
-| Foreign keys | 666 |
+| Tables | 377 |
+| Columns | 4623 |
+| Foreign keys | 667 |
 | Owning areas | 40 |
 
 ## The 12 records everything else hangs off
@@ -99,7 +99,7 @@ erDiagram
 |---|--:|
 | [activities](activities.md) | 34 |
 | [agents](agents.md) | 3 |
-| [ai](ai.md) | 13 |
+| [ai](ai.md) | 14 |
 | [aiactivity](aiactivity.md) | 1 |
 | [approvals](approvals.md) | 3 |
 | [assignments](assignments.md) | 2 |
@@ -170,7 +170,7 @@ erDiagram
 | [`agent_run`](agents.md#agent_run) | agents | 15 | 0 |
 | [`agent_standing_grant`](agents.md#agent_standing_grant) | agents | 7 | 1 |
 | [`agent_task`](compose.md#agent_task) | compose | 14 | 0 |
-| [`ai_call`](ai.md#ai_call) | ai | 33 | 1 |
+| [`ai_call`](ai.md#ai_call) | ai | 33 | 2 |
 | [`ai_call_config`](ai.md#ai_call_config) | ai | 6 | 1 |
 | [`ai_call_payload`](ai.md#ai_call_payload) | ai | 5 | 0 |
 | [`ai_feedback`](ai.md#ai_feedback) | ai | 14 | 0 |
@@ -352,6 +352,7 @@ erDiagram
 | [`home_read_forgotten`](compose.md#home_read_forgotten) | compose | 2 | 0 |
 | [`home_review`](compose.md#home_review) | compose | 8 | 0 |
 | [`home_review_pending_mail`](compose.md#home_review_pending_mail) | compose | 2 | 0 |
+| [`home_review_validation`](ai.md#home_review_validation) | ai | 10 | 0 |
 | [`idempotency_key`](compose.md#idempotency_key) | compose | 10 | 0 |
 | [`import_record_map`](migration.md#import_record_map) | migration | 7 | 0 |
 | [`import_run`](migration.md#import_run) | migration | 35 | 1 |

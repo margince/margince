@@ -3773,7 +3773,7 @@
         ]
       },
       "spans_in_scenario": 1,
-      "calls": 3,
+      "calls": 2,
       "system_bytes": 4052,
       "system_tokens_estimate": 1013,
       "rules_bytes": 3770,

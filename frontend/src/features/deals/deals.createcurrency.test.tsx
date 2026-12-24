@@ -161,7 +161,7 @@ describe("the New deal currency", () => {
     await waitFor(() =>
       expect(
         dialog
-          .getAllByRole("button", { name: /Kr/ })
+          .getAllByRole("option", { name: /Kr/ })
           .slice(0, 2)
           .map((option) => option.textContent),
       ).toEqual(["NOK – Norwegian Krone", "SEK – Swedish Krona"]),
@@ -176,7 +176,7 @@ describe("the New deal currency", () => {
 
     await user.type(await dialog.findByLabelText("Currency *"), "dong");
     await user.click(
-      await dialog.findByRole("button", { name: "VND – Vietnamese Dong" }),
+      await dialog.findByRole("option", { name: "VND – Vietnamese Dong" }),
     );
 
     expect(dialog.getByText("VND – Vietnamese Dong")).toBeTruthy();

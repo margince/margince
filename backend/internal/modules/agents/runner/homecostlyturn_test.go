@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -170,4 +171,44 @@ func TestHomeDoesNotUseARefusedRecordAsEvidence(t *testing.T) {
 			t.Fatalf("refused read left a dependency: %+v %v", saved.Reads, err)
 		}
 	}
+}
+
+func TestOneBadDecisionCostsOnlyOneSmallCorrection(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 17, 8, 0, 0, 0, time.UTC)
+	in := homereview.Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "demo", Check: func(ctx context.Context) error { return ctx.Err() }}
+	rows := make([]homereview.Decision, 57)
+	for i := range rows {
+		in.Facts = append(in.Facts, homereview.Fact{ID: fmt.Sprintf("task:%d", i+1), Kind: "task", Obligation: true, Summary: "Prepare the quote."})
+		rows[i] = homereview.Decision{ID: fmt.Sprintf("f%d", i+1), Action: "routine", Why: "Check the delivery date before sending the order."}
+	}
+	rows[0].Action = "act"
+	review, err := homereview.Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply := func(decisions []homereview.Decision) string {
+		body, err := json.Marshal(decisions)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return `{"final":{"first":"f1","decisions":` + string(body) + `}}`
+	}
+	full, patch := reply(rows), reply(rows[56:])
+	rows[56].Why = ""
+	b := &costlyBrain{replies: []model.Response{{Text: reply(rows), OutputTokens: 6000}, {Text: patch, OutputTokens: 130}}}
+	spec := HomeReviewSpec()
+	res, err := New(&fakeSurface{}, b).Run(t.Context(), Job{Goal: spec.Goal, Tools: []string{"read_record"}, Home: review, Budget: spec.Budget})
+	if err != nil || res.Outcome != OutcomeCompleted || len(b.requests) != 2 {
+		t.Fatalf("correction: %v %v, %d calls", err, res.Outcome, len(b.requests))
+	}
+	out, err := review.Accept(res.Final)
+	if err != nil || len(out.Decisions) != len(rows) || out.First != "task:1" || out.Partial {
+		t.Fatalf("incomplete correction: %v %+v", err, out)
+	}
+	retry := b.requests[1]
+	if !json.Valid(retry.ResponseSchema) || !strings.Contains(string(retry.ResponseSchema), `"enum":["f57"]`) || !strings.Contains(lastMessage(retry), "f57:") || strings.Contains(lastMessage(retry), "f2:") || retry.MaxTokens >= HomeOutputFloor || len(patch)*20 >= len(full) {
+		t.Fatalf("unbounded correction: %d %q", retry.MaxTokens, lastMessage(retry))
+	}
+	t.Logf("scripted full reply %d bytes, patch %d bytes, correction cap %d tokens", len(full), len(patch), retry.MaxTokens)
 }

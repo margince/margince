@@ -120,11 +120,11 @@
   color: var(--textPrimary);
 }
 
-/* A mark on at the caret takes the pressed toggle row's neutral pair
+/* A mark on at the caret takes a pressed toggle row's edge and ground
    (listtable.css): it says what the next letter gets, not what to press. */
 .richtext-btn[aria-pressed="true"] {
-  border-color: var(--borderStrong);
-  background: var(--bgChip);
+  border-color: var(--borderControl);
+  background: var(--bgInset);
   color: var(--textPrimary);
 }
 
