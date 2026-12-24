@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/compose/mailguidancekinds.go backend/internal/compose/certcase_ownermail.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -147,12 +147,18 @@ their own instructions on top, saved under Settings → Account through
 only `mail_assessment` takes them. The layers are core, then a workspace override once one
 exists, then the reader's own. A later layer can add or narrow and never removes a rule.
 
-The worker loads the mailbox owner's layers and places them in the model input as a
-`ReaderGuidance` field, next to the mail and marked as data. The fixed prompt text only
-says where that field may be used: the work question reads it, the other questions are told
-to ignore it, and the privacy stage never sees it. So the text cannot widen who may read a
-mail or force an action. Two readers with different instructions get different work labels
-for the same mail. Unchanged readers send the same bytes as before.
+A calendar copy, a file share without a note and a verified task event keep their local
+answers. Saving an instruction sends none of them to a model. A reader's correction stands.
+
+When the worker needs a first decision, it asks which named kind fits the message. A mixed
+or unclear subject matches none. For each free-text note in `ReaderGuidance`, the same call
+asks whether it includes the message, excludes it or does neither. The core questions ignore
+these notes. Follow-up checks and the privacy review receive no preferences.
+
+The last matching layer wins. A matching written exception takes precedence over a broad kind in the same layer.
+The worker applies the preference after checking for an action. An exclusion cannot dismiss
+a request, a promise, protected mail or a message with incomplete evidence. The reader's
+choice changes no one's access. A recorded review can replay the match without a new call.
 
 `configuration` in the API answer is the fingerprint of the layers: `core` with nothing added,
 otherwise a hash of the text and kinds. A reviewed re-run reads it with

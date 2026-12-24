@@ -116,7 +116,15 @@ type ownerInput struct {
 
 func (x ownerInput) state(ctx context.Context, purpose maileval.OwnerStage) (json.RawMessage, error) {
 	short, full := x.Short, x.Full
-	short.ReaderGuidance, full.ReaderGuidance = x.guidance, x.guidance
+	if x.guidance != nil {
+		var notes []ai.Layer
+		for _, layer := range x.guidance.Layers {
+			if hasReaderNote(layer) {
+				notes = append(notes, ai.Layer{Source: layer.Source, Instruction: layer.Instruction})
+			}
+		}
+		short.ReaderGuidance = ai.NewGuidance(notes...)
+	}
 	b, report, err := ai.SendablePayload(ctx, short, ai.NewSecretStripper())
 	if purpose == maileval.ContextStage {
 		b, report, err = ai.SendablePayload(ctx, full, ai.NewSecretStripper())
@@ -150,6 +158,7 @@ func ownerReview(ctx context.Context, x ownerInput, stage maileval.OwnerStage) (
 	if stage == maileval.PrivacyStage {
 		purpose = maileval.ContextStage
 	}
+	x.guidance = nil
 	b, err := x.state(ctx, purpose)
 	if err != nil {
 		return model.Request{}, err
@@ -186,9 +195,6 @@ func ownerReview(ctx context.Context, x ownerInput, stage maileval.OwnerStage) (
 		h.ThinkingLevel = mailLowThinking
 	}
 
-	if x.guidance != nil && stage != maileval.PrivacyStage {
-		h.System += ai.GuidanceReviewRule
-	}
 	if stage == maileval.PrivacyStage {
 		pack := struct {
 			Subject, Current, Earlier string
@@ -251,21 +257,21 @@ func ownerShortlist(x ownerInput) []string {
 	return likely[:min(8, len(likely))]
 }
 
-// questions builds the stage's decision request and, for a reader with their own
-// guidance, marks it as data on the one question it may influence.
+// Follow-up votes must remain independent of reader preferences.
 func (x ownerInput) questions(ctx context.Context, stage, purpose maileval.OwnerStage) (decision.Request, []string, error) {
+	if stage != maileval.DecisionStage {
+		x.guidance = nil
+	}
 	q, parts, err := x.coreQuestions(ctx, stage, purpose)
-	if err != nil || x.guidance == nil {
-		return q, parts, err
+	if x.guidance != nil && errors.Is(err, errUnsafeMail) {
+		// An oversized or unsafe note must not suppress a safe core decision.
+		x.guidance = x.guidance.Scrubbed(func(string) string { return "" })
+		q, parts, err = x.coreQuestions(ctx, stage, purpose)
 	}
-	for key, question := range q.Questions {
-		question.Instructions += ai.GuidanceIgnoreRule
-		if key == ownerWorkLabel {
-			question.Instructions = strings.TrimSuffix(question.Instructions, ai.GuidanceIgnoreRule) + ai.GuidanceWorkRule
-		}
-		q.Questions[key] = question
+	if err == nil && x.guidance != nil {
+		addPreferenceQuestions(q, x.guidance)
 	}
-	return q, parts, nil
+	return q, parts, err
 }
 
 func (x ownerInput) coreQuestions(ctx context.Context, stage, purpose maileval.OwnerStage) (decision.Request, []string, error) {

@@ -28,20 +28,20 @@ func TestFirstPassRoutesOnAvailableEvidence(t *testing.T) {
 		followup   OwnerStage
 		want       Ranking
 	}{
-		{"confident exclusion", "direct", reply, no, sure, "", Ranking{"no", "no", "no", false}},
-		{"weak work exclusion", "direct", reply, no, maybe, ContextStage, Ranking{"yes", "yes", "no", false}},
-		{"weak privacy exclusion", "unknown", sender, no, OwnerConfidence{.95, .89, .95}, ContextStage, Ranking{"no", "yes", "no", false}},
-		{"weak action with no recipient proof", "unknown", sender, conflicting, weak, "", Ranking{"no", "yes", "no", false}},
-		{"direct request", "direct", sender, conflicting, weak, ReviewStage, Ranking{"yes", "yes", "yes", false}},
-		{"request in conversation", "unknown", reply, conflicting, weak, ReviewStage, Ranking{"yes", "yes", "yes", false}},
-		{"strong action", "unknown", sender, conflicting, sure, ReviewStage, Ranking{"yes", "yes", "yes", false}},
-		{"protected personnel signature", "direct", Signals{"signature": true, "personnel": true}, private, maybe, ContextStage, Ranking{"yes", "yes", "no", false}},
-		{"protected document", "direct", Signals{"authenticated": true, "document": true, "financial": true, "reply": true}, private, maybe, ContextStage, Ranking{"yes", "yes", "no", false}},
-		{"private forwarded file", "author", Signals{"sent": true, "document": true, "forward": true, "reply": true}, private, maybe, ContextStage, Ranking{"yes", "yes", "no", false}},
-		{"unverified share content", "direct", share, work, maybe, ReviewStage, Ranking{"yes", "yes", "yes", false}},
-		{"uncertain share privacy", "direct", share, uncertain, maybe, ReviewStage, Ranking{"yes", "yes", "yes", false}},
-		{"comment", "direct", Signals{"authenticated": true, "auto": true, "service": true, "discussion": true}, work, sure, "", Ranking{"yes", "no", "no", false}},
-		{"mixed notice", "direct", Signals{"authenticated": true, "auto": true, "service": true, "shareNotice": true, "discussion": true}, work, sure, ReviewStage, Ranking{"yes", "yes", "yes", false}},
+		{"confident exclusion", "direct", reply, no, sure, "", Ranking{"no", "no", "no"}},
+		{"weak work exclusion", "direct", reply, no, maybe, ContextStage, Ranking{"yes", "yes", "no"}},
+		{"weak privacy exclusion", "unknown", sender, no, OwnerConfidence{.95, .89, .95}, ContextStage, Ranking{"no", "yes", "no"}},
+		{"weak action with no recipient proof", "unknown", sender, conflicting, weak, "", Ranking{"no", "yes", "no"}},
+		{"direct request", "direct", sender, conflicting, weak, ReviewStage, Ranking{"yes", "yes", "yes"}},
+		{"request in conversation", "unknown", reply, conflicting, weak, ReviewStage, Ranking{"yes", "yes", "yes"}},
+		{"strong action", "unknown", sender, conflicting, sure, ReviewStage, Ranking{"yes", "yes", "yes"}},
+		{"protected personnel signature", "direct", Signals{"signature": true, "personnel": true}, private, maybe, ContextStage, Ranking{"yes", "yes", "no"}},
+		{"protected document", "direct", Signals{"authenticated": true, "document": true, "financial": true, "reply": true}, private, maybe, ContextStage, Ranking{"yes", "yes", "no"}},
+		{"private forwarded file", "author", Signals{"sent": true, "document": true, "forward": true, "reply": true}, private, maybe, ContextStage, Ranking{"yes", "yes", "no"}},
+		{"unverified share content", "direct", share, work, maybe, ReviewStage, Ranking{"yes", "yes", "yes"}},
+		{"uncertain share privacy", "direct", share, uncertain, maybe, ReviewStage, Ranking{"yes", "yes", "yes"}},
+		{"comment", "direct", Signals{"authenticated": true, "auto": true, "service": true, "discussion": true}, work, sure, "", Ranking{"yes", "no", "no"}},
+		{"mixed notice", "direct", Signals{"authenticated": true, "auto": true, "service": true, "shareNotice": true, "discussion": true}, work, sure, ReviewStage, Ranking{"yes", "yes", "yes"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			row := OwnerEvidence{Readable: true, Role: tc.role, Direction: labelInbound, Flags: tc.flags}
@@ -129,7 +129,7 @@ func TestReplayUsesOnlyTheFirstVotesOwnConfidence(t *testing.T) {
 	}
 	sample := RouteSample{RetainedMicros: 8, Rows: []RouteRecord{{Local: local, Calls: calls}}}
 	fast, err := ReplayOwnerRoutes(sample)
-	if err != nil || fast.Attempts != 2 || len(fast.Rankings) != 1 || fast.Rankings[0] != (Ranking{"no", "no", "no", false}) {
+	if err != nil || fast.Attempts != 2 || len(fast.Rankings) != 1 || fast.Rankings[0] != (Ranking{"no", "no", "no"}) {
 		t.Fatalf("unrecognized machine mail: %+v %v", fast, err)
 	}
 	vote.Confidence = nil
